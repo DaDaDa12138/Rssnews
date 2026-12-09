@@ -1,0 +1,49 @@
+# Build context for docker/app.Dockerfile.
+#
+# The repository's .dockerignore is written for the dependency-only image and drops
+# media/img, media/fonts and static/. The application image needs media/ (Django
+# serves it from MEDIA_ROOT), so it gets its own list: keep the sources, drop the
+# runtime state and the tooling.
+
+.git
+.gitignore
+.github
+.vscode
+.claude
+.codex
+.agents
+
+# Runtime state: written by the container, meaningless in an image.
+logs
+celerybeat-schedule
+celerybeat-schedule-*
+celerybeat.pid
+docker/volumes
+backups
+static
+media/js/build
+.dev_session
+
+# Local configuration and secrets: the host supplies these at runtime.
+.env
+.env.*
+**/.env
+**/.env.*
+docker-compose.override.yml
+docker-compose.prod.yml
+newsblur_web/local_settings.py
+
+# Deploy tooling. The host has its own copy; nothing in here runs from the image.
+deploy
+
+# Python bytecode and editor debris.
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.DS_Store
+
+# Node tooling is not part of the runtime.
+node_modules
+node/originals
+originals

@@ -19,6 +19,7 @@
 - [目录结构](#目录结构)
 - [开发与测试](#开发与测试)
 - [gReader API](#greader-api)
+- [版本更新日志](#版本更新日志)
 - [与上游的差异](#与上游的差异)
 - [许可证](#许可证)
 
@@ -30,6 +31,10 @@
 - 全文搜索：标题 + 正文，走 PostgreSQL `pg_trgm`
 - 收藏（star）、标签、按标签或文件夹导出 RSS
 - 一键翻译：正文送进同栈的 DeepLX sidecar，结果落库缓存
+- AI 摘要：任意 OpenAI 兼容端点，三档长度、实体高亮、重新生成；另有每日简报和独立的 AI 摘要页（按周期 + 勾选订阅源汇总，见[版本更新日志](#版本更新日志)）
+- 阅读增强：专注模式、正文字宽四档、阅读进度与位置记忆、未读分隔线、跨源去重、窄屏手势、朗读、导出 Markdown
+- 效率：`Ctrl/Cmd+K` 命令面板、规则动作（自动标记已读 / 打标签 / 隐藏）、站点健康面板
+- Web Push 通知（自托管 VAPID）
 - PWA 离线壳
 - gReader 兼容 API：Reeder、FeedMe 这类客户端可以直接连（见 [gReader API](#greader-api)）
 
@@ -191,6 +196,15 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `ADMIN_EMAIL` / `SERVER_EMAIL` | `admin@localhost` | `ADMINS` / 发件人 |
 | `EMAIL_BACKEND` | `...console.EmailBackend` | 默认把邮件（含重置密码链接）打到容器日志；公网实例换 SMTP |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` / `EMAIL_USE_TLS` | 空 / `25` / 空 / 空 / `False` | SMTP 参数 |
+| `AI_ENABLED` | `False` | AI 摘要总开关。**也可以不写这里**：界面「偏好设置 → 配置 AI 接口」里填的优先于环境变量 |
+| `AI_BASE_URL` | 空 | OpenAI 兼容端点，填到 `/v1`（代码自己拼 `/chat/completions`） |
+| `AI_API_KEY` | 空 | 端点密钥；界面上只回显掩码 |
+| `AI_MODEL` | 空 | 模型名，例如 `auto/deepseek-v4.1-flash` |
+| `AI_TIMEOUT` / `AI_MAX_TOKENS` / `AI_MAX_INPUT_CHARS` | `60` / `400` / `6000` | 单次超时、最大输出、送进模型的正文截断长度 |
+| `AI_DIGEST_COOLDOWN_SECONDS` | `20` | AI 摘要页两次生成的冷却（命中缓存不计） |
+| `PUSH_ENABLED` | `False` | Web Push 开关 |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 空 | 推送签名密钥，生成命令见 `.env` 注释。**换密钥会让所有已订阅浏览器失效** |
+| `VAPID_SUBJECT` | `mailto:admin@localhost` | 推送联系地址 |
 
 ### 没透传的开关
 
@@ -426,13 +440,65 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 这套 API 只读写现有订阅，没有「加订阅」的端点：订阅走界面或 OPML。
 
+## 版本更新日志
+
+版本按上线日期命名（`2026.12.09` = 2026-12-09 构建的镜像）。每次部署前脚本会把数据库 dump 到 `/srv/backups/`、把上一版 tag 记进 `.last-good-tag`，回滚用 `./deploy/release.sh rollback`。
+
+### 2026.12.09
+
+**AI 摘要页排版**
+
+- 单源正文 13px → 14px、行高 1.85，列宽 `64ch`（正文自身不再限宽，改由列宽控制）
+- 概览要点 15px；「本次读到的条目」从贴边小字改成独立卡片（12px、`--nb-surface-2`、底部渐变收边）
+- 源名下一句话限宽 `74ch`，不再横跨整页
+- 整页留白：内容区由 `48rem` 限宽改为铺满面板（实测 95%），要点宽屏两列、窄屏单列
+
+### 2026.12.08
+
+**AI 摘要页（侧边栏 `/digest`）**
+
+- 勾选订阅源 + 选周期（24h / 3d / 7d / 14d / 30d）→ 全局要点 + 每源一句话 + 每源详细摘要
+- 周期内**全部**文章都进摘要（不设每源条数上限）；超过 60 条转 celery 后台任务，页面轮询进度
+- 超过 40 条或 14000 字符时按批 map-reduce（6 并发）再合并，避免单次调用被截断
+- SSE 流式输出（`/reader/ai/digest/stream`、`/reader/ai/digest/source/stream`），失败自动回退阻塞接口
+- 历史记录（回看 / 删除）、复制 Markdown、下载 `.md`
+
+**AI 摘要本身**
+
+- 三档长度（一句话 / 简要 / 详细），按 `(story_hash, style)` 分开缓存，切档互不覆盖
+- 关键实体高亮：人名、机构、带数字的金额或数量；模型没标注时用正则兜底
+- 重新生成（`refresh:true` 丢弃缓存重问）
+- 用量统计：按天 × 档位记录调用数、错误数、token，展示在 AI 配置窗底部
+- AI 端点可视化配置（`AISettings`，仅 staff），密钥只回显掩码，带「测试连接」
+- 修复：正文存在 `story_content_z`（zlib）时摘要读到的是二进制乱码 —— 改为先解压再送模型
+
+### 2026.12.07 · 部署
+
+**部署形态与缺陷修复**
+
+- 远端从 bind-mount 换成镜像部署：`deploy/release.sh`（build / push / deploy / release / rollback / status），每次部署自动 dump 数据库，健康门禁失败自动回滚
+- 修复：侧边栏右键菜单点「网站设置」等无反应 —— vendor 里漏了 `$.fn.tsort` 插件，补回 `jquery.tinysort.js`
+- 修复：`/reader/page/<id>` 404 —— 页面抓取把正常站点误判成 iframe-buster，改为按 hostname 精确匹配
+- 修复：图片地址 `/undefined` 被当成有效图 —— 占位 URL 与正文里的占位 `<img>` 一并清理
+
+### 2026.12.07 · B1–B4
+
+**B1–B4：对照竞品的 27 项增强**
+
+- 阅读：正文字宽四档、专注模式（`f` / `Esc`）、阅读进度条 + 每个 feed 记住滚动位置、代码块复制、宽表格横向滚动、未读分隔线、跨源去重（同日同标题合并，`+N` 徽标就地展开）、窄屏左右滑动切文章
+- 效率：`Ctrl/Cmd+K` 命令面板（站点 / 文件夹 / 收藏搜索 / 命令）、导出 Markdown/HTML/TXT、正文朗读（`speechSynthesis`，中英混排分块）、每日简报（按来源分组，缓存 3 小时）、规则动作（`mark_read` / `tag` / `hide`，每 15 分钟跑一次）、站点健康面板
+- 通知与多语言：Web Push（VAPID + service worker，每 15 分钟推一条摘要）、英文界面日期格式修复（`s.format is not a function`）
+- 无障碍与观感：图标按钮补 `aria-label` 与键盘激活、跳转正文链接（无名可交互元素 130 → 15）、`prefers-reduced-motion` / `prefers-contrast` 适配、加载骨架、侧边栏密度三档
+- 抓取质量：trafilatura 结果过短时回退 readability（英文 < 400 字、中文 < 180 字）
+- 工程：CSS 分层检查（`media/css/reader` 下每个文件必须在 `assets.yml` 可达）、前端 smoke 16 项、视觉基线（6 档宽度 × 明暗）、备份定时器（每天 04:30，保留 14 天）
+
 ## 与上游的差异
 
 删掉的部分（不是漏了，是这版不做）：
 
 - `clients/`：iOS / Android / 浏览器扩展
 - `ansible/`、`blog/`、营销页、多机部署脚本
-- 托管业务：付费、premium 校验、OAuth、公开 API、推送、社交（blurblog）、团队
+- 托管业务：付费、premium 校验、OAuth、公开 API、社交（blurblog）、团队；推送是本仓库自写的（VAPID + service worker），不是上游那套
 - 监控接入（Sentry、StatsD 之类）
 
 保留的阅读器能力：训练器、全文搜索、收藏与标签、按标签或文件夹导出 RSS、原文抓取、图片代理、PWA、翻译、gReader API。

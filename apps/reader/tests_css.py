@@ -1,3 +1,4 @@
+import fnmatch
 import os
 import re
 from collections import Counter
@@ -8,6 +9,8 @@ from django.test import SimpleTestCase
 BASE_DIR = settings.BASE_DIR
 READER_CSS = os.path.join(BASE_DIR, "media", "css", "reader")
 TOKENS = os.path.join(READER_CSS, "tokens.css")
+MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+ASSETS_YML = os.path.join(BASE_DIR, "newsblur_web", "assets.yml")
 
 HEX = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
@@ -119,10 +122,21 @@ class StyleBudgetTests(SimpleTestCase):
     def test_distinct_colour_literals_stay_under_budget(self):
         self.assertLessEqual(len(self.literals()), MAX_DISTINCT_HEX)
 
+    # One block legitimately needs !important: the prefers-reduced-motion reset in
+    # modern.css has to beat every transition declared anywhere in the reader, so it
+    # cannot be written with a normal cascade. It is excluded from the budget instead
+    # of raising the ceiling, which would also cover new ordinary rules.
+    REDUCED_MOTION = re.compile(
+        r"@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{.*?\n\}", re.S
+    )
+
     def test_important_declarations_stay_under_budget(self):
-        total = sum(
-            declarations(path).count("!important") for path in css_files() if path != TOKENS
-        )
+        total = 0
+        for path in css_files():
+            if path == TOKENS:
+                continue
+            text = self.REDUCED_MOTION.sub("", declarations(path))
+            total += text.count("!important")
         self.assertLessEqual(total, MAX_IMPORTANT)
 
     def test_important_flags_do_not_spread_to_new_files(self):
@@ -234,3 +248,40 @@ class DarkThemeTests(SimpleTestCase):
                             "%s:%s %s" % (os.path.relpath(path, BASE_DIR), number, selector)
                         )
         self.assertEqual(sorted(offenders), [])
+
+
+class StylesheetWiringTests(SimpleTestCase):
+    """Every reader stylesheet must be reachable from the asset bundle.
+
+    A new file under media/css/reader that nobody lists in assets.yml is invisible:
+    the page looks the same, the rule simply never loads. This walks the directory
+    and checks each sheet appears in the bundle list, which is the one place the
+    reader actually pulls CSS from.
+    """
+
+    def bundle_entries(self):
+        import yaml
+
+        with open(ASSETS_YML, encoding="utf-8") as handle:
+            config = yaml.safe_load(handle)
+        entries = []
+        for bundle in config["stylesheets"].values():
+            entries.extend(bundle)
+        return entries
+
+    def test_every_reader_stylesheet_is_bundled(self):
+        entries = self.bundle_entries()
+        patterns = [entry for entry in entries if "*" in entry]
+        missing = []
+        for root, _dirs, files in os.walk(READER_CSS):
+            for name in sorted(files):
+                if not name.endswith(".css"):
+                    continue
+                path = os.path.join(root, name)
+                relative = os.path.relpath(path, MEDIA_ROOT).replace(os.sep, "/")
+                if any(fnmatch.fnmatch(relative, pattern) for pattern in patterns):
+                    continue
+                if relative in entries:
+                    continue
+                missing.append(relative)
+        self.assertEqual(missing, [], "stylesheets not in assets.yml: %s" % missing)

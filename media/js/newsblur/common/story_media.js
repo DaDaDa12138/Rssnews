@@ -55,6 +55,96 @@ NEWSBLUR.story_media = {
         this.convert_media_links($content);
         this.normalize_videos($content);
         this.mark_viewable_images($content);
+        this.add_code_copy_buttons($content);
+        this.wrap_wide_tables($content);
+    },
+
+    // =============
+    // = Code blocks =
+    // =============
+    //
+    // Feeds ship <pre> blocks that readers routinely want to paste somewhere.
+    // The button is appended inside a wrapper so the existing `pre` styling
+    // (modern.css) keeps working, and the copy itself falls back to the old
+    // execCommand path because the reader is served over plain http on LAN.
+
+    add_code_copy_buttons: function ($content) {
+        var self = this;
+
+        $content.find('pre').each(function () {
+            var $pre = $(this);
+            if ($pre.parent().hasClass('NB-code-block')) return;
+            if (!$.trim($pre.text())) return;
+            if ($pre.closest('.NB-feed-story-header, .NB-feed-story-sideoptions-container').length) return;
+
+            $pre.wrap($.make('div', { className: 'NB-code-block' }));
+
+            var $button = $.make('button', {
+                type: 'button',
+                className: 'NB-code-copy',
+                'aria-label': gettext('Copy code'),
+                title: gettext('Copy code')
+            }, gettext('Copy'));
+
+            $button.on('click.code_copy', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                self.copy_code($pre, $button);
+            });
+
+            $pre.after($button);
+        });
+    },
+
+    copy_code: function ($pre, $button) {
+        var text = $pre.text();
+        var self = this;
+
+        var flash = function (label) {
+            var original = gettext('Copy');
+            $button.text(label).addClass('NB-copied');
+            clearTimeout($button.data('nb-copy-timer'));
+            $button.data('nb-copy-timer', setTimeout(function () {
+                $button.text(original).removeClass('NB-copied');
+            }, 1600));
+        };
+
+        var legacy_copy = function () {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-1000px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            var ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (err) {
+                ok = false;
+            }
+            document.body.removeChild(textarea);
+            flash(ok ? gettext('Copied') : gettext('Copy failed'));
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                flash(gettext('Copied'));
+            }, legacy_copy);
+        } else {
+            legacy_copy();
+        }
+    },
+
+    // Wide tables are the other thing that used to force the reading column
+    // sideways; give them their own scroller instead of widening the page.
+
+    wrap_wide_tables: function ($content) {
+        $content.find('table').each(function () {
+            var $table = $(this);
+            if ($table.parent().hasClass('NB-table-scroll')) return;
+            $table.wrap($.make('div', { className: 'NB-table-scroll' }));
+        });
     },
 
     // ==========

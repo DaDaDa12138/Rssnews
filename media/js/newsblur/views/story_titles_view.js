@@ -14,7 +14,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-search-empty-clear": function (e) {
             e.preventDefault();
             NEWSBLUR.app.toolbar.perform_search('');
-        }
+        },
+        "click .NB-dedup-badge": "toggle_dedup_group"
     },
 
     initialize: function () {
@@ -23,6 +24,9 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.collection.bind('reset', this.render, this);
         this.collection.bind('add', this.add, this);
         this.collection.bind('change:selected', this.scroll_to_selected_story, this);
+        this.collection.bind('change:read_status', this.update_unread_divider, this);
+        this.collection.bind('change:selected', this.reveal_selected_dedup, this);
+        this.dedup_expanded = {};
         this.$story_titles = this.options.$story_titles || NEWSBLUR.reader.$s.$story_titles;
         this.$story_titles.scroll(this.scroll);
         this.stories = [];
@@ -83,10 +87,108 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.show_search_empty_if_needed();
         this.show_view_empty_if_needed();
         this.update_search_summary();
+        this.apply_story_dedup();
+        this.update_unread_divider();
 
         this.scroll_to_selected_story(null, options);
 
         return this;
+    },
+
+    // ---- duplicate grouping (F1) ----------------------------------------
+    //
+    // Several feeds often carry the same article. Every copy stays in the
+    // collection (unread counts and search need it) but the list shows one row
+    // per story, with a badge counting the other sources. Clicking the badge
+    // unfolds the duplicates in place; selecting a hidden duplicate through
+    // keyboard navigation unfolds its group automatically.
+    apply_story_dedup: function () {
+        if (!NEWSBLUR.story_dedup) return;
+
+        this.$('.NB-dedup-badge').remove();
+        this.$('.NB-story-title-container')
+            .removeClass('NB-dedup-primary NB-dedup-duplicate NB-dedup-revealed')
+            .removeAttr('data-dedup-key');
+
+        var grouped = NEWSBLUR.story_dedup.group(this.collection.models);
+        var counts = {};
+        _.each(grouped.duplicates, function (key) {
+            counts[key] = (counts[key] || 0) + 1;
+        });
+
+        var self = this;
+        _.each(this.collection.models, function (story) {
+            var view = story.story_title_view;
+            if (!view || !view.$el || !view.$el.length) return;
+
+            var key = NEWSBLUR.story_dedup.key(story);
+            if (!key) return;
+
+            if (grouped.duplicates[story.get('story_hash')]) {
+                view.$el.addClass(self.dedup_expanded[key] ? 'NB-dedup-revealed' : 'NB-dedup-duplicate')
+                    .attr('data-dedup-key', key);
+                return;
+            }
+
+            if (!counts[key]) return;
+            view.$el.addClass('NB-dedup-primary').attr('data-dedup-key', key)
+                .toggleClass('NB-dedup-expanded', !!self.dedup_expanded[key]);
+
+            var label = interpolate(
+                gettext('%(count)s other sources'),
+                { count: counts[key] }, true
+            );
+            var $badge = $('<button type="button" class="NB-dedup-badge">')
+                .attr('title', label)
+                .attr('aria-label', label)
+                .append($('<span class="NB-dedup-count">').text('+' + counts[key]));
+            view.$el.append($badge);
+        });
+    },
+
+    toggle_dedup_group: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var key = $(e.currentTarget).closest('.NB-story-title-container').attr('data-dedup-key');
+        if (!key) return;
+        this.dedup_expanded[key] = !this.dedup_expanded[key];
+        this.apply_story_dedup();
+    },
+
+    reveal_selected_dedup: function (story) {
+        if (!story || !story.get('selected') || !NEWSBLUR.story_dedup) return;
+        var key = NEWSBLUR.story_dedup.key(story);
+        if (!key || !this.dedup_expanded) return;
+        var duplicates = NEWSBLUR.story_dedup.group(this.collection.models).duplicates;
+        if (!duplicates[story.get('story_hash')]) return;
+        if (this.dedup_expanded[key]) return;
+        this.dedup_expanded[key] = true;
+        this.apply_story_dedup();
+    },
+
+    // Hairline between the unread stories and the ones already read. The first
+    // read story in the list carries the class and CSS draws the line above it,
+    // so an all-unread list pays nothing.
+    update_unread_divider: function () {
+        var collection = this.collection;
+        if (!collection) return;
+
+        this.$('.NB-unread-divider').removeClass('NB-unread-divider')
+            .removeAttr('data-unread-divider-label');
+
+        var first_read = null;
+        collection.each(function (story) {
+            if (first_read) return;
+            if (story.get('read_status')) first_read = story;
+        });
+        if (!first_read) return;
+
+        var view = first_read.story_title_view;
+        if (!view || !view.$el || !view.$el.length) return;
+        if (view.$el.hasClass('NB-hidden')) return;
+
+        view.$el.addClass('NB-unread-divider')
+            .attr('data-unread-divider-label', gettext('Unread above'));
     },
 
     add: function (options) {
@@ -131,6 +233,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
         this.end_loading();
         this.fill_out();
+        this.apply_story_dedup();
+        this.update_unread_divider();
         this.update_search_summary();
     },
 

@@ -41,3 +41,8 @@ certbot.conf
 .sass-cache
 .worktree/
 .conductor
+
+# Local deploy harness (source of truth: deploy/docker-compose.prod.yml)
+/docker-compose.prod.yml
+deploy/.env.local-prod
+/docker-compose.override.yml

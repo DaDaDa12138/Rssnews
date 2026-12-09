@@ -40,6 +40,12 @@ ENV VIRTUAL_ENV="/venv"
 COPY config/requirements.txt config/requirements.lock /srv/newsblur/
 RUN uv pip install --require-hashes -r requirements.lock
 
+# Web Push. pywebpush is in requirements.txt but requirements.lock has not been
+# regenerated for it yet (that needs uv pip compile over the whole tree), so it is
+# installed here without hashes rather than silently unpinning everything else.
+# Fold it into the lock and drop this layer once the lock is regenerated.
+RUN uv pip install "pywebpush>=2.0,<3"
+
 # esbuild minifies the reader bundle at collectstatic time. It is a single static
 # binary, which keeps a Node toolchain (and node_modules) out of the runtime image.
 ARG ESBUILD_VERSION=0.25.5

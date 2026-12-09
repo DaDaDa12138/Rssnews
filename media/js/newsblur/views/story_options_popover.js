@@ -20,6 +20,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         "click .NB-font-family-option": "change_font_family",
         "click .NB-story-font-size-option": "change_story_font_size",
         "click .NB-line-spacing-option": "change_line_spacing",
+        "click .NB-story-measure-option": "change_story_measure",
         "click .NB-story-titles-pane-option": "change_story_titles_pane",
         "click .NB-story-position-option": "change_story_position",
         "click .NB-single-story-option": "change_single_story",
@@ -136,6 +137,12 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     $.make('li', { className: 'NB-line-spacing-option NB-options-line-spacing-l', role: "button" }, $.make('div', { className: 'NB-icon' })),
                     $.make('li', { className: 'NB-line-spacing-option NB-options-line-spacing-xl', role: "button" }, $.make('div', { className: 'NB-icon' }))
                 ]),
+                $.make('ul', { className: 'segmented-control NB-options-story-measure' }, [
+                    $.make('li', { className: 'NB-story-measure-option NB-options-story-measure-narrow', role: "button", title: gettext('Narrow') }, 'S'),
+                    $.make('li', { className: 'NB-story-measure-option NB-options-story-measure-normal NB-active', role: "button", title: gettext('Normal') }, 'M'),
+                    $.make('li', { className: 'NB-story-measure-option NB-options-story-measure-wide', role: "button", title: gettext('Wide') }, 'L'),
+                    $.make('li', { className: 'NB-story-measure-option NB-options-story-measure-full', role: "button", title: gettext('Full width') }, 'XL')
+                ]),
                 $.make('ul', { className: 'segmented-control segmented-control-vertical NB-options-font-family' }, [
                     $.make('li', { className: 'NB-font-family-option NB-options-font-family-sans-serif NB-active', role: "button" }, 'Helvetica'),
                     $.make('li', { className: 'NB-font-family-option NB-options-font-family-serif', role: "button" }, 'Palatino / Georgia'),
@@ -154,6 +161,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         var font_family = NEWSBLUR.assets.preference('story_styling');
         var story_font_size = NEWSBLUR.assets.preference('story_size');
         var line_spacing = NEWSBLUR.assets.preference('story_line_spacing');
+        var story_measure = NEWSBLUR.assets.preference('story_measure') || 'normal';
         var titles_layout_pane = NEWSBLUR.assets.preference('story_pane_anchor');
         var single_story = NEWSBLUR.assets.preference('feed_view_single_story');
         var grid_columns = NEWSBLUR.assets.preference('grid_columns');
@@ -167,6 +175,9 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         this.$('.NB-options-story-font-size .NB-options-font-size-' + story_font_size).addClass('NB-active');
         this.$('.NB-line-spacing-option').removeClass('NB-active');
         this.$('.NB-options-line-spacing-' + line_spacing).addClass('NB-active');
+
+        this.$('.NB-story-measure-option').removeClass('NB-active');
+        this.$('.NB-options-story-measure-' + story_measure).addClass('NB-active');
 
         this.$('.NB-story-position-option').removeClass('NB-active');
         this.$('.NB-options-story-position-' + story_position).addClass('NB-active');
@@ -259,6 +270,27 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
 
     update_line_spacing: function (setting) {
         NEWSBLUR.assets.preference('story_line_spacing', setting);
+        NEWSBLUR.reader.apply_story_styling();
+    },
+
+    change_story_measure: function (e) {
+        var $target = $(e.currentTarget);
+
+        if ($target.hasClass("NB-options-story-measure-narrow")) {
+            this.update_story_measure('narrow');
+        } else if ($target.hasClass("NB-options-story-measure-normal")) {
+            this.update_story_measure('normal');
+        } else if ($target.hasClass("NB-options-story-measure-wide")) {
+            this.update_story_measure('wide');
+        } else if ($target.hasClass("NB-options-story-measure-full")) {
+            this.update_story_measure('full');
+        }
+
+        this.show_correct_options();
+    },
+
+    update_story_measure: function (setting) {
+        NEWSBLUR.assets.preference('story_measure', setting);
         NEWSBLUR.reader.apply_story_styling();
     },
 

@@ -955,6 +955,26 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 $.make('div', { disabled: 'true', className: 'NB-modal-submit-button NB-modal-submit-green NB-disabled' }, gettext('Make changes above...'))
             ])
         ]);
+
+        // The AI endpoint is deployment configuration, not a reader preference, so it
+        // gets a link out of this window instead of a setting that would look per-user.
+        this.$modal.find('.NB-tab-general').append(
+            $.make('div', { className: 'NB-preference NB-preference-ai' }, [
+                $.make('div', { className: 'NB-preference-options' }, [
+                    $.make('a', {
+                        className: 'NB-splash-link NB-preference-ai-open',
+                        href: '#'
+                    }, gettext('Configure AI endpoint'))
+                ]),
+                $.make('div', { className: 'NB-preference-label' }, [
+                    gettext('AI summaries'),
+                    $.make('div', { className: 'NB-preference-sublabel' },
+                        gettext('Endpoint, key, and model'))
+                ])
+            ])
+        );
+        // The click itself is handled in reader_ai_settings.js: the modal stops
+        // propagation on bubble, so the listener has to sit in the capture phase.
     },
 
     make_autoopen_folders: function () {

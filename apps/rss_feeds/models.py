@@ -72,6 +72,7 @@ from utils.story_functions import (
     htmldiff,
     strip_comments,
     strip_comments__lxml,
+    strip_placeholder_images,
     strip_tags,
 )
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
@@ -90,6 +91,16 @@ MAX_STORY_SEARCH_TEXT_CHARS = 200_000
 # Each image URL used to be a mongoengine StringField(max_length=1024); the column is a JSON
 # list now, so the per-URL cap lives here (apps/rss_feeds/models.py).
 IMAGE_URL_MAX_LENGTH = 1024
+# Some feeds ship image src values built by their own JavaScript, so the URL ends in a
+# literal placeholder: nikkei.com sends /article/<id>/undefined, which the reader then
+# requests and gets a 404 for. Nothing can be recovered from those, so drop them at
+# extraction time instead of storing and proxying them. apps/rss_feeds/models.py
+IMAGE_URL_PLACEHOLDER_TAIL = re.compile(r"/(?:undefined|null|nan|none)$", re.IGNORECASE)
+
+
+def is_placeholder_image_url(url):
+    """True for image src values that end in a JavaScript placeholder segment."""
+    return bool(url) and bool(IMAGE_URL_PLACEHOLDER_TAIL.search(url))
 # Feed.task_feeds marks and publishes feeds this many at a time, which caps how many feeds a
 # failed publish can leave counted as tasked without a fetch. apps/rss_feeds/models.py
 TASK_FEEDS_CHUNK_SIZE = 100
@@ -1805,6 +1816,7 @@ class Feed(models.Model):
                 story_content = strip_comments__lxml(story_content)
             else:
                 story_content = strip_comments(story_content)
+            story_content = strip_placeholder_images(story_content)
             story_tags = self.get_tags(story)
             story_link = self.get_permalink(story)
             replace_story_date = False
@@ -4062,6 +4074,8 @@ class MStory(LegacyDocument):
             try:
                 image_url = urllib.parse.urljoin(self.story_permalink, image_url)
             except ValueError:
+                continue
+            if is_placeholder_image_url(image_url):
                 continue
             image_urls.append(image_url)
 

@@ -251,6 +251,14 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {
 }
 SECONDS_TO_DELAY_CELERY_EMAILS = 60
 
+# Web Push. The key pair is generated once per deployment and kept in the
+# environment: the public half goes to the browser, the private half signs every
+# delivery. Both empty means the feature stays off and the API says so.
+PUSH_ENABLED = os.environ.get("PUSH_ENABLED", "False") in ("True", "true", "1")
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@newsblur.local")
+
 CELERY_BEAT_SCHEDULE = {
     "task-feeds": {
         "task": "task-feeds",
@@ -267,6 +275,14 @@ CELERY_BEAT_SCHEDULE = {
     "trim-stories": {
         "task": "trim-stories",
         "schedule": datetime.timedelta(hours=24),
+    },
+    "task-rules": {
+        "task": "task-rules",
+        "schedule": datetime.timedelta(minutes=15),
+    },
+    "task-push": {
+        "task": "task-push",
+        "schedule": datetime.timedelta(minutes=15),
     },
 }
 
@@ -428,6 +444,16 @@ MUTED_FEED_FETCH_MINUTES = env_int("MUTED_FEED_FETCH_MINUTES", 360)
 # One-click translation of a feed's headlines and story bodies. The reader posts batches
 # of plain text to /reader/translate; apps/reader/translation.py does the splitting,
 # caching and provider fallback.
+# AI summaries speak the OpenAI chat completions protocol, so any local runtime
+# (vLLM, Ollama's OpenAI shim, LM Studio) or hosted provider works unchanged.
+AI_ENABLED = env_bool("AI_ENABLED", False)
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
+AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
+AI_MODEL = os.environ.get("AI_MODEL", "").strip()
+AI_TIMEOUT = env_int("AI_TIMEOUT", 60)
+AI_MAX_TOKENS = env_int("AI_MAX_TOKENS", 400)
+AI_MAX_INPUT_CHARS = env_int("AI_MAX_INPUT_CHARS", 6000)
+
 TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)
 # auto tries the DLX sidecar first and falls back to Bing when DeepL rate limits the
 # whole IP range, which is the usual case for a home connection.

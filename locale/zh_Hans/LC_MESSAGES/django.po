@@ -6852,3 +6852,24 @@ msgstr "更多操作"
 #: templates/reader/feeds_skeleton.xhtml
 msgid "Story view"
 msgstr "文章视图"
+
+msgid "the AI endpoint did not answer"
+msgstr "AI 接口没有响应。"
+
+msgid "the AI endpoint rejected the API key"
+msgstr "AI 接口拒绝了该密钥。"
+
+msgid "the AI endpoint returned an unexpected body"
+msgstr "AI 接口返回了无法解析的内容。"
+
+msgid "the AI endpoint returned an empty summary"
+msgstr "AI 接口返回了空摘要。"
+
+msgid "this story has no text to summarize"
+msgstr "这篇文章没有可摘要的正文。"
+
+msgid "AI summaries are not configured"
+msgstr "尚未配置 AI 摘要。"
+
+msgid "there is nothing unread to brief"
+msgstr "当前没有未读内容可以生成简报。"

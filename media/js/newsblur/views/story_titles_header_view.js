@@ -155,8 +155,14 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             $view = this.view.$el;
             this.search_view = this.view.search_view;
         } else {
+            var feed = NEWSBLUR.assets.get_feed(this.options.feed_id);
+            if (!feed) {
+                // No feed selected (for example while the digest page is open).
+                this.$el.empty();
+                return this;
+            }
             this.view = new NEWSBLUR.Views.FeedTitleView({
-                model: NEWSBLUR.assets.get_feed(this.options.feed_id),
+                model: feed,
                 type: 'story'
             }).render();
             $view = this.view.$el;

@@ -12,7 +12,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
         "mouseenter .NB-story-title": "mouseenter_manage_icon",
-        "mouseleave .NB-story-title": "mouseleave_manage_icon"
+        "mouseleave .NB-story-title": "mouseleave_manage_icon",
+        "keydown .NB-storytitles-sentiment": "handle_icon_keydown",
+        "keydown .NB-story-manage-icon": "handle_icon_keydown"
+    },
+
+    // Keyboard parity for the two icon buttons: they were clickable divs, so
+    // Tab never reached them and Enter/Space did nothing.
+    handle_icon_keydown: function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        e.preventDefault();
+        e.stopPropagation();
+        $(e.currentTarget).trigger('click');
     },
 
     initialize: function () {
@@ -173,8 +184,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                <div class="NB-storytitles-sentiment" role="button"></div>\
-                <div class="NB-story-manage-icon" role="button"></div>\
+                <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
+                <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                 <% if (show_image_preview && story.image_url()) { %>\
                     <div class="NB-storytitles-story-image-container">\
                         <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
@@ -212,8 +223,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                <div class="NB-storytitles-sentiment" role="button"></div>\
-                <div class="NB-story-manage-icon" role="button"></div>\
+                <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
+                <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                 <% if (show_image_preview && story.image_url()) { %>\
                     <div class="NB-storytitles-story-image-container">\
                         <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
@@ -274,8 +285,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% } %>\
                 <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
-                    <div class="NB-storytitles-sentiment"></div>\
-                    <div class="NB-story-manage-icon" role="button"></div>\
+                    <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
+                    <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                     <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
@@ -309,8 +320,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 \
                 <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
-                    <div class="NB-storytitles-sentiment"></div>\
-                    <div class="NB-story-manage-icon" role="button"></div>\
+                    <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
+                    <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                     <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\

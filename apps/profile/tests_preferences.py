@@ -57,6 +57,18 @@ class CoercePreferenceTests(TestCase):
         )
         self.assertEqual(cleaned, {"theme": "dark"})
 
+    def test_story_measure_is_a_closed_set(self):
+        # modern.css keys body.NB-measure-<value> off this string, so a stray
+        # value would leave the reading column at the browser default width.
+        for value in ("narrow", "normal", "wide", "full"):
+            self.assertEqual(coerce_preference("story_measure", value), value)
+        with self.assertRaises(PreferenceError):
+            coerce_preference("story_measure", "gigantic")
+
+    def test_focus_mode_is_boolean(self):
+        self.assertIs(coerce_preference("focus_mode", "true"), True)
+        self.assertIs(coerce_preference("focus_mode", "false"), False)
+
     def test_merged_preferences_fills_defaults(self):
         merged = merged_preferences({"theme": "dark"})
         self.assertEqual(merged["theme"], "dark")
@@ -92,6 +104,16 @@ class SetPreferenceTests(TestCase):
         response = self.post(theme="dark", nope="1")
         self.assertEqual(response.json()["code"], -1)
         self.assertNotIn("theme", self.stored())
+
+    def test_story_measure_round_trips(self):
+        response = self.post(story_measure="wide")
+        self.assertEqual(response.json()["code"], 1)
+        self.assertEqual(self.stored()["story_measure"], "wide")
+
+    def test_story_measure_rejects_unknown_value(self):
+        response = self.post(story_measure="huge")
+        self.assertEqual(response.json()["code"], -1)
+        self.assertNotIn("story_measure", self.stored())
 
     def test_integer_field_rejects_text(self):
         response = self.post(feed_pane_size="wide")

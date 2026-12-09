@@ -111,10 +111,6 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
     },
 
     // stories.js keeps NewsBlur's English date style; other languages use the browser's Intl formats.
-    uses_english_dates: function () {
-        return (document.documentElement.lang || 'en').indexOf('en') === 0;
-    },
-
     localized_date_parts: function (date) {
         // Latin digits match the server's dates and Inflector.commas counts.
         var language = document.documentElement.lang + '-u-nu-latn';
@@ -147,34 +143,18 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             return midnight_tomorrow(midnight, -1);
         };
         var midnight = midnight_today();
-        if (!this.uses_english_dates()) {
-            var parts = this.localized_date_parts(date);
-            if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
-                return interpolate(gettext("Tomorrow, %(time)s"), parts, true);
-            } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
-                return parts.time;
-            } else if (date > midnight_yesterday(midnight) && date <= midnight) {
-                return interpolate(gettext("Yesterday, %(time)s"), parts, true);
-            }
-            return interpolate(gettext("%(date)s, %(time)s"), { date: parts.short_date, time: parts.time }, true);
+        // Both locales go through Intl. The English branch used to call moment's
+        // date.format() on a plain Date, which throws as soon as the interface is
+        // English and leaves the story list half-rendered.
+        var parts = this.localized_date_parts(date);
+        if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
+            return interpolate(gettext("Tomorrow, %(time)s"), parts, true);
+        } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
+            return parts.time;
+        } else if (date > midnight_yesterday(midnight) && date <= midnight) {
+            return interpolate(gettext("Yesterday, %(time)s"), parts, true);
         }
-        var time = date.format(dateformat == "24" ? "H:i" : "g:ia");
-
-        if (date > midnight) {
-            if (date > midnight_tomorrow(midnight)) {
-                if (date < midnight_tomorrow(midnight, 2)) {
-                    return "Tomorrow, " + time;
-                } else {
-                    return date.format("d M Y, ") + time;
-                }
-            } else {
-                return time;
-            }
-        } else if (date > midnight_yesterday(midnight)) {
-            return "Yesterday, " + time;
-        } else {
-            return date.format("d M Y, ") + time;
-        }
+        return interpolate(gettext("%(date)s, %(time)s"), { date: parts.short_date, time: parts.time }, true);
     },
 
     // stories.js: Grid cards show a relative age ("3 hours ago") so a card row
@@ -229,35 +209,15 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             return month;
         };
         var midnight = midnight_today();
-        if (!this.uses_english_dates()) {
-            var parts = this.localized_date_parts(date);
-            if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
-                return interpolate(gettext("Tomorrow, %(date)s %(time)s"), parts, true);
-            } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
-                return interpolate(gettext("Today, %(date)s %(time)s"), parts, true);
-            } else if (date > midnight_yesterday(midnight) && date <= midnight) {
-                return interpolate(gettext("Yesterday, %(date)s %(time)s"), parts, true);
-            }
-            return interpolate(gettext("%(weekday)s, %(date)s %(time)s"), parts, true);
+        var parts = this.localized_date_parts(date);
+        if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
+            return interpolate(gettext("Tomorrow, %(date)s %(time)s"), parts, true);
+        } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
+            return interpolate(gettext("Today, %(date)s %(time)s"), parts, true);
+        } else if (date > midnight_yesterday(midnight) && date <= midnight) {
+            return interpolate(gettext("Yesterday, %(date)s %(time)s"), parts, true);
         }
-        var time = date.format(dateformat == "24" ? "H:i" : "g:ia");
-        if (date > midnight) {
-            if (date > midnight_tomorrow(midnight)) {
-                if (date < midnight_tomorrow(midnight, 2)) {
-                    return "Tomorrow, " + date.format("F jS ") + time;
-                } else {
-                    return date.format("l, F jS Y ") + time;
-                }
-            } else {
-                return "Today, " + date.format("F jS ") + time;
-            }
-        } else if (date > midnight_yesterday(midnight)) {
-            return "Yesterday, " + date.format("F jS ") + time;
-        } else if (date > beginning_of_month()) {
-            return date.format("l, F jS ") + time;
-        } else {
-            return date.format("l, F jS Y ") + time;
-        }
+        return interpolate(gettext("%(weekday)s, %(date)s %(time)s"), parts, true);
     },
 
     mark_read: function (options) {

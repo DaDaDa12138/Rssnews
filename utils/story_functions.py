@@ -495,6 +495,24 @@ def strip_comments(html_string):
     return COMMENTS_RE.sub("", html_string)
 
 
+# Some feeds build their image URLs in their own JavaScript and ship the template with the
+# placeholder still in it: nikkei.com sends <img src=".../article/<id>/undefined">. The reader
+# proxies every content image through /imageproxy, so each view of such a story asks for a
+# URL that can only 404. Drop the tag at ingest rather than store it. The same placeholder
+# tail is filtered out of image_urls in apps/rss_feeds/models.py::is_placeholder_image_url.
+# utils/story_functions.py
+PLACEHOLDER_IMAGE_TAG = re.compile(
+    r"""<img\b[^>]*?\bsrc\s*=\s*["'][^"']*/(?:undefined|null|nan|none)["'][^>]*>""",
+    re.IGNORECASE,
+)
+
+
+def strip_placeholder_images(html_string):
+    if not html_string or "/" not in html_string:
+        return html_string
+    return PLACEHOLDER_IMAGE_TAG.sub("", html_string)
+
+
 def strip_comments__lxml(html_string=""):
     if not html_string:
         return html_string

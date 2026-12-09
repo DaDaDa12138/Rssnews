@@ -1,4 +1,5 @@
 import os
+import re
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -91,6 +92,22 @@ class PaneLayoutAssetsTests(SimpleTestCase):
         # renders one content-width off to the side.
         panes = read("media/css/reader/core/07-panes.css")
         self.assertRegex(panes, r"\.NB-pane-layout > #story_pane \{\s*position: relative;")
+
+    def test_mobile_drawer_keeps_the_pane_grid(self):
+        # Below 768px .left-pane is a fixed off-canvas drawer and stays
+        # NB-pane-hidden, so the rule that keeps it rendered has to keep it a
+        # grid. As a block its inline grid-template-rows are ignored: the feed
+        # list grows past the drawer height, .left-center-content never gets a
+        # constrained height, and the sidebar cannot scroll on a phone.
+        panes = read("media/css/reader/core/07-panes.css")
+        drawer = re.search(
+            r"@media \(max-width: 768px\) \{\s*(?:/\*.*?\*/\s*)?"
+            r"\.NB-pane-layout > \.left-pane\.NB-pane-hidden \{\s*display: (\w+);",
+            panes,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(drawer, "the mobile drawer rule is missing from 07-panes.css")
+        self.assertEqual(drawer.group(1), "grid")
 
     def test_sidebar_toggle_placeholder_is_gone(self):
         skeleton = read("templates/reader/feeds_skeleton.xhtml")

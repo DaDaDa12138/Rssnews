@@ -2278,6 +2278,86 @@ class UserSubscription(models.Model):
 
         # return cofeeds
 
+class PushSubscription(models.Model):
+    """One browser's Web Push endpoint for one user.
+
+    A user can have several: a phone, a laptop, a second profile. The endpoint is
+    unique per browser, so re-subscribing from the same browser updates the row
+    instead of stacking duplicates.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, db_index=True)
+    endpoint = models.URLField(max_length=500, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_pushed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("id",)
+
+    def __str__(self):
+        return "push:%s" % (self.user_id,)
+
+
+class FeedRule(models.Model):
+    """A user's standing instruction about incoming stories.
+
+    Rules run from a periodic task rather than at ingestion: a feed is shared by
+    every subscriber, so the per-user actions (mark read, tag, hide) only make
+    sense once the story exists and the user is known. Each run looks back a short
+    window, so a rule added today applies to today's stories without reprocessing
+    the archive.
+    """
+
+    FIELDS = ("title", "author", "url", "content")
+    OPERATORS = ("contains", "startswith", "equals", "regex")
+    ACTIONS = ("mark_read", "tag", "hide")
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, db_index=True)
+    feed_id = models.IntegerField(null=True, blank=True, help_text="null applies to every feed")
+    field = models.CharField(max_length=16, default="title")
+    operator = models.CharField(max_length=16, default="contains")
+    value = models.CharField(max_length=200)
+    action = models.CharField(max_length=16, default="mark_read")
+    action_value = models.CharField(max_length=100, blank=True)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_matched_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("id",)
+        indexes = [models.Index(fields=["user", "active"])]
+
+    def __str__(self):
+        return "%s %s %r -> %s" % (self.field, self.operator, self.value, self.action)
+
+    def matches(self, story):
+        if self.field == "title":
+            haystack = story.story_title or ""
+        elif self.field == "author":
+            haystack = story.story_author_name or ""
+        elif self.field == "url":
+            haystack = story.story_permalink or ""
+        else:
+            haystack = story.story_content or ""
+            if isinstance(haystack, bytes):
+                haystack = haystack.decode("utf-8", "ignore")
+
+        needle = self.value or ""
+        if self.operator == "startswith":
+            return haystack.lower().startswith(needle.lower())
+        if self.operator == "equals":
+            return haystack.strip().lower() == needle.strip().lower()
+        if self.operator == "regex":
+            try:
+                return re.search(needle, haystack, re.IGNORECASE) is not None
+            except re.error:
+                return False
+        return needle.lower() in haystack.lower()
+
+
 class RUserStory:
     @classmethod
     def mark_story_hashes_read(cls, user_id, story_hashes, username=None, r=None, s=None):
@@ -3661,3 +3741,139 @@ class SavedSearch(models.Model):
             self.save(update_fields=["share_token"])
         return self.share_token
 
+
+
+class AIUsage(models.Model):
+    """Calls and tokens per day per length.
+
+    Every summary costs an upstream call, so the settings window shows what the
+    endpoint has been doing instead of leaving the reader to guess. Counters are
+    incremented in place — one row per (day, style) rather than one row per call.
+    """
+
+    day = models.DateField()
+    style = models.CharField(max_length=16, default="brief")
+    calls = models.IntegerField(default=0)
+    errors = models.IntegerField(default=0)
+    prompt_tokens = models.IntegerField(default=0)
+    completion_tokens = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = "reader_aiusage"
+        unique_together = [("day", "style")]
+
+    @property
+    def tokens(self):
+        return self.prompt_tokens + self.completion_tokens
+
+    def __str__(self):
+        return f"{self.day} {self.style}: {self.calls} calls"
+
+
+class StorySummary(models.Model):
+    """One AI summary of one story.
+
+    The summary costs an upstream call and the same story is opened over and over, so
+    the text is stored next to the story hash instead of being regenerated per view.
+    Rows are global rather than per-user because this deployment has a single reader.
+    """
+
+    story_hash = models.CharField(max_length=64)
+    summary = models.TextField()
+    model_name = models.CharField(max_length=64, blank=True, default="")
+    style = models.CharField(max_length=16, blank=True, default="brief")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # One row per (story, length): switching between one-line and in-depth
+        # must not throw away the other, and neither should cost a second call
+        # when the reader flips back.
+        unique_together = [("story_hash", "style")]
+        indexes = [models.Index(fields=["created_at"])]
+
+    def __str__(self):
+        return f"{self.story_hash}: {self.summary[:40]}"
+
+
+class AISettings(models.Model):
+    """Deployment-wide AI endpoint configuration, editable from the reader.
+
+    The environment variables stay supported as a fallback for headless installs, but
+    whoever runs this instance should be able to paste a base URL and a key into the
+    settings window instead of editing .env and restarting. One row, no per-user scope:
+    the deployment has a single endpoint and a single key.
+    """
+
+    enabled = models.BooleanField(default=True)
+    base_url = models.CharField(max_length=500, blank=True, default="")
+    api_key = models.CharField(max_length=500, blank=True, default="")
+    model = models.CharField(max_length=200, blank=True, default="")
+    timeout = models.IntegerField(default=60)
+    max_tokens = models.IntegerField(default=400)
+    max_input_chars = models.IntegerField(default=6000)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "reader_aisettings"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.order_by("id").first()
+
+    @classmethod
+    def load_or_default(cls):
+        return cls.load() or cls()
+
+    def __str__(self):
+        return f"{self.base_url or '(unset)'} · {self.model or '(no model)'}"
+
+
+class AIDigest(models.Model):
+    """One AI digest over a set of feeds and a time window.
+
+    The page asks for an overview plus a one-line summary per source; expanding a
+    source costs a second call, so both the inputs (window, feeds, options) and the
+    output are stored. History is per user and only ever read back by its owner.
+    """
+
+    user = models.ForeignKey(User, related_name="ai_digests", on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    window_hours = models.IntegerField(default=24)
+    since = models.DateTimeField(null=True, blank=True)
+    until = models.DateTimeField(null=True, blank=True)
+    feed_ids = models.JSONField(default=list, blank=True)
+    options = models.JSONField(default=dict, blank=True)
+    overview = models.TextField(blank=True, default="")
+    sections = models.JSONField(default=list, blank=True)
+    story_count = models.IntegerField(default=0)
+    model_name = models.CharField(max_length=120, blank=True, default="")
+    bullets = models.JSONField(default=list, blank=True)
+    # A window with thousands of stories is summarised in the background, so the row
+    # also carries the job state the page polls.
+    status = models.CharField(max_length=12, default="done")
+    progress_done = models.IntegerField(default=0)
+    progress_total = models.IntegerField(default=0)
+    error = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "reader_aidigest"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "-created_at"])]
+
+    def summary_dict(self):
+        return {
+            "id": self.pk,
+            "created_at": self.created_at.isoformat(),
+            "window_hours": self.window_hours,
+            "feed_count": len(self.feed_ids or []),
+            "story_count": self.story_count,
+            "overview": self.overview,
+            "bullets": self.bullets or [],
+            "sections": self.sections or [],
+            "options": self.options or {},
+            "model": self.model_name,
+            "status": self.status,
+            "progress_done": self.progress_done,
+            "progress_total": self.progress_total,
+            "error": self.error,
+        }

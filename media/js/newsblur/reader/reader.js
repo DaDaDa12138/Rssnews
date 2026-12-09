@@ -58,6 +58,8 @@
                 'has_unfetched_feeds': false,
                 'count_unreads_after_import_working': false,
                 'sidebar_closed': this.options.hide_sidebar,
+                'focus_mode': false,
+                'focus_mode_restore': null,
                 'splash_page_frontmost': true,
                 // { type, value, scope, folder_name, origin } — set via
                 // open_classifier_filter, cleared by close_classifier_filter
@@ -171,6 +173,8 @@
             this.update_layout_toggle_icon();
             this.load_delayed_stylesheets();
             this.load_theme();
+            this.apply_focus_mode();
+            this.setup_reading_progress();
             this.setup_classifier_filter_popstate();
         },
 
@@ -1596,6 +1600,7 @@
                 this.flags.date_filter_end = options.date_filter_end;
             }
             this.$s.$feed_scroll.scrollTop(0);
+            this.restore_feed_scroll();
             this.$s.$starred_header.removeClass('NB-selected');
             this.$s.$read_header.removeClass('NB-selected');
             this.$s.$river_infrequent_header.removeClass('NB-selected');
@@ -1663,6 +1668,19 @@
                 this.$s.$layout.removeClass('NB-add-site-active');
             }
             this.flags['add_site_view'] = false;
+
+            if (this.ai_digest_view) {
+                this.ai_digest_view.close();
+                this.ai_digest_view = null;
+                NEWSBLUR.app.ai_digest = null;
+                this.$s.$layout.removeClass('NB-digest-active');
+                this.$s.$content_pane.removeClass('NB-digest-host');
+                $('body').removeClass('NB-digest-open');
+                if (this.layout.contentLayout) {
+                    this.layout.contentLayout.resizeAll();
+                }
+            }
+            this.flags['ai_digest_view'] = false;
 
             this.active_folder = null;
             this.active_feed = null;
@@ -3160,6 +3178,13 @@
                 return;
             }
 
+            // Pages that own the content pane (the AI digest) leave no feed selected.
+            // Building the feed bar there hands FeedTitleView an undefined model and
+            // Backbone throws on listenTo, so there is simply nothing to draw.
+            if (!this.active_feed) {
+                return;
+            }
+
             if (NEWSBLUR.app.story_titles_header) {
                 NEWSBLUR.app.story_titles_header.remove();
             }
@@ -3334,6 +3359,12 @@
                 .removeClass('NB-line-spacing-l')
                 .removeClass('NB-line-spacing-xl');
             $body.addClass('NB-line-spacing-' + NEWSBLUR.Preferences['story_line_spacing']);
+
+            $body.removeClass('NB-measure-narrow')
+                .removeClass('NB-measure-normal')
+                .removeClass('NB-measure-wide')
+                .removeClass('NB-measure-full');
+            $body.addClass('NB-measure-' + (NEWSBLUR.Preferences['story_measure'] || 'normal'));
 
             $body.removeClass('NB-density-compact')
                 .removeClass('NB-density-comfortable');
@@ -3694,6 +3725,181 @@
             this.resize_window();
             this.flags['sidebar_closed'] = false;
             NEWSBLUR.app.story_titles_header.watch_toggled_sidebar();
+        },
+
+        // ==================
+        // = Reading progress =
+        // ==================
+        //
+        // A 3px bar pinned to the top of the story pane showing how much of the
+        // *selected story* has been read. The scroll container depends on the
+        // layout (see click_link_in_story in story_detail_view.js): the story
+        // list in full/split, the titles list in list/grid/magazine.
+
+        setup_reading_progress: function () {
+            var self = this;
+            var $pane = $('#story_pane');
+            if (!$pane.length) return;
+
+            if (!$pane.find('.NB-reading-progress').length) {
+                $pane.append($.make('div', { className: 'NB-reading-progress', 'aria-hidden': 'true' }, [
+                    $.make('div', { className: 'NB-reading-progress-bar' })
+                ]));
+            }
+
+            this.$s.$reading_progress = $pane.find('.NB-reading-progress-bar');
+
+            var ticking = false;
+            var on_scroll = function () {
+                if (ticking) return;
+                ticking = true;
+                window.requestAnimationFrame(function () {
+                    ticking = false;
+                    self.update_reading_progress();
+                    self.save_feed_scroll();
+                });
+            };
+
+            _.each(['$feed_scroll', '$story_titles', '$text_view'], function (ref) {
+                var $el = self.$s[ref];
+                if ($el && $el.length) $el.off('scroll.reading_progress').on('scroll.reading_progress', on_scroll);
+            });
+            $(window).off('resize.reading_progress').on('resize.reading_progress', on_scroll);
+
+            this.update_reading_progress();
+        },
+
+        story_scroller: function () {
+            var layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+            if (_.contains(['list', 'grid', 'magazine'], layout)) return this.$s.$story_titles;
+            if (this.flags['temporary_story_view'] || this.story_view == 'text') return this.$s.$text_view;
+            return this.$s.$feed_scroll;
+        },
+
+        // How far through the current list the reader is. The scroller depends
+        // on the layout: the story list in full/split, the titles list in
+        // list/grid/magazine (see click_link_in_story in story_detail_view.js).
+        update_reading_progress: function () {
+            var $bar = this.$s.$reading_progress;
+            var $scroller = this.story_scroller();
+            if (!$bar || !$bar.length) return;
+
+            if (!$scroller || !$scroller.length) {
+                $bar.css('width', '0%').removeClass('NB-complete');
+                return;
+            }
+
+            var scrollable = $scroller[0].scrollHeight - $scroller.height();
+            var percent = scrollable > 8
+                ? Math.min(100, Math.max(0, ($scroller.scrollTop() / scrollable) * 100))
+                : 0;
+
+            $bar.css('width', percent.toFixed(2) + '%');
+            $bar.toggleClass('NB-complete', percent >= 99);
+        },
+
+        // Reading position survives a feed switch and a reload. One blob keyed
+        // by feed id is enough; entries are dropped when a feed disappears.
+        FEED_SCROLL_KEY: 'nb-feed-scroll',
+
+        read_feed_scroll_store: function () {
+            try {
+                return JSON.parse(window.localStorage.getItem(this.FEED_SCROLL_KEY) || '{}') || {};
+            } catch (err) {
+                return {};
+            }
+        },
+
+        save_feed_scroll: function () {
+            var feed_id = this.active_feed;
+            var $scroller = this.story_scroller();
+            if (!feed_id || !$scroller || !$scroller.length) return;
+
+            var store = this.read_feed_scroll_store();
+            store[feed_id] = $scroller.scrollTop();
+            try {
+                window.localStorage.setItem(this.FEED_SCROLL_KEY, JSON.stringify(store));
+            } catch (err) {
+                // Private mode / quota: position memory is a nicety, not a requirement.
+            }
+        },
+
+        restore_feed_scroll: function () {
+            var feed_id = this.active_feed;
+            var self = this;
+            if (!feed_id) return;
+
+            var offset = this.read_feed_scroll_store()[feed_id];
+            if (!offset) return;
+
+            _.delay(function () {
+                var $scroller = self.story_scroller();
+                if ($scroller && $scroller.length) {
+                    $scroller.scrollTop(offset);
+                    self.update_reading_progress();
+                }
+            }, 350);
+        },
+
+        // ==============
+        // = Focus mode =
+        // ==============
+        //
+        // Reading happens in the story pane; everything else is navigation
+        // chrome. Focus mode collapses the sidebar and the titles pane through
+        // the layout manager (so the grid tracks actually shrink instead of
+        // leaving empty columns) and hides the rail and taskbar in CSS.
+
+        apply_focus_mode: function () {
+            this.set_focus_mode(!!NEWSBLUR.assets.preference('focus_mode'), { save: false, restore: false });
+        },
+
+        toggle_focus_mode: function (force) {
+            var on = _.isUndefined(force) ? !this.flags.focus_mode : !!force;
+            this.set_focus_mode(on);
+        },
+
+        set_focus_mode: function (on, options) {
+            options = options || {};
+            on = !!on;
+
+            if (on) {
+                this.flags['focus_mode_restore'] = {
+                    sidebar: !this.flags['sidebar_closed'],
+                    titles: !this.flags['story_titles_closed']
+                };
+                if (!this.flags['sidebar_closed']) this.close_sidebar();
+                if (!this.flags['story_titles_closed']) this.close_story_titles_pane();
+            } else if (options.restore !== false) {
+                var restore = this.flags['focus_mode_restore'];
+                this.flags['focus_mode_restore'] = null;
+                if (restore && restore.sidebar && this.flags['sidebar_closed']) this.open_sidebar();
+                if (restore && restore.titles && this.flags['story_titles_closed']) this.open_story_titles_pane();
+            }
+
+            this.flags['focus_mode'] = on;
+            this.$s.$body.toggleClass('NB-focus-mode', on);
+
+            var $exit = this.$s.$body.find('.NB-focus-exit');
+            if (on && !$exit.length) {
+                $exit = $.make('button', {
+                    className: 'NB-focus-exit',
+                    type: 'button',
+                    'aria-label': gettext('Exit focus mode'),
+                    title: gettext('Exit focus mode (Esc)')
+                }, gettext('Exit focus mode'));
+                $exit.on('click.focus_mode', _.bind(function (e) {
+                    e.preventDefault();
+                    this.toggle_focus_mode(false);
+                }, this));
+                this.$s.$body.append($exit);
+            } else if (!on) {
+                $exit.off('.focus_mode').remove();
+            }
+
+            if (options.save !== false) {
+                NEWSBLUR.assets.preference('focus_mode', on);
+            }
         },
 
         toggle_story_titles_pane: function (update_layout) {
@@ -5126,6 +5332,21 @@
                 NEWSBLUR.reader.hide_feed_chooser_button();
                 NEWSBLUR.assets.load_feeds();
                 this.hide_manage_menu();
+
+                var feed = NEWSBLUR.assets.get_feed(feed_id);
+                var feed_title = feed ? feed.get('feed_title') : gettext('Site');
+                NEWSBLUR.utils.show_message(
+                    mute ? interpolate(gettext("%(site)s muted"), { site: feed_title }, true)
+                         : interpolate(gettext("%(site)s un-muted"), { site: feed_title }, true),
+                    {
+                        action: {
+                            label: gettext('Undo'),
+                            callback: _.bind(function () {
+                                this.manage_menu_mute_feed(feed_id, mute, mute_duration_days);
+                            }, this)
+                        }
+                    }
+                );
             }, this));
         },
 
@@ -6812,6 +7033,68 @@
 
         },
 
+        setup_story_swipe: function () {
+            if (this.flags.story_swipe_ready) return;
+            this.flags.story_swipe_ready = true;
+            NEWSBLUR.reader_swipe.attach(this);
+        },
+
+        open_ai_digest: function (options) {
+            options = options || {};
+
+            if (this.flags['ai_digest_view'] && this.ai_digest_view) {
+                if (!options.router) {
+                    NEWSBLUR.router.navigate('/digest');
+                }
+                return;
+            }
+
+            this.reset_feed(options);
+            this.hide_splash_page();
+
+            this.active_feed = 'ai-digest';
+            this.flags['ai_digest_view'] = true;
+            this.flags['river_view'] = true;
+
+            this.$s.$layout.addClass('NB-view-river');
+            this.$s.$layout.addClass('NB-digest-active');
+            // The digest is a page, not a pane. Hiding the story panes in CSS keeps
+            // the layout manager out of it: it animates widths, which is wrong here.
+            $('body').addClass('NB-digest-open');
+            this.$s.$content_pane.addClass('NB-digest-host');
+
+            this.ai_digest_view = new NEWSBLUR.ReaderAIDigest({});
+            NEWSBLUR.app.ai_digest = this.ai_digest_view;
+            this.$s.$content_pane.append(this.ai_digest_view.$el);
+
+            if (!options.router) {
+                NEWSBLUR.router.navigate('/digest');
+            }
+        },
+
+        open_rules: function () {
+            new NEWSBLUR.ReaderRules();
+        },
+
+        open_ai_settings: function () {
+            new NEWSBLUR.ReaderAISettings();
+        },
+
+        open_brief: function () {
+            new NEWSBLUR.ReaderBrief();
+        },
+
+        open_feed_health: function () {
+            new NEWSBLUR.ReaderFeedHealth();
+        },
+
+        open_command_palette: function () {
+            if (!this.command_palette) {
+                this.command_palette = new NEWSBLUR.Views.CommandPalette();
+            }
+            this.command_palette.toggle();
+        },
+
         handle_keyup: function (elem, e) {
             var self = this;
 
@@ -6831,6 +7114,14 @@
                 e.preventDefault();
                 self.open_keyboard_shortcuts_modal();
             });
+            $document.bind('keydown', 'meta+k', function (e) {
+                e.preventDefault();
+                self.open_command_palette();
+            });
+            $document.bind('keydown', 'ctrl+k', function (e) {
+                e.preventDefault();
+                self.open_command_palette();
+            });
             $document.bind('keydown', 'down', function (e) {
                 e.preventDefault();
                 if (NEWSBLUR.assets.preference('keyboard_verticalarrows') == 'scroll') {
@@ -6848,6 +7139,16 @@
                 } else {
                     self.show_next_story(-1);
                 }
+            });
+            $document.bind('keydown', 'f', function (e) {
+                e.preventDefault();
+                self.toggle_focus_mode();
+            });
+            $document.bind('keydown', 'esc', function (e) {
+                if (!self.flags.focus_mode) return;
+                if ($('.NB-modal:visible').length) return;
+                e.preventDefault();
+                self.toggle_focus_mode(false);
             });
             $document.bind('keydown', 'j', function (e) {
                 e.preventDefault();

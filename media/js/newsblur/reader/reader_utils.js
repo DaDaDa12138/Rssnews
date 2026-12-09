@@ -435,7 +435,9 @@ NEWSBLUR.utils = {
     },
 
     is_url_iframe_buster: function (url) {
-        // Also change in utils/page_importer.py.
+        // Also change in apps/rss_feeds/page_importer.py.
+        // Match the hostname, not the raw URL: a substring test also caught
+        // hellogithub.com (it contains "github.com") and hid its stories' pages.
         var BROKEN_URLS = [
             'nytimes.com',
             'github.com',
@@ -446,10 +448,21 @@ NEWSBLUR.utils = {
             'twitter.com',
             'rankexploits',
             'gamespot.com',
+            'espn.com',
             'royalroad.com'
         ];
+        var hostname = '';
+        try {
+            hostname = new URL(/^[a-z]+:\/\//i.test(url) ? url : 'http://' + url).hostname.toLowerCase();
+        } catch (e) {
+            return false;
+        }
+        if (!hostname) return false;
         return _.any(BROKEN_URLS, function (broken_url) {
-            return _.string.contains(url, broken_url);
+            if (broken_url.indexOf('.') !== -1) {
+                return hostname === broken_url || _.string.endsWith(hostname, '.' + broken_url);
+            }
+            return _.string.contains(hostname, broken_url);
         });
     },
 
@@ -555,20 +568,47 @@ NEWSBLUR.utils = {
 
     // Short-lived status line for save failures and rule results. Filters and
     // saved searches used to call this but it was never defined.
+    //
+    // options.action = { label: "Undo", callback: fn } turns the toast into an
+    // undo affordance. Actions get a longer dwell because the reader has to
+    // notice the toast before the offer disappears.
     show_message: function (message, options) {
         options = options || {};
 
         var $message = $('.NB-message-toast');
+        var self = this;
 
         if (!$message.length) {
-            $message = $.make('div', { className: 'NB-message-toast', role: 'status' }).appendTo('body');
+            $message = $.make('div', { className: 'NB-message-toast' }).appendTo('body');
         }
 
-        $message.text(message).addClass('NB-visible');
+        $message.empty();
+        $message.append($.make('span', { className: 'NB-message-text', role: 'status' }, message));
+
+        var action = options.action;
+        if (action && action.label && $.isFunction(action.callback)) {
+            var $action = $.make('button', {
+                type: 'button',
+                className: 'NB-message-action'
+            }, action.label);
+            $action.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                clearTimeout(self._message_timer);
+                $message.removeClass('NB-visible NB-has-action');
+                action.callback();
+            });
+            $message.append($action);
+            $message.addClass('NB-has-action');
+        } else {
+            $message.removeClass('NB-has-action');
+        }
+
+        $message.addClass('NB-visible');
         clearTimeout(this._message_timer);
         this._message_timer = setTimeout(function () {
-            $message.removeClass('NB-visible');
-        }, options.duration || 4000);
+            $message.removeClass('NB-visible NB-has-action');
+        }, options.duration || (action ? 8000 : 4000));
     }
 
 };

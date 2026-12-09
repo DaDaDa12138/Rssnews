@@ -53,3 +53,6 @@ pytz>=2025.1
 Pillow>=11,<13
 psutil>=6,<8
 attrs>=24
+
+# --- Web Push ---
+pywebpush>=2.0,<3

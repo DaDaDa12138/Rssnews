@@ -63,6 +63,8 @@ PREFERENCE_DEFAULTS = {
     "feed_size": "m",
     "story_size": "m",
     "story_line_spacing": "m",
+    "story_measure": "normal",
+    "focus_mode": False,
     "story_button_placement": "right",
     "sticky_story_sideoptions": True,
     "title_counts": True,
@@ -109,7 +111,10 @@ EXTRA_PREFERENCE_TYPES = {"language": STRING, "hide_mobile": BOOL}
 # Preferences whose value must be one of a fixed set. "theme" drives body.NB-dark
 # (media/css/reader/grid.css:835) and the first-paint script in templates/base.html,
 # so a stale or hand-written value would leave the reader with no theme at all.
-ENUM_PREFERENCES = {"theme": ("auto", "light", "dark")}
+ENUM_PREFERENCES = {
+    "theme": ("auto", "light", "dark"),
+    "story_measure": ("narrow", "normal", "wide", "full"),
+}
 
 MAX_STRING_LENGTH = 200
 MAX_LIST_LENGTH = 500

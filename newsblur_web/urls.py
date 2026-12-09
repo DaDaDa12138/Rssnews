@@ -36,6 +36,7 @@ urlpatterns = [
     re_path(r"^saved/(?P<tag_name>[^/]+)?/?$", reader_views.index, name="saved-stories-tag"),
     re_path(r"^saved/?$", reader_views.index),
     re_path(r"^read/?$", reader_views.index),
+    re_path(r"^digest/?$", reader_views.index),
     re_path(r"^story/.*$", reader_views.index),
     re_path(r"^rss_feeds/", include("apps.rss_feeds.urls")),
     re_path(r"^discover/autocomplete/?$", rss_feeds_views.feed_autocomplete, name="feed-autocomplete"),

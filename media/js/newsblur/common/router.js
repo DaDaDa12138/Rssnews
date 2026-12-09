@@ -11,6 +11,7 @@ NEWSBLUR.Router = Backbone.Router.extend({
         "site/:site_id/": "site",
         "site/:site_id": "site",
         "read": "read",
+        "digest": "digest",
         "saved": "starred",
         "saved/:tag": "starred",
         "folder/saved": "starred",
@@ -85,6 +86,10 @@ NEWSBLUR.Router = Backbone.Router.extend({
         }
         console.log(["read stories", options]);
         NEWSBLUR.reader.open_read_stories(options);
+    },
+
+    digest: function () {
+        NEWSBLUR.reader.open_ai_digest({ router: true });
     },
 
     starred: function (tag) {

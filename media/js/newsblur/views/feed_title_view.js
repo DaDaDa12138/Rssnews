@@ -134,12 +134,12 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
               </div>\
           <% } %>\
           <%= $.favicon_html(feed, { role: type == "story" ? "button" : null }) %>\
-          <span class="feed_title" dir="auto">\
+          <span class="feed_title" dir="auto" title="<%= feed.get(\'feed_title\') %>">\
             <%= feed.get("feed_title") %>\
           </span>\
           <div class="NB-feed-exception-icon"></div>\
           <div class="NB-feed-unfetched-icon"></div>\
-          <div class="NB-feedlist-manage-icon" role="button"></div>\
+          <div class="NB-feedlist-manage-icon" role="button" aria-label="<%= gettext(\'Site options\') %>"></div>\
           <div class="NB-feed-highlight"></div>\
           <% if (organizer) { %>\
               <div class="NB-feed-organizer-sort NB-feed-organizer-subscribers">\

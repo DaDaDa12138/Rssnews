@@ -5,6 +5,8 @@ feeds_skeleton.xhtml: fixed icon rail on the inline-start edge. .NB-layout and
 #NB-splash are inset by --nb-rail-w in modern.css, so the rail never overlaps the
 reader panes. Icons come from media/img/icons/nouns/.
 {% endcomment %}
+<a class="NB-skip-link" href="#story_titles">{% trans "Skip to story list" %}</a>
+
 <nav id="NB-rail" aria-label="{% trans "NewsBlur Dashboard" %}">
     <a class="NB-rail-logo" href="{% url "index" %}" title="NewsBlur">
         <span class="NB-rail-logo-mark">N</span>
@@ -24,6 +26,10 @@ reader panes. Icons come from media/img/icons/nouns/.
                 title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
             <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
             <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
+        </button>
+        <button type="button" class="NB-rail-item" data-rail-action="digest"
+                title="{% trans "AI digest" %}" aria-label="{% trans "AI digest" %}">
+            <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
         </button>
         <button type="button" class="NB-rail-item" data-rail-action="add"
                 title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
@@ -373,7 +379,7 @@ reader panes. Icons come from media/img/icons/nouns/.
 
         <div class="content-pane">
 
-            <div id="story_titles" class="right-north">
+            <div id="story_titles" class="right-north" tabindex="-1">
                 <div class="NB-story-titles"></div>
             </div>
 

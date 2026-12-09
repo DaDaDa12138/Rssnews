@@ -1377,7 +1377,16 @@ body.NB-dark .NB-view-river #story_titles.NB-layout-list .NB-story-title-list .N
     color: var(--nb-text);
     font-size: var(--nb-fs-5);
     line-height: var(--nb-lh-relaxed);
+    max-width: var(--nb-reading-measure);
+    margin-inline: auto;
 }
+
+/* Reading measure presets. `apply_story_styling()` puts one of these on <body>;
+   Preferences > Story measure writes the choice back through the popover. */
+body.NB-measure-narrow { --nb-reading-measure: 34rem; }
+body.NB-measure-normal { --nb-reading-measure: 42rem; }
+body.NB-measure-wide { --nb-reading-measure: 52rem; }
+body.NB-measure-full { --nb-reading-measure: none; }
 
 .NB-feed-story-content p {
     margin: 0 0 1em;
@@ -2371,6 +2380,15 @@ body.NB-dark .NB-feed-story-content code {
     border-bottom: 1px solid var(--nb-border);
     border-radius: 0;
     overflow: visible;
+}
+
+/* The label and the options are floats (core/13-modals.css). With overflow left
+   visible for the select popovers, nothing contains them, so every row collapsed
+   to its padding and the lower half of the General tab overlapped itself. */
+.NB-modal-preferences .NB-preference::after {
+    content: "";
+    display: table;
+    clear: both;
 }
 
 .NB-modal-preferences .NB-preference .NB-preference-label {
@@ -6085,4 +6103,1506 @@ body.NB-sheet-open {
     .NB-sheet-scrim {
         transition: none;
     }
+}
+
+/* ---- Focus mode (reader.js:set_focus_mode) --------------------------------
+   The panes themselves are collapsed by the layout manager, so only the two
+   pieces of chrome that live outside the pane grid need hiding here. */
+
+body.NB-focus-mode #NB-rail,
+body.NB-focus-mode .NB-taskbar-container {
+    display: none;
+}
+
+body.NB-focus-mode .NB-feed-story-content {
+    /* The measure already caps the line length; this keeps short stories from
+       hugging the left edge of a very wide window. */
+    margin-inline: auto;
+}
+
+.NB-focus-exit {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: 999px;
+    background: var(--nb-surface);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-2);
+    font-family: inherit;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: var(--nb-shadow-md);
+    opacity: .35;
+    transition: opacity var(--nb-dur) var(--nb-ease);
+}
+
+.NB-focus-exit:hover,
+.NB-focus-exit:focus-visible {
+    opacity: 1;
+    color: var(--nb-text);
+}
+
+@media (max-width: 620px) {
+    .NB-focus-exit {
+        right: 10px;
+        bottom: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-focus-exit {
+        transition: none;
+    }
+}
+
+/* ---- Code blocks & wide tables ------------------------------------------- */
+
+.NB-code-block {
+    position: relative;
+    margin: 0 0 1em;
+}
+
+.NB-code-block pre {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    font-family: var(--nb-font-mono);
+    font-size: var(--nb-fs-3);
+    line-height: 1.55;
+    overflow-x: auto;
+}
+
+.NB-code-copy {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    font-family: inherit;
+    line-height: 1.4;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--nb-dur-fast) var(--nb-ease), color var(--nb-dur-fast) var(--nb-ease);
+}
+
+.NB-code-block:hover .NB-code-copy,
+.NB-code-copy:focus-visible,
+.NB-code-copy.NB-copied {
+    opacity: 1;
+}
+
+.NB-code-copy:hover {
+    color: var(--nb-text);
+}
+
+.NB-code-copy.NB-copied {
+    color: var(--nb-accent);
+}
+
+.NB-table-scroll {
+    max-width: 100%;
+    margin: 0 0 1em;
+    overflow-x: auto;
+}
+
+.NB-table-scroll table {
+    margin: 0;
+}
+
+@media (hover: none) {
+    /* No hover on touch devices, so the button has to be visible up front. */
+    .NB-code-copy {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-code-copy {
+        transition: none;
+    }
+}
+
+/* ---- Reading progress (reader.js:setup_reading_progress) ------------------
+   #story_pane is the containing block (core/07-panes.css) and does not scroll,
+   so the bar stays pinned while the story list scrolls underneath it. */
+
+.NB-reading-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 30;
+    pointer-events: none;
+    background: transparent;
+}
+
+.NB-reading-progress-bar {
+    width: 0;
+    height: 100%;
+    background: var(--nb-accent);
+    opacity: .75;
+    transition: width 90ms linear;
+}
+
+.NB-reading-progress-bar.NB-complete {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-reading-progress-bar {
+        transition: none;
+    }
+}
+
+/* Toast with an inline action (reader_utils.js:show_message) */
+.NB-message-toast.NB-has-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.NB-message-toast .NB-message-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-message-action {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    color: var(--nb-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.NB-message-action:hover,
+.NB-message-action:focus-visible {
+    background: var(--nb-hover);
+}
+
+/* ---- Unread divider (story_titles_view.js:update_unread_divider) ---------- */
+
+.NB-story-title-container.NB-unread-divider {
+    position: relative;
+    margin-top: 18px;
+}
+
+.NB-story-title-container.NB-unread-divider::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--nb-border-strong);
+}
+
+.NB-story-title-container.NB-unread-divider::before {
+    content: attr(data-unread-divider-label);
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 10px;
+    background: var(--nb-bg);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    line-height: 1.6;
+    white-space: nowrap;
+    z-index: 2;
+}
+
+/* ---- Duplicate story grouping (story_titles_view.js:apply_story_dedup) ---- */
+
+.NB-story-title-container.NB-dedup-duplicate {
+    display: none;
+}
+
+.NB-dedup-badge {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 9px;
+    background: var(--nb-bg);
+    color: var(--nb-meta);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+}
+
+.NB-dedup-badge:hover,
+.NB-dedup-badge:focus-visible {
+    background: var(--nb-accent);
+    border-color: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+.NB-story-title-container.NB-dedup-primary.NB-dedup-expanded .NB-dedup-badge {
+    background: var(--nb-accent);
+    border-color: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+/* ---- Command palette (views/command_palette.js) --------------------------- */
+
+.NB-command-palette {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 12vh;
+    background: rgba(8, 12, 20, .38);
+}
+
+.NB-command-card {
+    width: min(640px, 92vw);
+    max-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 12px;
+    background: var(--nb-bg);
+    box-shadow: 0 24px 60px rgba(8, 12, 20, .28);
+}
+
+.NB-command-input {
+    width: 100%;
+    padding: 14px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--nb-border);
+    background: transparent;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-3);
+    outline: none;
+}
+
+.NB-command-results {
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.NB-command-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--nb-text);
+    cursor: pointer;
+}
+
+.NB-command-result.NB-active {
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+.NB-command-hint {
+    flex: 0 0 auto;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-command-result.NB-active .NB-command-hint {
+    color: var(--nb-on-accent);
+    opacity: .8;
+}
+
+.NB-command-empty {
+    padding: 16px 12px;
+    color: var(--nb-meta);
+    text-align: center;
+}
+
+/* ---- Skip link (templates/reader/feeds_skeleton.xhtml) -------------------- */
+
+.NB-skip-link {
+    position: absolute;
+    top: -60px;
+    left: 8px;
+    z-index: 2000;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+    font-size: var(--nb-fs-2);
+    text-decoration: none;
+    transition: top .12s ease;
+}
+
+.NB-skip-link:focus-visible,
+.NB-skip-link:focus {
+    top: 8px;
+    outline: 2px solid var(--nb-on-accent);
+    outline-offset: 2px;
+}
+
+/* ---- AI summary (common/ai_summary.js) ------------------------------------ */
+
+.NB-ai-summary {
+    margin: 0 0 14px;
+}
+
+.NB-ai-summary-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.NB-ai-summary-button:hover,
+.NB-ai-summary-button:focus-visible {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
+.NB-ai-summary-button.NB-active {
+    background: var(--nb-accent);
+    border-color: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+.NB-ai-summary-button.NB-loading {
+    opacity: .6;
+    cursor: progress;
+}
+
+.NB-ai-summary-body {
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--nb-accent);
+    border-radius: 0 8px 8px 0;
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.NB-ai-summary-body.NB-loading {
+    color: var(--nb-meta);
+    font-style: italic;
+}
+
+.NB-ai-summary-p + .NB-ai-summary-p,
+.NB-ai-summary-points + .NB-ai-summary-p {
+    margin-top: 8px;
+}
+
+.NB-ai-summary-points {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.NB-ai-summary-points li {
+    margin: 4px 0;
+}
+
+.NB-ai-summary-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.NB-ai-summary-styles {
+    display: inline-flex;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.NB-ai-summary-style {
+    padding: 2px 11px;
+    border: 0;
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    line-height: 1.7;
+    cursor: pointer;
+}
+
+.NB-ai-summary-style + .NB-ai-summary-style {
+    border-left: 1px solid var(--nb-border-strong);
+}
+
+.NB-ai-summary-style:hover,
+.NB-ai-summary-style:focus-visible {
+    color: var(--nb-accent);
+}
+
+.NB-ai-summary-style.NB-active {
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+.NB-ai-summary-again {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.NB-ai-summary-again:hover,
+.NB-ai-summary-again:focus-visible {
+    color: var(--nb-accent);
+}
+
+.NB-ai-summary-again:disabled {
+    opacity: .5;
+    cursor: progress;
+}
+
+/* ---- Read aloud (common/tts.js) ------------------------------------------- */
+
+.NB-tts {
+    margin: 0 0 14px;
+}
+
+.NB-tts-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.NB-tts-button:hover,
+.NB-tts-button:focus-visible {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
+.NB-tts-button.NB-active {
+    background: var(--nb-accent);
+    border-color: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+/* ---- Export buttons (common/export_markdown.js) --------------------------- */
+
+.NB-export {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.NB-export-button {
+    padding: 4px 12px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.NB-export-button:hover,
+.NB-export-button:focus-visible {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
+/* ---- Feed health modal (reader/reader_feed_health.js) --------------------- */
+
+.NB-modal-feed-health .NB-feed-health-body {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px 2px 12px;
+}
+
+.NB-feed-health-summary {
+    padding: 0 2px 10px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-feed-health-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nb-text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.NB-feed-health-row:hover,
+.NB-feed-health-row:focus-visible {
+    background: var(--nb-surface);
+}
+
+.NB-feed-health-title {
+    font-size: var(--nb-fs-2);
+}
+
+.NB-feed-health-detail {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-feed-health-empty {
+    padding: 18px 10px;
+    color: var(--nb-meta);
+    text-align: center;
+}
+
+/* ---- Sidebar density (U11) ------------------------------------------------
+   The density preference already existed but only shortened the feed row.
+   Drive the token so favicons, counts and folder rows follow it too. */
+
+body.NB-density-compact {
+    --nb-sidebar-row-h: 26px;
+}
+
+body.NB-density-comfortable {
+    --nb-sidebar-row-h: 38px;
+}
+
+/* Long feed and folder names: ellipsis instead of a ragged wrap, with the full
+   name in the title attribute (set in feed_title_view.js / folder_view.js). */
+.NB-feedlist .feed_title,
+.NB-feedlist .folder_title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- Loading skeleton (U10) ----------------------------------------------
+   While a feed opens the list is empty and the pane used to be blank. Paint
+   placeholder rows from a repeating gradient so the layout does not jump when
+   the first page lands. */
+
+.NB-story-titles:empty::after {
+    content: "";
+    display: block;
+    height: 70vh;
+    margin: 12px 14px;
+    border-radius: var(--nb-radius-sm);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--nb-surface) 0,
+        var(--nb-surface) 42px,
+        transparent 42px,
+        transparent 58px
+    );
+    opacity: .55;
+    animation: nb-skeleton-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes nb-skeleton-breathe {
+    0%, 100% { opacity: .35; }
+    50% { opacity: .7; }
+}
+
+/* ---- Motion and contrast (U9) --------------------------------------------
+   Honour the OS settings: no transitions or loops when the reader asked for
+   less motion, stronger borders and muted text when they asked for more
+   contrast. Both reuse existing tokens, so the colour-literal budget holds. */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .NB-story-titles:empty::after {
+        animation: none;
+        opacity: .45;
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --nb-border: var(--nb-text);
+        --nb-border-strong: var(--nb-text);
+        --nb-meta: var(--nb-text);
+    }
+
+    .NB-feedlist .feed.NB-selected,
+    .NB-feedlist .folder.NB-selected > .folder_title {
+        box-shadow: inset 3px 0 0 var(--nb-text);
+    }
+}
+
+/* ---- Daily brief (reader/reader_brief.js) --------------------------------- */
+
+.NB-modal-brief .NB-brief-body {
+    min-height: 90px;
+    padding: 4px 2px 12px;
+}
+
+.NB-brief-text {
+    color: var(--nb-text);
+    font-size: var(--nb-fs-3);
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.NB-brief-meta {
+    margin-top: 12px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-brief-empty {
+    padding: 20px 8px;
+    color: var(--nb-meta);
+    text-align: center;
+}
+
+.NB-brief-refresh {
+    margin-top: 8px;
+}
+
+/* ---- Rules window (reader/reader_rules.js) -------------------------------- */
+
+.NB-modal-rules .NB-rules-list {
+    max-height: 40vh;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+.NB-rules-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-rules-item.NB-rules-paused .NB-rules-summary {
+    color: var(--nb-meta);
+    text-decoration: line-through;
+}
+
+.NB-rules-summary {
+    font-size: var(--nb-fs-2);
+}
+
+.NB-rules-actions {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.NB-rules-toggle,
+.NB-rules-delete {
+    padding: 3px 9px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+
+.NB-rules-toggle:hover,
+.NB-rules-delete:hover {
+    color: var(--nb-text);
+    border-color: var(--nb-accent);
+}
+
+.NB-rules-form {
+    padding-top: 10px;
+    border-top: 1px solid var(--nb-border);
+}
+
+.NB-rules-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.NB-rules-when {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-rules-input {
+    padding: 4px 8px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+}
+
+.NB-rules-value {
+    flex: 1 1 140px;
+}
+
+.NB-rules-error {
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-1);
+    min-height: 14px;
+}
+
+.NB-rules-empty {
+    padding: 16px 8px;
+    color: var(--nb-meta);
+    text-align: center;
+}
+
+/* ---------------------------------------------------------------- *
+ * AI settings window
+ *
+ * The endpoint used to live in .env, so this window is the only place
+ * an operator edits it. Fields stack full width; the three numbers sit
+ * in one row because they are rarely touched once set.
+ * ---------------------------------------------------------------- */
+.NB-modal-ai-settings .NB-ai-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nb-space-3, 12px);
+    padding: var(--nb-space-3, 12px) 0;
+}
+
+.NB-ai-settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.NB-ai-settings-label {
+    font-size: var(--nb-fs-1, 12px);
+    color: var(--nb-meta);
+}
+
+.NB-ai-settings-input {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm, 4px);
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2, 13px);
+}
+
+.NB-ai-settings-input:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 1px;
+}
+
+.NB-ai-settings-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--nb-fs-2, 13px);
+}
+
+.NB-ai-settings-advanced {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--nb-space-2, 8px);
+}
+
+.NB-ai-settings-status,
+.NB-ai-settings-result {
+    font-size: var(--nb-fs-1, 12px);
+    color: var(--nb-meta);
+    min-height: 1.4em;
+    overflow-wrap: anywhere;
+}
+
+.NB-ai-settings-usage {
+    margin-top: 12px;
+    font-size: var(--nb-fs-1, 12px);
+    color: var(--nb-meta);
+}
+
+.NB-ai-settings-usage-title {
+    margin-bottom: 6px;
+    color: var(--nb-text);
+}
+
+.NB-ai-settings-usage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-ai-settings-usage-table th {
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--nb-border-strong);
+    color: var(--nb-meta);
+    font-weight: 600;
+    text-align: left;
+}
+
+.NB-ai-settings-usage-table td {
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-ai-settings-usage-table .NB-ai-settings-num {
+    text-align: right;
+}
+
+.NB-ai-settings-usage-empty {
+    color: var(--nb-meta);
+    font-style: italic;
+}
+
+.NB-ai-entity {
+    padding: 0 2px;
+    border-radius: 3px;
+    background: var(--nb-accent-soft);
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+.NB-ai-entity-num {
+    padding: 0;
+    background: none;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.NB-ai-settings-status-error,
+.NB-ai-settings-result-error {
+    color: var(--nb-danger, var(--nb-text));
+}
+
+.NB-ai-settings-busy {
+    cursor: progress;
+}
+
+.NB-ai-settings-clear {
+    margin-right: auto;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1, 12px);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+
+/* ==============
+   AI digest page
+   ============== */
+
+.NB-digest-page {
+    /* Fixed, not absolute: the page owns everything to the right of the rail,
+       including the feed list and the reader's bottom bar. */
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: var(--nb-rail-w);
+    inset-inline-end: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    overflow: hidden;
+}
+
+.NB-digest-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nb-space-4);
+    padding: var(--nb-space-4) var(--nb-space-5);
+    border-bottom: 1px solid var(--nb-border);
+    flex: 0 0 auto;
+}
+
+.NB-digest-heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--nb-space-3);
+    min-width: 0;
+}
+
+.NB-digest-title {
+    margin: 0;
+    font-size: var(--nb-fs-5);
+    font-weight: var(--nb-fw-semibold);
+}
+
+.NB-digest-meta {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-digest-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--nb-space-2);
+    flex: 0 0 auto;
+}
+
+.NB-digest-windows {
+    display: inline-flex;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-pill);
+    overflow: hidden;
+}
+
+.NB-digest-window {
+    border: 0;
+    background: transparent;
+    color: var(--nb-meta);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.NB-digest-window.NB-active {
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+
+.NB-digest-history-button,
+.NB-digest-copy,
+.NB-digest-download,
+.NB-digest-regenerate {
+    border: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    border-radius: var(--nb-radius-md);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.NB-digest-generate {
+    width: auto;
+    min-width: 96px;
+    margin: 0;
+    padding: 6px 16px;
+}
+
+.NB-digest-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.NB-digest-picker {
+    width: 300px;
+    flex: 0 0 300px;
+    display: flex;
+    flex-direction: column;
+    border-inline-end: 1px solid var(--nb-border);
+    min-height: 0;
+}
+
+.NB-digest-picker-head {
+    padding: var(--nb-space-3);
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-digest-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+}
+
+.NB-digest-picker-actions {
+    display: flex;
+    gap: var(--nb-space-2);
+    margin-top: var(--nb-space-2);
+}
+
+.NB-digest-picker-actions button {
+    border: 0;
+    background: transparent;
+    color: var(--nb-accent);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    padding: 0;
+    cursor: pointer;
+}
+
+.NB-digest-tree {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: var(--nb-space-2) 0;
+}
+
+.NB-digest-picker-foot {
+    flex: 0 0 auto;
+    padding: var(--nb-space-2) var(--nb-space-3);
+    border-top: 1px solid var(--nb-border);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+
+.NB-digest-picker-hint {
+    margin-top: 2px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    opacity: 0.75;
+}
+
+.NB-digest-picker-hint:empty {
+    display: none;
+}
+
+.NB-digest-folder-label,
+.NB-digest-feed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px var(--nb-space-3);
+    cursor: pointer;
+    font-size: var(--nb-fs-1);
+}
+
+.NB-digest-folder-label:hover,
+.NB-digest-feed:hover {
+    background: var(--nb-hover);
+}
+
+.NB-digest-feed.NB-selected {
+    background: var(--nb-accent-soft);
+}
+
+.NB-digest-feed-title,
+.NB-digest-folder-title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-digest-folder-title {
+    font-weight: var(--nb-fw-semibold);
+}
+
+.NB-digest-count {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-digest-children {
+    display: none;
+    padding-inline-start: var(--nb-space-3);
+}
+
+.NB-digest-folder.NB-open > .NB-digest-children {
+    display: block;
+}
+
+.NB-digest-folder.NB-open > .NB-digest-folder-label .NB-digest-folder-caret {
+    transform: rotate(90deg);
+}
+
+.NB-digest-folder-caret,
+.NB-digest-source-caret {
+    display: inline-block;
+    width: 10px;
+    color: var(--nb-meta);
+    transition: transform var(--nb-dur-fast) var(--nb-ease);
+}
+
+.NB-digest-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-y: auto;
+    padding: var(--nb-space-5);
+}
+
+.NB-digest-status {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    margin-bottom: var(--nb-space-3);
+}
+
+.NB-digest-status.NB-error {
+    color: var(--nb-danger);
+}
+
+.NB-digest-tools {
+    display: flex;
+    gap: var(--nb-space-2);
+    margin-bottom: var(--nb-space-4);
+}
+
+/* One measured column: full-bleed lines made the digest read like a wall of text. */
+.NB-digest-doc {
+    max-width: none;
+}
+
+/* Themes on the left, per-source detail on the right. The left column sticks so a
+   long source list never scrolls the summary out of view. */
+.NB-digest-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nb-space-4);
+    align-items: start;
+}
+
+.NB-digest-summary {
+    min-width: 0;
+}
+
+/* Two cards per row on a wide pane: a single column of short bullets left most of
+   the width empty. */
+.NB-digest-bullets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+    column-gap: var(--nb-space-5);
+    margin: 0 0 var(--nb-space-4);
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--nb-border);
+}
+
+.NB-digest-bullet {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--nb-space-3);
+    padding: var(--nb-space-3) 0;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-digest-bullet-label {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--nb-accent-soft);
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-1);
+    font-weight: var(--nb-fw-semibold);
+    white-space: nowrap;
+}
+
+.NB-digest-bullet-text {
+    flex: 1 1 auto;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-5);
+    line-height: 1.7;
+}
+
+.NB-digest-stream {
+    max-width: none;
+}
+
+.NB-digest-grid-wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.NB-digest-stream-text {
+    max-width: 72ch;
+    font-size: var(--nb-fs-3);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.NB-digest-stream-text:empty::after,
+.NB-digest-stream-text.NB-streaming::after {
+    content: "▍";
+    color: var(--nb-accent);
+}
+
+.NB-digest-sources {
+    border-top: 1px solid var(--nb-border);
+}
+
+.NB-digest-source {
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-digest-source-head {
+    /* Grid rather than flex: the one-line summary has to sit on its own row under
+       the title without stretching to the full pane width. */
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: baseline;
+    column-gap: var(--nb-space-2);
+    padding: var(--nb-space-3) 0;
+    cursor: pointer;
+}
+
+.NB-digest-source-head:hover .NB-digest-source-title {
+    color: var(--nb-accent);
+}
+
+.NB-digest-source-title {
+    font-weight: var(--nb-fw-semibold);
+    flex: 0 0 auto;
+}
+
+.NB-digest-source .NB-digest-count {
+    justify-self: start;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--nb-surface-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-digest-source-line {
+    grid-column: 2 / -1;
+    max-width: 74ch;
+    margin-top: 2px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-2);
+    line-height: 1.6;
+}
+
+.NB-digest-source.NB-open .NB-digest-source-caret {
+    transform: rotate(90deg);
+}
+
+.NB-digest-source-detail {
+    padding: 0 0 var(--nb-space-4) 18px;
+    line-height: 1.7;
+}
+
+/* Paragraphs on the left, the list of stories that fed them on the right. */
+.NB-digest-source-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 64ch) minmax(18rem, 1fr);
+    gap: var(--nb-space-6);
+    align-items: start;
+}
+
+@media (max-width: 1180px) {
+    .NB-digest-source-cols {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.NB-digest-source-text {
+    max-width: none;
+}
+
+/* The digest prose is the thing people actually read, so it gets body size and a
+   68ch measure; the story list next to it is reference material and stays small. */
+.NB-digest-paragraph {
+    /* The column itself carries the measure, so the prose never leaves a gap
+       between itself and the story panel. */
+    max-width: none;
+    margin: 0 0 var(--nb-space-3);
+    color: var(--nb-text);
+    font-size: var(--nb-fs-4);
+    line-height: 1.85;
+}
+
+.NB-digest-paragraph:last-child {
+    margin-bottom: 0;
+}
+
+/* Reference material: a quiet card so it reads as an aside, not as body copy. */
+.NB-digest-stories {
+    position: relative;
+    margin-top: 0;
+    padding: var(--nb-space-3) var(--nb-space-3) var(--nb-space-2);
+    background: var(--nb-surface-2);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+}
+
+/* The list scrolls past its max-height; a soft edge makes the cut read as "more
+   below" instead of as a clipped row. */
+.NB-digest-stories::after {
+    content: "";
+    position: absolute;
+    inset-inline: 1px;
+    bottom: 1px;
+    height: 26px;
+    border-radius: 0 0 var(--nb-radius-md) var(--nb-radius-md);
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0), var(--nb-surface-2));
+    pointer-events: none;
+}
+
+.NB-digest-stories-title {
+    margin-bottom: var(--nb-space-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    letter-spacing: 0.02em;
+}
+
+.NB-digest-story-list {
+    max-width: none;
+    /* A 200 story source would otherwise push the next source off the page. */
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 0;
+    padding-inline-start: 16px;
+    font-size: var(--nb-fs-2);
+}
+
+.NB-digest-story {
+    margin-bottom: 6px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-2);
+    line-height: 1.55;
+    /* Two lines per headline keeps a 200 story list scannable. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.NB-digest-story:last-child {
+    margin-bottom: 0;
+}
+
+.NB-digest-empty {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    padding: var(--nb-space-3) 0;
+}
+
+.NB-digest-history {
+    margin-top: var(--nb-space-4);
+    border-top: 1px solid var(--nb-border);
+}
+
+.NB-digest-history-row {
+    display: flex;
+    align-items: center;
+    gap: var(--nb-space-3);
+    padding: var(--nb-space-2) 0;
+    cursor: pointer;
+    font-size: var(--nb-fs-1);
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-digest-history-row:hover {
+    color: var(--nb-accent);
+}
+
+.NB-digest-history-date {
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-digest-history-meta {
+    flex: 1 1 auto;
+    color: var(--nb-meta);
+}
+
+.NB-digest-history-delete {
+    border: 0;
+    background: transparent;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-2);
+    cursor: pointer;
+}
+
+.NB-digest-history-delete:hover {
+    color: var(--nb-danger);
+}
+
+@media (max-width: 1024px) {
+    .NB-digest-picker {
+        width: 240px;
+        flex-basis: 240px;
+    }
+}
+
+@media (max-width: 768px) {
+    .NB-digest-body {
+        flex-direction: column;
+    }
+
+    .NB-digest-picker {
+        width: auto;
+        flex: 0 0 40%;
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--nb-border);
+    }
+
+    .NB-digest-main {
+        padding: var(--nb-space-3);
+    }
+
+    .NB-digest-header {
+        flex-wrap: wrap;
+        gap: var(--nb-space-2);
+    }
+}
+
+/* The digest page owns the content pane: the story panes step out of the way. */
+body.NB-digest-open #story_titles,
+body.NB-digest-open #story_pane,
+body.NB-digest-open #story_taskbar {
+    display: none;
+}
+
+.content-pane.NB-digest-host {
+    position: relative;
 }

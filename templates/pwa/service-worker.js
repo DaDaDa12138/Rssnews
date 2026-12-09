@@ -97,3 +97,48 @@ self.addEventListener("fetch", function (event) {
     })
   );
 });
+
+// ---- Web Push -------------------------------------------------------------
+//
+// The payload is the notification body the server already shaped: a title, a
+// short line, and the reader URL to open. Every field falls back so a malformed
+// message still shows something instead of throwing inside the push handler.
+
+self.addEventListener("push", function (event) {
+  var payload = { title: "NewsBlur", body: "", url: "/" };
+  if (event.data) {
+    try {
+      payload = Object.assign(payload, event.data.json());
+    } catch (e) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag || "newsblur",
+      icon: "{{ MEDIA_PREFIX }}img/pwa/icon-192.png",
+      badge: "{{ MEDIA_PREFIX }}img/pwa/icon-192.png",
+      data: { url: payload.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var target = (event.notification.data && event.notification.data.url) || "/";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clients) {
+      for (var i = 0; i < clients.length; i++) {
+        var client = clients[i];
+        if (client.url.indexOf(self.location.origin) === 0 && "focus" in client) {
+          client.navigate(target);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    })
+  );
+});

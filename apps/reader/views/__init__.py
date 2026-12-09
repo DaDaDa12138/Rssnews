@@ -17,9 +17,15 @@ from .starred import *  # noqa: F401,F403
 from .rss import *  # noqa: F401,F403
 from .dashboards import *  # noqa: F401,F403
 from .translate import *  # noqa: F401,F403
+from .ai import *  # noqa: F401,F403
+from .push import *  # noqa: F401,F403
+from .rules import *  # noqa: F401,F403
+from .health import *  # noqa: F401,F403
 from .filters import *  # noqa: F401,F403
 from .tags import *  # noqa: F401,F403
 from .saved_searches import *  # noqa: F401,F403
 from .greader import *  # noqa: F401,F403
 from .export import *  # noqa: F401,F403
 from .pwa import *  # noqa: F401,F403
+from .ai_settings import *  # noqa: F401,F403
+from .ai_digest import *  # noqa: F401,F403

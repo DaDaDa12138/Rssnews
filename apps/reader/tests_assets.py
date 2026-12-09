@@ -38,6 +38,28 @@ class AssetManifestTests(SimpleTestCase):
         with open(underscore_path, encoding="utf-8") as fh:
             self.assertIn("1.13.7", fh.read())
 
+    def test_tsort_plugin_ships_with_the_reader_bundle(self):
+        """reader.js sorts feeds with $.fn.tsort, which only exists in the vendor file.
+
+        Without it every caller dies with "tsort is not a function"; the Site
+        settings modal builds its folder chooser through that path, so the whole
+        sidebar context menu looked dead while the bundle still loaded fine.
+        """
+        vendor = self.manifest["javascripts"]["common_vendor"]
+        self.assertIn("js/vendor/jquery.tinysort.js", vendor)
+
+        plugin = os.path.join(MEDIA_ROOT, "js", "vendor", "jquery.tinysort.js")
+        self.assertTrue(os.path.exists(plugin), plugin)
+        with open(plugin, encoding="utf-8") as fh:
+            self.assertIn("$.fn.tsort", fh.read())
+
+        callers = []
+        for path in glob.glob(os.path.join(MEDIA_ROOT, "js", "newsblur", "**", "*.js"), recursive=True):
+            with open(path, encoding="utf-8") as fh:
+                if ".tsort(" in fh.read():
+                    callers.append(path)
+        self.assertTrue(callers, "no .tsort() caller left; the vendor file can go")
+
     def test_underscore_glob_matches_exactly_one_file(self):
         # js/vendor/underscore-*.js is a glob: leaving the previous release next
         # to the new one loads both and silently keeps whichever runs last.

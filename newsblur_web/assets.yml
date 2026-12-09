@@ -12,6 +12,8 @@ javascripts:
     - js/vendor/jquery.easing.js
     - js/vendor/jquery.newsblur.js
     - js/vendor/jquery.scrollTo.js
+    # jquery.tinysort.js: $.fn.tsort, used by reader.sort_feeds and the feed chooser.
+    - js/vendor/jquery.tinysort.js
     - js/vendor/jquery.ajaxmanager.3.js
     - js/vendor/jquery.corners.js
     - js/vendor/jquery.hotkeys.js

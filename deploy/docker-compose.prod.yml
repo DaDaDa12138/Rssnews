@@ -1,0 +1,169 @@
+# Production stack: one compose file, image tag from RSSNEWS_IMAGE.
+#
+# The application code lives inside the image (docker/app.Dockerfile), so a deploy is
+# "load the image, point RSSNEWS_IMAGE at it, up -d". Nothing under /srv/newsblur is
+# bind-mounted into the container except the two things that are genuinely host state:
+# the log directory and newsblur_web/local_settings.py.
+#
+# Host layout (/srv/newsblur):
+#   .env                        secrets and per-host settings (600)
+#   docker-compose.prod.yml     this file
+#   newsblur_web/local_settings.py   SSRF allow-list, retention knobs
+#   docker/redis/redis.conf     redis config
+#   docker/volumes/{postgres,redis}  data
+#   logs/                       application logs (uid 1000)
+#
+# Run:  cd /srv/newsblur && docker compose -f docker-compose.prod.yml up -d
+# Image: RSSNEWS_IMAGE in .env, e.g. rssnews/web:1919363-20261207-1013
+
+name: newsblur
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  newsblur_web:
+    hostname: nb.com
+    container_name: newsblur_web
+    image: ${RSSNEWS_IMAGE:?set RSSNEWS_IMAGE in .env}
+    user: "${CURRENT_UID:-1000}:${CURRENT_GID:-1000}"
+    environment:
+      - DOCKERBUILD=True
+      - NEWSBLUR_URL=${NEWSBLUR_URL:?missing in .env}
+      - DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE:-newsblur_web.settings_production}
+      - MALLOC_ARENA_MAX=2
+      - TRANSLATE_ENABLED=${TRANSLATE_ENABLED:-True}
+      - TRANSLATE_ENDPOINT=${TRANSLATE_ENDPOINT:-http://newsblur_deeplx:1188/translate}
+      - TRANSLATE_TOKEN=${TRANSLATE_TOKEN:-}
+      - TRANSLATE_TARGET_LANG=${TRANSLATE_TARGET_LANG:-ZH}
+      # AI summaries. Any OpenAI-compatible /chat/completions endpoint works
+      # (vLLM, Ollama, LM Studio, a hosted provider). Disabled until a base URL
+      # and a model are set, so the button never shows up on an unconfigured box.
+      - AI_ENABLED=${AI_ENABLED:-False}
+      - PUSH_ENABLED=${PUSH_ENABLED:-False}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@newsblur.local}
+      - AI_BASE_URL=${AI_BASE_URL:-}
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-}
+      - AI_TIMEOUT=${AI_TIMEOUT:-60}
+      - SECRET_KEY=${SECRET_KEY:?missing in .env}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:?missing in .env}
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:?missing in .env}
+      - ATTACK_BAN_PROXY_HOPS=${ATTACK_BAN_PROXY_HOPS:-1}
+      - SECURE_HSTS_SECONDS=${SECURE_HSTS_SECONDS:-31536000}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@localhost}
+      - SERVER_EMAIL=${SERVER_EMAIL:-newsblur@localhost}
+      - EMAIL_BACKEND=${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      - EMAIL_HOST=${EMAIL_HOST:-}
+      - EMAIL_PORT=${EMAIL_PORT:-25}
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER:-}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD:-}
+      - EMAIL_USE_TLS=${EMAIL_USE_TLS:-False}
+      - GUNICORN_WORKERS=${GUNICORN_WORKERS:-1}
+      - GUNICORN_THREADS=${GUNICORN_THREADS:-16}
+      - CELERY_WORKER_MEMORY_LIMIT_MB=${CELERY_WORKER_MEMORY_LIMIT_MB:-750}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?missing in .env}
+      # The health probe talks to 127.0.0.1, which Django's host check rejects unless
+      # the name is listed. Point this at one of ALLOWED_HOSTS.
+      - HEALTHCHECK_HOST=${HEALTHCHECK_HOST:-localhost}
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    depends_on:
+      - newsblur_db_postgres
+      - newsblur_db_redis
+      - newsblur_deeplx
+    ulimits:
+      nproc: 10000
+      nofile:
+        soft: 10000
+        hard: 10000
+    entrypoint: /bin/sh -c newsblur_web/entrypoint.sh
+    ports:
+      # openresty owns 443 and proxies here; Docker's DNAT bypasses the INPUT policy,
+      # so this must never bind 0.0.0.0.
+      - "127.0.0.1:8080:8000"
+    mem_limit: 1024m
+    volumes:
+      - ./logs:/srv/newsblur/logs
+      - ./newsblur_web/local_settings.py:/srv/newsblur/newsblur_web/local_settings.py:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -H \"Host: $$HEALTHCHECK_HOST\" http://127.0.0.1:8000/welcome || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  newsblur_db_postgres:
+    container_name: newsblur_db_postgres
+    image: postgres:18
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      - POSTGRES_USER=newsblur
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?missing in .env}
+      - PGDATA=/var/lib/postgresql/data
+    ports:
+      - 127.0.0.1:5434:5432
+    volumes:
+      - ./docker/volumes/postgres:/var/lib/postgresql/data
+    command:
+      - postgres
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=80
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - wal_compression=on
+      - -c
+      - max_wal_size=1GB
+      - -c
+      - checkpoint_timeout=15min
+      - -c
+      - jit=off
+
+  newsblur_db_redis:
+    container_name: newsblur_db_redis
+    image: redis:8.0
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - 127.0.0.1:6579:6579
+    volumes:
+      - ./docker/redis/redis.conf:/etc/redis/redis.conf:ro
+      - ./docker/volumes/redis:/data
+    command: redis-server /etc/redis/redis.conf --port 6579
+
+  newsblur_deeplx:
+    container_name: newsblur_deeplx
+    image: ghcr.io/owo-network/deeplx:latest
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      - TOKEN=${TRANSLATE_TOKEN:-}
+    mem_limit: 192m
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:1188/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -36,6 +36,7 @@ PARAMETERIZED_CASES = {
     # The map keeps the {id} spelling the reader's favicon code fills in.
     "favicon": ("feed-favicon", {"feed_id": 42}, {"id": 42}),
     # The map keeps {folder_title} for folders.js, but the route takes folder_slug.
+    "ai-digest-detail": ("ai-digest-detail", {"digest_id": 7}, {"digest_id": 7}),
     "folder_rss": (
         "folder-rss-feed",
         {"user_id": 1, "secret_token": "abc123", "unread_filter": "all", "folder_slug": "news"},

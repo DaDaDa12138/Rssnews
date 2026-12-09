@@ -1,0 +1,921 @@
+"""AI story summaries through any OpenAI-compatible chat completions endpoint.
+
+The deployment talks to whatever the operator already runs — vLLM, Ollama's OpenAI
+shim, LM Studio, or a hosted provider — so nothing here is provider specific: one POST
+to ``{AI_BASE_URL}/chat/completions`` with a bearer token.
+
+Two rules keep this cheap and predictable:
+
+* Every summary is stored against the story hash, so re-opening a story is free and a
+  failure never leaves a half-written row behind.
+* Input is trimmed to AI_MAX_INPUT_CHARS before it leaves the process. A feed that
+  ships 200 KB of boilerplate would otherwise burn the whole context window on
+  navigation links.
+
+Errors travel as AISummaryError with the same code/message shape the rest of the
+reader endpoints use.
+"""
+
+import html
+import json
+import logging
+import re
+import zlib
+
+import requests
+from django.conf import settings
+
+from apps.reader.models import AISettings, StorySummary
+
+logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = (
+    "You summarize news articles for a fast reader. Answer in the language of the "
+    "article. Reply with 3 to 5 short sentences: what happened, who is affected, and "
+    "why it matters. Wrap every person, organisation and concrete number in double "
+    "square brackets, like [[日本央行]] or [[503亿美元]]. No preamble, no bullet "
+    "points, no markdown, no repetition of the headline."
+)
+
+# Three lengths, one endpoint. The key is also the value stored in
+# StorySummary.style, so a cached row always answers the length that was asked for.
+SYSTEM_PROMPTS = {
+    "short": (
+        "You write one-line summaries for a fast reader. Answer in the language of "
+        "the article with a single sentence of at most 30 words: the fact, nothing "
+        "else. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
+        "No preamble, no markdown, no headline echo."
+    ),
+    "brief": SYSTEM_PROMPT,
+    "detailed": (
+        "You summarize news articles for a reader who wants the substance. Answer in "
+        "the language of the article with 6 to 10 sentences: what happened, the "
+        "concrete numbers and names, who is affected, the background that explains it, "
+        "and what to watch next. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
+        "Then, on a new line, add three bullet points, each on its own line starting "
+        "with '• ', naming the facts a reader should remember. No preamble, no "
+        "markdown headings."
+    ),
+}
+
+TAG_RE = re.compile(r"<[^>]+>")
+SPACE_RE = re.compile(r"\s+")
+MAX_STYLES = {"short": 0, "brief": 1, "detailed": 2}
+
+
+class AISummaryError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class AIConfig:
+    """One resolved endpoint: the settings row when it exists, env vars otherwise."""
+
+    __slots__ = (
+        "enabled", "base_url", "api_key", "model",
+        "timeout", "max_tokens", "max_input_chars", "source",
+    )
+
+    def __init__(self, enabled, base_url, api_key, model, timeout, max_tokens,
+                 max_input_chars, source):
+        self.enabled = bool(enabled)
+        self.base_url = (base_url or "").strip()
+        self.api_key = (api_key or "").strip()
+        self.model = (model or "").strip()
+        self.timeout = int(timeout or 60)
+        self.max_tokens = int(max_tokens or 400)
+        self.max_input_chars = int(max_input_chars or 6000)
+        self.source = source
+
+    @property
+    def usable(self):
+        return bool(self.enabled and self.base_url and self.model)
+
+
+CACHE_KEY = "ai-config-row"
+CACHE_SECONDS = 30
+
+
+def get_config():
+    """The endpoint the reader should use.
+
+    The database row wins so the settings window takes effect on the next request
+    without a restart. Only when there is no row at all do the AI_* environment
+    variables apply, which keeps a fresh or scripted install working unchanged.
+    """
+    from django.core.cache import cache
+
+    row = cache.get(CACHE_KEY)
+    if row is None:
+        try:
+            row = AISettings.load()
+        except Exception:  # table not migrated yet during a rolling deploy
+            logger.warning("ai settings table unavailable; falling back to env")
+            row = False
+        cache.set(CACHE_KEY, row or False, CACHE_SECONDS)
+
+    if row:
+        return AIConfig(
+            row.enabled, row.base_url, row.api_key, row.model,
+            row.timeout, row.max_tokens, row.max_input_chars, "settings",
+        )
+
+    return AIConfig(
+        getattr(settings, "AI_ENABLED", False),
+        getattr(settings, "AI_BASE_URL", ""),
+        getattr(settings, "AI_API_KEY", ""),
+        getattr(settings, "AI_MODEL", ""),
+        getattr(settings, "AI_TIMEOUT", 60),
+        getattr(settings, "AI_MAX_TOKENS", 400),
+        getattr(settings, "AI_MAX_INPUT_CHARS", 6000),
+        "environment",
+    )
+
+
+def forget_config():
+    from django.core.cache import cache
+
+    cache.delete(CACHE_KEY)
+
+
+def is_configured():
+    return get_config().usable
+
+
+def _plain_text(raw):
+    # Legacy stories store the body as bytes; a mixed corpus is normal here.
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "ignore")
+    text = TAG_RE.sub(" ", raw or "")
+    text = html.unescape(text)
+    return SPACE_RE.sub(" ", text).strip()
+
+
+def story_html(story):
+    """The body, decompressed when it only exists in the *_z column.
+
+    Most stories in this database carry their body in ``story_content_z`` as a zlib
+    blob and leave ``story_content`` empty. Decoding that blob as text yields binary
+    noise, which is exactly what the model used to be handed.
+    """
+    raw = getattr(story, "story_content", None)
+    if not raw:
+        compressed = getattr(story, "story_content_z", None)
+        if compressed:
+            try:
+                raw = zlib.decompress(compressed)
+            except (zlib.error, TypeError):
+                raw = None
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "ignore")
+    return raw or ""
+
+
+def build_prompt(story, style="brief"):
+    title = _plain_text(story.story_title)
+    body = _plain_text(story_html(story))
+
+    limit = get_config().max_input_chars
+    if len(body) > limit:
+        body = body[:limit] + " …"
+
+    if not body:
+        raise AISummaryError(-1, "this story has no text to summarize")
+
+    instruction = {
+        "short": "Sum up this article in one sentence.",
+        "brief": "Summarize this article.",
+        "detailed": "Summarize this article in depth, keeping the concrete numbers and names.",
+    }.get(style, "Summarize this article.")
+    return f"{instruction}\n\nTitle: {title}\n\n{body}"
+
+
+def _record_usage(style, prompt, summary, usage=None, error=False):
+    """Counters for the settings window. Never let bookkeeping break a summary."""
+    from django.db.models import F
+    from django.utils import timezone
+
+    from apps.reader.models import AIUsage
+
+    try:
+        # This project runs with USE_TZ off, where localdate()/localtime() raise on
+        # the naive clock, so pick the date the way each setting supports.
+        now = timezone.localtime() if settings.USE_TZ else timezone.now()
+        row, _created = AIUsage.objects.get_or_create(
+            day=now.date(), style=style or "brief"
+        )
+        if error:
+            AIUsage.objects.filter(pk=row.pk).update(errors=F("errors") + 1)
+            return
+        # Gateways differ: some send total_tokens, some only the two halves.
+        counted = isinstance(usage, dict) and (
+            usage.get("total_tokens") or usage.get("prompt_tokens") or usage.get("completion_tokens")
+        )
+        if counted:
+            prompt_tokens = int(usage.get("prompt_tokens") or 0)
+            completion_tokens = int(usage.get("completion_tokens") or 0)
+        else:
+            # No usage block (many gateways omit it): estimate from characters.
+            prompt_tokens = max(1, len(prompt) // 4)
+            completion_tokens = max(1, len(summary) // 2)
+        AIUsage.objects.filter(pk=row.pk).update(
+            calls=F("calls") + 1,
+            prompt_tokens=F("prompt_tokens") + prompt_tokens,
+            completion_tokens=F("completion_tokens") + completion_tokens,
+        )
+    except Exception:  # pragma: no cover - bookkeeping must never raise
+        logger.warning("could not record AI usage", exc_info=True)
+
+
+def call_model(prompt, system=None, config=None, style="brief"):
+    config = config or get_config()
+    if not config.usable:
+        raise AISummaryError(-1, "AI summaries are not configured")
+
+    base = config.base_url.rstrip("/")
+    url = base + "/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if config.api_key:
+        headers["Authorization"] = f"Bearer {config.api_key}"
+
+    payload = {
+        "model": config.model,
+        "messages": [
+            {"role": "system", "content": system or SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.3,
+        "max_tokens": config.max_tokens,
+    }
+
+    try:
+        response = requests.post(
+            url, json=payload, headers=headers, timeout=config.timeout
+        )
+    except requests.RequestException as error:
+        logger.warning("ai summary request failed: %s", error)
+        _record_usage(style, prompt, "", error=True)
+        raise AISummaryError(-1, "the AI endpoint did not answer")
+
+    if response.status_code == 401 or response.status_code == 403:
+        raise AISummaryError(-1, "the AI endpoint rejected the API key")
+    if response.status_code >= 400:
+        logger.warning("ai summary upstream %s: %s", response.status_code, response.text[:300])
+        raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
+
+    try:
+        data = response.json()
+        text = data["choices"][0]["message"]["content"].strip()
+    except (ValueError, KeyError, IndexError, TypeError):
+        logger.warning("ai summary returned an unexpected body: %s", response.text[:300])
+        raise AISummaryError(-1, "the AI endpoint returned an unexpected body")
+
+    if not text:
+        _record_usage(style, prompt, "", error=True)
+        raise AISummaryError(-1, "the AI endpoint returned an empty summary")
+
+    _record_usage(style, prompt, text, usage=data.get("usage"))
+    return text
+
+
+def stream_model(prompt, system=None, config=None, style="brief"):
+    """Yield text deltas from an OpenAI-compatible streaming completion.
+
+    Same request as call_model plus "stream": true. Usage is recorded once the
+    stream ends, from the last chunk when the gateway sends one, so a streamed call
+    lands in the usage table exactly like a blocking one.
+    """
+    config = config or get_config()
+    if not config.usable:
+        raise AISummaryError(-1, "AI summaries are not configured")
+
+    base = config.base_url.rstrip("/")
+    url = base + "/chat/completions"
+    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    if config.api_key:
+        headers["Authorization"] = f"Bearer {config.api_key}"
+
+    payload = {
+        "model": config.model,
+        "messages": [
+            {"role": "system", "content": system or SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.3,
+        "max_tokens": config.max_tokens,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+
+    chunks, usage = [], None
+    try:
+        response = requests.post(
+            url, json=payload, headers=headers, stream=True, timeout=(10, config.timeout)
+        )
+        with response:
+            if response.status_code in (401, 403):
+                raise AISummaryError(-1, "the AI endpoint rejected the API key")
+            if response.status_code >= 400:
+                logger.warning("ai stream upstream %s: %s", response.status_code, response.text[:300])
+                raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
+            for raw in response.iter_lines(decode_unicode=False):
+                if not raw:
+                    continue
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    event = json.loads(data)
+                except ValueError:
+                    continue
+                if event.get("usage"):
+                    usage = event["usage"]
+                for choice in event.get("choices") or []:
+                    delta = (choice.get("delta") or {}).get("content")
+                    if delta:
+                        chunks.append(delta)
+                        yield delta
+    except requests.RequestException as error:
+        logger.warning("ai stream failed: %s", error)
+        _record_usage(style, prompt, "", error=True)
+        raise AISummaryError(-1, "the AI endpoint did not answer")
+
+    text = "".join(chunks).strip()
+    if not text:
+        _record_usage(style, prompt, "", error=True)
+        raise AISummaryError(-1, "the AI endpoint returned an empty summary")
+    _record_usage(style, prompt, text, usage=usage)
+
+
+def summarize_story(story, style="brief", refresh=False):
+    if not is_configured():
+        raise AISummaryError(-1, "AI summaries are not configured")
+    if style not in MAX_STYLES:
+        style = "brief"
+
+    story_hash = story.story_hash
+    if not refresh:
+        cached = StorySummary.objects.filter(story_hash=story_hash, style=style).first()
+        if cached:
+            return cached.summary
+
+    prompt = build_prompt(story, style)
+    summary = call_model(prompt, system=SYSTEM_PROMPTS.get(style, SYSTEM_PROMPT), style=style)
+
+    StorySummary.objects.update_or_create(
+        story_hash=story_hash,
+        style=style,
+        defaults={"summary": summary, "model_name": get_config().model},
+    )
+    return summary
+
+
+BRIEF_SYSTEM_PROMPT = (
+    "You write a short daily briefing from a list of news items, each tagged with its "
+    "source. Group the briefing by source: one short paragraph per source, starting "
+    "with the source name, a colon, then what happened there. Put the source that "
+    "matters most first and keep the whole thing under 180 words. Answer in the "
+    "language most of the items are written in. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
+    "Plain sentences, no markdown headings, no bullet characters."
+)
+
+BRIEF_CACHE_SECONDS = 3 * 60 * 60
+
+
+def build_brief_prompt(stories, limit=25, feed_titles=None):
+    """One block per source, so the model can group instead of flattening.
+
+    Stories arrive newest-first across all feeds; regrouping here keeps the order
+    inside each source while making the source boundary visible to the model.
+    """
+    feed_titles = feed_titles or {}
+    groups = {}
+    order = []
+    seen = 0
+    for story in stories:
+        if seen >= limit:
+            break
+        title = _plain_text(story.story_title)
+        excerpt = _plain_text(story_html(story))[:280]
+        # A headline alone gives the model nothing to compare, and a briefing built
+        # from bare titles reads like a table of contents. Skip those stories.
+        if not excerpt:
+            continue
+        seen += 1
+        feed_id = getattr(story, "story_feed_id", None)
+        if feed_id not in groups:
+            groups[feed_id] = []
+            order.append(feed_id)
+        groups[feed_id].append(f"- {title}\n  {excerpt}")
+
+    if not order:
+        raise AISummaryError(-1, "there is nothing unread to brief")
+
+    blocks = []
+    for feed_id in order:
+        name = _plain_text(feed_titles.get(feed_id) or "Unknown source")
+        blocks.append("## " + name + "\n" + "\n".join(groups[feed_id]))
+    return "Write today's briefing from these items:\n\n" + "\n\n".join(blocks)
+
+
+def summarize_brief(stories, scope_key, refresh=False):
+    from django.core.cache import cache
+
+    from apps.rss_feeds.models import Feed
+
+    if not is_configured():
+        raise AISummaryError(-1, "AI summaries are not configured")
+
+    # v2: the prompt now groups by source, so briefs cached by the flat prompt
+    # would come back ungrouped.
+    cache_key = f"ai-brief:v2:{scope_key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+
+    feed_ids = {getattr(story, "story_feed_id", None) for story in stories}
+    feed_titles = dict(
+        Feed.objects.filter(pk__in=[pk for pk in feed_ids if pk]).values_list("pk", "feed_title")
+    )
+    brief = call_model(
+        build_brief_prompt(stories, feed_titles=feed_titles),
+        system=BRIEF_SYSTEM_PROMPT,
+        style="digest",
+    )
+    cache.set(cache_key, brief, BRIEF_CACHE_SECONDS)
+    return brief
+
+
+# ---------------------------------------------------------------------------
+# Digests over many feeds
+# ---------------------------------------------------------------------------
+
+DIGEST_SYSTEM_PROMPT = (
+    "You brief a reader on what their subscriptions published in a window of time. "
+    "Answer in the language most of the items are written in. Reply in exactly two "
+    "parts. First, the themes: between 3 and 8 lines, each starting with '• ', each in "
+    "the form 'Label：one sentence'. Label is a 2 to 6 character topic in that language "
+    "(政策, 硬件, 安全, 资本, 游戏…), and the sentence after it must carry a concrete fact "
+    "with a name or a number — never a category name on its own. Write as many theme "
+    "lines as the material needs: a window full of unrelated stories deserves more than "
+    "three, and a thin window deserves fewer. Then one line per source, in the form "
+    "'Source name: one sentence of at most 60 characters'. Mark entities with double "
+    "square brackets: only specific people, organisations or companies, and amounts "
+    "containing a digit — like [[日本央行]] or [[503亿美元]]; never durations, jargon or "
+    "generic nouns. No preamble, no headings, no markdown."
+)
+
+DIGEST_SOURCE_SYSTEM_PROMPT = (
+    "You summarise one news source for a reader who already saw the headlines. Answer "
+    "in the language of the source with 3 to 5 short paragraphs separated by one blank "
+    "line. The first paragraph says what happened, the next ones carry the numbers that "
+    "matter, the context behind them, and why it matters. Two or three sentences per "
+    "paragraph, no headings, no bullet points. Mark entities with double square "
+    "brackets: only specific people, organisations or companies, and amounts containing "
+    "a digit. No preamble, no markdown."
+)
+
+
+DIGEST_CHUNK_SYSTEM_PROMPT = (
+    "You compress a batch of stories from ONE source so that a later pass can brief a "
+    "reader on the whole window. Answer in the language of the stories with 3 to 6 "
+    "plain lines, no bullets, no headings: the facts, the numbers, the names that "
+    "recur. Drop anything that only repeats another line. Mark entities with double "
+    "square brackets: only specific people, organisations or companies, and amounts "
+    "containing a digit. No preamble, no markdown."
+)
+
+DIGEST_MERGE_SYSTEM_PROMPT = (
+    "You brief a reader on what their subscriptions published in a window of time. "
+    "You get compressed notes per source instead of the raw stories. Answer in the "
+    "language most of the notes are written in. Reply in exactly two parts. First, the "
+    "themes: between 3 and 8 lines, each starting with '• ', each in the form "
+    "'Label：one sentence', where Label is a 2 to 6 character topic and the sentence "
+    "carries a concrete fact with a name or a number. Write as many theme lines as the "
+    "notes support. Then one line per source, in the form 'Source name: one sentence of "
+    "at most 60 characters'. Mark entities with double square brackets: only specific "
+    "people, organisations or companies, and amounts containing a digit. No preamble, "
+    "no headings, no markdown."
+)
+
+# How many stories one model call reads, and how many run at once. A window can hold
+# thousands of stories, so the digest is a map-reduce: every story is read, in
+# batches, and the batch notes are merged into the overview.
+CHUNK_STORIES = 40
+CHUNK_CHARS = 14000
+CHUNK_PARALLEL = 6
+
+
+def digest_key(feed_ids, window_hours, since, until, options):
+    """Stable key for caching: same feed set in any order must hit the same entry."""
+    import hashlib
+
+    parts = [
+        ",".join(str(feed_id) for feed_id in sorted(set(feed_ids))),
+        str(window_hours or ""),
+        since.isoformat() if since else "",
+        until.isoformat() if until else "",
+        json.dumps(options or {}, sort_keys=True, ensure_ascii=False),
+    ]
+    return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:24]
+
+
+def _digest_item_line(story, snippet_chars=200):
+    title = (story.story_title or "").strip()
+    body = _plain_text(story_html(story))[:snippet_chars]
+    if body:
+        return f"- {title} — {body}"
+    return f"- {title}"
+
+
+def build_digest_prompt(feed_stories, window_label):
+    """feed_stories: [{'title': str, 'stories': [MStory, ...]}, ...]"""
+    lines = [f"Window: {window_label}.", "", "Items by source:", ""]
+    for group in feed_stories:
+        lines.append(f"## {group['title']}")
+        for story in group["stories"]:
+            lines.append(_digest_item_line(story))
+        lines.append("")
+    return "\n".join(lines)
+
+
+BULLET_LIMIT = 8
+BULLET_LABEL_CHARS = 12
+
+
+def _parse_bullet(line):
+    """'政策：国务院…' becomes {'label': '政策', 'text': '国务院…'}.
+
+    A bullet without a short leading label keeps the whole line as text, so a model
+    that ignores the format still produces something readable.
+    """
+    body = line.lstrip("•- ").strip()
+    for separator in ("：", ":"):
+        if separator in body:
+            label, _, rest = body.partition(separator)
+            label = label.strip().strip("*#「」[] ")
+            rest = rest.strip()
+            if rest and 0 < len(label) <= BULLET_LABEL_CHARS:
+                return {"label": label, "text": rest}
+            break
+    return {"label": "", "text": body}
+
+
+def _title_key(text):
+    """Compare titles the way a model rewrites them: case and punctuation vary."""
+    return "".join(character for character in (text or "").lower() if character.isalnum())
+
+
+def _match_title(name, by_title):
+    """Find the feed a model-written label refers to.
+
+    Exact matches first; then a prefix/substring match, because the model likes to
+    shorten '人人影视-今日播出' to '人人影视'.
+    """
+    key = _title_key(name)
+    if not key:
+        return None
+    for title_key, title in by_title.items():
+        if title_key == key:
+            return title
+    for title_key, title in by_title.items():
+        if len(key) >= 2 and (key in title_key or title_key in key):
+            return title
+    return None
+
+
+def parse_digest(text, titles):
+    """Split the model answer into theme bullets and one line per source.
+
+    Models drift, so a line that matches no known source title still becomes a
+    section line when it looks like 'name: sentence'. If nothing parses, the caller
+    falls back to showing the raw text.
+    """
+    bullets, lines = [], {}
+    by_title = {_title_key(title): title for title in titles if title}
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("•") or line.startswith("- "):
+            bullets.append(_parse_bullet(line))
+            continue
+        for separator in ("：", ":"):
+            if separator in line:
+                name, _, rest = line.partition(separator)
+                name = name.strip().strip("*#").strip()
+                matched = _match_title(name, by_title)
+                if matched:
+                    lines[matched] = rest.strip()
+                    break
+                # unknown source name: keep it only if it looks like a short label
+                if 0 < len(name) <= 40 and rest.strip():
+                    lines.setdefault(name, rest.strip())
+                break
+    return bullets[:BULLET_LIMIT], lines
+
+
+def digest_overview_cached(key):
+    """True when this exact request already has an answer waiting."""
+    from django.core.cache import cache
+
+    return bool(cache.get(f"ai-digest:v1:overview:{key}"))
+
+
+def build_chunk_prompt(group, window_label, index, total):
+    lines = [
+        f"Window: {window_label}. Batch {index} of {total} for source {group['title']}.",
+        "",
+    ]
+    for story in group["stories"]:
+        lines.append(_digest_item_line(story))
+    return "\n".join(lines)
+
+
+def build_merge_prompt(feed_stories, notes, window_label):
+    """notes: {(feed_id, index): text}; one source can have several batches."""
+    lines = [f"Window: {window_label}.", "", "Compressed notes by source:", ""]
+    for group in feed_stories:
+        lines.append(f"## {group['title']} ({len(group['stories'])} stories)")
+        for index in range(len(group["chunks"])):
+            text = notes.get((group["feed_id"], index)) or ""
+            if text:
+                lines.append(text)
+        lines.append("")
+    return "\n".join(lines)
+
+
+def plan_chunks(feed_stories):
+    """Split every source into batches of CHUNK_STORIES stories / CHUNK_CHARS chars."""
+    planned = []
+    for group in feed_stories:
+        chunks = []
+        current, chars = [], 0
+        for story in group["stories"]:
+            line_chars = len(_digest_item_line(story))
+            if current and (len(current) >= CHUNK_STORIES or chars + line_chars > CHUNK_CHARS):
+                chunks.append(current)
+                current, chars = [], 0
+            current.append(story)
+            chars += line_chars
+        if current:
+            chunks.append(current)
+        planned.append({**group, "chunks": chunks or [[]]})
+    return planned
+
+
+def _chunk_note(group, index, total, window_label, cache_key, refresh):
+    from django.core.cache import cache
+
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+    prompt = build_chunk_prompt(group, window_label, index + 1, total)
+    text = call_model(prompt, system=DIGEST_CHUNK_SYSTEM_PROMPT, style="digest")
+    cache.set(cache_key, text, 60 * 30)
+    return text
+
+
+def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None):
+    """Read every story in the window, then merge.
+
+    One source with a handful of stories is a single call. Anything larger becomes a
+    map-reduce over batches so a window with thousands of stories still gets fully
+    read instead of being truncated to the first few.
+    """
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:overview:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+
+    planned = plan_chunks(feed_stories)
+    total_batches = sum(len(group["chunks"]) for group in planned)
+    titles = [group["title"] for group in planned]
+    total_stories = sum(len(group["stories"]) for group in planned)
+    total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
+    # Several small feeds still fit one prompt: batching only pays off once the whole
+    # window is bigger than a single call can hold.
+    single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
+
+    if single_call:
+        prompt = build_digest_prompt(feed_stories, window_label)
+        text = call_model(prompt, system=DIGEST_SYSTEM_PROMPT, style="digest")
+        if progress:
+            progress(1, 1)
+        bullets, lines = parse_digest(text, titles)
+    else:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        notes = {}
+        done = 0
+        jobs = []
+        for group in planned:
+            for index in range(len(group["chunks"])):
+                batch = {**group, "stories": group["chunks"][index]}
+                chunk_key = f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"
+                jobs.append((group, index, batch, chunk_key))
+        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+            futures = {
+                pool.submit(
+                    _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
+                ): (group["feed_id"], index)
+                for group, index, batch, chunk_key in jobs
+            }
+            for future in as_completed(futures):
+                feed_id, index = futures[future]
+                notes[(feed_id, index)] = future.result()
+                done += 1
+                if progress:
+                    progress(done, total_batches)
+        prompt = build_merge_prompt(planned, notes, window_label)
+        text = call_model(prompt, system=DIGEST_MERGE_SYSTEM_PROMPT, style="digest")
+        bullets, lines = parse_digest(text, titles)
+
+    result = {
+        "overview": text,
+        "bullets": bullets,
+        "lines": lines,
+        "fallback": not bullets and not lines,
+        "batches": 1 if single_call else total_batches,
+    }
+    cache.set(cache_key, result, 60 * 30)
+    return result
+
+
+def summarize_source(feed_title, stories, window_label, key, refresh=False, progress=None):
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:source:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+
+    group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
+
+    if len(group["chunks"]) <= 1:
+        prompt = build_digest_prompt([{"title": feed_title, "stories": stories}], window_label)
+        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest")
+        if progress:
+            progress(1, 1)
+    else:
+        # Same map-reduce as the overview: a busy source in a long window can hold
+        # hundreds of stories, which will not fit one prompt.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        notes = {}
+        total = len(group["chunks"])
+        done = 0
+        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+            futures = {
+                pool.submit(
+                    _chunk_note,
+                    {**group, "stories": chunk},
+                    index,
+                    total,
+                    window_label,
+                    f"ai-digest:v1:chunk:{key}:source:{index}",
+                    refresh,
+                ): index
+                for index, chunk in enumerate(group["chunks"])
+            }
+            for future in as_completed(futures):
+                notes[(key, futures[future])] = future.result()
+                done += 1
+                if progress:
+                    progress(done, total)
+        prompt = build_merge_prompt([group], notes, window_label)
+        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest")
+
+    cache.set(cache_key, text, 60 * 60 * 6)
+    return text
+
+
+def _digest_payload(text, titles, batches):
+    bullets, lines = parse_digest(text, titles)
+    return {
+        "overview": text,
+        "bullets": bullets,
+        "lines": lines,
+        "fallback": not bullets and not lines,
+        "batches": batches,
+    }
+
+
+def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
+    """Same map-reduce as summarize_overview, yielding events while text arrives.
+
+    Events: {"stage": "progress", done, total} while batches are read,
+    {"stage": "delta", text} for every streamed fragment, then
+    {"stage": "result", result} — or a cached result straight away.
+    """
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:overview:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            yield {"stage": "result", "result": cached, "cached": True}
+            return
+
+    planned = plan_chunks(feed_stories)
+    total_batches = sum(len(group["chunks"]) for group in planned)
+    titles = [group["title"] for group in planned]
+    total_stories = sum(len(group["stories"]) for group in planned)
+    total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
+    single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
+
+    if single_call:
+        yield {"stage": "progress", "done": 0, "total": 1}
+        prompt, system = build_digest_prompt(feed_stories, window_label), DIGEST_SYSTEM_PROMPT
+    else:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        notes, done = {}, 0
+        yield {"stage": "progress", "done": 0, "total": total_batches}
+        jobs = []
+        for group in planned:
+            for index in range(len(group["chunks"])):
+                batch = {**group, "stories": group["chunks"][index]}
+                jobs.append((group, index, batch, f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"))
+        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+            futures = {
+                pool.submit(
+                    _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
+                ): (group["feed_id"], index)
+                for group, index, batch, chunk_key in jobs
+            }
+            for future in as_completed(futures):
+                feed_id, index = futures[future]
+                notes[(feed_id, index)] = future.result()
+                done += 1
+                yield {"stage": "progress", "done": done, "total": total_batches}
+        prompt, system = build_merge_prompt(planned, notes, window_label), DIGEST_MERGE_SYSTEM_PROMPT
+
+    text = ""
+    for delta in stream_model(prompt, system=system, style="digest"):
+        text += delta
+        yield {"stage": "delta", "text": delta}
+
+    result = _digest_payload(text, titles, 1 if single_call else total_batches)
+    cache.set(cache_key, result, 60 * 30)
+    yield {"stage": "result", "result": result}
+
+
+def summarize_source_stream(feed_title, stories, window_label, key, refresh=False):
+    """Per-source detail, streamed. Same events as summarize_overview_stream."""
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:source:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            yield {"stage": "result", "text": cached, "cached": True}
+            return
+
+    group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
+
+    if len(group["chunks"]) <= 1:
+        yield {"stage": "progress", "done": 0, "total": 1}
+        prompt = build_digest_prompt([{"title": feed_title, "stories": stories}], window_label)
+    else:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        notes, total, done = {}, len(group["chunks"]), 0
+        yield {"stage": "progress", "done": 0, "total": total}
+        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+            futures = {
+                pool.submit(
+                    _chunk_note,
+                    {**group, "stories": chunk},
+                    index,
+                    total,
+                    window_label,
+                    f"ai-digest:v1:chunk:{key}:source:{index}",
+                    refresh,
+                ): index
+                for index, chunk in enumerate(group["chunks"])
+            }
+            for future in as_completed(futures):
+                notes[(key, futures[future])] = future.result()
+                done += 1
+                yield {"stage": "progress", "done": done, "total": total}
+        prompt = build_merge_prompt([group], notes, window_label)
+
+    text = ""
+    for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest"):
+        text += delta
+        yield {"stage": "delta", "text": delta}
+
+    cache.set(cache_key, text, 60 * 60 * 6)
+    yield {"stage": "result", "text": text}

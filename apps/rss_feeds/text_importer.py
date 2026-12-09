@@ -154,15 +154,46 @@ class TextImporter:
 
         results = self.fetch_trafilatura(skip_save=skip_save, return_document=return_document)
 
-        if not results:
+        # A paywall stub, a cookie wall or a photo caption page extracts a few
+        # hundred characters and stops. Treat anything under the floor as a miss so
+        # the readability pass gets a chance at the same URL; it is slower but
+        # often finds the article body trafilatura's boilerplate filter dropped.
+        if results and not self.is_thin_content(results):
+            return results
+
+        if results:
+            logging.user(
+                self.request,
+                "~SN~FRThin~FY original text (%d chars) from trafilatura, trying readability..."
+                % len(results if isinstance(results, str) else str(results)),
+                warn_color=False,
+            )
+        else:
             logging.user(
                 self.request,
                 "~SN~FRFailed~FY to fetch ~FGoriginal text~FY with trafilatura, trying readability...",
                 warn_color=False,
             )
-            results = self.fetch_manually(skip_save=skip_save, return_document=return_document)
+        fallback = self.fetch_manually(skip_save=skip_save, return_document=return_document)
+        return fallback or results
 
-        return results
+    # Below this many characters the extraction is a stub, not an article. Chinese
+    # and Japanese text carries far more meaning per character, so the floor is
+    # lower for CJK-heavy output.
+    MIN_CONTENT_CHARS = 400
+    MIN_CONTENT_CHARS_CJK = 180
+
+    def is_thin_content(self, results):
+        if isinstance(results, dict):
+            text = results.get("content") or results.get("text") or ""
+        else:
+            text = results or ""
+        if not isinstance(text, str):
+            text = str(text)
+        text = re.sub(r"<[^>]+>", "", text).strip()
+        cjk = len(re.findall(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]", text))
+        floor = self.MIN_CONTENT_CHARS_CJK if cjk >= len(text) * 0.2 else self.MIN_CONTENT_CHARS
+        return len(text) < floor
 
     def fetch_trafilatura(self, skip_save=False, return_document=False):
         # text_importer.py: trafilatura replaced the Mercury sidecar. It runs in process,

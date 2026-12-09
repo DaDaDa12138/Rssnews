@@ -30,10 +30,14 @@
 }
 
 /* Below the drawer breakpoint the sidebar is painted off-canvas by modern.css
-   ("the sidebar is a drawer"), so it has to stay rendered while its track is 0. */
+   ("the sidebar is a drawer"), so it has to stay rendered while its track is 0.
+   It stays a grid: the pane's own rows are written inline by pane_layout.js
+   (north / minmax(0, 1fr) centre / south), and as a block they are ignored, so
+   .left-center grows to its content height and the feed list can never scroll
+   inside the fixed drawer. */
 @media (max-width: 768px) {
     .NB-pane-layout > .left-pane.NB-pane-hidden {
-        display: block;
+        display: grid;
     }
 }
 

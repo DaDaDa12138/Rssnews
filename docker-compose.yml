@@ -43,6 +43,18 @@ services:
       - TRANSLATE_ENDPOINT=${TRANSLATE_ENDPOINT:-http://newsblur_deeplx:1188/translate}
       - TRANSLATE_TOKEN=${TRANSLATE_TOKEN:-}
       - TRANSLATE_TARGET_LANG=${TRANSLATE_TARGET_LANG:-ZH}
+      # AI summaries. Any OpenAI-compatible /chat/completions endpoint works
+      # (vLLM, Ollama, LM Studio, a hosted provider). Disabled until a base URL
+      # and a model are set, so the button never shows up on an unconfigured box.
+      - AI_ENABLED=${AI_ENABLED:-False}
+      - PUSH_ENABLED=${PUSH_ENABLED:-False}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@newsblur.local}
+      - AI_BASE_URL=${AI_BASE_URL:-}
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-}
+      - AI_TIMEOUT=${AI_TIMEOUT:-60}
       # Production posture (docs/DEPLOYMENT.md). Empty SECRET_KEY keeps the dev
       # default, which only works while DEBUG is on; settings_production refuses
       # to boot without both SECRET_KEY and ALLOWED_HOSTS.

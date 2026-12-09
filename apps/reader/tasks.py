@@ -31,3 +31,74 @@ def MaintainFeedSubscriptions(user_id, changed, feed_ids):
 @app.task(name="mark-stories-as-unread")
 def MarkStoriesAsUnread(user_id, feed_ids, days):
     UserSubscription.mark_stories_as_unread(user_id, feed_ids, days)
+
+
+@app.task(name="task-rules")
+def TaskRules():
+    """Apply every user's standing rules to stories from the last window."""
+    from apps.reader.rules import apply_rules
+
+    results = apply_rules()
+    return {"rules": len(results), "matched": sum(results.values())}
+
+
+@app.task(name="task-push")
+def TaskPush():
+    """Deliver one digest per user with a push subscription.
+
+    A per-story push would be a notification storm on a busy account, so each run
+    sends at most one message per user: how many unread stories arrived since the
+    last push, plus the newest headline to make it worth tapping.
+    """
+    import datetime
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    from apps.reader import push
+    from apps.reader.models import PushSubscription, UserSubscription
+    from apps.rss_feeds.models import MStory
+
+    if not getattr(settings, "PUSH_ENABLED", False) or not push.is_configured():
+        return {"sent": 0, "reason": "disabled"}
+
+    now = timezone.now()
+    default_since = now - datetime.timedelta(minutes=15)
+    sent = 0
+
+    user_ids = PushSubscription.objects.values_list("user_id", flat=True).distinct()
+    for user_id in user_ids:
+        subscriptions = PushSubscription.objects.filter(user_id=user_id)
+        since = max([s.last_pushed_at or default_since for s in subscriptions] + [default_since])
+
+        feed_ids = list(
+            UserSubscription.objects.filter(user_id=user_id, active=True).values_list("feed_id", flat=True)
+        )
+        if not feed_ids:
+            continue
+
+        fresh = list(
+            MStory.objects(story_feed_id__in=feed_ids, story_date__gte=since).order_by("-story_date")[:5]
+        )
+        if not fresh:
+            continue
+
+        newest = fresh[0]
+        delivered = push.send_to_user(user_id, {
+            "title": newest.story_title or "NewsBlur",
+            "body": "%%s new stories" % len(fresh) if len(fresh) > 1 else (newest.story_title or ""),
+            "url": "/reader/page/%s" % newest.story_feed_id,
+            "tag": "newsblur-digest",
+        })
+        if delivered:
+            subscriptions.update(last_pushed_at=now)
+            sent += delivered
+
+    return {"sent": sent}
+
+@app.task(name="ai-digest-run")
+def TaskAIDigest(digest_id):
+    """Build one large digest in the background; the page polls its row for progress."""
+    from apps.reader.digest_runner import run_digest
+
+    return run_digest(digest_id)

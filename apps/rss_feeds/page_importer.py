@@ -33,6 +33,7 @@ BROKEN_PAGES = [
 BROKEN_PAGE_URLS = [
     "nytimes.com",
     "github.com",
+    "medium.com",
     "washingtonpost.com",
     "stackoverflow.com",
     "stackexchange.com",
@@ -42,6 +43,36 @@ BROKEN_PAGE_URLS = [
     "espn.com",
     "royalroad.com",
 ]
+
+
+def is_broken_page_url(feed_link):
+    """True when feed_link points at a site whose pages are never worth fetching.
+
+    Matched against the hostname, not the raw URL: a plain substring test on the
+    whole link also caught hellogithub.com because it contains "github.com", so
+    every hellogithub story was logged as a banned page and the feed carried a
+    permanent page exception. Entries with a dot are domains and also match their
+    subdomains; the bare entry ("rankexploits") stays a hostname substring.
+    apps/rss_feeds/page_importer.py
+    """
+    link = (feed_link or "").strip()
+    if not link:
+        return False
+    if "//" not in link:
+        link = "http://" + link.lstrip("/")
+    try:
+        hostname = (urllib.parse.urlsplit(link).hostname or "").lower()
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    for broken_url in BROKEN_PAGE_URLS:
+        if "." in broken_url:
+            if hostname == broken_url or hostname.endswith("." + broken_url):
+                return True
+        elif broken_url in hostname:
+            return True
+    return False
 
 
 class PageImporter(object):
@@ -85,7 +116,7 @@ class PageImporter(object):
             if any(feed_link.startswith(s) for s in BROKEN_PAGES):
                 self.save_no_page(reason="Broken page")
                 return
-            elif any(s in feed_link.lower() for s in BROKEN_PAGE_URLS):
+            elif is_broken_page_url(feed_link):
                 self.save_no_page(reason="Banned")
                 return
             elif feed_link.startswith("http"):

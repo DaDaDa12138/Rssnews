@@ -153,6 +153,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     attach_handlers: function () {
         this.lazy_load_story_images();
+        if (NEWSBLUR.ai_summary) NEWSBLUR.ai_summary.attach(this);
+        if (NEWSBLUR.tts) NEWSBLUR.tts.attach(this);
+        if (NEWSBLUR.exporter) NEWSBLUR.exporter.attach(this);
         this.attach_media_enhancements();
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();

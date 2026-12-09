@@ -34,6 +34,9 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
 
         this.track_feed_pane_width();
         this.setup_pull_to_refresh();
+        if (NEWSBLUR.reader && NEWSBLUR.reader.setup_story_swipe) {
+            NEWSBLUR.reader.setup_story_swipe();
+        }
 
         this.narrow_query = window.matchMedia('(max-width: 768px)');
         if (this.narrow_query.addEventListener) {

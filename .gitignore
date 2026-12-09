@@ -46,3 +46,8 @@ certbot.conf
 /docker-compose.prod.yml
 deploy/.env.local-prod
 /docker-compose.override.yml
+
+# Backups of local files (may hold secrets)
+*.bak-*
+.env.*
+!/.env.example

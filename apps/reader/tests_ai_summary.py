@@ -269,6 +269,73 @@ class UsageCounterTests(TestCase):
         self.assertIn("[[", ai_summary.BRIEF_SYSTEM_PROMPT)
 
 
+class ReasoningBudgetTests(TestCase):
+    """Reasoning models spend max_tokens on their thinking before they write anything.
+
+    With a budget tuned for the answer alone they stop at finish_reason=length with an
+    empty content field. That used to surface as "the AI endpoint returned an empty
+    summary"; call_model now retries once with a bigger budget.
+    """
+
+    class _Empty:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {
+                "choices": [{"message": {"content": "", "reasoning_content": "hmm"}, "finish_reason": "length"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 400,
+                          "completion_tokens_details": {"reasoning_tokens": 400}},
+            }
+
+    class _Full:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {
+                "choices": [{"message": {"content": "a real summary"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 120},
+            }
+
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1", AI_API_KEY="k",
+                       AI_MODEL="m", AI_MAX_TOKENS=400)
+    def test_a_reasoning_only_answer_is_retried_with_a_bigger_budget(self):
+        with patch.object(ai_summary.requests, "post", side_effect=[self._Empty(), self._Full()]) as post:
+            text = ai_summary.call_model("prompt", style="detailed")
+
+        self.assertEqual(text, "a real summary")
+        self.assertEqual(post.call_count, 2)
+        first = post.call_args_list[0].kwargs["json"]["max_tokens"]
+        second = post.call_args_list[1].kwargs["json"]["max_tokens"]
+        self.assertEqual(first, 400)
+        self.assertEqual(second, 1600)
+
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1", AI_API_KEY="k",
+                       AI_MODEL="m", AI_MAX_TOKENS=400)
+    def test_two_empty_reasoning_answers_raise_a_budget_error(self):
+        with patch.object(ai_summary.requests, "post", side_effect=[self._Empty(), self._Empty()]):
+            with self.assertRaises(ai_summary.AISummaryError) as caught:
+                ai_summary.call_model("prompt", style="detailed")
+
+        self.assertIn("reasoning", str(caught.exception))
+
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1", AI_API_KEY="k", AI_MODEL="m")
+    def test_an_empty_answer_without_reasoning_keeps_the_plain_error(self):
+        class _Blank:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"choices": [{"message": {"content": ""}, "finish_reason": "stop"}]}
+
+        with patch.object(ai_summary.requests, "post", return_value=_Blank()):
+            with self.assertRaises(ai_summary.AISummaryError) as caught:
+                ai_summary.call_model("prompt", style="detailed")
+
+        self.assertIn("empty summary", str(caught.exception))
+
+
 class FakeStreamResponse:
     """Just enough of a requests response for stream_model: context manager + lines."""
 

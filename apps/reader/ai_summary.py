@@ -229,6 +229,44 @@ def _record_usage(style, prompt, summary, usage=None, error=False):
         logger.warning("could not record AI usage", exc_info=True)
 
 
+REASONING_RETRY_FACTOR = 4
+REASONING_RETRY_CAP = 8000
+
+
+def _post_completion(url, headers, payload, config):
+    """POST one completion and return (text, data). Raises AISummaryError on transport.
+
+    Kept separate from call_model so the reasoning-budget retry can reuse the exact
+    same error handling instead of duplicating it.
+    """
+    try:
+        response = requests.post(url, json=payload, headers=headers, timeout=config.timeout)
+    except requests.RequestException as error:
+        logger.warning("ai summary request failed: %s", error)
+        raise AISummaryError(-1, "the AI endpoint did not answer")
+
+    if response.status_code in (401, 403):
+        raise AISummaryError(-1, "the AI endpoint rejected the API key")
+    if response.status_code >= 400:
+        logger.warning("ai summary upstream %s: %s", response.status_code, response.text[:300])
+        raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
+
+    try:
+        data = response.json()
+        message = (data["choices"][0].get("message") or {})
+    except (ValueError, KeyError, IndexError, TypeError):
+        logger.warning("ai summary returned an unexpected body: %s", response.text[:300])
+        raise AISummaryError(-1, "the AI endpoint returned an unexpected body")
+    return (message.get("content") or "").strip(), data
+
+
+def _reasoning_spent(data):
+    """Tokens a reasoning model burned before it could write anything."""
+    usage = data.get("usage") or {}
+    details = usage.get("completion_tokens_details") or {}
+    return int(details.get("reasoning_tokens") or usage.get("completion_thinking_tokens") or 0)
+
+
 def call_model(prompt, system=None, config=None, style="brief"):
     config = config or get_config()
     if not config.usable:
@@ -251,26 +289,33 @@ def call_model(prompt, system=None, config=None, style="brief"):
     }
 
     try:
-        response = requests.post(
-            url, json=payload, headers=headers, timeout=config.timeout
-        )
-    except requests.RequestException as error:
-        logger.warning("ai summary request failed: %s", error)
+        text, data = _post_completion(url, headers, payload, config)
+    except AISummaryError:
         _record_usage(style, prompt, "", error=True)
-        raise AISummaryError(-1, "the AI endpoint did not answer")
+        raise
 
-    if response.status_code == 401 or response.status_code == 403:
-        raise AISummaryError(-1, "the AI endpoint rejected the API key")
-    if response.status_code >= 400:
-        logger.warning("ai summary upstream %s: %s", response.status_code, response.text[:300])
-        raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
-
-    try:
-        data = response.json()
-        text = data["choices"][0]["message"]["content"].strip()
-    except (ValueError, KeyError, IndexError, TypeError):
-        logger.warning("ai summary returned an unexpected body: %s", response.text[:300])
-        raise AISummaryError(-1, "the AI endpoint returned an unexpected body")
+    # Reasoning models spend max_tokens on their thinking first. With a budget tuned
+    # for the answer alone they stop at finish_reason=length with an empty content
+    # field, which used to surface as "the AI endpoint returned an empty summary".
+    if not text:
+        finish = ((data.get("choices") or [{}])[0] or {}).get("finish_reason")
+        spent = _reasoning_spent(data)
+        if spent and finish == "length":
+            bigger = min(max(config.max_tokens * REASONING_RETRY_FACTOR, 1500), REASONING_RETRY_CAP)
+            logger.info("ai summary burned %s tokens on reasoning; retrying with max_tokens=%s", spent, bigger)
+            retry = dict(payload, max_tokens=bigger)
+            try:
+                text, data = _post_completion(url, headers, retry, config)
+            except AISummaryError:
+                _record_usage(style, prompt, "", error=True)
+                raise
+            if not text:
+                _record_usage(style, prompt, "", error=True)
+                raise AISummaryError(
+                    -1,
+                    "the AI model spent the whole token budget on reasoning; "
+                    "raise max tokens in the AI settings",
+                )
 
     if not text:
         _record_usage(style, prompt, "", error=True)
@@ -310,6 +355,8 @@ def stream_model(prompt, system=None, config=None, style="brief"):
     }
 
     chunks, usage = [], None
+    finish_reason = None
+    reasoning_chars = 0
     try:
         response = requests.post(
             url, json=payload, headers=headers, stream=True, timeout=(10, config.timeout)
@@ -336,10 +383,15 @@ def stream_model(prompt, system=None, config=None, style="brief"):
                 if event.get("usage"):
                     usage = event["usage"]
                 for choice in event.get("choices") or []:
-                    delta = (choice.get("delta") or {}).get("content")
-                    if delta:
-                        chunks.append(delta)
-                        yield delta
+                    if choice.get("finish_reason"):
+                        finish_reason = choice["finish_reason"]
+                    delta = (choice.get("delta") or {})
+                    if delta.get("reasoning_content") or delta.get("reasoning"):
+                        reasoning_chars += len(delta.get("reasoning_content") or delta.get("reasoning") or "")
+                    text_delta = delta.get("content")
+                    if text_delta:
+                        chunks.append(text_delta)
+                        yield text_delta
     except requests.RequestException as error:
         logger.warning("ai stream failed: %s", error)
         _record_usage(style, prompt, "", error=True)
@@ -348,6 +400,12 @@ def stream_model(prompt, system=None, config=None, style="brief"):
     text = "".join(chunks).strip()
     if not text:
         _record_usage(style, prompt, "", error=True)
+        if reasoning_chars and finish_reason == "length":
+            raise AISummaryError(
+                -1,
+                "the AI model spent the whole token budget on reasoning; "
+                "raise max tokens in the AI settings",
+            )
         raise AISummaryError(-1, "the AI endpoint returned an empty summary")
     _record_usage(style, prompt, text, usage=usage)
 

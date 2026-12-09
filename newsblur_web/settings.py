@@ -451,7 +451,9 @@ AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "").strip()
 AI_TIMEOUT = env_int("AI_TIMEOUT", 60)
-AI_MAX_TOKENS = env_int("AI_MAX_TOKENS", 400)
+# Reasoning models spend this budget on their thinking before they write anything,
+# so the default leaves room for both (see ai_summary.REASONING_RETRY_FACTOR).
+AI_MAX_TOKENS = env_int("AI_MAX_TOKENS", 1500)
 AI_MAX_INPUT_CHARS = env_int("AI_MAX_INPUT_CHARS", 6000)
 
 TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)

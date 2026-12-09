@@ -446,6 +446,13 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 ### 2026.12.09
 
+**AI：推理模型的 token 预算**
+
+- 推理模型（如 `deepseek-v4.1-flash`）会先花 `max_tokens` 思考，预算不够时返回 `finish_reason=length` 且 `content` 为空，界面上表现为「AI 没有返回内容」
+- `call_model` 现在识别这种情况：`reasoning_tokens` 用满且内容为空时，自动把预算放大 4 倍重试一次；仍为空则报明确错误「模型把整个 token 预算花在思考上，请调大 max tokens」
+- 流式接口同样把 `reasoning_content` 与正文分开，不会把思考过程当摘要显示
+- `max_tokens` 默认 400 → 1500（迁移 `0017` 会把仍是旧默认值的行一起抬上来，手动改过的不动）
+
 **AI 摘要页排版**
 
 - 单源正文 13px → 14px、行高 1.85，列宽 `64ch`（正文自身不再限宽，改由列宽控制）

@@ -3809,7 +3809,7 @@ class AISettings(models.Model):
     api_key = models.CharField(max_length=500, blank=True, default="")
     model = models.CharField(max_length=200, blank=True, default="")
     timeout = models.IntegerField(default=60)
-    max_tokens = models.IntegerField(default=400)
+    max_tokens = models.IntegerField(default=1500)
     max_input_chars = models.IntegerField(default=6000)
     updated_at = models.DateTimeField(auto_now=True)
 

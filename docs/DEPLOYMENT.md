@@ -417,6 +417,9 @@ docker stats --no-stream                   # 内存，对照 CELERY_WORKER_MEMOR
 
 ## 11. 备份、升级、回滚
 
+> 生产环境如果走的是镜像发布（`deploy/release.sh`：build / push / deploy / release / rollback / status），
+> 发布流程、健康门禁与回滚点见 [`deploy/README.md`](../deploy/README.md)；本节讲的是本机/单机跑法。
+
 ### 备份
 
 ```bash

@@ -1,0 +1,108 @@
+# Release policy
+
+This project is past the "local prototype" stage: releases are cut from a
+tested commit, deployed with a recorded backup, and verified in production. The
+project owner authorised normal continuous delivery on 2026-12-10, including
+commit, push, CI, tags, GitHub Releases, image builds, production backups,
+upgrades, smoke tests, and application rollback. That authorisation does not
+cover destructive or history-rewriting operations.
+
+## Round workflow
+
+Every development round follows the same path:
+
+1. Develop on a branch, with the isolated test profile
+   (`newsblur_web.settings_test`) and the production Compose drill.
+2. Run `make test-all` (Django suite, deploy-script scenarios, migration audit).
+3. Review `git diff`, commit in logical units, push, and wait for GitHub Actions.
+4. Decide whether the round is release-worthy. A round may be committed without
+   a stable release when it is incomplete or has a breaking change.
+5. Build an image from the exact release commit, record its image ID/digest, and
+   deploy it through `deploy/release.sh`.
+6. Take and verify a production backup before the upgrade. `release.sh` also
+   takes a database dump as part of the deploy; the full backup additionally
+   covers Redis and media.
+7. Deploy, pass the health gate, run authenticated smoke checks, and observe the
+   service for at least 15 minutes before calling the release verified.
+8. Tag and publish a GitHub Release only for the commit that was actually
+   deployed and verified.
+
+## Status vocabulary
+
+These states are distinct and must not be used interchangeably:
+
+- `DEVELOPMENT_COMMITTED`: code is committed and pushed; CI may still be running.
+- `CANDIDATE_PUBLISHED`: a pre-release tag/image exists but production has not
+  been verified.
+- `PRODUCTION_DEPLOYED`: the image is running in production and passed the
+  health gate.
+- `PRODUCTION_VERIFIED`: authenticated smoke checks and the observation window
+  passed.
+- `STABLE_RELEASED`: a stable tag and GitHub Release point at the verified
+  commit and image.
+
+## Versioning
+
+The project uses semantic versioning with a pre-1.0 interpretation:
+
+- `0.MINOR.PATCH`: `MINOR` for a release round with user-visible or operational
+  changes, `PATCH` for fixes that do not change the deployment contract.
+- Pre-releases use `-rc.N`.
+- Tags are annotated and immutable. Never move or replace a published tag or
+  image tag.
+
+The first production-verified release is `v0.3.0` (R02.2). It is not a claim of
+1.0 API stability.
+
+## Gates
+
+A production deployment requires:
+
+- a clean, pushed release commit and an image built from it;
+- green CI on that commit;
+- the full migration chain verified from the production baseline;
+- a verified PostgreSQL + Redis + media backup;
+- a tested application rollback path that does not restore an old database over
+  new data;
+- no known exploitable XSS or SSRF path in the production request flow;
+- a confirmed recovery path for user authentication after token rotation.
+
+Security, data, migration, and production-configuration gates may not be marked
+PASS on partial evidence. Non-blocking enhancements may be deferred with a
+written rationale.
+
+## Rollback rules
+
+- Prefer a forward fix. Roll back the application image only when the previous
+  image is schema-compatible.
+- Never restore an old database snapshot over data written after the upgrade
+  unless the owner explicitly accepts the data loss.
+- A schema-ahead rollback requires an explicit flag and a written reason; it is
+  not the default.
+- The `profile.0005_rotate_secret_tokens` migration is irreversible by design.
+  Rolling back to an image that predates it can re-enable old gReader tokens.
+  Treat that as a security regression, not a safe rollback.
+- Restore cleanup (`restore_after_backup`) must run before workers start so old
+  notifications and AI tasks are not replayed.
+
+## Production operations
+
+- Use only the existing SSH alias and host recorded in the deployment notes.
+- Read-only preflight first; never widen firewall or public exposure without
+  explicit approval.
+- Do not run destructive fault injection, load attacks, or XSS tests against
+  production.
+- Do not print secrets, real feed URLs, article contents, or full environment
+  files in reports.
+- Production smoke tests must not mark user stories read, change subscriptions,
+  or train classifiers. Temporary sessions, if used, are deleted immediately.
+
+## Known compatibility notes
+
+- `profile.0005` rotates every profile `secret_token`. Existing gReader logins,
+  private RSS URLs, and share-extension tokens must be re-authorised or
+  regenerated after the upgrade. Passwords are not changed.
+- The production host resolves through a fake-IP proxy (`198.18.0.0/15`), so
+  `local_settings.py` must keep `SSRF_ALLOWED_NETWORKS = ["198.18.0.0/15"]`.
+  The pinned transport refuses environment proxies; a host that requires an
+  explicit proxy needs one of the documented SSRF opt-outs and a review.

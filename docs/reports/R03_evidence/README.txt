@@ -1,0 +1,12 @@
+R03 evidence (sanitized)
+- tests-full.log: 675 Django tests, OK
+- deploy-tests.log: 19 deploy-script tests, OK
+- migration-audit.log: migration_audit --check, exit 0
+- production_log_review.json: pre-deploy log window, findings, limitations
+- event_clustering.json: model, algorithm, labeled pairs, production counts
+- resource_budget.json: before/peak/after, created/cleaned/retained
+- production_state.txt: image, migrations, clusters, queues (host redacted)
+- production_observation.txt: 16 samples, 15 minutes
+- production_observation_summary.txt: health/memory/CPU summary
+- ci.txt: CI runs for the release commits
+- event-cluster-*.png: UI screenshots (light/dark/zh/mobile/production)

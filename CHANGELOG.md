@@ -3,6 +3,52 @@
 版本号从 v0.3.1 起使用语义化版本；部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。
 每条记录注明 **已测试**、**已部署** 两个状态；未部署的改动不会写成已上线。
 
+## v0.4.0 — R03 事件聚类（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已完成 15 分钟运行验证**。
+
+### 事件聚类
+
+- 新增 `EventCluster` / `EventClusterMember`：代表文章唯一、成员文章唯一，算法版本、
+  置信度、匹配依据和首次/最近报道时间都可追溯。
+- `apps/reader/event_clustering.py`：标题规范化（HTML 反转义、去标签、NFKC、来源后缀、
+  中英文同义词）、Latin 词项 + CJK bigram、Jaccard/SequenceMatcher/containment 组合；
+  只比较最近 72 小时、最多 200 篇 `pg_trgm` 候选，不做 O(N²) 全库比较。
+- 增量任务 `cluster-recent-stories` 每 10 分钟运行，另有 `cluster_events` 命令做有界回填、
+  单篇重算、`--reset` 和 `--stats`；失败或误聚合可取消/重算，不删除原文、不改已读/收藏/订阅。
+- 新增只读 API `/reader/event_cluster/<story_hash>/`，成员按当前用户订阅过滤；未登录 403，
+  非订阅文章不会出现在结果里。
+- 文章列表新增 Event 按钮和关联报道面板：代表标题、报道数、来源数、最新时间、原文链接，
+  支持简体中文/英文、明暗主题和 390 px 移动端；新增 `djangojs` 中文翻译。
+- 生产 63 个迁移；首次 200 篇回填得到 2 个事件/5 篇成员，10 分钟定时任务再处理 300 篇后
+  累计 41 个事件/87 篇成员；多数是跨源同标题镜像/发布版本重复，跨源样例为 115 网盘和
+  OpenAI 耗水报道。
+
+### 发布安全（v0.3.2）
+
+- 自动失败恢复与手动 rollback 共用 `rollback_is_compatible()`；迁移状态不可读、schema
+  已变化、或已跨过 `profile.0005_rotate_secret_tokens` 时，自动路径拒绝重启旧镜像，并写入
+  `*_rollback_refused` 而不是伪装成 `rolled_back`。
+- `migration_audit --schema --json` 同时接受 `migrations` 与真实输出 `applied` 键；空输出、
+  非 JSON 或读取失败不再被哈希成“有效状态”。
+- `AI_ENABLED=False` 时 supervisor 不启动 AI worker；`/_health/ai` 返回
+  `{"status":"disabled"}`，不会因为残留心跳误报 `ok`。
+
+### 验证
+
+- Django 675 项测试、部署脚本 19 项、`migration_audit --check` 全部通过；CI run
+  `48456833434` 三个 job 全绿。
+- 生产备份 `newsblur-r03c-20261210-102928.dump`（15 MB）+ Redis（689 KB）+ 媒体（5.6 MB）
+  均校验；部署应用 `reader.0023`、`reader.0024`、`rss_feeds.0008`。
+- 上线后四个健康端点 200，Web 日志 121 行/12 分钟 0 ERROR/Traceback；临时 smoke 账号
+  验证 12 条故事、12 个 Event 按钮、面板 “3 reports from 2 sources”，随后删除。
+
+### 资源治理
+
+- `AGENTS.md` / `docs/RELEASE_POLICY.md` 增加本地资源预算：CPU 50%、临时环境 ≤2 GiB、
+  磁盘增量 ≤10 GiB、同时一套测试 Compose、只保留一个主工作区。
+- 本轮清理 8 个已被替代的候选镜像和失败备份，未执行全局 prune，未影响 `fund-ana`。
+
 ## v0.3.1 — R02.2（生产发布，2026-12-10）
 
 状态：**已开发、已测试、已部署生产、已完成 19 分钟运行验证**。

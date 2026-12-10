@@ -1,0 +1,16 @@
+2026-12-10T02:35:02Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.13% 226.6MiB / 1GiB 0 0
+2026-12-10T02:36:07Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.14% 226.8MiB / 1GiB 0 0
+2026-12-10T02:37:12Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.73% 226.8MiB / 1GiB 0 0
+2026-12-10T02:38:18Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.29% 227.4MiB / 1GiB 0 0
+2026-12-10T02:39:23Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.12% 232.2MiB / 1GiB 0 0
+2026-12-10T02:40:28Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.27% 232.2MiB / 1GiB 0 0
+2026-12-10T02:41:33Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.30% 229.2MiB / 1GiB 0 0
+2026-12-10T02:42:39Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.12% 229.5MiB / 1GiB 0 0
+2026-12-10T02:43:45Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.22% 229.5MiB / 1GiB 0 0
+2026-12-10T02:44:52Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.26% 229.5MiB / 1GiB 0 0
+2026-12-10T02:45:56Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.11% 234.9MiB / 1GiB 0 0
+2026-12-10T02:47:02Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.23% 234.9MiB / 1GiB 0 0
+2026-12-10T02:48:07Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.12% 234.9MiB / 1GiB 0 0
+2026-12-10T02:49:12Z live=200 ready=200 worker=200 ai=200 | newsblur_web 3.20% 235.2MiB / 1GiB 0 0
+2026-12-10T02:50:17Z live=200 ready=200 worker=200 ai=200 | newsblur_web 0.14% 235.1MiB / 1GiB 0 0
+2026-12-10T02:51:23Z live=200 ready=200 worker=200 ai=200 | newsblur_web 14.58% 235.1MiB / 1GiB 0 0

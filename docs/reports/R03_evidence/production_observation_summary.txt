@@ -1,0 +1,7 @@
+samples=16
+window=2026-12-10T02:35:02Z..2026-12-10T02:51:23Z
+health={'live': ['200'], 'ready': ['200'], 'worker': ['200'], 'ai': ['200']}
+web_memory_mib_min=226.6 max=235.2
+web_cpu_percent_min=0.11 max=14.58
+queues=0 in every sample
+container_restarts=0 (no restart observed by docker stats/health)

@@ -1,0 +1,10 @@
+head=89fadf305512b8f3b91fd3c2fd83f17a9e7ebf6d
+tags:
+48456833434	89fadf3	main	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48456833434
+48456517220	2d41dbb	r03/event-clustering-ui	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48456517220
+48456006134	ac18c12	main	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48456006134
+48455668131	b03f9ac	r03/event-clustering	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48455668131
+48454994170	65ad6aa	r03/event-clustering	failure	https://github.com/DaDaDa12138/Rssnews/actions/runs/48454994170
+48454854340	4f5600f	r03/event-clustering	cancelled	https://github.com/DaDaDa12138/Rssnews/actions/runs/48454854340
+48454138929	2594628	main	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48454138929
+48453659374	12db6b2	r03/event-clustering	success	https://github.com/DaDaDa12138/Rssnews/actions/runs/48453659374

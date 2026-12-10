@@ -1,0 +1,95 @@
+{
+  "model": {
+    "EventCluster": [
+      "representative_story_hash unique",
+      "algorithm_version",
+      "confidence",
+      "match_reason",
+      "created_at",
+      "updated_at"
+    ],
+    "EventClusterMember": [
+      "cluster FK",
+      "story_hash unique",
+      "story_feed_id",
+      "similarity",
+      "match_reason",
+      "added_at"
+    ]
+  },
+  "algorithm": {
+    "version": "v1",
+    "window_hours": 72,
+    "max_candidates": 200,
+    "features": [
+      "NFKC + HTML unescape + tag strip + source suffix",
+      "Latin tokens + CJK bigrams",
+      "phrase/word synonyms",
+      "Jaccard",
+      "SequenceMatcher",
+      "containment"
+    ],
+    "accept_rules": [
+      "jaccard>=0.55 and ratio>=0.55",
+      "ratio>=0.82",
+      "containment>=0.8 and min(tokens)>=3"
+    ],
+    "complexity": "per story, bounded pg_trgm candidate query; no global pairwise comparison"
+  },
+  "labeled_evaluation": {
+    "positive_pairs": 6,
+    "positive_accepted": 6,
+    "negative_pairs": 6,
+    "negative_rejected": 6,
+    "scores": {
+      "storm": 1.0,
+      "apple": 0.95,
+      "openai": 0.95,
+      "quake": 0.81,
+      "spacex": 0.76,
+      "china_rate_cut": 1.0
+    },
+    "negative_range": [
+      0.37,
+      0.74
+    ],
+    "note": "small hand-labeled set; not a production accuracy claim"
+  },
+  "production_backfill": {
+    "checked": 200,
+    "clustered": 3,
+    "no_match": 196,
+    "already": 1,
+    "clusters": 2,
+    "members": 5,
+    "unclustered_recent": 2015,
+    "examples": [
+      {
+        "topic": "115网盘领空间",
+        "feeds": [
+          6,
+          36
+        ],
+        "reports": 3,
+        "sources": 2,
+        "confidence": 0.95
+      },
+      {
+        "topic": "OpenAI ChatGPT water use",
+        "feeds": [
+          10,
+          36
+        ],
+        "reports": 2,
+        "sources": 2,
+        "confidence": 0.95
+      }
+    ]
+  },
+  "limitations": [
+    "synonym table drives recall; unlisted paraphrases and cross-language pairs are missed",
+    "same-brand different-product stories can still merge",
+    "representative cannot be manually changed yet",
+    "no embedding/vector service by design"
+  ]
+}

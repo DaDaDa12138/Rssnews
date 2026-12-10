@@ -178,3 +178,28 @@ Pillow 大版本行为差异需要真实图片回归；已在图片代理与附�
 误判失败并回滚。`SECURE_REDIRECT_EXEMPT` 只放行 `^_health/` 与 `^_haproxychk$`，其余路径
 仍强制 HTTPS。理由：容器 healthcheck 和发布门禁在 TLS 终止之前运行；让探针走 HTTPS 会
 把证书/SNI 问题引入本地健康判断，而这两个端点不返回敏感数据。
+
+## D20 — 自动失败恢复与手动回滚共用 schema/认证门禁（R03）
+
+`bring_back_previous()` 不再自己决定是否重启旧镜像，而是调用唯一的
+`rollback_is_compatible(target, mode)`。自动路径拒绝任何 schema 变化或不可读状态；手动路径
+需要 `ROLLBACK_REASON` 和显式 `ALLOW_FORWARD_SCHEMA_ROLLBACK`/`ALLOW_UNKNOWN_SCHEMA_ROLLBACK`，
+但 `profile.0005_rotate_secret_tokens` 这类认证边界迁移永远拒绝。理由：旧容器能启动不等于
+旧代码仍能安全处理新数据；R02.2 首次生产失败已经把 54→60 迁移后自动恢复旧镜像的真实路径
+走通，而 R02.1 已证明旧镜像会重新接受轮换前的 gReader token。宁可停在“新镜像健康失败、
+旧镜像未恢复”的显式状态，也不能把不安全回滚标成 `rolled_back`。
+
+## D21 — 事件聚类用有界标题特征，不引入向量服务（R03）
+
+第一版只比较最近 72 小时、最多 200 篇 `pg_trgm` 候选，使用标题规范化、Latin 词项/CJK
+bigram、Jaccard、SequenceMatcher 和 containment。接受条件要求 token 与序列同时达到阈值，
+或序列 ≥0.82，或 containment ≥0.8 且至少 3 个 token。理由：当前生产 4 vCPU/5.8 GB，全库
+O(N²) 或 embedding 服务的资源/依赖成本远高于收益；标题特征可解释、可回填、可关闭，且不
+触碰原文/已读/收藏。代价是召回受同义词表限制，已在 TD-31 记录。
+
+## D22 — 聚类成员按订阅过滤，不复制正文（R03）
+
+`EventClusterMember` 只存 `story_hash`、`story_feed_id`、相似度和匹配依据；API 先验证请求
+文章属于当前用户订阅，再只返回订阅源内的成员。理由：聚类是跨源关联，不是权限放大器；
+复制正文会制造第二份需要清理/脱敏的数据，也会让删除原文后仍残留内容。代表文章唯一约束
+保证并发 worker 不会生成重复事件组。

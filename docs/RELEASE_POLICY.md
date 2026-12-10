@@ -90,13 +90,21 @@ written rationale.
 
 - Prefer a forward fix. Roll back the application image only when the previous
   image is schema-compatible.
+- Automatic failure recovery and manual rollback call the same
+  `rollback_is_compatible()` decision. The automatic path refuses any changed or
+  unreadable migration state; it never restarts an old image just because the
+  container starts.
 - Never restore an old database snapshot over data written after the upgrade
   unless the owner explicitly accepts the data loss.
-- A schema-ahead rollback requires an explicit flag and a written reason; it is
-  not the default.
+- A schema-ahead rollback requires `ROLLBACK_REASON` plus an explicit
+  `ALLOW_FORWARD_SCHEMA_ROLLBACK=1`; unknown state requires
+  `ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1`. Neither flag is a default.
 - The `profile.0005_rotate_secret_tokens` migration is irreversible by design.
   Rolling back to an image that predates it can re-enable old gReader tokens.
-  Treat that as a security regression, not a safe rollback.
+  Treat that as a security regression, not a safe rollback; the gate refuses it
+  even with the forward flag.
+- A failed automatic recovery must be recorded as `*_rollback_refused`, not
+  `rolled_back`, and the old image must not be reported as running.
 - Restore cleanup (`restore_after_backup`) must run before workers start so old
   notifications and AI tasks are not replayed.
 

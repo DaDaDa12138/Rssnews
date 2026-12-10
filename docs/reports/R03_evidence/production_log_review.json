@@ -1,0 +1,59 @@
+{
+  "window": {
+    "from": "2026-12-09T10:00:00Z",
+    "to": "2026-12-10T02:10:00Z",
+    "timezone": "UTC",
+    "source": "production host /srv/newsblur"
+  },
+  "coverage": {
+    "web_container_lines": 565,
+    "app_log_error_lines": 0,
+    "app_log_warning_lines": 0,
+    "http_error_lines": 38,
+    "proxy_log_sample": "first-rollback window; scanner probes only",
+    "limitations": [
+      "container was recreated during R02.2, so logs before the current container are unavailable",
+      "application log rotates; only retained files were searched",
+      "single-host Docker logs, no centralized retention"
+    ]
+  },
+  "findings": [
+    {
+      "id": "PF-01",
+      "severity": "P2",
+      "status": "fixed",
+      "summary": "AI worker process stayed alive with AI_ENABLED off",
+      "evidence": "supervisor started ai@ worker; /_health/ai reported idle heartbeat",
+      "root_cause": "supervisor gated only on AI_WORKER_ENABLED; health checked only AI_WORKER_ENABLED",
+      "fix": "require AI_ENABLED; /_health/ai returns disabled"
+    },
+    {
+      "id": "PF-02",
+      "severity": "P3",
+      "status": "documented",
+      "summary": "celery missed-heartbeat / 30s drift warnings during long update-feeds",
+      "evidence": "missed heartbeat from celery@nb.com and ai@nb.com; substantial drift",
+      "root_cause": "solo pool executing a long feed task blocks heartbeat",
+      "fix": "known solo-pool limitation; no request-path defect; do not raise as HTTP bug"
+    },
+    {
+      "id": "PF-03",
+      "severity": "P3",
+      "status": "external",
+      "summary": "38 http_error lines from external feeds",
+      "evidence": "Tokyo Toshokan / LINUX DO / Bilibili feeds slow 15-50s",
+      "root_cause": "remote feed latency/TLS, not local exception",
+      "fix": "none; retry/backoff already handles"
+    }
+  ],
+  "security_review": {
+    "scanner_probes_observed": [
+      "/boaform/admin/formLogin",
+      "/.git/HEAD",
+      "CONNECT",
+      "ResearchScanner"
+    ],
+    "auth_or_greader_anomalies": "none observed in the accessible window",
+    "statement": "absence of evidence in retained logs is not proof that no security event occurred"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "host": {
+    "vcpu": 4,
+    "ram_mb": 5927,
+    "swap_mb": 0,
+    "disk_total_gb": 295
+  },
+  "budget": {
+    "cpu_percent_of_host": 50,
+    "temp_stack_ram_mib": 2048,
+    "min_available_ram_mib": 2048,
+    "disk_increment_gb": 10,
+    "max_temp_compose_projects": 1,
+    "max_services": 8,
+    "one_heavy_task": true
+  },
+  "before": {
+    "available_ram_mb": 189,
+    "used_ram_mb": 3800,
+    "disk_used_gb": 79,
+    "disk_free_gb": 202,
+    "containers": 30,
+    "images": 65,
+    "images_size_gb": 5.982,
+    "build_cache_gb": 2.569,
+    "compose_projects": 5,
+    "worktrees": 1
+  },
+  "peak": {
+    "available_ram_mb": 1708,
+    "note": "lowest observed available after image builds/deploy; no OOM, no container restart",
+    "containers": 9,
+    "images": 69,
+    "images_size_gb": 6.418,
+    "build_cache_gb": 2.834
+  },
+  "after": {
+    "available_ram_mb": 1708,
+    "used_ram_mb": 4218,
+    "disk_used_gb": 79,
+    "disk_free_gb": 201,
+    "containers": 7,
+    "images": 61,
+    "images_size_gb": 5.893,
+    "build_cache_gb": 3.359,
+    "compose_projects": 2,
+    "worktrees": 1
+  },
+  "created_resources": {
+    "images": [
+      "rssnews/web:2594628-20261210-1009",
+      "rssnews/web:ac18c12-20261210-1023",
+      "rssnews/web:89fadf3-20261210-1029",
+      "rssnews/web:4f5600f",
+      "rssnews/web:b03f9ac",
+      "rssnews/web:65ad6aa",
+      "rssnews/web:12db6b2",
+      "rssnews/web:9f0e0b6"
+    ],
+    "backups": [
+      "/srv/backups/newsblur-r03-20261210-101025.dump",
+      "/srv/backups/newsblur-r03b-20261210-102325.dump",
+      "/srv/backups/newsblur-r03c-20261210-102928.dump"
+    ],
+    "temporary_users": [
+      "r03_smoke_probe (production, deleted)"
+    ],
+    "test_artifacts": [
+      "docs/reports/R03_evidence/",
+      "/tmp/r03-observe.log"
+    ]
+  },
+  "cleaned_resources": {
+    "images": [
+      "2594628",
+      "bb386e4",
+      "401b23f",
+      "f3aba8b",
+      "de82963",
+      "223329d",
+      "d29946c",
+      "9f6e31b"
+    ],
+    "files": [
+      "/srv/backups/newsblur-r03-20261210-101012.dump (failed migration-schema warning backup)"
+    ],
+    "containers": [
+      "no R03 test compose project left running"
+    ],
+    "dev_fixtures": [
+      "EventCluster/EventClusterMember dev rows reset",
+      "restore_probe dev subscriptions to feeds 6/36 removed"
+    ]
+  },
+  "retained_resources": {
+    "images": [
+      "rssnews/web:89fadf3-20261210-1029 (current)",
+      "rssnews/web:ac18c12-20261210-1023 (rollback baseline)"
+    ],
+    "containers": [
+      "newsblur_web",
+      "newsblur_db_postgres",
+      "newsblur_db_redis",
+      "newsblur_deeplx",
+      "fund-ana 3 containers"
+    ],
+    "backups": [
+      "r03b and r03c full backups (PG+Redis+media+SHA256)"
+    ],
+    "reason": "production rollback, incident review and audit evidence"
+  },
+  "notes": [
+    "no docker system prune / volume prune / image prune -a was run",
+    "fund-ana and its volumes were not touched",
+    "2 GiB free-RAM target was not met because the dev stack and fund-ana are already resident; no new heavy stack was started"
+  ]
+}

@@ -33,6 +33,7 @@
 - 一键翻译：正文送进同栈的 DeepLX sidecar，结果落库缓存
 - AI 摘要：任意 OpenAI 兼容端点，三档长度、实体高亮、重新生成；另有每日简报和独立的 AI 摘要页（按周期 + 勾选订阅源汇总，见[版本更新日志](#版本更新日志)）
 - 阅读增强：专注模式、正文字宽四档、阅读进度与位置记忆、未读分隔线、跨源去重、窄屏手势、朗读、导出 Markdown
+- 事件聚类：72 小时窗口内跨源关联同一事件，文章列表显示 Event 按钮和“报道数/来源数”面板；只读、可关闭，不改原文或已读状态
 - 效率：`Ctrl/Cmd+K` 命令面板、规则动作（自动标记已读 / 打标签 / 隐藏）、站点健康面板
 - Web Push 通知（自托管 VAPID）
 - PWA 离线壳
@@ -461,6 +462,20 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 ## 版本更新日志
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
+
+### v0.4.0（2026-12-10，R03 事件聚类）
+
+- `EventCluster` / `EventClusterMember`，代表文章与成员文章唯一；72 小时/200 候选的
+  `pg_trgm` + 标题特征匹配，每 10 分钟增量任务，`cluster_events` 有界回填/重算。
+- 只读 API 按订阅过滤；文章级 Event 按钮、报道数/来源数、原文链接，支持中英文/明暗/移动端。
+- 生产 63 个迁移；首次 200 篇回填得到 2 个事件/5 篇成员，定时任务累计 41 个事件/87 篇成员（多数为同标题跨源镜像）。
+- 675 项 Django 测试、19 项部署测试、CI 全绿；生产 15 分钟观察四端点 200。
+- **兼容性**：无破坏性 API 变更；事件聚类是独立开关 `EVENT_CLUSTERING_ENABLED`。
+
+### v0.3.2（2026-12-10，R03 回滚安全 patch）
+
+- 自动失败恢复与手动 rollback 共用 schema/认证边界门禁；不可读迁移状态拒绝重启旧镜像。
+- `AI_ENABLED=False` 时不启动 AI worker，`/_health/ai` 返回 `disabled`。
 
 ### v0.3.1（2026-12-10，R02.2 生产发布）
 

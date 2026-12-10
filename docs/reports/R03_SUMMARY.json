@@ -1,0 +1,422 @@
+{
+  "round": "R03",
+  "title": "Production log driven hardening, local resource governance, and lightweight event clustering",
+  "status": "PRODUCTION_VERIFIED",
+  "date": "2026-12-10",
+  "repository": "https://github.com/DaDaDa12138/Rssnews",
+  "production_host": "SSH alias rssnews (host redacted)",
+  "git": {
+    "head": "89fadf3",
+    "branch": "main",
+    "merged_prs": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "commits": [
+      "9f0e0b6",
+      "12db6b2",
+      "2594628",
+      "4f5600f",
+      "65ad6aa",
+      "b03f9ac",
+      "ac18c12",
+      "2d41dbb",
+      "89fadf3"
+    ],
+    "tags": [
+      "v0.3.2",
+      "v0.4.0"
+    ],
+    "stable_release": "v0.4.0",
+    "clustering_release": "v0.4.0"
+  },
+  "production": {
+    "image": "rssnews/web:89fadf3-20261210-1029",
+    "image_id": "sha256:aa077562457b5c6346bdec6ef243d10cd4aa8ff4b861670f4838340d8deeea36",
+    "previous_image": "rssnews/web:ac18c12-20261210-1023",
+    "migrations": 63,
+    "deploy_phase": "succeeded",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "ai_state": "disabled"
+    },
+    "database": {
+      "feeds": 44,
+      "stories": 5028,
+      "users": 2,
+      "subscriptions": 37
+    },
+    "containers": 7,
+    "web_memory_mib": 227,
+    "web_memory_limit_mib": 1024
+  },
+  "production_log_review": {
+    "window": {
+      "from": "2026-12-09T10:00:00Z",
+      "to": "2026-12-10T02:10:00Z"
+    },
+    "sources": [
+      "docker logs newsblur_web",
+      "logs/newsblur.log",
+      "logs/errors.log",
+      "1Panel OpenResty access log sample"
+    ],
+    "web_container_lines": 565,
+    "app_error_lines": 0,
+    "app_warning_lines": 0,
+    "http_error_lines": 38,
+    "tracebacks": 0,
+    "limitations": [
+      "container recreated during R02.2; earlier logs unavailable",
+      "rotation removes old app logs",
+      "no centralized log retention"
+    ]
+  },
+  "production_findings": [
+    {
+      "id": "PF-01",
+      "severity": "P2",
+      "status": "fixed",
+      "summary": "AI worker ran while AI_ENABLED was off",
+      "fix": "supervisor requires AI_ENABLED; /_health/ai returns disabled"
+    },
+    {
+      "id": "PF-02",
+      "severity": "P3",
+      "status": "documented",
+      "summary": "solo-pool missed heartbeat/drift during long update-feeds",
+      "fix": "known solo limitation; R03.1"
+    },
+    {
+      "id": "PF-03",
+      "severity": "P3",
+      "status": "external",
+      "summary": "38 http_error lines from slow external feeds",
+      "fix": "no code change; retry/backoff already present"
+    }
+  ],
+  "production_log_review_after_deploy": {
+    "window_minutes": 15,
+    "samples": 16,
+    "health_all_200": true,
+    "queue_depth_max": 0,
+    "web_memory_mib_range": [
+      226.6,
+      235.2
+    ],
+    "web_cpu_percent_range": [
+      0.11,
+      14.58
+    ],
+    "container_restarts": 0,
+    "new_tracebacks": 0,
+    "web_log_lines_12min": 121,
+    "web_log_errors_12min": 0,
+    "window": {
+      "from": "2026-12-10T02:35:02Z",
+      "to": "2026-12-10T02:51:23Z"
+    }
+  },
+  "rollback_safety": {
+    "defect": "automatic recovery restarted the old image before schema/auth-boundary checks; empty schema output hashed as valid",
+    "fix": "single rollback_is_compatible(target, mode); fail-closed schema_hash; auto refuses changed/unknown; token rotation always refused; *_rollback_refused states",
+    "deploy_tests": {
+      "total": 19,
+      "passed": 19
+    },
+    "real_incident": "R02.2 first deploy 54→60 migrations, readiness 301, old image restored, DB not restored; used as input, not re-injected in R03",
+    "g05_status": "PARTIAL",
+    "p05_status": "PASS"
+  },
+  "resource_budget": {
+    "host_vcpu": 4,
+    "host_ram_mb": 5927,
+    "cpu_target_percent": 50,
+    "temp_stack_ram_mib": 2048,
+    "min_available_ram_mib": 2048,
+    "disk_increment_gb": 10,
+    "max_temp_compose_projects": 1,
+    "max_services": 8,
+    "one_heavy_task": true
+  },
+  "resource_before": {
+    "available_ram_mb": 189,
+    "disk_free_gb": 202,
+    "containers": 30,
+    "images": 65,
+    "images_size_gb": 5.982,
+    "build_cache_gb": 2.569,
+    "compose_projects": 5
+  },
+  "resource_peak": {
+    "available_ram_mb": 1708,
+    "containers": 9,
+    "images": 69,
+    "images_size_gb": 6.418,
+    "build_cache_gb": 2.834,
+    "note": "lowest observed after builds/deploy; no OOM"
+  },
+  "resource_after": {
+    "available_ram_mb": 1708,
+    "disk_free_gb": 201,
+    "containers": 7,
+    "images": 61,
+    "images_size_gb": 5.893,
+    "build_cache_gb": 3.359,
+    "compose_projects": 2
+  },
+  "created_resources": {
+    "images": [
+      "rssnews/web:2594628-20261210-1009",
+      "rssnews/web:ac18c12-20261210-1023",
+      "rssnews/web:89fadf3-20261210-1029",
+      "rssnews/web:4f5600f",
+      "rssnews/web:b03f9ac",
+      "rssnews/web:65ad6aa",
+      "rssnews/web:12db6b2",
+      "rssnews/web:9f0e0b6"
+    ],
+    "backups": [
+      "/srv/backups/newsblur-r03-20261210-101025.dump",
+      "/srv/backups/newsblur-r03b-20261210-102325.dump",
+      "/srv/backups/newsblur-r03c-20261210-102928.dump"
+    ],
+    "temporary_users": [
+      "r03_smoke_probe (deleted)"
+    ],
+    "evidence": [
+      "docs/reports/R03_evidence/",
+      "/tmp/r03-observe.log"
+    ]
+  },
+  "cleaned_resources": {
+    "images": [
+      "2594628",
+      "bb386e4",
+      "401b23f",
+      "f3aba8b",
+      "de82963",
+      "223329d",
+      "d29946c",
+      "9f6e31b"
+    ],
+    "files": [
+      "/srv/backups/newsblur-r03-20261210-101012.dump"
+    ],
+    "temporary_users": [
+      "r03_smoke_probe"
+    ],
+    "dev_fixtures": [
+      "EventCluster/EventClusterMember dev rows",
+      "restore_probe subscriptions to feeds 6/36"
+    ]
+  },
+  "retained_resources": {
+    "images": [
+      "rssnews/web:89fadf3-20261210-1029",
+      "rssnews/web:ac18c12-20261210-1023"
+    ],
+    "backups": [
+      "r03b",
+      "r03c"
+    ],
+    "containers": [
+      "newsblur_web",
+      "newsblur_db_postgres",
+      "newsblur_db_redis",
+      "newsblur_deeplx",
+      "fund-ana x3"
+    ],
+    "reason": "current production, rollback baseline, incident evidence; dev stack for next round"
+  },
+  "test_script_changes": {
+    "new": [
+      "apps/reader/tests_event_clustering.py (13 tests)",
+      "newsblur_web/tests_supervisor.py (3 tests)"
+    ],
+    "extended": [
+      "deploy/tests/test_release_script.py (15→19)",
+      "apps/reader/tests_urls.py",
+      "apps/reader/tests_ai_budget.py"
+    ],
+    "reused": [
+      "deploy/docker-compose.test.yml",
+      "deploy/ops/test-env.sh",
+      "newsblur_web/settings_test.py",
+      "make test",
+      "make test-all"
+    ],
+    "one_off": "production observation shell in /tmp, not committed"
+  },
+  "resource_gates": {
+    "L01": "PASS",
+    "L02": "PARTIAL",
+    "L03": "PASS",
+    "L04": "PASS",
+    "L05": "PASS",
+    "L06": "PASS",
+    "L07": "PASS",
+    "L08": "PASS",
+    "L09": "PASS",
+    "L10": "PASS"
+  },
+  "observation_gates": {
+    "O01": "PASS",
+    "O02": "PASS",
+    "O03": "PASS",
+    "O04": "PASS",
+    "O05": "PASS",
+    "O06": "PASS",
+    "O07": "PASS",
+    "O08": "PASS"
+  },
+  "event_clustering": {
+    "enabled": true,
+    "model": "EventCluster + EventClusterMember",
+    "algorithm": "v1: 72h window, 200 pg_trgm candidates, normalized title, Latin tokens/CJK bigrams, Jaccard/SequenceMatcher/containment",
+    "migrations": [
+      "reader.0023_event_clusters",
+      "reader.0024_eventcluster_representative_unique",
+      "rss_feeds.0008_story_cluster_indexes"
+    ],
+    "labeled": {
+      "positive": 6,
+      "positive_accepted": 6,
+      "negative": 6,
+      "negative_rejected": 6,
+      "note": "small hand-labeled set, not an accuracy claim"
+    },
+    "production": {
+      "checked": 500,
+      "first_backfill": {
+        "checked": 200,
+        "clustered": 3,
+        "no_match": 196,
+        "already": 1,
+        "clusters": 2,
+        "members": 5
+      },
+      "scheduled_batch": {
+        "checked": 300,
+        "clustered": 43,
+        "no_match": 225,
+        "already": 32
+      },
+      "clusters": 41,
+      "members": 87,
+      "unclustered_recent": 1713,
+      "examples": [
+        {
+          "topic": "115网盘领空间",
+          "feeds": [
+            6,
+            36
+          ],
+          "reports": 3,
+          "sources": 2,
+          "confidence": 0.95
+        },
+        {
+          "topic": "OpenAI ChatGPT water use",
+          "feeds": [
+            10,
+            36
+          ],
+          "reports": 2,
+          "sources": 2,
+          "confidence": 0.95
+        }
+      ],
+      "note": "most clusters are exact-title cross-feed mirrors or release variants; not a semantic accuracy claim"
+    },
+    "limits": [
+      "synonym table drives recall",
+      "same-brand different products can merge",
+      "no cross-language semantics",
+      "representative not manually switchable"
+    ]
+  },
+  "topic_tracking": {
+    "status": "NOT_IMPLEMENTED",
+    "reason": "deferred to R04 after safe release; would expand scope"
+  },
+  "release_history": [
+    {
+      "version": "v0.3.2",
+      "commit": "ac18c12",
+      "image": "rssnews/web:ac18c12-20261210-1023",
+      "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.3.2",
+      "status": "stable"
+    },
+    {
+      "version": "v0.4.0",
+      "commit": "89fadf3",
+      "image": "rssnews/web:89fadf3-20261210-1029",
+      "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.4.0",
+      "status": "stable"
+    }
+  ],
+  "tests": {
+    "django": 675,
+    "django_result": "OK",
+    "deploy": 19,
+    "deploy_result": "OK",
+    "event_clustering": 13,
+    "migration_audit": "exit 0",
+    "check": "no issues",
+    "makemigrations": "no changes"
+  },
+  "gates": {
+    "P01": "PASS",
+    "P02": "PASS",
+    "P03": "PASS",
+    "P04": "PASS",
+    "P05": "PASS",
+    "P06": "PASS",
+    "P07": "PASS",
+    "P08": "PASS",
+    "P09": "PASS",
+    "P10": "PASS",
+    "P11": "PASS",
+    "P12": "PASS",
+    "P13": "PASS",
+    "P14": "PASS",
+    "P15": "PASS",
+    "G05": "PARTIAL",
+    "G07": "PARTIAL",
+    "G08": "PARTIAL",
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PASS",
+    "G04": "PASS",
+    "G06": "PASS",
+    "G09": "PASS",
+    "G10": "PASS",
+    "G11": "PASS",
+    "G12": "PASS",
+    "G13": "PASS",
+    "G14": "PASS",
+    "G15": "PASS",
+    "G16": "PASS",
+    "G17": "PASS",
+    "G18": "PASS"
+  },
+  "limitations": [
+    "G05 real mid-migration failure not injected",
+    "G07 30-60 min AI load not run because production AI is off",
+    "G08 real worker SIGKILL not run",
+    "L02 build CPU not cgroup-limited",
+    "2 GiB free-RAM target not met before cleanup; after cleanup ~1.7 GiB"
+  ],
+  "next_round": [
+    "G05/G07/G08 container drills",
+    "cluster representative correction",
+    "topic tracking via SavedSearch",
+    "image proxy signing compatibility matrix"
+  ]
+}

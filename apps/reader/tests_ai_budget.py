@@ -126,3 +126,25 @@ class BudgetTests(TestCase):
 
         AISettings.objects.create(daily_token_budget=5, monthly_token_budget=0)
         self.assertEqual(ai_budget.limits()[0], 5)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_MONTHLY_TOKEN_BUDGET=0)
+    def test_fifty_concurrent_reservations_do_not_overspend(self):
+        from django.db import connections
+
+        keys = _keys()
+        client = ai_budget._client()
+        client.delete(*keys)
+
+        def attempt(_index):
+            return ai_budget.reserve(10)
+
+        try:
+            with ThreadPoolExecutor(max_workers=50) as pool:
+                results = list(pool.map(attempt, range(50)))
+        finally:
+            connections.close_all()
+            client.delete(*keys)
+
+        granted = [result for result in results if result]
+        self.assertEqual(len(granted), 10)
+        self.assertEqual(sum(granted), 100)

@@ -3895,3 +3895,48 @@ class AIDigest(models.Model):
             "progress_total": self.progress_total,
             "error": self.error,
         }
+
+
+class EventCluster(models.Model):
+    """A set of stories that report the same real-world event.
+
+    The cluster stores only links, never a copy of the article body: deleting the
+    cluster or recomputing it cannot touch the original stories, read state,
+    starred items, or subscriptions. One story belongs to at most one cluster
+    (``EventClusterMember.story_hash`` is unique).
+    """
+
+    representative_story_hash = models.CharField(max_length=64, unique=True)
+    algorithm_version = models.CharField(max_length=16, default="v1")
+    confidence = models.FloatField(default=0)
+    match_reason = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        db_table = "reader_eventcluster"
+        ordering = ["-updated_at"]
+        indexes = [models.Index(fields=["-updated_at"])]
+
+    def __str__(self):
+        return "event %s (%s)" % (self.pk, self.representative_story_hash)
+
+
+class EventClusterMember(models.Model):
+    cluster = models.ForeignKey(EventCluster, related_name="members", on_delete=models.CASCADE)
+    story_hash = models.CharField(max_length=64, unique=True)
+    story_feed_id = models.IntegerField(db_index=True)
+    similarity = models.FloatField(default=0)
+    match_reason = models.JSONField(default=dict, blank=True)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "reader_eventclustermember"
+        ordering = ["added_at"]
+        indexes = [
+            models.Index(fields=["cluster", "added_at"]),
+            models.Index(fields=["story_feed_id"]),
+        ]
+
+    def __str__(self):
+        return "%s in event %s" % (self.story_hash, self.cluster_id)

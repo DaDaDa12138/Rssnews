@@ -43,6 +43,10 @@ services:
       # (vLLM, Ollama, LM Studio, a hosted provider). Disabled until a base URL
       # and a model are set, so the button never shows up on an unconfigured box.
       - AI_ENABLED=${AI_ENABLED:-False}
+      - EVENT_CLUSTERING_ENABLED=${EVENT_CLUSTERING_ENABLED:-True}
+      - EVENT_CLUSTERING_WINDOW_HOURS=${EVENT_CLUSTERING_WINDOW_HOURS:-72}
+      - EVENT_CLUSTERING_CANDIDATES=${EVENT_CLUSTERING_CANDIDATES:-200}
+      - EVENT_CLUSTERING_BATCH=${EVENT_CLUSTERING_BATCH:-300}
       - PUSH_ENABLED=${PUSH_ENABLED:-False}
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}

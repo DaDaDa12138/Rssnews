@@ -7697,3 +7697,64 @@ body.NB-digest-open #story_taskbar {
 .content-pane.NB-digest-host {
     position: relative;
 }
+
+/* Event clustering: the badge sits outside the story anchor so expanding it
+   never navigates. The panel lists only links returned by the authorized API. */
+.NB-story-event {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 4px 0 0 10px;
+    padding: 1px 7px;
+    border: 1px solid var(--nb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-text-muted);
+    font-size: 11px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.NB-story-event:hover,
+.NB-story-event[aria-expanded="true"] {
+    color: var(--nb-text);
+    border-color: var(--nb-accent);
+}
+
+.NB-story-event-panel {
+    margin: 6px 10px 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: 6px;
+    background: var(--nb-surface);
+    font-size: 12px;
+}
+
+.NB-story-event-summary {
+    color: var(--nb-text-muted);
+    margin-bottom: 6px;
+}
+
+.NB-story-event-list {
+    margin: 0;
+    padding-inline-start: 16px;
+}
+
+.NB-story-event-list li {
+    margin: 3px 0;
+    line-height: 1.4;
+}
+
+.NB-story-event-list a {
+    color: var(--nb-link);
+    text-decoration: none;
+}
+
+.NB-story-event-list a:hover {
+    text-decoration: underline;
+}
+
+.NB-story-event-source,
+.NB-story-event-empty {
+    color: var(--nb-text-muted);
+}

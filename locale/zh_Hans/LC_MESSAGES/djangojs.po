@@ -8524,3 +8524,24 @@ msgstr "主题"
 
 msgid "This source"
 msgstr "该源摘要"
+
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Event"
+msgstr "事件"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "No other reports yet."
+msgstr "暂无其他报道。"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Could not load related reports."
+msgstr "无法加载相关报道。"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "%(count)s reports from %(sources)s sources"
+msgstr "%(count)s 篇报道，来自 %(sources)s 个来源"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Untitled"
+msgstr "无标题"

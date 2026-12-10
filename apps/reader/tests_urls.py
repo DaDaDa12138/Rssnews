@@ -39,6 +39,7 @@ PARAMETERIZED_CASES = {
     "ai-digest-detail": ("ai-digest-detail", {"digest_id": 7}, {"digest_id": 7}),
     "ai-digest-cancel": ("ai-digest-cancel", {"digest_id": 7}, {"digest_id": 7}),
     "ai-digest-retry": ("ai-digest-retry", {"digest_id": 7}, {"digest_id": 7}),
+    "event-cluster": ("event-cluster", {"story_hash": "1:abc123"}, {"story_hash": "1:abc123"}),
     "folder_rss": (
         "folder-rss-feed",
         {"user_id": 1, "secret_token": "abc123", "unread_filter": "all", "folder_slug": "news"},

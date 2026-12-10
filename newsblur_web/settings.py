@@ -253,6 +253,13 @@ CELERY_TASK_ROUTES = {
     "ai-digest-run": {"queue": "ai"},
 }
 AI_WORKER_ENABLED = env_bool("AI_WORKER_ENABLED", True)
+# Event clustering is independent of AI: it only links stories by title, time
+# window, and pg_trgm similarity. The switch turns the task and the API off
+# without touching existing clusters.
+EVENT_CLUSTERING_ENABLED = env_bool("EVENT_CLUSTERING_ENABLED", True)
+EVENT_CLUSTERING_WINDOW_HOURS = env_int("EVENT_CLUSTERING_WINDOW_HOURS", 72)
+EVENT_CLUSTERING_CANDIDATES = env_int("EVENT_CLUSTERING_CANDIDATES", 200)
+EVENT_CLUSTERING_BATCH = env_int("EVENT_CLUSTERING_BATCH", 300)
 # A pending digest older than this is failed by the core-queue reaper instead of
 # polling forever when no AI worker is running.
 AI_DIGEST_PENDING_MAX_AGE = env_int("AI_DIGEST_PENDING_MAX_AGE", 900)
@@ -325,6 +332,10 @@ CELERY_BEAT_SCHEDULE = {
     "task-push": {
         "task": "task-push",
         "schedule": datetime.timedelta(minutes=15),
+    },
+    "cluster-recent-stories": {
+        "task": "cluster-recent-stories",
+        "schedule": datetime.timedelta(minutes=10),
     },
     "reap-ai-digests": {
         "task": "reap-ai-digests",

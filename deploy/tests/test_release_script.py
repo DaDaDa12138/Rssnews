@@ -107,7 +107,7 @@ if args[:1] == ["exec"]:
     if "pg_restore" in args:
         sys.exit(1 if flag("FAKE_BACKUP_VERIFY_FAIL") == "1" else 0)
     if "migration_audit" in args:
-        print(os.environ.get("FAKE_SCHEMA", '{"applied":["a.1"]}'))
+        print(os.environ.get("FAKE_SCHEMA", '{"migrations":["a.1"]}'))
         sys.exit(0)
     sys.exit(0)
 
@@ -116,7 +116,7 @@ if args[:1] == ["compose"]:
     if "migration_audit" in command and "--schema" in command:
         after = os.environ.get("FAKE_SCHEMA_AFTER")
         marker = os.path.join(state_dir, "migrate-attempted")
-        print(after if after and os.path.exists(marker) else os.environ.get("FAKE_SCHEMA", '{"applied":["a.1"]}'))
+        print(after if after and os.path.exists(marker) else os.environ.get("FAKE_SCHEMA", '{"migrations":["a.1"]}'))
         sys.exit(0)
     if "migration_audit" in command:
         print(os.environ.get("FAKE_AUDIT_JSON", '{"unacknowledged_count":0}'))
@@ -125,7 +125,11 @@ if args[:1] == ["compose"]:
         open(os.path.join(state_dir, "migrate-attempted"), "w").close()
         sys.exit(int(flag("FAKE_MIGRATE_EXIT")))
     if "up" in args:
-        sys.exit(int(flag("FAKE_UP_EXIT")))
+        marker = os.path.join(state_dir, "up-failed-once")
+        if flag("FAKE_UP_EXIT") == "1" and not os.path.exists(marker):
+            open(marker, "w").close()
+            sys.exit(1)
+        sys.exit(0)
     if "ps" in args:
         print("newsblur_web rssnews/web:old-1 Up")
         sys.exit(0)
@@ -205,6 +209,14 @@ class ReleaseScriptTest(unittest.TestCase):
             "RSSNEWS_IMAGE=rssnews/web:%s\nNEWSBLUR_URL=http://localhost:8080\n" % tag
         )
 
+    def record_schema(self, tag, payload='{"migrations":["a.1"]}'):
+        history = self.remote / ".deploy-history"
+        history.mkdir(exist_ok=True)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+        (history / (tag + ".sha256")).write_text(digest + "\n")
+        (history / (tag + ".json")).write_text(payload + "\n")
+        return digest
+
     def test_success_records_current_and_previous(self):
         result = self.run_release("deploy", "new-1")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -260,6 +272,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertFalse(list(self.backups.glob("*.dump")))
 
     def test_migration_failure_restores_env_and_compose(self):
+        self.record_schema("old-1")
         result = self.run_release("deploy", "new-1", FAKE_MIGRATE_EXIT="1")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "migration_failed")
@@ -267,17 +280,19 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual((self.remote / "docker-compose.yml").read_text(), "services: {}\n")
 
     def test_migration_failure_that_changed_schema_is_flagged(self):
+        self.record_schema("old-1")
         result = self.run_release(
             "deploy",
             "new-1",
             FAKE_MIGRATE_EXIT="1",
-            FAKE_SCHEMA_AFTER='{"applied":["a.1","b.2"]}',
+            FAKE_SCHEMA_AFTER='{"migrations":["a.1","b.2"]}',
         )
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "migration_failed_schema_changed")
-        self.assertIn("do not roll the image back blindly", result.stderr)
+        self.assertIn("refusing automatic recovery", result.stderr)
 
     def test_unacknowledged_irreversible_migration_aborts(self):
+        self.record_schema("old-1")
         audit = json.dumps({"unacknowledged_count": 2, "migrations": []})
         result = self.run_release("deploy", "new-1", FAKE_AUDIT_JSON=audit)
         self.assertEqual(result.returncode, 1)
@@ -295,32 +310,33 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(self.state()["phase"], "succeeded")
 
     def test_container_start_failure_rolls_back(self):
+        self.record_schema("old-1")
         result = self.run_release("deploy", "new-1", FAKE_UP_EXIT="1")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "start_failed")
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
 
     def test_readiness_failure_rolls_back(self):
+        self.record_schema("old-1")
         result = self.run_release("deploy", "new-1", FAKE_READY_CODE="503")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "rolled_back")
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
 
     def test_worker_failure_rolls_back(self):
+        self.record_schema("old-1")
         result = self.run_release("deploy", "new-1", FAKE_WORKER_CODE="503")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "rolled_back")
 
     def test_rollback_moves_to_previous_tag(self):
-        schema = '{"applied":["a.1"]}'
-        history = self.remote / ".deploy-history"
-        history.mkdir()
-        digest = hashlib.sha256((schema + "\n").encode()).hexdigest()
-        (history / "old-1.sha256").write_text(digest + "\n")
+        schema = '{"migrations":["a.1"]}'
+        self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
         )
         self.set_current_env("new-1")
+        self.record_schema("old-1", schema)
         result = self.run_release("rollback", FAKE_SCHEMA=schema)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
@@ -329,36 +345,83 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(self.state()["phase"], "rolled_back")
 
     def test_rollback_refuses_when_schema_is_ahead(self):
-        schema = '{"applied":["a.1"]}'
-        history = self.remote / ".deploy-history"
-        history.mkdir()
-        digest = hashlib.sha256((schema + "\n").encode()).hexdigest()
-        (history / "old-1.sha256").write_text(digest + "\n")
+        schema = '{"migrations":["a.1"]}'
+        self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
         )
         self.set_current_env("new-1")
-        result = self.run_release("rollback", FAKE_SCHEMA='{"applied":["a.1","b.2"]}')
+        self.record_schema("old-1", schema)
+        result = self.run_release("rollback", FAKE_SCHEMA='{"migrations":["a.1","b.2"]}')
         self.assertEqual(result.returncode, 1)
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
 
     def test_rollback_allows_forward_schema_with_flag(self):
-        schema = '{"applied":["a.1"]}'
-        history = self.remote / ".deploy-history"
-        history.mkdir()
-        digest = hashlib.sha256((schema + "\n").encode()).hexdigest()
-        (history / "old-1.sha256").write_text(digest + "\n")
+        schema = '{"migrations":["a.1"]}'
+        self.record_schema("old-1", schema)
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
+        )
+        self.set_current_env("new-1")
+        self.record_schema("old-1", schema)
+        result = self.run_release(
+            "rollback",
+            FAKE_SCHEMA='{"migrations":["a.1","b.2"]}',
+            ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
+            ROLLBACK_REASON="test reviewed showmigrations",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
+
+    def test_automatic_recovery_refuses_schema_change(self):
+        self.record_schema("old-1")
+        result = self.run_release(
+            "deploy",
+            "new-1",
+            FAKE_READY_CODE="503",
+            FAKE_SCHEMA_AFTER='{"migrations":["a.1","b.2"]}',
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "health_failed_rollback_refused")
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        self.assertIn("automatic recovery refuses", result.stderr)
+
+    def test_manual_rollback_refuses_unreadable_schema(self):
+        self.record_schema("old-1")
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
+        )
+        self.set_current_env("new-1")
+        result = self.run_release("rollback", FAKE_SCHEMA="")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot read the applied migration set", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_manual_rollback_refuses_security_migration_even_with_forward_flag(self):
+        schema = '{"migrations":["a.1"]}'
+        self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
         )
         self.set_current_env("new-1")
         result = self.run_release(
             "rollback",
-            FAKE_SCHEMA='{"applied":["a.1","b.2"]}',
+            FAKE_SCHEMA='{"migrations":["a.1","profile.0005_rotate_secret_tokens"]}',
             ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
+            ROLLBACK_REASON="test",
         )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("authentication-boundary migration", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_manual_rollback_refuses_unknown_schema_without_reason(self):
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
+        )
+        self.set_current_env("new-1")
+        result = self.run_release("rollback", ALLOW_UNKNOWN_SCHEMA_ROLLBACK="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no recorded schema", result.stderr)
 
 
 if __name__ == "__main__":

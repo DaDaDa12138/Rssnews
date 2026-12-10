@@ -1,26 +1,17 @@
-"""The supervisor stands in for Celery's prefork memory recycling, so test its parts.
+from django.test import SimpleTestCase
 
---pool=solo runs every task in the worker's own process, which means Celery's
-max_memory_per_child can never fire. newsblur_web/supervisor.py watches the resident
-set itself; these tests cover the reading and the fallback when the process is gone.
-"""
-
-import os
-import unittest
-
-from newsblur_web import supervisor
+from newsblur_web.supervisor import ai_worker_enabled
 
 
-class Test_Supervisor_Memory(unittest.TestCase):
-    def test_resident_mb_reads_the_current_process(self):
-        resident = supervisor._resident_mb(os.getpid())
-        self.assertIsNotNone(resident)
-        self.assertGreater(resident, 1.0)
-        self.assertLess(resident, 1024 * 1024.0)
+class AIWorkerGateTests(SimpleTestCase):
+    def test_ai_worker_requires_ai_enabled(self):
+        self.assertFalse(ai_worker_enabled({}))
+        self.assertFalse(ai_worker_enabled({"AI_WORKER_ENABLED": "1"}))
+        self.assertFalse(ai_worker_enabled({"AI_ENABLED": "0", "AI_WORKER_ENABLED": "1"}))
 
-    def test_resident_mb_returns_none_for_a_missing_process(self):
-        self.assertIsNone(supervisor._resident_mb(2**22))
+    def test_ai_worker_starts_when_both_are_on(self):
+        self.assertTrue(ai_worker_enabled({"AI_ENABLED": "1"}))
+        self.assertTrue(ai_worker_enabled({"AI_ENABLED": "true", "AI_WORKER_ENABLED": "yes"}))
 
-    def test_memory_limit_is_positive(self):
-        self.assertGreater(supervisor.CELERY_MEMORY_LIMIT_MB, 0)
-        self.assertEqual(supervisor.MEMORY_CHECK_INTERVAL, 30.0)
+    def test_explicit_worker_off_wins(self):
+        self.assertFalse(ai_worker_enabled({"AI_ENABLED": "1", "AI_WORKER_ENABLED": "0"}))

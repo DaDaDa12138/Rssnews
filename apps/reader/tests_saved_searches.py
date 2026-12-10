@@ -88,3 +88,118 @@ class Test_SavedSearchViews(TestCase):
     def test_unknown_token(self):
         payload = body_of(self.client.get("/reader/shared_search/%s" % ("0" * 32)))
         self.assertEqual(payload["code"], -1)
+
+class Test_TopicTracking(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("topic-reader", "topic@example.com", "pw")
+        self.feed = Feed.objects.create(
+            feed_address="http://example.com/topic-feed", feed_title="Topic", feed_link="http://example.com"
+        )
+        self.other_feed = Feed.objects.create(
+            feed_address="http://example.com/other-feed", feed_title="Other", feed_link="http://example.com"
+        )
+        UserSubscription.objects.create(user=self.user, feed=self.feed)
+        UserSubscription.objects.create(user=self.user, feed=self.other_feed)
+        self.python = make_story(self.feed, "topic111", "Python 3.14 released")
+        self.rust = make_story(self.other_feed, "topic222", "Rust 2.0 released")
+        self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
+        self.client.force_login(self.user)
+
+    def save_topic(self, **overrides):
+        payload = {
+            "name": "Python releases",
+            "query": "title:python date:24h",
+            "kind": "topic",
+            "scope": "feeds",
+            "feed_ids": str(self.feed.pk),
+            "active": "1",
+        }
+        payload.update(overrides)
+        return body_of(self.client.post("/reader/save_saved_search", payload))
+
+    def test_topic_is_private_and_scoped(self):
+        payload = self.save_topic()
+        self.assertEqual(payload["code"], 0)
+        self.assertEqual(payload["search"]["kind"], "topic")
+        self.assertEqual(payload["search"]["feed_ids"], [self.feed.pk])
+        self.assertEqual(payload["search"]["share_token"], "")
+
+        results = body_of(
+            self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]})
+        )
+        self.assertEqual(results["code"], 0)
+        self.assertEqual([story["story_title"] for story in results["stories"]], ["Python 3.14 released"])
+
+    def test_topic_rejects_a_feed_the_user_does_not_own(self):
+        stranger_feed = Feed.objects.create(feed_address="http://example.com/stranger", feed_title="Stranger")
+        payload = self.save_topic(feed_ids=str(stranger_feed.pk))
+        self.assertEqual(payload["code"], -1)
+
+    def test_topic_scope_all_and_exclusion(self):
+        payload = self.save_topic(
+            name="All releases", query="released -rust", scope="all", feed_ids=""
+        )
+        self.assertEqual(payload["code"], 0)
+        results = body_of(
+            self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]})
+        )
+        self.assertEqual([story["story_title"] for story in results["stories"]], ["Python 3.14 released"])
+
+    def test_topic_date_window_excludes_old_stories(self):
+        old = make_story(self.feed, "topic333", "Python 3.13 released")
+        old.story_date = datetime.datetime.utcnow() - datetime.timedelta(days=3)
+        old.save(update_fields=["story_date"])
+        payload = self.save_topic()
+        results = body_of(
+            self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]})
+        )
+        self.assertEqual([story["story_title"] for story in results["stories"]], ["Python 3.14 released"])
+
+    def test_topic_returns_authorized_event_counts(self):
+        from apps.reader.event_clustering import cluster_story
+
+        second = make_story(self.other_feed, "topic444", "Python 3.14 released today")
+        cluster_story(self.python.story_hash)
+        cluster_story(second.story_hash)
+        payload = self.save_topic(name="Event topic", query="title:python", scope="all", feed_ids="")
+        results = body_of(
+            self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]})
+        )
+        event = next(story["event"] for story in results["stories"] if story["story_hash"] == self.python.story_hash)
+        self.assertIsNotNone(event)
+        self.assertGreaterEqual(event["story_count"], 2)
+        self.assertGreaterEqual(event["source_count"], 2)
+
+    def test_topic_edit_by_id_updates_in_place(self):
+        payload = self.save_topic()
+        topic_id = payload["search"]["id"]
+        edited = self.save_topic(id=topic_id, name="Python releases renamed", query="title:python date:72h")
+        self.assertEqual(edited["code"], 0)
+        self.assertEqual(edited["search"]["id"], topic_id)
+        saved = SavedSearch.objects.get(pk=topic_id)
+        self.assertEqual(saved.name, "Python releases renamed")
+        self.assertEqual(saved.query, "title:python date:72h")
+        self.assertEqual(SavedSearch.objects.filter(user=self.user, kind="topic").count(), 1)
+
+    def test_topic_edit_rejects_another_users_topic(self):
+        payload = self.save_topic()
+        other = User.objects.create_user("topic-editor-other", "editor-other@example.com", "pw")
+        self.client.force_login(other)
+        edited = self.save_topic(id=payload["search"]["id"], name="Stolen")
+        self.assertEqual(edited["code"], -1)
+
+    def test_topic_toggle_and_ownership(self):
+        payload = self.save_topic()
+        topic_id = payload["search"]["id"]
+        toggled = body_of(self.client.post("/reader/toggle_saved_search", {"id": topic_id, "active": "0"}))
+        self.assertEqual(toggled["code"], 0)
+        self.assertFalse(SavedSearch.objects.get(pk=topic_id).active)
+        inactive = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(inactive["stories"], [])
+
+        other = User.objects.create_user("topic-other", "other@example.com", "pw")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get("/reader/saved_search_results", {"id": topic_id}).status_code, 404)
+        self.assertEqual(
+            body_of(self.client.post("/reader/toggle_saved_search", {"id": topic_id, "active": "1"}))["code"], -1
+        )

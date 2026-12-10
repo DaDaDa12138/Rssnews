@@ -8545,3 +8545,166 @@ msgstr "%(count)s 篇报道，来自 %(sources)s 个来源"
 #: media/js/newsblur/views/story_title_view.js
 msgid "Untitled"
 msgstr "无标题"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Not the same event"
+msgstr "不是同一事件"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Use as representative"
+msgstr "设为代表报道"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Could not save the correction."
+msgstr "无法保存纠正。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Topic"
+msgstr "主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Events"
+msgstr "事件"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Browse recent events"
+msgstr "浏览最近事件"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Track a topic"
+msgstr "追踪主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Edit topic"
+msgstr "编辑主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Pause topic"
+msgstr "暂停主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Resume topic"
+msgstr "恢复主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "A topic re-runs a saved query over the feeds you choose. It stays private unless you explicitly share it."
+msgstr "主题会在你选择的订阅源中重新执行保存的查询。除非你主动分享，否则它保持私有。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Name"
+msgstr "名称"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Keywords"
+msgstr "关键词"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Exclude"
+msgstr "排除"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Scope"
+msgstr "范围"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "All subscriptions"
+msgstr "全部订阅"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Selected feeds"
+msgstr "指定订阅源"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "A folder"
+msgstr "一个文件夹"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Time range"
+msgstr "时间范围"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Last 24 hours"
+msgstr "最近 24 小时"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Last 72 hours"
+msgstr "最近 72 小时"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Last week"
+msgstr "最近一周"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Last month"
+msgstr "最近一个月"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Feeds"
+msgstr "订阅源"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Folder"
+msgstr "文件夹"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Save topic"
+msgstr "保存主题"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "A topic needs a name and keywords."
+msgstr "主题需要名称和关键词。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Could not save the topic."
+msgstr "无法保存主题。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Topic results"
+msgstr "主题结果"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Loading…"
+msgstr "加载中…"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "%(count)s matching stories · updated %(updated)s"
+msgstr "匹配到 %(count)s 篇文章 · 更新于 %(updated)s"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "No matching stories yet."
+msgstr "暂无匹配文章。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "%(count)s reports · %(sources)s sources"
+msgstr "%(count)s 篇报道 · %(sources)s 个来源"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Could not load this topic."
+msgstr "无法加载该主题。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Recent events"
+msgstr "最近事件"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "24 hours"
+msgstr "24 小时"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "72 hours"
+msgstr "72 小时"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "No multi-source events in this range."
+msgstr "该时间范围内没有多来源事件。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Could not load events."
+msgstr "无法加载事件。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Back to events"
+msgstr "返回事件列表"
+
+msgid "%(count)s reports in this event"
+msgstr "该事件有 %(count)s 篇报道"

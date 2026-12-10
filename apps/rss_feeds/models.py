@@ -3736,7 +3736,22 @@ class MStory(LegacyDocument):
         if self.story_content_type and len(self.story_content_type) > story_content_type_max:
             self.story_content_type = self.story_content_type[:story_content_type_max]
 
+        old_title = None
+        if (
+            not self._state.adding
+            and self.pk
+            and not (update_fields is not None and "story_title" not in update_fields)
+        ):
+            old_title = MStory.objects.filter(pk=self.pk).values_list("story_title", flat=True).first()
+
         super(MStory, self).save(*args, **kwargs)
+
+        if old_title is not None and old_title != self.story_title:
+            # A corrected or refreshed headline must not stay linked under the
+            # old text. The next bounded clustering batch re-evaluates it.
+            from apps.reader.event_clustering import on_story_title_changed
+
+            on_story_title_changed(self.story_hash)
 
         self.sync_redis()
 
@@ -3746,6 +3761,9 @@ class MStory(LegacyDocument):
         self.remove_from_redis()
 
         super(MStory, self).delete(*args, **kwargs)
+        from apps.reader.event_clustering import on_story_deleted
+
+        on_story_deleted(self.story_hash)
 
     def delete_if_still_in_feed(self, feed_id):
         """Delete this story only while it still belongs to feed_id. A merge or restore moving

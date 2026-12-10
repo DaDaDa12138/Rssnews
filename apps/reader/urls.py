@@ -14,6 +14,8 @@ urlpatterns = [
     re_path(r"^dev/autologin/?$", views.dev_autologin, name="dev-autologin-default"),
     re_path(r"^dev/autologin/(?P<username>\w+)/?$", views.dev_autologin, name="dev-autologin"),
     re_path(r"^signup", views.signup, name="welcome-signup"),
+    re_path(r"^event_cluster/correct/?$", views.event_cluster_correct, name="event-cluster-correct"),
+    re_path(r"^event_clusters/?$", views.event_clusters, name="event-clusters"),
     re_path(r"^event_cluster/(?P<story_hash>[^/]+)/?$", views.event_cluster, name="event-cluster"),
     re_path(r"^feeds/?$", views.load_feeds, name="load-feeds"),
     re_path(r"^feed/(?P<feed_id>\d+)", views.load_single_feed, name="load-single-feed"),
@@ -151,6 +153,8 @@ urlpatterns = [
     re_path(r"^saved_searches/?$", views.load_saved_searches, name="load-saved-searches"),
     re_path(r"^save_saved_search/?$", views.save_saved_search, name="save-saved-search"),
     re_path(r"^delete_saved_search/?$", views.delete_saved_search, name="delete-saved-search"),
+    re_path(r"^toggle_saved_search/?$", views.toggle_saved_search, name="toggle-saved-search"),
+    re_path(r"^saved_search_results/?$", views.saved_search_results, name="saved-search-results"),
     re_path(r"^share_saved_search/?$", views.share_saved_search, name="share-saved-search"),
     re_path(
         r"^shared_search/(?P<token>[a-f0-9]{32})/?$",

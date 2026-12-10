@@ -28,6 +28,8 @@ PARAMETERIZED_ROUTES = {
     "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",
     "ai-digest-retry": "/reader/ai/digest/{digest_id}/retry",
     "event-cluster": "/reader/event_cluster/{story_hash}",
+    "event-cluster-correct": "/reader/event_cluster/correct",
+    "event-clusters": "/reader/event_clusters",
 }
 
 # The reader only needs its own routes; the admin and the health checks stay out

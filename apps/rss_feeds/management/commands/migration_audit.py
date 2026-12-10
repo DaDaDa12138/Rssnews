@@ -110,10 +110,12 @@ class Command(BaseCommand):
         executor = MigrationExecutor(connection)
         loader = executor.loader
 
+        pending_count = 0
         if pending:
             targets = loader.graph.leaf_nodes()
             plan = executor.migration_plan(targets)
             migrations = [migration for migration, backwards in plan if not backwards]
+            pending_count = len(migrations)
         else:
             migrations = [
                 loader.disk_migrations[key]
@@ -141,6 +143,7 @@ class Command(BaseCommand):
         unacknowledged = [row for row in rows if not row["acknowledged"]]
         payload = {
             "pending_only": bool(pending),
+            "pending_count": pending_count,
             "migrations": rows,
             "irreversible_count": sum(1 for row in rows if row["irreversible"]),
             "destructive_count": sum(1 for row in rows if row["destructive"]),

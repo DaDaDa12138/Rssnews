@@ -27,3 +27,9 @@ Development must fit the host, not the other way around:
   round-owned containers, volumes, databases, images, and temporary fixtures
   when done; never run global prune commands.
 - Record before/peak/after resource numbers in the round report.
+
+The budget is executable, not advisory: `deploy/ops/resource-gate.sh test|stack|build|drill`
+is called by `make test`, `make build`, and `deploy/ops/test-env.sh up`. A refusal
+means stop and clean round-owned resources, use GitHub Actions, or mark the heavy
+check NOT_RUN. Do not lower a threshold to get past it, and do not stop another
+project to free memory.

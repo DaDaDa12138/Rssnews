@@ -9,6 +9,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-story-manage-icon": "show_manage_menu",
         "click .NB-storytitles-sentiment": "show_manage_menu",
         "click .NB-story-event": "toggle_event",
+        "click .NB-story-event-correct": "correct_event",
         "click .NB-grid-card-save": "click_save",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
@@ -100,11 +101,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         // The badge is deliberately a button outside the story link: a button
         // nested in the anchor would navigate while trying to expand the event.
         var story_hash = this.model.get("story_hash");
+        var event_count = this.model.get("event_count") || 0;
         var $container = this.$(".NB-story-title").first();
-        if (!story_hash || !$container.length) return;
+        // No server count means no visible sibling report: do not show a button
+        // that can only answer "nothing here".
+        if (!story_hash || event_count < 2 || !$container.length) return;
         var $button = $('<button type="button" class="NB-story-event"></button>')
             .attr("aria-expanded", "false")
-            .text(gettext("Event"));
+            .attr("aria-label", interpolate("%(count)s reports in this event", { count: event_count }, true))
+            .text(gettext("Event") + " " + event_count);
         $container.append($button);
     },
 
@@ -160,11 +165,54 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 if (member.feed_title) {
                     $item.append($('<span class="NB-story-event-source"></span>').text(" · " + member.feed_title));
                 }
+                var $actions = $('<span class="NB-story-event-actions"></span>');
+                $actions.append(
+                    $('<button type="button" class="NB-story-event-correct"></button>')
+                        .attr("data-action", "exclude")
+                        .attr("data-target", member.story_hash)
+                        .text(gettext("Not the same event"))
+                );
+                $actions.append(
+                    $('<button type="button" class="NB-story-event-correct"></button>')
+                        .attr("data-action", "representative")
+                        .attr("data-target", member.story_hash)
+                        .text(gettext("Use as representative"))
+                );
+                $item.append($actions);
                 $list.append($item);
             });
             $panel.append($list);
         }
         $button.attr("aria-expanded", "true").after($panel);
+    },
+
+    correct_event: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var self = this;
+        var $control = $(e.currentTarget);
+        var action = $control.attr("data-action");
+        var target = $control.attr("data-target");
+        if (!action || !target) return;
+        $control.prop("disabled", true);
+        $.ajax({
+            url: NEWSBLUR.URLs["event-cluster-correct"],
+            type: "POST",
+            dataType: "json",
+            headers: {"X-CSRFToken": NEWSBLUR.csrf_token()},
+            data: {
+                action: action,
+                story_hash: this.model.get("story_hash"),
+                target_hash: target
+            }
+        }).done(function () {
+            var $button = self.$(".NB-story-event").first();
+            self.$(".NB-story-event-panel").remove();
+            $button.attr("aria-expanded", "false").trigger("click");
+        }).fail(function () {
+            $control.prop("disabled", false);
+            $control.text(gettext("Could not save the correction."));
+        });
     },
 
     bind_grid_card_image: function () {

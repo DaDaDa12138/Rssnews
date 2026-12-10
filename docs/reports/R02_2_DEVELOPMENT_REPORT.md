@@ -5,7 +5,7 @@
 - 基线：`575d04ae9946a01d535d9a4b96a7fcea1625fde6`
 - 发布分支：`release/r02.2`
 - 部署源码提交：`bb386e4`
-- 报告/证据提交：`dfb14a9`（docs-only，位于 tag 之后）
+- 报告/证据提交：`d6ecfd5`（docs-only，位于 tag 之后）
 - 生产镜像：`rssnews/web:bb386e4-20261210-0930`
 - 状态：**DEVELOPMENT_COMMITTED / CANDIDATE_PUBLISHED / PRODUCTION_DEPLOYED / PRODUCTION_VERIFIED / STABLE_RELEASED**
 

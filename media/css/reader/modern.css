@@ -7714,7 +7714,7 @@ body.NB-density-comfortable {
         border: 1px solid var(--nb-accent);
         border-radius: 20px;
         background: var(--nb-accent);
-        color: var(--nb-accent-text, #fff);
+        color: var(--nb-on-accent);
         box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
         font-size: 13px;
         font-weight: 600;

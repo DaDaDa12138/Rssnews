@@ -5,7 +5,7 @@
 - 基线：`575d04ae9946a01d535d9a4b96a7fcea1625fde6`
 - 发布分支：`release/r02.2`
 - 部署源码提交：`bb386e4`
-- 报告/证据提交：`d6ecfd5`（docs-only，位于 tag 之后）
+- 报告/证据提交：`c4619bf`（docs-only，位于 tag 之后）
 - 生产镜像：`rssnews/web:bb386e4-20261210-0930`
 - 状态：**DEVELOPMENT_COMMITTED / CANDIDATE_PUBLISHED / PRODUCTION_DEPLOYED / PRODUCTION_VERIFIED / STABLE_RELEASED**
 
@@ -235,7 +235,7 @@ R02.1 的 50/200/500 feeds 性能数据仍有效：500 feeds / 100000 stories �
 
 - 远程分支：`release/r02.2`
 - PR：#1 `https://github.com/DaDaDa12138/Rssnews/pull/1`
-- 最终 CI：run `48446019286`（`bb386e4`）与 run `48447174029`（`cc49396` docs）全部 success；`dfb14a9` 为报告/证据提交，不改变运行镜像。
+- 最终 CI：run `48446019286`（`bb386e4`）与 run `48447174029`（`cc49396` docs）、run `48449408447`（`c4619bf` docs）全部 success；docs 提交不改变运行镜像。
 - 未合并到 `main`：仓库保护/审查流程留给所有者；发布 tag 指向 `release/r02.2` 的提交。
 
 ## 15. Tag、Release 和镜像信息

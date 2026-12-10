@@ -26,7 +26,8 @@
       "Django checks and tests",
       "Compose config renders",
       "Deploy script scenarios"
-    ]
+    ],
+    "docs_run_id": 48449408447
   },
   "project_version": "0.3.1",
   "git_tag": "v0.3.1",
@@ -259,6 +260,6 @@
     "PRODUCTION_VERIFIED": true,
     "STABLE_RELEASED": true
   },
-  "docs_head_commit": "d6ecfd5",
+  "docs_head_commit": "c4619bf",
   "deployment_source_commit": "bb386e4"
 }

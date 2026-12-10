@@ -1,0 +1,11 @@
+{
+  "before": {"local_mem_available_mib":1714,"local_disk_free_gib":201,"production_mem_available_mib":2513,"production_disk_free_gib":57},
+  "build_gate": {"required_mib":2048,"observed_mib":2357,"result":"PASS","dev_stack_stopped":true},
+  "after": {"local_mem_available_mib":1821,"local_disk_free_gib":200,"dev_stack_restarted":true},
+  "build_count":1,
+  "image_delta_mb":422,
+  "temp_stack_count":0,
+  "cleanup":["dev synthetic user/feed/stories/AISettings/mock AI","production smoke user","temp files"],
+  "not_removed":["real backups","previous production image","other projects"],
+  "peak_claim":"none; no continuous sampling during build"
+}

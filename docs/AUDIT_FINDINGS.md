@@ -184,3 +184,14 @@ host credentials belong here.
 - Action: added a document-level `.NB-ai-ask` handler; `AskDialog.open()` is idempotent.
 - Status: FIXED; synthetic-only desktop and mobile screenshots captured.
 - Remaining risk: the button remains visually grouped with saved searches.
+
+## R06 post-deploy recheck
+
+- Image `rssnews/web:6448883-20261210-1647`, `.deploy-state phase=succeeded`, DB 67, pending 0.
+- live/ready/worker 200; `/_health/ai` 503 `configuration_mismatch`; budget
+  `bounded=false`, `allow_unbounded=false`; `sync_allowed=false`.
+- Authenticated temporary-user smoke: login 302, feeds 200, event browse 200,
+  `/reader/ai/ask` 200 with actionable `code=-1`; temporary user deleted.
+- Post-deploy 20 m: 123 container lines, 0 errors, 0 missed heartbeat, queues 0/0,
+  2 users/44 feeds/5033 stories/62 clusters/108 members/0 corrections.
+- The production AI row was intentionally not changed; no live provider call or cost.

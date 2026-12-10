@@ -1,0 +1,6 @@
+temporary user: r06_smoke_probe (deleted after test)
+login: POST /account/login -> 302 /
+feeds: GET /reader/feeds -> 200
+events: GET /reader/event_clusters?hours=24 -> 200
+qa gate: POST /reader/ai/ask -> 200 {"code":-1,"message":"AI is enabled in the database but AI_ENABLED=false in this deployment. Set AI_ENABLED=true and restart before any call can be made.","authenticated":true}
+cleanup: user deleted; users back to 2; subscriptions 37

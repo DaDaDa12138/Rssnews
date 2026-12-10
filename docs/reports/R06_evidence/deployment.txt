@@ -1,0 +1,15 @@
+deploy-state: phase=succeeded
+current_tag: 6448883-20261210-1647
+previous_tag: eb13e0d-20261210-1511
+image: rssnews/web:6448883-20261210-1647
+image_id: sha256:ee48d6a1b9ef7c59860f39334d7f618172be1f5708588a89050f992f117b6329
+image_size: 422 MB
+migrations: 67
+pending_migrations: 0
+health:
+  live: 200 OK
+  ready: 200 {"status":"ok","checks":{"database":"ok","redis":"ok"}}
+  worker: 200 {"status":"ok","age_seconds":6.3,"max_age_seconds":120}
+  ai: 503 {"status":"configuration_mismatch","sync_allowed":false,"background_allowed":false}
+restarts: 0
+oom: false

@@ -265,3 +265,31 @@ AI 关闭时不常驻额外 worker 是资源收益；动态起停需要 supervis
 不重新跑一次可能扩大范围的查询。理由：主题编辑、取消订阅、删除文章、纠正都可能在
 排队期间发生；固定清单让“用户看到的范围”和“模型收到的范围”可审计。代价是清单有
 4000 篇上限，超出显式截断并记录。
+
+## D31 — AI 能力用单一 effective state，而不是两个开关（R06）
+
+`ai_worker.status()` 把数据库设置、部署 `AI_ENABLED`、供应商配置、预算和 worker 心跳合成
+一个状态；健康端点、同步调用、后台任务都读它。数据库启用但部署关闭时返回
+`configuration_mismatch`，不再返回“重启即可”。理由：R05 的 `restart_required` 在环境开关
+仍为 false 时不可执行；两个独立开关会让管理员误以为重启会生效。
+
+## D32 — 零预算不是“无限制”的默认值（R06）
+
+`daily_token_budget=0` 和 `monthly_token_budget=0` 历史上表示关闭预算门禁；R06 在
+`AI_ALLOW_UNBOUNDED_BUDGET` 未显式开启时返回 `budget_required`，同步/后台都拒绝。
+理由：生产已有可用 key，一旦启动 worker 就会无上限调用；把“无限”变成需要明确写出的
+部署决定，避免配置遗留造成费用。代价是旧安装升级后必须设置预算或显式 opt-in。
+
+## D33 — 输入清单记录内容指纹，而不是复制正文（R06）
+
+`ai_inputs.content_fingerprint()` 只保存标题、正文存储值和日期的摘要；执行时比对，
+变化则跳过并计数。理由：排队期间文章可能被编辑；复制正文会扩大敏感数据面，重新查询
+又会静默扩大授权范围。清单仍保留 story_hash、feed_ids、时间窗、纠正/主题 ID 和选择上限。
+
+## D34 — 最终结果写入必须带租约与取消条件（R06）
+
+`_persist_digest()` 用 `filter(pk, lease_owner, status="running", cancel_requested=False).update(...)`
+一次完成所有权检查与写入；0 行时区分取消和租约丢失。进度、错误、story_count 同样按
+owner 过滤。理由：先 `exists()` 再 `save()` 存在检查后租约被接管的竞态，旧执行者可能
+覆盖新执行者或把已取消任务写成成功。第三方模型调用不承诺 exactly-once，只保证本地
+结果不越权落库。

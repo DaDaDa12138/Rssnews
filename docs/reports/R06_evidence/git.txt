@@ -1,0 +1,32 @@
+6448883 R06: unify AI capability state and add cited subscription Q&A (#8)
+47cfbb6 R05: refresh evidence package after resource note
+2e89501 R05: record dev stack restoration after builds
+6448883 R06: unify AI capability state and add cited subscription Q&A (#8)
+ AGENTS.md                                      |  11 +
+ apps/profile/health_views.py                   |   6 +
+ apps/reader/ai_inputs.py                       |  92 +++++-
+ apps/reader/ai_summary.py                      | 172 +++++++++++-
+ apps/reader/ai_worker.py                       |  47 +++-
+ apps/reader/digest_runner.py                   |  57 ++--
+ apps/reader/tests_ai_ask.py                    | 117 ++++++++
+ apps/reader/tests_ai_cache.py                  |   3 +-
+ apps/reader/tests_task_routing.py              |   4 +-
+ apps/reader/urls.py                            |   1 +
+ apps/reader/views/ai_digest.py                 | 372 ++++++++++++++++++++++++-
+ deploy/docker-compose.prod.yml                 |   1 +
+ deploy/test/mock_ai.py                         |   4 +-
+ docker-compose.yml                             |   1 +
+ docs/AUDIT_FINDINGS.md                         | 186 +++++++++++++
+ docs/RELEASE_POLICY.md                         |   8 +
+ docs/reports/R06_FINDINGS.json                 | 326 ++++++++++++++++++++++
+ docs/reports/R06_evidence/qa-dark.png          | Bin 0 -> 131907 bytes
+ docs/reports/R06_evidence/qa-light.png         | Bin 0 -> 124615 bytes
+ docs/reports/R06_evidence/qa-mobile.png        | Bin 0 -> 57494 bytes
+ locale/zh_Hans/LC_MESSAGES/djangojs.mo         | Bin 201530 -> 202269 bytes
+ locale/zh_Hans/LC_MESSAGES/djangojs.po         |  24 ++
+ media/css/reader/modern.css                    |  58 ++++
+ media/js/newsblur/views/saved_searches_view.js | 128 +++++++++
+ newsblur_web/settings.py                       |   4 +
+ newsblur_web/settings_test.py                  |   1 +
+ templates/reader/feeds_skeleton.xhtml          |   2 +
+ 27 files changed, 1570 insertions(+), 55 deletions(-)

@@ -465,6 +465,17 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.7.0（2026-12-10，R06 生产审计、AI 能力闭环与订阅问答）
+
+- 主动生产巡检登记 `PROD-001..012`；AI 配置冲突、零预算、重复键、feed 健康等进入统一审计报告。
+- AI 有效状态统一为数据库/部署/供应商/预算/心跳五项；生产 AI 关闭时返回可执行的
+  `configuration_mismatch`，零预算不再被静默当成无限。
+- 输入清单增加逐篇内容指纹、选择上限/截断原因；digest/event/Q&A 最终写入按租约和取消条件原子更新。
+- 新增单轮订阅问答 MVP（全部/Feed/文件夹/主题/事件，最多 20 篇，带引用和来源链接）；
+  无 SavedSearch 的读者也可打开入口。
+- 719 项 Django、27 项部署测试通过；生产 67 个迁移，完整备份校验与 16 分钟观察。
+- **兼容性**：无新迁移；AI 真实供应商仍未启用，未产生费用。
+
 ### v0.6.0（2026-12-10，R05 主题 AI、事件时间线与发布加固）
 
 - 事件浏览真正按 24/72 小时过滤；详情、浏览、计数、主题和 AI 输入统一可见性/纠正规则。

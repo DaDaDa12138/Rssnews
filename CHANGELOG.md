@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.7.0 — R06 生产审计、AI 能力闭环与可追溯订阅问答（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已观察**。
+
+### 生产主动审计
+
+- 新增 `docs/AUDIT_FINDINGS.md` 与 `docs/reports/R06_FINDINGS.json`，固定 `PROD-NNN` 编号；
+  本轮登记 12 项，覆盖 AI 配置、预算、重复键、feed 健康、事件积压、备份/镜像、代理噪声、
+  worker 漂移、问答检索和入口可用性。
+- 审计只读、有限窗口；不读取文章正文、不导出生产日志、不执行故障注入。
+
+### AI 有效状态
+
+- `ai_worker.status()` 统一“数据库启用 / 部署开关 / 供应商配置 / 预算 / 心跳”：
+  `configuration_mismatch`、`budget_required`、`sync_only`、`starting`、`unavailable`、
+  `ok/busy`；健康端点、同步调用和后台任务使用同一契约。
+- 生产 `AISettings` 已启用但 `AI_ENABLED=False` 时返回 503 `configuration_mismatch`，
+  不再提示“重启即可”；预算/并发为 0 时返回 `budget_required`，除非显式
+  `AI_ALLOW_UNBOUNDED_BUDGET=true`。真实供应商仍未启用，未产生费用。
+
+### 输入清单、缓存、引用与租约
+
+- `ai_inputs` 增加逐篇内容指纹、选择上限/截断原因、`manifest_key`；执行时内容变化会跳过并计数。
+- digest/source/SSE/主题/事件/问答缓存键包含输入类型、manifest 指纹、provider/model、prompt 版本、
+  语言/风格；未知引用不进入输出，overview 残留引用标记被清除。
+- `finish_digest`/`finish_question` 使用带 `lease_owner + status + cancel_requested` 条件的原子更新；
+  进度、错误和取消也遵守执行所有权。
+
+### 主题、事件与问答
+
+- 主题 AI 明确显示选中篇数、扫描上限与截断；事件 AI 使用独立契约：事件概要、共同事实、
+  各来源新增、差异、未确认信息、引用。
+- 新增单轮订阅问答 MVP：范围 all/feed/folder/topic/event，最多 20 篇候选，24k 字符上下文，
+  带来源链接、发布时间和覆盖范围；不引入向量库/独立检索服务。
+- 问答入口不再依赖“已有 SavedSearch”；无保存搜索的读者也能打开；检索词停用词与
+  3/2/1 词回退避免静默使用无关最新文章。
+
+### 验证
+
+- Django 719 项、部署脚本 27 项、迁移审计通过；CI run `48507305182` 3/3 green。
+- 生产 67 个迁移，无新迁移；完整备份 PG+Redis+媒体并恢复校验；16 分钟观察。
+- 合成数据浏览器截图：`docs/reports/R06_evidence/qa-light.png`、`qa-mobile.png`、`qa-dark.png`。
+- 真实 AI 供应商 `AI_LIVE_PROVIDER_VERIFIED=false`，只做 mock 验证；生产 AI 继续关闭。
+
 ## v0.6.0 — R05 主题 AI、事件时间线与发布加固（生产发布，2026-12-10）
 
 状态：**已开发、已测试、已部署生产**。

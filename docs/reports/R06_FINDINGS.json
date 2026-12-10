@@ -11,7 +11,7 @@
     "last_seen": "2026-12-10",
     "occurrence_count": 1,
     "observation_window": "R06 baseline",
-    "affected_version": "eb13e0d-20261210-1511",
+    "affected_version": "eb13e0d-20261210-1511 -> 6448883-20261210-1647",
     "affected_component": "apps.reader.ai_worker / health",
     "evidence": "DB enabled and configured; AI_ENABLED=false; no AI worker; health 503 restart_required",
     "confidence": "CONFIRMED",
@@ -20,11 +20,12 @@
     "reproduction": "Read reader_aisettings and container env; inspect process table; GET /_health/ai",
     "current_status": "FIXED",
     "action_taken": "Added configuration_mismatch effective state and capability fields",
-    "verification_result": "Unit tests and health mapping updated; production intentionally not enabled",
+    "verification_result": "Production now returns 503 configuration_mismatch with deployment_enabled=false, budget bounded=false; no call attempted.",
     "remaining_risk": "Owner must authorize live calls and set a budget",
     "recommended_next_action": "Enable only with bounded budget and explicit authorization",
     "estimated_complexity": "S",
-    "release_blocker": true
+    "release_blocker": true,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-001"
   },
   {
     "finding_id": "PROD-002",
@@ -47,11 +48,12 @@
     "reproduction": "Set AI_ENABLED=true with the production row and start the worker",
     "current_status": "FIXED",
     "action_taken": "budget_required state; AI_ALLOW_UNBOUNDED_BUDGET opt-in; compose pass-through",
-    "verification_result": "AI gate tests pass; production row unchanged",
+    "verification_result": "Production health reports budget.bounded=false, allow_unbounded=false; sync_allowed=false. No row change.",
     "remaining_risk": "Explicit opt-in still permits unbounded spend",
     "recommended_next_action": "Set positive daily/monthly budget before enabling",
     "estimated_complexity": "S",
-    "release_blocker": true
+    "release_blocker": true,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-002"
   },
   {
     "finding_id": "PROD-003",
@@ -78,7 +80,8 @@
     "remaining_risk": "Recurring log noise and possible lost update",
     "recommended_next_action": "Reproduce with two concurrent story inserts in an isolated DB",
     "estimated_complexity": "M",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-003"
   },
   {
     "finding_id": "PROD-004",
@@ -105,7 +108,8 @@
     "remaining_risk": "Low",
     "recommended_next_action": "Owner-approved cleanup or explicit archive",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-004"
   },
   {
     "finding_id": "PROD-005",
@@ -132,7 +136,8 @@
     "remaining_risk": "Low",
     "recommended_next_action": "Compare after next batch and inspect oldest unchecked",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-005"
   },
   {
     "finding_id": "PROD-006",
@@ -159,7 +164,8 @@
     "remaining_risk": "Medium over time",
     "recommended_next_action": "Approve a retention window and remove only round-owned artifacts",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-006"
   },
   {
     "finding_id": "PROD-007",
@@ -186,7 +192,8 @@
     "remaining_risk": "None for product",
     "recommended_next_action": "Keep audit SQL in a reviewed script",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-007"
   },
   {
     "finding_id": "PROD-008",
@@ -213,7 +220,8 @@
     "remaining_risk": "Future enablement may fail at provider boundary",
     "recommended_next_action": "Run a bounded live test only after explicit owner approval",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-008"
   },
   {
     "finding_id": "PROD-009",
@@ -240,7 +248,8 @@
     "remaining_risk": "Low",
     "recommended_next_action": "Keep proxy log rotation bounded",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-009"
   },
   {
     "finding_id": "PROD-010",
@@ -267,7 +276,8 @@
     "remaining_risk": "Low",
     "recommended_next_action": "Consider separate beat process in a later round",
     "estimated_complexity": "M",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-010"
   },
   {
     "finding_id": "PROD-011",
@@ -281,7 +291,7 @@
     "last_seen": "2026-12-10",
     "occurrence_count": 1,
     "observation_window": "dev browser session",
-    "affected_version": "R06 branch",
+    "affected_version": "6448883-20261210-1647",
     "affected_component": "apps/reader/views/ai_digest.py::_question_query",
     "evidence": "Question 'synthetic report details' worked, but 'What is in the synthetic Q&A report?' produced a query containing 'is in' and the full-text search returned no rows; ai_ask silently used latest unrelated stories.",
     "confidence": "CONFIRMED",
@@ -290,11 +300,12 @@
     "reproduction": "Ask a question whose keyword query includes a common verb/function word that the FTS index does not contain.",
     "current_status": "FIXED",
     "action_taken": "Added is/in/on/to/of/it/at/by/be/as/do/an to stopwords; retry query with first 3, 2, then 1 terms before latest fallback.",
-    "verification_result": "Browser returned Synthetic Q&A report 4 with https://example.com/r06qa4; targeted Q&A tests pass.",
+    "verification_result": "6 targeted Q&A tests pass; synthetic browser returned the synthetic report.",
     "remaining_risk": "The fallback still uses latest stories when no keyword variant matches; the UI should expose that retrieval mode in a later round.",
     "recommended_next_action": "Add a visible coverage/retrieval note and a no-match answer path.",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-011"
   },
   {
     "finding_id": "PROD-012",
@@ -308,7 +319,7 @@
     "last_seen": "2026-12-10",
     "occurrence_count": 1,
     "observation_window": "dev browser session",
-    "affected_version": "R06 branch",
+    "affected_version": "eb13e0d-20261210-1511 -> 6448883-20261210-1647",
     "affected_component": "media/js/newsblur/views/saved_searches_view.js",
     "evidence": "A synthetic user with no saved searches saw the Ask button but clicking it did nothing; the delegated click handler lived inside the SavedSearches view element.",
     "confidence": "CONFIRMED",
@@ -317,10 +328,11 @@
     "reproduction": "Create a user with no SavedSearch rows, open the reader, click Ask.",
     "current_status": "FIXED",
     "action_taken": "Added a document-level delegated click handler for .NB-ai-ask; open() remains idempotent.",
-    "verification_result": "Synthetic-only user opened the dialog and received a cited answer; screenshots qa-light.png and qa-mobile.png.",
+    "verification_result": "Synthetic user with no saved searches opened the dialog and received a cited answer.",
     "remaining_risk": "The button is still visually inside the saved-search header; a later layout pass could move it.",
     "recommended_next_action": "Keep the global handler and add a JS smoke test when a frontend test harness exists.",
     "estimated_complexity": "S",
-    "release_blocker": false
+    "release_blocker": false,
+    "evidence_path": "docs/AUDIT_FINDINGS.md#prod-012"
   }
 ]

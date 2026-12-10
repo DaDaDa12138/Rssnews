@@ -1,0 +1,7 @@
+full backup: /srv/backups/r06-full
+postgres: 15M, 53 tables
+redis: 830060 bytes, 2636 keys, 15 RS keys
+media: 6643 entries
+restore verification: PASS
+core counts restored: users=2 feeds=44 stories=5033 subscriptions=37
+release postgres backup: /srv/backups/newsblur-20261210-164821.dump (15M)

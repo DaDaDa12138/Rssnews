@@ -1,0 +1,16 @@
+{
+  "window": {"start_utc":"2026-12-10T08:00:00Z","pre_deploy_end_utc":"2026-12-10T08:10:00Z","post_deploy_start_utc":"2026-12-10T08:48:00Z"},
+  "web_container": {"lines_1h":746,"lines_24h":746,"errors":0,"note":"container was recreated by deploy; 1h and 24h both resolve to the same lifetime"},
+  "application_log": {"lines_lifetime":27913,"errors_in_window":0},
+  "postgres": {"errors_24h":8,"duplicate_key_errors_24h":3,"audit_induced_errors":5,"duplicate_rows":0,"orphan_event_members":0},
+  "redis": {"errors":0,"queues":{"celery":0,"ai":0}},
+  "proxy": {"statuses":{"200":132,"400":116,"404":1681,"405":18,"5xx":0},"newsblur_host_errors":0},
+  "data": {"users":2,"feeds":44,"stories":5033,"subscriptions":37,"active_subscriptions":34,"clusters":62,"members":108,"corrections":0,"ai_digests":27,"ai_digests_not_done":0},
+  "feeds": {"active":44,"stale_over_7d":7,"stale_zero_subscribers":7,"exception_code_404":1,"errors_since_good_gt_2":1},
+  "security": {"https":true,"hsts":true,"csp_nonce":true,"x_frame_options":"SAMEORIGIN","nosniff":true,"secure_csrf_cookie":true,"project_ports_loopback_only":true},
+  "backups": {"path":"/srv/backups","total_size":"1.2G","full_backup":"/srv/backups/r06-full","postgres_tables":53,"redis_keys":2636,"redis_rs_keys":15,"media_entries":6643},
+  "images": {"total_size":"12.16GB","reclaimable":"8.719GB","global_prune_run":false},
+  "ai": {"health_http":503,"state":"configuration_mismatch","database_enabled":true,"deployment_enabled":false,"worker_process":false,"daily_budget":0,"monthly_budget":0,"max_concurrent":0,"bounded":false,"sync_allowed":false,"live_calls":0,"cost":0},
+  "post_deploy": {"container_lines":123,"container_errors":0,"missed_heartbeats":0,"duplicate_key_errors_20m":0,"queues":{"celery":0,"ai":0},"users":2,"feeds":44,"stories":5033,"clusters":62,"members":108,"corrections":0,"disk_free":"57G"},
+  "notes": ["Logs were aggregated server-side; article bodies and SQL parameter values were not copied.", "Production fault injection was not performed.", "Real AI provider was not called."]
+}

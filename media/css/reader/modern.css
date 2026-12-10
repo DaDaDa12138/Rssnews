@@ -7940,6 +7940,9 @@ body.NB-digest-open #story_taskbar {
     margin-left: 4px;
 }
 .NB-ask-dialog {
+    box-sizing: border-box;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
     padding: 16px 18px 18px;
     color: var(--nb-text);
 }

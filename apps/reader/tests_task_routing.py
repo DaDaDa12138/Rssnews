@@ -8,7 +8,7 @@ import time
 
 import redis
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from newsblur_web.celeryapp import app
 
@@ -34,6 +34,7 @@ class AIHealthTests(TestCase):
     def tearDown(self):
         self.client.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
+    @override_settings(AI_ENABLED=True)
     def test_missing_heartbeat_is_unhealthy(self):
         from django.test import Client
 
@@ -41,6 +42,7 @@ class AIHealthTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "missing")
 
+    @override_settings(AI_ENABLED=True)
     def test_fresh_heartbeat_is_healthy(self):
         from django.test import Client
 
@@ -53,6 +55,7 @@ class AIHealthTests(TestCase):
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["state"], "busy")
 
+    @override_settings(AI_ENABLED=True)
     def test_stale_heartbeat_is_unhealthy(self):
         from django.test import Client
 

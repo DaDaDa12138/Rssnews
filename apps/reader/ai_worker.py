@@ -55,20 +55,35 @@ def status():
 
     config = ai_summary.get_config()
     heartbeat = _heartbeat()
+    from apps.reader import ai_budget
+
+    day_limit, month_limit = ai_budget.limits()
+    max_concurrent = ai_budget.concurrency_limit()
+    allow_unbounded = _env_bool(getattr(settings, "AI_ALLOW_UNBOUNDED_BUDGET", False), False)
+    budget_bounded = day_limit > 0 or month_limit > 0
+    deployment_enabled = _env_bool(getattr(settings, "AI_ENABLED", False), False)
+    worker_requested = _env_bool(getattr(settings, "AI_WORKER_ENABLED", True), True)
     result = {
         "configured": bool(config.enabled and config.usable),
         "enabled": bool(config.enabled),
         "source": config.source,
+        "deployment_enabled": deployment_enabled,
         "worker_env": worker_started_by_environment(),
+        "worker_requested": worker_requested,
         "queue_depth": heartbeat["depth"],
         "age_seconds": round(heartbeat["age"], 1) if heartbeat["age"] is not None else None,
+        "budget": {
+            "daily_limit": day_limit,
+            "monthly_limit": month_limit,
+            "bounded": budget_bounded,
+            "max_concurrent": max_concurrent,
+            "allow_unbounded": allow_unbounded,
+        },
         "state": "disabled",
         "accepting": False,
+        "sync_allowed": False,
+        "background_allowed": False,
     }
-    if not _env_bool(getattr(settings, "AI_WORKER_ENABLED", True), True):
-        result["state"] = "worker_disabled"
-        result["message"] = "The AI worker is disabled in the environment."
-        return result
     if not config.enabled:
         result["state"] = "disabled"
         result["message"] = "AI summaries are turned off."
@@ -77,13 +92,24 @@ def status():
         result["state"] = "not_configured"
         result["message"] = "AI is enabled but the endpoint or model is incomplete."
         return result
-    if config.source == "settings" and not _env_bool(getattr(settings, "AI_ENABLED", False), False):
-        result["state"] = "restart_required"
-        result["message"] = "AI is enabled in settings; restart the service so the worker starts."
+    if not deployment_enabled:
+        result["state"] = "configuration_mismatch"
+        result["message"] = (
+            "AI is enabled in the database but AI_ENABLED=false in this deployment. "
+            "Set AI_ENABLED=true and restart before any call can be made."
+        )
         return result
-    if not _env_bool(getattr(settings, "AI_ENABLED", False), False):
-        result["state"] = "worker_disabled"
-        result["message"] = "AI is disabled in the environment."
+    if not budget_bounded and not allow_unbounded:
+        result["state"] = "budget_required"
+        result["message"] = (
+            "AI is enabled but no token budget is set. Set a daily or monthly budget, "
+            "or explicitly allow unbounded spending, before any call can be made."
+        )
+        return result
+    result["sync_allowed"] = True
+    if not worker_requested:
+        result["state"] = "sync_only"
+        result["message"] = "Background AI is disabled; synchronous requests are allowed."
         return result
     if not heartbeat["redis"]:
         result["state"] = "unavailable"
@@ -103,4 +129,5 @@ def status():
         return result
     result["state"] = "busy" if heartbeat["state"] == "busy" else "ok"
     result["accepting"] = True
+    result["background_allowed"] = True
     return result

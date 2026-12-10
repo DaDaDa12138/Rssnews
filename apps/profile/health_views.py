@@ -127,6 +127,12 @@ def ai_check(request):
     worker_state = state["state"]
     if worker_state in ("disabled", "worker_disabled"):
         status = "disabled"
+    elif worker_state == "sync_only":
+        status = "sync_only"
+    elif worker_state == "configuration_mismatch":
+        status = "configuration_mismatch"
+    elif worker_state == "budget_required":
+        status = "budget_required"
     elif worker_state == "starting":
         status = "missing"
     elif worker_state == "unavailable":

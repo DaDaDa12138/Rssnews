@@ -9,7 +9,7 @@ import zlib
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from apps.reader import ai_summary
 from apps.reader.models import AIDigest, AISettings, StorySummary
@@ -29,6 +29,7 @@ def make_story(body="<p>First body</p>"):
     )
 
 
+@override_settings(AI_ENABLED=True, AI_ALLOW_UNBOUNDED_BUDGET=True)
 class SummaryCacheTestCase(TestCase):
     def setUp(self):
         self.story = make_story()

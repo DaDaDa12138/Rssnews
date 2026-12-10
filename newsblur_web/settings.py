@@ -517,6 +517,10 @@ AI_MAX_INPUT_CHARS = env_int("AI_MAX_INPUT_CHARS", 6000)
 AI_DAILY_TOKEN_BUDGET = env_int("AI_DAILY_TOKEN_BUDGET", 0)
 AI_MONTHLY_TOKEN_BUDGET = env_int("AI_MONTHLY_TOKEN_BUDGET", 0)
 AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
+# A deployment that enables AI must either set a token budget or explicitly accept
+# unbounded provider spend. The default is safe for an installation that never
+# opted into paid calls.
+AI_ALLOW_UNBOUNDED_BUDGET = env_bool("AI_ALLOW_UNBOUNDED_BUDGET", False)
 
 TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)
 # auto tries the DLX sidecar first and falls back to Bing when DeepL rate limits the

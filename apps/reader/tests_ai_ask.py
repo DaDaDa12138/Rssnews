@@ -1,0 +1,117 @@
+"""The bounded, cited subscription Q&A MVP."""
+
+import json
+import time
+from datetime import timedelta
+from unittest.mock import patch
+
+import redis
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from apps.reader import ai_inputs, ai_summary
+from apps.reader.models import AIDigest, UserSubscription
+from apps.reader.views.ai_digest import _question_query
+from apps.rss_feeds.models import Feed, MStory
+
+LOCO = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0.0.0 Safari/537.36"
+
+
+@override_settings(
+    AI_ENABLED=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    CACHES=LOCO,
+)
+class AskTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
+        self.user = User.objects.create_user("ask-owner", "ask@example.com", "x")
+        self.other = User.objects.create_user("ask-other", "ask-other@example.com", "x")
+        self.client.defaults["HTTP_USER_AGENT"] = BROWSER
+        self.client.force_login(self.user)
+        self.feed = Feed.objects.create(feed_address="http://ask.example.com/feed", feed_title="Ask Feed")
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        self.stories = []
+        for index in range(3):
+            self.stories.append(
+                MStory.objects.create(
+                    story_hash="%s:ask%s" % (self.feed.pk, index),
+                    story_guid="ask-%s" % index,
+                    story_feed_id=self.feed.pk,
+                    story_title="AI release %s" % index,
+                    story_content="<p>body %s</p>" % index,
+                    story_date=timezone.now() - timedelta(hours=1),
+                )
+            )
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
+
+    def ask(self, payload):
+        return json.loads(
+            self.client.post(
+                "/reader/ai/ask", data=json.dumps(payload), content_type="application/json"
+            ).content
+        )
+
+    def test_answer_is_bounded_cited_and_stored(self):
+        target = self.stories[0].story_hash
+        with patch.object(ai_summary, "call_model", return_value="It shipped [[#%s]]" % target):
+            payload = self.ask({"question": "What happened with AI?", "scope": {"kind": "all"}})
+        self.assertEqual(payload["code"], 1, payload)
+        self.assertIn("[1]", payload["answer"])
+        self.assertEqual(payload["sources"][0]["hash"], target)
+        row = AIDigest.objects.get(pk=payload["digest_id"])
+        self.assertEqual(row.input_kind, "question")
+        self.assertEqual(row.input_manifest["kind"], "question")
+        self.assertLessEqual(row.input_manifest["count"], 20)
+        self.assertEqual(row.status, "done")
+
+    def test_unknown_citation_is_removed(self):
+        with patch.object(ai_summary, "call_model", return_value="No such item [[#9:zzzzzz]]"):
+            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+        self.assertEqual(payload["code"], 1, payload)
+        self.assertNotIn("[[#", payload["answer"])
+        self.assertEqual(payload["sources"], [])
+
+    def test_scope_rejects_an_unowned_feed(self):
+        foreign = Feed.objects.create(feed_address="http://foreign.example.com/feed", feed_title="Foreign")
+        payload = self.ask(
+            {"question": "What happened?", "scope": {"kind": "feed", "feed_id": foreign.pk}}
+        )
+        self.assertEqual(payload["code"], -1)
+
+    def test_manifest_does_not_expand_after_unsubscribe(self):
+        with patch.object(ai_summary, "call_model", return_value="It shipped"):
+            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+        row = AIDigest.objects.get(pk=payload["digest_id"])
+        UserSubscription.objects.filter(user=self.user, feed=self.feed).update(active=False)
+        groups, stats = ai_inputs.groups_from_manifest(row.input_manifest, self.user)
+        self.assertEqual(groups, [])
+        self.assertEqual(stats["reason"], "no subscriptions")
+
+    def test_content_change_is_recorded_and_not_silently_used(self):
+        with patch.object(ai_summary, "call_model", return_value="It shipped"):
+            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+        row = AIDigest.objects.get(pk=payload["digest_id"])
+        story = MStory.objects.get(story_hash=row.input_manifest["story_hashes"][0])
+        story.story_content = "<p>changed body</p>"
+        story.save()
+        groups, stats = ai_inputs.groups_from_manifest(row.input_manifest, self.user)
+        self.assertEqual(stats["changed"], 1)
+        self.assertNotIn(story.story_hash, {s.story_hash for g in groups for s in g["stories"]})
+
+    def test_question_query_drops_short_function_words(self):
+        self.assertEqual(
+            _question_query("What is in the synthetic Q&A report?"),
+            "synthetic report",
+        )

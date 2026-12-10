@@ -50,10 +50,6 @@ LEASE_SECONDS = 120
 LEASE_RENEW_SECONDS = 30
 
 
-class DigestCancelled(Exception):
-    pass
-
-
 def _lease_owner():
     import socket
 
@@ -72,7 +68,7 @@ def _claim(digest_id, owner):
         | Q(status="running", lease_expires_at__isnull=True, started_at__lt=now - STALE_AFTER)
     )
     return (
-        AIDigest.objects.filter(pk=digest_id)
+        AIDigest.objects.filter(pk=digest_id, cancel_requested=False)
         .filter(claimable)
         .exclude(status__in=("done", "error", "cancelled"))
         .update(
@@ -111,10 +107,12 @@ def run_digest(digest_id):
     from apps.reader import ai_inputs, ai_summary
     from apps.reader.models import AIDigest
     from apps.reader.views.ai_digest import (
+        DigestCancelled,
         LeaseLost,
         _window_label,
         collect_groups,
         finish_digest,
+        finish_question,
     )
 
     digest = AIDigest.objects.filter(pk=digest_id).first()
@@ -142,7 +140,9 @@ def run_digest(digest_id):
             groups, input_stats = ai_inputs.groups_from_manifest(digest.input_manifest, digest.user)
             if input_stats:
                 options = {**options, "input_stats": input_stats}
-                AIDigest.objects.filter(pk=digest.pk).update(options=options)
+                AIDigest.objects.filter(
+                    pk=digest.pk, lease_owner=owner, status="running", cancel_requested=False
+                ).update(options=options)
         else:
             # Legacy rows created before manifests: keep the old behaviour.
             groups = collect_groups(digest.user_id, digest.feed_ids, digest.since, digest.until, options)
@@ -156,32 +156,51 @@ def run_digest(digest_id):
             return "empty"
 
         total = sum(len(group["stories"]) for group in groups)
-        AIDigest.objects.filter(pk=digest.pk).update(story_count=total)
+        AIDigest.objects.filter(
+            pk=digest.pk, lease_owner=owner, status="running", cancel_requested=False
+        ).update(story_count=total)
 
         def progress(done, total_batches):
             if cancelled.is_set():
                 raise DigestCancelled()
-            AIDigest.objects.filter(pk=digest.pk).update(
-                progress_done=done, progress_total=total_batches
-            )
+            updated = AIDigest.objects.filter(
+                pk=digest.pk, lease_owner=owner, status="running", cancel_requested=False
+            ).update(progress_done=done, progress_total=total_batches)
+            if not updated:
+                if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
+                    raise DigestCancelled()
+                raise LeaseLost()
 
         key_options = dict(options)
         key_options["input_kind"] = digest.input_kind or "feed"
         if digest.input_manifest:
             key_options["manifest"] = (digest.input_manifest or {}).get("story_hashes") or []
+            key_options["manifest_key"] = ai_inputs.manifest_key(digest.input_manifest)
         key = "%s:%s" % (
             digest.user_id,
             ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, key_options),
         )
-        finish_digest(
-            digest,
-            groups,
-            _window_label(digest.window_hours),
-            key,
-            refresh=True,
-            progress=progress,
-            owner=owner,
-        )
+        if digest.input_kind == "question":
+            finish_question(
+                digest,
+                groups,
+                (options or {}).get("question") or "",
+                (options or {}).get("coverage") or _window_label(digest.window_hours),
+                key,
+                refresh=True,
+                progress=progress,
+                owner=owner,
+            )
+        else:
+            finish_digest(
+                digest,
+                groups,
+                _window_label(digest.window_hours),
+                key,
+                refresh=True,
+                progress=progress,
+                owner=owner,
+            )
         AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
             lease_owner="", lease_expires_at=None
         )

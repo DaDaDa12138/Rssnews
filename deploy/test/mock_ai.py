@@ -137,7 +137,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         prompt_text = json.dumps(payload, ensure_ascii=False)
-        ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
+        ids = re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)
+        if not ids:
+            ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
         citation = " [[#%s]]" % ids[0] if ids else ""
         content = "Mock summary of the supplied stories." + citation
         self._send(200, _completion(model, content, usage=(mode != "no_usage")))

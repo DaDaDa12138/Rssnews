@@ -6,6 +6,8 @@ what the model reads. This module stores only story hashes and enough scope to
 re-check permission, then rebuilds the groups from those hashes.
 """
 
+import hashlib
+
 from django.db.models import Q
 from django.utils import timezone
 
@@ -30,6 +32,58 @@ def _parse_datetime(value):
     return parsed
 
 
+def content_fingerprint(story):
+    """A cheap version marker for the exact title/body/date the model may see.
+
+    The manifest deliberately stores no article body. This digest is enough to
+    notice that the source changed between submission and execution without
+    copying private text into the job row.
+    """
+    digest = hashlib.sha256()
+    digest.update((getattr(story, "story_title", "") or "").encode("utf-8", "ignore"))
+    digest.update(b"\x00")
+    content = getattr(story, "story_content_z", None)
+    if content:
+        try:
+            digest.update(bytes(content))
+        except (TypeError, ValueError):
+            digest.update(str(content).encode("utf-8", "ignore"))
+    else:
+        digest.update((getattr(story, "story_content", "") or "").encode("utf-8", "ignore"))
+    digest.update(b"\x00")
+    digest.update(str(getattr(story, "story_date", "") or "").encode("utf-8", "ignore"))
+    return digest.hexdigest()[:32]
+
+
+def _fingerprints(groups):
+    return {
+        getattr(story, "story_hash", ""): content_fingerprint(story)
+        for group in groups
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
+
+
+def manifest_key(manifest):
+    """Stable cache identity for the exact submitted article set and versions."""
+    if not isinstance(manifest, dict):
+        return ""
+    payload = {
+        "version": manifest.get("version"),
+        "kind": manifest.get("kind"),
+        "story_hashes": manifest.get("story_hashes") or [],
+        "fingerprints": manifest.get("fingerprints") or {},
+        "filters": manifest.get("filters") or {},
+        "cluster_id": manifest.get("cluster_id"),
+        "topic_id": manifest.get("topic_id"),
+    }
+    import json
+
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:32]
+
+
 def _hash_list(groups):
     seen = set()
     hashes = []
@@ -42,9 +96,23 @@ def _hash_list(groups):
     return hashes
 
 
-def from_groups(kind, user, groups, since, until, filters=None, cluster_id=None, topic_id=None):
+def from_groups(
+    kind,
+    user,
+    groups,
+    since,
+    until,
+    filters=None,
+    cluster_id=None,
+    topic_id=None,
+    matched_count=None,
+    selection_limit=None,
+):
     """Build a bounded manifest from already-authorized groups."""
-    hashes = _hash_list(groups)[:MAX_MANIFEST_STORIES]
+    all_hashes = _hash_list(groups)
+    hashes = all_hashes[:MAX_MANIFEST_STORIES]
+    fingerprints = _fingerprints(groups)
+    truncated = len(all_hashes) > MAX_MANIFEST_STORIES
     return {
         "version": MANIFEST_VERSION,
         "kind": kind,
@@ -56,8 +124,16 @@ def from_groups(kind, user, groups, since, until, filters=None, cluster_id=None,
         "cluster_id": cluster_id,
         "topic_id": topic_id,
         "story_hashes": hashes,
+        "fingerprints": {key: fingerprints[key] for key in hashes if key in fingerprints},
         "count": len(hashes),
-        "truncated": len(_hash_list(groups)) > MAX_MANIFEST_STORIES,
+        "truncated": truncated,
+        "selection": {
+            "matched": matched_count if matched_count is not None else len(all_hashes),
+            "returned": len(all_hashes),
+            "limit": selection_limit,
+            "bounded": bool(selection_limit),
+            "truncated_reason": "manifest_limit" if truncated else ("selection_limit" if selection_limit and len(all_hashes) >= selection_limit else ""),
+        },
     }
 
 
@@ -112,6 +188,15 @@ def groups_from_manifest(manifest, user):
         rows = rows.filter(story_date__lte=until)
     rows = list(rows.order_by("-story_date"))
     by_hash = {story.story_hash: story for story in rows}
+    expected = manifest.get("fingerprints") or {}
+    changed = set()
+    for story_hash, fingerprint in expected.items():
+        story = by_hash.get(story_hash)
+        if story is not None and fingerprint != content_fingerprint(story):
+            changed.add(story_hash)
+    if changed:
+        usable = [h for h in usable if h not in changed]
+        by_hash = {h: story for h, story in by_hash.items() if h not in changed}
     titles = dict(Feed.objects.filter(pk__in=feed_ids).values_list("pk", "feed_title"))
 
     groups = []
@@ -127,6 +212,7 @@ def groups_from_manifest(manifest, user):
     return groups, {
         "missing": missing,
         "excluded": len(excluded),
+        "changed": len(changed),
         "submitted": len(hashes),
         "used": sum(len(group["stories"]) for group in groups),
     }

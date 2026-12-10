@@ -81,27 +81,58 @@ def _create_embedded_beat(bootstep, worker):
 BeatBootstep.create = _create_embedded_beat
 
 
+_ai_heartbeat_started = False
+
+
+def _write_ai_heartbeat():
+    """Refresh the idle marker without disturbing a running digest."""
+    import time
+
+    import redis
+    from django.conf import settings
+
+    client = redis.Redis(connection_pool=settings.REDIS_POOL)
+    key = settings.AI_WORKER_HEARTBEAT_KEY
+    current = client.get(key)
+    if isinstance(current, bytes):
+        current = current.decode("utf-8", "ignore")
+    if current and current.startswith("busy"):
+        return
+    client.set(key, "idle:%s" % time.time(), ex=180)
+
+
+def _ai_heartbeat_loop():
+    import time
+
+    while True:
+        try:
+            _write_ai_heartbeat()
+        except Exception:  # noqa: BLE001
+            logger.debug("could not refresh the AI worker heartbeat", exc_info=True)
+        time.sleep(45)
+
+
 @__import__("celery.signals", fromlist=["worker_ready"]).worker_ready.connect
 def mark_ai_worker_ready(sender=None, **kwargs):
     """Give /_health/ai a fresh heartbeat as soon as the AI worker boots.
 
-    Without this the endpoint is red until the first digest finishes, which
-    would make a deploy gate fail on a healthy but idle AI worker.
+    worker_ready fires once, so a single write would expire after 180 s and
+    turn a healthy idle worker red. A daemon thread refreshes the marker every
+    45 s; the digest runner still owns it while a digest is busy.
     """
+    global _ai_heartbeat_started
     hostname = getattr(sender, "hostname", "") or ""
     if "ai@" not in hostname:
         return
     try:
-        import time
-
-        import redis
-        from django.conf import settings
-
-        redis.Redis(connection_pool=settings.REDIS_POOL).set(
-            settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180
-        )
+        _write_ai_heartbeat()
     except Exception:  # noqa: BLE001
         logger.debug("could not mark the AI worker ready", exc_info=True)
+    if not _ai_heartbeat_started:
+        _ai_heartbeat_started = True
+        threading.Thread(
+            target=_ai_heartbeat_loop, name="ai-heartbeat", daemon=True
+        ).start()
 
 
 @signals.heartbeat_sent.connect

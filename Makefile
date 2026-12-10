@@ -65,6 +65,7 @@ check:
 # Isolated profile: dedicated PostgreSQL test database and Redis logical
 # databases 11-21, so a test can never mark real stories read.
 test:
+	deploy/ops/resource-gate.sh test
 	docker exec -t $(WEB) env DJANGO_SETTINGS_MODULE=newsblur_web.settings_test \
 		python manage.py test $(SCOPE) $(ARGS)
 
@@ -108,6 +109,7 @@ smoke:
 
 # Rebuilds the python image after config/requirements.txt or the Dockerfile change.
 build:
+	deploy/ops/resource-gate.sh build
 	$(COMPOSE) build $(WEB)
 
 # Every rebuild retags newsblur_python3:latest and leaves the previous image behind

@@ -19,7 +19,7 @@ from apps.rss_feeds.models import Feed, MStarredStory, MStory
 
 TOKEN_RE = re.compile(r'(-?)([a-zA-Z_]+):("([^"]*)"|\S*)|(-?)"([^"]*)"|(-?)(\S+)')
 KNOWN_FIELDS = {"title", "author", "body", "content", "url", "tag", "feed", "folder", "star", "read", "date"}
-DATE_RANGES = {"today": 1, "week": 7, "month": 30, "year": 365}
+DATE_RANGES = {"today": 1, "24h": 1, "72h": 3, "week": 7, "month": 30, "year": 365}
 TRUE_WORDS = {"yes", "true", "1", "on"}
 FALSE_WORDS = {"no", "false", "0", "off"}
 MAX_TERMS = 24
@@ -138,7 +138,7 @@ def _date_cutoff(value):
         if fmt == "%Y-%m-%d":
             return start
         return start
-    raise SearchError('"date:" takes today, week, month, year, or a date like 2026-10-01.')
+    raise SearchError('"date:" takes today, 24h, 72h, week, month, year, or a date like 2026-10-01.')
 
 
 def _feed_ids_for_folder(user, folder):

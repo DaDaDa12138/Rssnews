@@ -3719,10 +3719,28 @@ class SavedSearch(models.Model):
     a read-only JSON feed of the results available without a login.
     """
 
+    KIND_SEARCH = "search"
+    KIND_TOPIC = "topic"
+    KIND_CHOICES = ((KIND_SEARCH, "Saved search"), (KIND_TOPIC, "Topic"))
+
+    SCOPE_ALL = "all"
+    SCOPE_FEEDS = "feeds"
+    SCOPE_FOLDER = "folder"
+    SCOPE_CHOICES = (
+        (SCOPE_ALL, "All subscriptions"),
+        (SCOPE_FEEDS, "Selected feeds"),
+        (SCOPE_FOLDER, "A folder"),
+    )
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_searches")
     name = models.CharField(max_length=128)
     query = models.CharField(max_length=512)
     order = models.CharField(max_length=8, default="newest")
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES, default=KIND_SEARCH, db_index=True)
+    scope = models.CharField(max_length=8, choices=SCOPE_CHOICES, default=SCOPE_ALL)
+    feed_ids = models.JSONField(default=list, blank=True)
+    folder = models.CharField(max_length=128, blank=True, default="")
+    active = models.BooleanField(default=True)
     share_token = models.CharField(max_length=32, blank=True, default="", db_index=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -3920,6 +3938,36 @@ class EventCluster(models.Model):
 
     def __str__(self):
         return "event %s (%s)" % (self.pk, self.representative_story_hash)
+
+
+class EventClusterCorrection(models.Model):
+    """A user-scoped correction to a shared event cluster.
+
+    Clusters are global links, but a correction is deliberately not: excluding a
+    report for one reader must not rewrite the cluster for every other reader.
+    The underlying stories, read state, stars, and subscriptions are untouched.
+    """
+
+    ACTION_EXCLUDE = "exclude"
+    ACTION_REPRESENTATIVE = "representative"
+    ACTION_CHOICES = (
+        (ACTION_EXCLUDE, "Exclude a report from this user's view"),
+        (ACTION_REPRESENTATIVE, "Prefer a different representative"),
+    )
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_cluster_corrections")
+    cluster = models.ForeignKey(EventCluster, on_delete=models.CASCADE, related_name="corrections")
+    story_hash = models.CharField(max_length=64)
+    action = models.CharField(max_length=16, choices=ACTION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "reader_eventclustercorrection"
+        unique_together = (("user", "cluster", "story_hash", "action"),)
+        indexes = [models.Index(fields=["user", "cluster"])]
+
+    def __str__(self):
+        return "%s %s %s" % (self.user_id, self.action, self.story_hash)
 
 
 class EventClusterMember(models.Model):

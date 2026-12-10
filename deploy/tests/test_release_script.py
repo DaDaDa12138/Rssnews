@@ -50,6 +50,11 @@ elif url.endswith("/_health/worker"):
     code = os.environ.get("FAKE_WORKER_CODE", "200")
 elif url.endswith("/welcome"):
     code = os.environ.get("FAKE_WELCOME_CODE", "200")
+if os.path.exists(os.path.join(os.environ.get("FAKE_STATE_DIR", ""), "recovered")):
+    if url.endswith("/_health/ready"):
+        code = os.environ.get("FAKE_RECOVERY_READY_CODE", "200")
+    elif url.endswith("/_health/worker"):
+        code = os.environ.get("FAKE_RECOVERY_WORKER_CODE", "200")
 elif url.endswith("/_health/live"):
     code = os.environ.get("FAKE_LIVE_CODE", "200")
 sys.stdout.write(code)
@@ -94,6 +99,17 @@ if args[:1] == ["inspect"]:
         print(flag("FAKE_HEALTH", "healthy"))
     elif "State.Running" in template:
         print("true")
+    elif "Config.Image" in template:
+        env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
+        image = "rssnews/web:old-1"
+        try:
+            with open(env_path, encoding="utf-8") as handle:
+                for line in handle:
+                    if line.startswith("RSSNEWS_IMAGE="):
+                        image = line.split("=", 1)[1].strip()
+        except OSError:
+            pass
+        print(image)
     else:
         print("{}")
     sys.exit(0)
@@ -125,6 +141,14 @@ if args[:1] == ["compose"]:
         open(os.path.join(state_dir, "migrate-attempted"), "w").close()
         sys.exit(int(flag("FAKE_MIGRATE_EXIT")))
     if "up" in args:
+        env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
+        try:
+            with open(env_path, encoding="utf-8") as handle:
+                image = next((line.split("=", 1)[1].strip() for line in handle if line.startswith("RSSNEWS_IMAGE=")), "")
+        except OSError:
+            image = ""
+        if image.endswith(":old-1"):
+            open(os.path.join(state_dir, "recovered"), "w").close()
         marker = os.path.join(state_dir, "up-failed-once")
         if flag("FAKE_UP_EXIT") == "1" and not os.path.exists(marker):
             open(marker, "w").close()
@@ -216,6 +240,80 @@ class ReleaseScriptTest(unittest.TestCase):
         (history / (tag + ".sha256")).write_text(digest + "\n")
         (history / (tag + ".json")).write_text(payload + "\n")
         return digest
+
+    def test_pending_migration_stops_web_before_migrate(self):
+        self.record_schema("old-1")
+        audit = json.dumps({"unacknowledged_count": 0, "pending_count": 2, "migrations": []})
+        result = self.run_release("deploy", "new-1", FAKE_AUDIT_JSON=audit)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        log = (self.state_dir / "docker.log").read_text()
+        stop_at = log.index("stop newsblur_web")
+        migrate_at = log.index("manage.py migrate")
+        self.assertLess(stop_at, migrate_at)
+
+    def test_no_pending_migration_keeps_web_serving(self):
+        self.record_schema("old-1")
+        audit = json.dumps({"unacknowledged_count": 0, "pending_count": 0, "migrations": []})
+        result = self.run_release("deploy", "new-1", FAKE_AUDIT_JSON=audit)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        log = (self.state_dir / "docker.log").read_text()
+        self.assertNotIn("stop newsblur_web", log)
+
+    def test_changed_schema_failure_does_not_restart_old_image(self):
+        self.record_schema("old-1")
+        audit = json.dumps({"unacknowledged_count": 0, "pending_count": 1, "migrations": []})
+        result = self.run_release(
+            "deploy",
+            "new-1",
+            FAKE_AUDIT_JSON=audit,
+            FAKE_MIGRATE_EXIT="1",
+            FAKE_SCHEMA_AFTER='{"migrations":["a.1","b.2"]}',
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "migration_failed_schema_changed")
+        log = (self.state_dir / "docker.log").read_text()
+        self.assertEqual(log.count("compose -f docker-compose.yml up"), 0)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_malformed_schema_is_not_a_known_state(self):
+        self.record_schema("old-1")
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
+        )
+        self.set_current_env("new-1")
+        result = self.run_release(
+            "rollback",
+            FAKE_SCHEMA='{"applied":["a.1","a.1"]}',
+            ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
+            ROLLBACK_REASON="test",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot read the applied migration set", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_unknown_schema_override_still_refuses_auth_migration(self):
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
+        )
+        self.set_current_env("new-1")
+        result = self.run_release(
+            "rollback",
+            FAKE_SCHEMA='{"migrations":["a.1","profile.0005_rotate_secret_tokens"]}',
+            ALLOW_UNKNOWN_SCHEMA_ROLLBACK="1",
+            ROLLBACK_REASON="test",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unknown-schema overrides do not bypass", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_recovery_must_pass_health_before_rolled_back(self):
+        self.record_schema("old-1")
+        result = self.run_release(
+            "deploy", "new-1", FAKE_READY_CODE="503", FAKE_RECOVERY_READY_CODE="503"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "health_failed_rollback_refused")
+        self.assertIn("recovery verification", result.stderr)
 
     def test_success_records_current_and_previous(self):
         result = self.run_release("deploy", "new-1")

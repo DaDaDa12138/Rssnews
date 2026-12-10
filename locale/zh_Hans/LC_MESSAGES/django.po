@@ -6873,3 +6873,15 @@ msgstr "尚未配置 AI 摘要。"
 
 msgid "there is nothing unread to brief"
 msgstr "当前没有未读内容可以生成简报。"
+
+msgid "Topic"
+msgstr "主题"
+
+msgid "Events"
+msgstr "事件"
+
+msgid "Track a topic"
+msgstr "追踪主题"
+
+msgid "Browse recent events"
+msgstr "浏览最近事件"

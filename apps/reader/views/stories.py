@@ -4,6 +4,7 @@ Split from apps/reader/views.py; see apps/reader/views/__init__.py.
 """
 
 from ._base import *  # noqa: F401,F403
+from .events import attach_event_counts
 from apps.rss_feeds import search as story_search
 
 
@@ -672,6 +673,8 @@ def load_read_stories(request):
             starred_date = localtime_for_timezone(starred_story["starred_date"], user.profile.timezone)
             story["starred_date"] = format_story_link_date__long(starred_date, nowtz)
             story["starred_timestamp"] = int(starred_date.timestamp())
+    attach_event_counts(user, stories)
+
     search_log = "~SN~FG(~SB%s~SN)" % query if query else ""
     logging.user(request, "~FCLoading read stories: ~SB%s stories %s" % (len(stories), search_log))
 

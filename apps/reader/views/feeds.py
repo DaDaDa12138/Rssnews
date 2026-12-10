@@ -4,6 +4,7 @@ Split from apps/reader/views.py; see apps/reader/views/__init__.py.
 """
 
 from ._base import *  # noqa: F401,F403
+from .events import attach_event_counts
 from apps.rss_feeds import search as story_search
 from ._base import _get_url_variants
 
@@ -678,6 +679,8 @@ def load_single_feed(request, feed_id):
                 story["highlights"] = starred_story["highlights"]
         else:
             story["read_status"] = 1
+
+    attach_event_counts(user, stories)
 
     # Intelligence
     feed_tags = json.decode(feed.data.popular_tags) if feed.data.popular_tags else []

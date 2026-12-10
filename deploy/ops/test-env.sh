@@ -92,6 +92,7 @@ cmd_identity() {
 }
 
 cmd_up() {
+    "$ROOT/deploy/ops/resource-gate.sh" stack
     build_image
     export R02_TEST_ENV_TOKEN="$(token)"
     compose up -d test_db test_redis mock_ai mock_receiver

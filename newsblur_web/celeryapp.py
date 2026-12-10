@@ -4,7 +4,7 @@ import logging
 import os
 import threading
 
-from celery import Celery
+from celery import Celery, signals
 from celery.beat import Service
 from celery.worker.components import Beat as BeatBootstep
 from django.apps import apps
@@ -102,6 +102,36 @@ def mark_ai_worker_ready(sender=None, **kwargs):
         )
     except Exception:  # noqa: BLE001
         logger.debug("could not mark the AI worker ready", exc_info=True)
+
+
+@signals.heartbeat_sent.connect
+def refresh_ai_worker_heartbeat(sender=None, **kwargs):
+    """Keep the AI worker heartbeat fresh while it sits idle.
+
+    worker_ready fires once. The key has a 180 s TTL, so an idle AI worker used
+    to turn /_health/ai red three minutes after every deploy even though the
+    process was healthy. The digest runner owns the key while it is busy; this
+    handler only refreshes an idle or missing value.
+    """
+    hostname = getattr(sender, "hostname", "") or ""
+    if "ai@" not in hostname:
+        return
+    try:
+        import time
+
+        import redis
+        from django.conf import settings
+
+        client = redis.Redis(connection_pool=settings.REDIS_POOL)
+        key = settings.AI_WORKER_HEARTBEAT_KEY
+        current = client.get(key)
+        if isinstance(current, bytes):
+            current = current.decode("utf-8", "ignore")
+        if current and current.startswith("busy"):
+            return
+        client.set(key, "idle:%s" % time.time(), ex=180)
+    except Exception:  # noqa: BLE001
+        logger.debug("could not refresh the AI worker heartbeat", exc_info=True)
 
 
 @app.on_after_finalize.connect

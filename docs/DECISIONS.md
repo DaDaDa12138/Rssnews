@@ -1,0 +1,180 @@
+# Decisions
+
+记录会影响后续几轮的取舍。格式：背景 → 决定 → 代价。
+
+## D01 容器 healthcheck 只做 liveness
+
+**背景**：原 compose healthcheck 打 `/welcome`，数据库或 Redis 抖动会让容器被判定不健康并重启，
+而重启解决不了依赖故障，只会放大停机。
+
+**决定**：healthcheck 用 `/_health/live`，不碰依赖。`/_health/ready`（Postgres + Redis）和
+`/_health/worker`（Celery 心跳）只作为 `deploy/release.sh` 的发布门禁。
+
+**代价**：容器「healthy」不再代表能读文章；发布脚本必须自己跑 readiness，不能只看 Docker 状态。
+
+## D02 回滚不自动恢复数据库
+
+**背景**：应用镜像可以回到上一版，但数据库里已经有新版本写入的订阅、已读状态和 AI 历史。
+
+**决定**：`rollback` 只切镜像和 compose 文件，绝不自动 `pg_restore`。备份只用于人工灾难恢复，
+并在文档里写清恢复会丢掉哪些新数据。
+
+**代价**：回滚后如果新版本执行了不兼容的 schema 变更，旧代码可能报错；因此迁移门禁要求
+不可逆迁移显式登记，rollback 遇到 schema 前移默认拒绝。
+
+## D03 不可逆迁移在迁移文件里登记
+
+**背景**：单独的 allowlist 容易和代码漂移。
+
+**决定**：`migration_audit` 扫描 `RunPython`（无 `reverse_code`）、`RunSQL`（无 `reverse_sql`）、
+`DeleteModel` / `RemoveField`；迁移文件写 `ALLOW_IRREVERSIBLE = True` 才算已确认。
+`--check` 在 CI 和发布前都跑。
+
+**代价**：新增删除类迁移必须多写一行并说明理由；`AlterField` 等可逆操作不拦，避免噪声。
+
+## D04 secret_token 轮换并限制用途
+
+**背景**：旧 token 是 `sha256(username + SECRET_KEY)[:12]`，可离线推导；它同时用于
+autologin、starred RSS、folder RSS 和 email optout。
+
+**决定**：改为 32 字节随机值，迁移时全部轮换；gReader token 额外带 `v` 字段，改
+`secret_token` 即吊销；RSS 端点用 `hmac.compare_digest` 比对；email optout 不再登录账号。
+
+**代价**：升级后旧的 starred/folder RSS URL 和 autologin 链接全部失效，需要重新生成；
+gReader 客户端如果依赖 `?auth=` 查询参数，需要迁移到 `Authorization` 头（`?auth=` 仍接受，
+但文档标注为 deprecated）。
+
+## D05 AI 摘要缓存用指纹而不是只看 story_hash
+
+**背景**：`story_hash` 是 `feed_id + sha1(guid)`，与正文无关；换模型或改 prompt 后仍命中旧摘要，
+界面还把旧文本标成新模型。
+
+**决定**：存 `fingerprint = sha256(model + style + PROMPT_VERSION + 渲染后的 prompt)`。
+指纹不匹配就重新生成；改 system prompt 时必须 bump `PROMPT_VERSION`。
+
+**代价**：每次摘要请求多一次 prompt 渲染和哈希；旧行首次访问会各重新生成一次。
+
+## D06 AI 默认关闭
+
+**背景**：env `AI_ENABLED` 默认 False，但 DB 行默认 True，保存一次 base_url 就开始把正文外发。
+
+**决定**：`AISettings.enabled` 默认 False，保存时只有显式 `"enabled": true` 才开启；
+已有行保持原值，避免把用户主动配置的端点关掉。
+
+**代价**：升级后新装实例必须手动打开；已开启的实例仍需用户自己确认端点是否可信。
+
+## D07 SSRF 对端地址校验是「尽力而为」
+
+**背景**：预校验解析 DNS，HTTP 客户端连接时又解析一次，存在 DNS rebinding TOCTOU。
+
+**决定**：requests 路径强制 `stream=True` 后检查 socket 对端；curl_cffi 路径读 `primary_ip`。
+两者都拿不到地址时只记录 debug，不阻断。`SSRF_ALLOWED_NETWORKS` 保留给 fake-IP 代理和
+RSSHub 等明确配置的内网服务。
+
+**代价**：不是完整的 rebinding 免疫；在透明代理环境里对端地址是 fake-IP，校验价值有限。
+文档里如实写成残余风险。
+
+## D08 AI 任务独立队列，但共享 Redis/Postgres
+
+**背景**：单 solo worker 同时跑 feed、规则、推送、心跳和 AI 长任务；一个 10 分钟的简报会让
+`/_health/worker` 心跳变旧，抓取和推送一起停。
+
+**决定**：新增 `ai` 队列与 `ai@` worker（`--pool=solo`，并发默认 1），核心 worker 只消费
+`celery,update_feeds,new_feeds,archive`；`AI_WORKER_ENABLED=False` 可退回单 worker。不引入
+RabbitMQ/Kafka。
+
+**代价**：多一个常驻进程和一份 Python 内存占用；低配机器可关闭，但关闭后 AI 长任务会重新
+阻塞核心队列。`CELERY_TASK_TIME_LIMIT` 在 solo 下不生效，超时靠请求层与租约控制。
+
+## D09 预算在请求前预留，按估算结算
+
+**背景**：网关经常不返回 usage，按实际 token 记账会漏计；并发请求同时读余额会超额。
+
+**决定**：`apps/reader/ai_budget.py` 用 Lua 在 Redis 里原子检查日/月额度并预留估算值
+（`len(prompt)//4 + max_tokens`），请求成功后按预留值结算（保守），失败释放。默认额度 0
+表示关闭，避免升级后突然限制既有用户。
+
+**代价**：估算可能高于实际，长文会提前触发预算；没有供应商价格表，报告不编造金额。
+
+## D10 引用必须由服务端校验
+
+**背景**：模型会编造 URL 或不存在的文章 id。
+
+**决定**：提示词只提供本批次文章的 `[[#story_hash]]`，`parse_digest` 只保留 `allowed_hashes`
+内的 id，其余整段删除；界面把来源映射到 `sections[].stories[]`，不直接渲染模型给的链接。
+
+**代价**：模型不按格式引用时，要点没有来源标注，但不会出现假引用。
+
+## D11 测试写入必须与开发库隔离
+
+**背景**：R01 的安全测试通过 GET 触发 `mark-all-as-read`，污染了开发 Redis 的已读状态且无法精确回滚。
+
+**决定**：`newsblur_web/settings_test.py` 强制独立 PG 库、Redis 11–15、Celery eager；测试启动
+时校验库名与 Redis db，`tests_isolation.py` 在写入前后比对开发 db0 的 key 数量。默认
+`make test` 使用隔离配置，`make test-dev` 仅供一次性调试。
+
+**代价**：测试需要额外数据库权限；Redis 只有 16 个逻辑库，映射固定为 11–15。
+
+## D12 — 测试隔离用“身份校验”而不是库名（R02.1）
+
+`settings_test` 仍使用逻辑库 11–15，但 R02.1 的验收环境改为独立 Compose 项目，并在
+PostgreSQL `pg_control_system().system_identifier`、Redis `run_id`、数据库行、Redis key、
+媒体目录写入同一枚一次性 token。理由：库名/`dbsize()` 不能证明没有连到开发实例；三重
+身份校验能覆盖“名字像测试库、实际是开发库”的误配。代价是 `test-env.sh up` 多一次初始化
+写入，收益是测试不可能静默污染开发数据。
+
+## D13 — 无法钉扎的传输默认拒绝（R02.1）
+
+SSRF 校验与连接必须使用同一个已解析地址。curl_cffi 可用时用 `CurlOpt.RESOLVE` 钉扎；
+curl_cffi 缺失、钉扎失败、HTTP/2 回退到 httpx 且拿不到 `server_addr` 时，默认拒绝，只有
+显式 `SSRF_ALLOW_UNPINNED_*` 才放行。理由：自动回退到普通 requests 会让“已验证”变成
+“验证后重新解析”，DNS rebinding 直接绕过。代价是缺少 curl_cffi 的极简部署需要显式开关；
+这是可审计的取舍，不是静默降级。
+
+## D14 — 预算结算区分 reserved/actual/estimated/unknown（R02.1）
+
+供应商返回 usage 时按 actual 结算；无 usage 时按预留 estimated 结算并记 `unknown`；
+请求已发出但结果未知（超时/断连）不释放全部额度，而是 `mark_unknown`。Redis 故障且配置了
+限额时 `reserve` 失败关闭（503），不静默放行。理由：`len//4` 估算对中文、代码、reasoning
+tokens 都会偏差，不能承诺“不会超支”；只能承诺“本地有明确上限并如实记录未知”。代价是
+预算偏保守，可能提前拒绝；收益是不会在故障时失去保护。
+
+## D15 — Pillow 跨大版本升级（R02.1）
+
+`config/requirements.txt` 从 `Pillow>=11,<13` 提到 `>=11,<14`，lock 固定 `13.0.0`，同时
+升级 `soupsieve 4.1.4`、`dnspython 2.9.2`、`lxml-html-clean 0.4.7`。理由：`pip-audit`
+对旧 lock 报告 45 个已知漏洞（4 个包），其中 Pillow 占多数；只做文档记录等于把已知 RCE/
+DoS 面留在图片处理路径。升级后 646 项测试通过，`pip-audit` 对新 lock 报告 0 漏洞。代价是
+Pillow 大版本行为差异需要真实图片回归；已在图片代理与附件测试中覆盖，仍建议 R03 增加
+真实图片样本回归。
+
+## D16 — 图片代理签名推迟到 R03（R02.1）
+
+评估了 HMAC 签名 URL，但 PWA 缓存、gReader 第三方客户端、`/thumb` 回退与离线缓存都直接
+引用图片 URL，签名会导致这些客户端 403。R02.1 保留登录门禁 + 逐请求 SSRF 校验 + 大小/
+类型/超时限制，并把签名列为 R03 兼容性专项。理由：在没有客户端矩阵证据前强行签名，会
+用“安全”换取已证实的功能回归。
+
+## D17 — 从 R02.2 起使用语义化版本与条件化发布（R02.2）
+
+项目所有者授权在验证通过后提交、推送、打 tag、发布和生产部署。版本从 `v0.3.1` 起使用
+`0.MINOR.PATCH`：`0.x` 表示仍在快速演进，不宣称 1.0 稳定成熟度；部署 tag 仍保留
+`<commit>-<yyyymmdd>-<hhmm>` 以便从运行镜像反查源码。发布状态拆成
+`DEVELOPMENT_COMMITTED` / `CANDIDATE_PUBLISHED` / `PRODUCTION_DEPLOYED` /
+`PRODUCTION_VERIFIED` / `STABLE_RELEASED`，不能用前一个状态替代后一个。理由：R01–R02.1
+的成果长期未提交，且“容器起来了”曾被误当成“业务验证完成”；状态词强制区分证据等级。
+
+## D18 — AI 心跳用 daemon 线程而不是 Celery 信号（R02.2）
+
+`worker_ready` 只触发一次，`heartbeat_sent` 在 `--pool=solo` 下不可靠，导致空闲 AI worker
+的 180 秒 TTL 到期后 `/_health/ai` 变红。改为在 AI worker 进程内启动 daemon 线程，每 45 秒
+写一次 `idle:<ts>`，遇到 `busy` 不覆盖；digest runner 仍拥有 busy 状态。理由：健康端点必须
+反映进程存活，而不是“最近是否跑过任务”；线程比额外 beat 任务更轻，也不会把 AI 队列和
+核心 beat 耦合。
+
+## D19 — 健康探针豁免 HTTPS 重定向（R02.2）
+
+生产 `SECURE_SSL_REDIRECT=True` 时，loopback HTTP 的 `/_health/ready` 返回 301，发布门禁
+误判失败并回滚。`SECURE_REDIRECT_EXEMPT` 只放行 `^_health/` 与 `^_haproxychk$`，其余路径
+仍强制 HTTPS。理由：容器 healthcheck 和发布门禁在 TLS 终止之前运行；让探针走 HTTPS 会
+把证书/SNI 问题引入本地健康判断，而这两个端点不返回敏感数据。

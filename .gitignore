@@ -51,3 +51,16 @@ deploy/.env.local-prod
 *.bak-*
 .env.*
 !/.env.example
+
+# Local run artifacts (screenshots, browser smoke state)
+/runs/
+/.playwright-cli/
+
+# R02.1 isolated test environment and artifacts
+.r02-test-env
+/media_test/
+/media_restore_check/
+/media/restore-fixture/
+
+# Internal audit notes: not published with releases
+docs/reports/_audit_*.md

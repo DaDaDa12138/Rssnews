@@ -5,6 +5,9 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # Social login belonged to the hosted product and never held reader data.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ('profile', '0001_initial'),
     ]

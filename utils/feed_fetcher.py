@@ -83,6 +83,14 @@ from utils.url_safety import (
 )
 
 
+def _is_http_url(address):
+    """True for http(s) URLs regardless of scheme case (HTTP:// bypassed startswith)."""
+    try:
+        return urllib.parse.urlparse(address or "").scheme.lower() in ("http", "https")
+    except ValueError:
+        return False
+
+
 def preprocess_feed_encoding(raw_xml):
     """
     Fix for The Verge RSS feed encoding issues (and other feeds with similar problems).
@@ -733,31 +741,34 @@ class FetchFeed:
 
         if (not self.fpf or self.options.get("force_fp", False)) and "openrss.org" not in address:
             try:
-                # Only HTTP(S) addresses can be SSRF vectors. Non-HTTP addresses
-                # (e.g. local file paths in test fixtures) are read directly by
-                # feedparser and must skip validation, matching the guard above.
-                if address.startswith("http"):
-                    validate_public_url(address)
-                # When feedparser fetches the URL itself, we cannot preprocess the content first
-                # We'll have to rely on feedparser's built-in handling here
-                self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
+                # Never hand a URL to feedparser: its own fetch follows redirects with no
+                # per-hop validation, so a public feed could bounce the worker into the
+                # intranet after our pre-flight check passed. Fetch the bytes ourselves
+                # and parse those. utils/feed_fetcher.py
+                if _is_http_url(address):
+                    response = safe_requests_get(address, timeout=15)
+                    self.fpf = feedparser.parse(response.content, response_headers=response.headers)
+                else:
+                    self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
             except FEEDPARSER_FETCH_ERRORS + (TimeoutError,) as e:
                 logging.debug("   ***> [%-30s] ~FRFeed fetch error: %s" % (self.feed.log_title[:30], e))
+            except UnsafeUrlError as e:
+                logging.debug("   ***> [%-30s] ~FRFeed blocked: %s" % (self.feed.log_title[:30], e))
 
         if not self.fpf and "openrss.org" not in address:
             try:
                 logging.debug(
                     "   ***> [%-30s] ~FRTurning off headers: %s" % (self.feed.log_title[:30], address)
                 )
-                # Only HTTP(S) addresses can be SSRF vectors. Non-HTTP addresses
-                # (e.g. local file paths in test fixtures) are read directly by
-                # feedparser and must skip validation, matching the guard above.
-                if address.startswith("http"):
-                    validate_public_url(address)
-                # Another direct URL fetch that bypasses our preprocessing
-                self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
+                if _is_http_url(address):
+                    response = safe_requests_get(address, timeout=15)
+                    self.fpf = feedparser.parse(response.content, response_headers=response.headers)
+                else:
+                    self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
             except FEEDPARSER_FETCH_ERRORS as e:
                 logging.debug("   ***> [%-30s] ~FRFetch failed: %s." % (self.feed.log_title[:30], e))
+            except UnsafeUrlError as e:
+                logging.debug("   ***> [%-30s] ~FRFetch blocked: %s" % (self.feed.log_title[:30], e))
 
         if not self.fpf:
             return FEED_ERRHTTP, None

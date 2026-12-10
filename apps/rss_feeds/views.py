@@ -31,7 +31,12 @@ from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince, relative_timeuntil
 from utils.ratelimit import ratelimit
-from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
+from utils.url_safety import (
+    BLOCKED_PRIVATE_URL_MESSAGE,
+    UnsafeUrlError,
+    safe_requests_request,
+    validate_public_url,
+)
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import get_argument_or_404, int_argument, is_true, required_params
 
@@ -183,6 +188,7 @@ def feed_autocomplete(request):
 
 @ratelimit(minutes=1, requests=30)
 @json.json_view
+@ajax_login_required
 def load_feed_statistics(request, feed_id):
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
@@ -193,6 +199,7 @@ def load_feed_statistics(request, feed_id):
     return stats
 
 
+@ajax_login_required
 def load_feed_statistics_embedded(request, feed_id):
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
@@ -287,6 +294,7 @@ def assemble_statistics(user, feed_id):
 
 
 @json.json_view
+@ajax_login_required
 def load_feed_settings(request, feed_id):
     stats = dict()
     feed = get_object_or_404(Feed, pk=feed_id)
@@ -614,6 +622,7 @@ def status(request):
 
 @ratelimit(minutes=1, requests=30)
 @json.json_view
+@ajax_login_required
 def original_text(request):
     # iOS sends a POST, web sends a GET
     GET_POST = getattr(request, request.method)
@@ -649,6 +658,7 @@ def original_text(request):
 
 
 @required_params("story_hash", method="GET")
+@ajax_login_required
 def original_story(request):
     story_hash = request.GET.get("story_hash")
     force = request.GET.get("force", False)
@@ -668,6 +678,7 @@ def original_story(request):
 
 @required_params("story_hash", method="GET")
 @json.json_view
+@ajax_login_required
 def story_changes(request):
     story_hash = request.GET.get("story_hash", None)
     show_changes = is_true(request.GET.get("show_changes", True))
@@ -714,37 +725,16 @@ IMAGE_PROXY_MEDIA_TWIN = re.compile(r"^(.*)/media/(\d+)/(\d+)$")
 
 
 def _image_proxy_validate(target):
-    try:
-        parsed = urlparse(target)
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    except ValueError as e:
-        raise UnsafeUrlError("Invalid URL.") from e
-    if parsed.scheme not in ("http", "https"):
-        raise UnsafeUrlError("Only http and https URLs are allowed.")
-    if not parsed.hostname:
-        raise UnsafeUrlError("URL must include a hostname.")
-    try:
-        infos = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
-    except (socket.gaierror, UnicodeError) as e:
-        raise UnsafeUrlError("Could not resolve URL hostname.") from e
-    for info in infos:
-        try:
-            address = ipaddress.ip_address(info[4][0])
-        except ValueError as e:
-            raise UnsafeUrlError("URL resolved to an invalid IP address.") from e
-        if isinstance(address, ipaddress.IPv4Address) and address in IMAGE_PROXY_ALLOWED_NETWORK:
-            continue
-        if (
-            not address.is_global
-            or address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_multicast
-            or address.is_reserved
-            or address.is_unspecified
-        ):
-            raise UnsafeUrlError("%s %s" % (BLOCKED_PRIVATE_URL_MESSAGE, address))
-    return parsed
+    """The image proxy's own allowance on top of the shared SSRF validator.
+
+    198.18.0.0/15 is the fake-IP range this host's proxy resolver answers with, so
+    the public hostname resolves to a non-global address by design. The allowance is
+    passed per request to url_safety instead of widening the global
+    SSRF_ALLOWED_NETWORKS for every other fetcher.
+    """
+    return urlparse(
+        validate_public_url(target, allowed_networks=[IMAGE_PROXY_ALLOWED_NETWORK])
+    )
 
 
 def _image_proxy_thumb_twin(target):
@@ -765,9 +755,17 @@ def _image_proxy_get(target, referer=None):
         headers["Referer"] = referer
     url = target
     for _ in range(IMAGE_PROXY_MAX_REDIRECTS + 1):
-        _image_proxy_validate(url)
-        response = requests.get(
-            url, headers=headers, timeout=IMAGE_PROXY_TIMEOUT, stream=True, allow_redirects=False
+        # safe_requests_request pins the connection to the address it validated and
+        # caps the body with CURLOPT_MAXFILESIZE, so a redirect to a private host or
+        # an endless image is refused before it reaches the reader.
+        response = safe_requests_request(
+            "GET",
+            url,
+            headers=headers,
+            timeout=IMAGE_PROXY_TIMEOUT,
+            allow_redirects=False,
+            allowed_networks=[IMAGE_PROXY_ALLOWED_NETWORK],
+            max_bytes=IMAGE_PROXY_MAX_BYTES + 1,
         )
         location = response.headers.get("Location")
         if response.is_redirect and location:
@@ -829,6 +827,14 @@ def _image_proxy_attempt(target):
         if not content_type.startswith("image/"):
             return {"ok": False, "status": 502, "reason": "not an image (%s)" % (content_type or "no content-type")}
 
+        declared = response.headers.get("Content-Length")
+        if declared:
+            try:
+                if int(declared) > IMAGE_PROXY_MAX_BYTES:
+                    return {"ok": False, "status": 502, "reason": "image larger than the proxy limit"}
+            except ValueError:
+                pass
+
         body, truncated = _image_proxy_read_body(response)
         if len(body) < IMAGE_PROXY_MIN_BYTES:
             reason = "truncated before any pixels" if truncated else "empty response"
@@ -850,6 +856,7 @@ def _image_proxy_error(status, message):
     return response
 
 
+@ajax_login_required
 def image_proxy(request):
     target = (request.GET.get("url") or "").strip()
     if not target:

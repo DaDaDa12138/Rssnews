@@ -352,7 +352,22 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 `ATTACK_BAN_DRY_RUN` 默认跟随 `DEBUG`：开发档只记录不封。生产上线前确认它是 `False`。
 
-### 8.5 其他
+### 8.5 出站请求与代理边界
+
+所有由不可信 URL 触发的请求（feed、feed 发现、原文、图片代理）都经过 `utils/url_safety.py`：
+解析一次、校验地址、用 `CurlOpt.RESOLVE` 把已验证 IP 钉到连接上，重定向逐跳重验。以下情况
+默认**拒绝**而不是降级：
+
+- 没有 curl_cffi 或 impersonate 可用；
+- 钉扎请求失败；
+- 显式 HTTP/SOCKS 代理（代理端会自己解析 DNS，服务端无法验证真实目标）；
+- HTTP/2 回退到无法读取 `server_addr` 的传输。
+
+确实需要放宽时，用 `SSRF_ALLOW_UNPINNED_TRANSPORT` / `SSRF_ALLOW_UNPINNED_FALLBACK` /
+`SSRF_ALLOW_UNPINNED_HTTP2` 显式开启，并自行保证出口代理具备等价策略。`SSRF_ALLOWED_NETWORKS`
+只用于管理员明确配置的 RSSHub/fake-IP 场景，不要写成 `0.0.0.0/0`。
+
+### 8.6 其他
 
 - `ALLOWED_HOSTS=["*"]` 只出现在开发档。
 - `DEBUG=True` 会暴露详细报错页和 `static` 直读，**不要**把开发档直接挂公网。
@@ -385,10 +400,17 @@ docker stats --no-stream                   # 内存，对照 CELERY_WORKER_MEMOR
 
 | 路径 | 返回 |
 | --- | --- |
-| `/health-check/` | `OK`（200） |
+| `/health-check/` | `OK`（200），只证明 gunicorn 在响应 |
+| `/_health/live/` | liveness：不碰数据库和 Redis，容器健康检查用这个 |
+| `/_health/ready/` | readiness：`SELECT 1` + Redis ping，失败返回 503 和 JSON |
+| `/_health/worker/` | Celery 心跳，超过 `WORKER_HEARTBEAT_MAX_AGE`（默认 120 s）返回 503 |
 | `/_haproxychk` | 反代探活 |
-| `/_dbcheck/postgres` | 数据库连通性 |
-| `/_dbcheck/redis` | Redis 连通性 |
+| `/_dbcheck/postgres` | 数据库连通性（旧端点，保留兼容） |
+| `/_dbcheck/redis` | Redis 连通性（旧端点，保留兼容） |
+
+`deploy/docker-compose.prod.yml` 的 healthcheck 只打 `/_health/live`：数据库或 Redis
+短暂抖动不应该让 Docker 反复重启一个仍在正常服务的容器。readiness 和 worker 是发布
+门禁（`deploy/release.sh`）的判断依据，不是容器重启依据。
 
 ---
 
@@ -462,7 +484,25 @@ git checkout <上一个 commit>
 make build && make up
 ```
 
-数据库不会自动回滚。因为迁移只加不删，旧代码通常还能跑；如果新版本删了字段，就必须同时恢复备份。
+数据库不会自动回滚。`deploy/release.sh rollback` 会比较当前 schema hash 与部署记录：schema 已经向前迁移时拒绝自动回滚，必须显式 `ALLOW_FORWARD_SCHEMA_ROLLBACK=1` 并自行承担旧代码读新结构的风险。真正的数据恢复要单独从备份恢复到一个隔离库，验证后再切换；脚本不会自动覆盖生产库。
+
+R02.1 起 `profile.0005_rotate_secret_tokens` 是不可逆迁移：旧 `secret_token` 与旧 gReader token
+全部失效，用户需要用密码重新登录/重新生成 token。升级前先 `deploy/ops/backup-all.sh`，并确认
+`migration_audit --check` 对该迁移显示 `[ok]`（文件内 `ALLOW_IRREVERSIBLE = True`）。
+
+### 恢复演练
+
+```bash
+deploy/ops/backup-all.sh /path/to/backup
+KEEP_RESTORE_DB=1 deploy/ops/verify-backup.sh /path/to/backup
+python manage.py seed_restore_fixture       # 只在测试/隔离库
+python manage.py verify_restore_fixture --json
+python manage.py restore_after_backup --yes # 清队列/心跳/槽位/租约，不碰阅读状态
+```
+
+`verify_restore_fixture` 检查 12 项：登录、文件夹、订阅、已读/未读、收藏、标签、规则、
+AI 历史、媒体、关系完整性等。真实恢复后必须重新跑 `restore_after_backup`，否则备份里的
+旧 Celery 消息、过期心跳和失效租约会被重新消费。
 
 ---
 

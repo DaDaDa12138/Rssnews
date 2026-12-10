@@ -20,6 +20,9 @@ DEV_SECRET_KEY = "personal-edition-secret-key-change-me"
 
 class Test_Settings_Env_Fallbacks(SimpleTestCase):
     def load(self, **env):
+        # The isolated test profile runs with DEBUG off; these tests pin the
+        # development defaults, so give the module the DEBUG it expects.
+        env.setdefault("DEBUG", "1")
         with mock.patch.dict(os.environ, env):
             module = importlib.import_module("newsblur_web.settings")
             return importlib.reload(module)

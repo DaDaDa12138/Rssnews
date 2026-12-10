@@ -28,6 +28,8 @@ import urllib.parse
 
 import redis
 import requests
+
+from utils.url_safety import safe_requests_get
 from django.conf import settings
 from django.utils import feedgenerator
 
@@ -165,7 +167,10 @@ class RedditFetcher:
     def fetch_original_rss(self):
         """Fetch a tokenized Reddit RSS URL without converting it through OAuth."""
         try:
-            resp = requests.get(self.address, headers={"User-Agent": USER_AGENT}, timeout=15)
+            # self.address is the feed URL the user subscribed to. RedditFetcher is only
+            # constructed for reddit.com addresses, but validate it through the same guard
+            # as every other outbound fetch so a redirect cannot walk off the public net.
+            resp = safe_requests_get(self.address, headers={"User-Agent": USER_AGENT}, timeout=15)
         except requests.RequestException as e:
             logging.debug(
                 "   ***> [%-30s] ~FRReddit original RSS request failed: %s: %s"

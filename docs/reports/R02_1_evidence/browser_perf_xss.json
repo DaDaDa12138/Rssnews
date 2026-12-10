@@ -1,0 +1,12 @@
+{
+  "environment": "perf_r02 fixture (500 feeds / 100000 stories), gunicorn 2 workers x 4 threads on 127.0.0.1:8099",
+  "page_load_ms": {"cold_after_login": 511, "reloads": [206, 156, 65]},
+  "feeds_api": {"status": 200, "duration_ms": 78, "bytes": 437366, "note": "browser Resource Timing, warm cache"},
+  "xss_probe": {
+    "feedparser_sanitized": "<p>safe</p><img src=\"x\" /><a href=\"\">go</a>",
+    "window___xss": null,
+    "script_elements_in_story": 0,
+    "note": "story rendered via reader; javascript: href and onerror were removed before storage"
+  },
+  "limitations": ["browser ran with 4 vCPU / 5.8 GB host", "no 2 GB cgroup limit"]
+}

@@ -13,7 +13,9 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 ASSETS_FILE = os.path.join(settings.BASE_DIR, "newsblur_web", "assets.yml")
-MEDIA_ROOT = str(settings.MEDIA_ROOT)
+# assets.yml entries are relative to the repository media tree, not MEDIA_ROOT:
+# the isolated test profile redirects uploads to a scratch directory.
+MEDIA_ROOT = os.path.join(settings.NEWSBLUR_DIR, "media")
 
 
 class AssetManifestTests(SimpleTestCase):
@@ -24,6 +26,10 @@ class AssetManifestTests(SimpleTestCase):
     def test_every_javascript_entry_matches_a_file(self):
         for bundle, entries in self.manifest["javascripts"].items():
             for entry in entries:
+                # js/build/ is produced by utils/build_modules.py in the image build;
+                # CI checks source entries, not the generated bundle.
+                if entry.startswith("js/build/"):
+                    continue
                 matches = glob.glob(os.path.join(MEDIA_ROOT, entry))
                 self.assertTrue(
                     matches,

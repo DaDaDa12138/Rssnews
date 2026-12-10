@@ -5,35 +5,153 @@ thousands of stories. The request path only handles small windows; everything el
 lands here, where the work can take minutes without hitting the web timeout.
 """
 
+import datetime
 import logging
+import threading
+import time
+
+import redis
+from django.conf import settings
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+# A worker that died mid-digest leaves the row at "running" with no progress. After
+# this long another delivery may take it over instead of being ignored forever.
+STALE_AFTER = datetime.timedelta(minutes=15)
+
+
+def _start_heartbeat_thread():
+    """Refresh the heartbeat while a long digest runs.
+
+    A single digest can exceed the 180 s TTL; without this the AI health probe
+    would report a healthy, busy worker as dead.
+    """
+    stop = threading.Event()
+
+    def loop():
+        while not stop.wait(60):
+            _ai_heartbeat("busy")
+
+    threading.Thread(target=loop, name="ai-heartbeat", daemon=True).start()
+    return stop
+
+
+def _ai_heartbeat(state):
+    """Mark the dedicated AI worker as alive; /_health/ai reads this key."""
+    try:
+        redis.Redis(connection_pool=settings.REDIS_POOL).set(
+            settings.AI_WORKER_HEARTBEAT_KEY, "%s:%s" % (state, time.time()), ex=180
+        )
+    except Exception:  # noqa: BLE001 - a metrics write must never fail the digest
+        logger.debug("could not write the AI heartbeat", exc_info=True)
+
+
+LEASE_SECONDS = 120
+LEASE_RENEW_SECONDS = 30
+
+
+class DigestCancelled(Exception):
+    pass
+
+
+def _lease_owner():
+    import socket
+
+    return "%s:%s" % (socket.gethostname(), __import__("os").getpid())
+
+
+def _claim(digest_id, owner):
+    from django.db.models import Q
+
+    from apps.reader.models import AIDigest
+
+    now = timezone.now()
+    claimable = (
+        Q(status="pending")
+        | Q(status="running", lease_expires_at__lt=now)
+        | Q(status="running", lease_expires_at__isnull=True, started_at__lt=now - STALE_AFTER)
+    )
+    return (
+        AIDigest.objects.filter(pk=digest_id)
+        .filter(claimable)
+        .exclude(status__in=("done", "error", "cancelled"))
+        .update(
+            status="running",
+            error="",
+            started_at=now,
+            lease_owner=owner,
+            lease_expires_at=now + datetime.timedelta(seconds=LEASE_SECONDS),
+        )
+    )
+
+
+def _start_lease_thread(digest_id, owner, cancelled):
+    from apps.reader.models import AIDigest
+
+    stop = threading.Event()
+
+    def loop():
+        while not stop.wait(LEASE_RENEW_SECONDS):
+            now = timezone.now()
+            renewed = AIDigest.objects.filter(
+                pk=digest_id, lease_owner=owner, status="running"
+            ).update(lease_expires_at=now + datetime.timedelta(seconds=LEASE_SECONDS))
+            if not renewed:
+                cancelled.set()
+                return
+            if AIDigest.objects.filter(pk=digest_id, cancel_requested=True).exists():
+                cancelled.set()
+                return
+
+    threading.Thread(target=loop, name="digest-lease", daemon=True).start()
+    return stop
 
 
 def run_digest(digest_id):
     from apps.reader import ai_summary
     from apps.reader.models import AIDigest
-    from apps.reader.views.ai_digest import _window_label, collect_groups, finish_digest
+    from apps.reader.views.ai_digest import (
+        LeaseLost,
+        _window_label,
+        collect_groups,
+        finish_digest,
+    )
 
     digest = AIDigest.objects.filter(pk=digest_id).first()
     if digest is None:
         return "missing"
-    if digest.status not in ("pending", "running"):
+    if digest.status in ("done", "error", "cancelled"):
         return "already %s" % digest.status
 
-    AIDigest.objects.filter(pk=digest.pk).update(status="running", error="")
-    options = digest.options or {}
+    owner = _lease_owner()
+    if not _claim(digest.pk, owner):
+        # Another delivery owns a live lease; ACKS_LATE makes this normal.
+        return "already running"
 
+    options = digest.options or {}
+    cancelled = threading.Event()
+    _ai_heartbeat("busy")
+    heartbeat_stop = _start_heartbeat_thread()
+    lease_stop = _start_lease_thread(digest.pk, owner, cancelled)
     try:
+        if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
+            raise DigestCancelled()
+
         groups = collect_groups(digest.user_id, digest.feed_ids, digest.since, digest.until, options)
+        if cancelled.is_set():
+            raise DigestCancelled()
         if not groups:
-            AIDigest.objects.filter(pk=digest.pk).update(status="error", error="no stories in that window")
+            AIDigest.objects.filter(pk=digest.pk).update(
+                status="error", error="no stories in that window", lease_owner="", lease_expires_at=None
+            )
             return "empty"
 
         total = sum(len(group["stories"]) for group in groups)
         AIDigest.objects.filter(pk=digest.pk).update(story_count=total)
 
         def progress(done, total_batches):
+            if cancelled.is_set():
+                raise DigestCancelled()
             AIDigest.objects.filter(pk=digest.pk).update(
                 progress_done=done, progress_total=total_batches
             )
@@ -49,12 +167,32 @@ def run_digest(digest_id):
             key,
             refresh=True,
             progress=progress,
+            owner=owner,
+        )
+        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+            lease_owner="", lease_expires_at=None
         )
         return "done"
+    except DigestCancelled:
+        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+            status="cancelled", error="cancelled by the reader", lease_owner="", lease_expires_at=None
+        )
+        return "cancelled"
+    except LeaseLost:
+        # Another worker took the expired lease; this run must not write its result.
+        return "lease lost"
     except ai_summary.AISummaryError as error:
-        AIDigest.objects.filter(pk=digest.pk).update(status="error", error=error.message[:250])
+        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+            status="error", error=error.message[:250], lease_owner="", lease_expires_at=None
+        )
         return "error: %s" % error.message
     except Exception as error:  # noqa: BLE001 - the page must see a reason, not a 500
         logger.exception("digest %s failed", digest_id)
-        AIDigest.objects.filter(pk=digest.pk).update(status="error", error=str(error)[:250])
+        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+            status="error", error=str(error)[:250], lease_owner="", lease_expires_at=None
+        )
         return "error: %s" % error
+    finally:
+        lease_stop.set()
+        heartbeat_stop.set()
+        _ai_heartbeat("idle")

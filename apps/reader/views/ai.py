@@ -6,11 +6,14 @@ this endpoint stays thin: validate, find the story, hand it to apps.reader.ai_su
 
 import json as jsonlib
 
+from django.conf import settings
+from django.core.cache import cache
 from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
 from apps.reader import ai_summary
+from apps.reader.models import StorySummary
 
 
 @ajax_login_required
@@ -36,9 +39,33 @@ def ai_summarize(request):
     style = payload.get("style") if isinstance(payload.get("style"), str) else "brief"
     if style not in ai_summary.MAX_STYLES:
         style = "brief"
-    story, _ = MStory.find_story(story_hash=story_hash)
+    # Do not rebind gettext to "_" here: the error branch below calls _(message).
+    story, _found = MStory.find_story(story_hash=story_hash)
     if not story:
         return dict(code=-1, message="that story is not available any more")
+
+    # A story hash is guessable, and every miss costs an upstream call. Only
+    # summarise stories the reader can actually see: still subscribed, or kept as
+    # a starred story after unsubscribing. apps/reader/views/ai.py
+    subscribed = UserSubscription.objects.filter(
+        user=request.user, feed_id=story.feed_id
+    ).exists()
+    starred = MStarredStory.objects.filter(
+        user_id=request.user.pk, story_hash=story_hash
+    ).exists()
+    if not (subscribed or starred):
+        return dict(code=-1, message="that story is not in your subscriptions")
+
+    # Per-user cooldown, mirroring the digest one. Cache hits stay free and instant;
+    # only a request that is about to call the model is throttled.
+    needs_call = bool(payload.get("refresh")) or not StorySummary.objects.filter(
+        story_hash=story_hash, style=style
+    ).exists()
+    cooldown = getattr(settings, "AI_SUMMARIZE_COOLDOWN_SECONDS", 2)
+    if needs_call and cooldown:
+        cooldown_key = "ai-summarize-cooldown:%s" % request.user.pk
+        if not cache.add(cooldown_key, 1, cooldown):
+            return dict(code=-1, message="one summary at a time, try again shortly")
 
     try:
         summary = ai_summary.summarize_story(

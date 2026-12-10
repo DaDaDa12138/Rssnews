@@ -1,0 +1,12 @@
+{
+  "project_version": "0.3.1",
+  "stable_tag": "v0.3.1",
+  "stable_commit": "bb386e4",
+  "prerelease_tag": "v0.3.0",
+  "prerelease_commit": "f3aba8b",
+  "image": "rssnews/web:bb386e4-20261210-0930",
+  "image_id": "sha256:51c85f8d815f79498311c9afcabb4857072b39ac68d9acb89ebdf624c3417962",
+  "ci_run": 48446019286,
+  "ci_conclusion": "success",
+  "migrations": 60
+}

@@ -42,6 +42,24 @@ def _now():
     return timezone.localtime() if django_settings.USE_TZ else timezone.now()
 
 
+def _ai_worker_enabled():
+    """Whether this deployment actually runs a consumer for the ``ai`` queue."""
+    return bool(getattr(django_settings, "AI_WORKER_ENABLED", True))
+
+
+def _ai_worker_disabled_response(digest=None):
+    message = _(
+        "AI background jobs are disabled on this server; enable AI_WORKER_ENABLED "
+        "or use a window of at most %(limit)s stories."
+    ) % {"limit": SYNC_STORY_LIMIT}
+    if digest is not None:
+        AIDigest.objects.filter(pk=digest.pk).update(status="error", error=message[:250])
+    payload = dict(code=-1, message=message, status="error", worker_disabled=True)
+    if digest is not None:
+        payload["digest_id"] = digest.pk
+    return payload
+
+
 def _window(payload):
     """Return (since, until, hours, label). Presets win over explicit dates."""
     hours = payload.get("window_hours")
@@ -356,6 +374,8 @@ def ai_digest(request):
     # A window with thousands of stories would outlive the request, so it becomes a
     # background job and the page polls the same digest row for progress.
     if ctx["total"] > SYNC_STORY_LIMIT:
+        if not _ai_worker_enabled():
+            return _ai_worker_disabled_response(digest)
         from apps.reader.tasks import TaskAIDigest
 
         TaskAIDigest.delay(digest.pk)
@@ -396,6 +416,7 @@ def build_sections(groups, result):
                 {
                     "hash": getattr(story, "story_hash", "") or "",
                     "title": (story.story_title or "").strip(),
+                    "permalink": (story.story_permalink or "").strip(),
                 }
                 for story in stories[:SECTION_STORY_LIMIT]
             ],
@@ -404,9 +425,17 @@ def build_sections(groups, result):
     return sections
 
 
-def finish_digest(digest, groups, label, key, refresh=False, progress=None):
+class LeaseLost(Exception):
+    """The worker no longer owns the row; its result must not overwrite the new owner."""
+
+
+def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
     result = ai_summary.summarize_overview(groups, label, key, refresh=refresh, progress=progress)
+    if owner and not AIDigest.objects.filter(
+        pk=digest.pk, lease_owner=owner, status="running"
+    ).exists():
+        raise LeaseLost()
     sections = build_sections(groups, result)
 
     digest.overview = result["overview"]
@@ -502,9 +531,77 @@ def ai_digest_history(request):
             "window_hours": row.window_hours,
             "feed_count": len(row.feed_ids or []),
             "story_count": row.story_count,
+            "status": row.status,
+            "error": row.error,
+            "progress_done": row.progress_done,
+            "progress_total": row.progress_total,
+            "cancel_requested": row.cancel_requested,
+            "model_name": row.model_name,
         }
         for row in rows
     ])
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_cancel(request, digest_id):
+    """Ask a queued or running digest to stop between batches.
+
+    A model call already in flight still completes and may still be billed; the
+    flag stops the remaining batches, which is the only cancellation a remote
+    provider can honour.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="cancelling a digest takes a POST")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+
+    if digest.status in ("done", "error", "cancelled"):
+        return dict(code=-1, message="that digest already finished", status=digest.status)
+    if digest.status == "pending":
+        AIDigest.objects.filter(pk=digest.pk).update(
+            status="cancelled", cancel_requested=True, error="cancelled before it started"
+        )
+        return dict(code=1, digest_id=digest.pk, status="cancelled")
+    AIDigest.objects.filter(pk=digest.pk).update(cancel_requested=True)
+    return dict(code=1, digest_id=digest.pk, status="cancelling")
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_retry(request, digest_id):
+    """Re-queue a failed, cancelled or expired digest as a fresh background job."""
+    if request.method != "POST":
+        return dict(code=-1, message="retrying a digest takes a POST")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+
+    if not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+
+    if digest.status == "running" and digest.lease_expires_at:
+        from django.utils import timezone
+
+        if digest.lease_expires_at > timezone.now():
+            return dict(code=-1, message="that digest is still running", status="running")
+
+    AIDigest.objects.filter(pk=digest.pk).update(
+        status="pending",
+        error="",
+        cancel_requested=False,
+        lease_owner="",
+        lease_expires_at=None,
+        progress_done=0,
+        progress_total=0,
+    )
+    from apps.reader.tasks import TaskAIDigest
+
+    TaskAIDigest.delay(digest.pk)
+    return dict(code=1, digest_id=digest.pk, status="pending")
 
 
 @ajax_login_required
@@ -617,6 +714,15 @@ def ai_digest_stream(request):
             digest.error = "unexpected error"
             digest.save(update_fields=["status", "error"])
             yield _sse({"stage": "error", "code": -1, "message": _("the digest failed")})
+        finally:
+            # GeneratorExit is not an Exception, so a browser that closes the tab
+            # mid-stream used to leave the row at status="running" forever. The
+            # worker thread may still finish its current batch; this only makes the
+            # stored job state honest. apps/reader/views/ai_digest.py
+            if digest.status == "running":
+                digest.status = "error"
+                digest.error = "client disconnected"
+                digest.save(update_fields=["status", "error"])
 
     return _stream(events())
 

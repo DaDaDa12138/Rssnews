@@ -3,7 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.utils.translation import gettext_lazy
 
-from apps.profile.models import MCustomStyling, blank_authenticate, change_password
+from apps.profile.models import MCustomStyling, change_password
 
 
 class DeleteAccountForm(forms.Form):
@@ -20,8 +20,6 @@ class DeleteAccountForm(forms.Form):
 
     def clean_password(self):
         user_auth = authenticate(username=self.user.username, password=self.cleaned_data["password"])
-        if not user_auth:
-            user_auth = blank_authenticate(username=self.user.username)
 
         if not user_auth:
             raise forms.ValidationError(gettext_lazy("Your password doesn't match."))

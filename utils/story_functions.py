@@ -9,6 +9,7 @@ import base64
 import datetime
 import hashlib
 import hmac
+import html as html_stdlib
 import re
 import sys
 import urllib.parse
@@ -266,6 +267,109 @@ def strip_non_embeddable_iframes(content):
     return re.sub(r"<iframe\b[^>]*>.*?</iframe>", replace_iframe, content, flags=re.IGNORECASE | re.DOTALL)
 
 
+# feedparser's sanitizer drops <script> and on* handlers, but it keeps URL schemes it does
+# not recognise: a feed can ship <a href="javascript:..."> or an SVG <a xlink:href>, and the
+# reader injects story_content as HTML. Strip the schemes the browser would execute, and
+# keep data: only for inline images. utils/story_functions.py
+DANGEROUS_URL_SCHEMES = ("javascript:", "vbscript:", "file:")
+URL_ATTRIBUTES = {
+    "href",
+    "xlink:href",
+    "src",
+    "action",
+    "formaction",
+    "poster",
+    "background",
+    "srcset",
+}
+_SAFE_DATA_IMAGE_RE = re.compile(r"^data:image/(?:png|jpe?g|gif|webp|avif|bmp);", re.IGNORECASE)
+
+
+def _url_scheme(value):
+    # Browsers ignore tab/newline/CR inside a scheme, and HTML entities decode to those
+    # characters, so normalize before looking at the prefix. utils/story_functions.py
+    decoded = html_stdlib.unescape(str(value or ""))
+    return "".join(ch for ch in decoded if ch not in "\t\n\r\f\x00 ").strip().lower()
+
+
+def _url_is_dangerous(value, tag, attribute):
+    scheme = _url_scheme(value)
+    if scheme.startswith("data:"):
+        return not (tag == "img" and attribute in ("src", "srcset") and _SAFE_DATA_IMAGE_RE.match(scheme))
+    return scheme.startswith(DANGEROUS_URL_SCHEMES)
+
+
+def strip_dangerous_urls(content):
+    """Remove executable URL schemes and srcdoc from story HTML.
+
+    Returns the original string untouched when nothing had to change, so ordinary
+    articles keep their exact bytes (and relative URLs, comments, and formatting).
+    utils/story_functions.py
+    """
+    if not content or "<" not in content:
+        return content
+
+    try:
+        fragment = lxml.html.fragment_fromstring(content, create_parent="div")
+    except (ParserError, XMLSyntaxError, ValueError):
+        return content
+
+    changed = False
+    for element in fragment.iter():
+        if not isinstance(element.tag, str):
+            continue
+        tag = element.tag.lower()
+        for attribute in list(element.attrib):
+            name = attribute.lower()
+            if name == "srcdoc":
+                del element.attrib[attribute]
+                changed = True
+                continue
+            if name not in URL_ATTRIBUTES:
+                continue
+            value = element.attrib[attribute]
+            if name == "srcset":
+                dangerous = any(
+                    _url_is_dangerous(candidate.strip().split(" ")[0], tag, "src")
+                    for candidate in value.split(",")
+                    if candidate.strip()
+                )
+            else:
+                dangerous = _url_is_dangerous(value, tag, name)
+            if dangerous:
+                del element.attrib[attribute]
+                changed = True
+
+    if not changed:
+        return content
+
+    parts = [fragment.text or ""]
+    parts.extend(lxml.html.tostring(child, encoding="unicode") for child in fragment)
+    return "".join(parts)
+
+
+def sanitize_story_html(content):
+    """Sanitize story HTML that did not go through the import path.
+
+    New stories are cleaned in ``pre_process_story``. Rows written before those
+    checks existed (or by an older importer) still sit in ``story_content_z`` and
+    the reader renders them with jQuery ``.html()``, so every serialized story is
+    passed through the same sanitizer again. The function is intentionally
+    idempotent: clean markup comes back byte-identical. utils/story_functions.py
+    """
+    if not content:
+        return content
+    try:
+        sanitized = feedparser.sanitizer._sanitize_html(content, "utf-8", "text/html")
+    except Exception:
+        # Fail closed: a body the sanitizer cannot parse is shown as text rather
+        # than handed to the browser as HTML.
+        return html_stdlib.escape(strip_tags_django(content))
+    if isinstance(sanitized, bytes):
+        sanitized = sanitized.decode("utf-8", "ignore")
+    return strip_dangerous_urls(sanitized)
+
+
 def pre_process_story(entry, encoding):
     entry["published"] = extract_story_date(entry)
 
@@ -373,6 +477,7 @@ def pre_process_story(entry, encoding):
     entry["story_content"] = attach_media_scripts(entry["story_content"])
     entry["story_content"] = fix_responsive_embeds(entry["story_content"])
     entry["story_content"] = strip_non_embeddable_iframes(entry["story_content"])
+    entry["story_content"] = strip_dangerous_urls(entry["story_content"])
 
     return entry
 

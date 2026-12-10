@@ -1,5 +1,10 @@
 """Profile tasks: user lifecycle management including onboarding and cleanup."""
 
+import time
+
+import redis
+from django.conf import settings
+
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from newsblur_web.celeryapp import app
@@ -75,3 +80,16 @@ def CleanupUser(user_id):
     UserSubscriptionFolders.add_missing_feeds_for_user(user_id)
     UserSubscriptionFolders.compact_for_user(user_id)
     UserSubscription.refresh_stale_feeds(user_id)
+
+
+@app.task(name="worker-heartbeat")
+def WorkerHeartbeat():
+    """Prove that beat fired a task and a worker executed it.
+
+    The container healthcheck only proves gunicorn is alive. This key is written
+    every 30 s by the beat schedule and expires on its own, so /_health/worker
+    turns red within WORKER_HEARTBEAT_MAX_AGE when celery stops draining queues.
+    """
+    client = redis.Redis(connection_pool=settings.REDIS_POOL)
+    ttl = max(int(settings.WORKER_HEARTBEAT_MAX_AGE) * 2, 60)
+    client.set(settings.WORKER_HEARTBEAT_KEY, str(time.time()), ex=ttl)

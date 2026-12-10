@@ -1,0 +1,21 @@
+{
+  "baseline_migrations": 54,
+  "candidate_migrations": 60,
+  "applied": [
+    "profile.0005_rotate_secret_tokens",
+    "reader.0018_storysummary_fingerprint",
+    "reader.0019_aisettings_enabled_default",
+    "reader.0020_aidigest_started_at",
+    "reader.0021_aidigest_lease",
+    "reader.0022_aisettings_budget"
+  ],
+  "checks": {
+    "password_authenticates": true,
+    "blank_password_unusable": true,
+    "subscriptions": 1,
+    "starred": 1,
+    "secret_token_length": 43,
+    "ai_settings_row": false,
+    "digest_lease_columns": true
+  }
+}

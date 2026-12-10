@@ -4,7 +4,7 @@ Provides ajax_login_required and admin_only decorators for views,
 OAuth token verification, and request user-agent/platform detection.
 """
 
-import hashlib
+import secrets
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -73,15 +73,22 @@ def get_user(request):
             user = User.objects.get(username=settings.HOMEPAGE_USERNAME)
         except User.DoesNotExist:
             user = User.objects.create(username=settings.HOMEPAGE_USERNAME)
-            user.set_password("")
+            # The homepage user exists so anonymous visitors can browse the public
+            # dashboard. It must never be a valid credential: an empty password is a
+            # hash of "" and would authenticate successfully. utils/user_functions.py
+            user.set_unusable_password()
             user.save()
     return user
 
 
 def generate_secret_token(phrase, size=12):
-    """Generate a (SHA1) security hash from the provided info."""
-    info = f"{phrase} {settings.SECRET_KEY}".encode("utf-8")
-    return hashlib.sha256(info).hexdigest()[:size]
+    """Generate an unguessable token for starred RSS feeds and autologin links.
+
+    The phrase argument is kept for call-site compatibility; tokens must not be
+    derivable from the username and SECRET_KEY, which made every token forgeable
+    offline. utils/user_functions.py
+    """
+    return secrets.token_urlsafe(max(size, 32))[:max(size, 32)]
 
 
 def extract_user_agent(request):

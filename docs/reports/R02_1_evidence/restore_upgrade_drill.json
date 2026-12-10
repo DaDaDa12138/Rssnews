@@ -1,0 +1,47 @@
+{
+  "isolated_test_env_backup": {
+    "backup_dir": "/tmp/r021-restore",
+    "postgres_tables": 51,
+    "redis_keys_total": 9,
+    "redis_rs_keys": 1,
+    "media_entries": 4,
+    "verify_backup": "PASS",
+    "restore_scratch_db": "newsblur_restore_check_20261209174634_2393034",
+    "app_level_checks": {"command": "verify_restore_fixture --json", "passed": 12, "failed": 0},
+    "task_safety": {
+      "queued_messages_purged": 2,
+      "stale_heartbeats_deleted": 2,
+      "stale_ai_digests_marked_error": 2,
+      "concurrency_slots_released": 2,
+      "read_state_kept": "RS:1",
+      "mock_receiver_requests_after_restore": 0
+    }
+  },
+  "container_upgrade": {
+    "project": "rssnews_upgrade",
+    "baseline_image": "rssnews/web:r02.1-baseline",
+    "candidate_image": "rssnews/web:r02.1-candidate",
+    "baseline_migrations": 54,
+    "candidate_migrations": 59,
+    "applied": ["profile.0005_rotate_secret_tokens", "reader.0018_storysummary_fingerprint", "reader.0019_aisettings_enabled_default", "reader.0020_aidigest_started_at", "reader.0021_aidigest_lease"],
+    "welcome_status": 200,
+    "password_login_after_upgrade": true,
+    "blank_password_user_usable": false,
+    "secret_token_length_after": 43,
+    "old_greader_token_status": 401,
+    "new_greader_token_status": 200,
+    "subscription_preserved": true
+  },
+  "rollback_risk": {
+    "baseline_image_on_migrated_schema_boots": true,
+    "baseline_token_accepted_again": true,
+    "schema_hash_before": "da7a9d5c7d6c0c074649717f4741320dedd09b19bb56cc85da9ae921ef7f9b24",
+    "schema_hash_after": "bf87db8633f9353730397f22e53e34b00b3bbd331248b4b268f4f8d25055f487",
+    "release_gate": "refuses schema-ahead rollback unless ALLOW_FORWARD_SCHEMA_ROLLBACK=1"
+  },
+  "health_separation": {
+    "redis_stopped": {"live": 200, "ready": 503, "welcome": 200},
+    "redis_restarted_ready": 200
+  },
+  "not_run": ["real migration-failure container case", "rollback refusal through release.sh against the real container (proven by unit tests and manual old-token evidence)"]
+}

@@ -87,7 +87,10 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
                 $.make('div', { className: 'NB-ai-settings-advanced' }, [
                     this.field('timeout', gettext('Timeout (s)')),
                     this.field('max-tokens', gettext('Max tokens')),
-                    this.field('max-chars', gettext('Input limit (chars)'))
+                    this.field('max-chars', gettext('Input limit (chars)')),
+                    this.field('budget-day', gettext('Daily token budget (0 = off)')),
+                    this.field('budget-month', gettext('Monthly token budget (0 = off)')),
+                    this.field('max-concurrent', gettext('Concurrent AI calls (0 = off)'))
                 ])
             ]),
             this.$status,
@@ -104,6 +107,9 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
         this.$timeout = this.$modal.find('.NB-ai-settings-timeout');
         this.$max_tokens = this.$modal.find('.NB-ai-settings-max-tokens');
         this.$max_chars = this.$modal.find('.NB-ai-settings-max-chars');
+        this.$budget_day = this.$modal.find('.NB-ai-settings-budget-day');
+        this.$budget_month = this.$modal.find('.NB-ai-settings-budget-month');
+        this.$max_concurrent = this.$modal.find('.NB-ai-settings-max-concurrent');
     },
 
     fetch: function () {
@@ -129,6 +135,9 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
         this.$timeout.val(config.timeout || 60);
         this.$max_tokens.val(config.max_tokens || 400);
         this.$max_chars.val(config.max_input_chars || 6000);
+        this.$budget_day.val(config.daily_token_budget || 0);
+        this.$budget_month.val(config.monthly_token_budget || 0);
+        this.$max_concurrent.val(config.max_concurrent || 0);
         this.$api_key.val('').attr('placeholder', config.api_key_set
             ? interpolate(gettext('saved: %(mask)s — leave empty to keep it'), { mask: config.api_key }, true)
             : gettext('paste the API key'));
@@ -152,7 +161,10 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
             model: this.$model.val().trim(),
             timeout: parseInt(this.$timeout.val(), 10),
             max_tokens: parseInt(this.$max_tokens.val(), 10),
-            max_input_chars: parseInt(this.$max_chars.val(), 10)
+            max_input_chars: parseInt(this.$max_chars.val(), 10),
+            daily_token_budget: parseInt(this.$budget_day.val(), 10) || 0,
+            monthly_token_budget: parseInt(this.$budget_month.val(), 10) || 0,
+            max_concurrent: parseInt(this.$max_concurrent.val(), 10) || 0
         };
     },
 
@@ -172,6 +184,7 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
                 }
                 self.config = response.config;
                 self.render();
+                self.load_usage();
                 self.set_status(gettext('Saved. The next summary uses this endpoint.'), false);
             },
             error: function () {
@@ -237,6 +250,33 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
     render_usage: function (data) {
         var self = this;
         this.$usage.empty();
+        if (data.budget) {
+            var b = data.budget;
+            var day = b.day_limit ? interpolate(gettext('%(used)s / %(limit)s today'), {
+                used: self.thousands(b.day || 0), limit: self.thousands(b.day_limit)
+            }, true) : interpolate(gettext('%(used)s today · no daily limit'), {
+                used: self.thousands(b.day || 0)
+            }, true);
+            var month = b.month_limit ? interpolate(gettext('%(used)s / %(limit)s this month'), {
+                used: self.thousands(b.month || 0), limit: self.thousands(b.month_limit)
+            }, true) : interpolate(gettext('%(used)s this month · no monthly limit'), {
+                used: self.thousands(b.month || 0)
+            }, true);
+            var $budget = $.make('div', { className: 'NB-ai-settings-budget' }, [
+                $.make('div', { className: 'NB-ai-settings-usage-title' }, gettext('Token budget')),
+                $.make('div', { className: 'NB-ai-settings-budget-line' }, day),
+                $.make('div', { className: 'NB-ai-settings-budget-line' }, month),
+                $.make('div', { className: 'NB-ai-settings-budget-line' },
+                    b.max_concurrent ? interpolate(gettext('%(live)s of %(limit)s AI calls in flight'), {
+                        live: b.concurrent || 0, limit: b.max_concurrent
+                    }, true) : gettext('No concurrency limit configured.')),
+                b.unknown ? $.make('div', { className: 'NB-ai-settings-budget-unknown' },
+                    interpolate(gettext('%(tokens)s tokens were sent with unknown billing (timeouts or disconnects).'), {
+                        tokens: self.thousands(b.unknown)
+                    }, true)) : null
+            ]);
+            this.$usage.append($budget);
+        }
         if (!data.daily || !data.daily.length) {
             this.$usage.append($.make('div', { className: 'NB-ai-settings-usage-empty' },
                 gettext('No calls in the last two weeks.')));

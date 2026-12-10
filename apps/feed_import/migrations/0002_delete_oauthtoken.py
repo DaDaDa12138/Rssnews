@@ -5,6 +5,9 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # The OAuth app was dropped with the hosted service; the table held no user data.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ('feed_import', '0001_initial'),
     ]

@@ -1,0 +1,149 @@
+"""Deterministic OpenAI-compatible mock used by the R02.1 integration environment.
+
+No real provider is contacted. Behaviour is selected per request with
+``X-Mock-Mode`` or the ``MOCK_AI_MODE`` environment variable:
+
+  ok        normal completion, usage returned
+  slow:N    sleep N seconds before answering
+  fail429   HTTP 429 with an OpenAI-style error body
+  fail500   HTTP 500
+  no_usage  200 with usage omitted (exercises estimated settlement)
+  bad_json  200 with a body that is not valid JSON
+  stream    SSE chunks; a `stream: true` request always streams
+
+Counters are exposed at GET /stats; POST /reset clears them and the log.
+"""
+
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+STATE = {"requests": 0, "streams": 0, "modes": {}, "bytes": 0}
+LOCK = threading.Lock()
+LOG_PATH = os.environ.get("MOCK_AI_LOG", "/tmp/mock-ai.jsonl")
+
+
+def _log(entry):
+    with open(LOG_PATH, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def _completion(model, content, usage=True):
+    body = {
+        "id": "chatcmpl-mock",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": model or "mock-model",
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+    }
+    if usage:
+        body["usage"] = {"prompt_tokens": 120, "completion_tokens": 80, "total_tokens": 200}
+    return body
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, status, payload, content_type="application/json"):
+        raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):
+        if self.path.rstrip("/") == "/stats":
+            with LOCK:
+                snapshot = dict(STATE)
+                snapshot["modes"] = dict(STATE["modes"])
+            self._send(200, snapshot)
+        elif self.path.rstrip("/") in ("/health", "/v1/health"):
+            self._send(200, {"status": "ok"})
+        else:
+            self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        if self.path.rstrip("/") == "/reset":
+            with LOCK:
+                STATE.update({"requests": 0, "streams": 0, "modes": {}, "bytes": 0})
+            try:
+                os.remove(LOG_PATH)
+            except FileNotFoundError:
+                pass
+            self._send(200, {"ok": True})
+            return
+
+        try:
+            payload = json.loads(raw.decode("utf-8") or "{}")
+        except ValueError:
+            self._send(400, {"error": {"message": "invalid json"}})
+            return
+
+        mode = self.headers.get("X-Mock-Mode") or os.environ.get("MOCK_AI_MODE", "ok")
+        if payload.get("stream"):
+            mode = "stream"
+        if mode.startswith("slow:"):
+            delay = float(mode.split(":", 1)[1] or 0)
+            time.sleep(min(delay, 600))
+            mode = "ok"
+
+        with LOCK:
+            STATE["requests"] += 1
+            STATE["bytes"] += len(raw)
+            STATE["modes"][mode] = STATE["modes"].get(mode, 0) + 1
+            if mode == "stream":
+                STATE["streams"] += 1
+
+        _log({"mode": mode, "model": payload.get("model"), "bytes": len(raw)})
+
+        if mode == "fail429":
+            self._send(429, {"error": {"message": "mock rate limit", "type": "rate_limit_error"}})
+            return
+        if mode == "fail500":
+            self._send(500, {"error": {"message": "mock upstream failure", "type": "server_error"}})
+            return
+        if mode == "bad_json":
+            self._send(200, b"not-json-at-all", content_type="application/json")
+            return
+
+        model = payload.get("model") or "mock-model"
+        if mode == "stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            for piece in ("Mock ", "digest ", "line."):
+                chunk = {
+                    "id": "chatcmpl-mock",
+                    "object": "chat.completion.chunk",
+                    "choices": [{"index": 0, "delta": {"content": piece}}],
+                }
+                self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+                self.wfile.flush()
+                time.sleep(0.05)
+            self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
+            self.close_connection = True
+            return
+
+        content = "Mock summary of the supplied stories. [[#mock-story-hash]]"
+        self._send(200, _completion(model, content, usage=(mode != "no_usage")))
+
+
+def main():
+    port = int(os.environ.get("MOCK_AI_PORT", "8899"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

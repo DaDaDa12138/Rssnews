@@ -1,0 +1,12 @@
+{
+  "method": "temporary server-side session for existing user; deleted immediately",
+  "user_id": 3,
+  "feeds": 37,
+  "folders": 21,
+  "starred": 2,
+  "river_stories": 5,
+  "ai_digest_history": 20,
+  "read_state_modified": false,
+  "subscriptions_modified": false,
+  "session_deleted": true
+}

@@ -53,7 +53,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
                 <div class="NB-module-river-settings NB-javascript"></div>\
                 <div class="NB-module-river-title">\
                     <div class="NB-module-river-favicon"><%= favicon_html %></div>\
-                    <div class="NB-module-river-title-text"><%= river_title %></div>\
+                    <div class="NB-module-river-title-text"><%- river_title %></div>\
                 </div>\
             </h5>\
             \

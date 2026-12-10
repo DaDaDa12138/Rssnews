@@ -1,0 +1,426 @@
+{
+  "schema_version": "1.0",
+  "round_id": "R02",
+  "previous_round": "R01",
+  "base_commit": "575d04ae9946a01d535d9a4b96a7fcea1625fde6",
+  "head_commit": "575d04ae9946a01d535d9a4b96a7fcea1625fde6",
+  "working_tree_status": "uncommitted: 53 modified tracked files, 27 untracked entries; no reset/checkout/clean performed",
+  "project_version": "untagged; deployment tags follow <commit>-<yyyymmdd>-<hhmm>",
+  "deployment_status": "NOT_DEPLOYED",
+  "overall_status": "PARTIAL",
+  "previous_findings_status": [
+    {
+      "id": "SEC-01",
+      "previous": "partial",
+      "current": "fixed",
+      "note": "connection-level address pinning with fail-closed peer verification"
+    },
+    {
+      "id": "AI-02",
+      "previous": "fixed",
+      "current": "fixed",
+      "note": "fingerprint covers model, style, prompt version and rendered prompt (body)"
+    },
+    {
+      "id": "AI-03",
+      "previous": "fixed",
+      "current": "fixed",
+      "note": "digest lease replaces fixed 15-minute age"
+    },
+    {
+      "id": "AI-06",
+      "previous": "deferred",
+      "current": "fixed",
+      "note": "separate ai queue and ai@ worker; no long-task load test"
+    },
+    {
+      "id": "AUTH-09",
+      "previous": "fixed",
+      "current": "fixed",
+      "note": "login decorators retained; new AI endpoints protected"
+    },
+    {
+      "id": "SEC-07",
+      "previous": "partial",
+      "current": "partial",
+      "note": "login gate kept; HMAC signing deferred"
+    },
+    {
+      "id": "CFG-02",
+      "previous": "fixed",
+      "current": "fixed",
+      "note": "new settings added to env example, compose and settings"
+    },
+    {
+      "id": "UI-01",
+      "previous": "deferred",
+      "current": "open",
+      "note": "unsafe-eval retained for reCAPTCHA"
+    },
+    {
+      "id": "UI-02",
+      "previous": "deferred",
+      "current": "open",
+      "note": "scrubber dead code retained"
+    }
+  ],
+  "completed_tasks": [
+    "R02-A isolated test settings, database/Redis/Celery isolation and isolation self-tests",
+    "R02-A unified Makefile test entry and CI settings",
+    "R02-B connection-level SSRF pinning and fail-closed peer verification",
+    "R02-B feedparser fallback now uses safe_requests_get",
+    "R02-C full backup (Postgres + Redis + media) and restore verification",
+    "R02-C deploy lock owner identity and schema-changed migration failure phase",
+    "R02-C migration 0005 drill test",
+    "R02-C production image build and production-settings gunicorn run",
+    "R02-D client escaping for story titles, feed titles, authors, dates and permalink",
+    "R02-E separate ai Celery queue and ai@ worker with /_health/ai",
+    "R02-F digest lease, cancel and retry",
+    "R02-G atomic Redis token budget and concurrency gate",
+    "R02-H cache fingerprint and server-validated digest citations"
+  ],
+  "findings": [
+    {
+      "id": "R02-SEC-01",
+      "priority": "P0",
+      "status": "fixed",
+      "title": "SSRF DNS rebinding via second resolution",
+      "evidence": "utils/tests_url_safety.py 16 tests; CurlOpt.RESOLVE pins validated addresses",
+      "residual": "proxy/HTTP2 behaviour not exercised"
+    },
+    {
+      "id": "R02-TEST-01",
+      "priority": "P0",
+      "status": "fixed",
+      "title": "tests wrote to development Redis",
+      "evidence": "newsblur_web/settings_test.py + apps/reader/tests_isolation.py"
+    },
+    {
+      "id": "R02-AI-06",
+      "priority": "P1",
+      "status": "fixed",
+      "title": "AI jobs starved feed/rules/push/heartbeat",
+      "evidence": "ai queue routing tests, /_health/ai live 200, three processes"
+    },
+    {
+      "id": "R02-AI-04",
+      "priority": "P1",
+      "status": "fixed",
+      "title": "digest could be claimed twice after fixed age",
+      "evidence": "tests_digest_lease.py 6 tests"
+    },
+    {
+      "id": "R02-AI-09",
+      "priority": "P1",
+      "status": "fixed",
+      "title": "no budget or concurrency cap before upstream call",
+      "evidence": "tests_ai_budget.py 6 tests, 50 concurrent reservations"
+    },
+    {
+      "id": "R02-AI-11",
+      "priority": "P1",
+      "status": "partial",
+      "title": "digest citations could be invented",
+      "evidence": "tests_ai_citations.py 4 tests; UI does not render citations"
+    },
+    {
+      "id": "R02-SEC-07",
+      "priority": "P2",
+      "status": "deferred",
+      "title": "image proxy has no HMAC signing or per-user rate limit",
+      "evidence": "apps/rss_feeds/views.py image_proxy"
+    },
+    {
+      "id": "R02-UI-01",
+      "priority": "P2",
+      "status": "partial",
+      "title": "other client .html() render paths remain",
+      "evidence": "story_title_view.js only"
+    },
+    {
+      "id": "R02-AI-12",
+      "priority": "P2",
+      "status": "open",
+      "title": "budget settles at estimate when gateway omits usage",
+      "evidence": "apps/reader/ai_budget.py"
+    },
+    {
+      "id": "R02-OPS-01",
+      "priority": "P1",
+      "status": "partial",
+      "title": "no real container upgrade/rollback drill",
+      "evidence": "release.sh 15 simulated tests only"
+    },
+    {
+      "id": "R02-PERF-01",
+      "priority": "P2",
+      "status": "partial",
+      "title": "500 feeds/100k stories and AI load not measured",
+      "evidence": "perf_r02 database 50/200 feeds"
+    }
+  ],
+  "changed_files": {
+    "tracked_modified": 53,
+    "untracked_entries": 27,
+    "diff_stat": "53 files changed, 1833 insertions(+), 305 deletions(-)",
+    "key_new": [
+      "newsblur_web/settings_test.py",
+      "apps/reader/ai_budget.py",
+      "apps/reader/tests_isolation.py",
+      "apps/reader/tests_task_routing.py",
+      "apps/reader/tests_digest_lease.py",
+      "apps/reader/tests_ai_budget.py",
+      "apps/reader/tests_ai_citations.py",
+      "apps/profile/tests_migration_0005.py",
+      "deploy/ops/backup-all.sh"
+    ],
+    "key_modified": [
+      "utils/url_safety.py",
+      "utils/feed_fetcher.py",
+      "newsblur_web/settings.py",
+      "newsblur_web/supervisor.py",
+      "newsblur_web/celeryapp.py",
+      "apps/reader/digest_runner.py",
+      "apps/reader/views/ai_digest.py",
+      "apps/reader/models.py",
+      "apps/reader/ai_summary.py",
+      "apps/profile/health_views.py",
+      "media/js/newsblur/views/story_title_view.js",
+      "media/js/newsblur/models/stories.js",
+      "deploy/release.sh",
+      "deploy/ops/verify-backup.sh",
+      "deploy/tests/test_release_script.py",
+      "Makefile",
+      ".github/workflows/ci.yml",
+      ".env.example",
+      "docker-compose.yml",
+      "deploy/docker-compose.prod.yml"
+    ]
+  },
+  "architecture": {
+    "web": "gunicorn 1 worker x 16 threads",
+    "core_worker": "celery --pool=solo -B, queues celery,update_feeds,new_feeds,archive",
+    "ai_worker": "celery --pool=solo -Q ai --hostname=ai@%h, enabled by AI_WORKER_ENABLED",
+    "database": "PostgreSQL 18",
+    "redis": "Redis 8; cache, sessions, unread RS:* sets, Celery broker, budget counters",
+    "health": [
+      "/_health/live",
+      "/_health/ready",
+      "/_health/worker",
+      "/_health/ai"
+    ]
+  },
+  "task_routing": {
+    "ai-digest-run": "ai",
+    "default": "celery",
+    "verified": true
+  },
+  "task_lifecycle": {
+    "states": [
+      "pending",
+      "running",
+      "done",
+      "error",
+      "cancelled"
+    ],
+    "lease_seconds": 120,
+    "renew_seconds": 30,
+    "cancel": "pending -> cancelled; running -> cancel_requested, cooperative between batches",
+    "retry": "POST /reader/ai/digest/<id>/retry, refuses a live lease"
+  },
+  "ai_budget": {
+    "default": "off (0)",
+    "settings": [
+      "AI_DAILY_TOKEN_BUDGET",
+      "AI_MONTHLY_TOKEN_BUDGET",
+      "AI_MAX_CONCURRENT"
+    ],
+    "mechanism": "Redis Lua atomic reserve; settle at estimate on success; release on failure",
+    "concurrency_test": "50 concurrent 10-token reservations with limit 100 -> exactly 10 allowed"
+  },
+  "ai_cache": {
+    "fingerprint": "sha256(model, style, PROMPT_VERSION, rendered prompt)[:32]",
+    "body_included": true,
+    "tests": "apps/reader/tests_ai_cache.py"
+  },
+  "ai_citations": {
+    "format": "[[#story_hash]]",
+    "validation": "parse_digest keeps only ids present in the batch",
+    "ui": "not rendered yet"
+  },
+  "tests": {
+    "full_suite": {
+      "command": "manage.py test apps newsblur_web --noinput (settings_test)",
+      "exit_code": 0,
+      "ran": 576,
+      "status": "OK"
+    },
+    "deploy": {
+      "command": "python3 -m unittest discover -s deploy/tests",
+      "exit_code": 0,
+      "ran": 15,
+      "status": "OK"
+    },
+    "ssrf": {
+      "ran": 16,
+      "status": "OK"
+    },
+    "story_sanitization": {
+      "ran": 11,
+      "status": "OK"
+    },
+    "ai_related": {
+      "ran": 85,
+      "status": "OK"
+    },
+    "not_run": [
+      "browser XSS payload",
+      "mobile viewports",
+      "real AI provider",
+      "real Web Push",
+      "500 feeds/100k stories",
+      "long AI task load"
+    ],
+    "unified_entry": {
+      "command": "make test-all",
+      "exit_code": 0,
+      "status": "OK"
+    }
+  },
+  "benchmarks": {
+    "environment": "2 vCPU / ~2 GB, local PostgreSQL 18, Django test client, 5 samples",
+    "scale_50_feeds_10k": {
+      "feeds_ms": 2.2,
+      "river_ms": 3.3,
+      "search_ms": 5.9,
+      "unread_ms": 3.1,
+      "queries": {
+        "feeds": 3,
+        "river": 5,
+        "search": 9,
+        "unread": 4
+      }
+    },
+    "scale_200_feeds_50k": {
+      "feeds_ms": 2.0,
+      "river_ms": 3.1,
+      "search_ms": 5.5,
+      "unread_ms": 3.0,
+      "queries": {
+        "feeds": 3,
+        "river": 5,
+        "search": 9,
+        "unread": 4
+      }
+    },
+    "scale_500_feeds_100k": "NOT_RUN",
+    "before_after": "NOT_RUN for R02 read path; R01 baseline 44 feeds/3153 stories"
+  },
+  "migrations": {
+    "new": [
+      "reader.0018_storysummary_fingerprint",
+      "reader.0019_aisettings_enabled_default",
+      "reader.0020_aidigest_started_at",
+      "reader.0021_aidigest_lease"
+    ],
+    "audit": "migration_audit --check exit 0; 6 irreversible migrations acknowledged",
+    "drill": "apps/profile/tests_migration_0005.py PASS"
+  },
+  "backup_restore": {
+    "postgres": {
+      "tables": 50,
+      "feeds": 44,
+      "stories": 3151,
+      "subscriptions": 37,
+      "starred": 8,
+      "summaries": 5,
+      "migrations": 58,
+      "digests": "content digests match manifest"
+    },
+    "redis": {
+      "keys_total": 3094,
+      "rs_sets": 25,
+      "rs_match": "exact"
+    },
+    "media": {
+      "entries": 6643,
+      "status": "readable"
+    },
+    "login_with_real_password": "NOT_RUN"
+  },
+  "security": {
+    "ssrf": "connection pinning + fail-closed peer verification; SSRF_ALLOWED_NETWORKS explicit",
+    "xss": "server strip_dangerous_urls + client escaping for story title view",
+    "auth": "login decorators retained; AI cancel/retry owner-checked",
+    "secrets": "no keys added to reports; dev token redacted in R01 audit archive",
+    "dependency_scan": "NOT_RUN",
+    "csp": "unsafe-eval retained for reCAPTCHA"
+  },
+  "release_readiness": {
+    "status": "NOT_READY",
+    "reason": "G05/G07/G15/G16 partial; G11 partial; image proxy signing deferred",
+    "image_build": "PASS",
+    "production_settings_run": "PASS (gunicorn, /_health/live, /_health/ready, /account/login, /welcome 200)"
+  },
+  "acceptance_gates": {
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PASS",
+    "G04": "PASS",
+    "G05": "PARTIAL",
+    "G06": "PASS",
+    "G07": "NOT_RUN",
+    "G08": "PARTIAL",
+    "G09": "PASS",
+    "G10": "PASS",
+    "G11": "PARTIAL",
+    "G12": "PARTIAL",
+    "G13": "PASS",
+    "G14": "PASS",
+    "G15": "PARTIAL",
+    "G16": "PARTIAL",
+    "G17": "PASS",
+    "G18": "PASS"
+  },
+  "evidence_index": {
+    "report": "docs/reports/R02_DEVELOPMENT_REPORT.md",
+    "r01_report": "docs/reports/R01_DEVELOPMENT_REPORT.md",
+    "isolation_tests": "apps/reader/tests_isolation.py",
+    "ssrf_tests": "utils/tests_url_safety.py",
+    "lease_tests": "apps/reader/tests_digest_lease.py",
+    "budget_tests": "apps/reader/tests_ai_budget.py",
+    "citation_tests": "apps/reader/tests_ai_citations.py",
+    "deploy_tests": "deploy/tests/test_release_script.py",
+    "migration_drill": "apps/profile/tests_migration_0005.py",
+    "backup_scripts": [
+      "deploy/ops/backup-all.sh",
+      "deploy/ops/verify-backup.sh"
+    ]
+  },
+  "blockers": [],
+  "known_risks": [
+    "AI budget is charged at the estimate when the gateway omits usage; it may reject earlier than actual spend",
+    "citations validate id membership, not that the article supports the claim",
+    "other client .html() render paths remain",
+    "curl_cffi RESOLVE under HTTP/2 proxies not verified",
+    "two workers on 2 GB not observed long term",
+    "500 feeds/100k stories and AI long-task load NOT_RUN"
+  ],
+  "test_side_effects": "none this round; isolation test asserts development Redis dbsize unchanged. R01's ~500-story mark-all-as-read side effect remains disclosed in R01 report.",
+  "next_round_candidates": [
+    "R02.1: AI long-task load test and core-latency P95",
+    "R02.1: real container upgrade/rollback drill",
+    "R02.1: task center and budget UI",
+    "R02.1: image proxy HMAC signing with PWA/gReader compatibility",
+    "R02.1: browser XSS and mobile smoke",
+    "R03: event clustering prototype with rules/title similarity, no vector DB",
+    "R03: topic tracking on SavedSearch/rules",
+    "R03: span-level citation evidence"
+  ],
+  "owner_decisions_required": [
+    "keep AI_WORKER_ENABLED default True on 2 GB deployments?",
+    "accept estimate-based budget settlement?",
+    "is image proxy URL signing worth the third-party client compatibility cost?",
+    "should unsafe-eval stay for reCAPTCHA?"
+  ]
+}

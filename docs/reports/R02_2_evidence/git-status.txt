@@ -1,0 +1,9 @@
+ M CHANGELOG.md
+ M README.md
+ M docs/reports/R02_2_DEVELOPMENT_REPORT.md
+ M docs/reports/R02_2_SUMMARY.json
+?? docs/reports/R02_2_evidence/git-log.txt
+?? docs/reports/R02_2_evidence/git-status.txt
+?? docs/reports/R02_2_evidence/observation-final.log
+?? docs/reports/R02_2_evidence/release-v0.3.0.json
+?? docs/reports/R02_2_evidence/release-v0.3.1.json

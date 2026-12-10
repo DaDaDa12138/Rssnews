@@ -108,6 +108,10 @@ HTTPS = NEWSBLUR_URL.startswith("https://")
 # Django can tell the request arrived over https.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", HTTPS)
+# Docker and the release gate probe over plain HTTP on the loopback interface.
+# Redirecting them to HTTPS turns a healthy container into a 301 and made the
+# first R02.2 deploy roll back after a successful migration.
+SECURE_REDIRECT_EXEMPT = [r"^_health/", r"^_haproxychk$"]
 SECURE_HSTS_SECONDS = env_int("SECURE_HSTS_SECONDS", 0)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_HSTS_PRELOAD = False

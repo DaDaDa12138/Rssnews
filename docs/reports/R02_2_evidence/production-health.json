@@ -1,0 +1,26 @@
+{
+  "image": "rssnews/web:bb386e4-20261210-0930",
+  "checked_at": "2026-12-10T01:12:00Z",
+  "loopback": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "welcome": 301,
+    "login": 301
+  },
+  "external_https": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "welcome": 200,
+    "login": 200
+  },
+  "worker_heartbeat_age_seconds": 33.3,
+  "ai_heartbeat_state": "idle",
+  "queue_depth": {
+    "celery": 0,
+    "ai": 0
+  }
+}

@@ -16,6 +16,7 @@ from django.contrib.auth import login as login_user
 from django.contrib.auth import logout as logout_user
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connection
 from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import render
@@ -159,16 +160,57 @@ def _safe_next_url(request):
     return reverse("index")
 
 
+def _auth_rate_limited(request, scope):
+    """Per-IP throttle for the credential endpoints.
+
+    Registration is open by default and the login form had no limiter, so a
+    password-spraying run could try unlimited combinations. The counter lives in
+    the shared cache and only counts failures. apps/profile/views.py
+    """
+    if not getattr(settings, "AUTH_RATE_LIMIT_ENABLED", True):
+        return False
+    limit = getattr(settings, "AUTH_RATE_LIMIT_ATTEMPTS", 10)
+    key = "auth-attempts:%s:%s" % (scope, request.META.get("REMOTE_ADDR", ""))
+    return (cache.get(key) or 0) >= limit
+
+
+def _auth_record_failure(request, scope):
+    if not getattr(settings, "AUTH_RATE_LIMIT_ENABLED", True):
+        return
+    window = getattr(settings, "AUTH_RATE_LIMIT_WINDOW", 300)
+    key = "auth-attempts:%s:%s" % (scope, request.META.get("REMOTE_ADDR", ""))
+    if cache.add(key, 1, window):
+        return
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, window)
+
+
+def _auth_clear_failures(request, scope):
+    cache.delete("auth-attempts:%s:%s" % (scope, request.META.get("REMOTE_ADDR", "")))
+
+
 @csrf_protect
 def login(request):
     form = LoginForm()
 
     if request.method == "POST":
+        if _auth_rate_limited(request, "login"):
+            form.add_error(None, gettext("Too many failed attempts. Try again in a few minutes."))
+            return render(
+                request,
+                "accounts/login.html",
+                {"form": form, "next": request.POST.get("next", "")},
+                status=429,
+            )
         form = LoginForm(data=request.POST)
         if form.is_valid():
+            _auth_clear_failures(request, "login")
             login_user(request, form.get_user(), backend="django.contrib.auth.backends.ModelBackend")
             logging.user(form.get_user(), "~FG~BBOAuth Login~FW")
             return HttpResponseRedirect(_safe_next_url(request))
+        _auth_record_failure(request, "login")
 
     return render(
         request,
@@ -199,12 +241,21 @@ def signup(request):
                 recaptcha_error = 'Really, please hit the "I\'m not a robot" button.'
 
     if request.method == "POST":
+        if _auth_rate_limited(request, "signup"):
+            form.add_error(None, gettext("Too many sign-up attempts. Try again later."))
+            return render(
+                request,
+                "accounts/signup.html",
+                {"form": form, "recaptcha_error": recaptcha_error},
+                status=429,
+            )
         form = SignupForm(data=request.POST, prefix="signup")
         if form.is_valid() and not recaptcha_error:
             new_user = form.save(request=request)
             login_user(request, new_user, backend="django.contrib.auth.backends.ModelBackend")
             logging.user(new_user, "~FG~SB~BBNEW SIGNUP: ~FW%s" % new_user.email)
             new_user.profile.activate_free()
+            _auth_clear_failures(request, "signup")
 
             return HttpResponseRedirect(_safe_next_url(request))
 

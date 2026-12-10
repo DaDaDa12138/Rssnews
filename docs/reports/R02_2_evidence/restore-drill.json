@@ -1,0 +1,24 @@
+{
+  "tables": 51,
+  "redis_keys": 382,
+  "rs_keys": 4,
+  "media_entries": 4,
+  "app_login": true,
+  "feeds": 37,
+  "folders": 21,
+  "starred": 2,
+  "river_stories": 1,
+  "unread": 0,
+  "ai_digests": 4,
+  "cleanup": {
+    "queues_purged": [
+      "celery",
+      "ai"
+    ],
+    "heartbeats_deleted": 2,
+    "slots_released": 2,
+    "digests_marked_error": 2,
+    "budget_gap_recorded": true
+  },
+  "replayed_notifications": 0
+}

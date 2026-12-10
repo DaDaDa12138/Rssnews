@@ -37,6 +37,8 @@ PARAMETERIZED_CASES = {
     "favicon": ("feed-favicon", {"feed_id": 42}, {"id": 42}),
     # The map keeps {folder_title} for folders.js, but the route takes folder_slug.
     "ai-digest-detail": ("ai-digest-detail", {"digest_id": 7}, {"digest_id": 7}),
+    "ai-digest-cancel": ("ai-digest-cancel", {"digest_id": 7}, {"digest_id": 7}),
+    "ai-digest-retry": ("ai-digest-retry", {"digest_id": 7}, {"digest_id": 7}),
     "folder_rss": (
         "folder-rss-feed",
         {"user_id": 1, "secret_token": "abc123", "unread_filter": "all", "folder_slug": "news"},
@@ -95,3 +97,14 @@ class UrlMapTests(TestCase):
         self.assertEqual(urls["load-feeds"], "/reader/feeds")
         self.assertEqual(urls["profile-set-preference"], "/profile/set_preference")
         self.assertIn("domain", urls)
+
+
+class AutologinTokenRouteTests(TestCase):
+    def test_a_urlsafe_secret_with_a_hyphen_reverses(self):
+        # token_urlsafe emits '-' and '_'; a \w+ route made reverse() fail for
+        # roughly half of the generated secrets and broke OPML import emails.
+        url = reverse(
+            "autologin",
+            kwargs={"username": "opmltask", "secret": "-fD3wsmcOysYM60a5GsRrx5J6WznwzM4"},
+        )
+        self.assertIn("-fD3wsmcOysYM60a5GsRrx5J6WznwzM4", url)

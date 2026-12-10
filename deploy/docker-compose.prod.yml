@@ -51,6 +51,21 @@ services:
       - AI_API_KEY=${AI_API_KEY:-}
       - AI_MODEL=${AI_MODEL:-}
       - AI_TIMEOUT=${AI_TIMEOUT:-60}
+      - AI_MAX_TOKENS=${AI_MAX_TOKENS:-1500}
+      - AI_MAX_INPUT_CHARS=${AI_MAX_INPUT_CHARS:-6000}
+      - AI_SUMMARIZE_COOLDOWN_SECONDS=${AI_SUMMARIZE_COOLDOWN_SECONDS:-2}
+      - AI_WORKER_ENABLED=${AI_WORKER_ENABLED:-True}
+      - AI_WORKER_CONCURRENCY=${AI_WORKER_CONCURRENCY:-1}
+      - AI_DIGEST_PENDING_MAX_AGE=${AI_DIGEST_PENDING_MAX_AGE:-900}
+      - AI_DAILY_TOKEN_BUDGET=${AI_DAILY_TOKEN_BUDGET:-0}
+      - AI_MONTHLY_TOKEN_BUDGET=${AI_MONTHLY_TOKEN_BUDGET:-0}
+      - AI_MAX_CONCURRENT=${AI_MAX_CONCURRENT:-0}
+      - AUTH_RATE_LIMIT_ENABLED=${AUTH_RATE_LIMIT_ENABLED:-True}
+      - AUTH_RATE_LIMIT_ATTEMPTS=${AUTH_RATE_LIMIT_ATTEMPTS:-10}
+      - AUTH_RATE_LIMIT_WINDOW=${AUTH_RATE_LIMIT_WINDOW:-300}
+      - SSRF_ALLOWED_NETWORKS=${SSRF_ALLOWED_NETWORKS:-}
+      - SSRF_VERIFY_PEER_ADDRESS=${SSRF_VERIFY_PEER_ADDRESS:-True}
+      - WORKER_HEARTBEAT_MAX_AGE=${WORKER_HEARTBEAT_MAX_AGE:-120}
       - SECRET_KEY=${SECRET_KEY:?missing in .env}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:?missing in .env}
       - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:?missing in .env}
@@ -67,6 +82,7 @@ services:
       - GUNICORN_WORKERS=${GUNICORN_WORKERS:-1}
       - GUNICORN_THREADS=${GUNICORN_THREADS:-16}
       - CELERY_WORKER_MEMORY_LIMIT_MB=${CELERY_WORKER_MEMORY_LIMIT_MB:-750}
+      - DEV_AUTOLOGIN_ENABLED=${DEV_AUTOLOGIN_ENABLED:-False}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?missing in .env}
       # The health probe talks to 127.0.0.1, which Django's host check rejects unless
       # the name is listed. Point this at one of ALLOWED_HOSTS.
@@ -95,7 +111,10 @@ services:
       - ./logs:/srv/newsblur/logs
       - ./newsblur_web/local_settings.py:/srv/newsblur/newsblur_web/local_settings.py:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null -H \"Host: $$HEALTHCHECK_HOST\" http://127.0.0.1:8000/welcome || exit 1"]
+      # Liveness only: gunicorn answers. Readiness (postgres, redis) and the
+      # celery heartbeat are checked by deploy/release.sh after a deploy, so a
+      # dependency blip cannot make Docker restart-loop a container that serves.
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -H \"Host: $$HEALTHCHECK_HOST\" http://127.0.0.1:8000/_health/live || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3

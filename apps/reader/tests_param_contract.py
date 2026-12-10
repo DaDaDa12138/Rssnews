@@ -24,7 +24,7 @@ from django.urls import Resolver404, resolve
 
 from apps.reader.url_map import build_url_map
 
-JS_ROOT = os.path.join(settings.MEDIA_ROOT, "js", "newsblur")
+JS_ROOT = os.path.join(settings.NEWSBLUR_DIR, "media", "js", "newsblur")
 
 # Keys that reach a view without the view reading them as a request parameter.
 ALLOWED_KEYS = set()

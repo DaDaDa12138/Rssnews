@@ -5,6 +5,9 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # Premium/trial columns of the hosted plan; no subscription or reading state here.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ('profile', '0003_mcustomstyling_mdashboardriver_mpremiumtrial_and_more'),
     ]

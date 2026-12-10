@@ -6,6 +6,9 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
+    # Token counters moved onto the digest rows; recomputable from the API responses.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ('reader', '0013_aidigest'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

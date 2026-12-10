@@ -24,7 +24,7 @@ urlpatterns = [
     re_path(
         # Usernames can hold spaces and punctuation that \w+ won't match, which made
         # reverse() raise NoReverseMatch while building unsubscribe links for emails.
-        r"^email_optout/(?P<username>[^/]+)/(?P<secret>\w+)/?$",
+        r"^email_optout/(?P<username>[^/]+)/(?P<secret>[-\w]+)/?$",
         views.email_optout_token,
         name="profile-email-optout-token",
     ),

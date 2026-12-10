@@ -1,0 +1,21 @@
+# Development reports
+
+每轮开发一份 Markdown 报告 + 一份结构化 JSON，供外部审计者在不接触本机环境的情况下复核。
+
+| 轮次 | 报告 | 结构化 | 状态 |
+| --- | --- | --- | --- |
+| R01 | [R01_DEVELOPMENT_REPORT.md](R01_DEVELOPMENT_REPORT.md) | [R01_SUMMARY.json](R01_SUMMARY.json) | 已开发、已本机测试、未部署 |
+| R02 | [R02_DEVELOPMENT_REPORT.md](R02_DEVELOPMENT_REPORT.md) | [R02_SUMMARY.json](R02_SUMMARY.json) | 已开发、已本机测试、未部署 |
+| R02.1 | [R02_1_DEVELOPMENT_REPORT.md](R02_1_DEVELOPMENT_REPORT.md) | [R02_1_SUMMARY.json](R02_1_SUMMARY.json) | 已并入 v0.3.1 |
+| R02.2 | [R02_2_DEVELOPMENT_REPORT.md](R02_2_DEVELOPMENT_REPORT.md) | [R02_2_SUMMARY.json](R02_2_SUMMARY.json) | 已开发、已部署生产、已完成 19 分钟运行验证 |
+
+审计底稿（子代理输出，未逐条销项，保留原文以便追溯）：
+
+- `_audit_ai.md` — AI 基础设施审计（26 个问题 ID）
+- `_audit_auth.md` — 认证/授权/供应链
+- `_audit_sec.md` — SSRF/XSS
+- `_audit_web.md` — 路由矩阵、认证、XSS、CSP
+
+R02.1 的证据索引在 `R02_1_evidence/`（测试日志、门禁 JSON、截图、负载原始数据、恢复校验输出）。R02.2 的证据在 `R02_2_EVIDENCE.zip`，包含测试日志、CI 结果、部署/健康/观测脱敏输出。
+
+报告里的 `NOT_RUN` 表示环境或授权不允许，不是「通过」。不要把未部署的改动写成已上线。

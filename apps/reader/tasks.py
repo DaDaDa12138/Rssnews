@@ -102,3 +102,27 @@ def TaskAIDigest(digest_id):
     from apps.reader.digest_runner import run_digest
 
     return run_digest(digest_id)
+
+
+@app.task(name="reap-ai-digests")
+def ReapAIDigests():
+    """Fail digests that have waited too long for an AI worker.
+
+    Without this, a deployment with ``AI_WORKER_ENABLED=False`` (or a worker that
+    never starts) leaves rows at ``pending`` forever and the page polls a job that
+    no process will ever claim. The reaper runs on the core queue, which is always
+    present, and only touches rows older than the configured grace period.
+    """
+    import datetime
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    from apps.reader.models import AIDigest
+
+    max_age = int(getattr(settings, "AI_DIGEST_PENDING_MAX_AGE", 900))
+    cutoff = timezone.now() - datetime.timedelta(seconds=max_age)
+    message = "no AI worker claimed this digest; retry after the worker is enabled"
+    return AIDigest.objects.filter(status="pending", created_at__lt=cutoff).update(
+        status="error", error=message
+    )

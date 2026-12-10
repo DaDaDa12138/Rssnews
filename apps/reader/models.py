@@ -3782,6 +3782,10 @@ class StorySummary(models.Model):
     summary = models.TextField()
     model_name = models.CharField(max_length=64, blank=True, default="")
     style = models.CharField(max_length=16, blank=True, default="brief")
+    # Hash of (model, prompt version, rendered prompt). The row is keyed by
+    # (story_hash, style) only, so this is what tells a cache hit from a stale
+    # summary produced by another model or before the story body changed.
+    fingerprint = models.CharField(max_length=64, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -3804,13 +3808,19 @@ class AISettings(models.Model):
     the deployment has a single endpoint and a single key.
     """
 
-    enabled = models.BooleanField(default=True)
+    # Off until the operator explicitly enables it: article text leaves the server.
+    enabled = models.BooleanField(default=False)
     base_url = models.CharField(max_length=500, blank=True, default="")
     api_key = models.CharField(max_length=500, blank=True, default="")
     model = models.CharField(max_length=200, blank=True, default="")
     timeout = models.IntegerField(default=60)
     max_tokens = models.IntegerField(default=1500)
     max_input_chars = models.IntegerField(default=6000)
+    # 0 keeps the historical "no limit" meaning. The environment variables remain
+    # the fallback for headless installs; a positive row value wins.
+    daily_token_budget = models.IntegerField(default=0)
+    monthly_token_budget = models.IntegerField(default=0)
+    max_concurrent = models.IntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -3851,9 +3861,17 @@ class AIDigest(models.Model):
     # A window with thousands of stories is summarised in the background, so the row
     # also carries the job state the page polls.
     status = models.CharField(max_length=12, default="done")
+    # Set when a background worker claims the row; a second delivery of the same
+    # Celery task must not pay for the same digest twice.
+    started_at = models.DateTimeField(null=True, blank=True)
     progress_done = models.IntegerField(default=0)
     progress_total = models.IntegerField(default=0)
     error = models.CharField(max_length=255, blank=True, default="")
+    # Lease instead of a fixed 15-minute age: a digest that legitimately runs longer
+    # keeps renewing it, and only an owner whose lease expired may be replaced.
+    lease_owner = models.CharField(max_length=100, blank=True, default="")
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    cancel_requested = models.BooleanField(default=False)
 
     class Meta:
         db_table = "reader_aidigest"

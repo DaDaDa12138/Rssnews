@@ -10,7 +10,7 @@ urlpatterns = [
     re_path(r"^login", views.login, name="welcome-login"),
     # Usernames can hold spaces and punctuation that \w+ won't match, which made
     # reverse() raise NoReverseMatch while building autologin links for emails.
-    re_path(r"^autologin/(?P<username>[^/]+)/(?P<secret>\w+)/?", views.autologin, name="autologin"),
+    re_path(r"^autologin/(?P<username>[^/]+)/(?P<secret>[-\w]+)/?", views.autologin, name="autologin"),
     re_path(r"^dev/autologin/?$", views.dev_autologin, name="dev-autologin-default"),
     re_path(r"^dev/autologin/(?P<username>\w+)/?$", views.dev_autologin, name="dev-autologin"),
     re_path(r"^signup", views.signup, name="welcome-signup"),
@@ -27,17 +27,17 @@ urlpatterns = [
     re_path(r"^read_stories", views.load_read_stories, name="load-read-stories"),
     re_path(r"^starred_story_hashes", views.starred_story_hashes, name="starred-story-hashes"),
     re_path(
-        r"^starred_rss/(?P<user_id>\d+)/(?P<secret_token>\w+)/?$",
+        r"^starred_rss/(?P<user_id>\d+)/(?P<secret_token>[-\w]+)/?$",
         views.starred_stories_rss_feed,
         name="starred-stories-rss-feed",
     ),
     re_path(
-        r"^starred_rss/(?P<user_id>\d+)/(?P<secret_token>\w+)/(?P<tag_slug>[-\w]+)?/?$",
+        r"^starred_rss/(?P<user_id>\d+)/(?P<secret_token>[-\w]+)/(?P<tag_slug>[-\w]+)?/?$",
         views.starred_stories_rss_feed_tag,
         name="starred-stories-rss-feed-tag",
     ),
     re_path(
-        r"^folder_rss/(?P<user_id>\d+)/(?P<secret_token>\w+)/(?P<unread_filter>\w+)/(?P<folder_slug>[-\w]+)?/?$",
+        r"^folder_rss/(?P<user_id>\d+)/(?P<secret_token>[-\w]+)/(?P<unread_filter>\w+)/(?P<folder_slug>[-\w]+)?/?$",
         views.folder_rss_feed,
         name="folder-rss-feed",
     ),
@@ -109,6 +109,8 @@ urlpatterns = [
             name="ai-digest-source-stream"),
     re_path(r"^ai/digest/source/?$", views.ai_digest_source, name="ai-digest-source"),
     re_path(r"^ai/digest/history/?$", views.ai_digest_history, name="ai-digest-history"),
+    re_path(r"^ai/digest/(?P<digest_id>\d+)/cancel/?$", views.ai_digest_cancel, name="ai-digest-cancel"),
+    re_path(r"^ai/digest/(?P<digest_id>\d+)/retry/?$", views.ai_digest_retry, name="ai-digest-retry"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/?$", views.ai_digest_detail, name="ai-digest-detail"),
     re_path(r"^ai/digest/?$", views.ai_digest, name="ai-digest"),
     re_path(r"^push/key/?$", views.push_key, name="push-key"),

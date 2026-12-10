@@ -1,0 +1,12 @@
+cc49396 docs: R02.2 production report, release notes and evidence
+bb386e4 R02.2: accept urlsafe autologin secrets in the route
+401b23f R02.2: refresh the AI heartbeat from a worker thread
+f3aba8b R02.2: keep the idle AI worker heartbeat fresh
+de82963 docs: record the release policy and agent workflow
+1f3d1c3 R02.2: cover fifty concurrent budget reservations
+223329d R02.2: exempt health probes from the HTTPS redirect
+d29946c CI: make the AI key masking test independent of the dev environment
+9f6e31b CI: install esbuild before collectstatic
+a7e6961 CI: provide CSRF origin for the production compose render
+22bfa56 R02.2: close AI worker, cache and historical HTML gaps
+1ecfbd3 R02.2: checkpoint R01-R02.1 hardening and AI release candidate

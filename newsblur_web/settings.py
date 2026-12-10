@@ -90,6 +90,15 @@ DOCKERBUILD = env_bool("DOCKERBUILD", True)
 # ===================
 
 DEBUG = env_bool("DEBUG", True)
+# Dev autologin logs in without a password, so it stays off unless DEBUG and the
+# operator opt in. apps/reader/views/pages.py
+DEV_AUTOLOGIN_ENABLED = env_bool("DEV_AUTOLOGIN_ENABLED", DEBUG)
+# Credential endpoints: ten failures per IP per five minutes, shared through the
+# cache. Set AUTH_RATE_LIMIT_ENABLED=False only behind an upstream limiter.
+AUTH_RATE_LIMIT_ENABLED = env_bool("AUTH_RATE_LIMIT_ENABLED", True)
+AUTH_RATE_LIMIT_ATTEMPTS = env_int("AUTH_RATE_LIMIT_ATTEMPTS", 10)
+AUTH_RATE_LIMIT_WINDOW = env_int("AUTH_RATE_LIMIT_WINDOW", 300)
+AI_SUMMARIZE_COOLDOWN_SECONDS = env_int("AI_SUMMARIZE_COOLDOWN_SECONDS", 2)
 # Running production on the repository default would make session cookies and
 # password reset tokens forgeable, so refuse to boot instead of logging a warning.
 if not DEBUG and SECRET_KEY == "personal-edition-secret-key-change-me":
@@ -155,7 +164,18 @@ INTERNAL_IPS = ("127.0.0.1",)
 
 MEDIA_URL = "/media/"
 STATIC_URL = "/static/"
-ALLOWED_HOSTS = ["*"]
+
+# The Host header is attacker-controlled and gates views such as dev_autologin, so a
+# hardcoded wildcard is not safe. Compose passes the operator's list through
+# ALLOWED_HOSTS; "*" remains only as the debug default.
+# newsblur_web/settings.py
+_allowed_hosts = os.environ.get("ALLOWED_HOSTS", "").strip()
+if _allowed_hosts:
+    ALLOWED_HOSTS = [host.strip() for host in _allowed_hosts.split(",") if host.strip()]
+elif DEBUG:
+    ALLOWED_HOSTS = ["*"]
+else:
+    ALLOWED_HOSTS = []
 
 CIPHER_USERNAMES = False
 HOMEPAGE_USERNAME = os.environ.get("HOMEPAGE_USERNAME", "popular")
@@ -225,7 +245,19 @@ CELERY_TASK_QUEUES = (
     Queue("update_feeds"),
     Queue("new_feeds"),
     Queue("archive"),
+    # Long AI jobs run on their own worker so a 10-minute digest cannot delay feed
+    # fetches, rules, push delivery or the worker heartbeat.
+    Queue("ai"),
 )
+CELERY_TASK_ROUTES = {
+    "ai-digest-run": {"queue": "ai"},
+}
+AI_WORKER_ENABLED = env_bool("AI_WORKER_ENABLED", True)
+# A pending digest older than this is failed by the core-queue reaper instead of
+# polling forever when no AI worker is running.
+AI_DIGEST_PENDING_MAX_AGE = env_int("AI_DIGEST_PENDING_MAX_AGE", 900)
+AI_WORKER_CONCURRENCY = env_int("AI_WORKER_CONCURRENCY", 1)
+AI_WORKER_HEARTBEAT_KEY = "newsblur:ai:worker:heartbeat"
 CELERY_IMPORTS = (
     "apps.rss_feeds.tasks",
     "apps.reader.tasks",
@@ -259,7 +291,17 @@ VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@newsblur.local")
 
+# The worker writes this key from a beat task every 30 s. Readiness and the deploy
+# gate read it to tell "gunicorn answers" apart from "celery beat and a worker are
+# actually draining the queues". See apps/profile/health_views.py.
+WORKER_HEARTBEAT_KEY = "newsblur:worker:heartbeat"
+WORKER_HEARTBEAT_MAX_AGE = env_int("WORKER_HEARTBEAT_MAX_AGE", 120)
+
 CELERY_BEAT_SCHEDULE = {
+    "worker-heartbeat": {
+        "task": "worker-heartbeat",
+        "schedule": datetime.timedelta(seconds=30),
+    },
     "task-feeds": {
         "task": "task-feeds",
         "schedule": datetime.timedelta(minutes=1),
@@ -283,6 +325,10 @@ CELERY_BEAT_SCHEDULE = {
     "task-push": {
         "task": "task-push",
         "schedule": datetime.timedelta(minutes=15),
+    },
+    "reap-ai-digests": {
+        "task": "reap-ai-digests",
+        "schedule": datetime.timedelta(minutes=10),
     },
 }
 
@@ -455,6 +501,11 @@ AI_TIMEOUT = env_int("AI_TIMEOUT", 60)
 # so the default leaves room for both (see ai_summary.REASONING_RETRY_FACTOR).
 AI_MAX_TOKENS = env_int("AI_MAX_TOKENS", 1500)
 AI_MAX_INPUT_CHARS = env_int("AI_MAX_INPUT_CHARS", 6000)
+# 0 disables the gate, which is the default so an existing install keeps working.
+# Set either budget to bound spend; the reservation is charged before the request.
+AI_DAILY_TOKEN_BUDGET = env_int("AI_DAILY_TOKEN_BUDGET", 0)
+AI_MONTHLY_TOKEN_BUDGET = env_int("AI_MONTHLY_TOKEN_BUDGET", 0)
+AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
 
 TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)
 # auto tries the DLX sidecar first and falls back to Bing when DeepL rate limits the
@@ -741,7 +792,24 @@ GOOGLE_GEMINI_API_KEY = ""
 XAI_GROK_API_KEY = ""
 MAILGUN_ACCESS_KEY = ""
 MAILGUN_SERVER_NAME = ""
-SSRF_ALLOWED_NETWORKS = []
+SSRF_ALLOWED_NETWORKS = [
+    network.strip()
+    for network in os.environ.get("SSRF_ALLOWED_NETWORKS", "").split(",")
+    if network.strip()
+]
+# Resolve-then-connect is a time-of-check/time-of-use gap: a hostname can answer with a
+# public address during validate_public_url and a private one when the HTTP client
+# connects. With this on, utils/url_safety.py keeps the response streamed until it has
+# read the peer address the kernel really connected to. Turn it off only if a transport
+# or proxy makes the socket address meaningless. newsblur_web/settings.py
+SSRF_VERIFY_PEER_ADDRESS = env_bool("SSRF_VERIFY_PEER_ADDRESS", True)
+# The pinned transport is curl_cffi. These three switches exist only for an
+# operator whose platform has no curl_cffi wheel or whose feed needs the httpx
+# HTTP/2 path; each one turns a fail-closed check into a documented, unpinned
+# connection, so none of them is enabled by default.
+SSRF_ALLOW_UNPINNED_TRANSPORT = env_bool("SSRF_ALLOW_UNPINNED_TRANSPORT", False)
+SSRF_ALLOW_UNPINNED_FALLBACK = env_bool("SSRF_ALLOW_UNPINNED_FALLBACK", False)
+SSRF_ALLOW_UNPINNED_HTTP2 = env_bool("SSRF_ALLOW_UNPINNED_HTTP2", False)
 
 accept_content = ["json"]
 

@@ -25,6 +25,8 @@ PARAMETERIZED_ROUTES = {
     "favicon": "/rss_feeds/icon/{id}",
     "folder_rss": "/reader/folder_rss/{user_id}/{secret_token}/{unread_filter}/{folder_title}",
     "ai-digest-detail": "/reader/ai/digest/{digest_id}",
+    "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",
+    "ai-digest-retry": "/reader/ai/digest/{digest_id}/retry",
 }
 
 # The reader only needs its own routes; the admin and the health checks stay out

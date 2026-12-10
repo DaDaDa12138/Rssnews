@@ -1,0 +1,71 @@
+# Local upgrade/rollback drill only. Mirrors the production service shape (image +
+# postgres + redis, workers supervised inside the web container) but uses its own
+# project, ports and named volumes so it can never touch the dev stack.
+services:
+  drill_db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: newsblur
+      POSTGRES_USER: newsblur
+      POSTGRES_PASSWORD: drill-only-password
+    ports:
+      - "127.0.0.1:15532:5432"
+    volumes:
+      - drill_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U newsblur -d newsblur"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  drill_redis:
+    image: redis:8
+    command: ["redis-server", "--port", "6379", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:16579:6379"
+    volumes:
+      - drill_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  drill_web:
+    image: ${DRILL_IMAGE:?set DRILL_IMAGE}
+    environment:
+      DJANGO_SETTINGS_MODULE: newsblur_web.settings_production
+      SECRET_KEY: drill-only-secret-key-not-for-any-real-deployment-0123456789
+      ALLOWED_HOSTS: 127.0.0.1,localhost
+      CSRF_TRUSTED_ORIGINS: http://127.0.0.1:18081
+      NEWSBLUR_URL: http://127.0.0.1:18081
+      POSTGRES_HOST: drill_db
+      POSTGRES_DB: newsblur
+      POSTGRES_USER: newsblur
+      POSTGRES_PASSWORD: drill-only-password
+      REDIS_HOST: drill_redis
+      REDIS_PORT: "6379"
+      DEBUG: "False"
+      DOCKERBUILD: "True"
+      AI_ENABLED: "False"
+      PUSH_ENABLED: "False"
+      TRANSLATE_ENABLED: "False"
+      GUNICORN_WORKERS: "2"
+      GUNICORN_THREADS: "4"
+    ports:
+      - "127.0.0.1:18081:8000"
+    depends_on:
+      drill_db:
+        condition: service_healthy
+      drill_redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/welcome >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+
+volumes:
+  drill_pgdata:
+  drill_redis:

@@ -5,6 +5,24 @@ Split from apps/reader/views.py; see apps/reader/views/__init__.py.
 
 from ._base import *  # noqa: F401,F403
 
+import ipaddress
+
+from django.utils.http import url_has_allowed_host_and_scheme
+
+
+def _safe_redirect_target(request, value):
+    """Only follow a ?next= that stays on this host.
+
+    apps/reader/views/pages.py
+    """
+    if value and url_has_allowed_host_and_scheme(
+        value,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return value
+    return None
+
 
 
 @never_cache
@@ -89,7 +107,7 @@ def login(request):
                 code = 1
             else:
                 logging.user(form.get_user(), "~FG~BBLogin~FW")
-                next_url = request.POST.get("next", "")
+                next_url = _safe_redirect_target(request, request.POST.get("next", ""))
                 if next_url:
                     return HttpResponseRedirect(next_url)
                 return HttpResponseRedirect(reverse("index"))
@@ -164,10 +182,8 @@ def autologin(request, username, secret):
     login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
     logging.user(user, "~FG~BB~SKAuto-Login. Next stop: %s~FW" % (next if next else "Homepage",))
 
-    if next and not next.startswith("/"):
-        next = "?next=" + next
-        return HttpResponseRedirect(reverse("index") + next)
-    elif next:
+    next = _safe_redirect_target(request, next)
+    if next:
         return HttpResponseRedirect(next)
     else:
         return HttpResponseRedirect(reverse("index"))
@@ -175,28 +191,25 @@ def autologin(request, username, secret):
 
 
 def dev_autologin(request, username=None):
+    """Development-only autologin. Never trust the Host header for this.
+
+    The Host header is attacker-controlled, so a request with ``Host: 10.0.0.1``
+    used to pass the "private network" test and log in as any user, including a
+    superuser. The socket peer address cannot be spoofed this way.
+    apps/reader/views/pages.py
     """
-    Development-only autologin endpoint. ONLY works in local dev environment.
-    Requires both DEBUG=True AND 'localhost' in NEWSBLUR_URL.
+    if not settings.DEBUG or not getattr(settings, "DEV_AUTOLOGIN_ENABLED", False):
+        return HttpResponseForbidden("Dev autologin is disabled")
 
-    Usage:
-        /reader/dev/autologin/           - Login as DEV_AUTOLOGIN_USERNAME
-        /reader/dev/autologin/<username>/ - Login as specific user
+    remote_addr = (request.META.get("REMOTE_ADDR") or "").split("%")[0]
+    try:
+        is_local_peer = ipaddress.ip_address(remote_addr).is_loopback
+    except ValueError:
+        is_local_peer = False
+    if not is_local_peer:
+        return HttpResponseForbidden("Dev autologin only available from localhost")
 
-    apps/reader/views.py: the LAN edition lives on a private address, so a private
-    host counts as local development alongside localhost/127.0.0.1.
-    """
-    host = request.get_host().split(":")[0]
-    is_local_dev = settings.DEBUG and (
-        host in ("localhost", "127.0.0.1", "[::1]")
-        or host.startswith("192.168.")
-        or host.startswith("10.")
-        or host.startswith("172.")
-    )
-    if not is_local_dev:
-        return HttpResponseForbidden("Dev autologin only available in local development")
-
-    next_url = request.GET.get("next", "")
+    next_url = _safe_redirect_target(request, request.GET.get("next", ""))
 
     if not username:
         username = getattr(settings, "DEV_AUTOLOGIN_USERNAME", None)
@@ -212,9 +225,7 @@ def dev_autologin(request, username=None):
     login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
     logging.user(user, "~FG~BB~SK[DEV] Auto-Login. Next: %s~FW" % (next_url or "Homepage"))
 
-    if next_url and not next_url.startswith("/"):
-        return HttpResponseRedirect(reverse("index") + "?next=" + next_url)
-    elif next_url:
+    if next_url:
         return HttpResponseRedirect(next_url)
     return HttpResponseRedirect(reverse("index"))
 

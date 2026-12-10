@@ -1,0 +1,21 @@
+[1;34m[release][0m deploying rssnews/web:bb386e4-20261210-0930 on rssnews
+[remote] deploying rssnews/web:bb386e4-20261210-0930
+[remote] current: 401b23f-20261210-0920  candidate: bb386e4-20261210-0930  previous: f3aba8b-20261210-0910
+[remote] verified db backup: /srv/backups/newsblur-20261210-091030.dump (15M)
+[remote] RSSNEWS_IMAGE=rssnews/web:bb386e4-20261210-0930 (Host header: newsblur.uhi.site)
+Operations to perform:
+  Apply all migrations: admin, analyzer, auth, contenttypes, feed_import, profile, reader, rss_feeds, sessions, sites
+Running migrations:
+  No migrations to apply.
+ Container newsblur_deeplx  Running
+ Container newsblur_db_postgres  Running
+ Container newsblur_db_redis  Running
+ Container newsblur_web  Recreate
+ Container newsblur_web  Recreated
+ Container newsblur_web  Starting
+ Container newsblur_web  Started
+[remote] container liveness: healthy
+[remote] readiness -> 200
+[remote] worker heartbeat -> 200
+[remote] deployed bb386e4-20261210-0930 (previous: 401b23f-20261210-0920)
+[1;34m[release][0m deployed rssnews/web:bb386e4-20261210-0930

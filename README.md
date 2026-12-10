@@ -460,7 +460,16 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 ## 版本更新日志
 
-版本按上线日期命名（`2026.12.09` = 2026-12-09 构建的镜像）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
+版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
+
+### v0.3.1（2026-12-10，R02.2 生产发布）
+
+- 生产从 `8010bcf` 升级到 60 个迁移，包含 token 轮换、AI 预算、租约和指纹字段。
+- 历史正文统一走 `sanitize_story_html`，真实 Chromium 验证脚本/事件属性/`javascript:` 被移除。
+- AI Worker 关闭时拒绝创建任务；pending 超时由 `ReapAIDigests` 清理；空闲心跳每 45 秒刷新。
+- 健康探针豁免 HTTPS 重定向；autologin 接受 urlsafe secret。
+- 661 项 Django 测试、15 项部署测试、CI 全绿；生产 15 分钟观察四端点 200。
+- **兼容性**：`profile.0005` 轮换 `secret_token`，旧 gReader 密码、私有 RSS 和分享扩展需重新认证。
 
 ### 2026.12.09
 

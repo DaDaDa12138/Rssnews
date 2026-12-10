@@ -154,3 +154,27 @@ Pillow 大版本行为差异需要真实图片回归；已在图片代理与附�
 引用图片 URL，签名会导致这些客户端 403。R02.1 保留登录门禁 + 逐请求 SSRF 校验 + 大小/
 类型/超时限制，并把签名列为 R03 兼容性专项。理由：在没有客户端矩阵证据前强行签名，会
 用“安全”换取已证实的功能回归。
+
+## D17 — 从 R02.2 起使用语义化版本与条件化发布（R02.2）
+
+项目所有者授权在验证通过后提交、推送、打 tag、发布和生产部署。版本从 `v0.3.1` 起使用
+`0.MINOR.PATCH`：`0.x` 表示仍在快速演进，不宣称 1.0 稳定成熟度；部署 tag 仍保留
+`<commit>-<yyyymmdd>-<hhmm>` 以便从运行镜像反查源码。发布状态拆成
+`DEVELOPMENT_COMMITTED` / `CANDIDATE_PUBLISHED` / `PRODUCTION_DEPLOYED` /
+`PRODUCTION_VERIFIED` / `STABLE_RELEASED`，不能用前一个状态替代后一个。理由：R01–R02.1
+的成果长期未提交，且“容器起来了”曾被误当成“业务验证完成”；状态词强制区分证据等级。
+
+## D18 — AI 心跳用 daemon 线程而不是 Celery 信号（R02.2）
+
+`worker_ready` 只触发一次，`heartbeat_sent` 在 `--pool=solo` 下不可靠，导致空闲 AI worker
+的 180 秒 TTL 到期后 `/_health/ai` 变红。改为在 AI worker 进程内启动 daemon 线程，每 45 秒
+写一次 `idle:<ts>`，遇到 `busy` 不覆盖；digest runner 仍拥有 busy 状态。理由：健康端点必须
+反映进程存活，而不是“最近是否跑过任务”；线程比额外 beat 任务更轻，也不会把 AI 队列和
+核心 beat 耦合。
+
+## D19 — 健康探针豁免 HTTPS 重定向（R02.2）
+
+生产 `SECURE_SSL_REDIRECT=True` 时，loopback HTTP 的 `/_health/ready` 返回 301，发布门禁
+误判失败并回滚。`SECURE_REDIRECT_EXEMPT` 只放行 `^_health/` 与 `^_haproxychk$`，其余路径
+仍强制 HTTPS。理由：容器 healthcheck 和发布门禁在 TLS 终止之前运行；让探针走 HTTPS 会
+把证书/SNI 问题引入本地健康判断，而这两个端点不返回敏感数据。

@@ -1,0 +1,28 @@
+{
+  "first_attempt": {
+    "tag": "d29946c-20261210-0855",
+    "migrations": 60,
+    "failure": "readiness 301 due SECURE_SSL_REDIRECT",
+    "action": "automatic image rollback to 8010bcf-20261209-1505",
+    "database_rolled_back": false
+  },
+  "intermediate": {
+    "tags": [
+      "223329d-20261210-0902",
+      "f3aba8b-20261210-0910",
+      "401b23f-20261210-0920"
+    ],
+    "issues": [
+      "health probe 301",
+      "AI heartbeat TTL",
+      "heartbeat signal unreliable"
+    ]
+  },
+  "final": {
+    "tag": "bb386e4-20261210-0930",
+    "readiness": 200,
+    "worker": 200,
+    "phase": "succeeded",
+    "previous": "401b23f-20261210-0920"
+  }
+}

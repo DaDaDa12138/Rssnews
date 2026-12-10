@@ -1,7 +1,44 @@
 # Changelog
 
-版本号跟部署 tag 走（`<commit>-<yyyymmdd>-<hhmm>`），没有语义化版本。每条记录注明
-**已测试**、**已部署**两个状态；未部署的改动不会写成已上线。
+版本号从 v0.3.1 起使用语义化版本；部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。
+每条记录注明 **已测试**、**已部署** 两个状态；未部署的改动不会写成已上线。
+
+## v0.3.1 — R02.2（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已完成 15 分钟运行验证**。
+
+### 发布与部署
+
+- 建立 R01–R02.1 检查点 `1ecfbd3`，随后 11 个提交推送到 `release/r02.2`，PR #1。
+- 最终镜像 `rssnews/web:bb386e4-20261210-0930`，生产从 `8010bcf` 升级到 60 个迁移。
+- 首次部署真实触发健康门禁：`/_health/ready` 被 HTTPS 重定向为 301，`release.sh`
+  自动回滚旧镜像且不回滚数据库；修复后重新部署成功。
+- 发布策略、状态词和回滚规则写入 `docs/RELEASE_POLICY.md`。
+
+### 安全与内容
+
+- `sanitize_story_html` 覆盖历史正文，`MStory.format_story` 统一清洗；真实浏览器验证
+  脚本、事件属性、`javascript:` 均被移除。
+- autologin secret 路由接受 `token_urlsafe` 的 `-`/`_`，修复 OPML 导入邮件链接。
+- 健康探针豁免 HTTPS 重定向，容器与发布门禁可用 loopback HTTP 探活。
+
+### AI 可靠性
+
+- `AI_WORKER_ENABLED=False` 时拒绝创建 digest；`ReapAIDigests` 清理超时 pending。
+- AI 空闲心跳改为 45 秒 daemon 线程，`/_health/ai` 不再三分钟变红。
+- 缓存指纹加入 `base_url`、模型参数和温度；50 路预算竞争测试通过。
+
+### 验证
+
+- Django 661 项测试、部署脚本 15 项、`migration_audit --check` 全部通过；CI run
+  `48446019286` 三个 job 全绿。
+- 生产 15 分钟观察：四个健康端点 200、队列 0、无 traceback、Web 内存约 307–322 MiB。
+- 组合恢复（PG+Redis+媒体）后登录可见 37 个源、21 个文件夹、2 个收藏、river 1 篇。
+
+### 兼容性
+
+- `profile.0005` 轮换 `secret_token`：旧 gReader 密码、私有 RSS URL、分享扩展需要重新认证。
+- 生产未启用 AI；启用前需配置供应商与预算。
 
 ## Unreleased — R02.1（验收收尾、AI 前端闭环、候选版本演练）
 

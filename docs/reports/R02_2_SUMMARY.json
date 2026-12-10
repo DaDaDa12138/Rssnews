@@ -1,0 +1,259 @@
+{
+  "schema_version": "r02.2",
+  "round_id": "R02.2",
+  "previous_round": "R02.1",
+  "base_commit": "575d04ae9946a01d535d9a4b96a7fcea1625fde6",
+  "head_commit": "bb386e4",
+  "commits": [
+    "1ecfbd3",
+    "22bfa56",
+    "a7e6961",
+    "9f6e31b",
+    "d29946c",
+    "223329d",
+    "1f3d1c3",
+    "de82963",
+    "f3aba8b",
+    "401b23f",
+    "bb386e4"
+  ],
+  "branch": "release/r02.2",
+  "push_status": "pushed",
+  "ci_status": {
+    "status": "success",
+    "run_id": 48446019286,
+    "jobs": [
+      "Django checks and tests",
+      "Compose config renders",
+      "Deploy script scenarios"
+    ]
+  },
+  "project_version": "0.3.1",
+  "git_tag": "v0.3.1",
+  "release_status": "STABLE_RELEASED",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.3.1",
+  "image": "rssnews/web:bb386e4-20261210-0930",
+  "image_digest": "sha256:51c85f8d815f79498311c9afcabb4857072b39ac68d9acb89ebdf624c3417962",
+  "migration_status": {
+    "applied": 60,
+    "pending": 0,
+    "new_in_round": [
+      "profile.0005_rotate_secret_tokens",
+      "reader.0018_storysummary_fingerprint",
+      "reader.0019_aisettings_enabled_default",
+      "reader.0020_aidigest_started_at",
+      "reader.0021_aidigest_lease",
+      "reader.0022_aisettings_budget"
+    ]
+  },
+  "tests": {
+    "django": {
+      "count": 661,
+      "status": "OK",
+      "command": "DJANGO_SETTINGS_MODULE=newsblur_web.settings_test python manage.py test apps newsblur_web utils --noinput"
+    },
+    "deploy": {
+      "count": 15,
+      "status": "OK"
+    },
+    "migration_audit": {
+      "status": "OK",
+      "unacknowledged": 0
+    },
+    "check": "no issues",
+    "makemigrations": "no changes",
+    "pip_audit": {
+      "status": "0 known vulnerabilities",
+      "scope": "config/requirements.lock only"
+    }
+  },
+  "findings": [
+    {
+      "id": "R02.2-01",
+      "severity": "P0",
+      "title": "历史正文未经服务端清洗即可进入阅读器",
+      "status": "fixed",
+      "fix": "sanitize_story_html + MStory.format_story"
+    },
+    {
+      "id": "R02.2-02",
+      "severity": "P0",
+      "title": "AI Worker 关闭时仍创建无法消费的任务",
+      "status": "fixed",
+      "fix": "视图门禁 + ReapAIDigests"
+    },
+    {
+      "id": "R02.2-03",
+      "severity": "P1",
+      "title": "AI 空闲心跳 180 秒过期导致 /_health/ai 503",
+      "status": "fixed",
+      "fix": "45 秒 daemon 线程刷新"
+    },
+    {
+      "id": "R02.2-04",
+      "severity": "P1",
+      "title": "健康探针被 HTTPS 重定向为 301",
+      "status": "fixed",
+      "fix": "SECURE_REDIRECT_EXEMPT"
+    },
+    {
+      "id": "R02.2-05",
+      "severity": "P1",
+      "title": "autologin 路由不接受 token_urlsafe 的 '-'",
+      "status": "fixed",
+      "fix": "[-\\w]+ + 回归测试"
+    },
+    {
+      "id": "R02.2-06",
+      "severity": "P1",
+      "title": "缓存指纹未包含 provider/base_url",
+      "status": "fixed",
+      "fix": "指纹加入 base_url/model/max_tokens/温度"
+    },
+    {
+      "id": "R02.2-07",
+      "severity": "P2",
+      "title": "50 路预算竞争未验证",
+      "status": "fixed",
+      "fix": "50 线程测试"
+    },
+    {
+      "id": "R02.2-08",
+      "severity": "P2",
+      "title": "恢复库登录后文章为空",
+      "status": "fixed",
+      "fix": "PG+Redis+媒体同环境恢复"
+    }
+  ],
+  "acceptance_gates": {
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PASS",
+    "G04": "PASS",
+    "G05": "PARTIAL",
+    "G06": "PASS",
+    "G07": "PARTIAL",
+    "G08": "PARTIAL",
+    "G09": "PASS",
+    "G10": "PASS",
+    "G11": "PASS",
+    "G12": "PASS",
+    "G13": "PASS",
+    "G14": "PASS",
+    "G15": "PASS",
+    "G16": "PASS",
+    "G17": "PASS",
+    "G18": "PASS"
+  },
+  "release_gates": {
+    "P01": "PASS",
+    "P02": "PASS",
+    "P03": "PASS",
+    "P04": "PASS",
+    "P05": "PASS",
+    "P06": "PASS",
+    "P07": "PASS",
+    "P08": "PASS",
+    "P09": "PASS",
+    "P10": "PASS",
+    "P11": "PASS",
+    "P12": "PASS",
+    "P13": "PASS",
+    "P14": "PASS",
+    "P15": "PASS"
+  },
+  "release_readiness": "PRODUCTION_VERIFIED",
+  "production_preflight": {
+    "host": "production server",
+    "cpu": "4 vCPU",
+    "memory": "5.9 GB",
+    "disk_free": "59 GB",
+    "docker": "26.1.5",
+    "compose": "2.26.1",
+    "previous_image": "rssnews/web:8010bcf-20261209-1505",
+    "previous_migrations": 54,
+    "feeds": 44,
+    "stories": 5027,
+    "users": 2,
+    "subscriptions": 37,
+    "topology": "web + PostgreSQL 18 + Redis 8 + DeepLX; core celery + beat + ai worker inside web container"
+  },
+  "production_backup": {
+    "dump": "/srv/backups/newsblur-r022-20261210-084646.dump",
+    "dump_size": "15M",
+    "redis": "/srv/backups/redis-r022-20261210-084646.rdb",
+    "media": "/srv/backups/media-r022-20261210-084646.tgz",
+    "verified": true,
+    "restore_scratch": {
+      "migrations": 54,
+      "feeds": 44,
+      "stories": 5028,
+      "users": 2,
+      "subscriptions": 37
+    }
+  },
+  "deployment_status": "succeeded",
+  "deployment_result": {
+    "image": "rssnews/web:bb386e4-20261210-0930",
+    "previous": "rssnews/web:401b23f-20261210-0920",
+    "migrations": 60,
+    "health": "all 200",
+    "state_file": "phase=succeeded"
+  },
+  "production_health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "external_https": {
+      "welcome": 200,
+      "login": 200,
+      "health": 200
+    }
+  },
+  "production_smoke": {
+    "method": "temporary server-side session for existing user, deleted immediately",
+    "feeds": 37,
+    "folders": 21,
+    "starred": 2,
+    "river_stories": 5,
+    "ai_digest_history": 20,
+    "read_state_modified": false,
+    "subscriptions_modified": false
+  },
+  "observation_duration": "15 minutes, 60-second samples",
+  "rollback_status": {
+    "first_attempt": "readiness 301 -> automatic image rollback to 8010bcf-20261209-1505",
+    "database_restored": false,
+    "schema_ahead_refusal": "covered by deploy tests"
+  },
+  "known_risks": [
+    "G05: real mid-migration failure injection not run in a container",
+    "G07: 30-60 minute AI load not run",
+    "G08: no real worker kill drill",
+    "image proxy URL signing deferred",
+    "sync AI summaries still occupy Gunicorn threads",
+    "2 vCPU / 2 GB profile not validated",
+    "token rotation requires client re-authentication"
+  ],
+  "blockers": [],
+  "owner_decisions_required": [
+    "merge release/r02.2 to main through the repository review process",
+    "re-authenticate gReader/private RSS/share-extension clients after token rotation",
+    "enable AI only after configuring provider and budget"
+  ],
+  "next_round_candidates": [
+    "R03: real migration/worker/disk failure injection",
+    "R03: 2 GB cgroup 30-60 minute AI + feed load",
+    "R03: async AI summary and SSE budget recovery",
+    "R03: image proxy signing compatibility",
+    "R03: event clustering and topic tracking"
+  ],
+  "status_vocabulary": {
+    "DEVELOPMENT_COMMITTED": true,
+    "CANDIDATE_PUBLISHED": true,
+    "PRODUCTION_DEPLOYED": true,
+    "PRODUCTION_VERIFIED": true,
+    "STABLE_RELEASED": true
+  }
+}

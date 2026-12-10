@@ -24,7 +24,7 @@
       "v0.6.0"
     ],
     "release_commit": "eb13e0d",
-    "docs_commit": "PENDING"
+    "docs_commit": "23b4cf7"
   },
   "production": {
     "image": "rssnews/web:eb13e0d-20261210-1511",

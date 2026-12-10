@@ -6,7 +6,7 @@
   "repository": "https://github.com/DaDaDa12138/Rssnews",
   "production_host": "SSH alias rssnews (host redacted)",
   "git": {
-    "head": "89fadf3",
+    "head": "c0ba001",
     "branch": "main",
     "merged_prs": [
       1,
@@ -30,7 +30,9 @@
       "v0.4.0"
     ],
     "stable_release": "v0.4.0",
-    "clustering_release": "v0.4.0"
+    "clustering_release": "v0.4.0",
+    "release_commit": "89fadf3",
+    "docs_commit": "c0ba001"
   },
   "production": {
     "image": "rssnews/web:89fadf3-20261210-1029",
@@ -53,7 +55,16 @@
     },
     "containers": 7,
     "web_memory_mib": 227,
-    "web_memory_limit_mib": 1024
+    "web_memory_limit_mib": 1024,
+    "clusters_at_observation": {
+      "clusters": 41,
+      "members": 87
+    },
+    "clusters_latest": {
+      "clusters": 47,
+      "members": 102,
+      "note": "scheduled task continues to process recent stories"
+    }
   },
   "production_log_review": {
     "window": {

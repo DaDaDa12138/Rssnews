@@ -6885,3 +6885,9 @@ msgstr "追踪主题"
 
 msgid "Browse recent events"
 msgstr "浏览最近事件"
+
+msgid "Ask"
+msgstr "提问"
+
+msgid "Ask your subscriptions"
+msgstr "向你的订阅提问"

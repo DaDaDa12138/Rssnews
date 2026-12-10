@@ -1,0 +1,48 @@
+{
+  "user": "r05_smoke_probe (temporary, deleted)",
+  "login": 200,
+  "feeds": {
+    "feeds": 3,
+    "folders": 1
+  },
+  "event_clusters": {
+    "hours_24": 4,
+    "hours_72": 4,
+    "note": "all visible clusters fall inside 24h; boundary difference covered by synthetic-time unit tests"
+  },
+  "event_detail": {
+    "story_hash": "10:ccc4e5",
+    "reports": 2,
+    "sources": 2,
+    "timeline": 2
+  },
+  "correction": {
+    "exclude": "1 report / 1 source; cluster absent from browse",
+    "restore": "2 reports / 2 sources"
+  },
+  "topic_share": {
+    "share_token": "32 hex",
+    "pause_old_token": 404,
+    "revoke_old_token": {
+      "http": 200,
+      "code": -1
+    },
+    "reshare_new_token": true,
+    "delete": "ok"
+  },
+  "ai_health": {
+    "http": 503,
+    "status": "restart_required",
+    "real_provider_called": false
+  },
+  "cleanup": {
+    "user_deleted": true,
+    "cascade": {
+      "subscriptions": 3,
+      "folders": 1,
+      "profiles": 1,
+      "users": 1
+    },
+    "production_users_after": 2
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "audit_time_utc": "2026-12-10T07:05:28Z",
+  "timezone": "UTC",
+  "web_container": {
+    "window": "1h",
+    "lines": 232,
+    "error_traceback_exception": 0
+  },
+  "app_log": {
+    "window": "2026-12-10T06:05:50Z..2026-12-10T07:05:28Z",
+    "lines": 189,
+    "error": 0,
+    "warning": 0,
+    "http_error": 0
+  },
+  "postgres": {
+    "window": "24h",
+    "duplicate_key_uniq_stories_story_hash": 4,
+    "error_fatal": 4,
+    "task_failures": 0,
+    "rollback_log_lines": 0
+  },
+  "redis": {
+    "window": "24h",
+    "errors": 0
+  },
+  "queues": {
+    "celery": 0,
+    "ai": 0
+  },
+  "container": {
+    "restart_count": 0,
+    "oom_killed": false
+  },
+  "conclusion": "duplicate-key race is caught at MStory.save; no task failure, queue backlog, or data loss observed; unique constraint retained"
+}

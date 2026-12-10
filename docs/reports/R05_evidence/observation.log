@@ -1,0 +1,176 @@
+=== 2026-12-10T07:14:47Z sample=1
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 33.4, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 4.08% 220MiB / 1GiB
+newsblur_db_postgres 1.73% 380.7MiB / 5.793GiB
+newsblur_db_redis 0.97% 17.78MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:15:51Z sample=2
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 6.9, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.14% 220.4MiB / 1GiB
+newsblur_db_postgres 0.00% 383.2MiB / 5.793GiB
+newsblur_db_redis 1.10% 17.71MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:16:54Z sample=3
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 8.1, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 1.26% 221.8MiB / 1GiB
+newsblur_db_postgres 0.02% 382.9MiB / 5.793GiB
+newsblur_db_redis 0.99% 19.73MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:18:01Z sample=4
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 17.7, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.38% 222.3MiB / 1GiB
+newsblur_db_postgres 0.01% 383.3MiB / 5.793GiB
+newsblur_db_redis 1.13% 19.2MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:19:07Z sample=5
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 23.2, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.15% 222.3MiB / 1GiB
+newsblur_db_postgres 0.04% 382.6MiB / 5.793GiB
+newsblur_db_redis 1.05% 17.63MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:20:11Z sample=6
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 22.2, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.19% 222.3MiB / 1GiB
+newsblur_db_postgres 0.04% 382.6MiB / 5.793GiB
+newsblur_db_redis 0.99% 17.82MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:21:14Z sample=7
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 0.4, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.16% 222.3MiB / 1GiB
+newsblur_db_postgres 0.02% 382.6MiB / 5.793GiB
+newsblur_db_redis 0.85% 17.73MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:22:18Z sample=8
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 3.8, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.18% 222.3MiB / 1GiB
+newsblur_db_postgres 0.00% 382.6MiB / 5.793GiB
+newsblur_db_redis 1.75% 17.64MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:23:21Z sample=9
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 7.0, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.27% 222.3MiB / 1GiB
+newsblur_db_postgres 0.00% 382.6MiB / 5.793GiB
+newsblur_db_redis 0.89% 17.68MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:24:24Z sample=10
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 10.2, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.39% 222.3MiB / 1GiB
+newsblur_db_postgres 0.01% 382.3MiB / 5.793GiB
+newsblur_db_redis 0.80% 17.61MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:25:27Z sample=11
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 13.8, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.31% 222.3MiB / 1GiB
+newsblur_db_postgres 0.00% 384.8MiB / 5.793GiB
+newsblur_db_redis 0.80% 17.82MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:26:31Z sample=12
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 17.0, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.12% 222.3MiB / 1GiB
+newsblur_db_postgres 0.01% 384.9MiB / 5.793GiB
+newsblur_db_redis 0.77% 17.76MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:27:34Z sample=13
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 20.2, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.15% 222.3MiB / 1GiB
+newsblur_db_postgres 0.11% 385MiB / 5.793GiB
+newsblur_db_redis 0.72% 17.66MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:28:37Z sample=14
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 23.3, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 0.12% 222.3MiB / 1GiB
+newsblur_db_postgres 0.11% 385MiB / 5.793GiB
+newsblur_db_redis 0.73% 17.63MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:29:40Z sample=15
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 26.8, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 3.66% 222.3MiB / 1GiB
+newsblur_db_postgres 0.14% 385.4MiB / 5.793GiB
+newsblur_db_redis 0.80% 18.04MiB / 5.793GiB
+restarts=0 oom=false
+0
+0
+=== 2026-12-10T07:30:44Z sample=16
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 29.9, "max_age_seconds": 120}
+ai 503 {"status": "restart_required", "worker": "ai", "state": "restart_required", "age_seconds": null, "queue_depth": 0, "deta
+newsblur_web 40.90% 222.3MiB / 1GiB
+newsblur_db_postgres 5.80% 383.2MiB / 5.793GiB
+newsblur_db_redis 0.94% 17.72MiB / 5.793GiB
+restarts=0 oom=false
+0
+0

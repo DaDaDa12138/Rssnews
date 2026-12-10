@@ -1,0 +1,20 @@
+{
+  "baseline": "production dump restored into scratch r05_migrate",
+  "migrations_before": 65,
+  "migrations_after": 67,
+  "applied": [
+    "reader.0027_eventcluster_correction_lifetime",
+    "reader.0028_aidigest_input_manifest"
+  ],
+  "checks": {
+    "input_kind": true,
+    "input_manifest": true,
+    "correction_cluster_nullable": true,
+    "users": 2,
+    "feeds": 44,
+    "stories": 5033,
+    "digests": 27,
+    "corrections": 0
+  },
+  "cleanup": "scratch database dropped"
+}

@@ -233,3 +233,35 @@ versions → dates → event_types → locations → entities → numbers 的顺
 `migration_failed_schema_changed`，不重启旧镜像。只有 schema 未变且恢复后的镜像与健康
 门禁都验证通过，才写 `migration_failed`。理由：旧进程在新 schema 上继续服务会造成隐性
 数据损坏；停止服务是可观测的失败，比“看起来回滚成功”更安全。
+
+
+## D27 — 事件可见性收敛到一个 service（R05）
+
+`event_visibility.visible_clusters()`/`event_counts()` 统一订阅、文章存在性、用户纠正、
+时间窗和代表选择；详情、浏览、列表计数、主题结果、AI 输入不再各自实现。理由：R04 的
+`attach_event_counts`/`_topic_event_map` 与详情规则漂移，导致“排除了但计数没变”。
+代价是一次查询要加载成员与故事映射，已用批量查询和有界扫描控制；不引入缓存表。
+
+## D28 — 纠正不绑定 cluster 主键（R05）
+
+`EventClusterCorrection` 的唯一键改为 `(user, story_hash, action)`，`cluster` 可空并
+`SET_NULL`。理由：聚类会重建/删除，按 cluster id 保存会让用户纠正静默丢失；按文章
+hash 保存可在新 cluster 中继续生效。恢复时删除同 story 的排除记录，代表选择按用户
+覆盖。代价是同一文章在多个 cluster 的极端情况下需要全局排除语义，已用 `cluster is null`
+表示全局排除。
+
+## D29 — AI 能力状态与进程生命周期分离（R05）
+
+`ai_worker.status()` 把“设置启用”“环境 worker 启用”“心跳/队列”分开；数据库启用但
+环境未启动时返回 `restart_required` 并 503，不假装可用，也不自动拉起新进程。理由：
+AI 关闭时不常驻额外 worker 是资源收益；动态起停需要 supervisor 协调，本轮用明确的
+重启要求 + 拒绝后台任务，避免“接受任务但永远 pending”。真实供应商未配置时状态为
+`not_configured`。
+
+## D30 — AI 任务提交时固定输入清单（R05）
+
+`ai_inputs.from_groups()` 在提交时记录 story_hash、时间窗、来源、纠正版本和截断统计；
+执行/重试用 `groups_from_manifest()` 重新校验 owner、订阅、排除、存在性和时间窗，
+不重新跑一次可能扩大范围的查询。理由：主题编辑、取消订阅、删除文章、纠正都可能在
+排队期间发生；固定清单让“用户看到的范围”和“模型收到的范围”可审计。代价是清单有
+4000 篇上限，超出显式截断并记录。

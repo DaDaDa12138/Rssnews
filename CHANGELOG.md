@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.6.0 — R05 主题 AI、事件时间线与发布加固（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产**。
+
+### 事件可见性与纠正
+
+- 事件浏览真正应用 24/72 小时窗口，按用户可见报道的 `story_date` 过滤；先过滤再分页，
+  `has_more` 不再基于过滤前结果。
+- 新增 `apps/reader/event_visibility.py`，统一订阅权限、文章存在性、用户排除、代表选择、
+  时间窗、可见数/来源数；文章列表计数、事件详情、事件浏览、主题结果和 AI 输入共用。
+- `EventClusterCorrection.cluster` 改为可空，唯一键改为 `(user, story_hash, action)`；
+  聚类重建/删除后纠正仍保留，且只影响本人。
+
+### 主题分享
+
+- 暂停主题立即停止公开结果（HTTP 404）；新增撤销分享，旧 token 返回不可用；
+  重新分享生成新 token；新主题默认私有，不自动发 token。
+
+### 发布脚本与资源
+
+- 修复未加引号 heredoc 导致的本地反引号命令替换；远程程序拆到
+  `deploy/remote-release.sh`，用位置参数传递。
+- pending 迁移审计严格解析 `pending_count`/`unacknowledged_count`，非法 JSON 在 migrate
+  前中止；恢复同时校验运行 image 与 image ID。
+- 新增 `deploy/ops/heavy-lock.sh`，用 `flock` 串行化 build/deploy/test-env；
+  资源门禁仍是启动前检查，不冒充 cgroup 配额。
+
+### AI 能力与输入
+
+- 新增 `apps/reader/ai_worker.py` 状态机：未启用、配置不完整、需要重启、启动中、
+  不可用、空闲/忙碌；无可用 worker 时不留下永久 pending 任务。
+- 新增 `apps/reader/ai_inputs.py` 输入清单：固定 story_hash、时间窗、来源、纠正版本、
+  截断统计；执行/重试重新校验订阅、排除、存在性和时间窗，不扩大范围。
+- `AIDigest` 增加 `input_kind`/`input_manifest`（迁移 `reader.0028`）。
+
+### 主题与事件 AI
+
+- 主题结果可生成 AI 简报；事件详情可生成跨来源分析，均复用现有摘要、预算、租约、
+  任务中心和引用体系。
+- 事件详情新增非 AI 报道时间线，按发布时间排序，应用人工纠正。
+- 引用只允许 manifest 内文章；未知引用不渲染；overview 残留 `[[#...]]` 被清除。
+- 缓存键包含输入类型、manifest、时间窗、查询/纠正、provider/model/参数/prompt 版本、
+  语言和风格。
+
+### 验证
+
+- Django 713 项、部署脚本 27 项通过；CI run `48490796016`、`48493125667` 3/3 green。
+- 生产 65→67 迁移，备份/恢复校验、临时 smoke、16 分钟观察；AI 真实供应商未启用。
+
 版本号从 v0.3.1 起使用语义化版本；部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。
 每条记录注明 **已测试**、**已部署** 两个状态；未部署的改动不会写成已上线。
 

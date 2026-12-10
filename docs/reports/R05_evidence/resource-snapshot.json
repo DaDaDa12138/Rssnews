@@ -1,0 +1,48 @@
+{
+  "local": {
+    "before": {
+      "available_mib": 1898,
+      "disk_free_gib": 200,
+      "containers": 7
+    },
+    "build_gate_refusal": {
+      "available_mib": 1267,
+      "needed_mib": 2048
+    },
+    "after_stop_dev": {
+      "available_mib": 2225
+    },
+    "after_cleanup": {
+      "available_mib": 2216,
+      "containers": 3,
+      "note": "only fund-ana remains; dev stack intentionally left stopped"
+    },
+    "peak_sampled": false,
+    "peak_note": "continuous peak not sampled; build completed under gate, no OOM"
+  },
+  "production": {
+    "available_mib": 2575,
+    "disk_free_gib": 59,
+    "containers_running": 18,
+    "web_mem": "220.4MiB/1GiB",
+    "postgres_mem": "383.2MiB/5.793GiB",
+    "redis_mem": "17.69MiB/5.793GiB",
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    }
+  },
+  "builds": 2,
+  "images": {
+    "functional": "rssnews/web:8f213b2-20261210-1455",
+    "final": "rssnews/web:eb13e0d-20261210-1511",
+    "final_id": "sha256:155c6ac53fd6ff33e5b39ca2b0a26af878947f6627614b705aca942a5bd5953d",
+    "size_mb": 421
+  },
+  "cleanup": {
+    "dev_stack_stopped": true,
+    "scratch_db_dropped": true,
+    "global_prune": false,
+    "other_projects_stopped": false
+  }
+}

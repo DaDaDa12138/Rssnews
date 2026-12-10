@@ -1,0 +1,308 @@
+{
+  "round": "R05",
+  "schema_version": 1,
+  "title": "Topic AI briefs, event timeline, cross-source analysis and production hardening",
+  "status": "PRODUCTION_VERIFIED",
+  "date": "2026-12-10",
+  "repository": "https://github.com/DaDaDa12138/Rssnews",
+  "production_host": "SSH alias rssnews (host redacted)",
+  "git": {
+    "base": "49a9011",
+    "head": "eb13e0d",
+    "branch": "main",
+    "merged_prs": [
+      6,
+      7
+    ],
+    "commits": [
+      "4de180a",
+      "8f213b2",
+      "1d9e33e",
+      "eb13e0d"
+    ],
+    "tags": [
+      "v0.6.0"
+    ],
+    "release_commit": "eb13e0d",
+    "docs_commit": "PENDING"
+  },
+  "production": {
+    "image": "rssnews/web:eb13e0d-20261210-1511",
+    "image_id": "sha256:155c6ac53fd6ff33e5b39ca2b0a26af878947f6627614b705aca942a5bd5953d",
+    "image_size_mb": 421,
+    "previous_image": "rssnews/web:8f213b2-20261210-1455",
+    "migrations": 67,
+    "deploy_phase": "succeeded",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 503,
+      "ai_state": "restart_required"
+    },
+    "data": {
+      "feeds": 44,
+      "stories": 5033,
+      "users": 2,
+      "subscriptions": 37,
+      "clusters": 60,
+      "members": 107
+    },
+    "backups": {
+      "full": "/srv/backups/r05-full",
+      "release_pg": "/srv/backups/newsblur-20261210-151256.dump"
+    }
+  },
+  "tests": {
+    "django": {
+      "count": 713,
+      "result": "OK",
+      "log": "R05_evidence/tests-full.log"
+    },
+    "deploy": {
+      "count": 27,
+      "result": "OK",
+      "log": "R05_evidence/deploy-tests.log"
+    },
+    "check": "no issues",
+    "makemigrations_check": "no changes",
+    "ci": [
+      {
+        "pr": 6,
+        "run": 48490796016,
+        "result": "success",
+        "jobs": 3
+      },
+      {
+        "pr": 7,
+        "run": 48493125667,
+        "result": "success",
+        "jobs": 3
+      }
+    ]
+  },
+  "external_audit_findings": [
+    {
+      "id": "C1",
+      "status": "PASS",
+      "summary": "event_clusters applies 24/72h after visible-member filtering and before pagination"
+    },
+    {
+      "id": "C2",
+      "status": "PASS",
+      "summary": "detail, browse, counts, topics and AI input share event_visibility rules and user corrections"
+    },
+    {
+      "id": "C3",
+      "status": "PASS",
+      "summary": "paused topics stop public results; revoke invalidates old token; reshare rotates token"
+    },
+    {
+      "id": "C4",
+      "status": "PASS",
+      "summary": "remote release program is a file with positional args; pending JSON strict; image ID verified; heavy lock added"
+    }
+  ],
+  "event_visibility": {
+    "status": "PASS",
+    "hours": [
+      24,
+      72
+    ],
+    "filter": "visible story_date after subscription/existence/correction filtering",
+    "pagination": "filter before sort/offset/limit",
+    "production_24h": 4,
+    "production_72h": 4,
+    "note": "all visible production clusters were inside 24h; boundary difference covered by synthetic-time tests"
+  },
+  "topic_sharing": {
+    "status": "PASS",
+    "default_private": true,
+    "paused_http": 404,
+    "revoked_token_code": -1,
+    "reshare_new_token": true,
+    "scope_expansion": false
+  },
+  "ai_worker_lifecycle": {
+    "status": "PASS",
+    "states": [
+      "worker_disabled",
+      "disabled",
+      "not_configured",
+      "restart_required",
+      "starting",
+      "unavailable",
+      "ok",
+      "busy"
+    ],
+    "no_permanent_pending": true,
+    "production_state": "restart_required",
+    "real_provider_called": false
+  },
+  "source_manifest": {
+    "status": "PASS",
+    "version": 1,
+    "max_stories": 4000,
+    "revalidates": [
+      "owner",
+      "subscription",
+      "exclusion",
+      "story existence",
+      "time window"
+    ],
+    "migration": "reader.0028_aidigest_input_manifest"
+  },
+  "ai_topic_digest": {
+    "status": "PASS_MOCK",
+    "stories": 30,
+    "uses_manifest": true,
+    "citations": true,
+    "live_provider": false
+  },
+  "ai_event_analysis": {
+    "status": "PASS_MOCK",
+    "stories": 2,
+    "sources": 2,
+    "citations": true,
+    "live_provider": false
+  },
+  "event_timeline": {
+    "status": "PASS",
+    "non_ai": true,
+    "sorted_by": "story_date",
+    "applies_corrections": true
+  },
+  "citation_validation": {
+    "status": "PASS",
+    "unknown_citations_stripped": true,
+    "manifest_only": true,
+    "support_not_verified": true
+  },
+  "ai_live_provider_verified": false,
+  "resource_budget_enforcement": {
+    "status": "PARTIAL",
+    "gate_refused_mib": 1267,
+    "gate_needed_mib": 2048,
+    "passed_after_cleanup_mib": 2225,
+    "heavy_lock": true,
+    "cgroup_cpu_quota": false
+  },
+  "build_count": 2,
+  "resource_before": {
+    "local_available_mib": 1898,
+    "local_disk_free_gib": 200,
+    "local_containers": 7
+  },
+  "resource_peak": {
+    "sampled": false,
+    "note": "continuous peak not sampled; build completed under gate, no OOM"
+  },
+  "resource_after": {
+    "local_available_mib": 2216,
+    "local_containers": 3,
+    "production_available_mib": 2575,
+    "production_disk_free_gib": 59
+  },
+  "resource_cleanup": {
+    "dev_stack_stopped": true,
+    "scratch_db_dropped": true,
+    "global_prune": false,
+    "other_projects_stopped": false
+  },
+  "production_log_review": {
+    "window_utc": "2026-12-10T06:05:50Z..2026-12-10T07:05:28Z",
+    "web_container_1h_lines": 232,
+    "web_container_errors": 0,
+    "app_60m_lines": 189,
+    "app_errors": 0,
+    "app_http_error": 0,
+    "pg_24h_duplicate_key": 4,
+    "pg_24h_error_fatal": 4,
+    "celery_task_failures": 0,
+    "redis_errors": 0,
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    },
+    "restarts": 0,
+    "oom": false,
+    "conclusion": "duplicate-key race caught at MStory.save; no data loss or task failure observed"
+  },
+  "production_log_review_after_deploy": {
+    "samples": 16,
+    "interval_seconds": 60,
+    "health_live": "200/16",
+    "health_ready": "200/16",
+    "health_worker": "200/16",
+    "health_ai": "503 restart_required/16",
+    "queues": "0/0 all 16",
+    "restarts": 0,
+    "oom": false,
+    "errors": 0,
+    "note": "single CPU sample peak 40.9%; memory stable; AI remains restart_required and was not enabled",
+    "window_utc": "2026-12-10T07:14:47Z..2026-12-10T07:30:44Z",
+    "web_cpu_percent": [
+      0.12,
+      40.9
+    ],
+    "web_memory_mib": [
+      220.0,
+      222.3
+    ],
+    "post_deploy_container_lines_20m": 317,
+    "post_deploy_container_errors": 0,
+    "post_deploy_app_lines_20m": 68,
+    "post_deploy_app_errors": 0
+  },
+  "release_history": [
+    {
+      "tag": "v0.5.0",
+      "commit": "1f6b2a7",
+      "image": "rssnews/web:1f6b2a7-20261210-1201",
+      "date": "2026-12-10"
+    },
+    {
+      "tag": "v0.6.0",
+      "commit": "eb13e0d",
+      "image": "rssnews/web:eb13e0d-20261210-1511",
+      "date": "2026-12-10"
+    }
+  ],
+  "gates": {
+    "R05-A1": "PASS",
+    "R05-A2": "PASS",
+    "R05-A3": "PARTIAL",
+    "R05-B1": "PASS",
+    "R05-B2": "PASS",
+    "R05-C1": "PASS",
+    "R05-C2": "PASS",
+    "R05-C3": "PASS",
+    "R05-C4": "PASS",
+    "R05-D1": "PASS",
+    "R05-D2": "NOT_RUN",
+    "R05-E1": "PASS",
+    "R05-F1": "PASS_MOCK",
+    "R05-F2": "NOT_RUN",
+    "R05-G1": "PASS",
+    "R05-G2": "PASS_MOCK",
+    "R05-H1": "PASS",
+    "R05-H2": "PASS",
+    "R05-I1": "PASS",
+    "G05": "PARTIAL",
+    "G07": "NOT_RUN",
+    "G08": "NOT_RUN",
+    "G09": "PARTIAL"
+  },
+  "remaining": [
+    "AI live provider and cost/latency verification",
+    "G05 real mid-migration failure injection",
+    "G07 30-60 minute AI load",
+    "G08 SIGKILL worker recovery",
+    "cgroup CPU quota and multi-process budget test"
+  ],
+  "evidence": {
+    "dir": "docs/reports/R05_evidence",
+    "zip": "docs/reports/R05_EVIDENCE.zip",
+    "report": "docs/reports/R05_DEVELOPMENT_REPORT.md"
+  }
+}

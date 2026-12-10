@@ -134,3 +134,19 @@ written rationale.
   `local_settings.py` must keep `SSRF_ALLOWED_NETWORKS = ["198.18.0.0/15"]`.
   The pinned transport refuses environment proxies; a host that requires an
   explicit proxy needs one of the documented SSRF opt-outs and a review.
+
+
+## R05 additions
+
+- `deploy/ops/heavy-lock.sh` serializes image builds, deploys and test stacks with
+  `flock`; a second heavy command exits 75 instead of running concurrently. The
+  resource gate is a preflight check, not a cgroup quota.
+- `deploy/release.sh` sends `deploy/remote-release.sh` over stdin with positional
+  arguments. Do not reintroduce an unquoted heredoc; comments containing backticks
+  would be expanded locally.
+- Pending migration JSON is parsed strictly. Missing/invalid `pending_count` or
+  `unacknowledged_count` aborts before migrate; never default to zero.
+- Recovery verifies the running image ID, not only the mutable tag.
+- `/_health/ai` returning `restart_required` is a capability state, not a worker
+  success. Do not enable a paid provider or change owner AI settings to make the
+  endpoint green.

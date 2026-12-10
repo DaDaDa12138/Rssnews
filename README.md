@@ -465,6 +465,16 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.8.0（2026-12-10，R07 生产 AI 启用、真实业务验证与质量基线）
+
+- 生产 AI 正式启用：`AI_ENABLED=true`，独立 AI worker 消费任务，日预算 2,000,000 tokens、月预算 10,000,000、并发 2；真实供应商完成摘要、简报、主题、事件、问答与后台长任务。
+- 真实调用 30 次、200,201 tokens；货币费用 UNKNOWN（供应商只返回 token usage），未购买新套餐或充值。
+- 预算预留按原始日/月周期结算且幂等；并发槽位带 owner token；正限制下 Redis 异常 fail-closed。
+- 问答范围严格应用订阅/时间/文章/纠正/主题条件；无命中返回 `retrieval=no_match`，不调用模型、不回退最新文章。
+- 引用只允许实际发送文章集合；缓存键含 provider/model/参数/prompt 版本/输入指纹；任务最终写入带租约与取消条件。
+- 真实测试修复：首次摘要 500、重复问答绕过缓存、移动端长答案/入口不可用、模型 Markdown 与泛词噪声。
+- 733 项 Django、27 项部署测试；生产镜像 `a851cf4-20261210-1926`，67 个迁移，完整备份校验与上线后真实 AI 复审。
+
 ### v0.7.0（2026-12-10，R06 生产审计、AI 能力闭环与订阅问答）
 
 - 主动生产巡检登记 `PROD-001..012`；AI 配置冲突、零预算、重复键、feed 健康等进入统一审计报告。

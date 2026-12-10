@@ -1,0 +1,20 @@
+{
+  "provider_calls": 30,
+  "prompt_tokens": 170416,
+  "completion_tokens": 29785,
+  "total_tokens": 200201,
+  "currency_cost": "UNKNOWN",
+  "features": [
+    {"feature": "single_story_summary", "cases": 10, "result": "all code 1 after PROD-013 fix", "latency_seconds": [3.25, 13.92]},
+    {"feature": "multi_feed_digest", "cases": 1, "stories": 9, "latency_seconds": 9.14},
+    {"feature": "topic_digest", "cases": 1, "stories": 30, "latency_seconds": 61.82},
+    {"feature": "event_analysis", "cases": 1, "stories": 2, "latency_seconds": 20.63},
+    {"feature": "qa_scopes", "cases": 6, "latency_seconds": [4.78, 24.54]},
+    {"feature": "no_match", "cases": 1, "result": "code -1, no model call"},
+    {"feature": "background_digest", "cases": 1, "stories": 70, "result": "pending->done"},
+    {"feature": "cache_repeat", "cases": 1, "result": "identical answer, one billed call"}
+  ],
+  "provider_errors": {"429": 0, "5xx": 0},
+  "application_500": 1,
+  "expected_no_match": 1
+}

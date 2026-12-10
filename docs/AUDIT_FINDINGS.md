@@ -145,7 +145,7 @@ host credentials belong here.
 - Confidence: CONFIRMED
 - Evidence: 24 h proxy aggregation: 1681×404, 132×200, 116×400, 18×405, 0×5xx;
   errors are `open()` failures for scanner paths such as `/boaform/...`.
-- Impact: log volume only; no application 5xx and no `newsblur.uhi.site` error line.
+- Impact: log volume only; no application 5xx and no `newsblur.example.com` error line.
 - Action: none; outside the application.
 - Status: EXTERNAL.
 
@@ -195,3 +195,139 @@ host credentials belong here.
 - Post-deploy 20 m: 123 container lines, 0 errors, 0 missed heartbeat, queues 0/0,
   2 users/44 feeds/5033 stories/62 clusters/108 members/0 corrections.
 - The production AI row was intentionally not changed; no live provider call or cost.
+
+## Coverage in R07
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web container and application log | CHECKED | 1 h and 24 h `docker logs`; 147 and 28,770 lines; 0 ERROR |
+| PostgreSQL log | CHECKED | 24 h error aggregation; 3 duplicate-key, 11 audit-query errors |
+| Redis | CHECKED | 24 h; 0 errors; queues 0/0 |
+| Reverse proxy | CHECKED | 24 h status aggregation; 0 upstream 5xx |
+| Core worker, beat and AI worker | CHECKED | process table, heartbeat, queue depth, real task consumption |
+| AI effective state | CHECKED | DB row, container env, health, separate `-Q ai` worker |
+| Live provider | CHECKED | direct bounded probe plus real application calls |
+| Real AI features | CHECKED | summaries, digests, topic, event, Q&A, background, cache |
+| Feed success and stale feeds | CHECKED | bounded SQL; 7 stale zero-subscriber feeds |
+| Event clusters and corrections | CHECKED | 65 clusters / 113 members / 0 corrections / 0 unclustered in 72 h |
+| AI task lifecycle | CHECKED | 27 historical digests done; background digest observed pending→done |
+| HTTPS, headers, ports, secrets | CHECKED | `curl -I`, `ss`, header and key-shape scans |
+| Backups, images, disk | CHECKED | full backup verified; 114 images; 56 GB free |
+| Production fault injection | NOT_RUN | explicitly out of scope |
+| Multi-day cost and retention | PARTIAL | one-day usage and current backup/image sizes only |
+
+## R07 status changes
+
+| ID | R07 status | Evidence |
+| --- | --- | --- |
+| PROD-001 | VERIFIED_CLOSED | `AI_ENABLED=true`, health 200 `ok`, separate AI worker running |
+| PROD-002 | VERIFIED_CLOSED | finite 2,000,000/day, 10,000,000/month, concurrency 2; real calls stayed within budget |
+| PROD-003 | OPEN | 3 new duplicate-key errors in the 24 h window; no user-visible corruption |
+| PROD-004 | OPEN | still 7 active zero-subscriber feeds stale >7 days; no deletion |
+| PROD-005 | VERIFIED_CLOSED for the window | 0 unclustered stories in 72 h; 65 clusters / 113 members |
+| PROD-006 | OPEN | 1.3 GB backups, 114 images; retention not changed |
+| PROD-007 | PARTIAL | 11 new audit-query errors from bad remote quoting; process fix not yet enforced |
+| PROD-008 | VERIFIED_CLOSED | real provider probe and real summaries/digests/Q&A succeeded |
+| PROD-009 | EXTERNAL | scanner 404 noise unchanged; no upstream 5xx |
+| PROD-010 | PARTIAL | no missed heartbeat in the observed window; solo core worker remains |
+| PROD-011 | VERIFIED_CLOSED | no-match returns `retrieval=no_match` with no model call; no latest-story fallback |
+| PROD-012 | VERIFIED_CLOSED | document-level handler, Chinese label, mobile floating entry |
+
+## New findings
+
+### PROD-013 — Real single-story summary crashed on an MStory row
+- Severity: P1
+- Category: AI summary runtime
+- Discovery: R07, production, first real call
+- Confidence: CONFIRMED
+- Evidence: `AttributeError: 'MStory' object has no attribute 'feed_id'` at
+  `apps/reader/views/ai.py:51`; the endpoint returned 500. The model field is
+  `story_feed_id`.
+- Impact: the first real summary after enabling AI failed; no user data was
+  changed and no provider cost was incurred for the failed request.
+- Root cause: code assumed a `feed_id` attribute that the model does not expose.
+- Action: use `story.story_feed_id`; added an endpoint test with a real `MStory`.
+- Status: FIXED and VERIFIED_CLOSED; ten real summaries then returned code 1.
+- Remaining risk: low; the test now exercises the model row rather than a mock.
+
+### PROD-014 — Repeated Q&A bypassed the cache and billed again
+- Severity: P2
+- Category: AI cache / cost
+- Discovery: R07, production
+- Confidence: CONFIRMED
+- Evidence: two identical questions produced two answers and the usage counter
+  increased twice; `ai_ask` always passed `refresh=True`.
+- Impact: unnecessary provider calls and spend for repeat questions.
+- Root cause: the view did not distinguish a user-requested refresh from an
+  ordinary repeat.
+- Action: `refresh=bool(payload.get("refresh"))`; added a cache-reuse test.
+- Status: FIXED and VERIFIED_CLOSED; a production repeat returned the identical
+  answer and only the first request was billed.
+- Remaining risk: low; explicit `refresh=true` still intentionally re-calls.
+
+### PROD-015 — Long answers and the mobile Q&A entry were unusable
+- Severity: P2
+- Category: AI Q&A UI / mobile
+- Discovery: R07, production browser
+- Confidence: CONFIRMED
+- Evidence: a cited answer made the dialog 1714 px tall in a 390x844 viewport
+  with no internal scroll; the saved-search Ask button sat at `x=-241` in the
+  off-canvas sidebar.
+- Impact: mobile readers could not reach the answer bottom or open Q&A without
+  discovering the drawer.
+- Root cause: no viewport height cap on the dialog; the only Ask entry lived in
+  a desktop-oriented sidebar header.
+- Action: `max-height:calc(100vh - 96px); overflow-y:auto`; mobile-only floating
+  `提问` button; wrapped saved-search header; translation and token fixes.
+- Status: FIXED and VERIFIED_CLOSED; dialog 748 px, bottom 768 < 844, scroll 1902;
+  floating button at x318/y732 opens the dialog.
+- Remaining risk: low; desktop layout unchanged.
+
+### PROD-016 — Model Markdown and boilerplate terms degraded output
+- Severity: P3
+- Category: AI output / retrieval
+- Discovery: R07, real production outputs
+- Confidence: CONFIRMED
+- Evidence: event output contained a literal `## Event summary`; Q&A contained
+  `**bold**`; the term `report` caused a false-positive relaxed retrieval.
+- Impact: raw formatting in a plain-text UI and avoidable unrelated evidence.
+- Root cause: no output normalization; generic newsroom words were not stopwords.
+- Action: `clean_model_text` strips leading heading marks and bold markers while
+  preserving `[[...]]` citations; added boilerplate stopwords; tests cover both.
+- Status: FIXED; deployed in `fba43e5-20261210-1855`.
+- Remaining risk: tables, backticks and nested lists can still appear; a full
+  Markdown renderer is out of scope.
+
+### PROD-017 — Provider currency cost is not observable
+- Severity: P3
+- Category: AI cost transparency
+- Discovery: R07, provider responses
+- Confidence: UNVERIFIED
+- Evidence: responses expose token usage but no currency amount; the provider
+  dashboard/plan is not available to this process. R07 recorded 200,201 tokens,
+  not a currency figure.
+- Impact: token usage is controlled, but actual spend cannot be independently
+  reconciled from the application.
+- Action: record actual/estimated/unknown usage separately; do not report cost as
+  zero or free.
+- Status: OPEN / EXTERNAL.
+- Remaining risk: medium until the owner reconciles the provider invoice.
+
+## R07 post-deploy recheck
+
+- Image `rssnews/web:a851cf4-20261210-1926`, `.deploy-state phase=succeeded`,
+  previous `aa66736-20261210-1915`, DB 67.
+- live/ready/worker 200; `/_health/ai` 200 `ok`, queue 0, budgets 2,000,000 /
+  10,000,000, concurrency 2, `sync_allowed` and `background_allowed` true.
+- Real provider/model: `auto/deepseek-v4.1-flash` via the configured endpoint.
+- Real feature calls: 10 summaries, 1 multi-feed digest, 1 topic digest, 1 event
+  analysis, Q&A across all/feed/folder/topic/event, 1 no-match, 1 background
+  70-story digest, 1 cache repeat. All intended calls returned code 1; the only
+  500 was PROD-013, fixed before the final image.
+- Usage: 30 provider calls, 170,416 prompt + 29,785 completion = 200,201 tokens;
+  currency cost UNKNOWN.
+- Data after cleanup: 2 users, 44 feeds, 5,033 stories, 37 subscriptions, 65
+  clusters, 113 members, 0 corrections, 27 digests; 7 stale zero-subscriber
+  feeds; 0 unclustered in 72 h. Temporary `r07_probe` user and topic deleted.
+- Logs before the final observation: web 147 lines/1 h and 24 h, 0
+  ERROR/Traceback/Warning; PG 3 duplicate-key + 11 audit-query errors; Redis 0.

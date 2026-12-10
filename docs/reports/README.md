@@ -12,6 +12,7 @@
 | R04 | [R04_DEVELOPMENT_REPORT.md](R04_DEVELOPMENT_REPORT.md) | [R04_SUMMARY.json](R04_SUMMARY.json) | 已开发、已部署生产、15 分钟观察；v0.5.0 |
 | R05 | [R05_DEVELOPMENT_REPORT.md](R05_DEVELOPMENT_REPORT.md) | [R05_SUMMARY.json](R05_SUMMARY.json) | 已开发、已部署生产、16 分钟观察；v0.6.0 |
 | R06 | [R06_DEVELOPMENT_REPORT.md](R06_DEVELOPMENT_REPORT.md) | [R06_SUMMARY.json](R06_SUMMARY.json) | 已开发、已部署生产、16 分钟观察；v0.7.0 |
+| R07 | [R07_DEVELOPMENT_REPORT.md](R07_DEVELOPMENT_REPORT.md) | [R07_SUMMARY.json](R07_SUMMARY.json) | 已开发、已启用生产 AI、真实业务测试、12 分钟观察；v0.8.0 |
 
 审计底稿（子代理输出，未逐条销项，保留原文以便追溯）：
 
@@ -20,6 +21,6 @@
 - `_audit_sec.md` — SSRF/XSS
 - `_audit_web.md` — 路由矩阵、认证、XSS、CSP
 
-R02.1 的证据索引在 `R02_1_evidence/`（测试日志、门禁 JSON、截图、负载原始数据、恢复校验输出）。R02.2 的证据在 `R02_2_EVIDENCE.zip`，包含测试日志、CI 结果、部署/健康/观测脱敏输出。R03 的证据在 `R03_EVIDENCE.zip` 与 `R03_evidence/`，包含聚类测试、生产日志分类、部署/回滚、资源统计和 UI 截图。R04 的证据在 `R04_EVIDENCE.zip` 与 `R04_evidence/`，包含 697 项测试、25 项部署测试、聚类评估/EXPLAIN、生产日志审计、资源快照、事件/主题 UI 截图和观察日志。R05 的证据在 `R05_EVIDENCE.zip` 与 `R05_evidence/`，包含 713 项测试、27 项部署测试、C1–C4、AI 输入清单/worker、生产日志审计、迁移演练、资源快照、16 分钟观察和合成数据 UI 截图。R06 的证据在 `R06_EVIDENCE.zip` 与 `R06_evidence/`，包含 719 项 Django/27 项部署测试、CI、生产审计、部署/健康/smoke、资源快照、16 分钟观察和合成数据问答截图。
+R02.1 的证据索引在 `R02_1_evidence/`（测试日志、门禁 JSON、截图、负载原始数据、恢复校验输出）。R02.2 的证据在 `R02_2_EVIDENCE.zip`，包含测试日志、CI 结果、部署/健康/观测脱敏输出。R03 的证据在 `R03_EVIDENCE.zip` 与 `R03_evidence/`，包含聚类测试、生产日志分类、部署/回滚、资源统计和 UI 截图。R04 的证据在 `R04_EVIDENCE.zip` 与 `R04_evidence/`，包含 697 项测试、25 项部署测试、聚类评估/EXPLAIN、生产日志审计、资源快照、事件/主题 UI 截图和观察日志。R05 的证据在 `R05_EVIDENCE.zip` 与 `R05_evidence/`，包含 713 项测试、27 项部署测试、C1–C4、AI 输入清单/worker、生产日志审计、迁移演练、资源快照、16 分钟观察和合成数据 UI 截图。R06 的证据在 `R06_EVIDENCE.zip` 与 `R06_evidence/`，包含 719 项 Django/27 项部署测试、CI、生产审计、部署/健康/smoke、资源快照、16 分钟观察和合成数据问答截图。R07 的证据在 `R07_EVIDENCE.zip` 与 `R07_evidence/`，包含 733 项 Django/27 项部署测试、CI、真实 AI 调用汇总、生产审计、部署/健康、备份验证、资源快照和 12 分钟观察。
 
 报告里的 `NOT_RUN` 表示环境或授权不允许，不是「通过」。不要把未部署的改动写成已上线。

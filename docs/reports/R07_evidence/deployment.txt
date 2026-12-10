@@ -1,0 +1,9 @@
+production deployment (redacted)
+image: rssnews/web:a851cf4-20261210-1926
+image_id: sha256:5d98fc4dfaa9fdb81ecafbc6c2906d42627c793aba2d3b3fdda0d1003698b7b2
+previous: aa66736-20261210-1915
+deploy_state: phase=succeeded
+migrations: 67
+health: live 200, ready 200, worker 200, ai 200 ok
+budget: daily 2000000, monthly 10000000, concurrency 2, bounded true
+ai_worker: separate celery -Q ai process

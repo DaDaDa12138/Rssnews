@@ -44,3 +44,18 @@ second register. Check web/PG/Redis logs, worker heartbeat and queues, feed and
 event consistency, AI effective state, HTTPS headers/ports, backups and disk.
 Never dump article bodies, private feed URLs, tokens or full environment values
 into evidence. Production fault injection remains out of scope.
+
+
+## R07 AI production rule
+
+The owner has authorized production AI use with the existing legitimate
+provider/account and bounded real business testing. Do not refuse real calls by
+citing old "not authorized" language. Keep positive budgets/concurrency,
+protect keys/private feeds/user data, avoid unbounded retries and duplicate
+generation, and record actual vs estimated vs UNKNOWN usage. Currency cost is
+UNKNOWN until the owner reconciles the provider invoice.
+
+A release is not proven by health 200, a mock, or one live call. Record
+`R07-LIVE`, `R07-LIVE-FEATURES`, `R07-QUALITY`, `R07-COST`, `R07-RETRIEVAL`,
+`R07-LEASE`, `R07-CITATION`, `R07-CACHE` and `R07-OBSERVE` separately, with
+evidence and remaining risk. Production fault injection remains out of scope.

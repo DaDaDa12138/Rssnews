@@ -1,0 +1,14 @@
+{
+  "local_before_mib": 1821,
+  "local_build_gate_mib": 2112,
+  "local_after_mib": 2000,
+  "local_disk_free_gib": 200,
+  "builds": 7,
+  "final_image_mb": 423,
+  "production_total_mib": 5931,
+  "production_available_mib": 2419,
+  "production_disk_free_gb": 56,
+  "web_memory_mib": 317.7,
+  "web_cpu_percent_single_sample": 0.31,
+  "note": "CPU is one docker stats sample, not a continuous peak."
+}

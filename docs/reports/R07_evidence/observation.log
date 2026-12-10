@@ -1,0 +1,36 @@
+2026-12-10T11:30:10Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.34%:320.8MiB / 1GiB
+restarts=0
+2026-12-10T11:31:13Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.45%:324.5MiB / 1GiB
+restarts=0
+2026-12-10T11:32:16Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.52%:324.1MiB / 1GiB
+restarts=0
+2026-12-10T11:33:19Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.26%:324.1MiB / 1GiB
+restarts=0
+2026-12-10T11:34:23Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.56%:331.3MiB / 1GiB
+restarts=0
+2026-12-10T11:35:26Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.39%:326.4MiB / 1GiB
+restarts=0
+2026-12-10T11:36:29Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.39%:326.5MiB / 1GiB
+restarts=0
+2026-12-10T11:37:32Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.32%:330.2MiB / 1GiB
+restarts=0
+2026-12-10T11:38:35Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.15%:333.4MiB / 1GiB
+restarts=0
+2026-12-10T11:39:39Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.49%:336MiB / 1GiB
+restarts=0
+2026-12-10T11:40:42Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.33%:336.1MiB / 1GiB
+restarts=0
+2026-12-10T11:41:45Z live=200 ready=200 worker=200 ai=200 queues={"celery": 0, "ai": 0}
+stats=newsblur_web:0.37%:336.1MiB / 1GiB
+restarts=0

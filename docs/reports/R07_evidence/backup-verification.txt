@@ -1,0 +1,6 @@
+full backup: /srv/backups/r07-full-20261010-101618
+postgres: 15 MB, 53 tables
+redis: 806 KB, 2644 keys, 15 Redis keys
+media: 5.6 MB, 6643 entries
+verify-backup.sh: core counts/digests OK; Redis PASS; media PASS
+note: path is the recorded backup directory; contents are not committed.

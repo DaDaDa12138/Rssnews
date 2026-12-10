@@ -1,0 +1,872 @@
+{
+  "release": {
+    "version": "v0.8.0",
+    "source_commit": "a851cf4",
+    "tag": "v0.8.0",
+    "production_image": "rssnews/web:a851cf4-20261210-1926",
+    "image_id": "sha256:5d98fc4dfaa9fdb81ecafbc6c2906d42627c793aba2d3b3fdda0d1003698b7b2",
+    "previous_image": "aa66736-20261210-1915",
+    "migrations": 67
+  },
+  "git": {
+    "base": "920dc9b",
+    "main": "a851cf4",
+    "prs": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "ci_final": "48534965414"
+  },
+  "ai_authorization": {
+    "owner_authorized": true,
+    "scope": "existing legitimate provider/account; bounded real business tests",
+    "per_call_approval": false,
+    "new_paid_plan": false,
+    "budget_changed_to": {
+      "daily_tokens": 2000000,
+      "monthly_tokens": 10000000,
+      "max_concurrent": 2
+    },
+    "currency_cap": "not specified; provider invoice reconciliation required"
+  },
+  "ai_effective_state": {
+    "enabled": true,
+    "deployment_enabled": true,
+    "worker_env": true,
+    "sync_allowed": true,
+    "background_allowed": true,
+    "state": "ok",
+    "queue_depth": 0,
+    "health_status": 200,
+    "worker": "separate celery -Q ai"
+  },
+  "ai_provider": {
+    "type": "OpenAI-compatible",
+    "model": "auto/deepseek-v4.1-flash",
+    "base_url": "configured (redacted)",
+    "api_key_present": true,
+    "api_key_committed": false
+  },
+  "ai_live_provider_verified": true,
+  "ai_live_feature_results": [
+    {
+      "feature": "single_story_summary",
+      "cases": 10,
+      "success": 10,
+      "latency_seconds": [
+        3.25,
+        13.92
+      ]
+    },
+    {
+      "feature": "multi_feed_digest",
+      "cases": 1,
+      "stories": 9,
+      "success": 1,
+      "latency_seconds": 9.14
+    },
+    {
+      "feature": "topic_digest",
+      "cases": 1,
+      "stories": 30,
+      "success": 1,
+      "latency_seconds": 61.82
+    },
+    {
+      "feature": "event_analysis",
+      "cases": 1,
+      "stories": 2,
+      "success": 1,
+      "latency_seconds": 20.63
+    },
+    {
+      "feature": "qa_all",
+      "cases": 1,
+      "success": 1,
+      "latency_seconds": 4.78,
+      "retrieval": "relaxed"
+    },
+    {
+      "feature": "qa_feed",
+      "cases": 1,
+      "success": 1,
+      "latency_seconds": 14.9,
+      "retrieval": "exact"
+    },
+    {
+      "feature": "qa_folder",
+      "cases": 1,
+      "success": 1,
+      "latency_seconds": 9.4
+    },
+    {
+      "feature": "qa_topic",
+      "cases": 1,
+      "success": 1,
+      "latency_seconds": 24.54
+    },
+    {
+      "feature": "qa_event",
+      "cases": 1,
+      "success": 1,
+      "latency_seconds": 15.29
+    },
+    {
+      "feature": "qa_no_match",
+      "cases": 1,
+      "success": 1,
+      "model_calls": 0,
+      "retrieval": "no_match"
+    },
+    {
+      "feature": "background_digest",
+      "cases": 1,
+      "stories": 70,
+      "success": 1,
+      "latency_seconds": 20
+    },
+    {
+      "feature": "qa_cache_repeat",
+      "cases": 1,
+      "success": 1,
+      "new_provider_calls": 1
+    }
+  ],
+  "ai_test_plan": {
+    "summary_cases": 10,
+    "digest_cases": 1,
+    "topic_cases": 1,
+    "event_cases": 1,
+    "qa_cases": 6,
+    "no_match_cases": 1,
+    "background_cases": 1,
+    "cache_cases": 1,
+    "note": "bounded by provider quota and production safety; not the full suggested 30-50 per feature"
+  },
+  "ai_test_cases": [
+    {
+      "feature": "summary",
+      "count": 10,
+      "scope": "3 subscribed feeds",
+      "result": "10/10 code 1 after PROD-013"
+    },
+    {
+      "feature": "multi_feed_digest",
+      "count": 1,
+      "scope": "72h, 9 stories",
+      "result": "done"
+    },
+    {
+      "feature": "topic_digest",
+      "count": 1,
+      "scope": "30 stories",
+      "result": "done"
+    },
+    {
+      "feature": "event",
+      "count": 1,
+      "scope": "2 reports / 2 sources",
+      "result": "done"
+    },
+    {
+      "feature": "qa",
+      "count": 6,
+      "scope": "all/feed/folder/topic/event + no-match",
+      "result": "5 answers + 1 no_match"
+    },
+    {
+      "feature": "background",
+      "count": 1,
+      "scope": "70 stories",
+      "result": "pending->done"
+    },
+    {
+      "feature": "cache",
+      "count": 1,
+      "scope": "identical question",
+      "result": "identical answer; one billed call"
+    }
+  ],
+  "ai_quality_evaluation": {
+    "method": "engineering comparison against originals; citation presence and source links; no independent human fact-check",
+    "sample_size": 30,
+    "strengths": [
+      "Chinese summaries relevant",
+      "event differences visible",
+      "citations clickable",
+      "no-match avoids model call"
+    ],
+    "weaknesses": [
+      "one overreach inference",
+      "one body-less meta-summary",
+      "one false-positive relaxed retrieval before stopword fix",
+      "small sample",
+      "no user feedback"
+    ],
+    "limitations": "not an accuracy percentage; cannot represent the whole production system"
+  },
+  "ai_failure_cases": [
+    {
+      "id": "PROD-013",
+      "case": "first real summary",
+      "error": "AttributeError MStory.feed_id",
+      "status": "fixed"
+    },
+    {
+      "id": "PROD-014",
+      "case": "repeated question",
+      "error": "cache bypass / double billing",
+      "status": "fixed"
+    },
+    {
+      "id": "PROD-016",
+      "case": "event/Q&A output",
+      "error": "literal Markdown and report false positive",
+      "status": "fixed"
+    },
+    {
+      "id": "QUAL-001",
+      "case": "body-less article",
+      "error": "meta-summary instead of article summary",
+      "status": "open UX"
+    },
+    {
+      "id": "QUAL-002",
+      "case": "causal question",
+      "error": "inferred cause beyond evidence",
+      "status": "prompt risk"
+    }
+  ],
+  "ai_request_metrics": {
+    "provider_calls": 30,
+    "successful_business_calls": 29,
+    "application_500": 1,
+    "expected_no_match": 1,
+    "429": 0,
+    "5xx": 0,
+    "timeouts": 0
+  },
+  "ai_usage": {
+    "brief": {
+      "calls": 13,
+      "prompt_tokens": 56671,
+      "completion_tokens": 4480
+    },
+    "digest": {
+      "calls": 17,
+      "prompt_tokens": 113745,
+      "completion_tokens": 25305
+    },
+    "total": {
+      "calls": 30,
+      "prompt_tokens": 170416,
+      "completion_tokens": 29785,
+      "tokens": 200201
+    }
+  },
+  "ai_cost": {
+    "currency": "UNKNOWN",
+    "amount": null,
+    "basis": "provider response exposes token usage only; invoice not reconciled",
+    "claimed_free": false
+  },
+  "ai_latency": {
+    "summary_seconds": [
+      3.25,
+      13.92
+    ],
+    "multi_feed_digest_seconds": 9.14,
+    "topic_digest_seconds": 61.82,
+    "event_seconds": 20.63,
+    "qa_seconds": [
+      4.78,
+      24.54
+    ],
+    "background_digest_seconds": 20,
+    "p50": "NOT_RUN",
+    "p95": "NOT_RUN",
+    "reason": "small bounded sample"
+  },
+  "ai_cache_metrics": {
+    "repeat_question_second_call_billed": false,
+    "repeat_answer_identical": true,
+    "summary_cached_rows_seconds": 0.02,
+    "cache_hit_rate": "NOT_MEASURED"
+  },
+  "ai_budget_validation": {
+    "daily_limit": 2000000,
+    "monthly_limit": 10000000,
+    "bounded": true,
+    "usage_within_limit": true,
+    "cross_day_month_unit_tests": true,
+    "unknown_usage_supported": true,
+    "fail_closed_on_redis_error": true
+  },
+  "ai_concurrency_validation": {
+    "limit": 2,
+    "owned_slots": true,
+    "old_token_cannot_release_new": true,
+    "real_burst_tested": false,
+    "note": "unit tests plus sequential real calls; no high-concurrency burst"
+  },
+  "retrieval_validation": {
+    "scopes": [
+      "all",
+      "feed",
+      "folder",
+      "topic",
+      "event"
+    ],
+    "time_window_before_retrieval": true,
+    "unknown_scope_rejected": true,
+    "no_match_no_model_call": true,
+    "latest_story_fallback": false,
+    "relaxed_labeled": true,
+    "remaining_risk": "generic terms can still cause false positives"
+  },
+  "citation_sent_manifest": {
+    "question_sent_stats": true,
+    "event_sent_stats": true,
+    "citations_limited_to_sent": true,
+    "unknown_citations_stripped": true,
+    "independent_fact_check": false,
+    "note": "citation validity is not factual truth"
+  },
+  "task_lifecycle_validation": {
+    "background_pending_to_done": true,
+    "cancel_path_tested": true,
+    "lease_owner_unique": true,
+    "atomic_final_write": true,
+    "sigkill_redis_fault_drill": "NOT_RUN",
+    "note": "deterministic tests only"
+  },
+  "prompt_comparison": {
+    "prompt_version": "r07-2026-12-10",
+    "changes": [
+      "clean_model_text",
+      "boilerplate stopwords",
+      "event headings contract",
+      "question context sent manifest"
+    ],
+    "ab_test": "NOT_RUN",
+    "reason": "avoid duplicate paid calls"
+  },
+  "production_ai_resource_samples": [
+    {
+      "timestamp": "2026-12-10T11:30:10Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.34,
+      "memory": "320.8MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:31:13Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.45,
+      "memory": "324.5MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:32:16Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.52,
+      "memory": "324.1MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:33:19Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.26,
+      "memory": "324.1MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:34:23Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.56,
+      "memory": "331.3MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:35:26Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.39,
+      "memory": "326.4MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:36:29Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.39,
+      "memory": "326.5MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:37:32Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.32,
+      "memory": "330.2MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:38:35Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.15,
+      "memory": "333.4MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:39:39Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.49,
+      "memory": "336MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:40:42Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.33,
+      "memory": "336.1MiB / 1GiB",
+      "restarts": 0
+    },
+    {
+      "timestamp": "2026-12-10T11:41:45Z",
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "queues": {
+        "celery": 0,
+        "ai": 0
+      },
+      "cpu_percent": 0.37,
+      "memory": "336.1MiB / 1GiB",
+      "restarts": 0
+    }
+  ],
+  "production_core_impact": {
+    "rss_health": "no observed degradation",
+    "queues_after_tests": {
+      "celery": 0,
+      "ai": 0
+    },
+    "web_5xx": 0,
+    "container_restarts": 0,
+    "oom": false,
+    "p95": "NOT_MEASURED",
+    "note": "observed window only",
+    "observation_samples": 12,
+    "observation_window": {
+      "start": "2026-12-10T11:30:10Z",
+      "end": "2026-12-10T11:41:45Z"
+    },
+    "web_memory_range": [
+      "320.8MiB / 1GiB",
+      "336MiB / 1GiB"
+    ],
+    "web_cpu_percent_range": [
+      0.15,
+      0.56
+    ],
+    "all_health_200": true,
+    "all_queues_zero": true
+  },
+  "production_audit_coverage": [
+    {
+      "area": "web/logs",
+      "status": "CHECKED"
+    },
+    {
+      "area": "postgres",
+      "status": "CHECKED"
+    },
+    {
+      "area": "redis",
+      "status": "CHECKED"
+    },
+    {
+      "area": "proxy",
+      "status": "CHECKED"
+    },
+    {
+      "area": "core/AI worker",
+      "status": "CHECKED"
+    },
+    {
+      "area": "provider",
+      "status": "CHECKED"
+    },
+    {
+      "area": "real AI features",
+      "status": "CHECKED"
+    },
+    {
+      "area": "feeds",
+      "status": "CHECKED"
+    },
+    {
+      "area": "events",
+      "status": "CHECKED"
+    },
+    {
+      "area": "backups/images",
+      "status": "CHECKED"
+    },
+    {
+      "area": "fault injection",
+      "status": "NOT_RUN"
+    },
+    {
+      "area": "multi-day cost/retention",
+      "status": "PARTIAL"
+    }
+  ],
+  "production_findings": [
+    {
+      "id": "PROD-001",
+      "severity": "P1",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-002",
+      "severity": "P1",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-003",
+      "severity": "P2",
+      "status": "OPEN"
+    },
+    {
+      "id": "PROD-004",
+      "severity": "P3",
+      "status": "OPEN"
+    },
+    {
+      "id": "PROD-005",
+      "severity": "P3",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-006",
+      "severity": "P3",
+      "status": "OPEN"
+    },
+    {
+      "id": "PROD-007",
+      "severity": "P3",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "PROD-008",
+      "severity": "P2",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-009",
+      "severity": "P3",
+      "status": "EXTERNAL"
+    },
+    {
+      "id": "PROD-010",
+      "severity": "P3",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "PROD-011",
+      "severity": "P3",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-012",
+      "severity": "P3",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-013",
+      "severity": "P1",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-014",
+      "severity": "P2",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-015",
+      "severity": "P2",
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-016",
+      "severity": "P3",
+      "status": "FIXED"
+    },
+    {
+      "id": "PROD-017",
+      "severity": "P3",
+      "status": "OPEN"
+    }
+  ],
+  "findings_history": [
+    {
+      "id": "PROD-001",
+      "r06": "FIXED",
+      "r07": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-002",
+      "r06": "FIXED",
+      "r07": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-003",
+      "r06": "INVESTIGATING",
+      "r07": "OPEN"
+    },
+    {
+      "id": "PROD-004",
+      "r06": "OPEN",
+      "r07": "OPEN"
+    },
+    {
+      "id": "PROD-005",
+      "r06": "INVESTIGATING",
+      "r07": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-006",
+      "r06": "OPEN",
+      "r07": "OPEN"
+    },
+    {
+      "id": "PROD-007",
+      "r06": "MITIGATED",
+      "r07": "PARTIAL"
+    },
+    {
+      "id": "PROD-008",
+      "r06": "DEFERRED",
+      "r07": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-009",
+      "r06": "EXTERNAL",
+      "r07": "EXTERNAL"
+    },
+    {
+      "id": "PROD-010",
+      "r06": "PARTIAL",
+      "r07": "PARTIAL"
+    },
+    {
+      "id": "PROD-011",
+      "r06": "FIXED",
+      "r07": "VERIFIED_CLOSED"
+    },
+    {
+      "id": "PROD-012",
+      "r06": "FIXED",
+      "r07": "VERIFIED_CLOSED"
+    }
+  ],
+  "resource_budget_enforcement": {
+    "gate": "deploy/ops/resource-gate.sh",
+    "normal_test_mib": 1024,
+    "heavy_mib": 2048,
+    "disk_gib": 10,
+    "heavy_tasks": 1,
+    "temp_stack": 1,
+    "builds": 7,
+    "global_prune": false
+  },
+  "resource_before": {
+    "available_mib": 1821,
+    "disk_free_gib": 200,
+    "containers": 7
+  },
+  "resource_samples": [
+    {
+      "stage": "build_gate",
+      "available_mib": 2112
+    },
+    {
+      "stage": "after_build",
+      "available_mib": 2000
+    }
+  ],
+  "resource_after": {
+    "available_mib": 2000,
+    "disk_free_gib": 200,
+    "containers": 7,
+    "temporary_probe_removed": true
+  },
+  "resource_cleanup": {
+    "probe_user": "deleted",
+    "probe_topic": "deleted",
+    "mock_ai": "not used in production",
+    "dev_stack": "stopped/restored as needed",
+    "global_prune": false
+  },
+  "release_history": [
+    {
+      "commit": "27c3a07",
+      "image": "6d15857-20261210-1815",
+      "ci": "48522624182",
+      "pr": 9
+    },
+    {
+      "commit": "9c2b91f",
+      "image": "4031c44-20261210-1826",
+      "ci": "48524533445",
+      "pr": 10
+    },
+    {
+      "commit": "82826ca",
+      "image": "e4d2863-20261210-1844",
+      "ci": "48527700775",
+      "pr": 11
+    },
+    {
+      "commit": "33f0cd6",
+      "image": "fba43e5-20261210-1855",
+      "ci": "48529519840",
+      "pr": 12
+    },
+    {
+      "commit": "c3bed44",
+      "image": "cea21f8-20261210-1907",
+      "ci": "48531730290",
+      "pr": 13
+    },
+    {
+      "commit": "c024e67",
+      "image": "aa66736-20261210-1915",
+      "ci": "48533128793",
+      "pr": 14
+    },
+    {
+      "commit": "f7ee598",
+      "image": "a851cf4-20261210-1926",
+      "ci": "48534965414",
+      "pr": 15
+    }
+  ],
+  "gates": {
+    "R07-AUDIT": "PASS",
+    "R07-COST": "PARTIAL",
+    "R07-RETRIEVAL": "PARTIAL",
+    "R07-LEASE": "PARTIAL",
+    "R07-CITATION": "PARTIAL",
+    "R07-CACHE": "PARTIAL",
+    "R07-AI-ENABLE": "PASS",
+    "R07-LIVE": "PASS",
+    "R07-LIVE-FEATURES": "PASS",
+    "R07-QUALITY": "PARTIAL",
+    "R07-RESOURCE": "PARTIAL",
+    "R07-CORE": "PASS",
+    "R07-OBSERVE": "PASS"
+  },
+  "next_round_recommendations": [
+    "reproduce PROD-003 in isolated concurrent database",
+    "reversible disable for zero-subscriber stale feeds",
+    "backup/image retention policy",
+    "parameterized read-only audit SQL helper",
+    "evaluate core worker/beat separation",
+    "owner reconcile provider invoice",
+    "larger independent quality sample",
+    "isolated lease/Redis/SIGKILL drill",
+    "mobile scope selector",
+    "long-term observation"
+  ],
+  "production_log_review_after_deploy": {
+    "window": "30m after final deploy",
+    "web_lines": 330,
+    "errors": 0,
+    "health_live": 200,
+    "ai_status": "ok",
+    "ai_queue": 0
+  }
+}

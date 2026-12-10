@@ -158,3 +158,45 @@ A release is not ready until the round's bounded production audit is recorded in
 `docs/AUDIT_FINDINGS.md` and the R06 report. The audit must state CHECKED,
 PARTIAL, NOT_CHECKED or N/A per area, the observation window, and whether a
 finding is CONFIRMED, SUSPECTED or UNVERIFIED. Health 200 alone is not coverage.
+
+## R07 AI production authorization
+
+The owner has authorized production AI enablement and substantial real testing
+against the existing legitimate provider/account, without per-call approval.
+This is not unlimited spending:
+
+- Keep positive daily/monthly token budgets and a positive concurrency limit.
+- Do not buy a new paid plan, top up, switch to an unknown provider, or create a
+  new paid service without a new owner decision.
+- Record actual, estimated and UNKNOWN usage separately. Never report an
+  unknown currency cost as free.
+- Do not run unbounded retries, repeated identical generations, large parallel
+  digests, or production load tests.
+- Protect API keys, private feeds, article bodies and user data.
+- Stop expanding real calls if provider errors, budget anomalies, queue growth,
+  OOM, or core RSS degradation appear.
+
+Every round must still perform a bounded read-only production audit even when
+the change is small. A real AI feature test is not proven by a health endpoint,
+a mock, one HTTP 200, or a single `done` task. Use the R07 gates
+`R07-LIVE`, `R07-LIVE-FEATURES`, `R07-QUALITY`, `R07-COST`, `R07-RETRIEVAL`,
+`R07-LEASE`, `R07-CITATION`, `R07-CACHE`, `R07-OBSERVE`; mark `PARTIAL` or
+`NOT_RUN` honestly.
+
+## R07 release sequence
+
+1. Bounded production audit and findings register update.
+2. Pre-enable fixes: budget, concurrency, retrieval, sent manifest, cache,
+   citations, lease.
+3. Targeted tests, full regression, CI.
+4. Commit, PR, merge, exact image build.
+5. Full backup and restore verification.
+6. Deploy, then enable AI in the deployment environment and recreate the
+   container; a restart alone may not reload env.
+7. Verify health, separate AI worker, provider, and real features.
+8. Re-audit logs, queues, data, resources and RSS impact.
+9. Tag/release only after the deployed image is verified.
+
+Do not use production fault injection. SIGKILL/Redis failure/lease takeover
+drills belong in an isolated environment or CI. Never restore an old database
+over newer real data, force-push, or delete real user data/backups.

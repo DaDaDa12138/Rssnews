@@ -10,7 +10,7 @@ urlpatterns = [
     re_path(r"^login", views.login, name="welcome-login"),
     # Usernames can hold spaces and punctuation that \w+ won't match, which made
     # reverse() raise NoReverseMatch while building autologin links for emails.
-    re_path(r"^autologin/(?P<username>[^/]+)/(?P<secret>\w+)/?", views.autologin, name="autologin"),
+    re_path(r"^autologin/(?P<username>[^/]+)/(?P<secret>[-\w]+)/?", views.autologin, name="autologin"),
     re_path(r"^dev/autologin/?$", views.dev_autologin, name="dev-autologin-default"),
     re_path(r"^dev/autologin/(?P<username>\w+)/?$", views.dev_autologin, name="dev-autologin"),
     re_path(r"^signup", views.signup, name="welcome-signup"),

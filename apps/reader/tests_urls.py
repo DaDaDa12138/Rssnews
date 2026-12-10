@@ -97,3 +97,14 @@ class UrlMapTests(TestCase):
         self.assertEqual(urls["load-feeds"], "/reader/feeds")
         self.assertEqual(urls["profile-set-preference"], "/profile/set_preference")
         self.assertIn("domain", urls)
+
+
+class AutologinTokenRouteTests(TestCase):
+    def test_a_urlsafe_secret_with_a_hyphen_reverses(self):
+        # token_urlsafe emits '-' and '_'; a \w+ route made reverse() fail for
+        # roughly half of the generated secrets and broke OPML import emails.
+        url = reverse(
+            "autologin",
+            kwargs={"username": "opmltask", "secret": "-fD3wsmcOysYM60a5GsRrx5J6WznwzM4"},
+        )
+        self.assertIn("-fD3wsmcOysYM60a5GsRrx5J6WznwzM4", url)

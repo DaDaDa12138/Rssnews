@@ -8763,3 +8763,27 @@ msgstr "复制分享链接"
 
 msgid "Anyone with this link can read the topic results."
 msgstr "任何获得此链接的人都可以阅读主题结果。"
+
+msgid "Ask your subscriptions"
+msgstr "向你的订阅提问"
+
+msgid "What changed this week?"
+msgstr "本周发生了什么变化？"
+
+msgid "Answers use only the stories in the selected time range and include source links. The model never sees your whole library."
+msgstr "回答只使用所选时间范围内的文章，并附来源链接；模型不会看到你的整个资料库。"
+
+msgid "Searching your subscriptions…"
+msgstr "正在检索你的订阅…"
+
+msgid "Working…"
+msgstr "处理中…"
+
+msgid "Could not answer that question."
+msgstr "无法回答这个问题。"
+
+msgid "Ask a question first."
+msgstr "请先输入问题。"
+
+msgid "The answer is taking too long. Try again later."
+msgstr "回答耗时过长，请稍后再试。"

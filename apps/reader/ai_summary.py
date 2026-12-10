@@ -171,7 +171,18 @@ def forget_config():
 
 
 def is_configured():
-    return get_config().usable
+    """True only when the deployment and budget gates also allow a call.
+
+    ``config.usable`` says the endpoint, key and model exist. It does not say the
+    deployment enabled AI, that a worker exists, or that spending is bounded.
+    Every synchronous entry point goes through this gate so a database row cannot
+    silently turn on paid calls while AI_ENABLED is false.
+    """
+    if not get_config().usable:
+        return False
+    from apps.reader import ai_worker
+
+    return ai_worker.status()["sync_allowed"]
 
 
 def _plain_text(raw):
@@ -709,6 +720,25 @@ DIGEST_SYSTEM_PROMPT = (
     "item ids you actually used; never invent an id and never cite a whole source."
 )
 
+QUESTION_SYSTEM_PROMPT = (
+    "You answer a reader's question using only the supplied subscription items. "
+    "Answer in the language of the question. Be concrete, distinguish what the "
+    "sources report from your own inference, and say plainly when the items do not "
+    "support an answer. Cite the item ids you actually used at the end of the "
+    "relevant sentence with [[#id]] blocks; never invent an id or cite an item "
+    "that is not in the supplied list. Do not use external knowledge."
+)
+
+
+EVENT_SYSTEM_PROMPT = (
+    "You analyse one news event across several sources. Use only the supplied "
+    "items. Answer in the language most items use, with exactly these headings: "
+    "Event summary; Shared facts; Source additions; Differences; Unconfirmed; "
+    "Citations. Keep every claim tied to a supplied item and cite it with [[#id]]. "
+    "Do not treat repetition across sources as proof, and do not invent facts."
+)
+
+
 DIGEST_SOURCE_SYSTEM_PROMPT = (
     "You summarise one news source for a reader who already saw the headlines. Answer "
     "in the language of the source with 3 to 5 short paragraphs separated by one blank "
@@ -882,12 +912,13 @@ def parse_digest(text, titles, allowed_hashes=None):
                 name, _, rest = line.partition(separator)
                 name = name.strip().strip("*#").strip()
                 matched = _match_title(name, by_title)
+                cleaned, _sources = _strip_citations(rest.strip(), allowed_hashes)
                 if matched:
-                    lines[matched] = rest.strip()
+                    lines[matched] = cleaned
                     break
                 # unknown source name: keep it only if it looks like a short label
-                if 0 < len(name) <= 40 and rest.strip():
-                    lines.setdefault(name, rest.strip())
+                if 0 < len(name) <= 40 and cleaned:
+                    lines.setdefault(name, cleaned)
                 break
     return bullets[:BULLET_LIMIT], lines
 
@@ -1025,6 +1056,139 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         "fallback": not bullets and not lines,
         "batches": 1 if single_call else total_batches,
     }
+    cache.set(cache_key, result, 60 * 30)
+    return result
+
+
+def build_question_prompt(groups, question, coverage):
+    """Bounded context for the subscription Q&A MVP, with citable item ids."""
+    lines = [
+        "Question: %s" % question,
+        "Coverage: %s" % coverage,
+        "",
+        "Items:",
+    ]
+    budget = 24000
+    for group in groups:
+        lines.append("## %s" % group["title"])
+        for story in group["stories"]:
+            title = (story.story_title or "").strip()
+            body = _plain_text(story_html(story))[:1200]
+            date = story.story_date.isoformat() if getattr(story, "story_date", None) else ""
+            line = "- [%s] %s (%s) — %s [[#%s]]" % (
+                date, title, group["title"], body, story.story_hash
+            )
+            if budget - len(line) < 0:
+                lines.append("- … additional items omitted from this bounded prompt")
+                return "\n".join(lines)
+            budget -= len(line)
+            lines.append(line)
+        lines.append("")
+    return "\n".join(lines)
+
+
+def parse_question_answer(text, allowed_hashes, stories):
+    """Turn model citation ids into numbered sources and strip unknown ids."""
+    by_hash = {getattr(story, "story_hash", ""): story for story in stories}
+    ordered = []
+    numbers = {}
+
+    def replace(match):
+        ids = [item.strip().lstrip("#") for item in match.group(1).split(",")]
+        valid = [story_hash for story_hash in ids if story_hash in allowed_hashes and story_hash in by_hash]
+        if not valid:
+            return ""
+        labels = []
+        for story_hash in valid:
+            if story_hash not in numbers:
+                ordered.append(story_hash)
+                numbers[story_hash] = len(ordered)
+            labels.append(str(numbers[story_hash]))
+        return "[%s]" % ",".join(labels)
+
+    answer = CITATION_RE.sub(replace, text or "").strip()
+    sources = []
+    for story_hash in ordered:
+        story = by_hash[story_hash]
+        sources.append({
+            "hash": story_hash,
+            "title": (story.story_title or "").strip(),
+            "permalink": (story.story_permalink or "").strip(),
+            "date": story.story_date.isoformat() if getattr(story, "story_date", None) else None,
+        })
+    return answer, sources
+
+
+def build_event_prompt(groups, label):
+    lines = [
+        "Event window: %s" % label,
+        "Compare the reports below. Separate shared reporting, source-specific additions, "
+        "differences, and unconfirmed claims.",
+        "",
+    ]
+    budget = 26000
+    for group in groups:
+        lines.append("## %s" % group["title"])
+        for story in group["stories"]:
+            title = (story.story_title or "").strip()
+            body = _plain_text(story_html(story))[:1800]
+            date = story.story_date.isoformat() if getattr(story, "story_date", None) else ""
+            line = "- [%s] %s — %s [[#%s]]" % (date, title, body, story.story_hash)
+            if budget - len(line) < 0:
+                lines.append("- … additional reports omitted from this bounded prompt")
+                return "\n".join(lines)
+            budget -= len(line)
+            lines.append(line)
+        lines.append("")
+    return "\n".join(lines)
+
+
+def summarize_event(groups, label, key, refresh=False, progress=None):
+    """A cross-source event brief, with the same server-side citation filter."""
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:event:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+    prompt = build_event_prompt(groups, label)
+    text = call_model(prompt, system=EVENT_SYSTEM_PROMPT, style="digest")
+    if progress:
+        progress(1, 1)
+    allowed = {
+        getattr(story, "story_hash", "")
+        for group in groups
+        for story in group["stories"]
+    }
+    stories = [story for group in groups for story in group["stories"]]
+    answer, sources = parse_question_answer(text, allowed, stories)
+    result = {"overview": answer, "sources": sources, "fallback": not sources}
+    cache.set(cache_key, result, 60 * 30)
+    return result
+
+
+def summarize_question(groups, question, coverage, key, refresh=False, progress=None):
+    """One bounded, cited answer over an already-authorized story set."""
+    from django.core.cache import cache
+
+    cache_key = f"ai-digest:v1:question:{key}"
+    if not refresh:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+    prompt = build_question_prompt(groups, question, coverage)
+    text = call_model(prompt, system=QUESTION_SYSTEM_PROMPT, style="digest")
+    if progress:
+        progress(1, 1)
+    allowed = {
+        getattr(story, "story_hash", "")
+        for group in groups
+        for story in group["stories"]
+    }
+    stories = [story for group in groups for story in group["stories"]]
+    answer, sources = parse_question_answer(text, allowed, stories)
+    result = {"answer": answer, "sources": sources, "fallback": not sources}
     cache.set(cache_key, result, 60 * 30)
     return result
 

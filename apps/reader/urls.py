@@ -116,6 +116,7 @@ urlpatterns = [
     re_path(r"^ai/digest/(?P<digest_id>\d+)/retry/?$", views.ai_digest_retry, name="ai-digest-retry"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/?$", views.ai_digest_detail, name="ai-digest-detail"),
     re_path(r"^ai/scope/digest/?$", views.ai_scope_digest, name="ai-scope-digest"),
+    re_path(r"^ai/ask/?$", views.ai_ask, name="ai-ask"),
     re_path(r"^ai/digest/?$", views.ai_digest, name="ai-digest"),
     re_path(r"^push/key/?$", views.push_key, name="push-key"),
     re_path(r"^push/subscribe/?$", views.push_subscribe, name="push-subscribe"),

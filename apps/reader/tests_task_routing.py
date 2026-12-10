@@ -67,7 +67,7 @@ class AIHealthTests(TestCase):
         self.assertEqual(response.json()["status"], "stale")
 
     @override_settings(AI_ENABLED=False, AI_WORKER_ENABLED=True)
-    def test_settings_enabled_but_environment_worker_off_requires_restart(self):
+    def test_settings_enabled_but_environment_ai_off_is_a_configuration_mismatch(self):
         from django.test import Client
 
         from apps.reader import ai_summary
@@ -79,7 +79,7 @@ class AIHealthTests(TestCase):
         ai_summary.forget_config()
         response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["state"], "restart_required")
+        self.assertEqual(response.json()["state"], "configuration_mismatch")
 
     def test_disabled_worker_reports_disabled(self):
         from django.test import Client, override_settings

@@ -150,3 +150,11 @@ written rationale.
 - `/_health/ai` returning `restart_required` is a capability state, not a worker
   success. Do not enable a paid provider or change owner AI settings to make the
   endpoint green.
+
+
+## R06 production audit gate
+
+A release is not ready until the round's bounded production audit is recorded in
+`docs/AUDIT_FINDINGS.md` and the R06 report. The audit must state CHECKED,
+PARTIAL, NOT_CHECKED or N/A per area, the observation window, and whether a
+finding is CONFIRMED, SUSPECTED or UNVERIFIED. Health 200 alone is not coverage.

@@ -7930,3 +7930,61 @@ body.NB-digest-open #story_taskbar {
     font-size: 11px;
 }
 .NB-story-event-current-label { font-style: italic; }
+
+/* R06: subscription Q&A MVP. */
+.NB-ai-ask {
+    margin-left: 4px;
+}
+.NB-ask-dialog {
+    padding: 16px 18px 18px;
+    color: var(--nb-text);
+}
+.NB-ask-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+}
+.NB-ask-hint {
+    margin: 0 0 12px;
+    color: var(--nb-text-soft);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.NB-ask-question {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 92px;
+    padding: 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: 4px;
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    resize: vertical;
+}
+.NB-ask-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+}
+.NB-ask-row label {
+    color: var(--nb-text-soft);
+    font-size: 12px;
+}
+.NB-ask-result {
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+.NB-ask-answer {
+    white-space: pre-wrap;
+}
+.NB-ask-sources {
+    margin: 10px 0 0;
+    padding-left: 20px;
+}
+.NB-ask-sources li {
+    margin: 3px 0;
+}

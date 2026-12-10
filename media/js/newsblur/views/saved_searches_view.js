@@ -104,6 +104,7 @@ NEWSBLUR.Views.SavedSearches = Backbone.View.extend({
         'click .NB-saved-searches-edit': 'edit_topic',
         'click .NB-saved-searches-topic': 'open_topic_editor',
         'click .NB-events-browse': 'open_events',
+        'click .NB-ai-ask': 'open_ask',
         'click .NB-saved-searches-save': 'save_current_search'
     },
 
@@ -220,6 +221,12 @@ NEWSBLUR.Views.SavedSearches = Backbone.View.extend({
         e.preventDefault();
         e.stopPropagation();
         NEWSBLUR.Views.TopicDialog.open_editor();
+    },
+
+    open_ask: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        NEWSBLUR.Views.AskDialog.open();
     },
 
     edit_topic: function (e) {
@@ -611,3 +618,124 @@ NEWSBLUR.Views.EventBrowser = {
         });
     }
 };
+
+
+// ==========================================
+// = Subscription Q&A (saved_searches_view.js) =
+// ==========================================
+
+NEWSBLUR.Views.AskDialog = {
+
+    open: function () {
+        if ($('.NB-ask-dialog').length) return;
+        var html = '' +
+            '<div class="NB-ask-dialog">' +
+            '  <h2 class="NB-ask-title">' + _.escape(gettext('Ask your subscriptions')) + '</h2>' +
+            '  <p class="NB-ask-hint">' + _.escape(gettext('Answers use only the stories in the selected time range and include source links. The model never sees your whole library.')) + '</p>' +
+            '  <textarea class="NB-ask-question" maxlength="500" rows="4" placeholder="' + _.escape(gettext('What changed this week?')) + '"></textarea>' +
+            '  <div class="NB-ask-row"><label>' + _.escape(gettext('Time range')) +
+            '    <select class="NB-ask-hours"><option value="24">24h</option><option value="72" selected>72h</option><option value="168">7d</option></select></label>' +
+            '    <button type="button" class="NB-modal-submit-button NB-modal-submit-green NB-ask-submit">' + _.escape(gettext('Ask')) + '</button>' +
+            '  </div>' +
+            '  <div class="NB-ask-result"></div>' +
+            '</div>';
+        $.modal(html, {
+            minWidth: 560, maxWidth: 640, overlayClose: true,
+            onOpen: function (dialog) {
+                dialog.container.addClass('NB-modal');
+                $(dialog.overlay[0]).show();
+                $(dialog.container[0]).show();
+                $(dialog.data[0]).show();
+                NEWSBLUR.Views.AskDialog.bind(dialog);
+                _.defer(function () { $.modal.resize(); });
+            }
+        });
+    },
+
+    bind: function (dialog) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        $dialog.on('click', '.NB-ask-submit', function () {
+            var question = ($dialog.find('.NB-ask-question').val() || '').trim();
+            var hours = parseInt($dialog.find('.NB-ask-hours').val(), 10) || 72;
+            if (question.length < 3) {
+                $dialog.find('.NB-ask-result').text(gettext('Ask a question first.'));
+                return;
+            }
+            $dialog.find('.NB-ask-submit').prop('disabled', true);
+            $dialog.find('.NB-ask-result').text(gettext('Searching your subscriptions…'));
+            $.ajax({
+                url: NEWSBLUR.URLs['ai-ask'],
+                type: 'POST',
+                contentType: 'application/json',
+                dataType: 'json',
+                data: JSON.stringify({question: question, hours: hours, scope: {kind: 'all'}}),
+                success: function (data) {
+                    $dialog.find('.NB-ask-submit').prop('disabled', false);
+                    if (data && data.code === 1) {
+                        if (data.answer) {
+                            self.render_answer($dialog, data.answer, data.sources || []);
+                        } else if (data.digest_id) {
+                            $dialog.find('.NB-ask-result').text(gettext('Working…'));
+                            self.poll($dialog, data.digest_id);
+                        }
+                    } else {
+                        $dialog.find('.NB-ask-result').text((data && data.message) || gettext('Could not answer that question.'));
+                    }
+                },
+                error: function () {
+                    $dialog.find('.NB-ask-submit').prop('disabled', false);
+                    $dialog.find('.NB-ask-result').text(gettext('Could not answer that question.'));
+                }
+            });
+        });
+    },
+
+    poll: function ($dialog, digestId) {
+        var self = this;
+        var tries = 0;
+        var tick = function () {
+            tries += 1;
+            $.get(NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', digestId), function (data) {
+                if (data && data.status === 'done') {
+                    var sources = data.sources || ((data.sections || [])[0] || {}).stories || [];
+                    self.render_answer($dialog, data.overview || '', sources);
+                } else if (data && data.status === 'error') {
+                    $dialog.find('.NB-ask-result').text(data.error || gettext('Could not answer that question.'));
+                } else if (tries < 30) {
+                    setTimeout(tick, 2000);
+                } else {
+                    $dialog.find('.NB-ask-result').text(gettext('The answer is taking too long. Try again later.'));
+                }
+            });
+        };
+        tick();
+    },
+
+    render_answer: function ($dialog, answer, sources) {
+        var $result = $dialog.find('.NB-ask-result').empty();
+        $('<div class="NB-ask-answer"></div>').text(answer).appendTo($result);
+        if (sources.length) {
+            var $list = $('<ul class="NB-ask-sources"></ul>').appendTo($result);
+            _.each(sources, function (source) {
+                var $item = $('<li></li>').appendTo($list);
+                if (/^https?:\/\//i.test(source.permalink || '')) {
+                    $('<a target="_blank" rel="noopener noreferrer"></a>')
+                        .attr('href', source.permalink).text(source.title || source.hash).appendTo($item);
+                } else {
+                    $item.text(source.title || source.hash);
+                }
+            });
+        }
+        $(window).trigger('resize.simplemodal');
+    }
+};
+
+// The Ask button lives in the saved-search header, which is also visible when a
+// reader has no saved searches. Bind once at the document level so the Q&A entry
+// point does not depend on the SavedSearches view's delegated events.
+$(document).on('click.NBAsk', '.NB-ai-ask', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    NEWSBLUR.Views.AskDialog.open();
+});

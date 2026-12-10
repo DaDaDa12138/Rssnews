@@ -33,3 +33,14 @@ is called by `make test`, `make build`, and `deploy/ops/test-env.sh up`. A refus
 means stop and clean round-owned resources, use GitHub Actions, or mark the heavy
 check NOT_RUN. Do not lower a threshold to get past it, and do not stop another
 project to free memory.
+
+
+## R06 production audit routine
+
+Every round starts with a bounded, read-only production inspection through the
+existing SSH alias, even when the requested change is small. Record coverage and
+findings in `docs/AUDIT_FINDINGS.md` with stable `PROD-NNN` ids; do not create a
+second register. Check web/PG/Redis logs, worker heartbeat and queues, feed and
+event consistency, AI effective state, HTTPS headers/ports, backups and disk.
+Never dump article bodies, private feed URLs, tokens or full environment values
+into evidence. Production fault injection remains out of scope.

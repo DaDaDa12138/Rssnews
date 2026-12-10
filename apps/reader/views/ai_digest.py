@@ -1336,6 +1336,7 @@ def ai_ask(request):
         return dict(code=-1, message="one question at a time, try again shortly", retry_after=cooldown)
 
     total = sum(len(group["stories"]) for group in groups)
+    refresh = bool(payload.get("refresh"))
     background = total > SYNC_STORY_LIMIT
     config = ai_summary.get_config()
     digest = AIDigest.objects.create(
@@ -1380,7 +1381,7 @@ def ai_ask(request):
             question,
             coverage,
             key,
-            refresh=True,
+            refresh=refresh,
         )
     except ai_summary.AISummaryError as error:
         digest.status = "error"

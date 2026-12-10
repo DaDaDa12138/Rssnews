@@ -3,7 +3,7 @@
 from unittest import mock
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from apps.reader import ai_summary
 from apps.reader.models import AISettings
@@ -30,17 +30,16 @@ class AISettingsViewTests(TestCase):
             "/reader/ai/config", data=payload, content_type="application/json"
         )
 
+    @override_settings(AI_API_KEY="sk-ci-secret-not-for-real-use")
     def test_get_reports_environment_when_no_row_exists(self):
         self.client.force_login(self.staff)
         response = self.client.get("/reader/ai/config")
         body = response.json()
         self.assertEqual(body["code"], 1)
         self.assertEqual(body["config"]["source"], "environment")
-        # The dev .env may carry a key; what matters is that the response never
-        # echoes it, only the mask.
-        from django.conf import settings
-
-        self.assertNotEqual(body["config"]["api_key"], getattr(settings, "AI_API_KEY", ""))
+        # The response never echoes the key, only a mask.
+        self.assertNotEqual(body["config"]["api_key"], "sk-ci-secret-not-for-real-use")
+        self.assertNotIn("sk-ci-secret-not-for-real-use", body["config"]["api_key"])
 
     def test_saving_writes_the_row_and_wins_over_the_environment(self):
         response = self.post({

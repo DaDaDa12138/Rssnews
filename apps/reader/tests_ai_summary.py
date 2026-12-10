@@ -1,12 +1,16 @@
 """AI summary: prompt building, caching, and the endpoint contract."""
 
 import json
+import time
 import zlib
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.utils import timezone
+
+import redis
 
 from apps.reader import ai_summary
 from apps.reader.models import StorySummary, UserSubscription
@@ -39,6 +43,12 @@ class BuildPromptTests(TestCase):
 
 @override_settings(AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1", AI_API_KEY="k", AI_MODEL="test-model")
 class SummarizeTests(TestCase):
+    def setUp(self):
+        ai_summary.forget_config()
+        redis.Redis(connection_pool=settings.REDIS_POOL).set(
+            settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180
+        )
+
     def test_summary_is_cached_after_the_first_call(self):
         story = _FakeStory()
         with patch.object(ai_summary, "call_model", return_value="A short summary.") as call:
@@ -49,6 +59,13 @@ class SummarizeTests(TestCase):
         self.assertEqual(second, "A short summary.")
         self.assertEqual(call.call_count, 1)
         self.assertEqual(StorySummary.objects.filter(story_hash=story.story_hash).count(), 1)
+
+    def test_model_markdown_is_removed_from_stored_text(self):
+        story = _FakeStory()
+        with patch.object(ai_summary, "call_model", return_value="## Heading\n**bold** claim"):
+            summary = ai_summary.summarize_story(story)
+
+        self.assertEqual(summary, "Heading\nbold claim")
 
     def test_refresh_calls_the_model_again(self):
         story = _FakeStory()

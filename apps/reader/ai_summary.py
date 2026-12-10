@@ -675,7 +675,9 @@ def summarize_story(story, style="brief", refresh=False):
         if cached and cached.fingerprint == fingerprint:
             return cached.summary
 
-    summary = call_model(prompt, system=SYSTEM_PROMPTS.get(style, SYSTEM_PROMPT), style=style)
+    summary = clean_model_text(
+        call_model(prompt, system=SYSTEM_PROMPTS.get(style, SYSTEM_PROMPT), style=style)
+    )
 
     StorySummary.objects.update_or_create(
         story_hash=story_hash,
@@ -960,6 +962,22 @@ def _match_title(name, by_title):
 
 
 CITATION_RE = re.compile(r"\[\[#([^\]]*)\]\]")
+
+
+def clean_model_text(text):
+    """Remove Markdown the prompts forbid but models still emit.
+
+    The UI renders summaries as plain text, so ``## heading`` and ``**bold**``
+    would otherwise reach the reader literally. Entity marks ``[[...]]`` are
+    deliberately preserved; they are the summary renderer's markup.
+    """
+    lines = []
+    for line in (text or "").splitlines():
+        line = re.sub(r"^\s*#{1,6}\s*", "", line)
+        line = re.sub(r"\*\*([^*]+)\*\*", r"\1", line)
+        lines.append(line)
+    return "\n".join(lines).strip()
+
 
 
 def _strip_citations(line, allowed):

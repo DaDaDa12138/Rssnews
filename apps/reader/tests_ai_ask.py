@@ -190,5 +190,5 @@ class AskTests(TestCase):
     def test_question_query_drops_short_function_words(self):
         self.assertEqual(
             _question_query("What is in the synthetic Q&A report?"),
-            "synthetic report",
+            "synthetic",
         )

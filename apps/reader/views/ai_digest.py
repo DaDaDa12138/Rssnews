@@ -467,6 +467,7 @@ class DigestCancelled(Exception):
 def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
                     options_extra=None):
     """Write a result only if this execution still owns the row."""
+    overview = ai_summary.clean_model_text(overview)
     model_name = ai_summary.get_config().model or ""
     options = dict(digest.options or {})
     if options_extra:
@@ -1402,6 +1403,9 @@ def _question_query(question):
         "has", "have", "had", "can", "could", "would", "should", "will", "please",
         "say", "says", "said", "explain", "tell", "show", "give",
         "happen", "happened", "happens", "happening",
+        "report", "reports", "article", "articles", "story", "stories",
+        "news", "item", "items", "document", "documents", "mention", "mentions",
+        "cover", "covers", "according",
         "有什么", "什么", "怎么", "哪些", "是否", "以及", "关于", "最近", "情况",
     }
     return " ".join(token for token in tokens if token not in stop)[:200]

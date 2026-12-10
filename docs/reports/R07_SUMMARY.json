@@ -6,7 +6,10 @@
     "production_image": "rssnews/web:a851cf4-20261210-1926",
     "image_id": "sha256:5d98fc4dfaa9fdb81ecafbc6c2906d42627c793aba2d3b3fdda0d1003698b7b2",
     "previous_image": "aa66736-20261210-1915",
-    "migrations": 67
+    "migrations": 67,
+    "docs_commit": "840197f",
+    "docs_ci": "48538290390",
+    "docs_ci_result": "success"
   },
   "git": {
     "base": "920dc9b",

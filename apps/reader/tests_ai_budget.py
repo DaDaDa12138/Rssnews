@@ -64,6 +64,20 @@ class BudgetTests(TestCase):
         ai_budget.release_slot()
         self.assertTrue(ai_budget.acquire_slot())
 
+    def test_a_database_only_slot_limit_is_released(self):
+        from types import SimpleNamespace
+
+        # The settings row can lower the limit to 2 while the environment keeps
+        # AI_MAX_CONCURRENT=0. Release must use the same limit as acquire.
+        with mock.patch.object(
+            ai_budget, "_row", return_value=SimpleNamespace(max_concurrent=1)
+        ):
+            self.assertTrue(ai_budget.acquire_slot())
+            self.assertFalse(ai_budget.acquire_slot())
+            ai_budget.release_slot()
+            self.assertTrue(ai_budget.release_slot() is None)
+            self.assertTrue(ai_budget.acquire_slot())
+
     @override_settings(AI_DAILY_TOKEN_BUDGET=100)
     def test_model_call_is_refused_before_the_request(self):
         from apps.reader import ai_summary

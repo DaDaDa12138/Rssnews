@@ -1,9 +1,12 @@
 """AI digests over many feeds: the feed tree, generation, caching, and history."""
 
 import json
+import time
 from datetime import timedelta
 from unittest.mock import patch
 
+import redis
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -25,6 +28,8 @@ LOCO_MEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCach
 class DigestBase(TestCase):
     def setUp(self):
         cache.clear()
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
         self.user = User.objects.create_user("digest-owner", "digest@example.com", "x")
         self.client.defaults["HTTP_USER_AGENT"] = BROWSER_UA
         self.client.force_login(self.user)
@@ -37,6 +42,9 @@ class DigestBase(TestCase):
             user=self.user,
             folders=json.dumps([{"Tech": [self.feed_a.pk]}, {"News": [{"Deep": [self.feed_b.pk]}]}]),
         )
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
     def story(self, feed, title, hours_ago=1, content="<p>body text</p>"):
         return MStory.objects.create(

@@ -33,7 +33,7 @@ class Test_SavedSearchViews(TestCase):
         self.feed = Feed.objects.create(
             feed_address="http://example.com/feed", feed_title="Example", feed_link="http://example.com"
         )
-        UserSubscription.objects.create(user=self.user, feed=self.feed)
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
         make_story(self.feed, "aaa111", "Python 3.14 released")
         make_story(self.feed, "bbb222", "Rust 2.0 released")
         self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
@@ -98,8 +98,8 @@ class Test_TopicTracking(TestCase):
         self.other_feed = Feed.objects.create(
             feed_address="http://example.com/other-feed", feed_title="Other", feed_link="http://example.com"
         )
-        UserSubscription.objects.create(user=self.user, feed=self.feed)
-        UserSubscription.objects.create(user=self.user, feed=self.other_feed)
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        UserSubscription.objects.create(user=self.user, feed=self.other_feed, active=True)
         self.python = make_story(self.feed, "topic111", "Python 3.14 released")
         self.rust = make_story(self.other_feed, "topic222", "Rust 2.0 released")
         self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
@@ -203,3 +203,32 @@ class Test_TopicTracking(TestCase):
         self.assertEqual(
             body_of(self.client.post("/reader/toggle_saved_search", {"id": topic_id, "active": "1"}))["code"], -1
         )
+
+    def test_paused_topic_stops_public_sharing_and_cannot_issue_new_link(self):
+        payload = self.save_topic()
+        topic_id = payload["search"]["id"]
+        shared = body_of(self.client.post("/reader/share_saved_search", {"id": topic_id}))
+        self.assertEqual(shared["code"], 0)
+        token = shared["search"]["share_token"]
+        body_of(self.client.post("/reader/toggle_saved_search", {"id": topic_id, "active": "0"}))
+        self.client.logout()
+        self.assertEqual(self.client.get("/reader/shared_search/%s" % token).status_code, 404)
+        self.client.force_login(self.user)
+        refused = body_of(self.client.post("/reader/share_saved_search", {"id": topic_id}))
+        self.assertEqual(refused["code"], -1)
+
+    def test_revoke_invalidates_token_and_reshare_uses_a_new_one(self):
+        payload = self.save_topic()
+        topic_id = payload["search"]["id"]
+        first = body_of(self.client.post("/reader/share_saved_search", {"id": topic_id}))["search"]["share_token"]
+        revoked = body_of(self.client.post("/reader/revoke_saved_search", {"id": topic_id}))
+        self.assertEqual(revoked["code"], 0)
+        self.assertEqual(revoked["search"]["share_token"], "")
+        self.client.logout()
+        self.assertEqual(body_of(self.client.get("/reader/shared_search/%s" % first))["code"], -1)
+        self.client.force_login(self.user)
+        second = body_of(self.client.post("/reader/share_saved_search", {"id": topic_id}))["search"]["share_token"]
+        self.assertNotEqual(first, second)
+        self.client.logout()
+        shared = body_of(self.client.get("/reader/shared_search/%s" % second))
+        self.assertEqual(shared["code"], 0)

@@ -5,11 +5,12 @@ so a saved search keeps working as the syntax grows. share_token exposes a
 read-only JSON feed of the newest matches without a login.
 """
 
-from django.db.models import Count
+from django.http import Http404
 from django.views.decorators.http import require_POST
 
 from ._base import *
-from apps.reader.models import EventClusterMember, SavedSearch, UserSubscription, UserSubscriptionFolders
+from apps.reader.event_visibility import event_counts
+from apps.reader.models import SavedSearch, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds import search as story_search
 from apps.rss_feeds.models import Feed
 
@@ -32,7 +33,7 @@ def serialize_search(saved):
 
 
 def _subscription_feed_ids(user):
-    return set(UserSubscription.objects.filter(user=user).values_list("feed_id", flat=True))
+    return set(UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True))
 
 
 def _folder_feed_ids(user, folder):
@@ -66,35 +67,7 @@ def _parse_feed_ids(values):
 
 
 def _topic_event_map(user, story_hashes, feed_ids=None):
-    if not story_hashes:
-        return {}
-    allowed = set(feed_ids) if feed_ids is not None else _subscription_feed_ids(user)
-    rows = list(
-        EventClusterMember.objects.filter(story_hash__in=story_hashes)
-        .only("story_hash", "cluster_id")
-    )
-    cluster_ids = {row.cluster_id for row in rows}
-    if not cluster_ids:
-        return {}
-    counts = {
-        item["cluster_id"]: item
-        for item in EventClusterMember.objects.filter(
-            cluster_id__in=cluster_ids, story_feed_id__in=allowed
-        )
-        .values("cluster_id")
-        .annotate(story_count=Count("id"), source_count=Count("story_feed_id", distinct=True))
-    }
-    by_hash = {}
-    for row in rows:
-        stats = counts.get(row.cluster_id)
-        if stats:
-            by_hash[row.story_hash] = {
-                "id": row.cluster_id,
-                "story_count": stats["story_count"],
-                "source_count": stats["source_count"],
-            }
-    return by_hash
-
+    return event_counts(user, story_hashes, feed_ids=feed_ids)
 
 @ajax_login_required
 @json.json_view
@@ -190,6 +163,8 @@ def share_saved_search(request):
     saved = SavedSearch.objects.filter(user=user, pk=request.POST.get("id")).first()
     if not saved:
         return {"code": -1, "message": gettext("That saved search no longer exists.")}
+    if saved.kind == SavedSearch.KIND_TOPIC and not saved.active:
+        return {"code": -1, "message": gettext("Activate this topic before sharing it.")}
     token = saved.ensure_share_token()
     return {
         "code": 0,
@@ -198,13 +173,30 @@ def share_saved_search(request):
     }
 
 
+@ajax_login_required
+@require_POST
+@json.json_view
+def revoke_saved_search(request):
+    user = get_user(request)
+    saved = SavedSearch.objects.filter(user=user, pk=request.POST.get("id")).first()
+    if not saved:
+        return {"code": -1, "message": gettext("That saved search no longer exists.")}
+    saved.share_token = ""
+    saved.save(update_fields=["share_token", "updated"])
+    return {"code": 0, "search": serialize_search(saved), "message": gettext("Sharing revoked.")}
+
+
 @json.json_view
 def saved_search_shared(request, token):
     saved = SavedSearch.objects.filter(share_token=token).select_related("user").first()
     if not saved:
         return {"code": -1, "message": gettext("That shared search no longer exists.")}
     if saved.kind == SavedSearch.KIND_TOPIC:
+        if not saved.active:
+            raise Http404("That shared topic is paused")
         feed_ids = _topic_feed_ids(saved, saved.user)
+        if not feed_ids:
+            return {"code": 0, "name": saved.name, "query": saved.query, "stories": []}
     else:
         feed_ids = _subscription_feed_ids(saved.user)
     stories = Feed.find_feed_stories(

@@ -3871,6 +3871,11 @@ class AIDigest(models.Model):
     until = models.DateTimeField(null=True, blank=True)
     feed_ids = models.JSONField(default=list, blank=True)
     options = models.JSONField(default=dict, blank=True)
+    # The exact articles this job was submitted with. A digest that is queued and
+    # runs minutes later must not silently read a different set after an edit,
+    # deletion or unsubscribe; only hashes are stored, never bodies.
+    input_kind = models.CharField(max_length=12, default="feed")
+    input_manifest = models.JSONField(default=dict, blank=True)
     overview = models.TextField(blank=True, default="")
     sections = models.JSONField(default=list, blank=True)
     story_count = models.IntegerField(default=0)
@@ -3906,7 +3911,10 @@ class AIDigest(models.Model):
             "overview": self.overview,
             "bullets": self.bullets or [],
             "sections": self.sections or [],
-            "options": self.options or {},
+            "options": {key: value for key, value in (self.options or {}).items() if key != "manifest"},
+            "input_kind": self.input_kind,
+            "input_count": len((self.input_manifest or {}).get("story_hashes") or []),
+            "input_truncated": bool((self.input_manifest or {}).get("truncated")),
             "model": self.model_name,
             "status": self.status,
             "progress_done": self.progress_done,
@@ -3956,15 +3964,17 @@ class EventClusterCorrection(models.Model):
     )
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_cluster_corrections")
-    cluster = models.ForeignKey(EventCluster, on_delete=models.CASCADE, related_name="corrections")
+    cluster = models.ForeignKey(
+        EventCluster, on_delete=models.SET_NULL, null=True, blank=True, related_name="corrections"
+    )
     story_hash = models.CharField(max_length=64)
     action = models.CharField(max_length=16, choices=ACTION_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "reader_eventclustercorrection"
-        unique_together = (("user", "cluster", "story_hash", "action"),)
-        indexes = [models.Index(fields=["user", "cluster"])]
+        unique_together = (("user", "story_hash", "action"),)
+        indexes = [models.Index(fields=["user", "cluster"]), models.Index(fields=["user", "story_hash"])]
 
     def __str__(self):
         return "%s %s %s" % (self.user_id, self.action, self.story_hash)

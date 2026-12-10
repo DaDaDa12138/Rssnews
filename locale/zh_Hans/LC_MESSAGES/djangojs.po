@@ -8708,3 +8708,58 @@ msgstr "返回事件列表"
 
 msgid "%(count)s reports in this event"
 msgstr "该事件有 %(count)s 篇报道"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Generate AI brief"
+msgstr "生成 AI 简报"
+
+msgid "…and %(count)s more"
+msgstr "…另有 %(count)s 篇"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Could not generate a brief."
+msgstr "无法生成简报。"
+
+#: media/js/newsblur/views/saved_searches_view.js
+msgid "Digest queued: %(count)s stories"
+msgstr "简报已排队：%(count)s 篇报道"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "AI cross-source analysis"
+msgstr "AI 跨来源分析"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Report timeline"
+msgstr "报道时间线"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Could not analyze this event."
+msgstr "无法分析该事件。"
+
+#: media/js/newsblur/views/story_title_view.js
+msgid "Analysis queued: %(count)s reports"
+msgstr "分析已排队：%(count)s 篇报道"
+
+msgid "Sources"
+msgstr "来源"
+
+msgid "%(title)s · %(count)s stories"
+msgstr "%(title)s · %(count)s 篇报道"
+
+msgid "The input list was truncated."
+msgstr "输入清单已截断。"
+
+msgid "This report"
+msgstr "本篇报道"
+
+msgid "Share topic"
+msgstr "分享主题"
+
+msgid "Stop sharing"
+msgstr "停止分享"
+
+msgid "Copy shared link"
+msgstr "复制分享链接"
+
+msgid "Anyone with this link can read the topic results."
+msgstr "任何获得此链接的人都可以阅读主题结果。"

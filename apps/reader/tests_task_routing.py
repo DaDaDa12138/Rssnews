@@ -34,7 +34,7 @@ class AIHealthTests(TestCase):
     def tearDown(self):
         self.client.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
-    @override_settings(AI_ENABLED=True)
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="https://ai.invalid/v1", AI_MODEL="test-model")
     def test_missing_heartbeat_is_unhealthy(self):
         from django.test import Client
 
@@ -42,7 +42,7 @@ class AIHealthTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "missing")
 
-    @override_settings(AI_ENABLED=True)
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="https://ai.invalid/v1", AI_MODEL="test-model")
     def test_fresh_heartbeat_is_healthy(self):
         from django.test import Client
 
@@ -55,7 +55,7 @@ class AIHealthTests(TestCase):
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["state"], "busy")
 
-    @override_settings(AI_ENABLED=True)
+    @override_settings(AI_ENABLED=True, AI_BASE_URL="https://ai.invalid/v1", AI_MODEL="test-model")
     def test_stale_heartbeat_is_unhealthy(self):
         from django.test import Client
 
@@ -65,6 +65,21 @@ class AIHealthTests(TestCase):
         response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "stale")
+
+    @override_settings(AI_ENABLED=False, AI_WORKER_ENABLED=True)
+    def test_settings_enabled_but_environment_worker_off_requires_restart(self):
+        from django.test import Client
+
+        from apps.reader import ai_summary
+        from apps.reader.models import AISettings
+
+        AISettings.objects.create(
+            enabled=True, base_url="https://ai.invalid/v1", model="test-model"
+        )
+        ai_summary.forget_config()
+        response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["state"], "restart_required")
 
     def test_disabled_worker_reports_disabled(self):
         from django.test import Client, override_settings

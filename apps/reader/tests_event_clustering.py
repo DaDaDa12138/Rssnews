@@ -28,7 +28,7 @@ class EventClusteringTests(TestCase):
         self.feed_a = Feed.objects.create(feed_address="https://a.example/rss", feed_title="A")
         self.feed_b = Feed.objects.create(feed_address="https://b.example/rss", feed_title="B")
         self.feed_c = Feed.objects.create(feed_address="https://c.example/rss", feed_title="C")
-        UserSubscription.objects.create(user=self.user, feed=self.feed_a)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_a, active=True)
         self.client.defaults["HTTP_USER_AGENT"] = "cluster-test"
 
     def story(self, feed, guid, title, hours_ago=0):
@@ -109,7 +109,7 @@ class EventClusteringTests(TestCase):
         third = self.story(self.feed_c, "c1", "Severe storm hits the coast now")
         cluster_story(second.story_hash)
         cluster_story(third.story_hash)
-        UserSubscription.objects.create(user=self.user, feed=self.feed_b)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("event-clusters"), {"hours": 72})
@@ -128,9 +128,68 @@ class EventClusteringTests(TestCase):
         attach_event_counts(self.user, stories)
         self.assertEqual([story["event_count"] for story in stories], [0, 0])
 
-        UserSubscription.objects.create(user=self.user, feed=self.feed_b)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
         attach_event_counts(self.user, stories)
         self.assertEqual([story["event_count"] for story in stories], [2, 2])
+
+
+    def test_event_window_filters_by_visible_story_date(self):
+        old = self.story(self.feed_a, "old-a", "Severe storm hits the coast", hours_ago=30)
+        new = self.story(self.feed_b, "new-b", "Severe storm hits coast", hours_ago=1)
+        cluster_story(new.story_hash)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
+        self.client.force_login(self.user)
+
+        day = self.client.get(reverse("event-clusters"), {"hours": 24}).json()
+        self.assertEqual(day["clusters"], [])
+        three_days = self.client.get(reverse("event-clusters"), {"hours": 72}).json()
+        self.assertEqual(len(three_days["clusters"]), 1)
+        self.assertEqual(three_days["clusters"][0]["story_count"], 2)
+
+    def test_event_window_paginates_after_filtering(self):
+        first = self.story(self.feed_a, "page-a", "Severe storm hits the coast", hours_ago=30)
+        second = self.story(self.feed_b, "page-b", "Severe storm hits coast", hours_ago=1)
+        cluster_story(second.story_hash)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
+        self.client.force_login(self.user)
+        page = self.client.get(reverse("event-clusters"), {"hours": 72, "limit": 1}).json()
+        self.assertEqual(len(page["clusters"]), 1)
+        self.assertFalse(page["has_more"])
+        empty = self.client.get(
+            reverse("event-clusters"), {"hours": 72, "limit": 1, "offset": 1}
+        ).json()
+        self.assertEqual(empty["clusters"], [])
+        self.assertFalse(empty["has_more"])
+
+    def test_inactive_subscription_is_not_visible(self):
+        first = self.story(self.feed_a, "inactive-a", "Severe storm hits the coast")
+        second = self.story(self.feed_b, "inactive-b", "Severe storm hits coast")
+        cluster_story(second.story_hash)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=False)
+        stories = [{"story_hash": first.story_hash}, {"story_hash": second.story_hash}]
+        attach_event_counts(self.user, stories)
+        self.assertEqual([story["event_count"] for story in stories], [0, 0])
+        self.client.force_login(self.user)
+        payload = self.client.get(reverse("event-clusters"), {"hours": 72}).json()
+        self.assertEqual(payload["clusters"], [])
+
+    def test_corrections_are_consistent_in_counts_and_topic_results(self):
+        first = self.story(self.feed_a, "corr-a", "Severe storm hits the coast")
+        second = self.story(self.feed_b, "corr-b", "Severe storm hits coast")
+        cluster_story(second.story_hash)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
+        self.client.force_login(self.user)
+        cluster_id = EventClusterMember.objects.get(story_hash=second.story_hash).cluster_id
+        EventClusterCorrection.objects.create(
+            user=self.user,
+            cluster_id=cluster_id,
+            story_hash=second.story_hash,
+            action=EventClusterCorrection.ACTION_EXCLUDE,
+        )
+        stories = [{"story_hash": first.story_hash}, {"story_hash": second.story_hash}]
+        attach_event_counts(self.user, stories)
+        self.assertEqual(stories[0]["event_count"], 0)
+        self.assertEqual(stories[1]["event_count"], 0)
 
     def test_event_browse_applies_user_corrections(self):
         first = self.story(self.feed_a, "a1", "Severe storm hits the coast")
@@ -138,7 +197,7 @@ class EventClusteringTests(TestCase):
         third = self.story(self.feed_b, "b2", "Severe storm hits the coast now")
         cluster_story(second.story_hash)
         cluster_story(third.story_hash)
-        UserSubscription.objects.create(user=self.user, feed=self.feed_b)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
         cluster = EventCluster.objects.first()
         EventClusterCorrection.objects.create(
             user=self.user,
@@ -305,7 +364,7 @@ class EventClusteringTests(TestCase):
         first = self.story(self.feed_a, "a1", "Severe storm hits the coast")
         second = self.story(self.feed_b, "b1", "Severe storm hits coast")
         cluster_story(second.story_hash)
-        UserSubscription.objects.create(user=self.user, feed=self.feed_b)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
         self.client.force_login(self.user)
         response = self.client.post(
             reverse("event-cluster-correct"),
@@ -318,8 +377,8 @@ class EventClusteringTests(TestCase):
         self.assertEqual([item["story_hash"] for item in data["members"]], [first.story_hash])
 
         other = User.objects.create_user("other-reader", password="pw")
-        UserSubscription.objects.create(user=other, feed=self.feed_a)
-        UserSubscription.objects.create(user=other, feed=self.feed_b)
+        UserSubscription.objects.create(user=other, feed=self.feed_a, active=True)
+        UserSubscription.objects.create(user=other, feed=self.feed_b, active=True)
         self.client.force_login(other)
         other_data = self.client.get(reverse("event-cluster", args=[first.story_hash])).json()["cluster"]
         self.assertEqual(other_data["story_count"], 2)
@@ -330,8 +389,8 @@ class EventClusteringTests(TestCase):
         third = self.story(self.feed_c, "c1", "Severe storm hits the coast now")
         cluster_story(second.story_hash)
         cluster_story(third.story_hash)
-        UserSubscription.objects.create(user=self.user, feed=self.feed_b)
-        UserSubscription.objects.create(user=self.user, feed=self.feed_c)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_c, active=True)
         self.client.force_login(self.user)
         url = reverse("event-cluster-correct")
         self.client.post(url, {"action": "exclude", "story_hash": first.story_hash, "target_hash": second.story_hash})
@@ -343,6 +402,22 @@ class EventClusteringTests(TestCase):
         )
         data = self.client.get(reverse("event-cluster", args=[first.story_hash])).json()["cluster"]
         self.assertEqual(data["representative"]["story_hash"], third.story_hash)
+
+    def test_a_deleted_cluster_correction_still_hides_the_story(self):
+        first = self.story(self.feed_a, "a1", "Severe storm hits the coast")
+        second = self.story(self.feed_b, "b1", "Severe storm hits coast")
+        cluster_story(second.story_hash)
+        UserSubscription.objects.create(user=self.user, feed=self.feed_b, active=True)
+        self.client.force_login(self.user)
+        EventClusterCorrection.objects.create(
+            user=self.user,
+            cluster=None,
+            story_hash=second.story_hash,
+            action=EventClusterCorrection.ACTION_EXCLUDE,
+        )
+        data = self.client.get(reverse("event-cluster", args=[first.story_hash])).json()["cluster"]
+        self.assertEqual(data["story_count"], 1)
+        self.assertEqual([item["story_hash"] for item in data["members"]], [first.story_hash])
 
     def test_correction_rejects_a_story_outside_the_user_subscriptions(self):
         first = self.story(self.feed_a, "a1", "Severe storm hits the coast")

@@ -412,3 +412,23 @@ class ParseDigestTests(TestCase):
     def test_a_line_without_a_colon_is_ignored(self):
         _bullets, lines = ai_summary.parse_digest("just prose without a label\n", ["源"])
         self.assertEqual(lines, {})
+
+class CacheIdentityTests(TestCase):
+    @override_settings(
+        AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1",
+        AI_API_KEY="k", AI_MODEL="model-a",
+    )
+    def test_cache_identity_tracks_model_and_prompt_version(self):
+        ai_summary.forget_config()
+        first = ai_summary.cache_identity()
+        self.assertEqual(first["model"], "model-a")
+        self.assertEqual(first["prompt_version"], ai_summary.DIGEST_PROMPT_VERSION)
+        self.assertNotIn("k", first.values())
+        with override_settings(AI_MODEL="model-b"):
+            ai_summary.forget_config()
+            second = ai_summary.cache_identity()
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(
+            ai_summary.digest_key([1], 24, None, None, {"identity": first}),
+            ai_summary.digest_key([1], 24, None, None, {"identity": second}),
+        )

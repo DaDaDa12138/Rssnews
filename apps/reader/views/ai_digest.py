@@ -349,6 +349,7 @@ def _prepare_digest(request, payload):
     key_options["input_kind"] = "feed"
     key_options["manifest"] = manifest["story_hashes"]
     key_options["manifest_key"] = ai_inputs.manifest_key(manifest)
+    key_options.update(ai_summary.cache_identity())
     key = ai_summary.digest_key(feed_ids, hours, None, None, key_options)
     user_key = "%s:%s" % (request.user.pk, key)
 
@@ -463,9 +464,13 @@ class DigestCancelled(Exception):
     """The owner cancelled the digest; a late result must not turn it into success."""
 
 
-def _persist_digest(digest, overview, bullets, sections, story_count, owner=None):
+def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
+                    options_extra=None):
     """Write a result only if this execution still owns the row."""
     model_name = ai_summary.get_config().model or ""
+    options = dict(digest.options or {})
+    if options_extra:
+        options.update(options_extra)
     if owner:
         updated = AIDigest.objects.filter(
             pk=digest.pk,
@@ -478,6 +483,7 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
             sections=sections,
             story_count=story_count,
             model_name=model_name,
+            options=options,
             status="done",
             error="",
             lease_owner="",
@@ -496,6 +502,7 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
     digest.sections = sections
     digest.story_count = story_count
     digest.model_name = model_name
+    digest.options = options
     digest.status = "done"
     digest.error = ""
     digest.save()
@@ -513,7 +520,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "line": "",
         }]
         story_count = sum(len(group["stories"]) for group in groups)
-        _persist_digest(digest, result["overview"], [], sections, story_count, owner=owner)
+        _persist_digest(
+            digest, result["overview"], [], sections, story_count, owner=owner,
+            options_extra={"sent": result.get("sent") or {}},
+        )
         return dict(
             code=1,
             digest_id=digest.pk,
@@ -569,7 +579,8 @@ def finish_question(digest, groups, question, coverage, key, refresh=False, prog
     }]
     story_count = sum(len(group["stories"]) for group in groups)
     _persist_digest(
-        digest, result["answer"], [], sections, story_count, owner=owner
+        digest, result["answer"], [], sections, story_count, owner=owner,
+        options_extra={"sent": result.get("sent") or {}},
     )
     return dict(
         code=1,
@@ -582,6 +593,7 @@ def finish_question(digest, groups, question, coverage, key, refresh=False, prog
         feed_count=len(groups),
         model=digest.model_name,
         window_hours=digest.window_hours,
+        retrieval=(digest.options or {}).get("retrieval", ""),
     )
 
 @ajax_login_required
@@ -635,7 +647,10 @@ def ai_digest_source(request):
     key = "%s:%s:%s" % (
         request.user.pk,
         feed_id,
-        ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+        "%s:%s" % (
+            ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+            ai_summary.digest_key([], digest.window_hours, None, None, ai_summary.cache_identity()),
+        ),
     )
 
     try:
@@ -920,7 +935,10 @@ def ai_digest_source_stream(request):
     key = "%s:%s:%s" % (
         request.user.pk,
         feed_id,
-        ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+        "%s:%s" % (
+            ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+            ai_summary.digest_key([], digest.window_hours, None, None, ai_summary.cache_identity()),
+        ),
     )
     refresh = bool(payload.get("refresh"))
 
@@ -1067,6 +1085,7 @@ def ai_scope_digest(request):
     key_options["input_kind"] = kind
     key_options["manifest"] = manifest["story_hashes"]
     key_options["manifest_key"] = ai_inputs.manifest_key(manifest)
+    key_options.update(ai_summary.cache_identity())
     key = ai_summary.digest_key(
         [group["feed_id"] for group in groups], hours, None, None, key_options
     )
@@ -1148,20 +1167,24 @@ def ai_ask(request):
         return dict(code=-1, message="ask a question between 3 and 500 characters")
 
     scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {"kind": "all"}
-    kind = scope.get("kind") if scope.get("kind") in ("all", "feed", "folder", "topic", "event") else "all"
+    kind = scope.get("kind") or "all"
+    if kind not in ("all", "feed", "folder", "topic", "event"):
+        return dict(code=-1, message="unknown question scope")
     try:
         hours = int(payload.get("hours") or 72)
     except (TypeError, ValueError):
         hours = 72
     hours = 24 if hours <= 24 else (168 if hours > 72 else 72)
+    until = _now()
+    since = until - timedelta(hours=hours)
 
-    from apps.reader.models import EventClusterMember, SavedSearch, UserSubscription
+    from apps.reader.models import EventClusterMember, SavedSearch
     from apps.reader.views.saved_searches import _folder_feed_ids, _topic_feed_ids
-    from apps.rss_feeds.models import Feed, MStory
+    from apps.rss_feeds.models import Feed
 
     allowed = ai_inputs.allowed_feeds(request.user)
     feed_ids = set()
-    query = ""
+    query = _question_query(question)
     event_hashes = []
     coverage = "your subscriptions"
     if kind == "feed":
@@ -1192,7 +1215,8 @@ def ai_ask(request):
         if saved is None:
             return dict(code=-1, message="that topic is not available")
         feed_ids = _topic_feed_ids(saved, request.user)
-        query = saved.query
+        topic_query = (saved.query or "").strip()
+        query = " ".join(part for part in (topic_query, query) if part).strip()
         coverage = "the topic “%s”" % saved.name
     elif kind == "event":
         story_hash = (scope.get("story_hash") or "").strip()
@@ -1216,7 +1240,6 @@ def ai_ask(request):
     else:
         feed_ids = allowed
         coverage = "all current subscriptions"
-        query = _question_query(question)
 
     if not feed_ids:
         return dict(code=-1, message="there are no subscribed sources in that scope")
@@ -1226,45 +1249,67 @@ def ai_ask(request):
             request.user, event_hashes, feed_ids, cluster_id=member.cluster_id
         )
         matched_count = len(event_hashes)
+        retrieval = "event"
     else:
-        stories = []
-        if query:
-            stories = Feed.find_feed_stories(
-                list(feed_ids), query, order="newest", offset=0, limit=20, user=request.user
+        if not query:
+            return dict(
+                code=-1,
+                message="The question did not contain searchable terms; try a more specific question.",
+                retrieval="no_match",
+                window_hours=hours,
             )
-            # Full-text search requires every term. A natural-language question often
-            # carries a verb the index does not contain ("say", "explain"); retry with
-            # progressively fewer leading terms before falling back to latest stories.
-            terms = query.split()
-            for width in (3, 2, 1):
-                if stories or len(terms) <= width:
-                    continue
-                stories = Feed.find_feed_stories(
-                    list(feed_ids), " ".join(terms[:width]), order="newest",
-                    offset=0, limit=20, user=request.user,
-                )
+        stories = Feed.find_feed_stories(
+            list(feed_ids), query, order="newest", offset=0, limit=20,
+            user=request.user, since=since, until=until,
+        )
+        retrieval = "exact"
+        terms = query.split()
+        for width in (3, 2, 1):
+            if stories or len(terms) <= width:
+                continue
+            stories = Feed.find_feed_stories(
+                list(feed_ids), " ".join(terms[:width]), order="newest", offset=0, limit=20,
+                user=request.user, since=since, until=until,
+            )
+            if stories:
+                retrieval = "relaxed"
         if not stories:
-            stories = list(
-                MStory.objects.filter(story_feed_id__in=feed_ids)
-                .order_by("-story_date")[:20]
-                .values_list("story_hash", flat=True)
+            return dict(
+                code=-1,
+                message=(
+                    "No relevant stories were found in the selected time range. "
+                    "Try a wider time range or a different source scope."
+                ),
+                retrieval="no_match",
+                window_hours=hours,
+                story_count=0,
             )
         hashes = [story.get("story_hash") if isinstance(story, dict) else story for story in stories]
         hashes = [story_hash for story_hash in hashes if story_hash]
         groups, stats = ai_inputs.groups_from_hashes(request.user, hashes, feed_ids)
         matched_count = len(hashes)
     if not groups:
-        return dict(code=-1, message="no authorized stories were found for that question")
+        return dict(
+            code=-1,
+            message="No authorized stories remain for that question.",
+            retrieval="no_match",
+            window_hours=hours,
+            story_count=0,
+        )
 
-    until = _now()
-    since = until - timedelta(hours=hours)
     manifest = ai_inputs.from_groups(
         "question",
         request.user,
         groups,
         since,
         until,
-        filters={"question": question, "scope": kind, "query": query, "hours": hours},
+        filters={
+            "question": question,
+            "scope": kind,
+            "query": query,
+            "hours": hours,
+            "retrieval": retrieval,
+        },
         cluster_id=member.cluster_id if kind == "event" else None,
         topic_id=scope.get("topic_id") if kind == "topic" else None,
         matched_count=matched_count,
@@ -1275,9 +1320,11 @@ def ai_ask(request):
         "question": question,
         "scope": kind,
         "hours": hours,
+        "retrieval": retrieval,
         "manifest": manifest["story_hashes"],
         "manifest_key": ai_inputs.manifest_key(manifest),
     }
+    key_options.update(ai_summary.cache_identity())
     key = ai_summary.digest_key(list(feed_ids), hours, None, None, key_options)
     user_key = "%s:%s" % (request.user.pk, key)
 
@@ -1302,6 +1349,7 @@ def ai_ask(request):
             "coverage": coverage,
             "scope": kind,
             "hours": hours,
+            "retrieval": retrieval,
             "length": "brief",
         },
         input_kind="question",
@@ -1350,6 +1398,9 @@ def _question_query(question):
         "the", "and", "for", "with", "what", "when", "where", "which", "who", "how",
         "does", "did", "are", "was", "were", "from", "that", "this", "about", "any",
         "is", "in", "on", "to", "of", "it", "at", "by", "be", "as", "do", "an",
+        "has", "have", "had", "can", "could", "would", "should", "will", "please",
+        "say", "says", "said", "explain", "tell", "show", "give",
+        "happen", "happened", "happens", "happening",
         "有什么", "什么", "怎么", "哪些", "是否", "以及", "关于", "最近", "情况",
     }
     return " ".join(token for token in tokens if token not in stop)[:200]

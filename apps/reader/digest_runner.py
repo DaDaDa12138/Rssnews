@@ -51,9 +51,17 @@ LEASE_RENEW_SECONDS = 30
 
 
 def _lease_owner():
-    import socket
+    """A new identity per claim, not per process.
 
-    return "%s:%s" % (socket.gethostname(), __import__("os").getpid())
+    Two deliveries in the same worker process must not share an owner string: the
+    older execution would otherwise be able to pass the lease filter and overwrite
+    the newer result.
+    """
+    import os
+    import socket
+    import uuid
+
+    return "%s:%s:%s" % (socket.gethostname(), os.getpid(), uuid.uuid4().hex[:12])
 
 
 def _claim(digest_id, owner):
@@ -174,8 +182,15 @@ def run_digest(digest_id):
         key_options = dict(options)
         key_options["input_kind"] = digest.input_kind or "feed"
         if digest.input_manifest:
-            key_options["manifest"] = (digest.input_manifest or {}).get("story_hashes") or []
-            key_options["manifest_key"] = ai_inputs.manifest_key(digest.input_manifest)
+            actual_hashes = [
+                story.story_hash for group in groups for story in group["stories"]
+            ]
+            effective_manifest = dict(digest.input_manifest)
+            effective_manifest["story_hashes"] = actual_hashes
+            effective_manifest["count"] = len(actual_hashes)
+            key_options["manifest"] = actual_hashes
+            key_options["manifest_key"] = ai_inputs.manifest_key(effective_manifest)
+        key_options.update(ai_summary.cache_identity())
         key = "%s:%s" % (
             digest.user_id,
             ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, key_options),

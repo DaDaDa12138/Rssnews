@@ -8787,3 +8787,21 @@ msgstr "请先输入问题。"
 
 msgid "The answer is taking too long. Try again later."
 msgstr "回答耗时过长，请稍后再试。"
+
+msgid "Current feed"
+msgstr "当前订阅源"
+
+msgid "Current folder"
+msgstr "当前文件夹"
+
+msgid "Current topic"
+msgstr "当前主题"
+
+msgid "Current event"
+msgstr "当前事件"
+
+msgid "Ask about this topic"
+msgstr "询问此主题"
+
+msgid "Ask about this event"
+msgstr "询问此事件"

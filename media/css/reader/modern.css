@@ -7880,7 +7880,9 @@ body.NB-digest-open #story_taskbar {
 
 /* R05: topic/event AI entry points and report timeline */
 .NB-topic-ai,
-.NB-event-ai {
+.NB-topic-ask,
+.NB-event-ai,
+.NB-event-ask {
   margin: 8px 0;
   padding: 6px 12px;
   border: 1px solid var(--nb-border);
@@ -7890,7 +7892,9 @@ body.NB-digest-open #story_taskbar {
   cursor: pointer;
 }
 .NB-topic-ai:hover,
-.NB-event-ai:hover { border-color: var(--nb-accent); }
+.NB-topic-ask:hover,
+.NB-event-ai:hover,
+.NB-event-ask:hover { border-color: var(--nb-accent); }
 .NB-topic-ai-result,
 .NB-event-ai-result {
   margin: 8px 0;
@@ -7968,6 +7972,10 @@ body.NB-digest-open #story_taskbar {
     gap: 12px;
     margin-top: 10px;
 }
+.NB-ask-scope {
+    min-width: 140px;
+}
+
 .NB-ask-row label {
     color: var(--nb-text-soft);
     font-size: 12px;

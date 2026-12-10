@@ -2413,10 +2413,15 @@ class Feed(models.Model):
         return stories
 
     @classmethod
-    def find_feed_stories(cls, feed_ids, query, order="newest", offset=0, limit=25, user=None):
+    def find_feed_stories(cls, feed_ids, query, order="newest", offset=0, limit=25, user=None,
+                          since=None, until=None):
         from apps.rss_feeds import search as story_search
 
         queryset = MStory.objects(story_feed_id__in=feed_ids)
+        if since is not None:
+            queryset = queryset.filter(story_date__gte=since)
+        if until is not None:
+            queryset = queryset.filter(story_date__lte=until)
         parsed = story_search.parse(query)
         if parsed.errors:
             return []

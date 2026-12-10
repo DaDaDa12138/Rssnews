@@ -452,6 +452,13 @@ NEWSBLUR.Views.TopicDialog = {
                     });
                 });
             $body.append($ai);
+            $body.append(
+                $('<button type="button" class="NB-topic-ask"></button>')
+                    .text(gettext('Ask about this topic'))
+                    .on('click', function () {
+                        NEWSBLUR.Views.AskDialog.open({kind: 'topic', topic_id: data.topic.id});
+                    })
+            );
             var $share = $('<button type="button" class="NB-topic-share"></button>')
                 .text(gettext(data.topic.shared ? 'Copy shared link' : 'Share topic'))
                 .attr('data-id', data.topic.id);
@@ -626,14 +633,53 @@ NEWSBLUR.Views.EventBrowser = {
 
 NEWSBLUR.Views.AskDialog = {
 
-    open: function () {
+    scope_options: function () {
+        var options = [{value: 'all', label: gettext('All subscriptions')}];
+        var feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
+        if (feed && /^\d+$/.test(String(feed))) {
+            options.push({value: 'feed:' + feed, label: gettext('Current feed')});
+        }
+        var folder = NEWSBLUR.reader && NEWSBLUR.reader.active_folder;
+        if (folder && folder.id) {
+            options.push({value: 'folder:' + folder.id, label: gettext('Current folder')});
+        }
+        return options;
+    },
+
+    scope_from_value: function (value) {
+        var parts = String(value || 'all').split(':');
+        if (parts[0] === 'feed' && parts[1]) return {kind: 'feed', feed_id: parseInt(parts[1], 10)};
+        if (parts[0] === 'folder' && parts[1]) return {kind: 'folder', folder: parts.slice(1).join(':')};
+        if (parts[0] === 'topic' && parts[1]) return {kind: 'topic', topic_id: parseInt(parts[1], 10)};
+        if (parts[0] === 'event' && parts[1]) return {kind: 'event', story_hash: parts.slice(1).join(':')};
+        return {kind: 'all'};
+    },
+
+    open: function (initial_scope) {
         if ($('.NB-ask-dialog').length) return;
+        var options = this.scope_options();
+        var selected = 'all';
+        if (initial_scope && initial_scope.kind === 'topic') {
+            selected = 'topic:' + initial_scope.topic_id;
+            options.push({value: selected, label: gettext('Current topic')});
+        } else if (initial_scope && initial_scope.kind === 'event') {
+            selected = 'event:' + initial_scope.story_hash;
+            options.push({value: selected, label: gettext('Current event')});
+        }
+        var scope_html = '';
+        _.each(options, function (option) {
+            scope_html += '<option value="' + _.escape(option.value) + '"' +
+                (option.value === selected ? ' selected' : '') + '>' +
+                _.escape(option.label) + '</option>';
+        });
         var html = '' +
             '<div class="NB-ask-dialog">' +
             '  <h2 class="NB-ask-title">' + _.escape(gettext('Ask your subscriptions')) + '</h2>' +
             '  <p class="NB-ask-hint">' + _.escape(gettext('Answers use only the stories in the selected time range and include source links. The model never sees your whole library.')) + '</p>' +
             '  <textarea class="NB-ask-question" maxlength="500" rows="4" placeholder="' + _.escape(gettext('What changed this week?')) + '"></textarea>' +
-            '  <div class="NB-ask-row"><label>' + _.escape(gettext('Time range')) +
+            '  <div class="NB-ask-row"><label>' + _.escape(gettext('Scope')) +
+            '    <select class="NB-ask-scope">' + scope_html + '</select></label>' +
+            '    <label>' + _.escape(gettext('Time range')) +
             '    <select class="NB-ask-hours"><option value="24">24h</option><option value="72" selected>72h</option><option value="168">7d</option></select></label>' +
             '    <button type="button" class="NB-modal-submit-button NB-modal-submit-green NB-ask-submit">' + _.escape(gettext('Ask')) + '</button>' +
             '  </div>' +
@@ -658,6 +704,7 @@ NEWSBLUR.Views.AskDialog = {
         $dialog.on('click', '.NB-ask-submit', function () {
             var question = ($dialog.find('.NB-ask-question').val() || '').trim();
             var hours = parseInt($dialog.find('.NB-ask-hours').val(), 10) || 72;
+            var scope = self.scope_from_value($dialog.find('.NB-ask-scope').val());
             if (question.length < 3) {
                 $dialog.find('.NB-ask-result').text(gettext('Ask a question first.'));
                 return;
@@ -669,7 +716,7 @@ NEWSBLUR.Views.AskDialog = {
                 type: 'POST',
                 contentType: 'application/json',
                 dataType: 'json',
-                data: JSON.stringify({question: question, hours: hours, scope: {kind: 'all'}}),
+                data: JSON.stringify({question: question, hours: hours, scope: scope}),
                 success: function (data) {
                     $dialog.find('.NB-ask-submit').prop('disabled', false);
                     if (data && data.code === 1) {

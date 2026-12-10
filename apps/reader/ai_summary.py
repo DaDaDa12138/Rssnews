@@ -86,10 +86,13 @@ AI_TEMPERATURE = 0.3
 
 
 class AISummaryError(Exception):
-    def __init__(self, code, message):
+    def __init__(self, code, message, may_have_billed=False):
         super().__init__(message)
         self.code = code
         self.message = message
+        # A retry can fail after an earlier request already reached the provider.
+        # The caller must keep that earlier reservation instead of refunding it.
+        self.may_have_billed = bool(may_have_billed)
 
 
 class AIConfig:
@@ -183,6 +186,26 @@ def is_configured():
     from apps.reader import ai_worker
 
     return ai_worker.status()["sync_allowed"]
+
+
+def _runtime_gate(config):
+    """Re-check the live deployment gate immediately before a provider request.
+
+    Tests pass a synthetic config without a source; production configs always
+    carry ``settings`` or ``environment``. This keeps the check on every real call
+    path without making unit-test fakes depend on the deployment environment.
+    """
+    if getattr(config, "source", None) not in ("settings", "environment"):
+        return
+    from apps.reader import ai_worker
+
+    state = ai_worker.status()
+    if not state.get("sync_allowed"):
+        raise AISummaryError(
+            503,
+            state.get("message") or "AI is not available in this deployment",
+        )
+
 
 
 def _plain_text(raw):
@@ -347,13 +370,19 @@ def call_model(prompt, system=None, config=None, style="brief"):
     config = config or get_config()
     if not config.usable:
         raise AISummaryError(-1, "AI summaries are not configured")
+    _runtime_gate(config)
     try:
         reservation = ai_budget.reserve(ai_budget.estimate_tokens(prompt, config.max_tokens))
     except ai_budget.BudgetUnavailable:
         raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
-    if not ai_budget.acquire_slot():
+    try:
+        slot = ai_budget.acquire_slot()
+    except ai_budget.BudgetUnavailable:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
+    if not slot:
         ai_budget.settle(reservation, 0)
         raise AISummaryError(429, "too many AI requests are already in flight")
     _set_last_usage(0)
@@ -361,7 +390,8 @@ def call_model(prompt, system=None, config=None, style="brief"):
         text = _call_model_impl(prompt, system=system, config=config, style=style)
     except AISummaryError as error:
         # 4xx/429 never reached the model; anything else may have been billed.
-        if error.code in (400, 401, 403, 404, 429):
+        # A retry that failed after an earlier request still may have spent tokens.
+        if error.code in (400, 401, 403, 404, 429) and not error.may_have_billed:
             ai_budget.settle(reservation, 0)
         else:
             ai_budget.mark_unknown(reservation)
@@ -370,7 +400,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
         ai_budget.mark_unknown(reservation)
         raise
     finally:
-        ai_budget.release_slot()
+        ai_budget.release_slot(slot)
     actual = _pop_last_usage()
     ai_budget.settle(reservation, actual or reservation)
     return text
@@ -414,20 +444,51 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
         if spent and finish == "length":
             bigger = min(max(config.max_tokens * REASONING_RETRY_FACTOR, 1500), REASONING_RETRY_CAP)
             logger.info("ai summary burned %s tokens on reasoning; retrying with max_tokens=%s", spent, bigger)
+            from apps.reader import ai_budget
+
+            try:
+                retry_reservation = ai_budget.reserve(
+                    ai_budget.estimate_tokens(prompt, bigger)
+                )
+            except ai_budget.BudgetUnavailable as error:
+                raise AISummaryError(
+                    503,
+                    "the AI budget counter is unavailable; refusing the reasoning retry",
+                    may_have_billed=True,
+                ) from error
+            if retry_reservation is None:
+                raise AISummaryError(
+                    429,
+                    "the AI token budget is exhausted before the reasoning retry",
+                    may_have_billed=True,
+                )
             retry = dict(payload, max_tokens=bigger)
             try:
                 text, data = _post_completion(url, headers, retry, config)
-            except AISummaryError:
+            except AISummaryError as error:
+                # The first request was already sent and may have consumed
+                # reasoning tokens. Keep its reservation even though the retry
+                # itself did not produce a usable answer.
+                if error.code in (400, 401, 403, 404, 429):
+                    ai_budget.settle(retry_reservation, 0)
+                else:
+                    ai_budget.mark_unknown(retry_reservation)
+                error.may_have_billed = True
                 _record_usage(style, prompt, "", error=True)
                 raise
             usages.append(data.get("usage") or {})
             if not text:
+                ai_budget.mark_unknown(retry_reservation)
                 _record_usage(style, prompt, "", error=True)
                 raise AISummaryError(
                     -1,
                     "the AI model spent the whole token budget on reasoning; "
                     "raise max tokens in the AI settings",
+                    may_have_billed=True,
                 )
+            # The outer reservation settles the combined actual usage. This
+            # second reservation only authorized the retry's larger max_tokens.
+            ai_budget.settle(retry_reservation, 0)
 
     if not text:
         _record_usage(style, prompt, "", error=True)
@@ -446,13 +507,19 @@ def stream_model(prompt, system=None, config=None, style="brief"):
     config = config or get_config()
     if not config.usable:
         raise AISummaryError(-1, "AI summaries are not configured")
+    _runtime_gate(config)
     try:
         reservation = ai_budget.reserve(ai_budget.estimate_tokens(prompt, config.max_tokens))
     except ai_budget.BudgetUnavailable:
         raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
-    if not ai_budget.acquire_slot():
+    try:
+        slot = ai_budget.acquire_slot()
+    except ai_budget.BudgetUnavailable:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
+    if not slot:
         ai_budget.settle(reservation, 0)
         raise AISummaryError(429, "too many AI requests are already in flight")
     _set_last_usage(0)
@@ -462,14 +529,14 @@ def stream_model(prompt, system=None, config=None, style="brief"):
         yield from _stream_model_impl(prompt, system=system, config=config, style=style)
         charged = True
     except AISummaryError as error:
-        if error.code in (400, 401, 403, 404, 429):
+        if error.code in (400, 401, 403, 404, 429) and not error.may_have_billed:
             ai_budget.settle(reservation, 0)
         else:
             ai_budget.mark_unknown(reservation)
         handled = True
         raise
     finally:
-        ai_budget.release_slot()
+        ai_budget.release_slot(slot)
         if charged:
             actual = _pop_last_usage()
             ai_budget.settle(reservation, actual or reservation)
@@ -792,6 +859,26 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
+DIGEST_PROMPT_VERSION = "r07-2026-12-10"
+
+
+def cache_identity(config=None):
+    """The non-secret parts of a provider request that change its output.
+
+    The API key is deliberately absent. The prompt version changes whenever the
+    system prompt changes, so a deployment that upgrades prompts cannot serve an
+    answer produced by the old instructions from cache.
+    """
+    config = config or get_config()
+    return {
+        "provider": config.base_url or "",
+        "model": config.model or "",
+        "max_tokens": int(config.max_tokens or 0),
+        "max_input_chars": int(config.max_input_chars or 0),
+        "prompt_version": DIGEST_PROMPT_VERSION,
+    }
+
+
 def digest_key(feed_ids, window_hours, since, until, options):
     """Stable key for caching: same feed set in any order must hit the same entry."""
     import hashlib
@@ -1060,31 +1147,64 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     return result
 
 
-def build_question_prompt(groups, question, coverage):
-    """Bounded context for the subscription Q&A MVP, with citable item ids."""
+def _prompt_context(lines, groups, budget, header):
+    """Append citable stories until the character budget is reached.
+
+    Returns the prompt, the hashes actually included, and the truncation record.
+    A citation may only refer to a story in ``sent`` even if it exists in the
+    original candidate set.
+    """
+    total = sum(len(group["stories"]) for group in groups)
+    sent = []
+    sent_chars = 0
+    for group in groups:
+        lines.append("## %s" % group["title"])
+        for story in group["stories"]:
+            title = (story.story_title or "").strip()
+            body = _plain_text(story_html(story))[:header]
+            date = story.story_date.isoformat() if getattr(story, "story_date", None) else ""
+            line = "- [%s] %s (%s) — %s [[#%s]]" % (
+                date, title, group["title"], body, story.story_hash
+            )
+            if budget - len(line) < 0:
+                omitted = total - len(sent)
+                lines.append("- … additional items omitted from this bounded prompt")
+                return "\n".join(lines), sent, {
+                    "sent_story_hashes": sent,
+                    "sent_count": len(sent),
+                    "omitted_count": omitted,
+                    "sent_chars": sent_chars,
+                    "truncated": omitted > 0,
+                    "truncation_reason": "character_budget" if omitted else "",
+                }
+            budget -= len(line)
+            sent_chars += len(line)
+            sent.append(story.story_hash)
+            lines.append(line)
+        lines.append("")
+    return "\n".join(lines), sent, {
+        "sent_story_hashes": sent,
+        "sent_count": len(sent),
+        "omitted_count": 0,
+        "sent_chars": sent_chars,
+        "truncated": False,
+        "truncation_reason": "",
+    }
+
+
+def build_question_context(groups, question, coverage):
     lines = [
         "Question: %s" % question,
         "Coverage: %s" % coverage,
         "",
         "Items:",
     ]
-    budget = 24000
-    for group in groups:
-        lines.append("## %s" % group["title"])
-        for story in group["stories"]:
-            title = (story.story_title or "").strip()
-            body = _plain_text(story_html(story))[:1200]
-            date = story.story_date.isoformat() if getattr(story, "story_date", None) else ""
-            line = "- [%s] %s (%s) — %s [[#%s]]" % (
-                date, title, group["title"], body, story.story_hash
-            )
-            if budget - len(line) < 0:
-                lines.append("- … additional items omitted from this bounded prompt")
-                return "\n".join(lines)
-            budget -= len(line)
-            lines.append(line)
-        lines.append("")
-    return "\n".join(lines)
+    return _prompt_context(lines, groups, 24000, 1200)
+
+
+def build_question_prompt(groups, question, coverage):
+    """Bounded context for the subscription Q&A MVP, with citable item ids."""
+    return build_question_context(groups, question, coverage)[0]
 
 
 def parse_question_answer(text, allowed_hashes, stories):
@@ -1119,28 +1239,18 @@ def parse_question_answer(text, allowed_hashes, stories):
     return answer, sources
 
 
-def build_event_prompt(groups, label):
+def build_event_context(groups, label):
     lines = [
         "Event window: %s" % label,
         "Compare the reports below. Separate shared reporting, source-specific additions, "
         "differences, and unconfirmed claims.",
         "",
     ]
-    budget = 26000
-    for group in groups:
-        lines.append("## %s" % group["title"])
-        for story in group["stories"]:
-            title = (story.story_title or "").strip()
-            body = _plain_text(story_html(story))[:1800]
-            date = story.story_date.isoformat() if getattr(story, "story_date", None) else ""
-            line = "- [%s] %s — %s [[#%s]]" % (date, title, body, story.story_hash)
-            if budget - len(line) < 0:
-                lines.append("- … additional reports omitted from this bounded prompt")
-                return "\n".join(lines)
-            budget -= len(line)
-            lines.append(line)
-        lines.append("")
-    return "\n".join(lines)
+    return _prompt_context(lines, groups, 26000, 1800)
+
+
+def build_event_prompt(groups, label):
+    return build_event_context(groups, label)[0]
 
 
 def summarize_event(groups, label, key, refresh=False, progress=None):
@@ -1152,18 +1262,20 @@ def summarize_event(groups, label, key, refresh=False, progress=None):
         cached = cache.get(cache_key)
         if cached:
             return cached
-    prompt = build_event_prompt(groups, label)
+    prompt, sent, sent_stats = build_event_context(groups, label)
     text = call_model(prompt, system=EVENT_SYSTEM_PROMPT, style="digest")
     if progress:
         progress(1, 1)
-    allowed = {
-        getattr(story, "story_hash", "")
-        for group in groups
-        for story in group["stories"]
-    }
-    stories = [story for group in groups for story in group["stories"]]
+    allowed = set(sent)
+    stories = [
+        story for group in groups for story in group["stories"]
+        if getattr(story, "story_hash", "") in allowed
+    ]
     answer, sources = parse_question_answer(text, allowed, stories)
-    result = {"overview": answer, "sources": sources, "fallback": not sources}
+    result = {
+        "overview": answer, "sources": sources, "fallback": not sources,
+        "sent": sent_stats,
+    }
     cache.set(cache_key, result, 60 * 30)
     return result
 
@@ -1177,18 +1289,20 @@ def summarize_question(groups, question, coverage, key, refresh=False, progress=
         cached = cache.get(cache_key)
         if cached:
             return cached
-    prompt = build_question_prompt(groups, question, coverage)
+    prompt, sent, sent_stats = build_question_context(groups, question, coverage)
     text = call_model(prompt, system=QUESTION_SYSTEM_PROMPT, style="digest")
     if progress:
         progress(1, 1)
-    allowed = {
-        getattr(story, "story_hash", "")
-        for group in groups
-        for story in group["stories"]
-    }
-    stories = [story for group in groups for story in group["stories"]]
+    allowed = set(sent)
+    stories = [
+        story for group in groups for story in group["stories"]
+        if getattr(story, "story_hash", "") in allowed
+    ]
     answer, sources = parse_question_answer(text, allowed, stories)
-    result = {"answer": answer, "sources": sources, "fallback": not sources}
+    result = {
+        "answer": answer, "sources": sources, "fallback": not sources,
+        "sent": sent_stats,
+    }
     cache.set(cache_key, result, 60 * 30)
     return result
 

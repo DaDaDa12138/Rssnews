@@ -452,7 +452,7 @@ deploy/ops/resource-gate.sh test
 deploy/ops/resource-gate.sh build   # 低于 2048 MiB 会拒绝
 
 # 3) 生产状态（只读）
-ssh -F .ssh_config rssnews 'cat /srv/newsblur/.deploy-state'
+ssh -F <ssh-config> <prod-alias> 'cat /srv/newsblur/.deploy-state'
 curl -s https://PRODUCTION_URL/_health/ready
 ```
 

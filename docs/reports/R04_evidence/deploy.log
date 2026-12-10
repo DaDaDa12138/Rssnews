@@ -3,7 +3,7 @@ deploy/release.sh: line 80: compose: command not found
 [remote] deploying rssnews/web:1f6b2a7-20261210-1201
 [remote] current: 89fadf3-20261210-1029  candidate: 1f6b2a7-20261210-1201  previous: ac18c12-20261210-1023
 [remote] verified db backup: /srv/backups/newsblur-20261210-120256.dump (15M)
-[remote] RSSNEWS_IMAGE=rssnews/web:1f6b2a7-20261210-1201 (Host header: newsblur.uhi.site)
+[remote] RSSNEWS_IMAGE=rssnews/web:1f6b2a7-20261210-1201 (Host header: newsblur.example.com)
 [remote] 2 pending migration(s): stopping web and workers before touching the schema
  Container newsblur_web  Stopping
  Container newsblur_web  Stopped

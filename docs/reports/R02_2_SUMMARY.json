@@ -258,5 +258,7 @@
     "PRODUCTION_DEPLOYED": true,
     "PRODUCTION_VERIFIED": true,
     "STABLE_RELEASED": true
-  }
+  },
+  "docs_head_commit": "dfb14a9",
+  "deployment_source_commit": "bb386e4"
 }

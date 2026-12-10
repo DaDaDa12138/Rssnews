@@ -77,6 +77,16 @@ class AskTests(TestCase):
         self.assertLessEqual(row.input_manifest["count"], 20)
         self.assertEqual(row.status, "done")
 
+    def test_repeat_question_reuses_the_cached_answer(self):
+        with patch.object(ai_summary, "call_model", return_value="It shipped") as model:
+            first = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
+            cache.delete("ai-ask-cooldown:%s" % self.user.pk)
+            second = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
+        self.assertEqual(first["code"], 1, first)
+        self.assertEqual(second["code"], 1, second)
+        self.assertEqual(first["answer"], second["answer"])
+        self.assertEqual(model.call_count, 1)
+
     def test_unknown_citation_is_removed(self):
         with patch.object(ai_summary, "call_model", return_value="No such item [[#9:zzzzzz]]"):
             payload = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})

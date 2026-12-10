@@ -35,7 +35,7 @@ G05/G07/G08 仍为 PARTIAL，原因见 §20。
 | 项 | 值 |
 | --- | --- |
 | Git commit | `89fadf3` |
-| Release tag | `v0.3.2`（聚类 tag 在观察通过后创建） |
+| Release tag | `v0.3.2`（回滚/AI 修复）、`v0.4.0`（事件聚类） |
 | 本地 image | `rssnews/web:89fadf3-20261210-1029`，ID `aa077562457b` |
 | Registry digest | 无；本项目通过 SSH `docker load` 传输，未使用镜像仓库 |
 | 运行容器镜像 | 同上，`docker inspect` 显示 `sha256:aa077562457b...` |

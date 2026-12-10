@@ -1613,6 +1613,10 @@ body.NB-measure-full { --nb-reading-measure: none; }
 
 /* Phones and small tablets: the rail moves to the bottom edge, the sidebar
    becomes an overlay drawer and the toolbar drops the view modes. */
+.NB-ai-ask-floating {
+    display: none;
+}
+
 @media (max-width: 768px) {
     :root {
         --nb-rail-w: 0px;
@@ -7684,6 +7688,37 @@ body.NB-density-comfortable {
     .NB-digest-header {
         flex-wrap: wrap;
         gap: var(--nb-space-2);
+    }
+
+    /* The saved-search title and its three actions cannot share one 390px row. */
+    .NB-saved-searches-header {
+        flex-wrap: wrap;
+    }
+    .NB-saved-searches-title {
+        flex: 1 0 100%;
+    }
+    .NB-ai-ask {
+        margin-left: 0;
+    }
+    .NB-ai-ask-floating {
+        position: fixed;
+        right: 16px;
+        bottom: 72px;
+        z-index: 1000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 56px;
+        height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--nb-accent);
+        border-radius: 20px;
+        background: var(--nb-accent);
+        color: var(--nb-on-accent);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
     }
 }
 

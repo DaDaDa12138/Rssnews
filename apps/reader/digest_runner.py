@@ -108,7 +108,7 @@ def _start_lease_thread(digest_id, owner, cancelled):
 
 
 def run_digest(digest_id):
-    from apps.reader import ai_summary
+    from apps.reader import ai_inputs, ai_summary
     from apps.reader.models import AIDigest
     from apps.reader.views.ai_digest import (
         LeaseLost,
@@ -137,12 +137,21 @@ def run_digest(digest_id):
         if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
             raise DigestCancelled()
 
-        groups = collect_groups(digest.user_id, digest.feed_ids, digest.since, digest.until, options)
+        input_stats = {}
+        if digest.input_manifest:
+            groups, input_stats = ai_inputs.groups_from_manifest(digest.input_manifest, digest.user)
+            if input_stats:
+                options = {**options, "input_stats": input_stats}
+                AIDigest.objects.filter(pk=digest.pk).update(options=options)
+        else:
+            # Legacy rows created before manifests: keep the old behaviour.
+            groups = collect_groups(digest.user_id, digest.feed_ids, digest.since, digest.until, options)
         if cancelled.is_set():
             raise DigestCancelled()
         if not groups:
             AIDigest.objects.filter(pk=digest.pk).update(
-                status="error", error="no stories in that window", lease_owner="", lease_expires_at=None
+                status="error", error="no submitted stories are still available",
+                lease_owner="", lease_expires_at=None,
             )
             return "empty"
 
@@ -156,9 +165,13 @@ def run_digest(digest_id):
                 progress_done=done, progress_total=total_batches
             )
 
+        key_options = dict(options)
+        key_options["input_kind"] = digest.input_kind or "feed"
+        if digest.input_manifest:
+            key_options["manifest"] = (digest.input_manifest or {}).get("story_hashes") or []
         key = "%s:%s" % (
             digest.user_id,
-            ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, options),
+            ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, key_options),
         )
         finish_digest(
             digest,

@@ -6,10 +6,13 @@ calling a model.
 """
 
 import datetime
+import time
 from unittest import mock
 
+import redis
+from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from apps.reader import ai_summary
@@ -18,8 +21,16 @@ from apps.reader.views.ai_digest import LeaseLost, finish_digest
 from apps.reader.models import AIDigest
 
 
+@override_settings(
+    AI_ENABLED=True,
+    AI_BASE_URL="https://ai.invalid/v1",
+    AI_MODEL="test-model",
+    AI_WORKER_ENABLED=True,
+)
 class DigestLeaseTests(TestCase):
     def setUp(self):
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
         self.user = User.objects.create_user("lease-user", password="x")
         self.digest = AIDigest.objects.create(
             user=self.user, window_hours=24, feed_ids=[], status="running",
@@ -27,6 +38,9 @@ class DigestLeaseTests(TestCase):
             lease_owner="other:1",
             lease_expires_at=timezone.now() + datetime.timedelta(minutes=5),
         )
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
     def test_live_lease_is_not_claimed_twice(self):
         self.assertEqual(run_digest(self.digest.pk), "already running")

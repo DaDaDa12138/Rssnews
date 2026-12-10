@@ -115,49 +115,36 @@ def ready_check(request):
 
 
 def ai_check(request):
-    """AI worker health, separate from the core worker.
+    """AI capability, not just a heartbeat.
 
-    A long digest keeps the AI worker busy; the digest runner writes "busy" at
-    the start and "idle" at the end, and the key expires after 180 s so a dead
-    worker turns red without relying on a queue message that cannot run.
+    The supervisor starts a worker from the environment; the settings row can
+    enable AI later. Combining both with the heartbeat lets the endpoint say
+    "restart required" instead of pretending a disabled or missing worker is fine.
     """
-    if not getattr(settings, "AI_ENABLED", False) or not getattr(settings, "AI_WORKER_ENABLED", True):
-        # The supervisor does not start the AI worker when AI_ENABLED is off;
-        # a leftover heartbeat from an earlier boot must not look healthy.
-        return JsonResponse({"status": "disabled", "worker": "ai"}, status=200)
+    from apps.reader import ai_worker
 
-    try:
-        r = redis.Redis(connection_pool=settings.REDIS_POOL)
-        depth = int(r.llen("ai"))
-        raw = r.get(getattr(settings, "AI_WORKER_HEARTBEAT_KEY", "newsblur:ai:worker:heartbeat"))
-    except Exception as exc:  # noqa: BLE001
-        return JsonResponse(
-            {"status": "error", "worker": "redis_error:%s" % type(exc).__name__},
-            status=503,
-        )
-
-    if not raw:
-        return JsonResponse(
-            {"status": "missing", "worker": "no heartbeat", "queue_depth": depth},
-            status=503,
-        )
-
-    try:
-        state, stamp = raw.rsplit(":", 1)
-        age = time.time() - float(stamp)
-    except (TypeError, ValueError):
-        return JsonResponse({"status": "error", "worker": "bad heartbeat value"}, status=503)
-
-    healthy = age <= 180
-    return JsonResponse(
-        {
-            "status": "ok" if healthy else "stale",
-            "state": state,
-            "age_seconds": round(age, 1),
-            "queue_depth": depth,
-        },
-        status=200 if healthy else 503,
-    )
+    state = ai_worker.status()
+    worker_state = state["state"]
+    if worker_state in ("disabled", "worker_disabled"):
+        status = "disabled"
+    elif worker_state == "starting":
+        status = "missing"
+    elif worker_state == "unavailable":
+        status = "stale" if (state.get("age_seconds") or 0) > ai_worker.STALE_AFTER else "error"
+    elif worker_state in ("ok", "busy"):
+        status = "ok"
+    else:
+        status = worker_state
+    payload = {
+        "status": status,
+        "worker": "ai",
+        "state": worker_state,
+        "age_seconds": state.get("age_seconds"),
+        "queue_depth": state.get("queue_depth", 0),
+        "details": state,
+    }
+    code = 200 if status == "ok" or status == "disabled" else 503
+    return JsonResponse(payload, status=code)
 
 
 def worker_check(request):

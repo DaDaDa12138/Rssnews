@@ -115,6 +115,7 @@ urlpatterns = [
     re_path(r"^ai/digest/(?P<digest_id>\d+)/cancel/?$", views.ai_digest_cancel, name="ai-digest-cancel"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/retry/?$", views.ai_digest_retry, name="ai-digest-retry"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/?$", views.ai_digest_detail, name="ai-digest-detail"),
+    re_path(r"^ai/scope/digest/?$", views.ai_scope_digest, name="ai-scope-digest"),
     re_path(r"^ai/digest/?$", views.ai_digest, name="ai-digest"),
     re_path(r"^push/key/?$", views.push_key, name="push-key"),
     re_path(r"^push/subscribe/?$", views.push_subscribe, name="push-subscribe"),
@@ -156,6 +157,7 @@ urlpatterns = [
     re_path(r"^toggle_saved_search/?$", views.toggle_saved_search, name="toggle-saved-search"),
     re_path(r"^saved_search_results/?$", views.saved_search_results, name="saved-search-results"),
     re_path(r"^share_saved_search/?$", views.share_saved_search, name="share-saved-search"),
+    re_path(r"^revoke_saved_search/?$", views.revoke_saved_search, name="revoke-saved-search"),
     re_path(
         r"^shared_search/(?P<token>[a-f0-9]{32})/?$",
         views.saved_search_shared,

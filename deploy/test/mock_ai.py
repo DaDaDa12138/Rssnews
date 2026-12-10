@@ -16,6 +16,7 @@ Counters are exposed at GET /stats; POST /reset clears them and the log.
 
 import json
 import os
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -135,7 +136,10 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return
 
-        content = "Mock summary of the supplied stories. [[#mock-story-hash]]"
+        prompt_text = json.dumps(payload, ensure_ascii=False)
+        ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
+        citation = " [[#%s]]" % ids[0] if ids else ""
+        content = "Mock summary of the supplied stories." + citation
         self._send(200, _completion(model, content, usage=(mode != "no_usage")))
 
 

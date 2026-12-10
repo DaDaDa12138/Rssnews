@@ -21,6 +21,7 @@ import unicodedata
 from django.conf import settings
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.reader.models import EventCluster, EventClusterCorrection, EventClusterMember
@@ -552,7 +553,9 @@ def cluster_recent(hours=None, limit=None):
 
 def corrections_for(user, cluster):
     """Return the user's exclusions and preferred representative for one cluster."""
-    corrections = EventClusterCorrection.objects.filter(user=user, cluster=cluster)
+    corrections = EventClusterCorrection.objects.filter(
+        Q(user=user), Q(cluster=cluster) | Q(cluster__isnull=True)
+    )
     excluded = {item.story_hash for item in corrections if item.action == EventClusterCorrection.ACTION_EXCLUDE}
     preferred = next(
         (

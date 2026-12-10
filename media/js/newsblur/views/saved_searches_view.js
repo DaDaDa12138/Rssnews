@@ -1,3 +1,91 @@
+
+// Render a scope digest (topic or event) with its verified source list. Text
+// goes through .text(); only http(s) links become anchors, so model output and
+// feed metadata cannot inject markup or a javascript: URL.
+function render_scope_digest($target, result) {
+    result = result || {};
+    var $box = $('<div class="NB-scope-digest"></div>');
+    if (result.overview) {
+        $box.append($('<p class="NB-scope-overview"></p>').text(result.overview));
+    } else if (result.message) {
+        $box.append($('<div class="NB-scope-message"></div>').text(result.message));
+    } else if (result.status === 'pending' || result.status === 'running') {
+        $box.append($('<div class="NB-scope-message"></div>').text(
+            interpolate(gettext('Digest queued: %(count)s stories'), {count: result.story_count || 0}, true)
+        ));
+    }
+    if (result.bullets && result.bullets.length) {
+        var $bullets = $('<ul class="NB-scope-bullets"></ul>');
+        _.each(result.bullets, function (bullet) {
+            $bullets.append($('<li></li>').text(bullet));
+        });
+        $box.append($bullets);
+    }
+    var sections = result.sections || [];
+    if (sections.length) {
+        $box.append($('<div class="NB-scope-sources-title"></div>').text(gettext('Sources')));
+        _.each(sections, function (section) {
+            var $section = $('<div class="NB-scope-source"></div>');
+            $section.append($('<div class="NB-scope-source-title"></div>').text(
+                interpolate(gettext('%(title)s · %(count)s stories'), {
+                    title: section.title || gettext('Untitled'),
+                    count: section.count || 0
+                }, true)
+            ));
+            if (section.line) {
+                $section.append($('<div class="NB-scope-source-line"></div>').text(section.line));
+            }
+            var $stories = $('<ul class="NB-scope-source-stories"></ul>');
+            var stories = section.stories || [];
+            _.each(stories.slice(0, 3), function (story) {
+                var $item = $('<li></li>');
+                var permalink = story.permalink || '';
+                if (/^https?:\/\//i.test(permalink)) {
+                    $item.append($('<a target="_blank" rel="noopener noreferrer"></a>')
+                        .attr('href', permalink)
+                        .text(story.title || gettext('Untitled')));
+                } else {
+                    $item.append($('<span></span>').text(story.title || gettext('Untitled')));
+                }
+                $stories.append($item);
+            });
+            if ($stories.children().length) $section.append($stories);
+            if (stories.length > 3) {
+                $section.append($('<div class="NB-scope-more"></div>').text(
+                    interpolate(gettext('…and %(count)s more'), {count: stories.length - 3}, true)
+                ));
+            }
+            $box.append($section);
+        });
+    }
+    if (result.input_truncated) {
+        $box.append($('<div class="NB-scope-truncated"></div>').text(gettext('The input list was truncated.')));
+    }
+    $target.append($box);
+}
+
+// A digest over a few hundred stories is queued, so the dialog must follow the
+// row to completion instead of leaving the reader with a stale "queued" line.
+window.poll_scope_digest = window.poll_scope_digest || function ($target, result, attempt) {
+    result = result || {};
+    attempt = attempt || 0;
+    if (!result.digest_id || ['pending', 'running'].indexOf(result.status) === -1) return;
+    if (attempt > 150 || !$.contains(document, $target[0])) return;
+    var url = (NEWSBLUR.URLs['ai-digest-detail'] || '').replace('{digest_id}', result.digest_id);
+    if (!url) return;
+    window.setTimeout(function () {
+        if (!$.contains(document, $target[0])) return;
+        $.getJSON(url).done(function (payload) {
+            var digest = payload && payload.digest;
+            if (!digest) return;
+            $target.empty();
+            render_scope_digest($target, digest);
+            $(window).trigger('resize.simplemodal');
+            window.poll_scope_digest($target, digest, attempt + 1);
+        });
+    }, 2000);
+};
+
 // ==========================================
 // = Saved searches (media/js/newsblur/views/saved_searches_view.js) =
 // ==========================================
@@ -301,6 +389,7 @@ NEWSBLUR.Views.TopicDialog = {
     },
 
     open_results: function (id) {
+        var self = this;
         if ($('.NB-topic-results-dialog').length) return;
         var html = '<div class="NB-topic-results-dialog">' +
             '<h2 class="NB-topic-title">' + _.escape(gettext('Topic results')) + '</h2>' +
@@ -330,10 +419,60 @@ NEWSBLUR.Views.TopicDialog = {
                     count: data.stories.length, updated: (data.topic.updated || '').slice(0, 16).replace('T', ' ')
                 }, true)
             ));
+            var $ai = $('<button type="button" class="NB-topic-ai"></button>')
+                .text(gettext('Generate AI brief'))
+                .on('click', function () {
+                    var $button = $(this).prop('disabled', true);
+                    $body.find('.NB-topic-ai-result').remove();
+                    $.ajax({
+                        url: NEWSBLUR.URLs['ai-scope-digest'],
+                        type: 'POST',
+                        dataType: 'json',
+                        contentType: 'application/json',
+                        headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                        data: JSON.stringify({kind: 'topic', topic_id: data.topic.id})
+                    }).done(function (result) {
+                        $button.prop('disabled', false);
+                        var $result = $('<div class="NB-topic-ai-result"></div>');
+                        $body.prepend($result);
+                        $body.scrollTop(0);
+                        render_scope_digest($result, result);
+                        $(window).trigger('resize.simplemodal');
+                        window.poll_scope_digest($result, result);
+                    }).fail(function () {
+                        $button.prop('disabled', false);
+                        $body.append($('<div class="NB-topic-ai-result"></div>').text(gettext('Could not generate a brief.')));
+                    });
+                });
+            $body.append($ai);
+            var $share = $('<button type="button" class="NB-topic-share"></button>')
+                .text(gettext(data.topic.shared ? 'Copy shared link' : 'Share topic'))
+                .attr('data-id', data.topic.id);
+            $body.append($share);
+            if (data.topic.shared) {
+                $body.append($('<button type="button" class="NB-topic-revoke"></button>')
+                    .text(gettext('Stop sharing'))
+                    .attr('data-id', data.topic.id));
+            }
             if (!data.stories.length) {
                 $body.append($('<div class="NB-topic-empty"></div>').text(gettext('No matching stories yet.')));
                 return;
             }
+            $body.off('click.topic-share').on('click.topic-share', '.NB-topic-share', function () {
+                $.post(NEWSBLUR.URLs['share-saved-search'], {id: $(this).attr('data-id')}, function (shared) {
+                    if (shared && shared.url) window.prompt(gettext('Anyone with this link can read the topic results.'), shared.url);
+                    $.modal.close();
+                    _.delay(function () { self.open_results(id); }, 100);
+                });
+            });
+            $body.off('click.topic-revoke').on('click.topic-revoke', '.NB-topic-revoke', function () {
+                $.post(NEWSBLUR.URLs['revoke-saved-search'], {id: $(this).attr('data-id')}, function (revoked) {
+                    if (revoked && revoked.code === 0) {
+                        $.modal.close();
+                        _.delay(function () { self.open_results(id); }, 100);
+                    }
+                });
+            });
             var $list = $('<ul class="NB-topic-results-list"></ul>');
             _.each(data.stories, function (story) {
                 var $item = $('<li></li>');

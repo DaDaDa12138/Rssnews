@@ -750,6 +750,18 @@ CHUNK_CHARS = 14000
 CHUNK_PARALLEL = 6
 
 
+def _chunk_workers():
+    """Never start more parallel chunks than the concurrency gate will admit.
+
+    Otherwise a digest with six chunks against ``max_concurrent=2`` would fail
+    four calls with 429 even though it could have finished two at a time.
+    """
+    from apps.reader import ai_budget
+
+    limit = ai_budget.concurrency_limit()
+    return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
+
+
 def digest_key(feed_ids, window_hours, since, until, options):
     """Stable key for caching: same feed set in any order must hit the same entry."""
     import hashlib
@@ -989,7 +1001,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                 batch = {**group, "stories": group["chunks"][index]}
                 chunk_key = f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"
                 jobs.append((group, index, batch, chunk_key))
-        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
                     _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
@@ -1041,7 +1053,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
         notes = {}
         total = len(group["chunks"])
         done = 0
-        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
                     _chunk_note,
@@ -1113,7 +1125,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
             for index in range(len(group["chunks"])):
                 batch = {**group, "stories": group["chunks"][index]}
                 jobs.append((group, index, batch, f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"))
-        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
                     _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
@@ -1158,7 +1170,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
 
         notes, total, done = {}, len(group["chunks"]), 0
         yield {"stage": "progress", "done": 0, "total": total}
-        with ThreadPoolExecutor(max_workers=CHUNK_PARALLEL) as pool:
+        with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
                     _chunk_note,

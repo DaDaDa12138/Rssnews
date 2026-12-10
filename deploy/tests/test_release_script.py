@@ -25,7 +25,7 @@ RELEASE = REPO_ROOT / "deploy" / "release.sh"
 FAKE_SSH = """#!/usr/bin/env bash
 shift 2          # -F <config>
 shift            # host
-exec bash -c "$*"
+exec "$@"
 """
 
 FAKE_SCP = """#!/usr/bin/env bash
@@ -87,7 +87,8 @@ if args[:1] == ["image"]:
         tag = args[-1]
         if "missing" in tag:
             sys.exit(1)
-        print("{}")
+        template = args[args.index("-f") + 1] if "-f" in args else ""
+        print("sha256:id-old-1" if "{{.Id}}" in template else "{}")
         sys.exit(0)
     if args[1] == "ls":
         print("rssnews/web:old-1 1GB now")
@@ -99,6 +100,8 @@ if args[:1] == ["inspect"]:
         print(flag("FAKE_HEALTH", "healthy"))
     elif "State.Running" in template:
         print("true")
+    elif template == "{{.Image}}":
+        print("sha256:id-old-1")
     elif "Config.Image" in template:
         env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
         image = "rssnews/web:old-1"
@@ -135,7 +138,7 @@ if args[:1] == ["compose"]:
         print(after if after and os.path.exists(marker) else os.environ.get("FAKE_SCHEMA", '{"applied":["a.1"]}'))
         sys.exit(0)
     if "migration_audit" in command:
-        print(os.environ.get("FAKE_AUDIT_JSON", '{"unacknowledged_count":0}'))
+        print(os.environ.get("FAKE_AUDIT_JSON", '{"pending_count":0,"unacknowledged_count":0}'))
         sys.exit(0)
     if "migrate" in command:
         open(os.path.join(state_dir, "migrate-attempted"), "w").close()
@@ -251,6 +254,23 @@ class ReleaseScriptTest(unittest.TestCase):
         migrate_at = log.index("manage.py migrate")
         self.assertLess(stop_at, migrate_at)
 
+    def test_malformed_pending_audit_is_not_treated_as_zero(self):
+        self.record_schema("old-1")
+        result = self.run_release(
+            "deploy", "new-1", FAKE_AUDIT_JSON='{"unacknowledged_count": 0}'
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("could not parse the pending migration audit", result.stderr)
+        log = (self.state_dir / "docker.log").read_text()
+        self.assertNotIn("manage.py migrate", log)
+
+    def test_remote_program_is_a_file_not_an_expanding_heredoc(self):
+        release = RELEASE.read_text()
+        remote = (REPO_ROOT / "deploy" / "remote-release.sh").read_text()
+        self.assertNotIn("<<REMOTE_SCRIPT", release)
+        self.assertIn("deploy/remote-release.sh", release)
+        self.assertIn('MODE="$1"', remote)
+        self.assertIn("{{.Id}}", remote)
     def test_no_pending_migration_keeps_web_serving(self):
         self.record_schema("old-1")
         audit = json.dumps({"unacknowledged_count": 0, "pending_count": 0, "migrations": []})
@@ -391,7 +411,7 @@ class ReleaseScriptTest(unittest.TestCase):
 
     def test_unacknowledged_irreversible_migration_aborts(self):
         self.record_schema("old-1")
-        audit = json.dumps({"unacknowledged_count": 2, "migrations": []})
+        audit = json.dumps({"pending_count": 2, "unacknowledged_count": 2, "migrations": []})
         result = self.run_release("deploy", "new-1", FAKE_AUDIT_JSON=audit)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.state()["phase"], "aborted_irreversible")
@@ -400,7 +420,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertNotIn("manage.py migrate", log)
 
     def test_acknowledged_irreversible_migration_proceeds(self):
-        audit = json.dumps({"unacknowledged_count": 1})
+        audit = json.dumps({"pending_count": 1, "unacknowledged_count": 1})
         result = self.run_release(
             "deploy", "new-1", FAKE_AUDIT_JSON=audit, ALLOW_IRREVERSIBLE_MIGRATIONS="1"
         )

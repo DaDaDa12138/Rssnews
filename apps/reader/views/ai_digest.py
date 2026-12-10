@@ -19,7 +19,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_summary
+from apps.reader import ai_inputs, ai_summary
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 
 logger = getLogger(__name__)
@@ -44,17 +44,28 @@ def _now():
 
 def _ai_worker_enabled():
     """Whether this deployment actually runs a consumer for the ``ai`` queue."""
-    return bool(getattr(django_settings, "AI_WORKER_ENABLED", True))
+    from apps.reader import ai_worker
+
+    return ai_worker.status()["accepting"]
 
 
 def _ai_worker_disabled_response(digest=None):
-    message = _(
-        "AI background jobs are disabled on this server; enable AI_WORKER_ENABLED "
-        "or use a window of at most %(limit)s stories."
+    from apps.reader import ai_worker
+
+    state = ai_worker.status()
+    message = state.get("message") or _(
+        "AI background jobs are unavailable on this server; use a window of at "
+        "most %(limit)s stories."
     ) % {"limit": SYNC_STORY_LIMIT}
     if digest is not None:
         AIDigest.objects.filter(pk=digest.pk).update(status="error", error=message[:250])
-    payload = dict(code=-1, message=message, status="error", worker_disabled=True)
+    payload = dict(
+        code=-1,
+        message=message,
+        status="error",
+        worker_disabled=True,
+        worker_state=state["state"],
+    )
     if digest is not None:
         payload["digest_id"] = digest.pk
     return payload
@@ -287,7 +298,7 @@ def _prepare_digest(request, payload):
     streaming view go through here, so they cannot drift apart.
     """
     if not ai_summary.is_configured():
-        return dict(code=-1, message="AI summaries are not configured"), None
+        return dict(code=-1, message=_("AI summaries are not configured")), None
 
     if not isinstance(payload, dict):
         return dict(code=-1, message="malformed request body"), None
@@ -329,6 +340,17 @@ def _prepare_digest(request, payload):
     if not groups:
         return dict(code=-1, message="no stories in that window"), None
 
+    # The manifest is part of the cache identity: the same feeds and window with a
+    # different article set must not reuse an answer built from the old set.
+    manifest = ai_inputs.from_groups(
+        "feed", request.user, groups, since, until, filters={"hours": hours, **options}
+    )
+    key_options = dict(options)
+    key_options["input_kind"] = "feed"
+    key_options["manifest"] = manifest["story_hashes"]
+    key = ai_summary.digest_key(feed_ids, hours, None, None, key_options)
+    user_key = "%s:%s" % (request.user.pk, key)
+
     return None, {
         "feed_ids": feed_ids,
         "since": since,
@@ -339,6 +361,7 @@ def _prepare_digest(request, payload):
         "refresh": refresh,
         "key": user_key,
         "groups": groups,
+        "manifest": manifest,
         "total": sum(len(group["stories"]) for group in groups),
     }
 
@@ -359,6 +382,11 @@ def ai_digest(request):
         return error
 
     config = ai_summary.get_config()
+
+    # A window with thousands of stories would outlive the request, so it becomes a
+    # background job and the page polls the same digest row for progress.
+    background = ctx["total"] > SYNC_STORY_LIMIT
+
     digest = AIDigest.objects.create(
         user=request.user,
         window_hours=ctx["hours"],
@@ -366,16 +394,17 @@ def ai_digest(request):
         until=ctx["until"],
         feed_ids=[group["feed_id"] for group in ctx["groups"]],
         options=ctx["options"],
+        input_kind="feed",
+        input_manifest=ctx["manifest"],
         story_count=ctx["total"],
         model_name=config.model or "",
-        status="pending" if ctx["total"] > SYNC_STORY_LIMIT else "running",
+        status="pending" if background else "running",
     )
 
-    # A window with thousands of stories would outlive the request, so it becomes a
-    # background job and the page polls the same digest row for progress.
-    if ctx["total"] > SYNC_STORY_LIMIT:
-        if not _ai_worker_enabled():
-            return _ai_worker_disabled_response(digest)
+    if background and not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+
+    if background:
         from apps.reader.tasks import TaskAIDigest
 
         TaskAIDigest.delay(digest.pk)
@@ -438,7 +467,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         raise LeaseLost()
     sections = build_sections(groups, result)
 
-    digest.overview = result["overview"]
+    # Citations belong on the theme lines, where the source list can resolve
+    # them. The overview is plain prose; leaving a model-invented [[#id]] there
+    # would print raw markup and imply a source the server never validated.
+    digest.overview = ai_summary.CITATION_RE.sub("", result["overview"] or "").strip()
     digest.bullets = result.get("bullets") or []
     digest.sections = sections
     digest.story_count = sum(len(group["stories"]) for group in groups)
@@ -470,7 +502,7 @@ def ai_digest_source(request):
     if request.method != "POST":
         return dict(code=-1, message="a source summary takes a POST")
     if not ai_summary.is_configured():
-        return dict(code=-1, message="AI summaries are not configured")
+        return dict(code=-1, message=_("AI summaries are not configured"))
 
     try:
         payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
@@ -488,15 +520,21 @@ def ai_digest_source(request):
 
     since, until = digest.since, digest.until
     options = digest.options or {}
-    picks = _pick_stories(
-        request.user.pk,
-        [feed_id],
-        since,
-        until,
-        options.get("per_feed") or 0,
-        options.get("unread_only", False),
-    )
-    stories = picks.get(feed_id) or []
+    if digest.input_manifest:
+        groups, _stats = ai_inputs.groups_from_manifest(digest.input_manifest, request.user)
+        stories = next(
+            (group["stories"] for group in groups if group["feed_id"] == feed_id), []
+        )
+    else:
+        picks = _pick_stories(
+            request.user.pk,
+            [feed_id],
+            since,
+            until,
+            options.get("per_feed") or 0,
+            options.get("unread_only", False),
+        )
+        stories = picks.get(feed_id) or []
     if not stories:
         return dict(code=-1, message="no stories for that feed any more")
 
@@ -664,6 +702,8 @@ def ai_digest_stream(request):
         until=ctx["until"],
         feed_ids=[group["feed_id"] for group in ctx["groups"]],
         options=ctx["options"],
+        input_kind="feed",
+        input_manifest=ctx["manifest"],
         story_count=ctx["total"],
         model_name=config.model or "",
         status="running",
@@ -759,15 +799,21 @@ def ai_digest_source_stream(request):
         return _stream(not_included())
 
     options = digest.options or {}
-    picks = _pick_stories(
-        request.user.pk,
-        [feed_id],
-        digest.since,
-        digest.until,
-        options.get("per_feed") or 0,
-        options.get("unread_only", False),
-    )
-    stories = picks.get(feed_id) or []
+    if digest.input_manifest:
+        groups, _stats = ai_inputs.groups_from_manifest(digest.input_manifest, request.user)
+        stories = next(
+            (group["stories"] for group in groups if group["feed_id"] == feed_id), []
+        )
+    else:
+        picks = _pick_stories(
+            request.user.pk,
+            [feed_id],
+            digest.since,
+            digest.until,
+            options.get("per_feed") or 0,
+            options.get("unread_only", False),
+        )
+        stories = picks.get(feed_id) or []
     if not stories:
         def empty():
             yield _sse({"stage": "error", "code": -1, "message": _("no stories for that feed any more")})
@@ -795,3 +841,173 @@ def ai_digest_source_stream(request):
             yield _sse({"stage": "error", "code": -1, "message": _("the summary failed")})
 
     return _stream(events())
+
+@ajax_login_required
+@json.json_view
+def ai_scope_digest(request):
+    """Generate a digest for one topic or one event, from a fixed article set.
+
+    The feed picker is not involved: the scope comes from a SavedSearch or an
+    EventCluster, and both are resolved with the same visibility rules as the
+    page the reader is looking at.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="a digest takes a POST")
+    if not ai_summary.is_configured():
+        return dict(code=-1, message=_("AI summaries are not configured"))
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body")
+
+    kind = payload.get("kind")
+    if kind not in ("topic", "event"):
+        return dict(code=-1, message="kind must be topic or event")
+
+    from apps.reader.models import EventClusterMember, SavedSearch
+    from apps.reader.views.saved_searches import _topic_feed_ids
+
+    groups = []
+    filters = {}
+    cluster_id = None
+    topic_id = None
+    hours = 72
+    if kind == "topic":
+        try:
+            topic_id = int(payload.get("topic_id"))
+        except (TypeError, ValueError):
+            return dict(code=-1, message="topic_id is required")
+        saved = SavedSearch.objects.filter(
+            pk=topic_id, user=request.user, kind=SavedSearch.KIND_TOPIC
+        ).first()
+        if saved is None:
+            return dict(code=-1, message="that topic is not available")
+        if not saved.active:
+            return dict(code=-1, message="activate this topic before generating a brief")
+        feed_ids = _topic_feed_ids(saved, request.user)
+        if not feed_ids:
+            return dict(code=-1, message="this topic has no subscribed sources")
+        from apps.rss_feeds.models import Feed
+
+        stories = Feed.find_feed_stories(
+            list(feed_ids), saved.query, order="newest", offset=0, limit=30, user=request.user
+        )
+        hashes = [story.get("story_hash") for story in stories if story.get("story_hash")]
+        groups, _stats = ai_inputs.groups_from_hashes(request.user, hashes, feed_ids)
+        filters = {"query": saved.query, "scope": saved.scope, "hours": 72}
+        hours = 72
+        if not groups:
+            return dict(code=-1, message="no stories match this topic right now")
+    else:
+        story_hash = (payload.get("story_hash") or "").strip()
+        member = (
+            EventClusterMember.objects.filter(story_hash=story_hash)
+            .select_related("cluster")
+            .first()
+        )
+        if member is None or member.story_feed_id not in ai_inputs.allowed_feeds(request.user):
+            return dict(code=-1, message="that event is not available")
+        from apps.reader.event_visibility import visible_clusters
+
+        visible = visible_clusters(
+            request.user,
+            [member.cluster],
+            hours=72,
+            feed_ids=ai_inputs.allowed_feeds(request.user),
+        ).get(member.cluster.pk)
+        if visible is None or len(visible["items"]) < 2 or visible["source_count"] < 2:
+            return dict(code=-1, message="that event needs at least two sources")
+        clusters = sorted(visible["items"], key=lambda pair: pair[1].story_date or pair[0].added_at)
+        groups = []
+        by_feed = {}
+        titles = {}
+        from apps.rss_feeds.models import Feed
+
+        for _member, story in clusters:
+            by_feed.setdefault(story.story_feed_id, []).append(story)
+        titles = dict(Feed.objects.filter(pk__in=by_feed).values_list("pk", "feed_title"))
+        groups = [
+            {"feed_id": feed_id, "title": titles.get(feed_id) or str(feed_id), "stories": stories}
+            for feed_id, stories in by_feed.items()
+        ]
+        cluster_id = member.cluster_id
+        filters = {"hours": 72}
+
+    total = sum(len(group["stories"]) for group in groups)
+    if not total:
+        return dict(code=-1, message="no authorized reports for this scope")
+
+    until = _now()
+    if kind == "topic":
+        # A topic query is not required to carry a date filter. Anchor the
+        # manifest to the oldest selected report instead of silently dropping
+        # matches older than the event window.
+        dates = [
+            story.story_date
+            for group in groups
+            for story in group["stories"]
+            if getattr(story, "story_date", None)
+        ]
+        since = min(dates) if dates else until
+    else:
+        since = until - timedelta(hours=hours)
+    manifest = ai_inputs.from_groups(
+        kind, request.user, groups, since, until, filters=filters, cluster_id=cluster_id, topic_id=topic_id
+    )
+    key_options = dict(filters)
+    key_options["input_kind"] = kind
+    key_options["manifest"] = manifest["story_hashes"]
+    key = ai_summary.digest_key(
+        [group["feed_id"] for group in groups], hours, None, None, key_options
+    )
+    user_key = "%s:%s" % (request.user.pk, key)
+
+    from django.core.cache import cache
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return dict(code=-1, message="one digest at a time, try again shortly", retry_after=cooldown)
+
+    background = total > SYNC_STORY_LIMIT
+    config = ai_summary.get_config()
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=hours,
+        since=since,
+        until=until,
+        feed_ids=[group["feed_id"] for group in groups],
+        options={**filters, "length": "brief"},
+        input_kind=kind,
+        input_manifest=manifest,
+        story_count=total,
+        model_name=config.model or "",
+        status="pending" if background else "running",
+    )
+    if background and not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+    if background:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+        return dict(
+            code=1,
+            digest_id=digest.pk,
+            status="pending",
+            input_kind=kind,
+            story_count=total,
+            source_count=len(groups),
+            input_truncated=manifest["truncated"],
+        )
+    try:
+        return finish_digest(
+            digest, groups, _window_label(hours), key, refresh=True, progress=None
+        )
+    except ai_summary.AISummaryError as error:
+        digest.status = "error"
+        digest.error = error.message[:250]
+        digest.save(update_fields=["status", "error"])
+        return dict(code=error.code, message=_(error.message))

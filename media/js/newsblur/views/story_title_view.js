@@ -1,3 +1,91 @@
+
+// Render a scope digest (topic or event) with its verified source list. Text
+// goes through .text(); only http(s) links become anchors, so model output and
+// feed metadata cannot inject markup or a javascript: URL.
+function render_scope_digest($target, result) {
+    result = result || {};
+    var $box = $('<div class="NB-scope-digest"></div>');
+    if (result.overview) {
+        $box.append($('<p class="NB-scope-overview"></p>').text(result.overview));
+    } else if (result.message) {
+        $box.append($('<div class="NB-scope-message"></div>').text(result.message));
+    } else if (result.status === 'pending' || result.status === 'running') {
+        $box.append($('<div class="NB-scope-message"></div>').text(
+            interpolate(gettext('Digest queued: %(count)s stories'), {count: result.story_count || 0}, true)
+        ));
+    }
+    if (result.bullets && result.bullets.length) {
+        var $bullets = $('<ul class="NB-scope-bullets"></ul>');
+        _.each(result.bullets, function (bullet) {
+            $bullets.append($('<li></li>').text(bullet));
+        });
+        $box.append($bullets);
+    }
+    var sections = result.sections || [];
+    if (sections.length) {
+        $box.append($('<div class="NB-scope-sources-title"></div>').text(gettext('Sources')));
+        _.each(sections, function (section) {
+            var $section = $('<div class="NB-scope-source"></div>');
+            $section.append($('<div class="NB-scope-source-title"></div>').text(
+                interpolate(gettext('%(title)s · %(count)s stories'), {
+                    title: section.title || gettext('Untitled'),
+                    count: section.count || 0
+                }, true)
+            ));
+            if (section.line) {
+                $section.append($('<div class="NB-scope-source-line"></div>').text(section.line));
+            }
+            var $stories = $('<ul class="NB-scope-source-stories"></ul>');
+            var stories = section.stories || [];
+            _.each(stories.slice(0, 3), function (story) {
+                var $item = $('<li></li>');
+                var permalink = story.permalink || '';
+                if (/^https?:\/\//i.test(permalink)) {
+                    $item.append($('<a target="_blank" rel="noopener noreferrer"></a>')
+                        .attr('href', permalink)
+                        .text(story.title || gettext('Untitled')));
+                } else {
+                    $item.append($('<span></span>').text(story.title || gettext('Untitled')));
+                }
+                $stories.append($item);
+            });
+            if ($stories.children().length) $section.append($stories);
+            if (stories.length > 3) {
+                $section.append($('<div class="NB-scope-more"></div>').text(
+                    interpolate(gettext('…and %(count)s more'), {count: stories.length - 3}, true)
+                ));
+            }
+            $box.append($section);
+        });
+    }
+    if (result.input_truncated) {
+        $box.append($('<div class="NB-scope-truncated"></div>').text(gettext('The input list was truncated.')));
+    }
+    $target.append($box);
+}
+
+// A digest over a few hundred stories is queued, so the dialog must follow the
+// row to completion instead of leaving the reader with a stale "queued" line.
+window.poll_scope_digest = window.poll_scope_digest || function ($target, result, attempt) {
+    result = result || {};
+    attempt = attempt || 0;
+    if (!result.digest_id || ['pending', 'running'].indexOf(result.status) === -1) return;
+    if (attempt > 150 || !$.contains(document, $target[0])) return;
+    var url = (NEWSBLUR.URLs['ai-digest-detail'] || '').replace('{digest_id}', result.digest_id);
+    if (!url) return;
+    window.setTimeout(function () {
+        if (!$.contains(document, $target[0])) return;
+        $.getJSON(url).done(function (payload) {
+            var digest = payload && payload.digest;
+            if (!digest) return;
+            $target.empty();
+            render_scope_digest($target, digest);
+            $(window).trigger('resize.simplemodal');
+            window.poll_scope_digest($target, digest, attempt + 1);
+        });
+    }, 2000);
+};
+
 NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
     className: 'NB-story-title-container',
@@ -10,6 +98,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-storytitles-sentiment": "show_manage_menu",
         "click .NB-story-event": "toggle_event",
         "click .NB-story-event-correct": "correct_event",
+        "click .NB-event-ai": "analyze_event",
         "click .NB-grid-card-save": "click_save",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
@@ -153,10 +242,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             );
             var current_hash = this.model.get("story_hash");
             $panel.append($('<div class="NB-story-event-summary"></div>').text(summary));
+            $panel.append(
+                $('<button type="button" class="NB-event-ai"></button>')
+                    .text(gettext("AI cross-source analysis"))
+                    .attr("data-story-hash", cluster.representative ? cluster.representative.story_hash : current_hash)
+            );
+            $panel.append($('<div class="NB-story-event-timeline-title"></div>').text(gettext("Report timeline")));
             var $list = $('<ul class="NB-story-event-list"></ul>');
             _.each(cluster.members, function (member) {
-                if (member.story_hash === current_hash) return;
                 var $item = $('<li></li>');
+                if (member.story_hash === current_hash) $item.addClass("NB-story-event-current");
                 var $link = $('<a target="_blank" rel="noopener noreferrer"></a>')
                     .attr("href", member.story_permalink || "#")
                     .text(member.story_title || gettext("Untitled"));
@@ -164,6 +259,17 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 $item.append($link);
                 if (member.feed_title) {
                     $item.append($('<span class="NB-story-event-source"></span>').text(" · " + member.feed_title));
+                }
+                if (member.story_date) {
+                    var when = new Date(member.story_date);
+                    if (!isNaN(when.getTime())) {
+                        $item.append($('<time class="NB-story-event-time"></time>')
+                            .attr("datetime", member.story_date)
+                            .text(when.toLocaleString()));
+                    }
+                }
+                if (member.story_hash === current_hash) {
+                    $item.append($('<span class="NB-story-event-current-label"></span>').text(gettext("This report")));
                 }
                 var $actions = $('<span class="NB-story-event-actions"></span>');
                 $actions.append(
@@ -184,6 +290,35 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             $panel.append($list);
         }
         $button.attr("aria-expanded", "true").after($panel);
+    },
+
+    analyze_event: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $button = $(e.currentTarget);
+        var story_hash = $button.attr("data-story-hash") || this.model.get("story_hash");
+        if (!story_hash || $button.prop("disabled")) return;
+        $button.prop("disabled", true);
+        var $panel = $button.closest(".NB-story-event-panel");
+        $panel.find(".NB-event-ai-result").remove();
+        $.ajax({
+            url: NEWSBLUR.URLs["ai-scope-digest"],
+            type: "POST",
+            dataType: "json",
+            contentType: "application/json",
+            headers: {"X-CSRFToken": NEWSBLUR.csrf_token()},
+            data: JSON.stringify({kind: "event", story_hash: story_hash})
+        }).done(function (result) {
+            $button.prop("disabled", false);
+            var $result = $('<div class="NB-event-ai-result"></div>');
+            $panel.append($result);
+            render_scope_digest($result, result);
+            $(window).trigger('resize.simplemodal');
+            window.poll_scope_digest($result, result);
+        }).fail(function () {
+            $button.prop("disabled", false);
+            $panel.append($('<div class="NB-event-ai-result"></div>').text(gettext("Could not analyze this event.")));
+        });
     },
 
     correct_event: function (e) {

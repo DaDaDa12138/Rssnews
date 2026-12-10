@@ -150,10 +150,20 @@ def mark_unknown(reserved):
         logger.warning("could not record an unknown AI charge", exc_info=True)
 
 
-def acquire_slot():
+def _slot_limit():
+    """The DB setting is the live one; env is only the deployment default."""
     row = _row()
     limit = int(getattr(row, "max_concurrent", 0) or 0) if row else 0
-    limit = limit or int(getattr(settings, "AI_MAX_CONCURRENT", 0) or 0)
+    return limit or int(getattr(settings, "AI_MAX_CONCURRENT", 0) or 0)
+
+
+def concurrency_limit():
+    """The effective limit for callers that need to size a worker pool."""
+    return _slot_limit()
+
+
+def acquire_slot():
+    limit = _slot_limit()
     if limit <= 0:
         return True
     try:
@@ -164,8 +174,7 @@ def acquire_slot():
 
 
 def release_slot():
-    limit = int(getattr(settings, "AI_MAX_CONCURRENT", 0) or 0)
-    if limit <= 0:
+    if _slot_limit() <= 0:
         return
     try:
         client = _client()

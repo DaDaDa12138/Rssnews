@@ -209,7 +209,10 @@
       "welcome": 200,
       "login": 200,
       "health": 200
-    }
+    },
+    "cpu": "0.15-0.7% typical; 99.06% transient during one feed fetch",
+    "memory": "307-333 MiB / 1 GiB",
+    "restarts": 0
   },
   "production_smoke": {
     "method": "temporary server-side session for existing user, deleted immediately",
@@ -221,7 +224,7 @@
     "read_state_modified": false,
     "subscriptions_modified": false
   },
-  "observation_duration": "15 minutes, 60-second samples",
+  "observation_duration": "19 minutes, 60-second samples",
   "rollback_status": {
     "first_attempt": "readiness 301 -> automatic image rollback to 8010bcf-20261209-1505",
     "database_restored": false,

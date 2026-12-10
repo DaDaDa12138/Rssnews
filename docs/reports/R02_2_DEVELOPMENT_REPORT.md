@@ -160,10 +160,10 @@ R02.1 的“恢复库登录后文章为空”缺口已关闭。
 
 生产主机：4 vCPU / 5.9 GB / 98 GB 磁盘（59 GB 可用），Docker 26.1.5，Compose 2.26.1。
 
-生产观察（15 分钟，60 秒采样）：
+生产观察（19 分钟，60 秒采样）：
 
 - `/_health/live|ready|worker|ai` 全部 200。
-- Web 容器 CPU 约 0.4–0.7%，内存约 307–322 MiB / 1 GiB。
+- Web 容器常态 CPU 0.15–0.7%，一次 feed 抓取瞬时到 99.06%（下一分钟回落），内存 307–333 MiB / 1 GiB。
 - `celery` 与 `ai` 队列深度 0；feed 任务持续消费。
 - 无容器重启、无 traceback/error 日志。
 
@@ -208,11 +208,11 @@ R02.1 的 50/200/500 feeds 性能数据仍有效：500 feeds / 100000 stories �
 | P08 历史 XSS | PASS | 服务端清洗 + 浏览器验证 |
 | P09 SSRF 边界 | PASS | 生产抓取正常，显式代理默认拒绝 |
 | P10 AI Worker 异常 | PASS | 门禁 + reaper + 心跳线程 |
-| P11 生产资源 | PASS | 4 vCPU / 5.9 GB，15 分钟观察 |
+| P11 生产资源 | PASS | 4 vCPU / 5.9 GB，19 分钟观察 |
 | P12 生产备份 | PASS | dump 15M，`pg_restore` 校验 |
 | P13 登录与迁移兼容 | PASS | 迁移演练密码可用；生产会话 smoke |
 | P14 失败处理/前向修复 | PASS | schema gate + 回滚拒绝 |
-| P15 无已知数据丢失/核心不可用 | PASS | 15 分钟观察 + 业务 smoke |
+| P15 无已知数据丢失/核心不可用 | PASS | 19 分钟观察 + 业务 smoke |
 
 ## 13. Git 提交记录
 
@@ -280,11 +280,11 @@ R02.1 的 50/200/500 feeds 性能数据仍有效：500 feeds / 100000 stories �
 
 ## 19. 生产运行验证和观测时长
 
-- 观测窗口：15 分钟，60 秒采样。
+- 观测窗口：19 分钟，60 秒采样。
 - 健康：四个端点全部 200；`/_health/ai` 心跳 age 保持在 45 秒刷新周期内。
 - 业务：临时会话（用后立即删除）验证 `nick` 的 `/reader/feeds` 37 feeds/21 folders/2 starred、river 5 篇、starred 2、AI digest history 20；没有修改文章已读、收藏、订阅或训练状态。
 - 队列：`celery`/`ai` 深度 0；feed 任务与 worker heartbeat 持续成功。
-- 资源：Web CPU 0.4–0.7%，内存 307–322 MiB / 1 GiB；无 OOM、无容器重启、无 traceback。
+- 资源：Web 常态 CPU 0.15–0.7%，一次 feed 抓取瞬时 99.06%，内存 307–333 MiB / 1 GiB；无 OOM、无容器重启、无 traceback。
 - 未验证：长时间（>30 分钟）生产观察、真实 AI 供应商调用（AI 关闭，避免额外费用）。
 
 ## 20. 已知风险及未验证项目
@@ -292,7 +292,7 @@ R02.1 的 50/200/500 feeds 性能数据仍有效：500 feeds / 100000 stories �
 | 风险 | 影响 | 处理 |
 | --- | --- | --- |
 | G05 迁移中途失败仅 fake docker | 真实数据库半迁移场景证据不足 | 已有备份 + schema hash + 拒绝盲目回滚；R03 补真实故障注入 |
-| G07 30–60 分钟 AI 负载未跑 | 长时并发上限未知 | 生产 15 分钟观察正常；R03 在 2 GB/4 GB 档位补测 |
+| G07 30–60 分钟 AI 负载未跑 | 长时并发上限未知 | 生产 19 分钟观察正常；R03 在 2 GB/4 GB 档位补测 |
 | G08 无真实 worker kill | 租约恢复只有单测 | 现有 lease + fencing；R03 做容器 kill 演练 |
 | 图片代理未签名 | 登录用户可让服务端抓公网图片 | 保留登录门禁 + SSRF 校验；R03 评估签名兼容 |
 | 同步 AI 摘要占 Gunicorn 线程 | 极端并发可能耗尽线程 | 超时 + 并发槽位；长 digest 走 worker；R03 异步化 |

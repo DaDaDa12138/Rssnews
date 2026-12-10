@@ -126,3 +126,15 @@ def ReapAIDigests():
     return AIDigest.objects.filter(status="pending", created_at__lt=cutoff).update(
         status="error", error=message
     )
+
+
+@app.task(name="cluster-recent-stories")
+def ClusterRecentStories():
+    """Link recent stories into events on the core queue.
+
+    Bounded by a 72-hour window and a fixed batch size: the first run after a
+    deploy cannot scan the whole archive, and a busy feed cannot starve fetching.
+    """
+    from apps.reader.event_clustering import cluster_recent
+
+    return cluster_recent()

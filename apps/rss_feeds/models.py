@@ -3600,6 +3600,15 @@ class MStory(LegacyDocument):
         ordering = ['-story_date']
         indexes = [
             models.Index(fields=['story_feed_id', '-story_date']),
+            # Event clustering looks at a bounded time window across every feed, so
+            # it needs a global date index rather than the per-feed one above.
+            models.Index(fields=['-story_date'], name='stories_story_date_desc'),
+            # pg_trgm similarity on the title keeps candidate selection indexed.
+            GinIndex(
+                fields=['story_title'],
+                name='stories_story_title_trgm',
+                opclasses=['gin_trgm_ops'],
+            ),
             # Django compiles icontains to UPPER(story_text) LIKE UPPER(...), so
             # migration 0007 creates the real trigram index on UPPER(story_text)
             # with raw SQL. This declaration keeps migration state in sync; the

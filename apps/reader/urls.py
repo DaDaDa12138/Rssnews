@@ -14,6 +14,7 @@ urlpatterns = [
     re_path(r"^dev/autologin/?$", views.dev_autologin, name="dev-autologin-default"),
     re_path(r"^dev/autologin/(?P<username>\w+)/?$", views.dev_autologin, name="dev-autologin"),
     re_path(r"^signup", views.signup, name="welcome-signup"),
+    re_path(r"^event_cluster/(?P<story_hash>[^/]+)/?$", views.event_cluster, name="event-cluster"),
     re_path(r"^feeds/?$", views.load_feeds, name="load-feeds"),
     re_path(r"^feed/(?P<feed_id>\d+)", views.load_single_feed, name="load-single-feed"),
     re_path(r"^page/(?P<feed_id>\d+)", views.load_feed_page, name="load-feed-page"),

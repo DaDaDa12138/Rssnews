@@ -29,3 +29,4 @@ from .export import *  # noqa: F401,F403
 from .pwa import *  # noqa: F401,F403
 from .ai_settings import *  # noqa: F401,F403
 from .ai_digest import *  # noqa: F401,F403
+from .events import *  # noqa: F401,F403

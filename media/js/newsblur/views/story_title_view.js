@@ -8,6 +8,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "contextmenu .NB-story-title": "show_manage_menu_rightclick",
         "click .NB-story-manage-icon": "show_manage_menu",
         "click .NB-storytitles-sentiment": "show_manage_menu",
+        "click .NB-story-event": "toggle_event",
         "click .NB-grid-card-save": "click_save",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
@@ -80,6 +81,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
         }));
         this.$st = this.$(".NB-story-title");
+        this.render_event_link();
         this.toggle_classes();
         this.toggle_read_status();
         this.color_feedbar();
@@ -92,6 +94,77 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (_.contains(['split'], story_layout) && this.show_image_preview() && NEWSBLUR.assets.preference('feed_view_single_story')) this.watch_grid_image();
 
         return this;
+    },
+
+    render_event_link: function () {
+        // The badge is deliberately a button outside the story link: a button
+        // nested in the anchor would navigate while trying to expand the event.
+        var story_hash = this.model.get("story_hash");
+        var $container = this.$(".NB-story-title").first();
+        if (!story_hash || !$container.length) return;
+        var $button = $('<button type="button" class="NB-story-event"></button>')
+            .attr("aria-expanded", "false")
+            .text(gettext("Event"));
+        $container.append($button);
+    },
+
+    toggle_event: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var self = this;
+        var $button = $(e.currentTarget);
+        var $panel = $button.next(".NB-story-event-panel");
+        if ($panel.length) {
+            var open = $panel.toggle().is(":visible");
+            $button.attr("aria-expanded", open ? "true" : "false");
+            return;
+        }
+        var story_hash = this.model.get("story_hash");
+        if (!story_hash) return;
+        $button.prop("disabled", true);
+        $.ajax({
+            url: NEWSBLUR.URLs["event-cluster"].replace("{story_hash}", encodeURIComponent(story_hash)),
+            dataType: "json"
+        }).done(function (data) {
+            self.render_event_panel($button, data.cluster);
+        }).fail(function () {
+            self.render_event_panel($button, null, gettext("Could not load related reports."));
+        }).always(function () {
+            $button.prop("disabled", false);
+        });
+    },
+
+    render_event_panel: function ($button, cluster, error) {
+        var $panel = $('<div class="NB-story-event-panel"></div>');
+        if (error) {
+            $panel.append($('<div class="NB-story-event-empty"></div>').text(error));
+        } else if (!cluster || !cluster.members || cluster.members.length < 2) {
+            $panel.append($('<div class="NB-story-event-empty"></div>').text(gettext("No other reports yet.")));
+        } else {
+            var summary = interpolate(
+                gettext("%(count)s reports from %(sources)s sources"),
+                { count: cluster.story_count, sources: cluster.source_count },
+                true
+            );
+            var current_hash = this.model.get("story_hash");
+            $panel.append($('<div class="NB-story-event-summary"></div>').text(summary));
+            var $list = $('<ul class="NB-story-event-list"></ul>');
+            _.each(cluster.members, function (member) {
+                if (member.story_hash === current_hash) return;
+                var $item = $('<li></li>');
+                var $link = $('<a target="_blank" rel="noopener noreferrer"></a>')
+                    .attr("href", member.story_permalink || "#")
+                    .text(member.story_title || gettext("Untitled"));
+                if (!member.story_permalink) $link.removeAttr("href");
+                $item.append($link);
+                if (member.feed_title) {
+                    $item.append($('<span class="NB-story-event-source"></span>').text(" · " + member.feed_title));
+                }
+                $list.append($item);
+            });
+            $panel.append($list);
+        }
+        $button.attr("aria-expanded", "true").after($panel);
     },
 
     bind_grid_card_image: function () {

@@ -1,0 +1,26 @@
+[1;34m[release][0m deploying rssnews/web:1f6b2a7-20261210-1201 on rssnews
+deploy/release.sh: line 80: compose: command not found
+[remote] deploying rssnews/web:1f6b2a7-20261210-1201
+[remote] current: 89fadf3-20261210-1029  candidate: 1f6b2a7-20261210-1201  previous: ac18c12-20261210-1023
+[remote] verified db backup: /srv/backups/newsblur-20261210-120256.dump (15M)
+[remote] RSSNEWS_IMAGE=rssnews/web:1f6b2a7-20261210-1201 (Host header: newsblur.uhi.site)
+[remote] 2 pending migration(s): stopping web and workers before touching the schema
+ Container newsblur_web  Stopping
+ Container newsblur_web  Stopped
+Operations to perform:
+  Apply all migrations: admin, analyzer, auth, contenttypes, feed_import, profile, reader, rss_feeds, sessions, sites
+Running migrations:
+  Applying reader.0025_eventcluster_correction... OK
+  Applying reader.0026_savedsearch_topic... OK
+ Container newsblur_deeplx  Running
+ Container newsblur_db_postgres  Running
+ Container newsblur_db_redis  Running
+ Container newsblur_web  Recreate
+ Container newsblur_web  Recreated
+ Container newsblur_web  Starting
+ Container newsblur_web  Started
+[remote] container liveness: healthy
+[remote] readiness -> 200
+[remote] worker heartbeat -> 200
+[remote] deployed 1f6b2a7-20261210-1201 (previous: 89fadf3-20261210-1029)
+[1;34m[release][0m deployed rssnews/web:1f6b2a7-20261210-1201

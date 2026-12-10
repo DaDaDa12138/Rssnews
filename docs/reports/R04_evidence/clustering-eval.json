@@ -1,0 +1,254 @@
+{
+  "positive": [
+    {
+      "left": "Severe storm hits the coast",
+      "right": "Severe storm hits coast",
+      "expected": true,
+      "accepted": true,
+      "score": 1.0,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Apple unveils new iPhone at event",
+      "right": "Apple announces new iPhone",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "OpenAI releases GPT-5",
+      "right": "OpenAI launches GPT-5 model",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "地震袭击日本东部沿海",
+      "right": "日本东部沿海发生地震",
+      "expected": true,
+      "accepted": true,
+      "score": 0.8143,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "SpaceX launches Starship test flight",
+      "right": "SpaceX Starship test flight lifts off",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "央行宣布降息",
+      "right": "中国人民银行宣布下调利率",
+      "expected": true,
+      "accepted": true,
+      "score": 1.0,
+      "reason": "exact"
+    },
+    {
+      "left": "NASA launches Artemis mission",
+      "right": "NASA Artemis mission lifts off",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Tesla cuts Model 3 price in China",
+      "right": "Tesla lowers Model 3 prices in China",
+      "expected": true,
+      "accepted": true,
+      "score": 0.7826,
+      "reason": "sequence"
+    },
+    {
+      "left": "Microsoft acquires Activision",
+      "right": "Microsoft completes Activision acquisition",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Japan earthquake magnitude 7.1",
+      "right": "Magnitude 7.1 earthquake hits Japan",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "containment"
+    },
+    {
+      "left": "OpenAI announces new model GPT-5",
+      "right": "OpenAI unveils GPT-5",
+      "expected": true,
+      "accepted": true,
+      "score": 0.95,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Apple releases iOS 18.2",
+      "right": "Apple ships iOS 18.2",
+      "expected": true,
+      "accepted": true,
+      "score": 0.7125,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "SpaceX Starship explodes during test",
+      "right": "Starship explosion during test flight",
+      "expected": true,
+      "accepted": true,
+      "score": 0.76,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Samsung launches Galaxy S25",
+      "right": "Samsung unveils Galaxy S25",
+      "expected": true,
+      "accepted": true,
+      "score": 0.7811,
+      "reason": "tokens+sequence"
+    },
+    {
+      "left": "Google releases Gemini 2.5",
+      "right": "Google launches Gemini 2.5",
+      "expected": true,
+      "accepted": true,
+      "score": 1.0,
+      "reason": "tokens+sequence"
+    }
+  ],
+  "negative": [
+    {
+      "left": "Apple announces new iPhone",
+      "right": "Apple recalls contaminated juice",
+      "expected": false,
+      "accepted": false,
+      "score": 0.3724,
+      "reason": "conflict:event_types"
+    },
+    {
+      "left": "Storm hits the coast",
+      "right": "Storm hits the mountains",
+      "expected": false,
+      "accepted": false,
+      "score": 0.7364,
+      "reason": "below-threshold"
+    },
+    {
+      "left": "OpenAI releases GPT-5",
+      "right": "Google releases Gemini 3",
+      "expected": false,
+      "accepted": false,
+      "score": 0.52,
+      "reason": "conflict:versions"
+    },
+    {
+      "left": "地震袭击日本",
+      "right": "台风袭击日本",
+      "expected": false,
+      "accepted": false,
+      "score": 0.6,
+      "reason": "conflict:event_types"
+    },
+    {
+      "left": "Tesla cuts prices in China",
+      "right": "Tesla opens factory in China",
+      "expected": false,
+      "accepted": false,
+      "score": 0.6,
+      "reason": "conflict:event_types"
+    },
+    {
+      "left": "Election results delayed",
+      "right": "Election results announced",
+      "expected": false,
+      "accepted": false,
+      "score": 0.72,
+      "reason": "conflict:status"
+    },
+    {
+      "left": "Apple launches iPhone 16",
+      "right": "Apple launches iPhone 17",
+      "expected": false,
+      "accepted": false,
+      "score": 0.8625,
+      "reason": "conflict:versions"
+    },
+    {
+      "left": "Earthquake hits Japan on 2026-01-01",
+      "right": "Earthquake hits Japan on 2026-01-02",
+      "expected": false,
+      "accepted": false,
+      "score": 0.95,
+      "reason": "conflict:dates"
+    },
+    {
+      "left": "OpenAI releases GPT-5",
+      "right": "OpenAI releases GPT-5.1",
+      "expected": false,
+      "accepted": false,
+      "score": 1.0,
+      "reason": "conflict:versions"
+    },
+    {
+      "left": "Storm hits Florida",
+      "right": "Storm hits Japan",
+      "expected": false,
+      "accepted": false,
+      "score": 0.6353,
+      "reason": "below-threshold"
+    },
+    {
+      "left": "Tesla cuts prices",
+      "right": "Tesla raises prices",
+      "expected": false,
+      "accepted": false,
+      "score": 0.7,
+      "reason": "conflict:status"
+    },
+    {
+      "left": "Apple releases iOS 18",
+      "right": "Apple releases iOS 18.1",
+      "expected": false,
+      "accepted": false,
+      "score": 1.0,
+      "reason": "conflict:versions"
+    },
+    {
+      "left": "Japan earthquake",
+      "right": "Japan election",
+      "expected": false,
+      "accepted": false,
+      "score": 0.48,
+      "reason": "conflict:event_types"
+    },
+    {
+      "left": "OpenAI CEO resigns",
+      "right": "OpenAI CEO returns",
+      "expected": false,
+      "accepted": false,
+      "score": 0.75,
+      "reason": "conflict:status"
+    },
+    {
+      "left": "Samsung Galaxy S25 review",
+      "right": "Samsung Galaxy S25 launch",
+      "expected": false,
+      "accepted": false,
+      "score": 0.7125,
+      "reason": "conflict:status"
+    }
+  ],
+  "confusion": {
+    "tp": 15,
+    "fn": 0,
+    "tn": 15,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "window": "2026-12-09T03:26Z to 2026-12-10T03:26Z for container logs; app log file spans 2026-11-24 to 2026-12-10",
+  "sources": [
+    "docker logs --since 24h newsblur_web",
+    "logs/newsblur.log (ANSI-stripped copy, 27803 lines)",
+    "docker logs newsblur_db_postgres",
+    "docker logs newsblur_db_redis",
+    "Redis queue depths and worker heartbeat",
+    "PostgreSQL cluster/backlog queries through manage.py shell"
+  ],
+  "web_container": {
+    "lines": 743,
+    "error_traceback_exception": 0
+  },
+  "app_log": {
+    "lines": 27803,
+    "ok": 2479,
+    "slow": 2537,
+    "http_error": 38,
+    "exception_45s": 5,
+    "last_day_lines": 310,
+    "last_day_ok": 14,
+    "last_day_http_error": 0
+  },
+  "external_feed_failures": {
+    "examples": [
+      "Tokyo Toshokan",
+      "LINUX DO",
+      "36氪",
+      "百度贴吧",
+      "B站"
+    ],
+    "typical_fetch_seconds": "15-50",
+    "classification": "external upstream timeout/slow response, not a local request-path defect"
+  },
+  "postgres": {
+    "duplicate_key_uniq_stories_story_hash": 3,
+    "fatal_panic": 0
+  },
+  "redis": {
+    "errors": 0
+  },
+  "worker": {
+    "celery_queue": 0,
+    "ai_queue": 0,
+    "core_heartbeat_age_seconds": 1,
+    "heartbeat_ttl": 213,
+    "ai_state": "disabled"
+  },
+  "clustering": {
+    "clusters": 53,
+    "members": 127,
+    "unclustered_recent": 590,
+    "oldest_unchecked": "2026-12-07T03:27:43Z",
+    "max_cluster_size": 7
+  },
+  "conclusion": "No confirmed exploitable production defect in the sampled logs. The 38 feed errors and 5 exceptions are external upstream timeouts; duplicate story-hash races are logged by PostgreSQL but did not produce request errors. AI worker is disabled and the queue is empty.",
+  "post_deploy": {
+    "image": "rssnews/web:1f6b2a7-20261210-1201",
+    "window": "first 15 minutes after 2026-12-10T04:04Z",
+    "web_lines": 140,
+    "web_errors": 0,
+    "app_errors": 0,
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    },
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "ai_state": "disabled"
+    },
+    "cluster_task": {
+      "checked": 31,
+      "clustered": 0,
+      "no_match": 31,
+      "seconds": 1.13
+    },
+    "note": "The 15-minute observation is recorded separately in observation.log; this block covers the immediate post-deploy log window."
+  }
+}

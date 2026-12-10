@@ -1,0 +1,32 @@
+R04 clustering candidate query plan
+Database: perf_r02 (500 feeds / 100000 stories; 3167 stories inside 72h)
+Query: date window + story_feed_id NOT NULL + TrigramSimilarity >= 0.2 + LIMIT 200
+ORM: .only("story_hash","story_title","story_feed_id","story_date")
+
+Limit  (cost=380.43..380.93 rows=200 width=63) (actual time=7.089..7.089 rows=0.00 loops=1)
+  Buffers: shared hit=123
+  ->  Sort  (cost=380.43..383.14 rows=1083 width=63) (actual time=7.088..7.089 rows=0.00 loops=1)
+        Sort Key: (similarity((story_title)::text, 'AI model release'::text)) DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=123
+        ->  Index Scan using stories_story_date_desc on stories  (cost=0.29..333.63 rows=1083 width=63) (actual time=7.077..7.078 rows=0.00 loops=1)
+              Index Cond: (story_date >= '2026-12-07 03:44:13.030188'::timestamp without time zone)
+              Filter: ((story_feed_id IS NOT NULL) AND ((story_feed_id <> 6) OR (story_feed_id IS NULL)) AND (similarity((story_title)::text, 'AI model release'::text) >= '0.2'::double precision))
+              Rows Removed by Filter: 3167
+              Index Searches: 1
+              Buffers: shared hit=120
+Planning:
+  Buffers: shared hit=226
+Planning Time: 0.343 ms
+Execution Time: 7.304 ms
+
+Interpretation:
+- The planner chooses the descending story_date index for the 72h window and applies
+  the trigram predicate as a filter; it does not use the GIN title index here.
+- The candidate scan is bounded by the time window (3167 rows in this fixture), not by
+  the full 100000-row table. The LIMIT 200 only bounds the sorted result, not the scan.
+- A separate title-trigram GIN index exists (stories_story_title_trgm, ~4.9 MB) but is
+  not selected for this shape because the date predicate is more selective. It remains
+  available for title-only searches; no duplicate index was added.
+- Production has ~590 recent unclustered stories, so the same plan is far below the
+  200-candidate cap and finishes in single-digit milliseconds.

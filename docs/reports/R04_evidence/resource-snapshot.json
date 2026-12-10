@@ -1,0 +1,44 @@
+{
+  "local": {
+    "observed_at": "2026-12-10T11:26:23+08:00",
+    "cpu_cores": 4,
+    "load_1m": 0.53,
+    "mem_available_mib_before": 1903,
+    "mem_available_mib_during_tests": 1775,
+    "mem_available_mib_after": 1740,
+    "swap": "none",
+    "disk_free_gib": 201,
+    "containers_before": 7,
+    "containers_after": 7,
+    "images": 61,
+    "images_size_gb": 5.893,
+    "build_cache_gb": 3.359,
+    "compose_projects": [
+      "fund-ana",
+      "repo"
+    ],
+    "resource_gate": {
+      "test": "PASS at 1831 MiB available",
+      "build": "REFUSED at 1831 MiB available (< 2048 MiB); no image build performed",
+      "build_after_stopping_round_stack": "PASS at 2412 MiB available",
+      "build_image": "rssnews/web:1f6b2a7-20261210-1201 (418 MB)"
+    },
+    "note": "First build refused at 1810-1831 MiB; stopped only this round dev stack, rebuilt at 2412 MiB, restarted dev stack. No global prune, no other project touched.",
+    "mem_available_mib_after_build": 1903
+  },
+  "production": {
+    "observed_at": "2026-12-10T11:26:23+08:00",
+    "host": "vm-2d54134f",
+    "cpu_cores": 4,
+    "load_1m": 0.53,
+    "mem_total_mib": 5931,
+    "mem_available_mib": 2631,
+    "swap_total_mib": 4095,
+    "disk_free_gib": 58,
+    "web_mem": "244.2MiB / 1GiB",
+    "postgres_mem": "359.5MiB",
+    "redis_mem": "18.37MiB",
+    "web_restart_count": 0,
+    "oom_killed": false
+  }
+}

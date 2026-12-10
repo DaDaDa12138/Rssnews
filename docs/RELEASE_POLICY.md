@@ -69,6 +69,11 @@ A release round is also bounded by the development host:
 If the budget cannot be met, reduce the test scope or use CI instead of
 exhausting the host. Report before/peak/after resource numbers.
 
+`deploy/ops/resource-gate.sh test|stack|build|drill` is the executable form of
+this budget; `make test`, `make build`, and `deploy/ops/test-env.sh up` call it.
+A refusal is a stop signal: clean round-owned resources, use CI, or record the
+check as NOT_RUN. Do not lower thresholds or stop another project.
+
 ## Gates
 
 A production deployment requires:

@@ -1,0 +1,268 @@
+{
+  "round": "R04",
+  "title": "Event clustering v2, manual corrections, topic tracking and release-boundary hardening",
+  "status": "PRODUCTION_VERIFIED",
+  "date": "2026-12-10",
+  "repository": "https://github.com/DaDaDa12138/Rssnews",
+  "production_host": "SSH alias rssnews (host redacted)",
+  "git": {
+    "head": "1f6b2a7",
+    "branch": "main",
+    "merged_prs": [
+      5
+    ],
+    "commits": [
+      "cadbf52",
+      "1f6b2a7"
+    ],
+    "tags": [
+      "v0.5.0"
+    ],
+    "release_commit": "1f6b2a7",
+    "docs_commit": "PENDING"
+  },
+  "production": {
+    "image": "rssnews/web:1f6b2a7-20261210-1201",
+    "image_id": "sha256:3e24e6eed949f94058e0d6b0398cb7656359955d9f08214d14edb9db2783affe",
+    "image_size_mb": 418,
+    "previous_image": "rssnews/web:89fadf3-20261210-1029",
+    "migrations": 65,
+    "deploy_phase": "succeeded",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "ai_state": "disabled"
+    },
+    "database": {
+      "feeds": 44,
+      "stories": 5030,
+      "users": 2,
+      "subscriptions": 37
+    },
+    "clusters": {
+      "clusters": 58,
+      "members": 104,
+      "unclustered_recent": 0
+    },
+    "containers": 7,
+    "web_memory_mib": 237.2,
+    "web_cpu_percent": {"min": 0.11, "max": 8.07, "note": "one feed-fetch spike at the final sample"},
+    "web_memory_limit_mib": 1024
+  },
+  "tests": {
+    "django": {
+      "count": 697,
+      "result": "OK",
+      "seconds": 55.125
+    },
+    "deploy_scripts": {
+      "count": 25,
+      "result": "OK",
+      "seconds": 5.136
+    },
+    "check": "no issues",
+    "makemigrations_check": "no changes",
+    "ci_run": "48468306009",
+    "ci_jobs": 3,
+    "targeted": {
+      "event_clustering": 27,
+      "saved_searches": 16,
+      "css": 10,
+      "urls": "contract tests"
+    }
+  },
+  "resource_gate": {
+    "script": "deploy/ops/resource-gate.sh",
+    "modes": [
+      "test",
+      "stack",
+      "build",
+      "drill"
+    ],
+    "test_threshold_mib": 1024,
+    "heavy_threshold_mib": 2048,
+    "build_first_refusal_mib": 1810,
+    "build_after_stopping_dev_stack_mib": 2412,
+    "global_prune": false,
+    "other_projects_stopped": false
+  },
+  "production_log_review": {
+    "window": "2026-12-09T10:00:00Z..2026-12-10T02:10:00Z",
+    "web_container_lines": 743,
+    "web_errors": 0,
+    "app_log_lines": 27803,
+    "app_error_lines": 0,
+    "http_error_lines": 38,
+    "exceptions_45s": 5,
+    "postgres_duplicate_key_24h": 3,
+    "redis_errors": 0,
+    "restarts": 0,
+    "oom": false,
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    },
+    "cluster_backlog_before": {
+      "clusters": 53,
+      "members": 127,
+      "unclustered_recent": 590
+    },
+    "cluster_backlog_after": {
+      "clusters": 58,
+      "members": 104,
+      "unclustered_recent": 0
+    }
+  },
+  "production_findings": [
+    {
+      "id": "PF-04",
+      "severity": "P3",
+      "status": "external",
+      "summary": "38 http_error / 5 long exceptions from slow external feeds",
+      "fix": "no code change; retry/backoff exists"
+    },
+    {
+      "id": "PF-05",
+      "severity": "P3",
+      "status": "documented",
+      "summary": "solo-pool missed heartbeat/drift during long update-feeds",
+      "fix": "known solo limitation; TD-34"
+    },
+    {
+      "id": "PF-06",
+      "severity": "P3",
+      "status": "documented",
+      "summary": "3 PostgreSQL duplicate-key races on uniq_stories_story_hash",
+      "fix": "unique constraint protects data; TD-43"
+    }
+  ],
+  "clustering": {
+    "algorithm_version": "v2",
+    "conflicts": [
+      "versions",
+      "dates",
+      "event_types",
+      "locations",
+      "entities",
+      "numbers"
+    ],
+    "transitivity_members": 8,
+    "window_hours": 72,
+    "candidate_limit": 200,
+    "explain_ms": 7.3,
+    "explain_rows": 3167,
+    "labeled_pairs": {
+      "positives": 15,
+      "negatives": 15,
+      "tp": 15,
+      "fn": 0,
+      "tn": 15,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "note": "hand-labeled sample only, not production accuracy"
+    },
+    "scheduled_task": {
+      "checked": 31,
+      "clustered": 0,
+      "no_match": 31,
+      "seconds": 1.13
+    }
+  },
+  "topics": {
+    "model": "SavedSearch",
+    "kinds": [
+      "search",
+      "topic"
+    ],
+    "scopes": [
+      "all",
+      "feeds",
+      "folder"
+    ],
+    "result_limit": 30,
+    "result_max": 50,
+    "private_by_default": true,
+    "per_topic_celery_task": false
+  },
+  "gates": {
+    "P01_P15": "PASS",
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PASS",
+    "G04": "PASS",
+    "G05": "PARTIAL",
+    "G06": "PASS",
+    "G07": "PARTIAL",
+    "G08": "PARTIAL",
+    "G09": "PASS",
+    "G10": "PASS",
+    "G11": "PASS",
+    "G12": "PARTIAL",
+    "G13": "PASS",
+    "G14": "PASS",
+    "G15": "PASS",
+    "G16": "PASS",
+    "G17": "PASS",
+    "G18": "PASS",
+    "C01": "PASS",
+    "C02": "PASS",
+    "C03": "PASS",
+    "C04": "PASS",
+    "C05": "PARTIAL",
+    "C06": "PASS",
+    "T01": "PASS",
+    "T02": "PASS",
+    "T03": "PASS",
+    "T04": "PASS",
+    "T05": "PASS",
+    "L01": "PASS",
+    "L02": "PARTIAL",
+    "L03": "PASS",
+    "L04": "PASS",
+    "L05": "PASS",
+    "L06": "PASS",
+    "L07": "PASS",
+    "L08": "PASS",
+    "L09": "PASS",
+    "L10": "PASS",
+    "O01": "PASS",
+    "O02": "PASS",
+    "O03": "PASS",
+    "O04": "PASS",
+    "O05": "PASS",
+    "O06": "PASS",
+    "O07": "PASS",
+    "O08": "PASS"
+  },
+  "remaining": [
+    "G05/C05/L02: real mid-migration failure injection (resource gate)",
+    "G07: 30-60 minute AI + feed load",
+    "G08: real worker SIGKILL / lease takeover",
+    "G12: image proxy signing (TD-21)",
+    "TD-36: labeled set by language; rules still miss paraphrases",
+    "TD-42: 20-concurrency event/topic performance"
+  ],
+  "evidence": {
+    "report": "docs/reports/R04_DEVELOPMENT_REPORT.md",
+    "zip": "docs/reports/R04_EVIDENCE.zip",
+    "screenshots": [
+      "events-browser-light.png",
+      "events-browser-dark-zh.png",
+      "events-browser-mobile.png",
+      "events-browser-mobile-dark-zh.png",
+      "events-browser-production.png",
+      "topic-editor-light.png",
+      "topic-editor-dark-zh.png",
+      "topic-editor-mobile.png"
+    ],
+    "data": [
+      "clustering-eval.json",
+      "clustering-explain.txt",
+      "production-log-audit.json",
+      "resource-snapshot.json"
+    ]
+  }
+}

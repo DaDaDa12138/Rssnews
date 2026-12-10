@@ -92,6 +92,7 @@ LOCK_DIR='.deploy.lock'
 ALLOW_IRREVERSIBLE_MIGRATIONS='${ALLOW_IRREVERSIBLE_MIGRATIONS:-0}'
 ALLOW_FORWARD_SCHEMA_ROLLBACK='${ALLOW_FORWARD_SCHEMA_ROLLBACK:-0}'
 ALLOW_UNKNOWN_SCHEMA_ROLLBACK='${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}'
+ROLLBACK_REASON='${ROLLBACK_REASON:-}'
 STAMP=\$(date +%Y%m%d-%H%M%S)
 DEPLOY_ID="\$(hostname)-\$\$-\$STAMP"
 LOCK_OWNER=''
@@ -207,11 +208,94 @@ restore_config() {
     fi
 }
 
+schema_hash() {
+    # Return a hash of the *actual* applied migration set, or fail closed.
+    # An empty command substitution must never look like a valid schema.
+    local payload
+    payload=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --schema --json 2>/dev/null) || return 1
+    case "\$payload" in
+        *'"migrations"'*) ;;
+        *) return 1 ;;
+    esac
+    [ -n "\$payload" ] || return 1
+    printf '%s' "\$payload" | sha256sum | cut -d' ' -f1
+}
+
+schema_json() {
+    docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --schema --json 2>/dev/null
+}
+
+security_migration_ahead() {
+    # $1 = target tag, $2 = current schema JSON. Refuse to run old code after an
+    # authentication-boundary migration that the target never had.
+    local target_json current_json marker
+    target_json=\$(cat "\$SCHEMA_DIR/\$1.json" 2>/dev/null || true)
+    current_json="\$2"
+    for marker in profile.0005_rotate_secret_tokens; do
+        case "\$current_json" in
+            *"\$marker"*)
+                case "\$target_json" in
+                    *"\$marker"*) ;;
+                    *) return 0 ;;
+                esac
+                ;;
+        esac
+    done
+    return 1
+}
+
+rollback_is_compatible() {
+    # Single decision entry for automatic recovery and manual rollback.
+    # mode=auto never accepts an unknown or changed schema.
+    local target="\$1" mode="\$2" current target_hash current_json
+    current=\$(schema_hash) || {
+        fail "cannot read the applied migration set; refusing to restart \$target"
+        return 1
+    }
+    [ -n "\$current" ] || { fail "empty schema result; refusing to restart \$target"; return 1; }
+    target_hash=\$(cat "\$SCHEMA_DIR/\$target.sha256" 2>/dev/null || true)
+    if [ -z "\$target_hash" ]; then
+        if [ "\$mode" = "auto" ] || [ "\$ALLOW_UNKNOWN_SCHEMA_ROLLBACK" != "1" ] || [ -z "\$ROLLBACK_REASON" ]; then
+            fail "no recorded schema for \$target; refusing to restart it"
+            fail "set ROLLBACK_REASON and ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1 only after checking showmigrations"
+            return 1
+        fi
+        say "ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1 with a written reason: compatibility unknown"
+    elif [ "\$current" = "\$target_hash" ]; then
+        return 0
+    else
+        current_json=\$(schema_json || true)
+        if security_migration_ahead "\$target" "\$current_json"; then
+            fail "an authentication-boundary migration was applied after \$target; refusing to restart it"
+            fail "use a forward fix; this is not overridable by the generic forward-schema flag"
+            return 1
+        fi
+        if [ "\$mode" = "auto" ]; then
+            fail "database schema changed after \$target; automatic recovery refuses the old image"
+            fail "leave the new image in place and fix forward, or run a manual rollback with a written reason"
+            return 1
+        fi
+        if [ "\$ALLOW_FORWARD_SCHEMA_ROLLBACK" != "1" ] || [ -z "\$ROLLBACK_REASON" ]; then
+            fail "database schema is ahead of \$target; refusing the old image"
+            fail "set ROLLBACK_REASON and ALLOW_FORWARD_SCHEMA_ROLLBACK=1 only after reviewing showmigrations"
+            return 1
+        fi
+        say "ALLOW_FORWARD_SCHEMA_ROLLBACK=1 with a written reason: old code against a newer schema, no DB restore"
+    fi
+    return 0
+}
+
 bring_back_previous() {
+    local target="\$1" mode="\${2:-auto}"
+    if ! rollback_is_compatible "\$target" "\$mode"; then
+        return 1
+    fi
     restore_config
     if ! docker compose -f "\$COMPOSE_FILE" up -d; then
         fail "the previous image did not come back cleanly; inspect: docker compose -f \$COMPOSE_FILE ps"
+        return 1
     fi
+    return 0
 }
 
 http_code() {
@@ -256,20 +340,17 @@ wait_for_health() {
     return 0
 }
 
-schema_hash() {
-    docker compose -f "\$COMPOSE_FILE" exec -T newsblur_web python manage.py migration_audit --schema --json 2>/dev/null | sha256sum | cut -d' ' -f1 || true
-}
-
 record_schema() {
     local tag="\$1" payload
-    payload=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --schema --json 2>/dev/null || true)
-    if [ -z "\$payload" ]; then
-        say "WARNING: could not record the applied migration set for \$tag"
-        return 0
-    fi
+    payload=\$(schema_json || true)
+    case "\$payload" in
+        *'"migrations"'*) ;;
+        *) say "WARNING: could not record the applied migration set for \$tag"; return 1 ;;
+    esac
+    [ -n "\$payload" ] || { say "WARNING: empty schema record for \$tag"; return 1; }
     mkdir -p "\$SCHEMA_DIR"
     printf '%s\n' "\$payload" > "\$SCHEMA_DIR/\$tag.json"
-    printf '%s\n' "\$payload" | sha256sum | cut -d' ' -f1 > "\$SCHEMA_DIR/\$tag.sha256"
+    printf '%s' "\$payload" | sha256sum | cut -d' ' -f1 > "\$SCHEMA_DIR/\$tag.sha256"
 }
 
 do_deploy() {
@@ -329,7 +410,7 @@ do_deploy() {
     write_state "migrating" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
     if ! AUDIT_JSON=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --pending --json 2>/dev/null); then
         fail "could not audit pending migrations"
-        bring_back_previous
+        bring_back_previous "\${PREV:-}" auto || true
         write_state "migration_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "migration audit failed"
         exit 1
     fi
@@ -341,26 +422,29 @@ do_deploy() {
             fail "\$IRREVERSIBLE pending migration(s) destroy data and are not acknowledged"
             fail "review the plan above, then re-run with ALLOW_IRREVERSIBLE_MIGRATIONS=1"
             fail "backup kept at: \${BACKUP_FILE:-none}"
-            bring_back_previous
+            bring_back_previous "\${PREV:-}" auto || true
             write_state "aborted_irreversible" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
             exit 1
         fi
         say "ALLOW_IRREVERSIBLE_MIGRATIONS=1: applying \$IRREVERSIBLE acknowledged migration(s)"
     fi
 
-    SCHEMA_BEFORE=\$(schema_hash)
+    SCHEMA_BEFORE=\$(schema_hash || true)
     if ! docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migrate --noinput < /dev/null; then
-        SCHEMA_AFTER=\$(schema_hash)
+        SCHEMA_AFTER=\$(schema_hash || true)
         fail "migration failed; the old container is still serving and the database was NOT restored"
         fail "each Django migration is atomic on PostgreSQL, but earlier ones in this run may be applied"
         fail "inspect: docker compose -f \$COMPOSE_FILE exec -T newsblur_web python manage.py showmigrations"
         fail "verified backup: \${BACKUP_FILE:-none} (manual restore only, see docs/DEPLOYMENT.md)"
-        bring_back_previous
-        if [ -n "\$SCHEMA_BEFORE" ] && [ -n "\$SCHEMA_AFTER" ] && [ "\$SCHEMA_BEFORE" != "\$SCHEMA_AFTER" ]; then
-            fail "the applied migration set changed before the failure; do not roll the image back blindly"
+        if [ -z "\$SCHEMA_BEFORE" ] || [ -z "\$SCHEMA_AFTER" ] || [ "\$SCHEMA_BEFORE" != "\$SCHEMA_AFTER" ]; then
+            fail "the applied migration set changed or is unreadable; refusing automatic recovery"
             write_state "migration_failed_schema_changed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none} schema_changed=yes"
-        else
+            exit 1
+        fi
+        if bring_back_previous "\${PREV:-}" auto; then
             write_state "migration_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none} schema_changed=no"
+        else
+            write_state "migration_failed_rollback_refused" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none} schema_changed=no"
         fi
         exit 1
     fi
@@ -369,18 +453,24 @@ do_deploy() {
     # 4. Swap the containers.
     write_state "swapping" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
     if ! docker compose -f "\$COMPOSE_FILE" up -d; then
-        fail "docker compose up -d failed; restoring the previous image"
-        bring_back_previous
-        write_state "start_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        fail "docker compose up -d failed; checking whether the previous image is safe to restore"
+        if bring_back_previous "\${PREV:-}" auto; then
+            write_state "start_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        else
+            write_state "start_failed_rollback_refused" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        fi
         exit 1
     fi
 
     # 5. Liveness, readiness (postgres + redis) and the celery heartbeat.
     write_state "health_checking" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
     if ! wait_for_health; then
-        fail "health gate failed; restoring the previous image"
-        bring_back_previous
-        write_state "rolled_back" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        fail "health gate failed; checking whether the previous image is safe to restore"
+        if bring_back_previous "\${PREV:-}" auto; then
+            write_state "rolled_back" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        else
+            write_state "health_failed_rollback_refused" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        fi
         exit 1
     fi
 
@@ -408,23 +498,8 @@ do_rollback() {
     [ "\$TARGET" != "\$CURRENT" ] || { fail "already running \$TARGET"; exit 1; }
     docker image inspect "\$IMAGE_REPO:\$TARGET" > /dev/null || { fail "image \$IMAGE_REPO:\$TARGET is missing"; exit 1; }
 
-    CURRENT_SCHEMA=\$(docker compose -f "\$COMPOSE_FILE" exec -T newsblur_web python manage.py migration_audit --schema --json 2>/dev/null | sha256sum | cut -d' ' -f1 || true)
-    TARGET_SCHEMA=\$(cat "\$SCHEMA_DIR/\$TARGET.sha256" 2>/dev/null || true)
-    if [ -z "\$TARGET_SCHEMA" ]; then
-        if [ "\$ALLOW_UNKNOWN_SCHEMA_ROLLBACK" != "1" ]; then
-            fail "no recorded schema for \$TARGET; cannot prove the database matches that image"
-            fail "re-run with ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1 after checking showmigrations"
-            exit 1
-        fi
-        say "ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1: schema compatibility unknown"
-    elif [ -n "\$CURRENT_SCHEMA" ] && [ "\$CURRENT_SCHEMA" != "\$TARGET_SCHEMA" ]; then
-        if [ "\$ALLOW_FORWARD_SCHEMA_ROLLBACK" != "1" ]; then
-            fail "database schema is ahead of \$TARGET (migrations were applied after that image)"
-            fail "rolling the image back would run old code against a newer schema"
-            fail "re-run with ALLOW_FORWARD_SCHEMA_ROLLBACK=1 to accept that; the database is NOT restored"
-            exit 1
-        fi
-        say "ALLOW_FORWARD_SCHEMA_ROLLBACK=1: old code against a newer schema, no database restore"
+    if ! rollback_is_compatible "\$TARGET" manual; then
+        exit 1
     fi
 
     if ! backup_db; then

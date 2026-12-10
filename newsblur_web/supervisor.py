@@ -19,7 +19,27 @@ import time
 
 CELERY_QUEUES = "celery,update_feeds,new_feeds,archive"
 AI_QUEUE = "ai"
-AI_WORKER_ENABLED = os.environ.get("AI_WORKER_ENABLED", "True").lower() in ("1", "true", "yes", "on")
+
+
+def _env_bool(value):
+    return str(value).lower() in ("1", "true", "yes", "on")
+
+
+def ai_worker_enabled(env=None):
+    """The AI worker is only useful when the AI feature itself is enabled.
+
+    AI_WORKER_ENABLED defaults to True so an installation that turns AI on gets
+    a worker without a second flag. An installation with AI off must not pay for
+    a second Django/Celery process (about 100 MB resident on the production
+    host), so AI_ENABLED is an additional gate.
+    """
+    env = os.environ if env is None else env
+    return _env_bool(env.get("AI_WORKER_ENABLED", "True")) and _env_bool(
+        env.get("AI_ENABLED", "False")
+    )
+
+
+AI_WORKER_ENABLED = ai_worker_enabled()
 GUNICORN_PIDFILE = "logs/gunicorn.pid"
 # "make celery-restart" only has to touch this file: the image has no pkill, and a
 # marker in the bind-mounted repo works from the host without docker exec.
@@ -122,6 +142,8 @@ def main():
     _clear_stale_pidfile()
     celery = _spawn(celery_argv)
     ai_worker = _spawn(ai_argv) if AI_WORKER_ENABLED else None
+    if not AI_WORKER_ENABLED:
+        print("[supervisor] AI worker disabled (AI_ENABLED is off)", flush=True)
     gunicorn = _spawn(gunicorn_argv)
     restarted_at = 0.0
     checked_memory_at = 0.0

@@ -107,7 +107,7 @@ if args[:1] == ["exec"]:
     if "pg_restore" in args:
         sys.exit(1 if flag("FAKE_BACKUP_VERIFY_FAIL") == "1" else 0)
     if "migration_audit" in args:
-        print(os.environ.get("FAKE_SCHEMA", '{"migrations":["a.1"]}'))
+        print(os.environ.get("FAKE_SCHEMA", '{"applied":["a.1"]}'))
         sys.exit(0)
     sys.exit(0)
 
@@ -116,7 +116,7 @@ if args[:1] == ["compose"]:
     if "migration_audit" in command and "--schema" in command:
         after = os.environ.get("FAKE_SCHEMA_AFTER")
         marker = os.path.join(state_dir, "migrate-attempted")
-        print(after if after and os.path.exists(marker) else os.environ.get("FAKE_SCHEMA", '{"migrations":["a.1"]}'))
+        print(after if after and os.path.exists(marker) else os.environ.get("FAKE_SCHEMA", '{"applied":["a.1"]}'))
         sys.exit(0)
     if "migration_audit" in command:
         print(os.environ.get("FAKE_AUDIT_JSON", '{"unacknowledged_count":0}'))
@@ -209,7 +209,7 @@ class ReleaseScriptTest(unittest.TestCase):
             "RSSNEWS_IMAGE=rssnews/web:%s\nNEWSBLUR_URL=http://localhost:8080\n" % tag
         )
 
-    def record_schema(self, tag, payload='{"migrations":["a.1"]}'):
+    def record_schema(self, tag, payload='{"applied":["a.1"]}'):
         history = self.remote / ".deploy-history"
         history.mkdir(exist_ok=True)
         digest = hashlib.sha256(payload.encode()).hexdigest()
@@ -330,7 +330,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(self.state()["phase"], "rolled_back")
 
     def test_rollback_moves_to_previous_tag(self):
-        schema = '{"migrations":["a.1"]}'
+        schema = '{"applied":["a.1"]}'
         self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
@@ -345,7 +345,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(self.state()["phase"], "rolled_back")
 
     def test_rollback_refuses_when_schema_is_ahead(self):
-        schema = '{"migrations":["a.1"]}'
+        schema = '{"applied":["a.1"]}'
         self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
@@ -357,7 +357,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
 
     def test_rollback_allows_forward_schema_with_flag(self):
-        schema = '{"migrations":["a.1"]}'
+        schema = '{"applied":["a.1"]}'
         self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
@@ -398,7 +398,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
 
     def test_manual_rollback_refuses_security_migration_even_with_forward_flag(self):
-        schema = '{"migrations":["a.1"]}'
+        schema = '{"applied":["a.1"]}'
         self.record_schema("old-1", schema)
         (self.remote / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"

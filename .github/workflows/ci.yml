@@ -101,5 +101,6 @@ jobs:
           POSTGRES_PASSWORD: ci-only-postgres-password
           SECRET_KEY: ci-only-secret-key-not-for-deployment
           ALLOWED_HOSTS: rss.example.com
+          CSRF_TRUSTED_ORIGINS: https://rss.example.com
           NEWSBLUR_URL: https://rss.example.com
         run: docker compose -f deploy/docker-compose.prod.yml config --quiet

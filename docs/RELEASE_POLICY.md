@@ -54,6 +54,21 @@ The project uses semantic versioning with a pre-1.0 interpretation:
 The first production-verified release is `v0.3.0` (R02.2). It is not a claim of
 1.0 API stability.
 
+## Local resource budget
+
+A release round is also bounded by the development host:
+
+- one temporary test Compose project, at most 8 services, aggregate memory
+  at most 2 GiB or 40% of host RAM, CPU at most 50% of logical cores;
+- one heavy job at a time (image build, restore drill, load test);
+- at least 2 GiB RAM and 10 GiB disk free before a heavy job;
+- reuse the existing test profile and scripts, keep one workspace and at most
+  one temporary baseline checkout;
+- clean only round-owned resources; global Docker prune commands are forbidden.
+
+If the budget cannot be met, reduce the test scope or use CI instead of
+exhausting the host. Report before/peak/after resource numbers.
+
 ## Gates
 
 A production deployment requires:

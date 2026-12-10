@@ -10,3 +10,20 @@
   a new image by hand on the production host.
 - The full backup is PostgreSQL + Redis + media; `release.sh` only covers
   PostgreSQL. Run the full backup before a release and verify it.
+
+## Local resource budget
+
+Development must fit the host, not the other way around:
+
+- Keep at least 2 GiB RAM available and at least 10 GiB disk free (and 15% of
+  the volume) before a heavy test or image build.
+- One temporary test Compose project at a time, at most 8 services, aggregate
+  memory at most 2 GiB or 40% of host RAM, and CPU at most 50% of logical cores.
+- One heavy job at a time (build, restore drill, load test, or full image
+  drill); do not run them concurrently.
+- Reuse `deploy/docker-compose.test.yml`, `deploy/ops/test-env.sh`, `make test`,
+  and the existing `deploy/test/` scripts. Do not copy a new stack per round.
+- Keep one workspace and at most one temporary baseline checkout. Remove
+  round-owned containers, volumes, databases, images, and temporary fixtures
+  when done; never run global prune commands.
+- Record before/peak/after resource numbers in the round report.

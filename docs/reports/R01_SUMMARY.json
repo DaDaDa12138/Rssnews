@@ -1,0 +1,598 @@
+{
+  "schema_version": "1.0",
+  "round_id": "R01",
+  "base_commit": "575d04a",
+  "head_commit": null,
+  "working_tree_status": "dirty-uncommitted: 47 tracked files modified, 17 untracked entries; no commit, no push",
+  "project_version": "unversioned; deploy tags use <commit>-<yyyymmdd>-<hhmm>",
+  "deployment_status": "not_deployed",
+  "overall_status": "completed_with_deferred_items",
+  "completed_tasks": [
+    {
+      "id": "A",
+      "name": "项目基线与调用链审计",
+      "status": "completed"
+    },
+    {
+      "id": "B",
+      "name": "部署与数据恢复机制",
+      "status": "completed"
+    },
+    {
+      "id": "C",
+      "name": "全项目安全审计与修复",
+      "status": "completed_with_residual_risks"
+    },
+    {
+      "id": "D",
+      "name": "AI 基础设施审计与修复",
+      "status": "completed_with_deferred_items"
+    },
+    {
+      "id": "E",
+      "name": "配置契约、CI 与工程文档",
+      "status": "completed"
+    },
+    {
+      "id": "F",
+      "name": "性能基线",
+      "status": "partial_current_dataset_only"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUTH-01",
+      "priority": "P0",
+      "title": "空口令账号可登录",
+      "status": "fixed",
+      "files": [
+        "apps/reader/forms.py",
+        "apps/profile/models.py",
+        "utils/user_functions.py"
+      ]
+    },
+    {
+      "id": "AUTH-02",
+      "priority": "P0",
+      "title": "secret_token 可由用户名与 SECRET_KEY 推导",
+      "status": "fixed",
+      "files": [
+        "utils/user_functions.py",
+        "apps/profile/migrations/0005_rotate_secret_tokens.py"
+      ]
+    },
+    {
+      "id": "AUTH-03",
+      "priority": "P0",
+      "title": "开发自动登录信任 Host 头",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/pages.py",
+        "newsblur_web/settings.py"
+      ]
+    },
+    {
+      "id": "AUTH-04",
+      "priority": "P0",
+      "title": "starred_rss/folder_rss 不校验 token",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/rss.py"
+      ]
+    },
+    {
+      "id": "AUTH-05",
+      "priority": "P0",
+      "title": "匿名 /reader/feeds 下发 share_ext_token",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/feeds.py"
+      ]
+    },
+    {
+      "id": "AUTH-06",
+      "priority": "P1",
+      "title": "gReader 写操作接受 GET 且回退 session",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/greader.py"
+      ]
+    },
+    {
+      "id": "AUTH-07",
+      "priority": "P1",
+      "title": "登录/注册无速率限制",
+      "status": "fixed",
+      "files": [
+        "apps/profile/views.py",
+        "newsblur_web/settings.py"
+      ]
+    },
+    {
+      "id": "AUTH-08",
+      "priority": "P1",
+      "title": "ALLOWED_HOSTS 忽略环境变量",
+      "status": "fixed",
+      "files": [
+        "newsblur_web/settings.py"
+      ]
+    },
+    {
+      "id": "AUTH-09",
+      "priority": "P2",
+      "title": "reader JSON 端点匿名可用",
+      "status": "fixed_partial",
+      "files": [
+        "apps/reader/views/*.py",
+        "apps/rss_feeds/views.py"
+      ]
+    },
+    {
+      "id": "SEC-01",
+      "priority": "P0",
+      "title": "SSRF DNS 重绑定 TOCTOU",
+      "status": "mitigated_best_effort",
+      "files": [
+        "utils/url_safety.py"
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "priority": "P1",
+      "title": "feedparser 直接抓取绕过 safe_requests_get",
+      "status": "fixed",
+      "files": [
+        "utils/feed_fetcher.py"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "priority": "P1",
+      "title": "curl_cffi stream=True 返回空 body",
+      "status": "fixed",
+      "files": [
+        "utils/url_safety.py"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "priority": "P1",
+      "title": "javascript: URL 穿过 feedparser 清洗",
+      "status": "fixed",
+      "files": [
+        "utils/story_functions.py"
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "priority": "P1",
+      "title": "feed/story 标题未清洗即被 .html() 渲染",
+      "status": "fixed",
+      "files": [
+        "apps/rss_feeds/models.py"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "priority": "P2",
+      "title": "robots.txt 使用未校验的 urllib 抓取",
+      "status": "fixed",
+      "files": [
+        "utils/feedfinder_pilgrim.py"
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "priority": "P2",
+      "title": "图片代理匿名且无独立限流",
+      "status": "fixed_partial",
+      "files": [
+        "apps/rss_feeds/views.py"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "priority": "P2",
+      "title": "Bluesky embed 未转义 alt/URL",
+      "status": "fixed",
+      "files": [
+        "utils/bluesky_fetcher.py"
+      ]
+    },
+    {
+      "id": "AI-01",
+      "priority": "P0",
+      "title": "摘要接口无所有权、无限流、refresh 绕过缓存",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/ai.py"
+      ]
+    },
+    {
+      "id": "AI-02",
+      "priority": "P1",
+      "title": "摘要缓存键不含模型/正文/提示词版本",
+      "status": "fixed",
+      "files": [
+        "apps/reader/ai_summary.py",
+        "apps/reader/models.py"
+      ]
+    },
+    {
+      "id": "AI-03",
+      "priority": "P1",
+      "title": "digest 断连后永久 running、重复提交",
+      "status": "fixed",
+      "files": [
+        "apps/reader/views/ai_digest.py",
+        "apps/reader/digest_runner.py"
+      ]
+    },
+    {
+      "id": "AI-04",
+      "priority": "P1",
+      "title": "AISettings.enabled 数据库默认值与 env 相反",
+      "status": "fixed",
+      "files": [
+        "apps/reader/models.py",
+        "apps/reader/migrations/0019_aisettings_enabled_default.py"
+      ]
+    },
+    {
+      "id": "AI-05",
+      "priority": "P2",
+      "title": "用量漏计 reasoning 重试与 total_tokens",
+      "status": "fixed",
+      "files": [
+        "apps/reader/ai_summary.py"
+      ]
+    },
+    {
+      "id": "AI-06",
+      "priority": "P1",
+      "title": "solo Celery worker 被 AI 长任务阻塞",
+      "status": "deferred_r02",
+      "files": [
+        "docker-compose.yml"
+      ]
+    },
+    {
+      "id": "DEP-01",
+      "priority": "P0",
+      "title": ".last-good-tag 自引用导致 rollback 原地打转",
+      "status": "fixed",
+      "files": [
+        "deploy/release.sh"
+      ]
+    },
+    {
+      "id": "DEP-02",
+      "priority": "P0",
+      "title": "远程 set -e 绕过回滚分支",
+      "status": "fixed",
+      "files": [
+        "deploy/release.sh"
+      ]
+    },
+    {
+      "id": "DEP-03",
+      "priority": "P1",
+      "title": "回滚无 schema 兼容检查",
+      "status": "fixed",
+      "files": [
+        "deploy/release.sh"
+      ]
+    },
+    {
+      "id": "DEP-04",
+      "priority": "P1",
+      "title": "健康检查只测 /welcome",
+      "status": "fixed",
+      "files": [
+        "deploy/release.sh",
+        "apps/profile/health_views.py"
+      ]
+    },
+    {
+      "id": "DEP-05",
+      "priority": "P1",
+      "title": "备份未校验即继续部署",
+      "status": "fixed",
+      "files": [
+        "deploy/release.sh",
+        "deploy/ops/verify-backup.sh"
+      ]
+    },
+    {
+      "id": "CFG-01",
+      "priority": "P2",
+      "title": ".env.example/compose/settings 契约不一致",
+      "status": "fixed",
+      "files": [
+        ".env.example",
+        "docker-compose.yml",
+        "deploy/docker-compose.prod.yml",
+        "newsblur_web/settings.py"
+      ]
+    },
+    {
+      "id": "CFG-02",
+      "priority": "P2",
+      "title": "默认 DEBUG=True 与开发默认 SECRET_KEY",
+      "status": "hardened",
+      "files": [
+        "newsblur_web/settings.py"
+      ]
+    },
+    {
+      "id": "UI-01",
+      "priority": "P3",
+      "title": "CSP 含 unsafe-eval 与宽 img-src",
+      "status": "deferred_r02",
+      "files": [
+        "apps/profile/middleware.py"
+      ]
+    },
+    {
+      "id": "UI-02",
+      "priority": "P3",
+      "title": "utils/scrubber 为死代码",
+      "status": "deferred_r02",
+      "files": [
+        "utils/scrubber/"
+      ]
+    }
+  ],
+  "changed_files": {
+    "modified_count": 47,
+    "untracked_count": 17,
+    "diff_stat": "47 files changed, 1295 insertions(+), 264 deletions(-)",
+    "highlights": [
+      "deploy/release.sh",
+      "deploy/docker-compose.prod.yml",
+      "deploy/ops/verify-backup.sh",
+      "deploy/tests/test_release_script.py",
+      "newsblur_web/settings.py",
+      "newsblur_web/urls.py",
+      "apps/profile/health_views.py",
+      "apps/profile/tasks.py",
+      "apps/reader/ai_summary.py",
+      "apps/reader/digest_runner.py",
+      "apps/reader/views/ai.py",
+      "apps/reader/views/greader.py",
+      "apps/reader/views/rss.py",
+      "apps/reader/views/feeds.py",
+      "apps/rss_feeds/models.py",
+      "apps/rss_feeds/views.py",
+      "utils/url_safety.py",
+      "utils/feed_fetcher.py",
+      "utils/story_functions.py",
+      "utils/user_functions.py",
+      ".github/workflows/ci.yml",
+      "CHANGELOG.md",
+      "docs/ROADMAP.md",
+      "docs/TECHNICAL_DEBT.md",
+      "docs/DECISIONS.md"
+    ]
+  },
+  "tests": {
+    "commands": [
+      {
+        "cmd": "docker exec newsblur_web python manage.py check",
+        "exit_code": 0,
+        "result": "no issues"
+      },
+      {
+        "cmd": "docker exec newsblur_web python manage.py makemigrations --check --dry-run",
+        "exit_code": 0,
+        "result": "No changes detected"
+      },
+      {
+        "cmd": "docker exec newsblur_web python manage.py migration_audit --check",
+        "exit_code": 0,
+        "result": "all project migrations acknowledged"
+      },
+      {
+        "cmd": "docker exec newsblur_web python manage.py test apps newsblur_web --noinput",
+        "exit_code": 0,
+        "result": "Ran 547 tests in 47.350s, OK"
+      },
+      {
+        "cmd": "python3 -m unittest discover -s deploy/tests -p 'test_*.py'",
+        "exit_code": 0,
+        "result": "11 tests OK"
+      },
+      {
+        "cmd": "manage.py test utils.tests_url_safety utils.tests_story_sanitization",
+        "exit_code": 0,
+        "result": "24 tests OK"
+      },
+      {
+        "cmd": "manage.py test apps.reader.tests_ai_summary tests_ai_digest tests_ai_settings tests_ai_cache",
+        "exit_code": 0,
+        "result": "86 tests OK"
+      },
+      {
+        "cmd": "manage.py test apps.profile apps.reader.tests_auth_hardening",
+        "exit_code": 0,
+        "result": "116 tests OK"
+      },
+      {
+        "cmd": "docker compose -f docker-compose.yml config",
+        "exit_code": 0,
+        "result": "valid"
+      },
+      {
+        "cmd": "deploy/ops/verify-backup.sh",
+        "exit_code": 0,
+        "result": "PASS; 44 feeds, 3153 stories, 37 subscriptions, 54 migrations"
+      }
+    ],
+    "baseline_test_count": 528,
+    "final_test_count": 547,
+    "failures": 0,
+    "skipped": 0,
+    "browser_smoke": "passed (login, dashboard, light/dark, zh-Hans); screenshots in runs/",
+    "not_run": [
+      "production image build",
+      "real Web Push endpoint",
+      "real AI provider",
+      "mobile viewport visual regression",
+      "large-scale benchmarks"
+    ]
+  },
+  "benchmarks": {
+    "environment": "local Docker, Django test client, 5 runs median, CaptureQueriesContext",
+    "dataset": {
+      "feeds": 44,
+      "stories": 3153,
+      "users": 3
+    },
+    "results": [
+      {
+        "endpoint": "/reader/feeds",
+        "median_ms": 16.2,
+        "max_queries": 13
+      },
+      {
+        "endpoint": "/reader/river_stories?feeds=31&limit=12",
+        "median_ms": 8.5,
+        "max_queries": 7
+      },
+      {
+        "endpoint": "/reader/starred_stories?limit=12",
+        "median_ms": 4.1,
+        "max_queries": 6
+      },
+      {
+        "endpoint": "/reader/feed_unread_count?feed_id=31",
+        "median_ms": 3.0,
+        "max_queries": 4
+      },
+      {
+        "endpoint": "/reader/river_stories?feeds=31&query=the",
+        "median_ms": 5.9,
+        "max_queries": 7
+      }
+    ],
+    "not_run_scales": [
+      "200 feeds",
+      "500 feeds",
+      "10000 stories",
+      "50000 stories",
+      "100000 stories"
+    ]
+  },
+  "migrations": [
+    {
+      "name": "profile.0005_rotate_secret_tokens",
+      "reversible": false,
+      "note": "token rotation; ALLOW_IRREVERSIBLE"
+    },
+    {
+      "name": "reader.0018_storysummary_fingerprint",
+      "reversible": true,
+      "note": "adds fingerprint column"
+    },
+    {
+      "name": "reader.0019_aisettings_enabled_default",
+      "reversible": true,
+      "note": "AI default off"
+    },
+    {
+      "name": "reader.0020_aidigest_started_at",
+      "reversible": true,
+      "note": "digest claim timestamp"
+    }
+  ],
+  "security": {
+    "fixed": [
+      "empty-password login",
+      "derivable secret_token",
+      "Host-header dev autologin",
+      "starred/folder IDOR",
+      "anonymous token leak",
+      "gReader GET writes",
+      "login rate limiting",
+      "ALLOWED_HOSTS",
+      "SSRF feedparser bypass",
+      "javascript: URLs",
+      "title XSS",
+      "Bluesky escaping",
+      "digest/AI ownership"
+    ],
+    "residual_risks": [
+      "DNS rebinding best-effort only",
+      "~20 client-side .html() sinks",
+      "CSP unsafe-eval/wide img-src",
+      "image proxy no signature/limit",
+      "admin-configured AI/translate base_url trusted",
+      "default DEBUG/secret key unsuitable for public exposure"
+    ],
+    "side_effect": "auth audit marked ~500 stories read in local dev Redis via GET mark-all-as-read; not precisely reversible; production untouched",
+    "secrets_in_report": false,
+    "dependency_scan": "not run (no scanner available); manual review only"
+  },
+  "blockers": [],
+  "known_risks": [
+    {
+      "id": "R-01",
+      "level": "high",
+      "text": "solo Celery worker: AI long tasks delay feed fetch, rules, push and worker heartbeat"
+    },
+    {
+      "id": "R-02",
+      "level": "medium",
+      "text": "DNS rebinding protection is best-effort; transport may not expose peer socket"
+    },
+    {
+      "id": "R-03",
+      "level": "medium",
+      "text": "client-side lodash templates still render some fields with .html()"
+    }
+  ],
+  "next_round_candidates": [
+    {
+      "id": "R02-01",
+      "title": "独立 AI 队列与 worker",
+      "priority": "P1",
+      "acceptance": "AI long task running while /_health/worker stays 200 and feed fetch latency delta < 20%"
+    },
+    {
+      "id": "R02-02",
+      "title": "AI 预算与 429 限流",
+      "priority": "P1",
+      "acceptance": "concurrent summaries rejected by budget without extra upstream calls"
+    },
+    {
+      "id": "R02-03",
+      "title": "摘要引用溯源与 body_hash 缓存键",
+      "priority": "P2",
+      "acceptance": "summary carries story hashes and prompt version; body edit invalidates cache"
+    },
+    {
+      "id": "R02-04",
+      "title": "客户端 XSS 收敛与 CSP 收紧",
+      "priority": "P1",
+      "acceptance": "no lodash .html() on untrusted fields; CSP without unsafe-eval"
+    },
+    {
+      "id": "R02-05",
+      "title": "图片代理签名与限流",
+      "priority": "P2",
+      "acceptance": "unsigned URL rejected; per-user token bucket enforced"
+    },
+    {
+      "id": "R02-06",
+      "title": "事件级聚类与 AI 问答可行性",
+      "priority": "P3",
+      "acceptance": "offline evaluation report, no new infrastructure"
+    },
+    {
+      "id": "R02-07",
+      "title": "大规模性能档位",
+      "priority": "P2",
+      "acceptance": "reproducible fixtures for 50/200/500 feeds and 10k/50k/100k stories"
+    }
+  ]
+}

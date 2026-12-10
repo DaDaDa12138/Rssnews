@@ -81,6 +81,29 @@ def _create_embedded_beat(bootstep, worker):
 BeatBootstep.create = _create_embedded_beat
 
 
+@__import__("celery.signals", fromlist=["worker_ready"]).worker_ready.connect
+def mark_ai_worker_ready(sender=None, **kwargs):
+    """Give /_health/ai a fresh heartbeat as soon as the AI worker boots.
+
+    Without this the endpoint is red until the first digest finishes, which
+    would make a deploy gate fail on a healthy but idle AI worker.
+    """
+    hostname = getattr(sender, "hostname", "") or ""
+    if "ai@" not in hostname:
+        return
+    try:
+        import time
+
+        import redis
+        from django.conf import settings
+
+        redis.Redis(connection_pool=settings.REDIS_POOL).set(
+            settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("could not mark the AI worker ready", exc_info=True)
+
+
 @app.on_after_finalize.connect
 def setup_periodic_tasks(sender, **kwargs):
     """Import task modules after Celery is fully configured."""

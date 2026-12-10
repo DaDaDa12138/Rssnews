@@ -101,10 +101,26 @@ class URLGatekeeper:
         robotsurl = urllib.parse.urljoin(baseurl, "robots.txt")
         _debuglog("fetching %s" % robotsurl)
         rp = urllib.robotparser.RobotFileParser(robotsurl)
+        # rp.read() opens its own urllib connection to whatever host the page names, which
+        # bypasses utils/url_safety.py entirely: a feed URL on an attacker-controlled domain
+        # could point robots.txt at 169.254.169.254. Fetch through the safe client and hand
+        # the lines to the parser instead. utils/feedfinder_pilgrim.py
         try:
-            rp.read()
-        except:
-            pass
+            response = safe_requests_get(robotsurl, timeout=5)
+            if response.status_code == 200:
+                rp.parse(response.text.splitlines())
+            elif 400 <= response.status_code < 500:
+                rp.allow_all = True
+            else:
+                rp.disallow_all = True
+        except Exception as e:
+            # Python 3.13's RobotFileParser answers False to every can_fetch() until it has
+            # read a file, so an unreachable robots.txt would silently disable feed
+            # discovery. Treat the fetch failure as "no rules" (robots.txt is a politeness
+            # convention here, not the SSRF boundary) and let safe_requests_get guard the
+            # actual page fetch. utils/feedfinder_pilgrim.py
+            rp.allow_all = True
+            _debuglog("robots.txt fetch for %s failed: %s" % (robotsurl, e))
         self.rpcache[domain] = rp
         return rp
 

@@ -16,10 +16,12 @@ Errors travel as AISummaryError with the same code/message shape the rest of the
 reader endpoints use.
 """
 
+import hashlib
 import html
 import json
 import logging
 import re
+import threading
 import zlib
 
 import requests
@@ -28,6 +30,21 @@ from django.conf import settings
 from apps.reader.models import AISettings, StorySummary
 
 logger = logging.getLogger(__name__)
+
+# The provider's usage arrives inside the transport functions, while the budget gate
+# lives in the wrappers. A thread-local hand-off keeps the public signature of
+# call_model/stream_model unchanged and still settles real usage when it exists.
+_usage_state = threading.local()
+
+
+def _set_last_usage(tokens):
+    _usage_state.tokens = int(tokens or 0)
+
+
+def _pop_last_usage():
+    tokens = int(getattr(_usage_state, "tokens", 0) or 0)
+    _usage_state.tokens = 0
+    return tokens
 
 SYSTEM_PROMPT = (
     "You summarize news articles for a fast reader. Answer in the language of the "
@@ -61,6 +78,9 @@ SYSTEM_PROMPTS = {
 TAG_RE = re.compile(r"<[^>]+>")
 SPACE_RE = re.compile(r"\s+")
 MAX_STYLES = {"short": 0, "brief": 1, "detailed": 2}
+# Bump when a system prompt or build_prompt changes in a way that should invalidate
+# stored summaries. apps/reader/ai_summary.py
+PROMPT_VERSION = 1
 
 
 class AISummaryError(Exception):
@@ -107,14 +127,22 @@ def get_config():
     """
     from django.core.cache import cache
 
-    row = cache.get(CACHE_KEY)
-    if row is None:
+    # Cache the row id, not the row: a cached model instance survives a test
+    # rollback or a deleted row and would keep serving a stale enabled/base_url.
+    # 0 means "no row, use the environment". apps/reader/ai_summary.py
+    row_id = cache.get(CACHE_KEY)
+    if row_id is None:
         try:
             row = AISettings.load()
         except Exception:  # table not migrated yet during a rolling deploy
             logger.warning("ai settings table unavailable; falling back to env")
-            row = False
-        cache.set(CACHE_KEY, row or False, CACHE_SECONDS)
+            row = None
+        row_id = row.pk if row else 0
+        cache.set(CACHE_KEY, row_id, CACHE_SECONDS)
+    elif row_id:
+        row = AISettings.objects.filter(pk=row_id).first()
+    else:
+        row = None
 
     if row:
         return AIConfig(
@@ -216,6 +244,10 @@ def _record_usage(style, prompt, summary, usage=None, error=False):
         if counted:
             prompt_tokens = int(usage.get("prompt_tokens") or 0)
             completion_tokens = int(usage.get("completion_tokens") or 0)
+            if not prompt_tokens and not completion_tokens:
+                # Some gateways only report a total; count it rather than recording
+                # a call with zero tokens. apps/reader/ai_summary.py
+                completion_tokens = int(usage.get("total_tokens") or 0)
         else:
             # No usage block (many gateways omit it): estimate from characters.
             prompt_tokens = max(1, len(prompt) // 4)
@@ -227,6 +259,29 @@ def _record_usage(style, prompt, summary, usage=None, error=False):
         )
     except Exception:  # pragma: no cover - bookkeeping must never raise
         logger.warning("could not record AI usage", exc_info=True)
+
+
+def _sum_usages(usages):
+    """Add up usage blocks from every attempt of one logical call.
+
+    A reasoning-budget retry is still one request from the reader's point of view,
+    but both upstream calls were billed, so the counters have to include both.
+    apps/reader/ai_summary.py
+    """
+    if not usages:
+        return None
+    total = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    for usage in usages:
+        if not isinstance(usage, dict):
+            continue
+        for name in total:
+            try:
+                total[name] += int(usage.get(name) or 0)
+            except (TypeError, ValueError):
+                continue
+    if not any(total.values()):
+        return None
+    return total
 
 
 REASONING_RETRY_FACTOR = 4
@@ -268,6 +323,47 @@ def _reasoning_spent(data):
 
 
 def call_model(prompt, system=None, config=None, style="brief"):
+    """Budget-gated wrapper around the real completion call.
+
+    The gate reserves before the request leaves the process. Usage is charged at
+    the reserved estimate: a gateway that omits usage would otherwise let spend
+    through uncounted, and over-charging is the safe direction for a budget.
+    """
+    from apps.reader import ai_budget
+
+    config = config or get_config()
+    if not config.usable:
+        raise AISummaryError(-1, "AI summaries are not configured")
+    try:
+        reservation = ai_budget.reserve(ai_budget.estimate_tokens(prompt, config.max_tokens))
+    except ai_budget.BudgetUnavailable:
+        raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
+    if reservation is None:
+        raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
+    if not ai_budget.acquire_slot():
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(429, "too many AI requests are already in flight")
+    _set_last_usage(0)
+    try:
+        text = _call_model_impl(prompt, system=system, config=config, style=style)
+    except AISummaryError as error:
+        # 4xx/429 never reached the model; anything else may have been billed.
+        if error.code in (400, 401, 403, 404, 429):
+            ai_budget.settle(reservation, 0)
+        else:
+            ai_budget.mark_unknown(reservation)
+        raise
+    except Exception:
+        ai_budget.mark_unknown(reservation)
+        raise
+    finally:
+        ai_budget.release_slot()
+    actual = _pop_last_usage()
+    ai_budget.settle(reservation, actual or reservation)
+    return text
+
+
+def _call_model_impl(prompt, system=None, config=None, style="brief"):
     config = config or get_config()
     if not config.usable:
         raise AISummaryError(-1, "AI summaries are not configured")
@@ -288,11 +384,13 @@ def call_model(prompt, system=None, config=None, style="brief"):
         "max_tokens": config.max_tokens,
     }
 
+    usages = []
     try:
         text, data = _post_completion(url, headers, payload, config)
     except AISummaryError:
         _record_usage(style, prompt, "", error=True)
         raise
+    usages.append(data.get("usage") or {})
 
     # Reasoning models spend max_tokens on their thinking first. With a budget tuned
     # for the answer alone they stop at finish_reason=length with an empty content
@@ -309,6 +407,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
             except AISummaryError:
                 _record_usage(style, prompt, "", error=True)
                 raise
+            usages.append(data.get("usage") or {})
             if not text:
                 _record_usage(style, prompt, "", error=True)
                 raise AISummaryError(
@@ -321,11 +420,53 @@ def call_model(prompt, system=None, config=None, style="brief"):
         _record_usage(style, prompt, "", error=True)
         raise AISummaryError(-1, "the AI endpoint returned an empty summary")
 
-    _record_usage(style, prompt, text, usage=data.get("usage"))
+    total = _sum_usages(usages)
+    _record_usage(style, prompt, text, usage=total)
+    _set_last_usage((total or {}).get("total_tokens") or 0)
     return text
 
 
 def stream_model(prompt, system=None, config=None, style="brief"):
+    """Streaming variant of the same gate; GeneratorExit also releases the slot."""
+    from apps.reader import ai_budget
+
+    config = config or get_config()
+    if not config.usable:
+        raise AISummaryError(-1, "AI summaries are not configured")
+    try:
+        reservation = ai_budget.reserve(ai_budget.estimate_tokens(prompt, config.max_tokens))
+    except ai_budget.BudgetUnavailable:
+        raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
+    if reservation is None:
+        raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
+    if not ai_budget.acquire_slot():
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(429, "too many AI requests are already in flight")
+    _set_last_usage(0)
+    charged = False
+    handled = False
+    try:
+        yield from _stream_model_impl(prompt, system=system, config=config, style=style)
+        charged = True
+    except AISummaryError as error:
+        if error.code in (400, 401, 403, 404, 429):
+            ai_budget.settle(reservation, 0)
+        else:
+            ai_budget.mark_unknown(reservation)
+        handled = True
+        raise
+    finally:
+        ai_budget.release_slot()
+        if charged:
+            actual = _pop_last_usage()
+            ai_budget.settle(reservation, actual or reservation)
+        elif not handled:
+            # GeneratorExit (client disconnected) or an unexpected error: the request
+            # may already have reached the provider, so keep the reservation.
+            ai_budget.mark_unknown(reservation)
+
+
+def _stream_model_impl(prompt, system=None, config=None, style="brief"):
     """Yield text deltas from an OpenAI-compatible streaming completion.
 
     Same request as call_model plus "stream": true. Usage is recorded once the
@@ -392,6 +533,11 @@ def stream_model(prompt, system=None, config=None, style="brief"):
                     if text_delta:
                         chunks.append(text_delta)
                         yield text_delta
+    except AISummaryError:
+        # 4xx/5xx and the empty-stream branches raise inside the try; they were
+        # billed too, so they belong in the error counter. apps/reader/ai_summary.py
+        _record_usage(style, prompt, "", error=True)
+        raise
     except requests.RequestException as error:
         logger.warning("ai stream failed: %s", error)
         _record_usage(style, prompt, "", error=True)
@@ -408,6 +554,21 @@ def stream_model(prompt, system=None, config=None, style="brief"):
             )
         raise AISummaryError(-1, "the AI endpoint returned an empty summary")
     _record_usage(style, prompt, text, usage=usage)
+    _set_last_usage((usage or {}).get("total_tokens") or 0)
+
+
+def _summary_fingerprint(prompt, style):
+    """Cache identity for a stored summary.
+
+    The story hash alone is not enough: the same story can be re-summarised by a
+    different model, with a different prompt, or after the feed edited the body.
+    Hashing the rendered prompt covers the body and the prompt text; the model and
+    PROMPT_VERSION cover the rest. apps/reader/ai_summary.py
+    """
+    material = "\x00".join(
+        (get_config().model or "", style, str(PROMPT_VERSION), prompt or "")
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:32]
 
 
 def summarize_story(story, style="brief", refresh=False):
@@ -417,18 +578,24 @@ def summarize_story(story, style="brief", refresh=False):
         style = "brief"
 
     story_hash = story.story_hash
+    prompt = build_prompt(story, style)
+    fingerprint = _summary_fingerprint(prompt, style)
+
     if not refresh:
         cached = StorySummary.objects.filter(story_hash=story_hash, style=style).first()
-        if cached:
+        if cached and cached.fingerprint == fingerprint:
             return cached.summary
 
-    prompt = build_prompt(story, style)
     summary = call_model(prompt, system=SYSTEM_PROMPTS.get(style, SYSTEM_PROMPT), style=style)
 
     StorySummary.objects.update_or_create(
         story_hash=story_hash,
         style=style,
-        defaults={"summary": summary, "model_name": get_config().model},
+        defaults={
+            "summary": summary,
+            "model_name": get_config().model,
+            "fingerprint": fingerprint,
+        },
     )
     return summary
 
@@ -526,7 +693,9 @@ DIGEST_SYSTEM_PROMPT = (
     "'Source name: one sentence of at most 60 characters'. Mark entities with double "
     "square brackets: only specific people, organisations or companies, and amounts "
     "containing a digit — like [[日本央行]] or [[503亿美元]]; never durations, jargon or "
-    "generic nouns. No preamble, no headings, no markdown."
+    "generic nouns. No preamble, no headings, no markdown. End every theme line "
+    "with a citation block of the form [[#id1,#id2]] listing only the bracketed "
+    "item ids you actually used; never invent an id and never cite a whole source."
 )
 
 DIGEST_SOURCE_SYSTEM_PROMPT = (
@@ -587,9 +756,11 @@ def digest_key(feed_ids, window_hours, since, until, options):
 def _digest_item_line(story, snippet_chars=200):
     title = (story.story_title or "").strip()
     body = _plain_text(story_html(story))[:snippet_chars]
-    if body:
-        return f"- {title} — {body}"
-    return f"- {title}"
+    # The id lets the model cite the exact item it used; the server drops any id
+    # that was not in this batch, so a hallucinated citation cannot survive.
+    story_id = getattr(story, "story_hash", "") or ""
+    line = f"- {title} — {body}" if body else f"- {title}"
+    return f"{line} [[#{story_id}]]" if story_id else line
 
 
 def build_digest_prompt(feed_stories, window_label):
@@ -648,7 +819,22 @@ def _match_title(name, by_title):
     return None
 
 
-def parse_digest(text, titles):
+CITATION_RE = re.compile(r"\[\[#([^\]]*)\]\]")
+
+
+def _strip_citations(line, allowed):
+    """Remove [[#ids]] from a line, keeping only ids present in this batch."""
+    used = []
+    for block in CITATION_RE.findall(line or ""):
+        for item in block.split(","):
+            story_id = item.strip().lstrip("#")
+            if story_id and (allowed is None or story_id in allowed):
+                if story_id not in used:
+                    used.append(story_id)
+    return CITATION_RE.sub("", line or "").strip(), used
+
+
+def parse_digest(text, titles, allowed_hashes=None):
     """Split the model answer into theme bullets and one line per source.
 
     Models drift, so a line that matches no known source title still becomes a
@@ -662,7 +848,11 @@ def parse_digest(text, titles):
         if not line:
             continue
         if line.startswith("•") or line.startswith("- "):
-            bullets.append(_parse_bullet(line))
+            cleaned, sources = _strip_citations(line, allowed_hashes)
+            bullet = _parse_bullet(cleaned)
+            if sources:
+                bullet["sources"] = sources
+            bullets.append(bullet)
             continue
         for separator in ("：", ":"):
             if separator in line:
@@ -757,6 +947,12 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             return cached
 
     planned = plan_chunks(feed_stories)
+    allowed_hashes = {
+        getattr(story, "story_hash", "")
+        for group in planned
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
     total_batches = sum(len(group["chunks"]) for group in planned)
     titles = [group["title"] for group in planned]
     total_stories = sum(len(group["stories"]) for group in planned)
@@ -770,7 +966,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         text = call_model(prompt, system=DIGEST_SYSTEM_PROMPT, style="digest")
         if progress:
             progress(1, 1)
-        bullets, lines = parse_digest(text, titles)
+        bullets, lines = parse_digest(text, titles, allowed_hashes)
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -797,7 +993,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                     progress(done, total_batches)
         prompt = build_merge_prompt(planned, notes, window_label)
         text = call_model(prompt, system=DIGEST_MERGE_SYSTEM_PROMPT, style="digest")
-        bullets, lines = parse_digest(text, titles)
+        bullets, lines = parse_digest(text, titles, allowed_hashes)
 
     result = {
         "overview": text,

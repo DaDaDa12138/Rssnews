@@ -11,6 +11,8 @@ native client can both use the same account.
 
 from ._base import *  # noqa: F401,F403
 
+import hashlib
+import hmac
 import json as jsonlib
 import time
 from urllib.parse import unquote
@@ -43,11 +45,26 @@ STAR_TAG = "user/-/state/com.google/starred"
 READING_LIST = "user/-/state/com.google/reading-list"
 
 
+def _token_version(user):
+    """Bind a token to the user's random secret_token so rotating it revokes tokens.
+
+    Signing alone is not enough: the salt and SECRET_KEY are fixed, so anyone who
+    learns SECRET_KEY could mint a token for any user id. The version claim is a
+    hash of a 32-byte random value that only the database knows.
+    apps/reader/views/greader.py
+    """
+    token = getattr(getattr(user, "profile", None), "secret_token", "") or ""
+    return hashlib.sha256(f"greader:{token}".encode("utf-8")).hexdigest()[:16]
+
+
 def issue_token(user):
-    return signing.dumps({"u": user.pk, "t": int(time.time())}, salt=SALT)
+    return signing.dumps(
+        {"u": user.pk, "t": int(time.time()), "v": _token_version(user)},
+        salt=SALT,
+    )
 
 
-def token_user(request):
+def token_user(request, allow_session=True):
     """Resolves the caller from the Authorization header, a query arg or the session."""
     header = request.META.get("HTTP_AUTHORIZATION", "") or ""
     token = ""
@@ -63,16 +80,21 @@ def token_user(request):
             data = signing.loads(token, salt=SALT, max_age=TOKEN_MAX_AGE)
         except signing.BadSignature:
             return None
-        return User.objects.filter(pk=data.get("u")).first()
+        user = User.objects.filter(pk=data.get("u"), is_active=True).select_related("profile").first()
+        if user is None:
+            return None
+        if not hmac.compare_digest(str(data.get("v", "")), _token_version(user)):
+            return None
+        return user
 
-    if request.user.is_authenticated:
+    if allow_session and request.user.is_authenticated:
         return request.user
 
     return None
 
 
-def require_user(request):
-    user = token_user(request)
+def require_user(request, allow_session=True):
+    user = token_user(request, allow_session=allow_session)
     if not user:
         return None, HttpResponse("Unauthorized", status=401, content_type="text/plain")
     return user, None
@@ -98,6 +120,8 @@ def greader_login(request):
 
     email = request.POST.get("Email") or ""
     password = request.POST.get("Passwd") or ""
+    if not email or not password:
+        return text_response("Error=BadAuthentication", status=401)
     user = authenticate(username=email, password=password)
 
     if user is None:
@@ -105,7 +129,7 @@ def greader_login(request):
         if user is not None:
             user = authenticate(username=user.username, password=password)
 
-    if user is None:
+    if user is None or not user.is_active or not user.has_usable_password():
         return text_response("Error=BadAuthentication", status=401)
 
     return text_response("SID=%s\nLSID=%s\nAuth=%s" % (user.pk, user.pk, issue_token(user)))
@@ -360,8 +384,14 @@ def star(user, story_hashes, starred=True):
 
 @csrf_exempt
 def greader_edit_tag(request):
-    """a/r carry tag names, i carries the story hashes."""
-    user, error = require_user(request)
+    """a/r carry tag names, i carries the story hashes.
+
+    Writes require a token: a session cookie alone would let a top-level GET or a
+    cross-site form clear unread state. apps/reader/views/greader.py
+    """
+    if request.method != "POST":
+        return text_response("Error=BadMethod", status=405)
+    user, error = require_user(request, allow_session=False)
     if error:
         return error
 
@@ -383,11 +413,13 @@ def greader_edit_tag(request):
 
 @csrf_exempt
 def greader_mark_all_as_read(request):
-    user, error = require_user(request)
+    if request.method != "POST":
+        return text_response("Error=BadMethod", status=405)
+    user, error = require_user(request, allow_session=False)
     if error:
         return error
 
-    stream_id = request.POST.get("s") or request.GET.get("s") or READING_LIST
+    stream_id = request.POST.get("s") or READING_LIST
     kind, value = parse_stream(stream_id)
 
     if kind == "feed":

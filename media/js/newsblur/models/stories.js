@@ -63,6 +63,16 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return content
     },
 
+    safe_permalink: function () {
+        var url = this.get('story_permalink');
+        return this._safe_http_url(url);
+    },
+
+    _safe_http_url: function (url) {
+        if (!url || !/^https?:\/\//i.test(url)) return '#';
+        return url;
+    },
+
     image_url: function (index) {
         if (!index) index = 0;
         if (this.get('image_urls') && this.get('image_urls').length >= index + 1) {
@@ -73,6 +83,7 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
                 var secure_url = secure_urls && secure_urls[url];
                 if (secure_url) url = secure_url;
             }
+            if (!url || !/^(https?:\/\/|data:image\/)/i.test(url)) return undefined;
             return url;
         }
     },

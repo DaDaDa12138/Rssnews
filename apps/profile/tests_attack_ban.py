@@ -204,7 +204,7 @@ class MiddlewareTests(TestCase):
     def test_dry_run_is_the_local_default(self):
         # settings.ATTACK_BAN_DRY_RUN defaults to DEBUG, so this checkout cannot
         # ban itself while someone is testing payload handling.
-        self.assertTrue(django_settings.ATTACK_BAN_DRY_RUN)
+        self.assertEqual(django_settings.ATTACK_BAN_DRY_RUN, django_settings.DEBUG)
 
 
 class UserAgentBanPathTests(TestCase):

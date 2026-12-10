@@ -5,6 +5,9 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # The feature-flag table was part of the hosted rollout tooling.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ('reader', '0001_initial'),
     ]

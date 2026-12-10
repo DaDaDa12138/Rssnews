@@ -45,7 +45,8 @@ web 容器里跑两套进程，外面没有 nginx，Django 自己发静态文件
 ```
                      +-------------------- newsblur_web --------------------+
   浏览器 ---:8080--> | gunicorn 1 worker x 16 threads --> Django (WSGI)                  |
-                     | celery worker --pool=solo + celery beat   (supervisor.py 托管)   |
+                     | celery core worker --pool=solo + celery beat (supervisor.py)      |
+                     | celery ai worker --pool=solo -Q ai（R02 起，可关闭）              |
                      +-------+---------------------+----------------------+--------------+
                              |                     |                      |
                      postgres:18               redis:8               deeplx（翻译）
@@ -202,6 +203,8 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `AI_MODEL` | 空 | 模型名，例如 `auto/deepseek-v4.1-flash` |
 | `AI_TIMEOUT` / `AI_MAX_TOKENS` / `AI_MAX_INPUT_CHARS` | `60` / `400` / `6000` | 单次超时、最大输出、送进模型的正文截断长度 |
 | `AI_DIGEST_COOLDOWN_SECONDS` | `20` | AI 摘要页两次生成的冷却（命中缓存不计） |
+| `AI_WORKER_ENABLED` / `AI_WORKER_CONCURRENCY` | `True` / `1` | 独立 `ai` 队列 worker；关闭后退回核心 worker，长任务会阻塞抓取 |
+| `AI_DAILY_TOKEN_BUDGET` / `AI_MONTHLY_TOKEN_BUDGET` / `AI_MAX_CONCURRENT` | `0` / `0` / `0` | 0 表示关闭；开启后请求前原子预留，按估算结算 |
 | `PUSH_ENABLED` | `False` | Web Push 开关 |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 空 | 推送签名密钥，生成命令见 `.env` 注释。**换密钥会让所有已订阅浏览器失效** |
 | `VAPID_SUBJECT` | `mailto:admin@localhost` | 推送联系地址 |
@@ -387,12 +390,27 @@ curl -sI https://rss.example.com/health-check/ | head -1
 ## 开发与测试
 
 ```bash
-make check                                   # Django system check
-make test                                    # 全部 apps 测试，--failfast
+make test                                    # 隔离测试库 + 全部 apps/newsblur_web/utils 测试
 make test SCOPE=apps.rss_feeds ARGS="-v 2"   # 单个应用，详细输出
+make test-all                                # Django 测试 + 部署脚本测试 + 迁移门禁
 ```
 
-测试必须跑在容器里（宿主机没有依赖）：`make test` 实际执行的是 `docker exec -t newsblur_web python manage.py test ...`。仓库里有 52 个 `test_*.py`、400 多个测试方法。
+`make test` 使用 `newsblur_web.settings_test`：独立 PostgreSQL 测试库、Redis 逻辑库 11–15、
+Celery eager、AI/PUSH/TRANSLATE/DEV_AUTOLOGIN 默认关闭。它不会写开发库。
+
+需要真实 broker、真实 worker、mock AI、mock 推送的集成验收用独立 Compose 环境（R02.1）：
+
+```bash
+deploy/ops/test-env.sh up       # 起 rssnews_test 项目（独立 PG/Redis/broker/媒体/mock 服务）
+deploy/ops/test-env.sh verify   # 校验数据库/Redis/媒体三处身份 token
+deploy/ops/test-env.sh test     # 在 test_web 里跑全量测试
+deploy/ops/test-env.sh down     # 只清理本次测试资源（compose down -v）
+```
+
+隔离环境不靠库名判断：`test_env_verify` 比较开发与测试 PostgreSQL `system_identifier`、
+Redis `run_id`，并要求三处写入同一枚一次性 token。不要在开发 Redis 上执行 `FLUSHALL`。
+
+浏览器 smoke 仍需手动启动：`make smoke`（依赖 DEBUG 与本机 Chrome）。
 
 浏览器 smoke 测试：
 
@@ -442,7 +460,7 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 ## 版本更新日志
 
-版本按上线日期命名（`2026.12.09` = 2026-12-09 构建的镜像）。每次部署前脚本会把数据库 dump 到 `/srv/backups/`、把上一版 tag 记进 `.last-good-tag`，回滚用 `./deploy/release.sh rollback`。
+版本按上线日期命名（`2026.12.09` = 2026-12-09 构建的镜像）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
 ### 2026.12.09
 

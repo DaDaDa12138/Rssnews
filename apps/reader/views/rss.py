@@ -5,6 +5,8 @@ Split from apps/reader/views.py; see apps/reader/views/__init__.py.
 
 from ._base import *  # noqa: F401,F403
 
+import hmac
+
 
 
 def starred_stories_rss_feed(request, user_id, secret_token):
@@ -12,11 +14,24 @@ def starred_stories_rss_feed(request, user_id, secret_token):
 
 
 
+def _require_matching_token(user, secret_token):
+    """Reject a feed URL whose token does not belong to the requested user.
+
+    The URL carries the user id and a token, so both must be checked together;
+    looking up the user alone let anyone read another account's saved stories by
+    walking user ids. apps/reader/views/rss.py
+    """
+    expected = getattr(getattr(user, "profile", None), "secret_token", "") or ""
+    if not expected or not hmac.compare_digest(str(secret_token or ""), str(expected)):
+        raise Http404
+
+
 def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     try:
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
         raise Http404
+    _require_matching_token(user, secret_token)
 
     if tag_slug:
         try:
@@ -102,7 +117,15 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
 
 
 @ratelimit_by_url_user(minutes=1, requests=30)
-def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
+def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug=None):
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        raise Http404
+    # Authenticate before the cache: a cached body must never be served to a
+    # caller whose token does not match. apps/reader/views/rss.py
+    _require_matching_token(user, secret_token)
+
     # Check cache first (60 second TTL)
     cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}"
     cached_response = cache.get(cache_key)
@@ -110,10 +133,6 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
         return HttpResponse(cached_response, content_type="application/rss+xml")
 
     domain = Site.objects.get_current().domain
-    try:
-        user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
 
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=user)
     feed_ids, folder_title = user_sub_folders.feed_ids_under_folder_slug(folder_slug)

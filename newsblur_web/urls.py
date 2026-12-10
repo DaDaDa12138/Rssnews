@@ -48,6 +48,12 @@ urlpatterns = [
     re_path(r"^_haproxychk/?$", health_views.haproxy_check),
     re_path(r"^_dbcheck/postgres/?$", health_views.postgres_check),
     re_path(r"^_dbcheck/redis/?$", health_views.redis_check),
+    # Separate probes: liveness must not depend on postgres/redis, readiness must,
+    # and the worker probe answers whether celery beat + a worker are alive.
+    re_path(r"^_health/live/?$", health_views.live_check, name="health-live"),
+    re_path(r"^_health/ready/?$", health_views.ready_check, name="health-ready"),
+    re_path(r"^_health/worker/?$", health_views.worker_check, name="health-worker"),
+    re_path(r"^_health/ai/?$", health_views.ai_check, name="health-ai"),
     re_path(r"^admin/", admin.site.urls),
     re_path(r"^login/?$", RedirectView.as_view(pattern_name="login", permanent=True)),
     re_path(r"^signup/?$", RedirectView.as_view(pattern_name="signup", permanent=True)),

@@ -6,6 +6,8 @@ with image/video data from the unauthenticated AT Protocol API.
 """
 
 import re
+from html import escape
+from urllib.parse import urlparse
 
 import requests
 
@@ -39,6 +41,22 @@ def fetch_bluesky_api_posts(actor, limit=30):
         return []
 
 
+def _safe_media_url(value):
+    """Return an attribute-safe http(s) URL, or an empty string.
+
+    The values come from the Bluesky API, which is third-party content: an alt text
+    containing a quote would otherwise close the attribute and let an onerror handler
+    through. utils/bluesky_fetcher.py
+    """
+    value = str(value or "").strip()
+    if not value:
+        return ""
+    parsed = urlparse(value)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return ""
+    return escape(value, quote=True)
+
+
 def build_embed_html(post_data):
     """Build HTML for embedded images/video from a Bluesky API post."""
     embed = post_data.get("embed")
@@ -50,15 +68,15 @@ def build_embed_html(post_data):
 
     if "images" in embed_type:
         for image in embed.get("images", []):
-            fullsize = image.get("fullsize", "")
-            alt = image.get("alt", "")
+            fullsize = _safe_media_url(image.get("fullsize", ""))
+            alt = escape(str(image.get("alt", "")), quote=True)
             if fullsize:
                 html_parts.append(f'<img src="{fullsize}" alt="{alt}" />')
 
     elif "video" in embed_type:
-        thumbnail = embed.get("thumbnail", "")
+        thumbnail = _safe_media_url(embed.get("thumbnail", ""))
         if thumbnail:
-            playlist = embed.get("playlist", "")
+            playlist = _safe_media_url(embed.get("playlist", ""))
             html_parts.append(f'<img src="{thumbnail}" />')
             if playlist:
                 html_parts.append(
@@ -78,8 +96,8 @@ def build_embed_html(post_data):
         media_type = media.get("$type", "")
         if "images" in media_type:
             for image in media.get("images", []):
-                fullsize = image.get("fullsize", "")
-                alt = image.get("alt", "")
+                fullsize = _safe_media_url(image.get("fullsize", ""))
+                alt = escape(str(image.get("alt", "")), quote=True)
                 if fullsize:
                     html_parts.append(f'<img src="{fullsize}" alt="{alt}" />')
 

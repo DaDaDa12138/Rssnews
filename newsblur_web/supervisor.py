@@ -18,6 +18,8 @@ import sys
 import time
 
 CELERY_QUEUES = "celery,update_feeds,new_feeds,archive"
+AI_QUEUE = "ai"
+AI_WORKER_ENABLED = os.environ.get("AI_WORKER_ENABLED", "True").lower() in ("1", "true", "yes", "on")
 GUNICORN_PIDFILE = "logs/gunicorn.pid"
 # "make celery-restart" only has to touch this file: the image has no pkill, and a
 # marker in the bind-mounted repo works from the host without docker exec.
@@ -99,6 +101,17 @@ def main():
         "-Q",
         CELERY_QUEUES,
     ]
+    ai_argv = [
+        shutil.which("celery") or "celery",
+        "-A",
+        "newsblur_web",
+        "worker",
+        "--pool=solo",
+        "--loglevel=INFO",
+        "--hostname=ai@%h",
+        "-Q",
+        AI_QUEUE,
+    ]
     gunicorn_argv = [
         shutil.which("gunicorn") or "gunicorn",
         "-c",
@@ -108,6 +121,7 @@ def main():
 
     _clear_stale_pidfile()
     celery = _spawn(celery_argv)
+    ai_worker = _spawn(ai_argv) if AI_WORKER_ENABLED else None
     gunicorn = _spawn(gunicorn_argv)
     restarted_at = 0.0
     checked_memory_at = 0.0
@@ -116,12 +130,14 @@ def main():
         if shutting_down:
             print("[supervisor] shutting down", flush=True)
             _stop(gunicorn)
+            _stop(ai_worker)
             _stop(celery)
             return 0
 
         gunicorn_code = gunicorn.poll()
         if gunicorn_code is not None:
             print("[supervisor] gunicorn exited with %s, stopping" % gunicorn_code, flush=True)
+            _stop(ai_worker)
             _stop(celery)
             return gunicorn_code or 1
 
@@ -131,8 +147,10 @@ def main():
                 os.remove(RESTART_FLAG)
             except FileNotFoundError:
                 pass
+            _stop(ai_worker, timeout=10)
             _stop(celery, timeout=10)
             celery = _spawn(celery_argv)
+            ai_worker = _spawn(ai_argv) if AI_WORKER_ENABLED else None
             continue
 
         if time.time() - checked_memory_at > MEMORY_CHECK_INTERVAL:
@@ -144,9 +162,20 @@ def main():
                     % (resident, CELERY_MEMORY_LIMIT_MB),
                     flush=True,
                 )
+                _stop(ai_worker, timeout=10)
                 _stop(celery, timeout=10)
                 celery = _spawn(celery_argv)
+                ai_worker = _spawn(ai_argv) if AI_WORKER_ENABLED else None
                 continue
+
+        if ai_worker is not None:
+            ai_code = ai_worker.poll()
+            if ai_code is not None:
+                if time.time() - restarted_at < CELERY_RESTART_DELAY:
+                    time.sleep(CELERY_RESTART_DELAY)
+                print("[supervisor] ai worker exited with %s, restarting" % ai_code, flush=True)
+                restarted_at = time.time()
+                ai_worker = _spawn(ai_argv)
 
         celery_code = celery.poll()
         if celery_code is not None:

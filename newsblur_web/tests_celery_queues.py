@@ -13,6 +13,7 @@ from django.test import SimpleTestCase
 
 QUEUE_KWARG = re.compile(r"(?<![a-z_])queue=[\"']([a-z_]+)[\"']")
 SUPERVISOR_QUEUES = re.compile(r'^CELERY_QUEUES = "([^"]+)"', re.MULTILINE)
+SUPERVISOR_AI_QUEUE = re.compile(r'^AI_QUEUE = "([^"]+)"', re.MULTILINE)
 
 
 class Test_Celery_Queues(SimpleTestCase):
@@ -37,4 +38,11 @@ class Test_Celery_Queues(SimpleTestCase):
         match = SUPERVISOR_QUEUES.search(supervisor.read_text(encoding="utf-8"))
         self.assertIsNotNone(match, "CELERY_QUEUES not found in newsblur_web/supervisor.py")
         drained = {name.strip() for name in match.group(1).split(",") if name.strip()}
-        self.assertEqual(drained, declared, "the worker -Q list and CELERY_TASK_QUEUES disagree")
+        ai_match = SUPERVISOR_AI_QUEUE.search(supervisor.read_text(encoding="utf-8"))
+        self.assertIsNotNone(ai_match, "AI_QUEUE not found in newsblur_web/supervisor.py")
+        ai_queue = ai_match.group(1).strip()
+        # R02 split AI work into its own worker; the union must still cover every
+        # declared queue, and the two -Q lists must not overlap.
+        self.assertEqual(drained | {ai_queue}, declared,
+                         "the worker -Q lists and CELERY_TASK_QUEUES disagree")
+        self.assertNotIn(ai_queue, drained, "the AI queue is drained by the core worker")

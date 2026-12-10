@@ -9,6 +9,7 @@ from apps.rss_feeds import search as story_search
 
 
 @json.json_view
+@ajax_login_required
 def load_river_stories__redis(request):
     # get_post is request.REQUEST, since this endpoint needs to handle either
     # GET or POST requests, since the parameters for this endpoint can be
@@ -461,6 +462,7 @@ def load_river_stories__redis(request):
 
 
 @json.json_view
+@ajax_login_required
 def complete_river(request):
     user = get_user(request)
     feed_ids = request.POST.getlist("feeds") or request.POST.getlist("feeds[]")
@@ -494,6 +496,7 @@ def complete_river(request):
 
 
 @json.json_view
+@ajax_login_required
 def unread_story_hashes(request):
     user = get_user(request)
     feed_ids = request.GET.getlist("feed_id") or request.GET.getlist("feed_id[]")
@@ -522,6 +525,7 @@ def unread_story_hashes(request):
 
 
 @json.json_view
+@ajax_login_required
 def load_read_stories(request):
     user = get_user(request)
     offset = int_argument(request.GET, "offset", 0)

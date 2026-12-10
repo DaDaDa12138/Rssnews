@@ -3,16 +3,34 @@
 #
 #   ./deploy/release.sh build            # base + app image, tag <sha>-<timestamp>
 #   ./deploy/release.sh push  <tag>      # docker save | gzip | ssh docker load
-#   ./deploy/release.sh deploy <tag>     # backup, migrate, up -d, health gate
+#   ./deploy/release.sh deploy <tag>     # backup, audit, migrate, up -d, health gate
 #   ./deploy/release.sh release          # build + push + deploy, one shot
-#   ./deploy/release.sh rollback         # back to the tag in .last-good-tag
+#   ./deploy/release.sh rollback [tag]   # back to the previous good tag (or <tag>)
 #   ./deploy/release.sh status           # what runs there right now
 #
 # The remote keeps exactly one compose file, /srv/newsblur/docker-compose.yml, and this
 # script overwrites it from deploy/docker-compose.prod.yml on every deploy, so the file
-# on the server is never a hand-edited variant of what is in the repo. Everything the
-# deploy touches on the host is copied to *.bak-<stamp> first, and the database is
-# dumped to /srv/backups/ before the schema is migrated.
+# on the server is never a hand-edited variant of what is in the repo.
+#
+# Deploy state lives in /srv/newsblur/.deploy-state and distinguishes:
+#   current_tag    what .env points at right now
+#   previous_tag   what ran before the last successful deploy (rollback target)
+#   candidate_tag  what this run is trying to install
+#   phase          preflight|backup|migrating|swapping|health_checking|succeeded|
+#                  rolled_back|backup_failed|migration_failed|start_failed|failed
+#
+# Safety rules this script enforces:
+#   * one deploy at a time (.deploy.lock, stale after 30 min)
+#   * the database dump is verified with pg_restore --list before anything changes
+#   * a backup failure aborts before .env or the compose file is touched
+#   * an unacknowledged irreversible migration aborts before migrate runs
+#   * migration/start/health failures restore the previous image and compose file
+#   * rollback never restores or downgrades the database; when the schema is ahead
+#     of the target image it refuses unless ALLOW_FORWARD_SCHEMA_ROLLBACK=1
+#
+# Environment overrides: SSH_CONFIG, REMOTE, REMOTE_DIR, BACKUP_DIR, IMAGE_REPO,
+# ALLOW_IRREVERSIBLE_MIGRATIONS=1, ALLOW_FORWARD_SCHEMA_ROLLBACK=1,
+# ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1.
 
 set -euo pipefail
 
@@ -54,113 +72,420 @@ cmd_push() {
     rssh "docker image inspect $IMAGE_REPO:$tag >/dev/null && echo '[remote] image present'"
 }
 
-cmd_deploy() {
-    local tag="${1:?usage: release.sh deploy <tag>}"
-    log "deploying $IMAGE_REPO:$tag on $REMOTE"
+# One remote program for deploy and rollback so the lock, backup, health gate and
+# state machine cannot drift between the two paths.
+run_remote() {
+    local mode="$1" tag="${2:-}"
     rscp "$REPO_ROOT/deploy/docker-compose.prod.yml" "$REMOTE:$REMOTE_DIR/.docker-compose.yml.new"
     rssh "bash -s" <<REMOTE_SCRIPT
 set -euo pipefail
 cd $REMOTE_DIR
-TAG="$tag"
-IMAGE="$IMAGE_REPO:\$TAG"
-PREV=\$(grep -E '^RSSNEWS_IMAGE=' .env 2>/dev/null | cut -d= -f2- | sed 's/.*://' || true)
-echo "[remote] current tag: \${PREV:-<none, bind-mount stack>}"
-docker image inspect "\$IMAGE" >/dev/null || { echo "[remote] image \$IMAGE missing"; exit 1; }
 
-# 1. Back up everything this deploy rewrites, plus the database.
-mkdir -p $BACKUP_DIR
+MODE='$mode'
+TARGET_TAG='$tag'
+IMAGE_REPO='$IMAGE_REPO'
+COMPOSE_FILE='$COMPOSE_FILE'
+BACKUP_DIR='$BACKUP_DIR'
+STATE_FILE='.deploy-state'
+SCHEMA_DIR='.deploy-history'
+LOCK_DIR='.deploy.lock'
+ALLOW_IRREVERSIBLE_MIGRATIONS='${ALLOW_IRREVERSIBLE_MIGRATIONS:-0}'
+ALLOW_FORWARD_SCHEMA_ROLLBACK='${ALLOW_FORWARD_SCHEMA_ROLLBACK:-0}'
+ALLOW_UNKNOWN_SCHEMA_ROLLBACK='${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}'
 STAMP=\$(date +%Y%m%d-%H%M%S)
-docker exec newsblur_db_postgres pg_dump -U newsblur -Fc newsblur > "$BACKUP_DIR/newsblur-\$STAMP.dump"
-echo "[remote] db backup: $BACKUP_DIR/newsblur-\$STAMP.dump (\$(du -h "$BACKUP_DIR/newsblur-\$STAMP.dump" | cut -f1))"
-cp -a .env ".env.bak-\$STAMP"
-cp -a $COMPOSE_FILE "$COMPOSE_FILE.bak-\$STAMP"
-# The old stack was compose + override; an auto-loaded override would keep rewriting
-# the ports/mem/env of the image-based services, so it moves out of the way.
-if [ -f docker-compose.override.yml ]; then
-    mv docker-compose.override.yml "docker-compose.override.yml.bak-\$STAMP"
-    echo "[remote] disabled docker-compose.override.yml (kept as .bak-\$STAMP)"
-fi
-mv .docker-compose.yml.new $COMPOSE_FILE
-echo "\$STAMP" > .last-deploy-stamp
+DEPLOY_ID="\$(hostname)-\$\$-\$STAMP"
+LOCK_OWNER=''
 
-# 2. Point compose at the new image.
-if grep -qE '^RSSNEWS_IMAGE=' .env; then
-    sed -i "s|^RSSNEWS_IMAGE=.*|RSSNEWS_IMAGE=\$IMAGE|" .env
-else
-    printf 'RSSNEWS_IMAGE=%s\n' "\$IMAGE" >> .env
-fi
-# The gate sends the Host header the reverse proxy would send. Derive it from
-# NEWSBLUR_URL once, then keep it in .env so a redeploy never guesses.
-if ! grep -qE '^HEALTHCHECK_HOST=' .env; then
-    HC=\$(sed -n 's|^NEWSBLUR_URL=[a-z]*://\([^/:]*\).*|\1|p' .env | tail -1)
-    printf 'HEALTHCHECK_HOST=%s\n' "\${HC:-localhost}" >> .env
-fi
-HC_HOST=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1)
-HC_HOST=\${HC_HOST:-localhost}
-echo "[remote] RSSNEWS_IMAGE=\$IMAGE"
+say()  { printf '[remote] %s\n' "\$*"; }
+fail() { printf '[remote] ERROR: %s\n' "\$*" >&2; }
 
-# 3. Schema first, with the new image, while the old container is still serving.
-# < /dev/null matters: this script itself arrives on stdin, and "compose run" would
-# otherwise swallow the rest of it.
-docker compose -f $COMPOSE_FILE run --rm -T --no-deps --entrypoint python newsblur_web manage.py migrate --noinput < /dev/null
+state_get() {
+    [ -f "\$STATE_FILE" ] || return 0
+    sed -n "s/^\$1=//p" "\$STATE_FILE" | tail -1
+}
 
-# 4. Swap the containers.
-docker compose -f $COMPOSE_FILE up -d
+write_state() {
+    local phase="\$1" current="\$2" previous="\$3" candidate="\$4" detail="\${5:-}"
+    local tmp="\$STATE_FILE.tmp.\$\$"
+    {
+        printf 'phase=%s\n' "\$phase"
+        printf 'current_tag=%s\n' "\$current"
+        printf 'previous_tag=%s\n' "\$previous"
+        printf 'candidate_tag=%s\n' "\$candidate"
+        printf 'stamp=%s\n' "\$STAMP"
+        printf 'updated_at=%s\n' "\$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        printf 'phase_at=%s\n' "\$(date +%s)"
+        printf 'deploy_id=%s\n' "\$DEPLOY_ID"
+        if [ -n "\$detail" ]; then printf 'detail=%s\n' "\$detail"; fi
+    } > "\$tmp"
+    mv "\$tmp" "\$STATE_FILE"
+    sync
+}
 
-# 5. Health gate: the container reports healthy and the app answers on loopback.
-for i in \$(seq 1 40); do
-    STATUS=\$(docker inspect -f '{{.State.Health.Status}}' newsblur_web 2>/dev/null || echo missing)
-    [ "\$STATUS" = "healthy" ] && break
-    sleep 3
-done
-echo "[remote] container health: \${STATUS:-unknown}"
-# settings_production redirects plain http to https, so 301 is a healthy answer here.
-CODE=\$(curl -s -o /dev/null -w '%{http_code}' -H "Host: \$HC_HOST" http://127.0.0.1:8080/welcome || true)
-echo "[remote] localhost:8080 /welcome -> \$CODE (Host: \$HC_HOST)"
-# Reported, not gated: an edge problem is not something a rollback can fix.
-if [ "\$HC_HOST" != "localhost" ]; then
-    PUBLIC=\$(curl -sk -o /dev/null -w '%{http_code}' "https://\$HC_HOST/welcome" || true)
-    echo "[remote] https://\$HC_HOST/welcome -> \$PUBLIC"
-fi
-case "\$CODE" in 200|301|302) OK=1 ;; *) OK=0 ;; esac
-if [ "\$STATUS" != "healthy" ] || [ "\$OK" != "1" ]; then
-    echo "[remote] deploy failed; rolling back"
-    cp -a "$COMPOSE_FILE.bak-\$STAMP" $COMPOSE_FILE
-    if [ -n "\${PREV:-}" ]; then
-        sed -i "s|^RSSNEWS_IMAGE=.*|RSSNEWS_IMAGE=$IMAGE_REPO:\$PREV|" .env
-    else
-        cp -a ".env.bak-\$STAMP" .env
-        [ -f "docker-compose.override.yml.bak-\$STAMP" ] && mv "docker-compose.override.yml.bak-\$STAMP" docker-compose.override.yml
+release_lock() {
+    # Only the owner may release: an older process must not delete a newer
+    # process's lock after a takeover.
+    if [ -f "\$LOCK_DIR/owner" ] && [ "\$(sed -n 's/^id=//p' "\$LOCK_DIR/owner" | tail -1)" = "\$DEPLOY_ID" ]; then
+        rm -rf "\$LOCK_DIR"
     fi
-    docker compose -f $COMPOSE_FILE up -d
-    exit 1
-fi
-echo "\$TAG" > .last-good-tag
-echo "[remote] deployed \$TAG"
+}
+
+write_lock_owner() {
+    printf 'pid=%s\nhost=%s\nstarted=%s\nid=%s\n' "\$\$" "\$(hostname)" "\$(date +%s)" "\$DEPLOY_ID" > "\$LOCK_DIR/owner"
+}
+
+acquire_lock() {
+    if mkdir "\$LOCK_DIR" 2>/dev/null; then
+        LOCK_OWNER="\$DEPLOY_ID"
+        write_lock_owner
+        trap release_lock EXIT INT TERM
+        return 0
+    fi
+    local owner_pid owner_host since age alive
+    owner_pid=\$(sed -n 's/^pid=//p' "\$LOCK_DIR/owner" 2>/dev/null | tail -1)
+    owner_host=\$(sed -n 's/^host=//p' "\$LOCK_DIR/owner" 2>/dev/null | tail -1)
+    since=\$(sed -n 's/^started=//p' "\$LOCK_DIR/owner" 2>/dev/null | tail -1)
+    age=\$(( \$(date +%s) - \${since:-0} ))
+    alive=0
+    if [ "\$owner_host" = "\$(hostname)" ] && [ -n "\$owner_pid" ] && kill -0 "\$owner_pid" 2>/dev/null; then
+        alive=1
+    fi
+    # A dead local pid is safe to take over immediately. A live pid, or a lock
+    # written by another host (pid cannot be checked), is only taken after six
+    # hours, so a slow but healthy deploy is never double-run.
+    if { [ "\$owner_host" = "\$(hostname)" ] && [ "\$alive" = "0" ]; } || [ "\$age" -gt 21600 ]; then
+        say "stale deploy lock (pid \${owner_pid:-?} host \${owner_host:-?} \${age}s old); taking it over"
+        rm -rf "\$LOCK_DIR"
+        mkdir "\$LOCK_DIR"
+        LOCK_OWNER="\$DEPLOY_ID"
+        write_lock_owner
+        trap release_lock EXIT INT TERM
+        return 0
+    fi
+    fail "another deploy holds \$LOCK_DIR (pid \$owner_pid host \$owner_host, \${age}s old, still alive)"
+    exit 75
+}
+
+backup_db() {
+    local target="\$BACKUP_DIR/newsblur-\$STAMP.dump"
+    local partial="\$target.partial"
+    mkdir -p "\$BACKUP_DIR"
+    local avail
+    avail=\$(df -Pk "\$BACKUP_DIR" | awk 'NR==2 {print \$4}')
+    if [ "\${avail:-0}" -lt 524288 ]; then
+        fail "less than 512 MB free in \$BACKUP_DIR; refusing to deploy"
+        return 1
+    fi
+    rm -f "\$partial"
+    if ! docker exec newsblur_db_postgres pg_dump -U newsblur -Fc newsblur > "\$partial"; then
+        rm -f "\$partial"
+        fail "pg_dump failed"
+        return 1
+    fi
+    if [ ! -s "\$partial" ]; then
+        rm -f "\$partial"
+        fail "pg_dump produced an empty file"
+        return 1
+    fi
+    if ! docker exec -i newsblur_db_postgres pg_restore --list < "\$partial" > /dev/null; then
+        rm -f "\$partial"
+        fail "backup did not verify with pg_restore --list"
+        return 1
+    fi
+    mv "\$partial" "\$target"
+    printf '%s\n' "\$target" > .last-backup
+    say "verified db backup: \$target (\$(du -h "\$target" | cut -f1))"
+    BACKUP_FILE="\$target"
+    return 0
+}
+
+restore_config() {
+    cp -a ".env.bak-\$STAMP" .env
+    cp -a "\$COMPOSE_FILE.bak-\$STAMP" "\$COMPOSE_FILE"
+    if [ -f "docker-compose.override.yml.bak-\$STAMP" ]; then
+        mv "docker-compose.override.yml.bak-\$STAMP" docker-compose.override.yml
+    fi
+}
+
+bring_back_previous() {
+    restore_config
+    if ! docker compose -f "\$COMPOSE_FILE" up -d; then
+        fail "the previous image did not come back cleanly; inspect: docker compose -f \$COMPOSE_FILE ps"
+    fi
+}
+
+http_code() {
+    # \$1 = path, accepts 200 only for health endpoints; /welcome also answers 301/302
+    curl -s -o /dev/null -w '%{http_code}' -H "Host: \$HC_HOST" "http://127.0.0.1:8080\$1" || true
+}
+
+wait_for_health() {
+    local status="" code wcode i
+    for i in \$(seq 1 40); do
+        status=\$(docker inspect -f '{{.State.Health.Status}}' newsblur_web 2>/dev/null || echo missing)
+        [ "\$status" = "healthy" ] && break
+        sleep 3
+    done
+    say "container liveness: \${status:-unknown}"
+    [ "\$status" = "healthy" ] || return 1
+
+    code=\$(http_code /_health/ready)
+    if [ "\$code" = "404" ]; then
+        say "readiness endpoint absent in this image; falling back to /welcome"
+        code=\$(http_code /welcome)
+        case "\$code" in 200|301|302) ;; *) say "readiness -> \$code"; return 1 ;; esac
+    elif [ "\$code" != "200" ]; then
+        say "readiness -> \$code"
+        return 1
+    fi
+    say "readiness -> \$code"
+
+    wcode="000"
+    for i in \$(seq 1 60); do
+        wcode=\$(http_code /_health/worker)
+        [ "\$wcode" = "200" ] && break
+        [ "\$wcode" = "404" ] && break
+        sleep 3
+    done
+    if [ "\$wcode" = "404" ]; then
+        say "worker endpoint absent in this image; skipped"
+    else
+        say "worker heartbeat -> \$wcode"
+        [ "\$wcode" = "200" ] || return 1
+    fi
+    return 0
+}
+
+schema_hash() {
+    docker compose -f "\$COMPOSE_FILE" exec -T newsblur_web python manage.py migration_audit --schema --json 2>/dev/null | sha256sum | cut -d' ' -f1 || true
+}
+
+record_schema() {
+    local tag="\$1" payload
+    payload=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --schema --json 2>/dev/null || true)
+    if [ -z "\$payload" ]; then
+        say "WARNING: could not record the applied migration set for \$tag"
+        return 0
+    fi
+    mkdir -p "\$SCHEMA_DIR"
+    printf '%s\n' "\$payload" > "\$SCHEMA_DIR/\$tag.json"
+    printf '%s\n' "\$payload" | sha256sum | cut -d' ' -f1 > "\$SCHEMA_DIR/\$tag.sha256"
+}
+
+do_deploy() {
+    local TAG="\$TARGET_TAG" IMAGE PREV PREVIOUS IRREVERSIBLE=0 AUDIT_JSON=""
+    IMAGE="\$IMAGE_REPO:\$TAG"
+    [ -n "\$TAG" ] || { fail "deploy needs a tag"; exit 1; }
+
+    acquire_lock
+
+    say "deploying \$IMAGE"
+    docker image inspect "\$IMAGE" > /dev/null || { fail "image \$IMAGE is missing on the host"; exit 1; }
+    [ -f .env ] || { fail ".env is missing"; exit 1; }
+    docker inspect -f '{{.State.Running}}' newsblur_db_postgres 2>/dev/null | grep -q true \
+        || { fail "newsblur_db_postgres is not running"; exit 1; }
+    docker compose -f .docker-compose.yml.new config -q \
+        || { fail "deploy/docker-compose.prod.yml does not validate against .env"; exit 1; }
+
+    PREV=\$(state_get current_tag)
+    if [ -z "\$PREV" ]; then
+        PREV=\$(grep -E '^RSSNEWS_IMAGE=' .env 2>/dev/null | cut -d= -f2- | sed 's/.*://' || true)
+    fi
+    PREVIOUS=\$(state_get previous_tag)
+    write_state "preflight" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
+    say "current: \${PREV:-<bind-mount stack>}  candidate: \$TAG  previous: \${PREVIOUS:-<none>}"
+
+    # 1. Verified backup before anything is rewritten.
+    write_state "backup" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
+    if ! backup_db; then
+        write_state "backup_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "nothing was changed"
+        exit 1
+    fi
+
+    # 2. Snapshot the two files this deploy rewrites.
+    cp -a .env ".env.bak-\$STAMP"
+    cp -a "\$COMPOSE_FILE" "\$COMPOSE_FILE.bak-\$STAMP"
+    if [ -f docker-compose.override.yml ]; then
+        mv docker-compose.override.yml "docker-compose.override.yml.bak-\$STAMP"
+        say "disabled docker-compose.override.yml (kept as .bak-\$STAMP)"
+    fi
+    mv .docker-compose.yml.new "\$COMPOSE_FILE"
+    printf '%s\n' "\$TAG" > .candidate-tag
+
+    if grep -qE '^RSSNEWS_IMAGE=' .env; then
+        sed -i "s|^RSSNEWS_IMAGE=.*|RSSNEWS_IMAGE=\$IMAGE|" .env
+    else
+        printf 'RSSNEWS_IMAGE=%s\n' "\$IMAGE" >> .env
+    fi
+    if ! grep -qE '^HEALTHCHECK_HOST=' .env; then
+        HC=\$(sed -n 's|^NEWSBLUR_URL=[a-z]*://\([^/:]*\).*|\1|p' .env | tail -1)
+        printf 'HEALTHCHECK_HOST=%s\n' "\${HC:-localhost}" >> .env
+    fi
+    HC_HOST=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1)
+    HC_HOST=\${HC_HOST:-localhost}
+    say "RSSNEWS_IMAGE=\$IMAGE (Host header: \$HC_HOST)"
+
+    # 3. Refuse unacknowledged irreversible migrations before touching the schema.
+    write_state "migrating" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
+    if ! AUDIT_JSON=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --pending --json 2>/dev/null); then
+        fail "could not audit pending migrations"
+        bring_back_previous
+        write_state "migration_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "migration audit failed"
+        exit 1
+    fi
+    IRREVERSIBLE=\$(printf '%s' "\$AUDIT_JSON" | sed -n 's/.*"unacknowledged_count": *\([0-9][0-9]*\).*/\1/p')
+    IRREVERSIBLE=\${IRREVERSIBLE:-0}
+    if [ "\$IRREVERSIBLE" != "0" ]; then
+        printf '%s\n' "\$AUDIT_JSON"
+        if [ "\$ALLOW_IRREVERSIBLE_MIGRATIONS" != "1" ]; then
+            fail "\$IRREVERSIBLE pending migration(s) destroy data and are not acknowledged"
+            fail "review the plan above, then re-run with ALLOW_IRREVERSIBLE_MIGRATIONS=1"
+            fail "backup kept at: \${BACKUP_FILE:-none}"
+            bring_back_previous
+            write_state "aborted_irreversible" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+            exit 1
+        fi
+        say "ALLOW_IRREVERSIBLE_MIGRATIONS=1: applying \$IRREVERSIBLE acknowledged migration(s)"
+    fi
+
+    SCHEMA_BEFORE=\$(schema_hash)
+    if ! docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migrate --noinput < /dev/null; then
+        SCHEMA_AFTER=\$(schema_hash)
+        fail "migration failed; the old container is still serving and the database was NOT restored"
+        fail "each Django migration is atomic on PostgreSQL, but earlier ones in this run may be applied"
+        fail "inspect: docker compose -f \$COMPOSE_FILE exec -T newsblur_web python manage.py showmigrations"
+        fail "verified backup: \${BACKUP_FILE:-none} (manual restore only, see docs/DEPLOYMENT.md)"
+        bring_back_previous
+        if [ -n "\$SCHEMA_BEFORE" ] && [ -n "\$SCHEMA_AFTER" ] && [ "\$SCHEMA_BEFORE" != "\$SCHEMA_AFTER" ]; then
+            fail "the applied migration set changed before the failure; do not roll the image back blindly"
+            write_state "migration_failed_schema_changed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none} schema_changed=yes"
+        else
+            write_state "migration_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none} schema_changed=no"
+        fi
+        exit 1
+    fi
+    record_schema "\$TAG"
+
+    # 4. Swap the containers.
+    write_state "swapping" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
+    if ! docker compose -f "\$COMPOSE_FILE" up -d; then
+        fail "docker compose up -d failed; restoring the previous image"
+        bring_back_previous
+        write_state "start_failed" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        exit 1
+    fi
+
+    # 5. Liveness, readiness (postgres + redis) and the celery heartbeat.
+    write_state "health_checking" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG"
+    if ! wait_for_health; then
+        fail "health gate failed; restoring the previous image"
+        bring_back_previous
+        write_state "rolled_back" "\${PREV:-}" "\${PREVIOUS:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+        exit 1
+    fi
+
+    printf '%s\n' "\$TAG" > .last-good-tag
+    if [ -n "\$PREV" ] && [ "\$PREV" != "\$TAG" ]; then
+        printf '%s\n' "\$PREV" > .previous-good-tag
+    fi
+    rm -f .candidate-tag
+    printf '%s\n' "\$STAMP" > .last-deploy-stamp
+    write_state "succeeded" "\$TAG" "\${PREV:-}" "\$TAG" "backup=\${BACKUP_FILE:-none}"
+    say "deployed \$TAG (previous: \${PREV:-none})"
+}
+
+do_rollback() {
+    local CURRENT TARGET CURRENT_SCHEMA TARGET_SCHEMA
+    acquire_lock
+    CURRENT=\$(state_get current_tag)
+    [ -n "\$CURRENT" ] || CURRENT=\$(cat .last-good-tag 2>/dev/null || true)
+    TARGET="\$TARGET_TAG"
+    if [ -z "\$TARGET" ]; then
+        TARGET=\$(state_get previous_tag)
+        [ -n "\$TARGET" ] || TARGET=\$(cat .previous-good-tag 2>/dev/null || true)
+    fi
+    [ -n "\$TARGET" ] || { fail "no rollback target: pass a tag or set .previous-good-tag"; exit 1; }
+    [ "\$TARGET" != "\$CURRENT" ] || { fail "already running \$TARGET"; exit 1; }
+    docker image inspect "\$IMAGE_REPO:\$TARGET" > /dev/null || { fail "image \$IMAGE_REPO:\$TARGET is missing"; exit 1; }
+
+    CURRENT_SCHEMA=\$(docker compose -f "\$COMPOSE_FILE" exec -T newsblur_web python manage.py migration_audit --schema --json 2>/dev/null | sha256sum | cut -d' ' -f1 || true)
+    TARGET_SCHEMA=\$(cat "\$SCHEMA_DIR/\$TARGET.sha256" 2>/dev/null || true)
+    if [ -z "\$TARGET_SCHEMA" ]; then
+        if [ "\$ALLOW_UNKNOWN_SCHEMA_ROLLBACK" != "1" ]; then
+            fail "no recorded schema for \$TARGET; cannot prove the database matches that image"
+            fail "re-run with ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1 after checking showmigrations"
+            exit 1
+        fi
+        say "ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1: schema compatibility unknown"
+    elif [ -n "\$CURRENT_SCHEMA" ] && [ "\$CURRENT_SCHEMA" != "\$TARGET_SCHEMA" ]; then
+        if [ "\$ALLOW_FORWARD_SCHEMA_ROLLBACK" != "1" ]; then
+            fail "database schema is ahead of \$TARGET (migrations were applied after that image)"
+            fail "rolling the image back would run old code against a newer schema"
+            fail "re-run with ALLOW_FORWARD_SCHEMA_ROLLBACK=1 to accept that; the database is NOT restored"
+            exit 1
+        fi
+        say "ALLOW_FORWARD_SCHEMA_ROLLBACK=1: old code against a newer schema, no database restore"
+    fi
+
+    if ! backup_db; then
+        fail "backup failed; rollback was not attempted"
+        exit 1
+    fi
+    cp -a .env ".env.rollback-\$STAMP"
+    cp -a "\$COMPOSE_FILE" "\$COMPOSE_FILE.rollback-\$STAMP"
+    sed -i "s|^RSSNEWS_IMAGE=.*|RSSNEWS_IMAGE=\$IMAGE_REPO:\$TARGET|" .env
+    HC_HOST=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1)
+    HC_HOST=\${HC_HOST:-localhost}
+    say "switching \$CURRENT -> \$TARGET"
+    write_state "rollback_swapping" "\$CURRENT" "\$TARGET" "\$TARGET" "backup=\${BACKUP_FILE:-none}"
+
+    if ! docker compose -f "\$COMPOSE_FILE" up -d; then
+        fail "rollback container start failed; restoring \$CURRENT"
+        cp -a ".env.rollback-\$STAMP" .env
+        cp -a "\$COMPOSE_FILE.rollback-\$STAMP" "\$COMPOSE_FILE"
+        docker compose -f "\$COMPOSE_FILE" up -d || true
+        write_state "rollback_failed" "\$CURRENT" "\$TARGET" "\$TARGET"
+        exit 1
+    fi
+    if ! wait_for_health; then
+        fail "rollback health gate failed; restoring \$CURRENT"
+        cp -a ".env.rollback-\$STAMP" .env
+        cp -a "\$COMPOSE_FILE.rollback-\$STAMP" "\$COMPOSE_FILE"
+        docker compose -f "\$COMPOSE_FILE" up -d || true
+        write_state "rollback_failed" "\$CURRENT" "\$TARGET" "\$TARGET"
+        exit 1
+    fi
+
+    printf '%s\n' "\$TARGET" > .last-good-tag
+    printf '%s\n' "\$CURRENT" > .previous-good-tag
+    write_state "rolled_back" "\$TARGET" "\$CURRENT" "\$TARGET" "backup=\${BACKUP_FILE:-none}"
+    say "rolled back to \$TARGET (was \$CURRENT)"
+}
+
+case "\$MODE" in
+    deploy)   do_deploy ;;
+    rollback) do_rollback ;;
+    *) fail "unknown mode \$MODE"; exit 1 ;;
+esac
 REMOTE_SCRIPT
+}
+
+cmd_deploy() {
+    local tag="${1:?usage: release.sh deploy <tag>}"
+    log "deploying $IMAGE_REPO:$tag on $REMOTE"
+    run_remote deploy "$tag"
     log "deployed $IMAGE_REPO:$tag"
 }
 
 cmd_rollback() {
-    log "rolling back to the last good tag"
-    rssh "bash -s" <<'REMOTE_SCRIPT'
-set -euo pipefail
-cd /srv/newsblur
-TAG=$(cat .last-good-tag 2>/dev/null || true)
-[ -n "$TAG" ] || { echo "[remote] no .last-good-tag"; exit 1; }
-sed -i "s|^RSSNEWS_IMAGE=.*|RSSNEWS_IMAGE=rssnews/web:$TAG|" .env
-docker compose -f docker-compose.yml up -d
-for i in $(seq 1 40); do
-    STATUS=$(docker inspect -f '{{.State.Health.Status}}' newsblur_web 2>/dev/null || echo missing)
-    [ "$STATUS" = "healthy" ] && break
-    sleep 3
-done
-echo "[remote] health: ${STATUS:-unknown}"
-REMOTE_SCRIPT
+    local tag="${1:-}"
+    log "rolling back${tag:+ to $tag}"
+    run_remote rollback "$tag"
+    log "rollback finished"
 }
 
 cmd_status() {
-    rssh "cd $REMOTE_DIR && grep -E '^RSSNEWS_IMAGE=' .env; docker compose -f $COMPOSE_FILE ps --format '{{.Name}}\t{{.Image}}\t{{.Status}}'; echo; docker image ls $IMAGE_REPO --format '{{.Repository}}:{{.Tag}} {{.Size}} {{.CreatedSince}}' | head -5"
+    rssh "cd $REMOTE_DIR && echo '--- .deploy-state ---'; cat .deploy-state 2>/dev/null || echo '(none)'; echo '--- tags ---'; printf 'current:  %s\n' \"\$(cat .last-good-tag 2>/dev/null || echo none)\"; printf 'previous: %s\n' \"\$(cat .previous-good-tag 2>/dev/null || echo none)\"; printf 'candidate: %s\n' \"\$(cat .candidate-tag 2>/dev/null || echo none)\"; printf 'backup:   %s\n' \"\$(cat .last-backup 2>/dev/null || echo none)\"; echo '--- containers ---'; docker compose -f $COMPOSE_FILE ps --format '{{.Name}}\t{{.Image}}\t{{.Status}}'; echo '--- probes ---'; HC=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1); HC=\${HC:-localhost}; for p in /_health/live /_health/ready /_health/worker /welcome; do printf '%s -> ' \"\$p\"; curl -s -o /dev/null -w '%{http_code}\n' -H \"Host: \$HC\" http://127.0.0.1:8080\"\$p\" || true; done; echo '--- images ---'; docker image ls $IMAGE_REPO --format '{{.Repository}}:{{.Tag}} {{.Size}} {{.CreatedSince}}' | head -5"
 }
 
 cmd_release() {
@@ -174,7 +499,7 @@ case "${1:-}" in
     push)     cmd_push "${2:-}" ;;
     deploy)   cmd_deploy "${2:-}" ;;
     release)  cmd_release ;;
-    rollback) cmd_rollback ;;
+    rollback) cmd_rollback "${2:-}" ;;
     status)   cmd_status ;;
-    *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

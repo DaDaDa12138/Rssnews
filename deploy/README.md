@@ -35,15 +35,50 @@ cd repo
 ./deploy/release.sh push  <tag>           # docker save | gzip -1 | ssh docker load
 ./deploy/release.sh deploy <tag>          # backup → migrate → up -d → health gate
 ./deploy/release.sh release               # all three in one go
-./deploy/release.sh rollback              # back to .last-good-tag
+./deploy/release.sh rollback              # back to the previous good tag
 ./deploy/release.sh status
 ```
 
-`deploy` on the server: `pg_dump -Fc` into `/srv/backups/`, copies `.env` and the compose
-files to `*.bak-<stamp>`, runs `migrate` with the **new** image before the running
-container is replaced, then `up -d`, waits for `healthy`, and probes
-`127.0.0.1:8080/welcome` with the production `Host` header. Any failure restores the
-previous `RSSNEWS_IMAGE` and brings the old containers back.
+`deploy` and `rollback` run the same remote program with a different `MODE`, so the lock,
+backup, health gate and state bookkeeping cannot drift between them. On the server it:
+
+1. takes an exclusive lock (`.deploy.lock`, a stale lock older than 30 min is taken over);
+2. writes `pg_dump -Fc` to `/srv/backups/<tag>-<stamp>.dump.partial`, verifies it with
+   `pg_restore --list`, and only then renames it and records `.last-backup`;
+3. copies `.env` and the compose files to `*.bak-<stamp>`;
+4. runs `migrate` with the **new** image before the running container is replaced, and
+   refuses to continue when `migration_audit --check` reports an unacknowledged
+   irreversible or destructive migration (override with
+   `ALLOW_IRREVERSIBLE_MIGRATIONS=1`);
+5. points `RSSNEWS_IMAGE` at the new tag, runs `up -d`, and waits for the Docker
+   healthcheck (`/_health/live`);
+6. probes `/_health/ready` (Postgres + Redis) and `/_health/worker` (Celery heartbeat,
+   polled up to 180 s). Older images without those routes fall back to `/welcome`.
+
+A backup failure aborts before anything changes. A migration failure restores `.env` and
+the compose files but **does not restore the database**: new rows written since the dump
+would be lost. A start or health failure points `RSSNEWS_IMAGE` back at the previous tag
+and brings the old containers up.
+
+State lives next to the compose file:
+
+| File | Meaning |
+| --- | --- |
+| `.deploy-state` | `phase`, `current_tag`, `previous_tag`, `candidate_tag`, `updated_at`, `detail` |
+| `.last-good-tag` | the tag that is currently serving |
+| `.previous-good-tag` | the tag `rollback` returns to |
+| `.last-backup` | newest verified dump |
+| `.deploy-history/<tag>.json` | per-tag record with the schema hash it was deployed with |
+
+`rollback` refuses to move to an image whose recorded schema is older than the live one,
+because the old code cannot read a schema that has moved forward. Override only after
+checking the migrations: `ALLOW_FORWARD_SCHEMA_ROLLBACK=1` (or
+`ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1` when the tag predates schema recording). It never
+restores a database dump.
+
+`deploy/ops/verify-backup.sh <dump>` restores a dump into a scratch database, compares row
+counts for the core tables, and drops the scratch database. Run it after changing the
+backup format.
 
 ## Host state that is *not* in the image
 

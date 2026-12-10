@@ -35,6 +35,9 @@ def _serialize(config, row=None):
         "timeout": config.timeout,
         "max_tokens": config.max_tokens,
         "max_input_chars": config.max_input_chars,
+        "daily_token_budget": getattr(row, "daily_token_budget", 0) if row else 0,
+        "monthly_token_budget": getattr(row, "monthly_token_budget", 0) if row else 0,
+        "max_concurrent": getattr(row, "max_concurrent", 0) if row else 0,
         "source": config.source,
         "usable": config.usable,
         "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
@@ -70,7 +73,9 @@ def ai_config(request):
     row = AISettings.load() or AISettings()
     base_url = (payload.get("base_url") or "").strip().rstrip("/")
     model = (payload.get("model") or "").strip()
-    enabled = bool(payload.get("enabled", True))
+    # Opt-in, not opt-out: saving a base URL must not start sending article text to a
+    # third party until the operator ticks the box. apps/reader/views/ai_settings.py
+    enabled = payload.get("enabled") is True
 
     if base_url and not base_url.startswith(("http://", "https://")):
         return dict(code=-1, message="the base URL has to start with http:// or https://")
@@ -91,6 +96,11 @@ def ai_config(request):
     row.timeout = _clamped(payload, "timeout", row.timeout or 60, 5, 300)
     row.max_tokens = _clamped(payload, "max_tokens", row.max_tokens or 400, 50, 8000)
     row.max_input_chars = _clamped(payload, "max_input_chars", row.max_input_chars or 6000, 500, 60000)
+    row.daily_token_budget = _clamped(payload, "daily_token_budget", row.daily_token_budget or 0, 0, 100000000)
+    row.monthly_token_budget = _clamped(
+        payload, "monthly_token_budget", row.monthly_token_budget or 0, 0, 3000000000
+    )
+    row.max_concurrent = _clamped(payload, "max_concurrent", row.max_concurrent or 0, 0, 32)
     row.save()
 
     ai_summary.forget_config()
@@ -166,4 +176,6 @@ def ai_usage(request):
         "errors": sum(row["errors"] for row in daily),
         "tokens": sum(row["tokens"] for row in daily),
     }
-    return dict(code=1, days=days, daily=daily, totals=totals)
+    from apps.reader import ai_budget
+
+    return dict(code=1, days=days, daily=daily, totals=totals, budget=ai_budget.usage_snapshot())

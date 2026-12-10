@@ -8,6 +8,7 @@ from ._base import *  # noqa: F401,F403
 
 
 @json.json_view
+@ajax_login_required
 def feeds_trainer(request):
     classifiers = []
     feed_id = request.GET.get("feed_id")
@@ -83,6 +84,7 @@ def feeds_trainer(request):
 
 
 @json.json_view
+@ajax_login_required
 def all_classifiers(request):
     """
     Return all trained classifiers for a user, organized by feed and folder structure.
@@ -224,6 +226,7 @@ def all_classifiers(request):
 
 @ajax_login_required
 @json.json_view
+@ajax_login_required
 def save_feed_chooser(request):
     """
     Batch update feed mute status. Used by the feed chooser dialog.
@@ -289,6 +292,7 @@ def save_feed_chooser(request):
 
 @ajax_login_required
 @json.json_view
+@ajax_login_required
 def set_feed_mute(request):
     """
     Safely mute or unmute a single feed without requiring the full list of feeds.

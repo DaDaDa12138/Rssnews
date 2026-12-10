@@ -11,6 +11,7 @@ from ._base import *  # noqa: F401,F403
 
 @ratelimit(minutes=5, requests=50, use_path=True)
 @json.json_view
+@ajax_login_required
 def load_starred_stories(request):
     user = get_user(request)
     offset = int_argument(request.GET, "offset", 0)
@@ -172,6 +173,7 @@ def load_starred_stories(request):
 
 
 @json.json_view
+@ajax_login_required
 def starred_story_hashes(request):
     user = get_user(request)
     include_timestamps = is_true(request.GET.get("include_timestamps", False))

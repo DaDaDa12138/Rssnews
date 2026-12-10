@@ -1,0 +1,160 @@
+# Disposable integration environment for R02.1.
+#
+# Every store is created by this file and owned by the `rssnews_test` compose
+# project: its own PostgreSQL, its own Redis, its own media volume, its own
+# ports, its own mock AI and mock push/webhook receiver. No service publishes on
+# a development port, no service sets container_name, and nothing here is ever
+# started by `docker compose up` in the repository root.
+#
+# Start/stop through deploy/ops/test-env.sh, which generates the identity token
+# and refuses to run the suite until `manage.py test_env_verify` finds that token
+# in PostgreSQL, Redis and the media volume.
+#
+# The suite runs with R02_TEST_EAGER=0, so Celery tasks really travel through
+# Redis to the workers below. Unit tests keep the eager default in
+# newsblur_web/settings_test.py.
+
+name: rssnews_test
+
+x-app-env: &app-env
+  DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+  R02_TEST_ENV_TOKEN: ${R02_TEST_ENV_TOKEN:?run deploy/ops/test-env.sh}
+  R02_TEST_EAGER: "0"
+  R02_TEST_AI_ENABLED: "1"
+  R02_TEST_PUSH_ENABLED: "1"
+  R02_TEST_MEDIA_ROOT: /srv/newsblur/media_test
+  POSTGRES_HOST: test_db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: rssnews_test
+  POSTGRES_USER: rssnews
+  POSTGRES_PASSWORD: rssnews-test-only
+  REDIS_HOST: test_redis
+  REDIS_PORT: "6379"
+  AI_BASE_URL: http://mock_ai:8899/v1
+  AI_API_KEY: integration-test-key-not-a-real-secret
+  AI_MODEL: mock-model
+  AI_TIMEOUT: "30"
+  AI_MAX_TOKENS: "512"
+  AI_MAX_INPUT_CHARS: "4000"
+  AI_SUMMARIZE_COOLDOWN_SECONDS: "0"
+  AI_WORKER_ENABLED: "True"
+  AI_DAILY_TOKEN_BUDGET: "0"
+  AI_MONTHLY_TOKEN_BUDGET: "0"
+  AI_MAX_CONCURRENT: "0"
+  ALLOWED_HOSTS: 127.0.0.1,localhost,test_web
+  SECRET_KEY: r02-1-integration-secret-key-not-for-production
+  NEWSBLUR_URL: http://127.0.0.1:8091
+  DEBUG: "False"
+  LOG_FILE: /srv/newsblur/logs/test.log
+  MALLOC_ARENA_MAX: "2"
+
+x-app: &app
+  image: ${RSSNEWS_TEST_IMAGE:-rssnews/web:r02.1-test}
+  # The working tree is root-owned in this sandbox; the disposable test
+  # containers run as root so a 600 file written by the editor stays readable.
+  # Production still runs as CURRENT_UID.
+  user: "${RSSNEWS_TEST_UID:-0}:${RSSNEWS_TEST_GID:-0}"
+  environment: *app-env
+  volumes:
+    # The working tree is mounted so a test run exercises the code under review,
+    # not whatever was baked into the image an hour ago. The image still supplies
+    # the Python environment and the collected static assets.
+    - ..:/srv/newsblur
+    - test_media:/srv/newsblur/media_test
+    - test_logs:/srv/newsblur/logs
+  depends_on:
+    test_db:
+      condition: service_healthy
+    test_redis:
+      condition: service_healthy
+  networks: [test_net]
+
+services:
+  test_db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: rssnews
+      POSTGRES_PASSWORD: rssnews-test-only
+      POSTGRES_DB: rssnews_test
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - test_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rssnews -d rssnews_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [test_net]
+
+  test_redis:
+    image: redis:8.0
+    # No persistence and no shared volume: the broker, sessions and counters all
+    # disappear with the container, and a leftover RDB can never resurrect a task.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--port", "6379"]
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [test_net]
+
+  mock_ai:
+    image: python:3.13-slim
+    command: ["python", "/app/mock_ai.py"]
+    environment:
+      MOCK_AI_PORT: "8899"
+      MOCK_AI_LOG: /tmp/mock-ai.jsonl
+      MOCK_AI_MODE: ${MOCK_AI_MODE:-ok}
+    volumes:
+      - ./test:/app:ro
+    ports:
+      - "127.0.0.1:18899:8899"
+    networks: [test_net]
+
+  mock_receiver:
+    image: python:3.13-slim
+    command: ["python", "/app/mock_receiver.py"]
+    environment:
+      MOCK_RECEIVER_PORT: "8898"
+      MOCK_RECEIVER_LOG: /tmp/mock-receiver.jsonl
+    volumes:
+      - ./test:/app:ro
+    ports:
+      - "127.0.0.1:18898:8898"
+    networks: [test_net]
+
+  test_web:
+    <<: *app
+    entrypoint: ["gunicorn", "-c", "config/gunicorn_conf.py", "-b", "0.0.0.0:8000", "--workers", "1", "--threads", "8", "newsblur_web.wsgi:application"]
+    ports:
+      - "127.0.0.1:8091:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H 'Host: 127.0.0.1' http://127.0.0.1:8000/_health/live || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  test_core_worker:
+    <<: *app
+    entrypoint: ["celery", "-A", "newsblur_web", "worker", "--pool=solo", "--loglevel=INFO", "--hostname=core@%h", "-Q", "celery,update_feeds,new_feeds,archive"]
+
+  test_ai_worker:
+    <<: *app
+    entrypoint: ["celery", "-A", "newsblur_web", "worker", "--pool=solo", "--loglevel=INFO", "--hostname=ai@%h", "-Q", "ai"]
+
+  test_beat:
+    <<: *app
+    entrypoint: ["celery", "-A", "newsblur_web", "beat", "--loglevel=INFO"]
+
+volumes:
+  test_pgdata:
+  test_media:
+  test_logs:
+
+networks:
+  test_net:
+    driver: bridge

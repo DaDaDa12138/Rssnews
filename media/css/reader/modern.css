@@ -6972,6 +6972,24 @@ body.NB-density-comfortable {
     color: var(--nb-meta);
 }
 
+.NB-ai-settings-budget {
+    margin-bottom: var(--nb-space-4);
+    padding-bottom: var(--nb-space-3);
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-ai-settings-budget-line {
+    font-size: var(--nb-fs-1);
+    color: var(--nb-meta);
+    line-height: 1.6;
+}
+
+.NB-ai-settings-budget-unknown {
+    font-size: var(--nb-fs-1);
+    color: var(--nb-danger);
+    margin-top: var(--nb-space-1);
+}
+
 .NB-ai-settings-usage-title {
     margin-bottom: 6px;
     color: var(--nb-text);
@@ -7527,6 +7545,30 @@ body.NB-density-comfortable {
     padding: var(--nb-space-3) 0;
 }
 
+.NB-digest-citations {
+    margin-left: var(--nb-space-2);
+    white-space: nowrap;
+}
+
+.NB-digest-citation {
+    display: inline-block;
+    margin-left: 2px;
+    font-size: var(--nb-fs-0, 11px);
+    color: var(--nb-accent);
+    text-decoration: none;
+    vertical-align: super;
+    line-height: 1;
+}
+
+.NB-digest-citation:hover {
+    text-decoration: underline;
+}
+
+.NB-digest-citation-missing {
+    color: var(--nb-meta);
+    cursor: help;
+}
+
 .NB-digest-history {
     margin-top: var(--nb-space-4);
     border-top: 1px solid var(--nb-border);
@@ -7553,6 +7595,55 @@ body.NB-density-comfortable {
 .NB-digest-history-meta {
     flex: 1 1 auto;
     color: var(--nb-meta);
+}
+
+.NB-digest-history-status {
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--nb-border);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-0, 11px);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.NB-digest-status-running .NB-digest-history-status,
+.NB-digest-status-cancelling .NB-digest-history-status {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+}
+
+.NB-digest-status-error .NB-digest-history-status {
+    color: var(--nb-danger);
+    border-color: var(--nb-danger);
+}
+
+.NB-digest-history-actions {
+    display: inline-flex;
+    gap: var(--nb-space-2);
+}
+
+.NB-digest-history-cancel,
+.NB-digest-history-retry {
+    border: 1px solid var(--nb-border);
+    background: transparent;
+    color: var(--nb-meta);
+    border-radius: var(--nb-radius-1, 3px);
+    padding: 1px 6px;
+    font-size: var(--nb-fs-0, 11px);
+    cursor: pointer;
+}
+
+.NB-digest-history-cancel:hover,
+.NB-digest-history-retry:hover {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+}
+
+.NB-digest-history-error {
+    color: var(--nb-danger);
+    font-size: var(--nb-fs-1);
+    padding: 2px 0 var(--nb-space-2);
 }
 
 .NB-digest-history-delete {

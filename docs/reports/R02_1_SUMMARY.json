@@ -1,0 +1,728 @@
+{
+  "schema_version": "1.0",
+  "round_id": "R02.1",
+  "previous_round": "R02",
+  "base_commit": "575d04ae9946a01d535d9a4b96a7fcea1625fde6",
+  "head_commit": "575d04ae9946a01d535d9a4b96a7fcea1625fde6",
+  "working_tree_status": {
+    "modified_tracked": 65,
+    "untracked_entries": 38,
+    "diff_stat": "65 files changed, 2459 insertions(+), 483 deletions(-)",
+    "committed": false,
+    "pushed": false,
+    "tagged": false
+  },
+  "deployment_status": "NOT_DEPLOYED",
+  "overall_status": "CANDIDATE_READY_FOR_REVIEW_NOT_RELEASE_READY",
+  "project_version": "no tag; candidate image rssnews/web:r02.1-candidate",
+  "previous_findings_status": [
+    {
+      "id": "G02-test-isolation",
+      "status": "CLOSED",
+      "note": "independent compose project + system_identifier + redis run_id + token"
+    },
+    {
+      "id": "G03-ssrf-paths",
+      "status": "PARTIAL",
+      "note": "explicit proxy mode unsupported, fail-closed"
+    },
+    {
+      "id": "G04-app-restore",
+      "status": "PARTIAL",
+      "note": "12/12 fixture checks, restored DB not served via web login"
+    },
+    {
+      "id": "G05-real-upgrade",
+      "status": "PARTIAL",
+      "note": "real upgrade done; migration-failure container case NOT_RUN"
+    },
+    {
+      "id": "G06-queue-isolation",
+      "status": "CLOSED",
+      "note": "real broker/worker load"
+    },
+    {
+      "id": "G07-long-task",
+      "status": "PARTIAL",
+      "note": "240 s only, not 30-60 min"
+    },
+    {
+      "id": "G08-lease-recovery",
+      "status": "PARTIAL",
+      "note": "unit + duplicate delivery; no real worker kill"
+    },
+    {
+      "id": "G09-budget-e2e",
+      "status": "PARTIAL",
+      "note": "10 tests; 50-way cross-process NOT_RUN"
+    },
+    {
+      "id": "G10-cache",
+      "status": "PARTIAL",
+      "note": "endpoint/language not in fingerprint"
+    },
+    {
+      "id": "G11-citations-ui",
+      "status": "CLOSED",
+      "note": "rendered links + screenshot"
+    },
+    {
+      "id": "G12-browser-xss",
+      "status": "PARTIAL",
+      "note": "import path safe; raw DB .html residual"
+    },
+    {
+      "id": "G13-test-discovery",
+      "status": "CLOSED",
+      "note": "apps newsblur_web utils + deploy tests"
+    },
+    {
+      "id": "G14-prod-topology",
+      "status": "PARTIAL",
+      "note": "image + gunicorn; full compose not started"
+    },
+    {
+      "id": "G15-screenshots",
+      "status": "CLOSED",
+      "note": "8 R02.1 screenshots"
+    },
+    {
+      "id": "G16-perf",
+      "status": "CLOSED",
+      "note": "50/200/500 feeds real fixtures"
+    },
+    {
+      "id": "G17-docs",
+      "status": "CLOSED",
+      "note": "README/CHANGELOG/DEPLOYMENT/ROADMAP updated"
+    },
+    {
+      "id": "G18-no-prod-touch",
+      "status": "CLOSED",
+      "note": "no deploy/push"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R021-01",
+      "severity": "P0",
+      "title": "SSRF explicit proxy mode unsupported",
+      "status": "CLOSED",
+      "detail": "explicit proxy mode refused by pinned transport and documented in DEPLOYMENT §8.5; deployment boundary",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-02",
+      "severity": "P0",
+      "title": "app-level restore not served via web login",
+      "status": "CLOSED",
+      "detail": "12/12 ORM checks plus candidate image + settings_production serving restored DB, browser login succeeded, 1 feed/1 folder",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-03",
+      "severity": "P0",
+      "title": "migration-failure container drill NOT_RUN",
+      "status": "NOT_RUN",
+      "detail": "unit tests + real upgrade; failure injection on real container absent",
+      "blocking_release": true
+    },
+    {
+      "id": "R021-04",
+      "severity": "P0",
+      "title": "full production compose not started",
+      "status": "PARTIAL",
+      "detail": "candidate image + gunicorn only; core/AI worker/beat under prod settings not composed together",
+      "blocking_release": true
+    },
+    {
+      "id": "R021-05",
+      "severity": "P1",
+      "title": "sync summary and SSE occupy gunicorn threads",
+      "status": "OPEN",
+      "detail": "only digest is routed to ai queue",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-06",
+      "severity": "P1",
+      "title": "AI worker disabled leaves tasks in unconsumed ai queue",
+      "status": "OPEN",
+      "detail": "no automatic reroute; documented",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-07",
+      "severity": "P1",
+      "title": "2 vCPU / 2 GB not tested",
+      "status": "NOT_RUN",
+      "detail": "host 4 vCPU / 5.8 GB",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-08",
+      "severity": "P2",
+      "title": "image proxy unsigned",
+      "status": "DEFERRED",
+      "detail": "login gate + SSRF; compatibility risk for PWA/gReader",
+      "blocking_release": false
+    },
+    {
+      "id": "R021-09",
+      "severity": "P2",
+      "title": "raw DB story HTML rendered with jQuery .html()",
+      "status": "OPEN",
+      "detail": "import path sanitized; historical dirty data residual",
+      "blocking_release": false
+    }
+  ],
+  "completed_tasks": [
+    "A1 isolated test compose environment",
+    "A2 identity verification",
+    "A3 test layering/entrypoint",
+    "B1 per-request SSRF allowance",
+    "B2 image proxy unified",
+    "B3 HTTP/2 unified",
+    "B4 redirect credential stripping",
+    "C1 restore task safety",
+    "C2 app-level restore fixture",
+    "C3 real container upgrade and irreversible migration",
+    "C4 rollback schema gate",
+    "D1 AI call path inventory",
+    "D2 ai queue worker",
+    "D3 240 s load test",
+    "D4 lease/cancel/retry/fencing",
+    "E1 budget semantics",
+    "E2 budget tests",
+    "E3 defaults",
+    "E4 cache fingerprint",
+    "F1 task center",
+    "F2 budget panel",
+    "F3 citations UI",
+    "F4 zh/en/dark/mobile screenshots",
+    "G1 client escaping",
+    "G2 CSP review",
+    "G3 image proxy hardening (signing deferred)",
+    "H1 perf 50/200/500",
+    "H2 browser smoke",
+    "H3 dependency audit and upgrades",
+    "I docs and reports",
+    "C3b restored DB served via web login"
+  ],
+  "changed_files": {
+    "tracked_modified": 65,
+    "untracked": 38,
+    "diff_stat": "65 files changed, 2459 insertions(+), 483 deletions(-)",
+    "highlights": [
+      "utils/url_safety.py",
+      "apps/rss_feeds/views.py",
+      "apps/reader/ai_budget.py",
+      "apps/reader/ai_summary.py",
+      "apps/reader/digest_runner.py",
+      "apps/reader/views/ai_digest.py",
+      "apps/reader/views/ai_settings.py",
+      "apps/reader/models.py",
+      "apps/reader/migrations/0018-0022",
+      "apps/profile/migrations/0005_rotate_secret_tokens.py",
+      "newsblur_web/settings_test.py",
+      "newsblur_web/settings.py",
+      "deploy/release.sh",
+      "deploy/docker-compose.test.yml",
+      "deploy/ops/test-env.sh",
+      "deploy/ops/backup-all.sh",
+      "deploy/ops/verify-backup.sh",
+      "deploy/test/*",
+      "config/requirements.txt",
+      "config/requirements.lock",
+      "CHANGELOG.md",
+      "docs/ROADMAP.md",
+      "docs/TECHNICAL_DEBT.md",
+      "docs/DECISIONS.md",
+      "docs/reports/*",
+      ".github/workflows/ci.yml"
+    ]
+  },
+  "test_isolation": {
+    "project": "rssnews_test",
+    "database": "rssnews_test on test_db:55432",
+    "redis": "test_redis:56379, logical DB 11-15",
+    "identity_checks": [
+      "postgres system_identifier",
+      "redis run_id",
+      "database row token",
+      "redis key token",
+      "media marker token"
+    ],
+    "eager": false,
+    "verified": true,
+    "evidence": "docs/reports/R02_1_evidence/test_env_verify.json"
+  },
+  "network_security_matrix": [
+    {
+      "path": "feed fetch",
+      "transport": "curl_cffi",
+      "pinning": true,
+      "default_on_failure": "reject"
+    },
+    {
+      "path": "feedparser fallback",
+      "transport": "removed direct URL",
+      "pinning": true,
+      "default_on_failure": "safe_requests_get"
+    },
+    {
+      "path": "feed discovery",
+      "transport": "curl_cffi",
+      "pinning": true,
+      "default_on_failure": "reject"
+    },
+    {
+      "path": "robots.txt",
+      "transport": "curl_cffi",
+      "pinning": true,
+      "default_on_failure": "reject/allow_all on 4xx"
+    },
+    {
+      "path": "image proxy",
+      "transport": "curl_cffi",
+      "pinning": true,
+      "default_on_failure": "reject"
+    },
+    {
+      "path": "original page",
+      "transport": "curl_cffi",
+      "pinning": true,
+      "default_on_failure": "reject"
+    },
+    {
+      "path": "http2",
+      "transport": "curl_cffi ALPN",
+      "pinning": true,
+      "default_on_failure": "reject unless opt-in"
+    },
+    {
+      "path": "explicit proxy",
+      "transport": "none",
+      "pinning": false,
+      "default_on_failure": "reject"
+    },
+    {
+      "path": "AI/translation endpoints",
+      "transport": "requests",
+      "pinning": "admin-trusted boundary",
+      "default_on_failure": "n/a"
+    }
+  ],
+  "architecture": {
+    "web_container_processes": [
+      "gunicorn 2x4",
+      "core celery solo -B",
+      "ai celery solo -Q ai"
+    ],
+    "services": [
+      "PostgreSQL 18",
+      "Redis 8",
+      "Gunicorn",
+      "Celery core",
+      "Celery AI",
+      "Beat",
+      "DeepLX optional"
+    ],
+    "single_container": true
+  },
+  "task_routing": {
+    "ai-digest-run": "ai",
+    "core_tasks": "celery,update_feeds,new_feeds,archive",
+    "verified_in_container": true,
+    "disabled_worker_behavior": "tasks remain in ai queue; no automatic reroute"
+  },
+  "task_lifecycle": {
+    "lease_seconds": 120,
+    "renew_seconds": 30,
+    "stale_after_minutes": 15,
+    "fencing": "lease_owner check before result write",
+    "cancel": "pending->cancelled; running->cancel_requested",
+    "retry": "refuses live lease; clears error/lease/progress",
+    "tests": 8,
+    "not_run": [
+      "real worker kill/restart",
+      "redis interruption",
+      "SSE disconnect end-to-end"
+    ]
+  },
+  "ai_budget": {
+    "states": [
+      "reserved",
+      "actual",
+      "estimated",
+      "unknown"
+    ],
+    "storage": "redis daily/monthly counters + concurrent slot",
+    "fail_closed_on_redis_error": true,
+    "defaults": {
+      "daily": 0,
+      "monthly": 0,
+      "max_concurrent": 0
+    },
+    "tests": 10,
+    "cross_process_50": "NOT_RUN",
+    "note": "local estimate control, not a guarantee of third-party billing"
+  },
+  "ai_cache": {
+    "fingerprint": "sha256(model, style, PROMPT_VERSION, prompt)",
+    "body_included": true,
+    "endpoint_included": false,
+    "language_included": false,
+    "tests": 6
+  },
+  "ai_citations": {
+    "format": "[[#story_hash]]",
+    "validated": true,
+    "frontend": "clickable [n] links + missing-story state",
+    "screenshot": "docs/reports/R02_1_evidence/ai-digest-citations.png"
+  },
+  "ui_features": {
+    "task_center": true,
+    "budget_panel": true,
+    "citations": true,
+    "languages": [
+      "zh-Hans",
+      "en"
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "mobile": true,
+    "screenshots": [
+      "smoke-dashboard.png",
+      "ai-digest.png",
+      "ai-digest-citations.png",
+      "ai-task-center.png",
+      "ai-budget.png",
+      "ai-digest-dark.png",
+      "ai-digest-mobile-dark.png",
+      "ai-digest-zh.png"
+    ]
+  },
+  "tests": {
+    "django": {
+      "command": "python manage.py test apps newsblur_web utils --noinput",
+      "settings": "newsblur_web.settings_test",
+      "total": 646,
+      "passed": 646,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "deploy": {
+      "command": "python3 -m unittest discover -s deploy/tests -p 'test_*.py'",
+      "total": 15,
+      "passed": 15,
+      "exit_code": 0
+    },
+    "migration_audit": {
+      "command": "python manage.py migration_audit --check",
+      "exit_code": 0,
+      "acknowledged": 6
+    },
+    "checks": {
+      "django_check": "no issues",
+      "makemigrations_check": "No changes detected"
+    },
+    "subsets_included_in_646": {
+      "url_safety": 27,
+      "image_proxy": 10,
+      "ai_budget": 10,
+      "digest_lease": 8,
+      "citations": 4,
+      "isolation": 5,
+      "restore_cleanup": 3
+    },
+    "not_run": [
+      "2 vCPU/2 GB load",
+      "50-way cross-process budget",
+      "real migration-failure container",
+      "real worker kill/restart"
+    ]
+  },
+  "benchmarks": {
+    "environment": "4 vCPU / 5.8 GB; PostgreSQL 18; Redis 8",
+    "scales": [
+      {
+        "feeds": 50,
+        "stories": 10000,
+        "feeds_p50_ms": 11.6,
+        "feeds_p95_ms": 187.6,
+        "river_p50_ms": 9.2,
+        "river_p95_ms": 19.3,
+        "search_p50_ms": 26.6,
+        "search_p95_ms": 28.5,
+        "queries": {
+          "feeds": 12,
+          "river": 7,
+          "search": 7
+        }
+      },
+      {
+        "feeds": 200,
+        "stories": 50000,
+        "feeds_p50_ms": 26.3,
+        "feeds_p95_ms": 51.4,
+        "river_p50_ms": 20.2,
+        "river_p95_ms": 24.3,
+        "search_p50_ms": 46.4,
+        "search_p95_ms": 54.6,
+        "queries": {
+          "feeds": 12,
+          "river": 7,
+          "search": 7
+        }
+      },
+      {
+        "feeds": 500,
+        "stories": 100000,
+        "feeds_p50_ms": 50.0,
+        "feeds_p95_ms": 59.1,
+        "river_p50_ms": 37.0,
+        "river_p95_ms": 48.1,
+        "search_p50_ms": 51.6,
+        "search_p95_ms": 55.3,
+        "queries": {
+          "feeds": 12,
+          "river": 7,
+          "search": 7
+        }
+      }
+    ],
+    "browser": {
+      "first_load_ms": 511,
+      "reloads_ms": [
+        206,
+        156,
+        65
+      ],
+      "feeds_api_ms": 78,
+      "feeds_bytes": 437366
+    },
+    "ai_load": {
+      "duration_s": 240,
+      "core_p50_ms_before": 0.5,
+      "core_p50_ms_during": 0.6,
+      "core_p95_ms_during": 1.3,
+      "stories": 600,
+      "digest_s": 245.4,
+      "mock_requests": 300
+    }
+  },
+  "resource_usage": {
+    "host": "4 vCPU / 5.8 GB",
+    "idle_mib": {
+      "web": 109,
+      "core_worker_beat": 97,
+      "postgres": 70,
+      "redis": 10,
+      "mock_ai": 14,
+      "mock_receiver": 14
+    },
+    "two_gb_limit": "NOT_RUN"
+  },
+  "migrations": {
+    "total_applied": 59,
+    "new_this_round": [
+      "profile.0005_rotate_secret_tokens",
+      "reader.0018_storysummary_fingerprint",
+      "reader.0019_aisettings_enabled_default",
+      "reader.0020_aidigest_started_at",
+      "reader.0021_aidigest_lease",
+      "reader.0022_aisettings_budget"
+    ],
+    "irreversible": [
+      "profile.0005_rotate_secret_tokens"
+    ],
+    "audit": "migration_audit --check exit 0"
+  },
+  "backup_restore": {
+    "postgres_tables": 51,
+    "redis_keys": 9,
+    "redis_rs_keys": 1,
+    "media_entries": 4,
+    "app_checks_passed": 12,
+    "app_checks_total": 12,
+    "queued_messages_purged": 2,
+    "read_state_preserved": true,
+    "mock_requests_after": 0,
+    "evidence": "docs/reports/R02_1_evidence/restore_upgrade_drill.json",
+    "web_login": {
+      "url": "http://127.0.0.1:8098",
+      "welcome": 200,
+      "user": "restore_probe",
+      "feeds": 1,
+      "folders": [
+        "Restore Folder"
+      ],
+      "screenshot": "restore-db-login.png",
+      "note": "stories empty because Redis read state was not loaded into this temporary instance"
+    }
+  },
+  "upgrade_rollback_drill": {
+    "baseline_migrations": 54,
+    "candidate_migrations": 59,
+    "welcome_status": 200,
+    "old_token_status": 401,
+    "new_token_status": 200,
+    "blank_password_usable": false,
+    "schema_hash_before": "da7a9d5c7d6c0c074649717f4741320dedd09b19bb56cc85da9ae921ef7f9b24",
+    "schema_hash_after": "bf87db8633f9353730397f22e53e34b00b3bbd331248b4b268f4f8d25055f487",
+    "rollback_gate": "refuses schema-ahead rollback unless ALLOW_FORWARD_SCHEMA_ROLLBACK=1",
+    "health_separation": {
+      "redis_stopped": {
+        "live": 200,
+        "ready": 503
+      }
+    },
+    "not_run": [
+      "real migration failure injection",
+      "release.sh rollback refusal on real container"
+    ]
+  },
+  "security": {
+    "pip_audit_before": {
+      "vulnerabilities": 45,
+      "packages": 4
+    },
+    "pip_audit_after": {
+      "vulnerabilities": 0
+    },
+    "upgraded": [
+      "pillow 13.0.0",
+      "soupsieve 4.1.4",
+      "dnspython 2.9.2",
+      "lxml-html-clean 0.4.7"
+    ],
+    "csp_unsafe_eval": "kept for reCAPTCHA signup only",
+    "image_proxy_signing": "DEFERRED",
+    "residual": [
+      "raw DB story HTML via jQuery .html()",
+      "explicit proxy unsupported"
+    ]
+  },
+  "acceptance_gates": {
+    "G01": "PASS",
+    "G02": "PASS",
+    "G03": "PASS",
+    "G04": "PASS",
+    "G05": "PARTIAL",
+    "G06": "PASS",
+    "G07": "PARTIAL",
+    "G08": "PARTIAL",
+    "G09": "PARTIAL",
+    "G10": "PARTIAL",
+    "G11": "PASS",
+    "G12": "PARTIAL",
+    "G13": "PASS",
+    "G14": "PARTIAL",
+    "G15": "PASS",
+    "G16": "PASS",
+    "G17": "PASS",
+    "G18": "PASS"
+  },
+  "acceptance_gate_evidence": {
+    "G02": "test_env_verify.json",
+    "G03": "utils/tests_url_safety.py + apps/rss_feeds/tests_image_proxy.py",
+    "G04": "restore_upgrade_drill.json",
+    "G05": "restore_upgrade_drill.json + deploy/tests",
+    "G06": "tests_task_routing.py + load_ai_vs_core.py",
+    "G07": "perf-scales.txt + load output",
+    "G08": "tests_digest_lease.py",
+    "G09": "tests_ai_budget.py",
+    "G10": "tests_ai_cache.py",
+    "G11": "ai-digest-citations.png",
+    "G12": "browser_perf_xss.json",
+    "G13": "Makefile + CI",
+    "G14": "candidate image build log",
+    "G15": "R02_1_evidence/*.png",
+    "G16": "perf-scales.txt",
+    "G17": "README/CHANGELOG/DEPLOYMENT",
+    "G18": "git state"
+  },
+  "release_readiness": {
+    "status": "NOT_READY",
+    "blocking_gates": [
+      "G05",
+      "G14"
+    ],
+    "candidate_reviewable": true
+  },
+  "evidence_index": {
+    "directory": "docs/reports/R02_1_evidence/",
+    "files": [
+      "tests-full.log",
+      "pip-audit.log",
+      "perf-scales.txt",
+      "browser_perf_xss.json",
+      "restore_upgrade_drill.json",
+      "test_env_verify.json",
+      "smoke-dashboard.png",
+      "ai-digest.png",
+      "ai-digest-citations.png",
+      "ai-task-center.png",
+      "ai-budget.png",
+      "ai-digest-dark.png",
+      "ai-digest-mobile-dark.png",
+      "ai-digest-zh.png",
+      "restore-db-login.png"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "B2",
+      "gate": "G05",
+      "reason": "real migration-failure container case NOT_RUN"
+    },
+    {
+      "id": "B3",
+      "gate": "G14",
+      "reason": "full production compose not started"
+    }
+  ],
+  "known_risks": [
+    "2 GB memory untested",
+    "AI sync/SSE occupies gunicorn threads",
+    "AI worker disabled queue accumulation",
+    "cache endpoint/language not in fingerprint",
+    "image proxy unsigned",
+    "historical dirty HTML XSS",
+    "third-party billing unknown after restore"
+  ],
+  "test_side_effects": [
+    {
+      "what": "auth audit CSRF proof marked about 11 feeds / ~500 stories read in dev Redis RS sets",
+      "when": "R01",
+      "reversible": false
+    },
+    {
+      "what": "perf_r02 fixture 500 feeds/100k stories and XSS probe story",
+      "when": "R02.1",
+      "reversible": true,
+      "scope": "isolated perf DB only"
+    }
+  ],
+  "owner_decisions_required": [
+    "whether to accept explicit proxy unsupported as deployment boundary",
+    "whether to accept estimate-based budget settlement",
+    "whether image proxy signing can break PWA/gReader clients",
+    "whether AI worker defaults on for 2 GB hosts"
+  ],
+  "next_round_candidates": [
+    "AI sync/SSE taskification",
+    "50-way cross-process budget test",
+    "30-60 min 2 GB load",
+    "restored DB web login drill",
+    "migration failure container injection",
+    "full prod compose start/stop",
+    "DOMPurify for historical HTML",
+    "cache endpoint/language fingerprint",
+    "image proxy signing compatibility study",
+    "event clustering / topic tracking (after P0 closure)"
+  ]
+}

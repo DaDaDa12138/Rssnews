@@ -5,7 +5,6 @@ profile only carries reading preferences and account metadata.
 """
 
 import datetime
-import hashlib
 import re
 import time
 
@@ -58,7 +57,7 @@ class Profile(models.Model):
     last_seen_language = models.CharField(max_length=16, blank=True, null=True)
     dashboard_date = models.DateTimeField(default=datetime.datetime.now)
     timezone = TimeZoneField(default="America/New_York")
-    secret_token = models.CharField(max_length=12, blank=True, null=True)
+    secret_token = models.CharField(max_length=64, blank=True, null=True)
     def __str__(self):
         return "%s <%s>" % (self.user, self.user.email)
 
@@ -81,7 +80,7 @@ class Profile(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.secret_token:
-            self.secret_token = generate_secret_token(self.user.username, 12)
+            self.secret_token = generate_secret_token(self.user.username, 32)
         try:
             super(Profile, self).save(*args, **kwargs)
         except DatabaseError as e:
@@ -467,13 +466,6 @@ post_save.connect(create_profile, sender=User)
 
 def change_password(user, old_password, new_password, only_check=False):
     user_db = authenticate(username=user.username, password=old_password)
-    if user_db is None:
-        blank = blank_authenticate(user.username)
-        if blank and not only_check:
-            user.set_password(new_password or user.username)
-            user.save()
-    if user_db is None:
-        user_db = authenticate(username=user.username, password=user.username)
 
     if not user_db:
         return -1
@@ -482,26 +474,6 @@ def change_password(user, old_password, new_password, only_check=False):
             user_db.set_password(new_password)
             user_db.save()
         return 1
-
-
-def blank_authenticate(username, password=""):
-    try:
-        user = User.objects.get(username__iexact=username)
-    except User.DoesNotExist:
-        return
-
-    if user.password == "!":
-        return user
-
-    # Provider-only accounts (created by an external sign-in flow) have unusable passwords.
-    if not user.has_usable_password():
-        return None
-
-    algorithm, salt, hash = user.password.split("$", 2)
-    encoded_blank = hashlib.sha1((salt + password).encode(encoding="utf-8")).hexdigest()
-    encoded_username = authenticate(username=username, password=username)
-    if encoded_blank == hash or encoded_username == user:
-        return user
 
 
 class MSentEmail(LegacyDocument):

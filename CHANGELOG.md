@@ -1,0 +1,167 @@
+# Changelog
+
+版本号跟部署 tag 走（`<commit>-<yyyymmdd>-<hhmm>`），没有语义化版本。每条记录注明
+**已测试**、**已部署**两个状态；未部署的改动不会写成已上线。
+
+## Unreleased — R02.1（验收收尾、AI 前端闭环、候选版本演练）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 独立测试环境
+
+- `deploy/docker-compose.test.yml` + `deploy/ops/test-env.sh`：独立 Compose project
+  `rssnews_test`、独立 PostgreSQL/Redis/broker/媒体卷、mock AI 与 mock 推送接收器。
+- 身份校验不依赖库名：比较开发与测试 PostgreSQL `system_identifier`、Redis `run_id`，
+  并在数据库、Redis、媒体目录写入同一枚一次性 token；`test_env_verify` 三项全对才继续。
+- `settings_test.py` 改为读取 `POSTGRES_DB`/`R02_TEST_DB_NAME`，测试媒体根目录独立。
+
+### SSRF 剩余路径
+
+- `allowed_networks`/`max_bytes` 改为逐请求参数，图片代理的 fake-IP 放行不再扩大全局策略。
+- 无法钉扎的传输默认拒绝（`SSRF_ALLOW_UNPINNED_TRANSPORT/FALLBACK/HTTP2` 显式开启）；
+  HTTP/2 统一走 curl_cffi；跨主机重定向丢弃 `Authorization`/`Cookie`。
+- 图片代理改用 `safe_requests_request`，读取前拒绝超限 `Content-Length`。
+
+### 恢复与升级
+
+- 新增 `restore_after_backup`：清理 broker 队列、Worker 心跳、并发槽位、失效租约，
+  记录预算未知缺口，不触碰阅读状态；`seed/verify_restore_fixture` 做 12 项应用级断言。
+- 真实容器演练：baseline 54 个迁移 → candidate 59 个迁移；旧 gReader token 401、新 token
+  200、空口令账号不可登录；Redis 停机时 live 200 / ready 503。
+- 部署锁 owner id + 同机 pid 判活 + 6 小时陈旧接管；迁移失败区分 schema 是否已变化。
+
+### AI 生命周期、预算与前端
+
+- `ai_budget.py`：`reserved/actual/estimated/unknown` 结算，Redis 故障且配置了限额时失败关闭；
+  `AISettings` 增加日/月预算与并发上限（迁移 `reader.0022`）。
+- `AIDigest` 租约 fencing：结果写回校验 `lease_owner`，旧执行者不能覆盖新执行者。
+- AI 任务中心：历史状态、进度、取消、重试、错误；预算面板显示已用/限额/预留/未知用量。
+- 简报引用：`sections[].stories[].permalink` + `[[#hash]]` 渲染为可点击 `[n]`，缺失文章
+  显示不可用；中文/英文、明暗、移动端截图已归档。
+- 修复 `render_bullet` 缺少 `var self = this` 与 `label` 变量遮蔽导致的引用渲染异常。
+
+### 安全与供应链
+
+- 客户端 `dashboard_river_view` 的 river 标题改为转义输出；CSP `unsafe-eval` 仅保留给
+  reCAPTCHA 注册页并记录原因。
+- `config/requirements.lock` 升级 `pillow 13.0.0`、`soupsieve 4.1.4`、`dnspython 2.9.2`、
+  `lxml-html-clean 0.4.7`；`pip-audit` 对更新后的 lock 报告 0 个已知漏洞。
+- 测试修正：`tests_assets`/`tests_param_contract` 从仓库 media 读资产；隔离测试按
+  `R02_TEST_AI_ENABLED`/`R02_TEST_PUSH_ENABLED` 断言；settings reload 测试显式 `DEBUG=1`。
+
+## Unreleased — R02（安全闭环、AI 基础设施、生产演练）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 测试隔离与 SSRF
+
+- `newsblur_web/settings_test.py`：测试专用 PostgreSQL 库、Redis 逻辑库 11–15、Celery
+  eager、AI/PUSH/TRANSLATE/DEV_AUTOLOGIN 关闭；`apps/reader/tests_isolation.py` 在写入
+  前后校验开发 Redis 不变。
+- `utils/url_safety.py` 使用 curl_cffi `CurlOpt.RESOLVE` 把已验证地址钉到连接上，对端
+  地址无法确认时**默认拒绝**；`SSRF_VERIFY_PEER_ADDRESS` 仅作为显式逃生口。
+- `feed_fetcher` 的 feedparser 回退改为 `safe_requests_get`，不再把 URL 交给第三方库解析。
+
+### 备份与部署
+
+- 新增 `deploy/ops/backup-all.sh`（Postgres + Redis RDB + 媒体 + manifest/SHA256）；
+  `verify-backup.sh` 增加内容摘要、Redis 集合数量与媒体归档校验。
+- `release.sh` 锁带 owner id、按 host+pid 判活；迁移失败区分 `migration_failed` 与
+  `migration_failed_schema_changed`，后者禁止盲目回滚。
+- `apps/profile/tests_migration_0005.py` 演练 `0005_rotate_secret_tokens` 的空白口令与
+  token 轮换。
+
+### AI 基础设施
+
+- 新增独立 `ai` 队列与 `ai@` Celery worker（`supervisor.py`），核心 worker 继续处理
+  feed/rules/push；`/_health/ai` 暴露队列深度与心跳。
+- `AIDigest` 增加租约（`lease_owner`、`lease_expires_at`、`cancel_requested`）与
+  cancel/retry API；过期租约可被接管，正常长任务不会被重复认领。
+- `apps/reader/ai_budget.py`：Lua 原子预算预留、并发槽位、结算；`call_model` /
+  `stream_model` 在请求前拒绝超预算调用（默认关闭，配置 `AI_DAILY_TOKEN_BUDGET` 等启用）。
+- 摘要缓存指纹纳入正文/提示词版本；简报引用 `[[#story_hash]]` 并在服务端校验，虚构
+  引用会被丢弃。
+
+### 前端与配置
+
+- `story_title_view.js` 的标题/来源/作者/日期/链接改用 lodash 转义，permalink 与图片
+  URL 只接受 http(s)；`safe_permalink()` 兜底 `#`。
+- compose 与 `.env.example` 增加 `AI_WORKER_*`、`AI_*_TOKEN_BUDGET`、`AI_MAX_CONCURRENT`。
+
+## Unreleased — R01（安全、稳定性、工程质量基线）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 部署与数据恢复
+
+- 重写 `deploy/release.sh`：部署与回滚共用同一个远端程序，增加 `.deploy.lock` 并发锁、
+  备份先写 `.partial` 再用 `pg_restore --list` 校验、迁移前置门禁、失败分支分别处理。
+- 新增 `.deploy-state` / `.previous-good-tag` / `.candidate-tag` / `.deploy-history/<tag>.json`，
+  区分当前版本、上一稳定版本、候选版本和部署阶段；`rollback` 默认回到
+  `.previous-good-tag`，不再读 `.last-good-tag` 造成原地回滚。
+- 迁移失败只恢复 `.env` 和 compose 文件，**不自动恢复数据库**；应用回滚遇到 schema
+  前移时默认拒绝，需显式 `ALLOW_FORWARD_SCHEMA_ROLLBACK=1`。
+- 新增 `apps/rss_feeds/management/commands/migration_audit.py`：`--pending` / `--check` /
+  `--schema` / `--json`，不可逆迁移需在文件里写 `ALLOW_IRREVERSIBLE = True`。
+- 新增 `deploy/ops/verify-backup.sh`：把 dump 恢复到临时库并比对核心表行数。
+- 新增 `deploy/tests/test_release_script.py`：11 个失败/回滚场景，用假 ssh/docker/curl 跑真实脚本。
+
+### 健康检查
+
+- 新增 `/_health/live`（liveness）、`/_health/ready`（Postgres + Redis）、
+  `/_health/worker`（Celery 心跳）；`worker-heartbeat` 任务每 30 s 写一次
+  `newsblur:worker:heartbeat`。
+- `deploy/docker-compose.prod.yml` 的容器 healthcheck 改用 `/_health/live`，避免依赖抖动
+  触发重启循环；readiness/worker 作为发布门禁。
+
+### 认证与授权
+
+- 首页用户不再使用空口令：`set_unusable_password()`，登录表单 `password` 改为必填，
+  空口令登录和 gReader 空凭据均返回 401。
+- `secret_token` 改为 `secrets.token_urlsafe(32)`，不再由 `sha256(username + SECRET_KEY)`
+  推导；迁移 `profile.0005` 轮换现有 token，并把空口令账号改成不可用口令。
+- gReader token 增加 `v`（token 版本）字段，可用 `Profile.secret_token` 轮换吊销；
+  写操作只接受 POST，`mark-all-as-read` 不再接受 GET，也不再回退到 session。
+- `starred_rss` / `folder_rss` 用 `hmac.compare_digest` 校验 token，错误 token 返回 404。
+- `dev_autologin` 改为同时要求 `DEBUG`、`DEV_AUTOLOGIN_ENABLED` 和 `REMOTE_ADDR` 回环，
+  不再信任 Host 头；登录后的 `next` 只允许同源。
+- `ALLOWED_HOSTS` 从环境变量读取，DEBUG 下才允许 `*`；生产配置拒绝通配。
+- 登录/注册增加每 IP 失败计数（默认 10 次 / 5 分钟，返回 429）。
+- 匿名 `GET /reader/feeds` 不再返回 `share_ext_token`；`load_feeds`、`river_stories`、
+  `starred_stories`、`original_story` 等 reader JSON 端点加登录门禁（`feed_autocomplete`
+  保持公开以支持登录前的订阅预览）。
+- `Feed.save()` / `MStory.save()` 对标题 `strip_tags`，避免客户端 `.html()` 渲染标题时
+  执行标记。
+
+### SSRF 与内容安全
+
+- `utils/url_safety.py` 每次重定向都重新校验，并对实际连接的对端地址做二次校验
+  （`SSRF_VERIFY_PEER_ADDRESS`）；curl_cffi 走 `primary_ip`，requests 走 socket。
+- 修复 curl_cffi `stream=True` 返回空 body 的回归：cffi 路径改为缓冲读取。
+- feedparser 不再直接抓 URL：`utils/feed_fetcher.py` 先用 `safe_requests_get` 取字节，
+  再 `feedparser.parse(content)`，避免 feedparser 自己跟随重定向绕过校验。
+- 新增 `strip_dangerous_urls`：清理 `javascript:` / `vbscript:` / `file:`、`srcdoc` 和
+  非图片 `data:`，覆盖 `href` / `xlink:href` / `src` / `srcset` 等属性。
+- Bluesky 嵌入 HTML 对 URL 和 alt 文本做转义；Reddit 抓取改走 `safe_requests_get`。
+- 修复 `feedfinder_pilgrim` 用未校验的 urllib 抓 robots.txt。
+
+### AI 基础设施
+
+- 摘要缓存增加 `fingerprint`（模型 + prompt 版本 + 渲染后的 prompt），换模型、改正文、
+  改提示词都会重新生成；`PROMPT_VERSION` 用于整体失效。
+- `AISettings.enabled` 默认改为 False，保存时只有显式 `"enabled": true` 才开启。
+- SSE 断连时用 `finally` 把仍为 `running` 的 digest 标成 `error: client disconnected`。
+- 后台 digest 增加 `started_at` 与 15 分钟 stale 判定，重复投递不会重复计费。
+- 推理模型重试时把两次调用的 usage 相加；流式 4xx/5xx 也记一次错误；网关只回
+  `total_tokens` 时不再记 0 token。
+- `/reader/ai/summarize` 校验 story 属于当前用户的订阅或收藏，并加 2 秒 per-user 冷却。
+- 修复 `story, _ = find_story()` 覆盖 gettext 导致错误分支 500。
+
+### 工程体系
+
+- 新增 `.github/workflows/ci.yml`：Django check、迁移一致性、不可逆迁移门禁、完整测试、
+  发布脚本场景测试、dev/prod compose 渲染。
+- 新增 `CHANGELOG.md`、`docs/ROADMAP.md`、`docs/TECHNICAL_DEBT.md`、`docs/DECISIONS.md`、
+  `docs/reports/README.md`。
+- `.env.example` 补齐 AI、Web Push、认证限流、SSRF、worker 心跳、dev autologin；
+  `docker-compose.yml` / `deploy/docker-compose.prod.yml` 增加对应透传。

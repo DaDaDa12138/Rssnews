@@ -8,11 +8,11 @@
 COMPOSE := docker compose
 WEB     := newsblur_web
 SERVICE ?= newsblur_web
-SCOPE   ?= apps
+SCOPE   ?= apps newsblur_web
 ARGS    ?= --noinput -v 1 --failfast
 
 .PHONY: default up down restart ps logs web-logs celery-restart reload-web stats \
-        shell migrate makemigrations check check-deploy collectstatic backup build prune smoke test
+        shell migrate makemigrations check check-deploy collectstatic backup build prune smoke test test-dev test-all
 
 default: up
 
@@ -62,9 +62,23 @@ makemigrations:
 check:
 	docker exec -t $(WEB) python manage.py check
 
-# Same defaults as the development guidelines: make test SCOPE=apps.rss_feeds ARGS="-v 2"
+# Isolated profile: dedicated PostgreSQL test database and Redis logical
+# databases 11-21, so a test can never mark real stories read.
 test:
+	docker exec -t $(WEB) env DJANGO_SETTINGS_MODULE=newsblur_web.settings_test \
+		python manage.py test $(SCOPE) $(ARGS)
+
+# The pre-R02 entry point, kept only for debugging a single test against the
+# development data stores. Never use it for a full run.
+test-dev:
 	docker exec -t $(WEB) python manage.py test $(SCOPE) $(ARGS)
+
+# Unified R02 gate: isolated Django suite, deploy-script scenarios, migration
+# acknowledgement. Browser smoke is `make smoke` and needs the stack running.
+test-all: test
+	python3 -m unittest discover -s deploy/tests -p 'test_*.py'
+	docker exec -t $(WEB) env DJANGO_SETTINGS_MODULE=newsblur_web.settings_test \
+		R02_TEST_DB_NAME=newsblur python manage.py migration_audit --check
 
 # Django's deploy checks against the production profile. Two warnings stay on
 # purpose: HSTS is served by the edge proxy (security.W004) and the reader frames

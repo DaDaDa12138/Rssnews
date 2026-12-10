@@ -12,6 +12,7 @@ from ._base import _get_url_variants
 @ratelimit(minutes=1, requests=60)
 @never_cache
 @json.json_view
+@ajax_login_required
 def load_feeds(request):
     user = get_user(request)
     feeds = {}
@@ -128,13 +129,22 @@ def load_feeds(request):
         "feed_icons": feed_icons_dict,
         "folder_auto_mark_read": folder_auto_mark_read_dict,
         "playback_state": None,
-        "share_ext_token": user.profile.secret_token,
+        # Never hand the token to an anonymous visitor: get_user() falls back to
+        # the homepage user, so this response used to publish a working
+        # secret_token that could be replayed as ?secret_token=... on other
+        # endpoints. apps/reader/views/feeds.py
+        "share_ext_token": (
+            user.profile.secret_token
+            if request.user.is_authenticated and request.user.pk == user.pk
+            else ""
+        ),
     }
     return data
 
 
 
 @json.json_view
+@ajax_login_required
 def load_feed_favicons(request):
     user = get_user(request)
     feed_ids = request.GET.getlist("feed_ids") or request.GET.getlist("feed_ids[]")
@@ -149,6 +159,7 @@ def load_feed_favicons(request):
 
 
 
+@ajax_login_required
 def load_feeds_flat(request):
     user = request.user
     include_favicons = is_true(request.GET.get("include_favicons", False))
@@ -269,7 +280,15 @@ def load_feeds_flat(request):
         "feed_icons": feed_icons_dict,
         "folder_auto_mark_read": folder_auto_mark_read_dict,
         "playback_state": None,
-        "share_ext_token": user.profile.secret_token,
+        # Never hand the token to an anonymous visitor: get_user() falls back to
+        # the homepage user, so this response used to publish a working
+        # secret_token that could be replayed as ?secret_token=... on other
+        # endpoints. apps/reader/views/feeds.py
+        "share_ext_token": (
+            user.profile.secret_token
+            if request.user.is_authenticated and request.user.pk == user.pk
+            else ""
+        ),
     }
     return data
 
@@ -287,6 +306,7 @@ class ratelimit_refresh_feeds(ratelimit):
 @ratelimit_refresh_feeds(minutes=1, requests=30)
 @never_cache
 @json.json_view
+@ajax_login_required
 def refresh_feeds(request):
     get_post = getattr(request, request.method)
     start = datetime.datetime.now()
@@ -355,6 +375,7 @@ def refresh_feeds(request):
 @never_cache
 @ajax_login_required
 @json.json_view
+@ajax_login_required
 def feed_unread_count(request):
     get_post = getattr(request, request.method)
     user = request.user
@@ -402,6 +423,7 @@ def refresh_feed(request, feed_id):
 
 @never_cache
 @json.json_view
+@ajax_login_required
 def load_single_feed(request, feed_id):
     start = time.time()
     user = get_user(request)
@@ -781,6 +803,7 @@ def load_single_feed(request, feed_id):
 
 
 
+@ajax_login_required
 def load_feed_page(request, feed_id):
     if not feed_id:
         raise Http404
@@ -840,6 +863,7 @@ def load_feed_page(request, feed_id):
 
 @ajax_login_required
 @json.json_view
+@ajax_login_required
 def save_feed_order(request):
     folders = request.POST.get("folders")
     if folders:
@@ -890,6 +914,7 @@ def save_feed_order(request):
 
 
 @json.json_view
+@ajax_login_required
 def find_story_by_permalink(request):
     user = get_user(request)
     url = request.GET.get("story_url", "").strip()

@@ -183,7 +183,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                 <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                 <% if (show_image_preview && story.image_url()) { %>\
@@ -194,23 +194,23 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- feed.get("feed_title") %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><%- story.get("story_title") %></span>\
                 <% if (pane_anchor != "west") { %>\
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                    <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                    <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
                 <% } %>\
                 <% if (show_content_preview) { %>\
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                 <% } %>\
                 <div class="NB-story-title-split-bottom">\
-                    <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
+                    <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                     <% if (pane_anchor == "west") { %>\
                         <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                        <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
                     <% } %>\
                 </div>\
             </a>\
@@ -222,7 +222,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                 <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
                 <% if (show_image_preview && story.image_url()) { %>\
@@ -233,22 +233,22 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- feed.get("feed_title") %></span>\
                         <span class="NB-middot">&middot;</span>\
-                        <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
+                        <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><%- story.get("story_title") %></span>\
                 <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
                 <% if (show_content_preview) { %>\
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                 <% } %>\
             </a>\
             <div class="NB-story-title-list-bottom">\
                 <% if (!feed) { %>\
-                    <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
+                    <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                 <% } %>\
             </div>\
         </div>\
@@ -280,22 +280,22 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (card_feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(card_feed) %>\
-                        <span class="feed_title" dir="auto"><%= card_feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- card_feed.get("feed_title") %></span>\
                     </div>\
                 <% } %>\
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
                     <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                     <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                    <span class="NB-storytitles-title" dir="auto"><%- story.get("story_title") %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                     <% } %>\
                 </a>\
             </div>\
             <div class="NB-storytitles-grid-bottom NB-grid-card-footer">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_relative_date() %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span><% } %>\
+                <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
+                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
             </div>\
         </div>\
         <div class="NB-story-detail"></div>\
@@ -314,24 +314,24 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- feed.get("feed_title") %></span>\
                     </div>\
                 <% } %>\
 \
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
                     <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                     <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                    <span class="NB-storytitles-title" dir="auto"><%- story.get("story_title") %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                     <% } %>\
                 </a>\
             </div>\
             <div class="NB-storytitles-magazine-bottom">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
+                <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                 <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
             </div>\
         </div>\
         <div class="NB-story-detail"></div>\

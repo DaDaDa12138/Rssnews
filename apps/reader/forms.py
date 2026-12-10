@@ -9,7 +9,7 @@ from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 from dns.resolver import NXDOMAIN, NoAnswer, NoNameservers, NoResolverConfiguration, query
 
-from apps.profile.models import Profile, RNewUserQueue, blank_authenticate
+from apps.profile.models import Profile, RNewUserQueue
 from apps.profile.tasks import EmailNewUser
 from utils import log as logging
 from utils.languages import match_language
@@ -27,7 +27,7 @@ class LoginForm(forms.Form):
     password = forms.CharField(
         label=_("Password"),
         widget=forms.PasswordInput(attrs={"tabindex": 2, "class": "NB-input", "placeholder": _("Password")}),
-        required=False,
+        required=True,
     )
     # error_messages={'required': 'Please enter a password.'})
     add = forms.CharField(required=False, widget=forms.HiddenInput())
@@ -53,24 +53,9 @@ class LoginForm(forms.Form):
         if username and user:
             self.user_cache = authenticate(username=user.username, password=password)
             if self.user_cache is None:
-                blank = blank_authenticate(user.username)
-                if blank:
-                    user.set_password(user.username)
-                    user.save()
-                self.user_cache = authenticate(username=user.username, password=user.username)
-            if self.user_cache is None:
-                email_user = User.objects.filter(email__iexact=username)
+                email_user = User.objects.filter(email__iexact=username).first()
                 if email_user:
-                    email_user = email_user[0]
                     self.user_cache = authenticate(username=email_user.username, password=password)
-                    if self.user_cache is None:
-                        blank = blank_authenticate(email_user.username)
-                        if blank:
-                            email_user.set_password(email_user.username)
-                            email_user.save()
-                        self.user_cache = authenticate(
-                            username=email_user.username, password=email_user.username
-                        )
             if self.user_cache is None:
                 logging.info(" ***> [%s] Bad Login" % username)
                 raise forms.ValidationError(_("Whoopsy-daisy, wrong password. Try again."))

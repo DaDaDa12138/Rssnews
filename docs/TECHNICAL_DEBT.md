@@ -1,0 +1,50 @@
+# Technical debt
+
+按「会不会咬人」排序，不按代码美观度。每条给出位置、现状、触发条件和建议轮次。
+
+## P1 — 可靠性 / 安全
+
+| 项 | 位置 | 现状 | 建议 |
+| --- | --- | --- | --- |
+| 图片代理缺签名与独立限流 | `apps/rss_feeds/views.py` `image_proxy` | R01 已要求登录；仍有大小/超时/私网校验，但没有 HMAC 签名和每用户限流 | R02.1：HMAC 签名 URL + 令牌桶；保留 PWA 离线缓存 |
+| 其余客户端 `.html()` 渲染点 | `media/js/newsblur/reader/*`、`common/modal.js` | `story_title_view.js` 的标题/来源/作者/日期/permalink 已在 R02 转义并限制 http(s)；其他视图的 `.html()` 仍在 | R02.1：统一 `text()` 或引入锁定版本的 DOMPurify |
+| 登录限速只在应用层 | `apps/profile/views.py` | 每 IP 10 次/5 分钟，多 IP 或换 X-Forwarded-For 可绕过 | 生产在反代加 limit_req；应用层保留兜底 |
+| AI 端点无内网过滤 | `apps/reader/views/ai_settings.py` | `base_url` 只校验 http(s) 前缀，管理员可填内网地址；key 会随请求发出 | 管理员是信任边界，暂不改；R02 加「允许的 host」白名单 |
+| AI 任务与 feed 抓取同 worker | `newsblur_web/supervisor.py` | R02 已拆出 `ai@` worker 与 `ai` 队列；`AI_WORKER_ENABLED=False` 可退回单 worker | 观察 2 vCPU/2 GB 下的常驻内存，必要时默认关闭 |
+| SSE 断连仍跑完批次 | `apps/reader/ai_summary.py` `ThreadPoolExecutor` | 行状态与租约已修正；已提交的线程池批次仍会跑完 | R02.1：可取消的批次调度 + 僵尸行清扫任务 |
+| 图片代理 fake-IP 放行 | `apps/rss_feeds/views.py` `IMAGE_PROXY_ALLOWED_NETWORK` | 198.18.0.0/15 永远放行，依赖透明代理环境 | 文档化为部署前提；R02 改成配置项 |
+
+## P2 — 正确性 / 可维护性
+
+| 项 | 位置 | 现状 |
+| --- | --- | --- |
+| `utils/scrubber` 死代码 | `utils/scrubber/` | 一套白名单 sanitizer，但没有任何调用点；实际清理靠 feedparser + `strip_dangerous_urls` |
+| AI 截断无标记 | `apps/reader/ai_summary.py` | 6000 字/条、每源 1000 条、每批 200 字，响应里不告诉用户被截断 |
+| `length` / `language` 进缓存键但不影响 prompt | `apps/reader/ai_summary.py` | 键不同、prompt 相同，浪费一次调用 |
+| `_record_usage` 并发竞态 | `apps/reader/ai_summary.py` | 6 线程下 `get_or_create` 可能丢计数 |
+| API key 明文入库 | `apps/reader/models.py` `AISettings` | 只有掩码回显；DB 泄露即 key 泄露 |
+| `vendor/readability`、`vendor/opml` 无 LICENSE/上游 commit | `vendor/` | 供应链信息缺失 |
+| 浮动镜像 tag | `docker/*.Dockerfile` | `python:3.13-slim`、`postgres:18` 等无 digest |
+| `/_dbcheck/*` 泄露元数据 | `apps/profile/health_views.py` | 返回最新 feed pk / 随机 key 名；旧端点保留兼容 |
+| `_pick_stories` 全字段加载 | `apps/reader/views/ai_digest.py` | 50k 篇性能样本未 OOM；100k 未测，仍建议 `.only()` |
+| AI 预算按估算结算 | `apps/reader/ai_budget.py` | 网关不返回 usage 时按 `len//4 + max_tokens` 计，可能高估 | 按供应商补 usage 解析；不要编造金额 |
+| AI 引用仅校验 id 存在 | `apps/reader/ai_summary.py` `parse_digest` | 只保留本批次 `story_hash`，不证明文章支持该结论；界面需标注 AI 生成 | R03 引用 span / 证据句 |
+| 迁移不可逆是常态 | `apps/*/migrations` | 已有 6 个不可逆迁移登记；新增迁移默认要求可逆或显式登记 |
+
+## P3 — 体验 / 工程
+
+- `README.md` 的版本日志与 `CHANGELOG.md` 有重叠，后续以 CHANGELOG 为准。
+- `docs/audit-2026-12.md` 是外部审计原文，未逐条销项。
+- 前端没有单元测试，只有 Django 侧字符串/结构断言和浏览器 smoke。
+- 没有依赖漏洞扫描（容器内无 `pip-audit`），CI 暂未加。
+
+## R02.1 新增 / 仍开放
+
+| ID | 债务 | 影响 | 优先级 | 建议 |
+| --- | --- | --- | --- | --- |
+| TD-21 | 图片代理未做 HMAC 签名 | 登录用户可让服务端抓取任意公网图片，存在资源与隐私边界问题 | P2 | 先评估 PWA/gReader 兼容，再做签名 URL；当前保留登录门禁 + 逐请求 SSRF 校验 |
+| TD-22 | 客户端富文本仍用 jQuery `.html()` | 若数据库中存在未经导入清洗的历史内容，仍有 DOM XSS 面 | P2 | 引入 DOMPurify 或服务端二次清洗；浏览器测试已覆盖导入路径 |
+| TD-23 | AI 预算为估算制 | 供应商无 usage 时只能按预留估算，跨日/跨月与外部真实计费不保证一致 | P2 | 记录 `unknown` 缺口，接入真实 usage 后校准；不承诺第三方绝对上限 |
+| TD-24 | 2 vCPU / 2 GB 未实测 | 当前负载测试在 4 vCPU / 5.8 GB 主机完成，低配表现未知 | P1 | 用 cgroup 限制 2 GB 重跑 30–60 分钟负载 |
+| TD-25 | 恢复不重建外部计费状态 | 备份点之后的供应商用量不可知 | P3 | 文档已说明；保留 `ai:budget:restored_gap` 标记 |
+| TD-26 | 部署脚本真实故障注入仍有限 | 健康失败/启动失败为模拟测试 + 部分真实演练 | P2 | R03 增加真实容器 kill/端口占用/磁盘满演练 |

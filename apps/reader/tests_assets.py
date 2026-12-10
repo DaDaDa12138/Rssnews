@@ -13,7 +13,9 @@ from django.conf import settings
 from django.test import SimpleTestCase
 
 ASSETS_FILE = os.path.join(settings.BASE_DIR, "newsblur_web", "assets.yml")
-MEDIA_ROOT = str(settings.MEDIA_ROOT)
+# assets.yml entries are relative to the repository media tree, not MEDIA_ROOT:
+# the isolated test profile redirects uploads to a scratch directory.
+MEDIA_ROOT = os.path.join(settings.NEWSBLUR_DIR, "media")
 
 
 class AssetManifestTests(SimpleTestCase):

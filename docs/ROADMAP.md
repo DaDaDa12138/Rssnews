@@ -1,0 +1,63 @@
+# Roadmap
+
+按轮次推进，每轮结束更新本文件和 `docs/reports/`。未验证的能力不写进「已完成」。
+
+## R01 — 安全、稳定性、工程质量基线（已完成本机验收）
+
+目标：先把数据安全、部署可靠性和长期可维护性拉到可接受水平，不新增大型功能。
+
+- [x] 部署脚本状态机、并发锁、备份校验、迁移门禁、readiness/worker 健康门禁
+- [x] 不可逆迁移登记与 `migration_audit --check`
+- [x] 备份恢复演练脚本与隔离库校验
+- [x] P0 认证绕过修复（空口令、可推导 secret_token、gReader token、starred/folder RSS、dev autologin）
+- [x] SSRF 重定向逐跳校验、对端地址校验、feedparser 直连修复
+- [x] 内容 URL scheme 清理（javascript/vbscript/file/data/srcdoc）
+- [x] AI 摘要指纹、AI 默认关闭、SSE 断连清理、digest 幂等、usage 记账修复
+- [x] 最小 CI、CHANGELOG、决策/债务/报告索引
+- [x] 浏览器 Smoke 与性能基线写进 R01 报告
+- [x] 图片代理登录门禁、标题服务端去标签、登录限速（客户端转义在 R02-D 完成）
+
+## R02 — 安全闭环、AI 基础设施、生产演练（已完成本机验收）
+
+依赖：R01 的 AI 幂等与指纹落地；单 worker 的容量数据。
+
+- [x] 独立 `ai` 队列 + `ai@` solo worker，核心 worker 继续处理 feed/rules/push；`/_health/ai`
+- [x] AI 预算与并发：Redis Lua 原子预留、结算、槽位；默认关闭
+- [x] 摘要引用：提示词内 `[[#story_hash]]`，服务端只保留本批次存在的 id
+- [x] 摘要缓存指纹包含模型/风格/提示词版本/正文；`AIDigest` 租约、cancel/retry
+- [x] 测试隔离库/Redis 11–15、SSRF 连接级地址钉扎、完整备份（PG+Redis+媒体）与恢复演练
+- [x] 生产镜像本地构建与 gunicorn 启动演练；部署锁 owner 校验与 schema 变化识别
+- [x] 客户端标题/来源/作者/日期/permalink 转义
+- [ ] 流式/非流式收敛与僵尸 `running` 清扫（部分：SSE finally + 租约）
+- [ ] 不可信内容标签化、隐私开关三态一致（R02.1 候选）
+- [ ] 图片代理 URL 签名（R02.1 候选；当前保留登录门禁 + SSRF 校验）
+
+## R02.1 — 工程验收收尾（已开发、本机验证，未部署）
+
+- [x] 独立测试 Compose 环境（独立 PG/Redis/broker/媒体/mock AI/mock 推送），身份三重校验
+- [x] SSRF 逐请求放行、传输降级默认拒绝、HTTP/2 统一、跨主机重定向去凭证、图片代理复用同一策略
+- [x] 备份恢复应用级 12 项断言、恢复后任务/心跳/槽位/租约清理、真实容器升级与不可逆迁移演练
+- [x] AI 预算结算语义（reserved/actual/estimated/unknown）、跨进程并发、租约 fencing
+- [x] AI 任务中心、预算面板、可点击引用、中文/英文/明暗/移动端截图
+- [x] 依赖漏洞扫描与 Pillow 13 等四项升级，更新后 lock 0 漏洞
+- [ ] 图片代理 HMAC 签名（兼容性评估后推迟；保留登录门禁 + SSRF 校验）
+- [ ] 2 vCPU / 2 GB 资源上限下的 30–60 分钟持续负载（本轮为 4 vCPU/5.8 GB，NOT_RUN）
+
+## R03 — 信息筛选与事件级聚合
+
+- 事件级新闻聚类（同事件多源合并、时间线、来源分歧）。
+- 主题监控 / 关键词规则与 Inoreader 式筛选。
+- 实体抽取与追踪（人物、公司、地区）。
+- TrendRadar 式定时分析与多渠道通知。
+
+## R04 — 阅读与知识管理
+
+- 划线、批注、导出到 Readwise 兼容格式。
+- 双语对照阅读（已有翻译能力之上）。
+- Folo 式 AI 对话（基于已读/收藏语料的问答）。
+
+## 约束
+
+- 新增依赖前先证明现有 PostgreSQL/Redis/Django/Celery 做不到。
+- 参考 GPL/AGPL 项目时只借鉴设计，不复制代码；本项目是 MIT。
+- 每轮必须给出可复现的测试命令和真实结果，不用「应该可以」。

@@ -403,6 +403,9 @@ class Feed(models.Model):
         self.hash_address_and_link = self.generate_hash_address_and_link(feed_address, feed_link)
 
         max_feed_title = Feed._meta.get_field("feed_title").max_length
+        # The reader inserts feed_title with jQuery .html(), so a feed that ships
+        # markup in <title> would run it in the page. Titles are text. apps/rss_feeds/models.py
+        self.feed_title = strip_tags(self.feed_title or "")
         if len(self.feed_title) > max_feed_title:
             self.feed_title = self.feed_title[:max_feed_title]
         max_feed_address = Feed._meta.get_field("feed_address").max_length
@@ -3715,8 +3718,11 @@ class MStory(LegacyDocument):
         if self.story_latest_content:
             self.story_latest_content_z = zlib.compress(smart_bytes(self.story_latest_content))
             self.story_latest_content = None
-        if self.story_title and len(self.story_title) > story_title_max:
-            self.story_title = self.story_title[:story_title_max]
+        if self.story_title:
+            # Same reason as feed_title: story titles are rendered as HTML client-side.
+            self.story_title = strip_tags(self.story_title)
+            if len(self.story_title) > story_title_max:
+                self.story_title = self.story_title[:story_title_max]
         if self.story_content_type and len(self.story_content_type) > story_content_type_max:
             self.story_content_type = self.story_content_type[:story_content_type_max]
 

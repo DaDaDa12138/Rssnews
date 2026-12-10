@@ -50,7 +50,7 @@ python-dateutil>=2.9,<3
 pytz>=2025.1
 
 # --- Images and process stats ---
-Pillow>=11,<13
+Pillow>=11,<14
 psutil>=6,<8
 attrs>=24
 

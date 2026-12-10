@@ -23,6 +23,10 @@ def noop(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
+    # Data migration raises the old 400 default to 1500; reversing it would undo a fix,
+    # so the reverse is deliberately a no-op. Re-running forward is idempotent.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ("reader", "0016_aidigest_status"),
     ]

@@ -127,8 +127,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
         this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
         this.$el.on('click', '.NB-digest-history-row', function (e) {
-            if ($(e.target).hasClass('NB-digest-history-delete')) return;
+            if ($(e.target).closest('button').length) return;
             self.open_history_item($(this).data('id'));
+        });
+        this.$el.on('click', '.NB-digest-history-cancel', function (e) {
+            e.stopPropagation();
+            self.cancel_history_item($(this).closest('.NB-digest-history-row'));
+        });
+        this.$el.on('click', '.NB-digest-history-retry', function (e) {
+            e.stopPropagation();
+            self.retry_history_item($(this).closest('.NB-digest-history-row'));
         });
         this.$el.on('click', '.NB-digest-history-delete', function (e) {
             e.stopPropagation();
@@ -742,6 +750,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     render_bullet: function (bullet) {
+        var self = this;
         // Older digests stored plain strings; new ones carry a topic label.
         var label = typeof bullet === 'string' ? '' : (bullet.label || '');
         var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
@@ -752,7 +761,41 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $text = $.make('span', { className: 'NB-digest-bullet-text' });
         NEWSBLUR.ai_summary.render_into($text, text);
         $li.append($text);
+        var sources = (typeof bullet === 'object' && bullet.sources) || [];
+        if (sources.length) {
+            var $cites = $.make('span', { className: 'NB-digest-citations' });
+            _.each(sources, function (hash, index) {
+                var story = self.find_section_story(hash);
+                var cite_label = '[' + (index + 1) + ']';
+                if (story && story.permalink) {
+                    $cites.append($.make('a', {
+                        className: 'NB-digest-citation',
+                        href: story.permalink,
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                        title: story.title || hash
+                    }, cite_label));
+                } else {
+                    $cites.append($.make('span', {
+                        className: 'NB-digest-citation NB-digest-citation-missing',
+                        title: gettext('This story is no longer available.')
+                    }, cite_label));
+                }
+            });
+            $li.append($cites);
+        }
         return $li;
+    },
+
+    find_section_story: function (hash) {
+        var found = null;
+        _.each((this.result && this.result.sections) || [], function (section) {
+            if (found) return;
+            _.each(section.stories || [], function (story) {
+                if (!found && story.hash === hash) found = story;
+            });
+        });
+        return found;
     },
 
     render_source_row: function (section) {
@@ -974,15 +1017,47 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     return;
                 }
                 _.each(payload.digests, function (row) {
+                    var status = row.status || 'done';
+                    if (status === 'running' && row.cancel_requested) {
+                        status = 'cancelling';
+                    }
+                    var label = {
+                        pending: gettext('Queued'),
+                        running: gettext('Running'),
+                        cancelling: gettext('Cancelling'),
+                        done: gettext('Done'),
+                        error: gettext('Failed'),
+                        cancelled: gettext('Cancelled')
+                    }[status] || status;
+                    var $actions = $.make('span', { className: 'NB-digest-history-actions' });
+                    if (status === 'pending' || status === 'running' || status === 'cancelling') {
+                        $actions.append($.make('button', {
+                            type: 'button', className: 'NB-digest-history-cancel'
+                        }, gettext('Cancel')));
+                    }
+                    if (status === 'error' || status === 'cancelled') {
+                        $actions.append($.make('button', {
+                            type: 'button', className: 'NB-digest-history-retry'
+                        }, gettext('Retry')));
+                    }
                     self.$history.append($.make('div', {
-                        className: 'NB-digest-history-row', 'data-id': row.id
+                        className: 'NB-digest-history-row NB-digest-status-' + status,
+                        'data-id': row.id
                     }, [
-                        $.make('span', { className: 'NB-digest-history-date' }, row.created_at.slice(0, 16).replace('T', ' ')),
+                        $.make('span', { className: 'NB-digest-history-date' },
+                            row.created_at.slice(0, 16).replace('T', ' ')),
+                        $.make('span', { className: 'NB-digest-history-status' }, label),
                         $.make('span', { className: 'NB-digest-history-meta' },
                             interpolate(gettext('%(feeds)s feeds · %(stories)s stories'),
                                 { feeds: row.feed_count, stories: row.story_count }, true)),
+                        $actions,
                         $.make('button', { type: 'button', className: 'NB-digest-history-delete' }, '×')
                     ]));
+                    if (row.error && (status === 'error' || status === 'cancelled')) {
+                        self.$history.append($.make('div', {
+                            className: 'NB-digest-history-error'
+                        }, row.error));
+                    }
                 });
             },
             error: function () {
@@ -1011,6 +1086,32 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     story_count: payload.digest.story_count,
                     window_hours: payload.digest.window_hours
                 });
+            }
+        });
+    },
+
+    cancel_history_item: function ($row) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', $row.data('id')),
+            type: 'POST',
+            dataType: 'json',
+            success: function () { self.toggle_history(); self.toggle_history(); },
+            error: function () {
+                NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+            }
+        });
+    },
+
+    retry_history_item: function ($row) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-retry'].replace('{digest_id}', $row.data('id')),
+            type: 'POST',
+            dataType: 'json',
+            success: function () { self.toggle_history(); self.toggle_history(); },
+            error: function () {
+                NEWSBLUR.utils.show_message(gettext('Could not retry that digest.'));
             }
         });
     },

@@ -53,7 +53,11 @@ class StatisticsEscapingTests(TestCase):
         from apps.reader.models import UserSubscription
         from apps.rss_feeds.models import Feed
 
-        payload = "</script><script>alert(1)</script>"
+        # Feed.save() strips markup from feed_title (the reader renders titles as
+        # HTML), so the stored title keeps the text and loses the tags. The JSON
+        # embed must still escape a bare "<" so a title can never close the
+        # surrounding <script> element. apps/profile/tests_escaping.py
+        payload = "1 < 2 </script><script>alert(1)</script>"
         feed = Feed.objects.create(feed_address="http://stats.example.com/feed", feed_title=payload)
         UserSubscription.objects.create(user=self.user, feed=feed)
         self.client.force_login(self.user)
@@ -63,4 +67,5 @@ class StatisticsEscapingTests(TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
         self.assertNotIn(payload, body)
-        self.assertIn("\\u003C/script\\u003E", body)
+        self.assertNotIn("</script><script>", body)
+        self.assertIn("\\u003C", body)

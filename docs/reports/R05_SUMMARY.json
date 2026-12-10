@@ -198,16 +198,18 @@
     "note": "continuous peak not sampled; build completed under gate, no OOM"
   },
   "resource_after": {
-    "local_available_mib": 2216,
-    "local_containers": 3,
+    "local_available_mib": 1855,
+    "local_containers": 7,
     "production_available_mib": 2575,
     "production_disk_free_gib": 59
   },
   "resource_cleanup": {
-    "dev_stack_stopped": true,
+    "dev_stack_stopped": false,
     "scratch_db_dropped": true,
     "global_prune": false,
-    "other_projects_stopped": false
+    "other_projects_stopped": false,
+    "dev_stack_restarted": true,
+    "note": "dev stack stopped during builds and restarted after verification"
   },
   "production_log_review": {
     "window_utc": "2026-12-10T06:05:50Z..2026-12-10T07:05:28Z",

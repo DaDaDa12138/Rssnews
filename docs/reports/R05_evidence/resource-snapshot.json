@@ -13,9 +13,9 @@
       "available_mib": 2225
     },
     "after_cleanup": {
-      "available_mib": 2216,
-      "containers": 3,
-      "note": "only fund-ana remains; dev stack intentionally left stopped"
+      "available_mib": 1855,
+      "containers": 7,
+      "note": "dev stack restarted; only round-owned build/scratch resources removed"
     },
     "peak_sampled": false,
     "peak_note": "continuous peak not sampled; build completed under gate, no OOM"
@@ -40,9 +40,10 @@
     "size_mb": 421
   },
   "cleanup": {
-    "dev_stack_stopped": true,
+    "dev_stack_stopped": false,
     "scratch_db_dropped": true,
     "global_prune": false,
-    "other_projects_stopped": false
+    "other_projects_stopped": false,
+    "dev_stack_restarted": true
   }
 }

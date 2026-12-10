@@ -98,7 +98,8 @@ R05 修复了外部审计指出的 4 个确定问题，并把已有 AI 摘要扩
 | 最终镜像 | `rssnews/web:eb13e0d-20261210-1511` |
 | 最终镜像 ID | `sha256:155c6ac53fd6ff33e5b39ca2b0a26af878947f6627614b705aca942a5bd5953d` |
 | 大小 | 421 MB |
-| 本地清理后 | 3 个容器（仅 `fund-ana`），2216 MiB available |
+| 本地构建后（dev 停止） | 3 个容器（仅 `fund-ana`），2216 MiB available |
+| 最终恢复（dev 重启） | 7 个容器，1855 MiB available |
 
 ## 5. R05-B：生产日志审查
 
@@ -343,6 +344,6 @@ smoke 用户随后删除（级联删除 3 订阅、1 folder、1 profile、1 user
 
 清理：
 
-- 本地 dev 栈在构建期间停止，构建后未重启（本轮浏览器验证已完成）；
+- 本地 dev 栈在构建期间停止，验证后已重启（7 个容器，1855 MiB available）；未停止 `fund-ana`；
 - 本地 scratch `r05_migrate` 已删除；构建缓存/旧镜像未做全局 prune；
 - 生产 smoke 用户已删除；生产备份保留；未停止 `fund-ana` 或其他项目。

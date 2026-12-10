@@ -70,3 +70,12 @@ class AIHealthTests(TestCase):
             response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "disabled")
+
+    def test_ai_disabled_ignores_a_leftover_heartbeat(self):
+        from django.test import Client, override_settings
+
+        self.client.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
+        with override_settings(AI_ENABLED=False):
+            response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "disabled")

@@ -118,6 +118,9 @@ SESSION_REDIS = {
 # ---- Safety switches ------------------------------------------------------
 
 DEBUG = False
+# Derived before this module flipped DEBUG; recompute so the test profile does not
+# inherit the development dry-run default.
+ATTACK_BAN_DRY_RUN = env_bool("ATTACK_BAN_DRY_RUN", False)
 # AI is off in unit tests (no network, no spend). The integration environment
 # enables it against deploy/test/mock_ai.py only.
 AI_ENABLED = os.environ.get("R02_TEST_AI_ENABLED", "0") == "1"

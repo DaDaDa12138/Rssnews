@@ -348,6 +348,28 @@ def strip_dangerous_urls(content):
     return "".join(parts)
 
 
+def sanitize_story_html(content):
+    """Sanitize story HTML that did not go through the import path.
+
+    New stories are cleaned in ``pre_process_story``. Rows written before those
+    checks existed (or by an older importer) still sit in ``story_content_z`` and
+    the reader renders them with jQuery ``.html()``, so every serialized story is
+    passed through the same sanitizer again. The function is intentionally
+    idempotent: clean markup comes back byte-identical. utils/story_functions.py
+    """
+    if not content:
+        return content
+    try:
+        sanitized = feedparser.sanitizer._sanitize_html(content, "utf-8", "text/html")
+    except Exception:
+        # Fail closed: a body the sanitizer cannot parse is shown as text rather
+        # than handed to the browser as HTML.
+        return html_stdlib.escape(strip_tags_django(content))
+    if isinstance(sanitized, bytes):
+        sanitized = sanitized.decode("utf-8", "ignore")
+    return strip_dangerous_urls(sanitized)
+
+
 def pre_process_story(entry, encoding):
     entry["published"] = extract_story_date(entry)
 

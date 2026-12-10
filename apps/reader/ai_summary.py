@@ -81,6 +81,8 @@ MAX_STYLES = {"short": 0, "brief": 1, "detailed": 2}
 # Bump when a system prompt or build_prompt changes in a way that should invalidate
 # stored summaries. apps/reader/ai_summary.py
 PROMPT_VERSION = 1
+# One constant so the cache fingerprint cannot drift from the request payload.
+AI_TEMPERATURE = 0.3
 
 
 class AISummaryError(Exception):
@@ -380,7 +382,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
             {"role": "system", "content": system or SYSTEM_PROMPT},
             {"role": "user", "content": prompt},
         ],
-        "temperature": 0.3,
+        "temperature": AI_TEMPERATURE,
         "max_tokens": config.max_tokens,
     }
 
@@ -489,7 +491,7 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
             {"role": "system", "content": system or SYSTEM_PROMPT},
             {"role": "user", "content": prompt},
         ],
-        "temperature": 0.3,
+        "temperature": AI_TEMPERATURE,
         "max_tokens": config.max_tokens,
         "stream": True,
         "stream_options": {"include_usage": True},
@@ -565,8 +567,17 @@ def _summary_fingerprint(prompt, style):
     Hashing the rendered prompt covers the body and the prompt text; the model and
     PROMPT_VERSION cover the rest. apps/reader/ai_summary.py
     """
+    config = get_config()
     material = "\x00".join(
-        (get_config().model or "", style, str(PROMPT_VERSION), prompt or "")
+        (
+            config.base_url or "",
+            config.model or "",
+            str(config.max_tokens),
+            str(AI_TEMPERATURE),
+            style,
+            str(PROMPT_VERSION),
+            prompt or "",
+        )
     )
     return hashlib.sha256(material.encode("utf-8")).hexdigest()[:32]
 

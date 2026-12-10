@@ -8,7 +8,7 @@
 COMPOSE := docker compose
 WEB     := newsblur_web
 SERVICE ?= newsblur_web
-SCOPE   ?= apps newsblur_web
+SCOPE   ?= apps newsblur_web utils
 ARGS    ?= --noinput -v 1 --failfast
 
 .PHONY: default up down restart ps logs web-logs celery-restart reload-web stats \

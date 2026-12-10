@@ -26,6 +26,10 @@ class AssetManifestTests(SimpleTestCase):
     def test_every_javascript_entry_matches_a_file(self):
         for bundle, entries in self.manifest["javascripts"].items():
             for entry in entries:
+                # js/build/ is produced by utils/build_modules.py in the image build;
+                # CI checks source entries, not the generated bundle.
+                if entry.startswith("js/build/"):
+                    continue
                 matches = glob.glob(os.path.join(MEDIA_ROOT, entry))
                 self.assertTrue(
                     matches,

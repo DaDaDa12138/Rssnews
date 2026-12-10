@@ -42,6 +42,24 @@ def _now():
     return timezone.localtime() if django_settings.USE_TZ else timezone.now()
 
 
+def _ai_worker_enabled():
+    """Whether this deployment actually runs a consumer for the ``ai`` queue."""
+    return bool(getattr(django_settings, "AI_WORKER_ENABLED", True))
+
+
+def _ai_worker_disabled_response(digest=None):
+    message = _(
+        "AI background jobs are disabled on this server; enable AI_WORKER_ENABLED "
+        "or use a window of at most %(limit)s stories."
+    ) % {"limit": SYNC_STORY_LIMIT}
+    if digest is not None:
+        AIDigest.objects.filter(pk=digest.pk).update(status="error", error=message[:250])
+    payload = dict(code=-1, message=message, status="error", worker_disabled=True)
+    if digest is not None:
+        payload["digest_id"] = digest.pk
+    return payload
+
+
 def _window(payload):
     """Return (since, until, hours, label). Presets win over explicit dates."""
     hours = payload.get("window_hours")
@@ -356,6 +374,8 @@ def ai_digest(request):
     # A window with thousands of stories would outlive the request, so it becomes a
     # background job and the page polls the same digest row for progress.
     if ctx["total"] > SYNC_STORY_LIMIT:
+        if not _ai_worker_enabled():
+            return _ai_worker_disabled_response(digest)
         from apps.reader.tasks import TaskAIDigest
 
         TaskAIDigest.delay(digest.pk)
@@ -559,6 +579,9 @@ def ai_digest_retry(request, digest_id):
         digest = AIDigest.objects.get(pk=digest_id, user=request.user)
     except AIDigest.DoesNotExist:
         return dict(code=-1, message="that digest is not available")
+
+    if not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
 
     if digest.status == "running" and digest.lease_expires_at:
         from django.utils import timezone

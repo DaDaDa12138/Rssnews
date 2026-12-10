@@ -77,6 +77,38 @@ class SummaryCacheTestCase(TestCase):
         row = StorySummary.objects.get(story_hash=self.story.story_hash, style="brief")
         self.assertEqual(row.model_name, "model-b")
 
+    def test_same_model_on_another_provider_regenerates_the_summary(self):
+        _, first = self._summarize(self.config)
+        other = ai_summary.AIConfig(
+            enabled=self.config.enabled,
+            base_url="http://other-provider.example/v1",
+            api_key=self.config.api_key,
+            model=self.config.model,
+            timeout=self.config.timeout,
+            max_tokens=self.config.max_tokens,
+            max_input_chars=self.config.max_input_chars,
+            source=self.config.source,
+        )
+        _, second = self._summarize(other)
+        self.assertEqual(first, 1)
+        self.assertEqual(second, 1)
+
+    def test_changing_max_tokens_regenerates_the_summary(self):
+        _, first = self._summarize(self.config)
+        other = ai_summary.AIConfig(
+            enabled=self.config.enabled,
+            base_url=self.config.base_url,
+            api_key=self.config.api_key,
+            model=self.config.model,
+            timeout=self.config.timeout,
+            max_tokens=self.config.max_tokens + 100,
+            max_input_chars=self.config.max_input_chars,
+            source=self.config.source,
+        )
+        _, second = self._summarize(other)
+        self.assertEqual(first, 1)
+        self.assertEqual(second, 1)
+
     def test_editing_the_story_body_regenerates_the_summary(self):
         _, first = self._summarize(self.config)
         _, second = self._summarize(self.config, body="<p>Rewritten body</p>")

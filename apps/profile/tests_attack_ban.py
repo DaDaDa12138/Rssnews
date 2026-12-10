@@ -9,6 +9,7 @@ instead of banning a day outright.
 """
 
 import json as std_json
+import os
 from unittest import mock
 
 from django.conf import settings as django_settings
@@ -203,7 +204,11 @@ class MiddlewareTests(TestCase):
 
     def test_dry_run_is_the_local_default(self):
         # settings.ATTACK_BAN_DRY_RUN defaults to DEBUG, so this checkout cannot
-        # ban itself while someone is testing payload handling.
+        # ban itself while someone is testing payload handling. An explicit
+        # environment value (the dev .env sets ATTACK_BAN_DRY_RUN=1) wins, which
+        # this test cannot observe from the resolved setting alone.
+        if "ATTACK_BAN_DRY_RUN" in os.environ:
+            self.skipTest("ATTACK_BAN_DRY_RUN is set explicitly in the environment")
         self.assertEqual(django_settings.ATTACK_BAN_DRY_RUN, django_settings.DEBUG)
 
 

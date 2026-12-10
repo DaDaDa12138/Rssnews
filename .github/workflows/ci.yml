@@ -68,8 +68,12 @@ jobs:
         run: python manage.py makemigrations --check --dry-run --settings=newsblur_web.settings_test
       - name: Irreversible migrations are acknowledged
         run: python manage.py migration_audit --check --settings=newsblur_web.settings_test
+      - name: Collect static assets
+        # ManifestStaticFilesStorage resolves {% static %} through staticfiles.json;
+        # without this step every template-rendering test fails on a missing entry.
+        run: python manage.py collectstatic --noinput --settings=newsblur_web.settings_test
       - name: Test suite
-        run: python manage.py test apps newsblur_web --noinput --settings=newsblur_web.settings_test
+        run: python manage.py test apps newsblur_web utils --noinput --settings=newsblur_web.settings_test
 
   deploy-script:
     name: Deploy script scenarios
@@ -94,6 +98,7 @@ jobs:
       - name: Production compose
         env:
           RSSNEWS_IMAGE: ghcr.io/example/rssnews:ci
+          POSTGRES_PASSWORD: ci-only-postgres-password
           SECRET_KEY: ci-only-secret-key-not-for-deployment
           ALLOWED_HOSTS: rss.example.com
           NEWSBLUR_URL: https://rss.example.com

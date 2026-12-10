@@ -71,6 +71,7 @@ from utils.story_functions import (
     create_imageproxy_signed_url,
     htmldiff,
     strip_comments,
+    sanitize_story_html,
     strip_comments__lxml,
     strip_placeholder_images,
     strip_tags,
@@ -2523,7 +2524,7 @@ class Feed(models.Model):
         story["story_title"] = story_title
         if blank_story_title:
             story["story_title_blank"] = True
-        story["story_content"] = story_content
+        story["story_content"] = sanitize_story_html(story_content)
         story["story_permalink"] = story_db.story_permalink
         story["image_urls"] = story_db.image_urls
         story["secure_image_urls"] = cls.secure_image_urls(story_db.image_urls)

@@ -253,6 +253,9 @@ CELERY_TASK_ROUTES = {
     "ai-digest-run": {"queue": "ai"},
 }
 AI_WORKER_ENABLED = env_bool("AI_WORKER_ENABLED", True)
+# A pending digest older than this is failed by the core-queue reaper instead of
+# polling forever when no AI worker is running.
+AI_DIGEST_PENDING_MAX_AGE = env_int("AI_DIGEST_PENDING_MAX_AGE", 900)
 AI_WORKER_CONCURRENCY = env_int("AI_WORKER_CONCURRENCY", 1)
 AI_WORKER_HEARTBEAT_KEY = "newsblur:ai:worker:heartbeat"
 CELERY_IMPORTS = (
@@ -322,6 +325,10 @@ CELERY_BEAT_SCHEDULE = {
     "task-push": {
         "task": "task-push",
         "schedule": datetime.timedelta(minutes=15),
+    },
+    "reap-ai-digests": {
+        "task": "reap-ai-digests",
+        "schedule": datetime.timedelta(minutes=10),
     },
 }
 

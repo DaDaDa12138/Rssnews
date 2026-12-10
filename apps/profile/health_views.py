@@ -121,7 +121,9 @@ def ai_check(request):
     the start and "idle" at the end, and the key expires after 180 s so a dead
     worker turns red without relying on a queue message that cannot run.
     """
-    if not getattr(settings, "AI_WORKER_ENABLED", True):
+    if not getattr(settings, "AI_ENABLED", False) or not getattr(settings, "AI_WORKER_ENABLED", True):
+        # The supervisor does not start the AI worker when AI_ENABLED is off;
+        # a leftover heartbeat from an earlier boot must not look healthy.
         return JsonResponse({"status": "disabled", "worker": "ai"}, status=200)
 
     try:

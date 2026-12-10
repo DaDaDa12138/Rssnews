@@ -214,7 +214,7 @@ schema_hash() {
     local payload
     payload=\$(docker compose -f "\$COMPOSE_FILE" run --rm -T --no-deps --entrypoint python newsblur_web manage.py migration_audit --schema --json 2>/dev/null) || return 1
     case "\$payload" in
-        *'"migrations"'*) ;;
+        *'"applied"'*|*'"migrations"'*) ;;
         *) return 1 ;;
     esac
     [ -n "\$payload" ] || return 1
@@ -344,7 +344,7 @@ record_schema() {
     local tag="\$1" payload
     payload=\$(schema_json || true)
     case "\$payload" in
-        *'"migrations"'*) ;;
+        *'"applied"'*|*'"migrations"'*) ;;
         *) say "WARNING: could not record the applied migration set for \$tag"; return 1 ;;
     esac
     [ -n "\$payload" ] || { say "WARNING: empty schema record for \$tag"; return 1; }

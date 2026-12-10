@@ -45,6 +45,14 @@ IMAGE_REPO="${IMAGE_REPO:-rssnews/web}"
 log() { printf '\033[1;34m[release]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[release] %s\033[0m\n' "$*" >&2; exit 1; }
 
+HEAVY_LOCK_HELD=0
+take_heavy_lock() {
+    [ "$HEAVY_LOCK_HELD" = "1" ] && return 0
+    exec 9>"${RSSNEWS_HEAVY_LOCK:-/tmp/rssnews-heavy.lock}"
+    flock -n 9 || die "another build/deploy/drill is running (heavy lock)"
+    HEAVY_LOCK_HELD=1
+}
+
 rssh() { ssh -F "$SSH_CONFIG" "$REMOTE" "$@"; }
 rscp() { scp -F "$SSH_CONFIG" "$@"; }
 
@@ -53,6 +61,7 @@ new_tag() {
 }
 
 cmd_build() {
+    take_heavy_lock
     local tag="${1:-$(new_tag)}"
     log "building newsblur/newsblur_python3:latest (dependency image)"
     docker build -f "$REPO_ROOT/docker/newsblur_base_image.Dockerfile" -t newsblur/newsblur_python3:latest "$REPO_ROOT"
@@ -65,6 +74,7 @@ cmd_build() {
 }
 
 cmd_push() {
+    take_heavy_lock
     local tag="${1:?usage: release.sh push <tag>}"
     docker image inspect "$IMAGE_REPO:$tag" >/dev/null 2>&1 || die "no local image $IMAGE_REPO:$tag"
     log "shipping $IMAGE_REPO:$tag over ssh (gzip -1, ~$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}') uncompressed)"
@@ -85,6 +95,7 @@ run_remote() {
 }
 
 cmd_deploy() {
+    take_heavy_lock
     local tag="${1:?usage: release.sh deploy <tag>}"
     log "deploying $IMAGE_REPO:$tag on $REMOTE"
     run_remote deploy "$tag"

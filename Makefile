@@ -110,7 +110,7 @@ smoke:
 # Rebuilds the python image after config/requirements.txt or the Dockerfile change.
 build:
 	deploy/ops/resource-gate.sh build
-	$(COMPOSE) build $(WEB)
+	deploy/ops/heavy-lock.sh $(COMPOSE) build $(WEB)
 
 # Every rebuild retags newsblur_python3:latest and leaves the previous image behind
 # as a dangling one. This drops those layers; the running image and the base image

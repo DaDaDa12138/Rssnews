@@ -3,6 +3,7 @@
 import json
 import time
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import redis
@@ -66,7 +67,7 @@ class AskTests(TestCase):
     def test_answer_is_bounded_cited_and_stored(self):
         target = self.stories[0].story_hash
         with patch.object(ai_summary, "call_model", return_value="It shipped [[#%s]]" % target):
-            payload = self.ask({"question": "What happened with AI?", "scope": {"kind": "all"}})
+            payload = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
         self.assertEqual(payload["code"], 1, payload)
         self.assertIn("[1]", payload["answer"])
         self.assertEqual(payload["sources"][0]["hash"], target)
@@ -78,7 +79,7 @@ class AskTests(TestCase):
 
     def test_unknown_citation_is_removed(self):
         with patch.object(ai_summary, "call_model", return_value="No such item [[#9:zzzzzz]]"):
-            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+            payload = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
         self.assertEqual(payload["code"], 1, payload)
         self.assertNotIn("[[#", payload["answer"])
         self.assertEqual(payload["sources"], [])
@@ -86,13 +87,13 @@ class AskTests(TestCase):
     def test_scope_rejects_an_unowned_feed(self):
         foreign = Feed.objects.create(feed_address="http://foreign.example.com/feed", feed_title="Foreign")
         payload = self.ask(
-            {"question": "What happened?", "scope": {"kind": "feed", "feed_id": foreign.pk}}
+            {"question": "What happened with AI release?", "scope": {"kind": "feed", "feed_id": foreign.pk}}
         )
         self.assertEqual(payload["code"], -1)
 
     def test_manifest_does_not_expand_after_unsubscribe(self):
         with patch.object(ai_summary, "call_model", return_value="It shipped"):
-            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+            payload = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
         row = AIDigest.objects.get(pk=payload["digest_id"])
         UserSubscription.objects.filter(user=self.user, feed=self.feed).update(active=False)
         groups, stats = ai_inputs.groups_from_manifest(row.input_manifest, self.user)
@@ -101,7 +102,7 @@ class AskTests(TestCase):
 
     def test_content_change_is_recorded_and_not_silently_used(self):
         with patch.object(ai_summary, "call_model", return_value="It shipped"):
-            payload = self.ask({"question": "What happened?", "scope": {"kind": "all"}})
+            payload = self.ask({"question": "What happened with AI release?", "scope": {"kind": "all"}})
         row = AIDigest.objects.get(pk=payload["digest_id"])
         story = MStory.objects.get(story_hash=row.input_manifest["story_hashes"][0])
         story.story_content = "<p>changed body</p>"
@@ -109,6 +110,72 @@ class AskTests(TestCase):
         groups, stats = ai_inputs.groups_from_manifest(row.input_manifest, self.user)
         self.assertEqual(stats["changed"], 1)
         self.assertNotIn(story.story_hash, {s.story_hash for g in groups for s in g["stories"]})
+
+
+    def test_no_match_does_not_call_the_model(self):
+        with patch.object(ai_summary, "call_model") as model:
+            payload = self.ask({"question": "completely unrelated zebra", "scope": {"kind": "all"}})
+        self.assertEqual(payload["code"], -1, payload)
+        self.assertEqual(payload["retrieval"], "no_match")
+        model.assert_not_called()
+
+    def test_unknown_scope_is_rejected_not_widened(self):
+        payload = self.ask({"question": "AI release", "scope": {"kind": "everything"}})
+        self.assertEqual(payload["code"], -1, payload)
+        self.assertIn("unknown", payload["message"])
+
+    def test_time_window_is_applied_before_retrieval(self):
+        MStory.objects.filter(story_feed_id=self.feed.pk).update(
+            story_date=timezone.now() - timedelta(hours=100)
+        )
+        payload = self.ask({"question": "AI release", "hours": 24, "scope": {"kind": "all"}})
+        self.assertEqual(payload["code"], -1, payload)
+        self.assertEqual(payload["retrieval"], "no_match")
+
+    def test_a_matching_subset_is_labelled_relaxed(self):
+        with patch.object(ai_summary, "call_model", return_value="It shipped"):
+            payload = self.ask(
+                {"question": "AI release nonexistentterm", "scope": {"kind": "all"}}
+            )
+        self.assertEqual(payload["code"], 1, payload)
+        self.assertEqual(payload["retrieval"], "relaxed")
+
+    def test_feed_scope_still_uses_the_question(self):
+        with patch.object(ai_summary, "call_model", return_value="It shipped"):
+            payload = self.ask(
+                {
+                    "question": "AI release",
+                    "scope": {"kind": "feed", "feed_id": self.feed.pk},
+                }
+            )
+        self.assertEqual(payload["code"], 1, payload)
+        self.assertEqual(payload["feed_count"], 1)
+
+
+    def test_a_citation_to_an_omitted_story_is_not_a_source(self):
+        stories = [
+            SimpleNamespace(
+                story_hash="%s:long%s" % (self.feed.pk, index),
+                story_title="Long report %s" % index,
+                story_content="x" * 2000,
+                story_content_z=None,
+                story_date=timezone.now(),
+            )
+            for index in range(30)
+        ]
+        prompt, sent, stats = ai_summary.build_question_context(
+            [{"title": "Ask Feed", "stories": stories}], "long report", "one feed"
+        )
+        self.assertTrue(stats["truncated"])
+        self.assertLess(len(sent), len(stories))
+        omitted = stories[-1].story_hash
+        self.assertNotIn(omitted, sent)
+        answer, sources = ai_summary.parse_question_answer(
+            "Only the omitted one [[#%s]]" % omitted, set(sent), stories
+        )
+        self.assertEqual(answer, "Only the omitted one")
+        self.assertEqual(sources, [])
+        self.assertIn("omitted", prompt)
 
     def test_question_query_drops_short_function_words(self):
         self.assertEqual(

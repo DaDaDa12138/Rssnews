@@ -99,6 +99,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-story-event": "toggle_event",
         "click .NB-story-event-correct": "correct_event",
         "click .NB-event-ai": "analyze_event",
+        "click .NB-event-ask": "ask_event",
         "click .NB-grid-card-save": "click_save",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
@@ -242,10 +243,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             );
             var current_hash = this.model.get("story_hash");
             $panel.append($('<div class="NB-story-event-summary"></div>').text(summary));
+            var event_hash = cluster.representative ? cluster.representative.story_hash : current_hash;
             $panel.append(
                 $('<button type="button" class="NB-event-ai"></button>')
                     .text(gettext("AI cross-source analysis"))
-                    .attr("data-story-hash", cluster.representative ? cluster.representative.story_hash : current_hash)
+                    .attr("data-story-hash", event_hash)
+            );
+            $panel.append(
+                $('<button type="button" class="NB-event-ask"></button>')
+                    .text(gettext("Ask about this event"))
+                    .attr("data-story-hash", event_hash)
             );
             $panel.append($('<div class="NB-story-event-timeline-title"></div>').text(gettext("Report timeline")));
             var $list = $('<ul class="NB-story-event-list"></ul>');
@@ -319,6 +326,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             $button.prop("disabled", false);
             $panel.append($('<div class="NB-event-ai-result"></div>').text(gettext("Could not analyze this event.")));
         });
+    },
+
+    ask_event: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var story_hash = $(e.currentTarget).attr("data-story-hash") || this.model.get("story_hash");
+        if (story_hash && NEWSBLUR.Views.AskDialog) {
+            NEWSBLUR.Views.AskDialog.open({kind: "event", story_hash: story_hash});
+        }
     },
 
     correct_event: function (e) {

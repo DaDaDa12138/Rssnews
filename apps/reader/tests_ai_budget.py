@@ -2,11 +2,13 @@
 
 import datetime
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from unittest import mock
 
 from django.test import TestCase, override_settings
 
-from apps.reader import ai_budget
+from apps.reader import ai_budget, ai_summary
+from apps.reader.models import AISettings
 
 
 def _keys():
@@ -21,7 +23,7 @@ class BudgetTests(TestCase):
     def setUp(self):
         day, month = _keys()
         client = ai_budget._client()
-        client.delete(day, month, "ai:concurrent", "ai:budget:unknown")
+        client.delete(day, month, "ai:concurrent", "ai:concurrent:owners", "ai:budget:unknown")
 
     def test_budget_is_off_by_default(self):
         self.assertEqual(ai_budget.reserve(10 ** 9), 0)
@@ -58,25 +60,85 @@ class BudgetTests(TestCase):
 
     @override_settings(AI_MAX_CONCURRENT=2)
     def test_concurrency_slots(self):
+        first = ai_budget.acquire_slot()
+        second = ai_budget.acquire_slot()
+        self.assertTrue(first)
+        self.assertTrue(second)
+        self.assertIsNone(ai_budget.acquire_slot())
+        self.assertTrue(ai_budget.release_slot(first))
+        self.assertFalse(ai_budget.release_slot(first))
         self.assertTrue(ai_budget.acquire_slot())
-        self.assertTrue(ai_budget.acquire_slot())
-        self.assertFalse(ai_budget.acquire_slot())
-        ai_budget.release_slot()
-        self.assertTrue(ai_budget.acquire_slot())
+
+    def test_an_old_request_cannot_release_a_new_slot(self):
+        with mock.patch.object(
+            ai_budget, "_row", return_value=SimpleNamespace(max_concurrent=1)
+        ):
+            old = ai_budget.acquire_slot("old-request")
+            self.assertTrue(old)
+            self.assertTrue(ai_budget.release_slot(old))
+            new = ai_budget.acquire_slot("new-request")
+            self.assertTrue(new)
+            self.assertFalse(ai_budget.release_slot(old))
+            self.assertTrue(ai_budget.release_slot(new))
+
+    def test_a_configured_slot_limit_fails_closed(self):
+        with mock.patch.object(
+            ai_budget, "_row", return_value=SimpleNamespace(max_concurrent=1)
+        ), mock.patch.object(
+            ai_budget, "_client", side_effect=RuntimeError("redis down")
+        ):
+            with self.assertRaises(ai_budget.BudgetUnavailable):
+                ai_budget.acquire_slot()
 
     def test_a_database_only_slot_limit_is_released(self):
-        from types import SimpleNamespace
-
         # The settings row can lower the limit to 2 while the environment keeps
         # AI_MAX_CONCURRENT=0. Release must use the same limit as acquire.
         with mock.patch.object(
             ai_budget, "_row", return_value=SimpleNamespace(max_concurrent=1)
         ):
+            first = ai_budget.acquire_slot()
+            self.assertTrue(first)
+            self.assertIsNone(ai_budget.acquire_slot())
+            self.assertTrue(ai_budget.release_slot(first))
+            self.assertFalse(ai_budget.release_slot(first))
             self.assertTrue(ai_budget.acquire_slot())
-            self.assertFalse(ai_budget.acquire_slot())
-            ai_budget.release_slot()
-            self.assertTrue(ai_budget.release_slot() is None)
-            self.assertTrue(ai_budget.acquire_slot())
+
+
+    @override_settings(AI_ENABLED=False, AI_WORKER_ENABLED=True, AI_ALLOW_UNBOUNDED_BUDGET=True)
+    def test_a_database_only_enable_cannot_reach_the_provider(self):
+        ai_summary.forget_config()
+        AISettings.objects.create(
+            enabled=True,
+            base_url="http://ai.invalid/v1",
+            api_key="k",
+            model="test-model",
+            daily_token_budget=100,
+        )
+        with mock.patch.object(ai_summary, "_post_completion") as post:
+            with self.assertRaises(ai_summary.AISummaryError) as caught:
+                ai_summary.call_model("hello")
+        self.assertEqual(caught.exception.code, 503)
+        post.assert_not_called()
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100)
+    def test_settle_is_idempotent(self):
+        reservation = ai_budget.reserve(50)
+        ai_budget.settle(reservation, 12)
+        ai_budget.settle(reservation, 12)
+        self.assertEqual(ai_budget.usage_snapshot()["day"], 12)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100)
+    def test_settle_uses_the_original_period_across_midnight(self):
+        reservation = ai_budget.reserve(50)
+        original_day = reservation.day_key
+        tomorrow = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        with mock.patch.object(ai_budget, "_keys", return_value=(
+            "ai:budget:day:%s" % tomorrow.strftime("%Y%m%d"),
+            "ai:budget:month:%s" % tomorrow.strftime("%Y%m"),
+        )):
+            ai_budget.settle(reservation, 12)
+        self.assertEqual(int(ai_budget._client().get(original_day)), 12)
+
 
     @override_settings(AI_DAILY_TOKEN_BUDGET=100)
     def test_model_call_is_refused_before_the_request(self):

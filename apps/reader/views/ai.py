@@ -48,7 +48,7 @@ def ai_summarize(request):
     # summarise stories the reader can actually see: still subscribed, or kept as
     # a starred story after unsubscribing. apps/reader/views/ai.py
     subscribed = UserSubscription.objects.filter(
-        user=request.user, feed_id=story.feed_id
+        user=request.user, feed_id=story.story_feed_id
     ).exists()
     starred = MStarredStory.objects.filter(
         user_id=request.user.pk, story_hash=story_hash

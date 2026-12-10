@@ -1,12 +1,16 @@
 """AI summary: prompt building, caching, and the endpoint contract."""
 
+import json
 import zlib
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from apps.reader import ai_summary
-from apps.reader.models import StorySummary
+from apps.reader.models import StorySummary, UserSubscription
+from apps.rss_feeds.models import Feed, MStory
 
 
 class BuildPromptTests(TestCase):
@@ -432,3 +436,38 @@ class CacheIdentityTests(TestCase):
             ai_summary.digest_key([1], 24, None, None, {"identity": first}),
             ai_summary.digest_key([1], 24, None, None, {"identity": second}),
         )
+
+@override_settings(
+    AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k", AI_MODEL="test-model",
+)
+class SummarizeEndpointTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("summary-reader", password="pw")
+        self.feed = Feed.objects.create(
+            feed_address="http://summary.example.com/feed", feed_title="Summary feed"
+        )
+        self.feed_id = self.feed.pk
+        UserSubscription.objects.create(user=self.user, feed_id=self.feed_id, active=True)
+        self.story = MStory.objects.create(
+            story_feed_id=self.feed_id,
+            story_guid="summary-test",
+            story_title="A real row",
+            story_permalink="https://example.com/story",
+            story_date=timezone.now(),
+            story_content_z=zlib.compress(b"<p>Body text for the summary.</p>"),
+        )
+        self.client.force_login(self.user)
+
+    @patch("apps.reader.views.ai.ai_summary.summarize_story", return_value="Short.")
+    def test_endpoint_uses_story_feed_id(self, summarize):
+        response = self.client.post(
+            "/reader/ai/summarize/",
+            data=json.dumps({"story_hash": self.story.story_hash, "style": "brief"}),
+            content_type="application/json",
+            HTTP_USER_AGENT="Mozilla/5.0 (summary test)",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["code"], 1)
+        self.assertEqual(response.json()["summary"], "Short.")
+        summarize.assert_called_once()

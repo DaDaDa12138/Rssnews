@@ -558,7 +558,8 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
     overview = ai_summary.CITATION_RE.sub("", result["overview"] or "").strip()
     story_count = sum(len(group["stories"]) for group in groups)
     _persist_digest(
-        digest, overview, result.get("bullets") or [], sections, story_count, owner=owner
+        digest, overview, result.get("bullets") or [], sections, story_count, owner=owner,
+        options_extra={"sent": result.get("sent") or {}},
     )
 
     return dict(

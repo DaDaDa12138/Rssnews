@@ -176,8 +176,8 @@ class FeedTreeTests(DigestBase):
 )
 class GenerateTests(DigestBase):
     def test_digest_parses_bullets_and_source_lines(self):
-        self.story(self.feed_a, "Rates hold")
-        self.story(self.feed_b, "Chips rebound")
+        story_a = self.story(self.feed_a, "Rates hold")
+        story_b = self.story(self.feed_b, "Chips rebound")
 
         answer = "• Central banks held rates\n• Chips rebounded\n• Oil slipped\nAlpha: rates unchanged\nBeta: chips up"
         with patch.object(ai_summary, "call_model", return_value=answer) as call:
@@ -196,6 +196,12 @@ class GenerateTests(DigestBase):
         self.assertEqual(lines["Beta"], "chips up")
         self.assertEqual(call.call_count, 1)
         self.assertEqual(AIDigest.objects.count(), 1)
+        digest = AIDigest.objects.get()
+        self.assertEqual(digest.options["sent"]["sent_count"], 2)
+        self.assertEqual(
+            set(digest.options["sent"]["sent_story_hashes"]),
+            {story_a.story_hash, story_b.story_hash},
+        )
 
     def test_second_call_is_served_from_cache(self):
         self.story(self.feed_a, "Rates hold")

@@ -1165,12 +1165,26 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         text = call_model(prompt, system=DIGEST_MERGE_SYSTEM_PROMPT, style="digest")
         bullets, lines = parse_digest(text, titles, allowed_hashes)
 
+    sent_hashes = [
+        story.story_hash
+        for group in planned
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    ]
     result = {
         "overview": text,
         "bullets": bullets,
         "lines": lines,
         "fallback": not bullets and not lines,
         "batches": 1 if single_call else total_batches,
+        "sent": {
+            "sent_story_hashes": sent_hashes,
+            "sent_count": len(sent_hashes),
+            "omitted_count": max(0, total_stories - len(sent_hashes)),
+            "sent_chars": total_chars,
+            "truncated": False,
+            "truncation_reason": "",
+        },
     }
     cache.set(cache_key, result, 60 * 30)
     return result

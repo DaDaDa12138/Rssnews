@@ -1,0 +1,63 @@
+R09 production natural Beat validation (2026-12-11 UTC)
+image: rssnews/web:b12586c-20261211-1204
+image_id: sha256:42668ecaf5b8656acf2165bd48c076dc357dc8c6bbe74acb752ea95bca6c1641
+
+schedule 2 "R09 自然调度验证"
+  scheduled_for: 2026-12-11T04:00:52.628137Z
+  run_id: 4
+  run_created: 2026-12-11T04:01:24.674270Z
+  run_done:    2026-12-11T04:01:35.211414Z
+  status: done
+  digest_id: 59
+  candidate_count: 15
+  new_count: 5
+  input_count: 5
+  stories: 5
+  overview_chars: 376
+  notification: 定时简报已就绪：R09 自然调度验证
+  notification_url: /reader/ai/brief/59
+
+schedule 3 "R09 发送清单验证"
+  scheduled_for: 2026-12-11T04:10:38.966474Z
+  run_id: 6
+  run_created: 2026-12-11T04:11:32.124072Z
+  run_done:    2026-12-11T04:11:38.984016Z
+  status: done
+  digest_id: 61
+  candidate_count: 15
+  new_count: 5
+  input_count: 5
+  stories: 5
+  overview_chars: 465
+  options.sent:
+    sent_count: 5
+    omitted_count: 0
+    truncated: false
+    sent_story_hashes:
+      10:be7502
+      36:c11154
+      36:d58047
+      36:459d45
+      36:314dae
+  notification: 定时简报已就绪：R09 发送清单验证
+  notification_url: /reader/ai/brief/61
+
+AI usage
+  R08 end day: 11669
+  R09 end day: 31758
+  R09 delta:   20089 tokens
+  month end:   227788
+  day_limit:   2000000
+  month_limit: 10000000
+  concurrency: 2
+  currency cost: UNKNOWN
+
+cleanup
+  temporary user deleted
+  schedules: 0
+  runs: 0
+  notifications: 0
+  AI digests: 27
+  users: 2
+  feeds: 44
+  stories: 5034

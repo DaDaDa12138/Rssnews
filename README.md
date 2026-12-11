@@ -465,6 +465,16 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.10.0（2026-12-11，R09 导航重组、简报/提醒体验与可靠性收口）
+
+- 保存搜索头部改为 `追踪` 菜单 + 主 `提问`，主题/事件/简报/提醒不再六个同级按钮；文章工具收进 `更多操作`。
+- 移动端底部面板补齐主题、事件、AI 摘要、定时简报、提醒；390x844 下所有操作可见，44px 触控行高。
+- 简报列表/编辑器分离：每日隐藏星期、Feed 复选/文件夹/主题下拉、高级项折叠、运行历史和来源链接；提醒中文化、分页、90 天/500 条保留。
+- 修复 JSON 简报路由被 HTML 页面遮蔽、AI 后台任务落错 core 队列、scope 无条件刷新缓存；普通 digest 也记录实际发送 `options.sent`。
+- 生产真实自然 Beat 两次到期：digest 59/61，通知中文并指向 owner-scoped 简报页；R09 增量 20,089 tokens，费用 UNKNOWN。
+- 762 项 Django、27 项部署测试；生产镜像 `b12586c-20261211-1204`，68 个迁移，部署后 0 error、队列 0。
+- 已知：PROD-028 自动任务无独立子额度；360px/200% 缩放、屏幕阅读器、首次生产通知保留清理未跑。
+
 ### v0.9.0（2026-12-11，R08 定时 AI 简报、增量追踪与站内通知）
 
 - 新增可关闭的 daily/weekly 定时 AI 简报：IANA 时区、DST 处理、bounded 每分钟 dispatcher、幂等 occurrence、错过不补跑。

@@ -133,3 +133,23 @@
 | TD-64 | 调度只有 2 次真实运行 | 单用户、单时区、短窗口，未覆盖大计划量/并发/长时间停机 | P2 | 在隔离环境做 bounded 多计划与 DST 边界；生产只做自然周期观察 |
 | TD-65 | 无完整调度周期观察 | 部署后只复核 20 分钟，未等一个 daily/weekly occurrence | P2 | 至少观察一个自然 occurrence 的 next_run→dispatch→notification→log |
 | TD-66 | 通知页面/来源链接只做基础回归 | 只验证 3 条合成链接与生产 200，未覆盖所有 section 形状 | P3 | 加模板测试覆盖 story_title/story_permalink 和空 section |
+
+## R09 更新（2026-12-11）
+
+| ID | 状态 | 说明 |
+| --- | --- | --- |
+| TD-61 | CLOSED | `ReapReaderNotifications` 每日清理已读 >90 天，已读上限 500，未读不删；Subquery 有界 |
+| TD-63 | CLOSED | 通知 action 中文 msgid 已加入并编译；浏览器验证 `标为已读` / `全部标为已读` |
+| TD-65 | CLOSED | 生产两次自然 Beat 到期，run 4/6 完成，digest 59/61 与通知/简报页验证 |
+| TD-66 | PARTIAL | 简报页 200 与来源链接验证；空 section/异常 section 形状仍未覆盖 |
+
+## R09 新增 / 更新
+
+| ID | 债务 | 影响 | 优先级 | 建议 |
+| --- | --- | --- | --- | --- |
+| TD-67 | 定时与人工共享全局 AI 预算 | 定时 burst 可挤占交互额度；PROD-028 OPEN | P2 | 设计按任务类型的子额度/预留和 bounded backpressure，并测试人工可用性 |
+| TD-68 | 可访问性只做抽查 | 键盘全路径、屏幕阅读器、WCAG AA 未跑 | P2 | 单独可访问性审计；不要用截图代替 |
+| TD-69 | 360px/200% 缩放未跑 | 390x844 通过，但更窄屏和缩放未知 | P3 | 加 360x640 与 200% zoom 回归 |
+| TD-70 | 生产 UI 全流程仍为 PARTIAL | 临时生产账号只覆盖调度/通知/AI，UI 截图用开发合成数据 | P3 | 生产只读或临时账号做一次完整浏览器路径，结束后清理 |
+| TD-71 | 无逐次 provider attempt 表 | 只有 usage 增量和 digest 结果；重试/延迟不可逐次对账 | P2 | 记录 request id、状态、usage 来源和重试次数，仍不记录正文 |
+| TD-72 | 首次生产通知保留清理未观察 | 代码与测试通过，但每日任务尚未跑满一个周期 | P3 | 观察下一次 `reap-reader-notifications`，记录删除行数与错误 |

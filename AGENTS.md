@@ -70,5 +70,30 @@ scope or bypass budget/worker gates. Notifications are owner-scoped, and a
 notification link must render persisted output without a second model call.
 Do not claim a schedule is verified from a preview or a single manual run; record
 manual, automatic, worker consumption, notification and brief-page evidence.
-`ReaderNotification` currently has no retention policy and notification action
-labels remain English (PROD-021/022); do not report them as solved.
+`ReaderNotification` now has a 90-day/500-row read retention task and Chinese
+action labels (R09); do not claim the first production retention run has
+completed until it is observed.
+
+
+## R09 UI and reliability rule
+
+The saved-search header is intentionally two-level: primary `Ask` plus a
+`Tracking` menu for topics/events/briefs/alerts. Do not re-expand it into six
+peer buttons. Mobile navigation must expose topics, events, AI summary, briefs
+and alerts from the sheet, and every dialog action must remain visible at
+390x844 without horizontal scrolling.
+
+Briefs are a list-first flow; the editor is separate. Daily cadence hides the
+weekday, source selection uses feed checkboxes and folder/topic selects, and
+advanced fields stay collapsed. Notifications use localized actions, bounded
+pagination and the retention task; unread rows are never deleted.
+
+AI task routing is part of correctness: `TaskAIDigest` must stay on `queue="ai"`,
+scope requests must honor explicit `refresh`, and every digest must persist the
+actual `options.sent` manifest. The JSON brief endpoint (`ai-brief`) and the HTML
+brief page (`ai-brief-page`) are distinct route names; do not merge them.
+
+A preview is not a run. R09 verification requires both a manual run and a real
+Beat occurrence, plus worker consumption, notification URL and brief-page
+status. Record `PROD-028` as OPEN: scheduled and manual tasks still share one
+global budget. Accessibility, 360px and 200% zoom remain PARTIAL/NOT_RUN.

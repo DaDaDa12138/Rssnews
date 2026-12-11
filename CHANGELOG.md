@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.10.0 — R09 导航重组、简报/提醒体验与可靠性收口（生产发布，2026-12-11）
+
+状态：**已开发、已测试、已部署生产、真实自然 Beat 调度与 AI 通知已验证**。
+
+### 导航与阅读界面
+
+- 保存搜索头部从 `Topic/Events/Ask/Briefs/Alerts/Save` 六个同级按钮改为 `追踪` 菜单 + 主 `提问`；主题/事件/简报/提醒进入菜单，不再挤占阅读区。
+- 文章工具收进 `更多操作`，朗读/复制 Markdown/下载列表 JSON 默认隐藏；`story_tools.js` 统一管理重挂载后的展开状态。
+- 移动端底部面板补齐主题、事件、AI 摘要、定时简报、提醒；390x844 面板 669 px，取消按钮 bottom 828 px，行高至少 44 px。
+- 深色/浅色、中文/英文、桌面/移动共 67 张截图（9 基线 + 58 改动后），索引 `docs/reports/R09_SCREENSHOT_INDEX.md`；64 项功能入口矩阵 37 PASS / 16 PARTIAL / 11 FIXED / 0 BROKEN。
+
+### 定时简报与提醒
+
+- 简报改为列表优先、编辑器独立：状态、周期、时区、范围、下次运行、运行历史；每日不显示星期；高级选项折叠；Feed 复选、文件夹/主题下拉；保存/预览按钮 sticky 可见。
+- 提醒操作中文化（`标为已读` / `全部标为已读`），增加未读数、游标分页（`limit`/`before`/`has_more`）和长标题换行。
+- `ReapReaderNotifications` 每日清理已读超过 90 天的通知，已读历史最多 500 条，未读永不删除；使用有界 `Subquery`，不把全部已读 ID 载入内存。
+- 通知/简报页继续 owner-scoped，来源链接只允许 http/https，不重新调用模型。
+
+### AI 与可靠性
+
+- 修复 JSON `ai-brief` 端点被 HTML 页面视图遮蔽的路由冲突；页面路由独立为 `ai-brief-page`，并纳入 URL 参数化测试。
+- `TaskAIDigest` 显式 `queue="ai"`，scope/ask 的后台任务不再落到 core worker。
+- scope digest 只在显式 `refresh` 时跳过缓存；中文问题先剥离“有什么变化/如何/最近”等疑问脚手架，再检索。
+- 普通 digest 也持久化 `options.sent`（实际发送 hash、sent_count、omitted_count、截断原因）；自然运行 digest 61 记录 5 个 hash、omitted 0。
+- 通知保留、分页、路由、缓存和发送清单均有回归测试；全量 762 Django + 27 deploy 测试通过，CI 两次 3/3。
+
+### 真实验证与发布
+
+- 临时生产用户 `r09_probe_prod`：计划 `R09 自然调度验证` 于 `04:00:52Z` 到期，Beat 04:01:24Z 创建 run 4，04:01:35Z done，digest 59（5 篇/376 字符），通知中文并指向 `/reader/ai/brief/59`。
+- 第二个计划 `R09 发送清单验证` 于 `04:10:38Z` 到期，run 6 于 04:11:38Z done，digest 61（5 篇/465 字符），`options.sent` 5 个 hash，通知指向 `/reader/ai/brief/61`。
+- R09 真实 AI 增量 20,089 tokens（日用量 11,669→31,758，月 227,788）；货币费用 UNKNOWN。临时用户/计划/run/通知已删除，生产恢复 2 用户/44 feeds/5,034 stories/27 AI digests。
+- 生产镜像 `rssnews/web:b12586c-20261211-1204`（ID `sha256:42668ec...c1641`），68 个迁移，两次备份各 15M，部署后 health 全 200、web/PG/Redis 0 error、队列 0。
+- 已知开放：PROD-003 duplicate-key、PROD-004 7 个零订阅 stale feed、PROD-006 备份/镜像增长、PROD-017 费用 UNKNOWN、PROD-018 历史 orphan、PROD-028 自动任务无独立子额度；360px/200% 缩放、屏幕阅读器和首次生产保留清理未跑。
+
 ## v0.9.0 — R08 定时 AI 简报、增量追踪与站内通知（生产发布，2026-12-11）
 
 状态：**已开发、已测试、已部署生产、真实调度与通知已验证**。

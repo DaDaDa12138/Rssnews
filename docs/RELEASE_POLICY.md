@@ -210,3 +210,31 @@ dispatcher works. Record both, plus worker consumption, notification URL and
 brief-page status. The default is paused; do not silently enable a schedule.
 Do not call a 20-minute log window a 24-hour observation. Notification
 retention and English action labels remain open.
+
+## R09 UI and reliability gates
+
+Use `R09-AUDIT`, `R09-FEATURE-MATRIX`, `R09-UI`, `R09-RESPONSIVE`,
+`R09-I18N`, `R09-BRIEFS`, `R09-NOTIFICATIONS`, `R09-AI-ROUTING`,
+`R09-SENT-MANIFEST`, `R09-NATURAL-BEAT`, `R09-RELEASE`.
+
+A screenshot set is evidence only when the index records path, viewport,
+language, theme and fixture provenance. Do not mix synthetic content into a
+production claim. The production browser flow may use a temporary account for
+schedule/notification/AI verification, but the account and all generated rows
+must be deleted and the baseline counts restored.
+
+For briefs, verify the list/editor split, daily weekday hidden, advanced
+options collapsed, feed/folder/topic selectors, preview (no model call), run
+history, notification and brief page. A modal whose action buttons are outside
+the visible dialog is a failure, not a cosmetic issue.
+
+For AI reliability, verify `TaskAIDigest` queue `ai`, explicit `refresh`
+semantics, distinct `ai-brief`/`ai-brief-page` routes, and `options.sent` on a
+normal digest. A real Beat occurrence is required in addition to a manual run;
+record the scheduled time, run creation, completion, digest, notification URL
+and token delta.
+
+Versioning follows the pre-1.0 policy: R09 is `v0.10.0` (user-visible UI and
+operational changes), not `v1.0.0`. Tag only the deployed and verified commit.
+PROD-028 (no automatic subquota), accessibility/360px/200% zoom and the first
+production retention run remain open/PARTIAL and must not be reported as solved.

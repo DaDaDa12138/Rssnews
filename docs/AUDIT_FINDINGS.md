@@ -404,9 +404,10 @@ host credentials belong here.
 - Evidence: dialog shows `Mark read` and `Mark all read`; djangojs catalog lacks these msgids.
 - Impact: cosmetic mixed language; function works.
 - Root cause: new JS strings not added to the contextual catalog.
-- Current status: OPEN
-- Action taken: registered; did not regenerate the catalog because it contains duplicate entries and 900+ translations.
-- Recommended next action: add the two msgids with a catalog-aware tool and compile.
+- Current status: VERIFIED_CLOSED
+- Action taken: R09 added the two zh_Hans msgids with a catalog-aware edit and compiled the catalog.
+- Verification: browser shows `标为已读` / `全部标为已读`; deployed in `b12586c`.
+- Recommended next action: keep the action labels in the zh-Hans screenshot gate.
 
 ### PROD-022 — In-app notifications have no retention policy
 - Severity: P3
@@ -418,5 +419,80 @@ host credentials belong here.
 - Evidence: no cleanup task or age filter; production had 0 rows after probe cleanup.
 - Impact: read notifications accumulate for long-running users.
 - Root cause: storage added without a retention job.
+- Current status: VERIFIED_CLOSED
+- Action taken: `ReapReaderNotifications` deletes read rows older than 90 days and caps read history at 500 with a bounded `Subquery`; unread rows are never deleted.
+- Verification: retention tests pass; deployed in `b12586c`. First production daily run still pending.
+- Recommended next action: monitor the first daily run and tune only with evidence.
+
+## R09 coverage
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Production pre-deploy audit | CHECKED | `audit_diagnostics --hours 24`, 2026-12-11T03:15:58Z, 60–85 ms, 0 errors |
+| Production post-deploy audit | CHECKED | 2026-12-11T04:12:25Z, 85.4 ms, 0 errors; health live/ready/worker/AI 200 |
+| Web / PG / Redis logs | CHECKED | post-deploy 67 web lines, 0 error; PG/Redis 0; pre-deploy 24h web 1,513 lines, 0 error |
+| AI effective state | CHECKED | bounded 2,000,000/day, 10,000,000/month, concurrency 2; queues 0 |
+| Natural Beat schedule | CHECKED | two real UTC occurrences, no manual dispatcher; runs 4 and 6 done |
+| AI digest + notification | CHECKED | digests 59/61, 5 stories each, Chinese title, `/reader/ai/brief/59` and `/61` |
+| Sent-story manifest | CHECKED | digest 61 `options.sent` has 5 hashes, omitted 0, truncated false |
+| UI feature inventory | CHECKED | 64 rows, 37 PASS / 16 PARTIAL / 11 FIXED / 0 BROKEN |
+| UI screenshots | CHECKED | 67 (9 baseline + 58 after), desktop 1440x900 and mobile 390x844, zh/en, light/dark |
+| Responsive / accessibility | PARTIAL | 390x844 and 44px targets pass; 360px, 200% zoom, screen reader NOT_RUN |
+| Production browser full flow | PARTIAL | temporary user verified schedule/notification/AI; UI screenshots use synthetic dev data |
+| Backup / image / migration | CHECKED | two 15M dumps, 68 migrations, image ID recorded, no OOM/restarts |
+| Fault injection | NOT_RUN | SIGKILL/Redis/migration failure drills remain out of scope |
+
+## R09 findings
+
+### PROD-023 — JSON brief endpoint was shadowed by the HTML brief page view
+- Severity: P2
+- Discovery: R09 code review
+- Evidence: `apps/reader/views/__init__.py` imported `scheduled_digests` last; `^ai/brief/?$` called the page function with the wrong signature.
+- Impact: the JSON POST endpoint would 500 after the page view landed.
+- Fix: page function renamed `ai_brief_page`, page route named `ai-brief-page`; JSON route keeps `views.ai_brief`.
+- Verification: `test_json_brief_endpoint_is_not_the_html_brief_page` and full suite pass; deployed.
+- Current status: FIXED
+
+### PROD-024 — Background AI digest task defaulted to the core Celery queue
+- Severity: P2
+- Discovery: R09 code review
+- Evidence: `TaskAIDigest` was declared without `queue="ai"`, so `.delay()` from scope/ask landed on the core worker.
+- Impact: AI work could compete with RSS/beat work and delay both.
+- Fix: `@app.task(name="ai-digest-run", queue="ai")`; production queues stay 0.
+- Current status: FIXED
+
+### PROD-025 — Scope digest forced a cache refresh on every request
+- Severity: P2
+- Discovery: R09 reliability review
+- Evidence: `ai_scope_digest` did not read a `refresh` flag and always requested fresh model output.
+- Impact: repeated scope requests billed again and bypassed the cache.
+- Fix: explicit `refresh` flag; default requests reuse the cache; test added.
+- Current status: FIXED
+
+### PROD-026 — Notification retention loaded every read row into memory
+- Severity: P3
+- Discovery: R09 code review
+- Evidence: first retention implementation materialized all read IDs.
+- Impact: memory grew with notification history.
+- Fix: bounded `Subquery` of newest keep rows; unread never deleted.
+- Current status: FIXED
+
+### PROD-027 — Mobile sheet cancel action fell below the viewport
+- Severity: P3
+- Discovery: R09 browser verification
+- Evidence: 669 px panel with 730 px content at 390x844.
+- Impact: dismiss action required unmarked scrolling.
+- Fix: 90vh panel, 44px rows; cancel bottom 828 px.
+- Current status: FIXED
+
+### PROD-028 — Scheduled and manual AI tasks share one global budget
+- Severity: P2
+- Discovery: R09 source review and natural runs
+- Evidence: only global daily/monthly/concurrency limits; scheduled dispatch consumes the same counters as manual Q&A/digests.
+- Impact: a scheduled burst can consume the allowance expected for interactive use.
 - Current status: OPEN
-- Recommended next action: bounded daily deletion of read notifications older than 30 days; keep unread until read or a longer cap.
+- Action taken: registered as `automatic_budget=NOT_IMPLEMENTED`; no quota split in R09.
+- Recommended next action: per-kind subquota/reservation plus bounded backpressure, tested against manual availability.
+
+### UI-001..UI-012
+The 12 UI findings are recorded with evidence and status in `docs/reports/R09_FINDINGS.json` and `docs/reports/R09_SCREENSHOT_INDEX.md`: crowded header, brief list/editor, weekday, raw feed IDs, advanced options, English actions, article tools, Ask scope, mobile entries, no-match copy, clipped brief actions, and tracking menu layering. All are FIXED in `3766d00`/`b12586c`; no BROKEN row remains.

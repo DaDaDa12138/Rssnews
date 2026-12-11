@@ -1,0 +1,36 @@
+host
+               total        used        free      shared  buff/cache   available
+Mem:            5931        3376         374         445        2919        2554
+Swap:           4095         334        3761
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        98G   39G   55G  42% /
+
+newsblur_web 324.8MiB / 1GiB 0.42%
+wb-proxy 182.4MiB / 5.793GiB 10.42%
+suk 499.5MiB / 5.793GiB 33.44%
+suk-oneshot 40.61MiB / 5.793GiB 0.16%
+workbuddy2api 28.89MiB / 5.793GiB 0.01%
+sub2api 52.06MiB / 5.793GiB 0.65%
+1Panel-new-api-2pj5 54.25MiB / 5.793GiB 0.00%
+axonhub 49.57MiB / 5.793GiB 1.30%
+workbuddy-manager 84.74MiB / 5.793GiB 0.17%
+miaomiaowu 25.05MiB / 5.793GiB 0.00%
+komari 54.74MiB / 5.793GiB 0.26%
+1Panel-postgresql-4M6s 129.4MiB / 5.793GiB 0.42%
+wb-mihomo 236.1MiB / 5.793GiB 19.32%
+newsblur_db_redis 17.32MiB / 5.793GiB 0.98%
+newsblur_deeplx 12.69MiB / 192MiB 0.00%
+newsblur_db_postgres 375.2MiB / 5.793GiB 0.00%
+1Panel-redis-jcYb 5.191MiB / 5.793GiB 0.22%
+1Panel-openresty-1GOt 60.59MiB / 5.793GiB 0.12%
+
+phase=succeeded
+current_tag=b12586c-20261211-1204
+previous_tag=3766d00-20261211-1156
+candidate_tag=b12586c-20261211-1204
+stamp=20261211-120746
+updated_at=2026-12-11T04:08:58Z
+phase_at=1796962138
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-353949-20261211-120746
+detail=backup=/srv/backups/newsblur-20261211-120746.dump

@@ -173,8 +173,26 @@
 - [ ] PROD-003 duplicate-key 隔离复现、7 个零订阅 stale feed 可逆停用
 - [ ] 24h 连续观察、SIGKILL/Redis/迁移失败演练、货币费用对账
 
+## R09 — 导航/简报/提醒体验与可靠性收口（已完成，v0.10.0）
+
+- [x] 64 项功能入口盘点：37 PASS / 16 PARTIAL / 11 FIXED / 0 BROKEN
+- [x] 保存搜索头部改为追踪菜单 + 主提问；文章工具收进更多操作
+- [x] 移动面板补齐主题/事件/AI 摘要/简报/提醒，390x844 全部操作可见
+- [x] 简报列表/编辑器分离、每日隐藏星期、高级折叠、Feed/文件夹/主题选择、运行历史
+- [x] 提醒中文 action、游标分页、90 天/500 条保留，未读不删
+- [x] 67 张截图（9 基线 + 58 改动后），zh/en、light/dark、1440x900/390x844
+- [x] 修复 JSON 简报路由冲突、AI 任务 core 队列、scope 强制刷新、普通 digest 发送清单
+- [x] 生产真实自然 Beat 两次：digest 59/61、中文通知、简报页；20,089 tokens，费用 UNKNOWN
+- [x] 762 Django + 27 deploy 测试；v0.10.0 部署、备份、health/log/queue 复审
+- [ ] PROD-028 自动任务独立子额度/背压
+- [ ] 360px、200% 缩放、屏幕阅读器、键盘全路径
+- [ ] 首次生产通知保留清理观察
+- [ ] PROD-003 duplicate-key、PROD-004 stale feed、PROD-006 备份/镜像、PROD-018 orphan
+
 ## R08.1 — 调度运营与数据卫生（候选）
 
-- 通知保留与清理、通知 action 翻译、orphan event member reconcile。
-- stale feed 可逆停用/恢复命令；备份/镜像保留策略。
-- 至少一个完整调度周期的生产观察和更长的质量样本。
+- [x] 通知保留与清理、通知 action 翻译（R09）
+- [x] 至少一个完整调度周期的生产观察（R09 两次自然 Beat）
+- [ ] orphan event member reconcile
+- [ ] stale feed 可逆停用/恢复命令；备份/镜像保留策略
+- [ ] 更长的质量样本与自动任务子额度

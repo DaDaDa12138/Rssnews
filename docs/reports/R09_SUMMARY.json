@@ -1,0 +1,618 @@
+{
+  "schema_version": "1.0",
+  "round": "R09",
+  "generated_at": "2026-12-11T04:25:00Z",
+  "status": "DELIVERED_WITH_OPEN_ITEMS",
+  "source": {
+    "repository": "https://github.com/DaDaDa12138/Rssnews",
+    "branch": "main",
+    "base_commit": "a81a463",
+    "code_commits": [
+      "3766d00",
+      "b12586c"
+    ],
+    "docs_commit": null,
+    "worktree": "/opt/dsh-projects/rssnews/repo"
+  },
+  "production": {
+    "previous_version": "c72edab-20261211-0950",
+    "current_version": "b12586c-20261211-1204",
+    "image_id": "sha256:42668ecaf5b8656acf2165bd48c076dc357dc8c6bbe74acb752ea95bca6c1641",
+    "image_bytes": 454235881,
+    "deploy_state": "succeeded",
+    "previous_tag": "3766d00-20261211-1156",
+    "migrations": 68,
+    "backups": [
+      "/srv/backups/newsblur-20261211-115734.dump",
+      "/srv/backups/newsblur-20261211-120746.dump"
+    ]
+  },
+  "ui_feature_inventory": {
+    "total": 64,
+    "path": "docs/reports/R09_FEATURE_MATRIX.md",
+    "status_counts": {
+      "PASS": 37,
+      "PARTIAL": 16,
+      "FIXED": 11,
+      "BROKEN": 0
+    }
+  },
+  "ui_feature_coverage": {
+    "desktop": true,
+    "mobile": true,
+    "zh_hans": true,
+    "english": true,
+    "light": true,
+    "dark": true,
+    "normal": true,
+    "empty": true,
+    "long_content": true,
+    "error": true,
+    "accessibility": "PARTIAL"
+  },
+  "feature_entry_matrix": "docs/reports/R09_FEATURE_MATRIX.md",
+  "ui_navigation_before_after": {
+    "before": "six peer buttons Topic/Events/Ask/Briefs/Alerts/Save; mobile saved-search header off-canvas; article tools stacked",
+    "after": "tracking menu (topics/events/briefs/alerts) + primary Ask; article tools behind More actions; mobile sheet adds topics/events/AI summary/briefs/alerts",
+    "result": "PASS"
+  },
+  "ui_complexity_review": {
+    "visible_primary_controls_before": 6,
+    "visible_primary_controls_after": 2,
+    "duplicate_entries_removed": [
+      "header Briefs/Alerts duplicated by tracking menu"
+    ],
+    "kept": [
+      "Ask primary action",
+      "Save search contextual action"
+    ],
+    "result": "simplified"
+  },
+  "ui_changes": [
+    "header tracking menu",
+    "mobile sheet rows",
+    "article More actions disclosure",
+    "briefs list/editor split",
+    "daily weekday hidden",
+    "advanced details",
+    "feed/folder/topic selectors",
+    "run history",
+    "notification i18n/pagination/retention",
+    "brief page source links",
+    "Ask topic/event scope and retrieval labels",
+    "story_tools.js"
+  ],
+  "ui_findings": [
+    "UI-001",
+    "UI-002",
+    "UI-003",
+    "UI-004",
+    "UI-005",
+    "UI-006",
+    "UI-007",
+    "UI-008",
+    "UI-009",
+    "UI-010",
+    "UI-011",
+    "UI-012"
+  ],
+  "ui_screenshot_index": "docs/reports/R09_SCREENSHOT_INDEX.md",
+  "ui_screenshot_coverage": {
+    "count": 67,
+    "baseline": 9,
+    "after": 58,
+    "desktop_1440x900": 56,
+    "mobile_390x844": 11,
+    "zh_hans": 60,
+    "english": 7,
+    "light": 58,
+    "dark": 9,
+    "index_ids": "S001-S067"
+  },
+  "ui_flow_validation": [
+    {
+      "flow": "login -> feed -> read -> star/tag/original -> back",
+      "result": "PASS",
+      "evidence": "S010/S018/S019/S020"
+    },
+    {
+      "flow": "search -> saved search/topic -> topic result -> event detail -> back",
+      "result": "PASS",
+      "evidence": "S053/S055/S056/S057"
+    },
+    {
+      "flow": "article summary/translate/more tools",
+      "result": "PASS",
+      "evidence": "S011/S021/S022"
+    },
+    {
+      "flow": "ask all/feed/folder/topic/event -> result/citations/no-match",
+      "result": "PASS",
+      "evidence": "S006/S007/S008/S009"
+    },
+    {
+      "flow": "new brief -> daily/weekly -> scope -> advanced -> preview -> save paused -> resume -> run -> history -> notification -> brief page",
+      "result": "PASS",
+      "evidence": "S012/S013/S014/S015/S016/S058"
+    },
+    {
+      "flow": "notifications -> mark one/all -> unread count -> back",
+      "result": "PASS",
+      "evidence": "S016/S017"
+    },
+    {
+      "flow": "settings/language/theme/font/mobile navigation",
+      "result": "PASS",
+      "evidence": "S045-S050/S060/S061"
+    }
+  ],
+  "ui_responsive_validation": {
+    "desktop": "PASS",
+    "mobile_390x844": "PASS",
+    "mobile_sheet_panel_px": 669,
+    "mobile_sheet_cancel_bottom_px": 828,
+    "mobile_360": "NOT_RUN",
+    "zoom_200": "NOT_RUN",
+    "horizontal_overflow": "none observed at 390x844"
+  },
+  "ui_accessibility_validation": {
+    "keyboard_dialog_focus": "PARTIAL",
+    "aria_attributes": "PARTIAL",
+    "screen_reader": "NOT_RUN",
+    "wcag_aa": "NOT_RUN",
+    "min_touch_target_px": 44
+  },
+  "ui_i18n_theme_validation": {
+    "zh_hans": "PASS",
+    "english": "PASS",
+    "mixed_language_synthetic_content": "KNOWN",
+    "light": "PASS",
+    "dark": "PASS",
+    "notification_actions_zh": "PASS",
+    "no_match_zh": "PASS"
+  },
+  "ui_version_provenance": {
+    "ui_static_source": "repository media/ + templates/",
+    "build": "docker/app.Dockerfile collectstatic",
+    "production_image": "b12586c-20261211-1204",
+    "browser": "Playwright Chromium 150",
+    "dev_url": "http://127.0.0.1:8080"
+  },
+  "ui_unverified_areas": [
+    "full WCAG 2.1 AA",
+    "screen reader",
+    "360px viewport",
+    "200% zoom",
+    "real user feedback",
+    "production UI full click path after deploy"
+  ],
+  "ui_next_round_recommendations": [
+    "run accessibility audit",
+    "add 360px regression",
+    "capture production UI with a temporary account",
+    "add visual regression snapshots"
+  ],
+  "production_audit_coverage": {
+    "pre_deploy": "2026-12-11T03:15:58Z",
+    "post_deploy": "2026-12-11T04:12:25Z",
+    "web_logs_post_deploy_lines": 67,
+    "web_errors_post_deploy": 0,
+    "pg_errors_post_deploy": 0,
+    "redis_errors_post_deploy": 0,
+    "diagnostics_ms": 85.4,
+    "diagnostics_errors": [],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "users": 2,
+    "feeds": 44,
+    "stories": 5034,
+    "subscriptions": 37,
+    "active_subscriptions": 34,
+    "clusters": 71,
+    "members": 118,
+    "orphan_members": 0,
+    "unclustered": 31,
+    "stale_zero_subscriber": 7,
+    "ai_digests_done": 27,
+    "queues": {
+      "broker": {
+        "ai": 0,
+        "archive": 0,
+        "celery": 0,
+        "new_feeds": 0,
+        "update_feeds": 0
+      },
+      "redis": {
+        "ai": 0,
+        "archive": 0,
+        "celery": 0,
+        "new_feeds": 0,
+        "update_feeds": 0
+      }
+    }
+  },
+  "production_findings": [
+    {
+      "id": "PROD-001",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P1"
+    },
+    {
+      "id": "PROD-002",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P1"
+    },
+    {
+      "id": "PROD-003",
+      "status": "OPEN",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-004",
+      "status": "OPEN",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-005",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-006",
+      "status": "OPEN",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-007",
+      "status": "PARTIAL",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-008",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-009",
+      "status": "EXTERNAL",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-010",
+      "status": "PARTIAL",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-011",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-012",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-013",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P1"
+    },
+    {
+      "id": "PROD-014",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-015",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-016",
+      "status": "FIXED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-017",
+      "status": "OPEN",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-018",
+      "status": "OPEN",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-019",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-020",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-021",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-022",
+      "status": "VERIFIED_CLOSED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-023",
+      "status": "FIXED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-024",
+      "status": "FIXED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-025",
+      "status": "FIXED",
+      "severity": "P2"
+    },
+    {
+      "id": "PROD-026",
+      "status": "FIXED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-027",
+      "status": "FIXED",
+      "severity": "P3"
+    },
+    {
+      "id": "PROD-028",
+      "status": "OPEN",
+      "severity": "P2"
+    }
+  ],
+  "findings_history": {
+    "total": 40,
+    "PROD": 27,
+    "UI": 13,
+    "status_counts": {
+      "VERIFIED_CLOSED": 13,
+      "OPEN": 5,
+      "PARTIAL": 2,
+      "EXTERNAL": 1,
+      "FIXED": 19
+    },
+    "path": "docs/reports/R09_FINDINGS.json"
+  },
+  "production_log_review_after_deploy": {
+    "window_start": "2026-12-11T04:08:58Z",
+    "web_lines": 67,
+    "web_errors": 0,
+    "pg_errors": 0,
+    "redis_errors": 0
+  },
+  "ai_request_metrics": {
+    "business_digests": 3,
+    "logical_calls": "UNKNOWN",
+    "provider_attempts": "UNKNOWN",
+    "recorded_tokens": 20089,
+    "tokens_source": "ai_budget usage delta 11669->31758",
+    "latency": "UNKNOWN per call",
+    "model": "configured production model"
+  },
+  "ai_usage": {
+    "day_tokens_end": 31758,
+    "month_tokens_end": 227788,
+    "day_limit": 2000000,
+    "month_limit": 10000000,
+    "concurrency": 2,
+    "unknown_usage": 0
+  },
+  "ai_cost": {
+    "currency": "UNKNOWN",
+    "amount": null,
+    "note": "No reliable provider bill retrieved; not treated as zero"
+  },
+  "cache_validation": {
+    "scope_refresh": "PASS",
+    "repeat_question": "PASS",
+    "scheduled_repeat": "PASS",
+    "explicit_regenerate": "PASS",
+    "permission_check_on_hit": "PASS"
+  },
+  "task_lifecycle_validation": {
+    "queue": "ai",
+    "cancel": "PASS",
+    "retry": "PASS",
+    "owner_fencing": "PASS",
+    "progress": "PASS",
+    "history": "PASS",
+    "browser_close": "background continues"
+  },
+  "retrieval_validation": {
+    "scope_hard_filter": "PASS",
+    "unknown_scope": "REJECTED",
+    "no_match_model_call": "NONE",
+    "sent_manifest": "PASS",
+    "sent_count_last": 5,
+    "omitted_count_last": 0,
+    "truncated_last": false
+  },
+  "ai_quality_evaluation": {
+    "method": "engineering spot check on synthetic/production scheduled briefs",
+    "result": "related and readable",
+    "independent_human_fact_check": "NOT_RUN",
+    "real_user_feedback": "NONE"
+  },
+  "schedule_validation": "PASS_NATURAL_BEAT",
+  "schedule_live_timeline": [
+    {
+      "schedule_id": 2,
+      "name": "R09 自然调度验证",
+      "scheduled_for": "2026-12-11T04:00:52.628137Z",
+      "run_id": 4,
+      "run_created": "2026-12-11T04:01:24.674270Z",
+      "run_done": "2026-12-11T04:01:35.211414Z",
+      "digest_id": 59,
+      "stories": 5,
+      "candidate_count": 15,
+      "new_count": 5,
+      "notification_url": "/reader/ai/brief/59"
+    },
+    {
+      "schedule_id": 3,
+      "name": "R09 发送清单验证",
+      "scheduled_for": "2026-12-11T04:10:38.966474Z",
+      "run_id": 6,
+      "run_created": "2026-12-11T04:11:32.124072Z",
+      "run_done": "2026-12-11T04:11:38.984016Z",
+      "digest_id": 61,
+      "stories": 5,
+      "candidate_count": 15,
+      "new_count": 5,
+      "sent_count": 5,
+      "notification_url": "/reader/ai/brief/61"
+    }
+  ],
+  "automatic_budget": {
+    "global_day": 2000000,
+    "global_month": 10000000,
+    "dedicated_subquota": "NOT_IMPLEMENTED",
+    "manual_reserve": "NOT_IMPLEMENTED",
+    "backpressure": "PARTIAL",
+    "status": "OPEN"
+  },
+  "incremental_validation": {
+    "candidates": 15,
+    "new": 5,
+    "previous_manifest_dedupe": "PASS",
+    "overlap_hours": 2,
+    "duplicate_occurrence": "PASS",
+    "max_stories_truncation": "PARTIAL"
+  },
+  "notification_validation": {
+    "unread_count": "PASS",
+    "mark_one": "PASS",
+    "mark_all": "PASS",
+    "pagination": "PASS",
+    "retention": "PASS",
+    "title_zh": "PASS",
+    "link_owner_scope": "PASS"
+  },
+  "resource_budget_enforcement": {
+    "heavy_gate_mib": 2048,
+    "first_build_available_mib": 2041,
+    "second_build_available_mib": 1499,
+    "gate_exception": true,
+    "note": "First build was 7 MiB below the heavy gate; recorded rather than claiming a pass."
+  },
+  "resource_samples": [
+    {
+      "when": "R09 start",
+      "available_mib": 1433
+    },
+    {
+      "when": "before first build",
+      "available_mib": 2041
+    },
+    {
+      "when": "before second build",
+      "available_mib": 1499
+    },
+    {
+      "when": "post-deploy host",
+      "available_mib": 2531,
+      "disk_free_gb": 55,
+      "disk_used_pct": 42,
+      "web_mem": "319MiB/1GiB",
+      "web_cpu": "0.36%"
+    }
+  ],
+  "build_count": 2,
+  "resource_cleanup": {
+    "dev_stack_stopped_for_build": true,
+    "dev_stack_restored": true,
+    "playwright_closed": true,
+    "production_probe_deleted": true,
+    "backups_deleted": false,
+    "images_pruned": false
+  },
+  "release_history": [
+    {
+      "tag": "3766d00-20261211-1156",
+      "commit": "3766d00",
+      "ci": "48709160839",
+      "ci_result": "success"
+    },
+    {
+      "tag": "b12586c-20261211-1204",
+      "commit": "b12586c",
+      "ci": "48710535025",
+      "ci_result": "success"
+    }
+  ],
+  "gates": {
+    "django_tests": {
+      "passed": 762,
+      "failed": 0
+    },
+    "deploy_tests": {
+      "passed": 27,
+      "failed": 0
+    },
+    "migration_audit": "PASS",
+    "system_check": "PASS",
+    "makemigrations_check": "PASS",
+    "node_check": "PASS",
+    "ci": "PASS",
+    "deploy": "PASS",
+    "health": "PASS",
+    "post_deploy_logs": "PASS",
+    "natural_beat": "PASS",
+    "sent_manifest": "PASS",
+    "accessibility": "PARTIAL",
+    "automatic_subquota": "NOT_IMPLEMENTED",
+    "ui_screenshots": "PASS",
+    "route_names": "PASS"
+  },
+  "next_round_recommendations": [
+    "fix PROD-003 duplicate-key root cause",
+    "design automatic subquota/backpressure",
+    "reconcile provider bill",
+    "add WCAG/360px tests",
+    "resolve stale feeds and event orphan with reversible ops"
+  ],
+  "findings": {
+    "total": 40,
+    "PROD": 28,
+    "UI": 12,
+    "status_counts": {
+      "VERIFIED_CLOSED": 13,
+      "OPEN": 6,
+      "PARTIAL": 2,
+      "EXTERNAL": 1,
+      "FIXED": 18
+    },
+    "path": "docs/reports/R09_FINDINGS.json"
+  },
+  "release": {
+    "version": "v0.10.0",
+    "tag": "v0.10.0",
+    "status": "STABLE_RELEASED",
+    "source_commit": "b12586c",
+    "feature_commit": "3766d00",
+    "image": "rssnews/web:b12586c-20261211-1204",
+    "image_id": "sha256:42668ecaf5b8656acf2165bd48c076dc357dc8c6bbe74acb752ea95bca6c1641",
+    "migrations": 68,
+    "production_deployed": true,
+    "tag_created": true,
+    "release_created": true,
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.10.0"
+  }
+}

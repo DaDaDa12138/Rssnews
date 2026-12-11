@@ -8013,19 +8013,30 @@ body.NB-digest-open #story_taskbar {
     resize: vertical;
 }
 .NB-ask-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr) auto;
+    align-items: end;
+    gap: 10px;
     margin-top: 10px;
 }
 .NB-ask-scope {
-    min-width: 140px;
+    min-width: 0;
 }
 
 .NB-ask-row label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
     color: var(--nb-text-soft);
     font-size: 12px;
+}
+.NB-ask-row select {
+    width: 100%;
+    min-width: 0;
+}
+.NB-ask-submit {
+    min-width: 96px;
 }
 .NB-ask-result {
     margin-top: 14px;

@@ -276,3 +276,28 @@ class BudgetTests(TestCase):
         granted = [result for result in results if result]
         self.assertEqual(len(granted), 10)
         self.assertEqual(sum(granted), 100)
+
+
+class AutomaticCategoryPropagationTests(TestCase):
+    def test_chunk_worker_inherits_scheduled_category(self):
+        seen = []
+
+        def fake_call_model(*args, **kwargs):
+            seen.append(ai_budget.current_category())
+            return "note"
+
+        with mock.patch("apps.reader.ai_summary.call_model", side_effect=fake_call_model):
+            with mock.patch("django.core.cache.cache.get", return_value=None):
+                with mock.patch("django.core.cache.cache.set"):
+                    note = ai_summary._chunk_note(
+                        {"title": "Source", "feed_id": 1, "stories": []},
+                        0,
+                        1,
+                        "24h",
+                        "test:chunk",
+                        True,
+                        "scheduled",
+                    )
+
+        self.assertEqual(note, "note")
+        self.assertEqual(seen, ["scheduled"])

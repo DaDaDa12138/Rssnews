@@ -1246,7 +1246,23 @@ def plan_chunks(feed_stories):
     return planned
 
 
-def _chunk_note(group, index, total, window_label, cache_key, refresh):
+def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None):
+    """Run one map chunk with the caller's budget category.
+
+    ThreadPoolExecutor does not copy contextvars into workers. Without this
+    explicit handoff a scheduled digest's map phase would reserve from the
+    manual quota while its merge phase reserved from the automatic quota.
+    """
+    if category:
+        token = ai_budget.set_category(category)
+        try:
+            return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+        finally:
+            ai_budget.reset_category(token)
+    return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+
+
+def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
     from django.core.cache import cache
 
     if not refresh:
@@ -1269,6 +1285,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     from django.core.cache import cache
 
     cache_key = f"ai-digest:v1:overview:{key}"
+    category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
         if cached:
@@ -1309,7 +1326,14 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
-                    _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
+                    _chunk_note,
+                    batch,
+                    index,
+                    len(group["chunks"]),
+                    window_label,
+                    chunk_key,
+                    refresh,
+                    category,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -1512,6 +1536,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
     from django.core.cache import cache
 
     cache_key = f"ai-digest:v1:source:{key}"
+    category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
         if cached:
@@ -1542,6 +1567,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                     window_label,
                     f"ai-digest:v1:chunk:{key}:source:{index}",
                     refresh,
+                    category,
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }
@@ -1578,6 +1604,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
     from django.core.cache import cache
 
     cache_key = f"ai-digest:v1:overview:{key}"
+    category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
         if cached:
@@ -1607,7 +1634,14 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
-                    _chunk_note, batch, index, len(group["chunks"]), window_label, chunk_key, refresh
+                    _chunk_note,
+                    batch,
+                    index,
+                    len(group["chunks"]),
+                    window_label,
+                    chunk_key,
+                    refresh,
+                    category,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -1633,6 +1667,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
     from django.core.cache import cache
 
     cache_key = f"ai-digest:v1:source:{key}"
+    category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
         if cached:
@@ -1659,6 +1694,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                     window_label,
                     f"ai-digest:v1:chunk:{key}:source:{index}",
                     refresh,
+                    category,
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }

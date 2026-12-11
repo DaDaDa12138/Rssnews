@@ -378,3 +378,24 @@ token、usage_source、may_have_billed 和错误摘要；不记录 prompt、输�
 `ReapReaderNotifications` 默认只返回 `would_expire`/`would_cap`，不删除；只有
 `NOTIFICATION_RETENTION_ENABLED=True` 才物理删除已读 >90 天或超出 500 条的部分，未读永不
 删除。理由：R09 的删除策略没有 owner 明确授权；R10 先让策略可观察，再谈启用。
+
+## D48 — 本机 heavy 门禁拒绝时改走 GitHub 托管构建（R11）
+
+本机可用内存 1,121–1,315 MiB，低于 heavy 构建 2,048 MiB 阈值；R11 不降低阈值、不杀别的
+项目，改由 `.github/workflows/release-image.yml` 在 `ubuntu-latest` 构建并验证。理由：
+资源门禁是硬约束，托管 runner 提供可复现的构建环境；下载归档后仍走 `release.sh` 的迁移、
+备份、健康检查与回滚状态机。
+
+## D49 — 生产只部署不可变候选归档，并分开记录两种 digest（R11）
+
+CI 产出压缩 docker archive + `SHA256SUMS` + `build-manifest.json`；生产按 tag 加载后部署，
+不在生产重建。`build-manifest.json` 的 `image_id` 记录 config digest，`manifest_digest`
+单独记录 BuildKit manifest list digest，避免把两者混为一个字段。理由：可追溯、可回滚，
+且多架构/OCI 元数据不被误读。
+
+## D50 — 发布前全量备份，镜像只保留当前/上一版/两个恢复点（R11）
+
+`release.sh` 只备份 PostgreSQL；R11 在最终清理前执行 `backup-all.sh`，得到 PostgreSQL +
+Redis + media 的可校验快照。镜像保留 `44d50d9-ci`（当前）、`2f8abfb-ci`（上一版）、
+`3f777d3...ci-4`（R11 首次部署）、`b12586c-20261211-1204`（v0.10.0）。理由：回滚需要至少
+上一版，Redis/media 不在 release.sh 的 PostgreSQL dump 内；不执行全局 prune。

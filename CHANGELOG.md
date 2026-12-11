@@ -1,8 +1,38 @@
 # Changelog
 
-## R10 — 全局界面收敛、移动 Ask、AI 自动子配额（工作树，未发布，2026-12-11）
+## v0.11.0 — R11 托管构建、不可变镜像发布与生产复验（生产发布，2026-12-11）
 
-状态：**已开发、已测试、未构建/未部署**。原因：本机可用内存 1,121–1,315 MiB，低于强制的 2,048 MiB heavy 构建阈值；未绕过门禁。
+状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 UI/AI/自然调度复验**。
+
+### 发布链
+
+- 新增 `.github/workflows/release-image.yml`：`workflow_dispatch` 在 `ubuntu-latest` 构建 base + app，校验 `/srv/newsblur/static/staticfiles.json`、`manage.py check`、`makemigrations --check`，导出压缩镜像归档、`SHA256SUMS`、`build-manifest.json`，保留 14 天 artifact。
+- OCI 标签记录 source/revision/version；`build-manifest.json` 同时记录 config image ID 与 BuildKit manifest digest，修复原先把 manifest digest 误标为 `image_id` 的问题。
+- 生产 `deploy/release.sh` 从下载的候选归档加载并部署 `44d50d9-ci`，上一版 `2f8abfb-ci`；备份 `/srv/backups/newsblur-20261211-193242.dump`。
+
+### 界面修复
+
+- 提醒弹窗异步加载后 `self.recenter` 丢失接收者，导致容器高度 150px、底部动作被裁；补 `var self = this` 后容器 294px、动作可见。
+- 简报高级选项展开不触发 simplemodal resize，保存/预览/删除被裁；所有 `details > summary` 统一 defer `$.modal.resize()`，生产容器 691px。
+- 中文来源数改为 `%(count)s 个订阅源`；英文仍为 `1 feeds`（OPEN）。
+
+### 真实生产验证
+
+- 自然 Beat：计划 4 `R11 自然调度验证` 于 `2026-12-11T11:15:17Z` 到期，run 7 `4:20261211T111517Z` done，digest 68 3 篇/1 section/566 字符，提醒 `/reader/ai/brief/68`；scheduled attempt 5,421 tokens。
+- Ask：digest 63/65/66/67/69 覆盖 all/feed/topic/event；folder 返回合法 no_match。真实 provider 中文回答并带来源。
+- 8 次 provider 尝试 50,886 tokens（7 manual / 1 scheduled），UNKNOWN 0，`may_have_billed` 8；自动日配额 5,421/600,000，全局日 100,758/2,000,000。
+- 50 张生产截图、75 行功能矩阵、50 条发现；详见 `docs/reports/R11_*`。
+- 778 项 Django + 27 项部署测试由 CI `48773282296` 通过；镜像构建 `48773295045` 通过；本机测试被 1,024 MiB 门禁拒绝，未绕过。
+- 全量备份 `r11-full-20261211-120143` PASS（PostgreSQL 15M、Redis 760K、媒体 5.6M）；清理 50 个旧镜像标签，镜像 124→69、磁盘 40G→33G。
+- 验证临时账号 `r11_probe_prod` 及其 digest/计划/通知/主题/attempt 已删除；生产恢复 2 账号/37 订阅/28 digest/0 计划。
+
+### 已知
+
+- 英文 `1 feeds`、简报输出 `[[ChatGPT Pro]]` 括号、200% 缩放横向裁切、移动提醒顶部锚定、图片/空正文故事仍会触发无意义摘要调用；PROD-004/006/007/010/017/022 仍 OPEN/PARTIAL。
+
+## R10 — 全局界面收敛、移动 Ask、AI 自动子配额（已并入 v0.11.0，2026-12-11）
+
+状态：**已开发、已测试，随 v0.11.0 部署到生产**。R10 本地 heavy 构建曾被 1,024/2,048 MiB 资源门禁拒绝，R11 改由 GitHub Actions 构建，未绕过门禁。
 
 ### 界面与入口
 
@@ -23,7 +53,7 @@
 
 - 776 Django + 27 deploy 测试通过；`manage.py check`、`makemigrations --check`、`node --check` 通过。
 - 生产只读审计：2 用户/44 feeds/5,038 stories/75 clusters/0 orphan；web 24h 0 ERROR；PG 3 条 duplicate-key 待部署修复。
-- 未提交、未构建、未部署；生产仍 v0.10.0 `b12586c-20261211-1204`。
+- R10 代码最终由 R11 的 CI 镜像 `44d50d9-ci` 部署；R10 文档保留当时的未发布记录。
 
 ## v0.10.0 — R09 导航重组、简报/提醒体验与可靠性收口（生产发布，2026-12-11）
 

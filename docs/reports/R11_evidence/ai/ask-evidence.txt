@@ -1,0 +1,64 @@
+53 objects imported automatically (use -v 2 for details).
+
+[
+  {
+    "id": 63,
+    "status": "done",
+    "question": "deepseek pro 多模态有什么进展？",
+    "scope": "all",
+    "hours": 72,
+    "stories": 1,
+    "retrieval": "exact",
+    "overview": "现有订阅里没有能回答「进展」的材料——只有一条帖子，而且它本身就是在提问，不是结论。\n\n唯一相关的条目：LINUX DO 上有用户 Charlin Chen 发帖问「deepseek pro 支持多模态了？什么时候开始的？是真多模态吗？」—"
+  },
+  {
+    "id": 64,
+    "status": "done",
+    "question": "deepseek pro 多模态有什么进展？",
+    "scope": "all",
+    "hours": 72,
+    "stories": 1,
+    "retrieval": "exact",
+    "overview": "现有订阅里没有能回答「进展」的材料——只有一条帖子，而且它本身就是在提问，不是结论。\n\n唯一相关的条目：LINUX DO 上有用户 Charlin Chen 发帖问「deepseek pro 支持多模态了？什么时候开始的？是真多模态吗？」—"
+  },
+  {
+    "id": 65,
+    "status": "done",
+    "question": "LINUX DO 最近在讨论什么？",
+    "scope": "feed",
+    "hours": 168,
+    "stories": 12,
+    "retrieval": "relaxed",
+    "overview": "这一批是 LINUX DO「最新话题」列表在 2026-12-09 当天的快照（13 条），不是全站热度榜。从这批内容看，讨论集中在下面几块：\n\n1. AI 订阅省钱与账号实操（最热的一类）\n- 有人完整复盘了 Gemini 学生认证的过程"
+  },
+  {
+    "id": 66,
+    "status": "done",
+    "question": "AI 观察主题最近有哪些进展？",
+    "scope": "topic",
+    "hours": 168,
+    "stories": 2,
+    "retrieval": "relaxed",
+    "overview": "结论\n\n提供的两条内容都不是「AI 观察」这个主题的专门内容，也没有任何一条以该主题的名义做综述或盘点。因此严格说，这些条目不足以回答「AI 观察主题最近有哪些进展」。能确认的只是：两条同属 AI 相关动态，集中在模型/agent 的实际使"
+  },
+  {
+    "id": 67,
+    "status": "done",
+    "question": "这个事件有哪些不同来源的报道？",
+    "scope": "event",
+    "hours": 168,
+    "stories": 2,
+    "retrieval": "event",
+    "overview": "结论\n\n这次提供的材料里只有 2 条，其中真正包含事件细节的只有 1 条；另一条是社区转发，没有独立信息，也看不出有独立采访。因此严格来说，这里只有“一个来源的报道 + 一次二次转发”，并不构成两个独立信源的交叉验证。\n\n各来源分别报了什么"
+  },
+  {
+    "id": 69,
+    "status": "done",
+    "question": "LINUX DO 最近在讨论什么？",
+    "scope": "feed",
+    "hours": 168,
+    "stories": 12,
+    "retrieval": "relaxed",
+    "overview": "先给结论\n\n这个订阅源里只有 12 条 帖子，时间都集中在 2026-12-09 一天，因此它们只能代表这一天的切片，不能代表整个站点的长期话题分布。就这一批来看，讨论重心明显偏向 AI 工具链（订阅、Agent、Codex/Antigra"
+  }
+]

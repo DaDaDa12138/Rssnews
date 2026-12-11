@@ -164,3 +164,15 @@
 | TD-76 | 移动提醒弹窗顶部锚定 | 视觉不一致，无内容裁切 | P3 | 加载完成后重新居中或使用固定高度骨架 |
 | TD-77 | 英文筛选标签宽度不足 | 1440px 下 `ALL · NEWES` 裁切 | P3 | 给 pill 增加 4–6px inline padding 或 min-width |
 | TD-78 | 真实第三方站点路径未全量回归 | SUB-02/03/05、EVENT-03/04、READ-11 仍 PARTIAL | P2 | 用隔离测试站点补端到端，不拿生产订阅做破坏性操作 |
+
+## R11 新增 / 更新
+
+| ID | 债务 | 影响 | 优先级 | 建议 |
+| --- | --- | --- | --- | --- |
+| TD-79 | 英文来源数仍为 `1 feeds` | 英文文案语法错误；R11-UI-018 OPEN | P3 | 用 ngettext/plural 形式，中文保持 `%(count)s 个订阅源` |
+| TD-80 | Brief 正文直接显示 `[[ChatGPT Pro]]` | 读者看到原始引用语法；R11-AI-019 OPEN | P3 | 只清理非 story-hash 的双方括号，保留合法引用 |
+| TD-81 | 200% 缩放仍横向裁切 | WCAG reflow 未达标；R11-A11Y-021 PARTIAL | P2 | 在 720 CSS px 切到双栏/单栏，补 1280/1440 回归 |
+| TD-82 | 移动提醒仍顶部锚定 | 视觉不一致，无裁切；UI-015 PARTIAL | P3 | 加载后 resize/居中或固定骨架 |
+| TD-83 | 图片/空正文故事会触发真实摘要调用 | 浪费 token 且返回英文无内容；R11-AI-020 OPEN | P2 | `_plain_text` 后预检，空/软连字符/纯二进制直接本地拒绝，不预留不调用 |
+| TD-84 | 镜像/备份保留仍靠手工 | 会再次累积；PROD-006 PARTIAL | P3 | 白名单保留任务，dry-run 先行；只删本项目 tag/过期备份 |
+| TD-85 | Ask scope 依赖 assets 加载时序 | 首次打开可能只有 All；R11-UI-023 PARTIAL | P3 | assets 更新后重渲染 scope，或显示加载态 |

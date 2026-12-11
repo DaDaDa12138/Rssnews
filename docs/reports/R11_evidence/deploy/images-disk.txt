@@ -1,0 +1,6 @@
+rssnews/web:44d50d9-ci ef3554964a9f 465MB
+rssnews/web:2f8abfb-ci 2a4ba954d222 465MB
+rssnews/web:3f777d355d6855030f49ea2fecd7ba7c2b61a989-ci-4 8cebbcb96518 465MB
+rssnews/web:b12586c-20261211-1204 42668ecaf5b8 454MB
+/dev/sda1        98G   33G   61G  36% /
+1.5G	/srv/backups

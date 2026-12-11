@@ -513,3 +513,38 @@ R10 以 v0.10.0 `b12586c` 为基线，完成只读生产审计、界面收敛、
 | UI-015 | OPEN | 移动提醒弹窗顶部锚定，可用但未垂直居中 |
 
 仍 OPEN/PARTIAL：PROD-004、006、007、010、017、022。R10 没有把“代码已改”写成“生产已验证”；发布被 2,048 MiB 资源门禁阻断，证据在 `docs/reports/R10_evidence/gates/`。
+
+## R11 更新（2026-12-11，生产 44d50d9-ci）
+
+R11 以 v0.10.0 `b12586c` 为基线，完成托管构建、不可变镜像部署、真实生产 UI/AI/自然调度复验。完整发现见 `docs/reports/R11_FINDINGS.json`（50 条）；本文件保留稳定 ID 与状态变化。
+
+### 覆盖
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | 30m logs, health, headers |
+| PostgreSQL | CHECKED | 30m error count; 0 |
+| Redis/cache | CHECKED | run_id, keys, budget counters |
+| Core worker/beat | CHECKED | heartbeat, queue depth |
+| AI worker/provider | CHECKED | 8 attempts, 50,886 tokens, real answers |
+| Schedules/notifications | CHECKED | run 7, digest 68, notification 6 |
+| Feed freshness | PARTIAL | 7 inactive >30d; PROD-004 |
+| Backups/images/disk | CHECKED | full backup PASS; 4 images kept |
+| Provider currency cost | PARTIAL | invoice/price table still UNKNOWN |
+| Retention execution | PARTIAL | dry-run only; no owner authorization |
+| Accessibility/200% zoom | PARTIAL | 50 screenshots; reflow still clips |
+| Fault injection | N/A | out of scope |
+
+### 状态变化
+
+| ID | R11 状态 | 说明 |
+| --- | --- | --- |
+| PROD-003 | VERIFIED_CLOSED | advisory-xact-lock 已部署；30m PG 0 ERROR，无新 duplicate-key |
+| PROD-028 | VERIFIED_CLOSED | 自动 run 7 计 5,421/600,000；manual 未消耗 auto；attempts 8/UNKNOWN 0 |
+| PROD-006 | PARTIAL | 手工清理 50 个旧 tag、保留 4 镜像；无定时保留任务 |
+| PROD-022 | PARTIAL | 保留任务仍默认 dry-run，生产通知未删除 |
+| UI-014 | OPEN | 英文 1440px 仍显示 `ALL · NEWE…` 裁切 |
+| UI-015 | PARTIAL | 桌面提醒弹窗已居中；390x844 仍顶部锚定 |
+| PROD-004/007/010/017 | OPEN/PARTIAL | stale feeds、审计查询噪声、单 worker 心跳、币种成本 |
+
+新增 `R11-UI-016..018`、`R11-AI-019..020`、`R11-A11Y-021`、`R11-OPS-022`、`R11-UI-023`：提醒弹窗 recenter、高级简报 resize、英文复数、brief 方括号、空正文摘要、200% reflow、发布前全量备份、Ask scope 资源时序。

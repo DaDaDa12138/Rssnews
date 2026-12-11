@@ -1,0 +1,13 @@
+Build and verify candidate image	Save compressed candidate archive	2026-12-11T11:28:45.7951735Z [36;1mdocker save "$IMAGE_REPO:$IMAGE_TAG" | gzip -1 > "dist/rssnews-web-${IMAGE_TAG}.tar.gz"[0m
+Build and verify candidate image	Save compressed candidate archive	2026-12-11T11:28:45.7952229Z [36;1msha256sum "dist/rssnews-web-${IMAGE_TAG}.tar.gz" | tee "dist/SHA256SUMS"[0m
+Build and verify candidate image	Save compressed candidate archive	2026-12-11T11:28:49.9102956Z 7643c6af8859c16a44d8f8106f87a1b3e87e5ad793324cf9faf2fdbe6b4d5e8a  dist/rssnews-web-44d50d9-ci.tar.gz
+Build and verify candidate image	Save compressed candidate archive	2026-12-11T11:28:49.9143676Z -rw-r--r-- 1 runner runner 168M Dec 11 11:28 rssnews-web-44d50d9-ci.tar.gz
+Build and verify candidate image	Write build manifest	2026-12-11T11:28:49.9191976Z [36;1mCONFIG_DIGEST="$(tar -xzOf "dist/rssnews-web-${IMAGE_TAG}.tar.gz" manifest.json \[0m
+Build and verify candidate image	Write build manifest	2026-12-11T11:28:49.9194594Z [36;1m  "image_id": "sha256:${CONFIG_DIGEST}",[0m
+Build and verify candidate image	Write build manifest	2026-12-11T11:28:49.9194989Z [36;1m  "manifest_digest": "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")",[0m
+Build and verify candidate image	Write build manifest	2026-12-11T11:28:50.5135158Z   "image_id": "sha256:ef3554964a9f9473b9ce03a30fd19848020875fbb94088fcfbd6e02d3d94bbea",
+Build and verify candidate image	Write build manifest	2026-12-11T11:28:50.5135866Z   "manifest_digest": "sha256:2af17fb15f16135656b359f6b0fd18f7e4a1b114a64bf52d904bede253f0f1d6",
+Build and verify candidate image	Upload candidate image	2026-12-11T11:28:50.5189384Z   name: rssnews-web-44d50d9-ci
+Build and verify candidate image	Upload candidate image	2026-12-11T11:28:56.0316195Z Uploaded bytes 175583220
+Build and verify candidate image	Upload candidate image	2026-12-11T11:28:56.3622757Z Artifact rssnews-web-44d50d9-ci.zip successfully finalized. Artifact ID 16515489720
+Build and verify candidate image	Upload candidate image	2026-12-11T11:28:56.3623416Z Artifact rssnews-web-44d50d9-ci has been successfully uploaded! Final size is 175583220 bytes. Artifact ID is 16515489720

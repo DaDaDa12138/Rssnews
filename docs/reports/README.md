@@ -14,8 +14,9 @@
 | R06 | [R06_DEVELOPMENT_REPORT.md](R06_DEVELOPMENT_REPORT.md) | [R06_SUMMARY.json](R06_SUMMARY.json) | 已开发、已部署生产、16 分钟观察；v0.7.0 |
 | R07 | [R07_DEVELOPMENT_REPORT.md](R07_DEVELOPMENT_REPORT.md) | [R07_SUMMARY.json](R07_SUMMARY.json) | 已开发、已启用生产 AI、真实业务测试、12 分钟观察；v0.8.0 |
 | R08 | [R08_DEVELOPMENT_REPORT.md](R08_DEVELOPMENT_REPORT.md) | [R08_SUMMARY.json](R08_SUMMARY.json) | 已开发、已部署生产、真实手动/自动调度与通知、20 分钟日志复核；v0.9.0 |
-
 | R09 | [R09_DEVELOPMENT_REPORT.md](R09_DEVELOPMENT_REPORT.md) | [R09_SUMMARY.json](R09_SUMMARY.json) | 已开发、已部署生产、真实自然 Beat/通知/AI、67 张截图；v0.10.0 |
+| R10 | [R10_DEVELOPMENT_REPORT.md](R10_DEVELOPMENT_REPORT.md) | [R10_SUMMARY.json](R10_SUMMARY.json) | 已并入 v0.11.0 |
+| R11 | [R11_DEVELOPMENT_REPORT.md](R11_DEVELOPMENT_REPORT.md) | [R11_SUMMARY.json](R11_SUMMARY.json) | 托管构建、不可变镜像部署、真实生产 UI/AI/自然调度；v0.11.0 |
 
 审计底稿（子代理输出，未逐条销项，保留原文以便追溯）：
 
@@ -28,9 +29,19 @@ R02.1 的证据索引在 `R02_1_evidence/`（测试日志、门禁 JSON、截图
 
 报告里的 `NOT_RUN` 表示环境或授权不允许，不是「通过」。不要把未部署的改动写成已上线。
 
+## R11
+
+- `R11_DEVELOPMENT_REPORT.md` — 托管构建、发布、生产审计、真实 AI/调度、UI 与限制。
+- `R11_SUMMARY.json` — 机器可读指标。
+- `R11_FINDINGS.json` — 50 条发现及状态（保留 PROD-001..028、UI-001..015，新增 R11-*）。
+- `R11_FEATURE_MATRIX.md` — 75 行入口矩阵。
+- `R11_SCREENSHOT_INDEX.md` / `.json` — 50 张生产截图索引与 SHA-256。
+- `R11_evidence/` — CI、部署、健康、AI 尝试/预算、调度、审计、备份、门禁证据。
+- `R11_UI_EVIDENCE.zip` — 独立 UI 包（50 PNG + 索引 + README）。
+
 ## R10
 
-- `R10_DEVELOPMENT_REPORT.md` — 开发、审计、门禁、AI/界面/测试与未发布说明。
+- `R10_DEVELOPMENT_REPORT.md` — 开发、审计、门禁、AI/界面/测试；已随 v0.11.0 发布。
 - `R10_SUMMARY.json` — 机器可读指标。
 - `R10_FINDINGS.json` — 42 条发现及状态。
 - `R10_FEATURE_MATRIX.md` — 75 行入口矩阵。

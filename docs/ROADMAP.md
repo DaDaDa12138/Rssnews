@@ -197,8 +197,34 @@
 - [ ] stale feed 可逆停用/恢复命令；备份/镜像保留策略
 - [ ] 更长的质量样本与自动任务子额度
 
-## R10（工作树，未发布）
+## R10 — 全局界面收敛、移动 Ask、AI 自动子配额（已并入 v0.11.0）
 
-全局界面收敛、真实入口验证、AI 自动子配额与 provider 尝试记录已完成代码和测试；因本机
-可用内存低于 2,048 MiB，heavy 构建被资源门禁拒绝，未部署。发布前需在 ≥2 GiB 可用内存
-的构建机执行 `make build`，再按 `release.sh deploy` 走迁移/健康检查/生产审计。
+- [x] 桌面追踪菜单 + 主提问，移动 5 个底部目的地，低频项进入 More sheet
+- [x] 简报列表/编辑器拆分、活动简报保存不误暂停、高级选项折叠、运行历史
+- [x] 自动任务独立日/月子配额（默认全局 30%）、5 键原子预留、Redis fail-closed
+- [x] `reader_aiproviderattempt` 逐次 provider 尝试（迁移 0030），不记录正文/密钥
+- [x] PostgreSQL advisory-xact-lock 修复重复故事键；保留唯一约束
+- [x] 通知保留默认 dry-run，物理删除需显式授权
+- [x] 776 Django + 27 deploy 测试；由 R11 CI 镜像 `44d50d9-ci` 部署
+
+## R11 — 托管构建、不可变镜像部署与生产复验（已完成，v0.11.0）
+
+- [x] GitHub Actions `release-image.yml`：托管测试/镜像构建、静态清单校验、artifact + SHA256SUMS + build manifest
+- [x] 不可变镜像部署 `44d50d9-ci`，上一版 `2f8abfb-ci`，保留 4 个回退 tag
+- [x] 真实生产自然 Beat：run 7 → digest 68（3 篇）、提醒 `/reader/ai/brief/68`
+- [x] 真实生产 Ask：all/feed/topic/event 成功，folder 合法 no_match
+- [x] 自动子配额生产验证：5,421/600,000 日；8 次尝试 50,886 tokens，UNKNOWN 0
+- [x] 提醒弹窗 recenter、简报高级选项 resize、中文来源数修复
+- [x] 50 张生产截图、75 行功能矩阵、50 条发现、EVIDENCE/UI ZIP
+- [x] 全量备份 PASS；镜像清理 124→69、磁盘 40G→33G
+- [ ] 英文 `1 feeds` 与 brief `[[...]]` 渲染
+- [ ] 200% 缩放 reflow、移动提醒垂直居中
+- [ ] 图片/空正文故事的摘要预检与不扣费策略
+- [ ] 可选的镜像/备份保留策略任务；PROD-004/006/007/010/017/022
+
+## 下一轮候选
+
+- 可访问性全路径（键盘/屏幕阅读器/WCAG AA）与 320–360px 回归
+- 第三方站点/OPML/规则/事件纠错的隔离端到端
+- 供应商账单对账与价格表，保持 UNKNOWN 直到 owner 确认
+

@@ -1,0 +1,13 @@
+total 22M
+-rw------- 1 root root  432 Dec 11 20:01 manifest.json
+-rw------- 1 root root 5.6M Dec 11 20:01 media.tar.gz
+-rw------- 1 root root  15M Dec 11 20:01 postgres.dump
+-rw------- 1 root root  111 Dec 11 20:01 redis-dbs.txt
+-rw------- 1 root root 760K Dec 11 20:01 redis.rdb
+-rw------- 1 root root  395 Dec 11 20:01 SHA256SUMS
+SHA256SUMS 395
+redis.rdb 777680
+media.tar.gz 5824384
+manifest.json 432
+postgres.dump 15475106
+redis-dbs.txt 111

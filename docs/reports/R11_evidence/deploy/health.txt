@@ -1,0 +1,5 @@
+rssnews/web:44d50d9-ci sha256:ef3554964a9f9473b9ce03a30fd19848020875fbb94088fcfbd6e02d3d94bbea running restarts=0 oom=false
+/_health/live 200
+/_health/ready 200
+/_health/worker 200
+/_health/ai 200

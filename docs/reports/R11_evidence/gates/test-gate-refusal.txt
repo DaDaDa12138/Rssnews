@@ -1,0 +1,8 @@
+R11 local test gate refusal
+UTC: 2026-12-11T12:07Z
+Command: deploy/ops/resource-gate.sh test
+Available: 912 MiB (then 872 MiB)
+Threshold: 1024 MiB
+Result: exit 1, "refusing test: 872 MiB available, need 1024 MiB"
+Follow-up: make test-all ARGS='--keepdb --noinput' exit 2 without starting tests.
+Substitute: GitHub Actions CI 48773282296 passed 778 Django tests + deploy/config jobs for commit 44d50d9.

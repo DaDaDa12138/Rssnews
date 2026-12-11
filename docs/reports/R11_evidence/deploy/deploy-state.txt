@@ -1,0 +1,9 @@
+phase=succeeded
+current_tag=44d50d9-ci
+previous_tag=2f8abfb-ci
+candidate_tag=44d50d9-ci
+stamp=20261211-193242
+updated_at=2026-12-11T11:33:57Z
+phase_at=1796988837
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-600971-20261211-193242
+detail=backup=/srv/backups/newsblur-20261211-193242.dump

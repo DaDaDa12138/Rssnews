@@ -1,0 +1,3 @@
+53 objects imported automatically (use -v 2 for details).
+
+{"attempts": 0, "digests": {"done": 28}, "budget": {"day": 100758, "month": 296788, "day_limit": 2000000, "month_limit": 10000000, "auto_day": 5421, "auto_month": 5421, "auto_day_limit": 600000, "auto_month_limit": 3000000, "concurrent": 0, "max_concurrent": 2, "unknown": 0, "checked_at": 1796992089.8935676}}

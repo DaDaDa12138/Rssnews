@@ -465,6 +465,17 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.11.0（2026-12-11，R11 托管构建、不可变镜像发布与生产 UI/AI 复验）
+
+- 发布链改为 GitHub Actions 托管构建：`ubuntu-latest` 上校验静态清单、`manage.py check`、`makemigrations --check`，产出压缩镜像归档、`SHA256SUMS` 和 `build-manifest.json`（config image ID 与 manifest digest 分开记录）。
+- 生产从 CI 候选镜像不可变部署：`44d50d9-ci`（R10 功能 + R11 修复），上一版 `2f8abfb-ci`；保留 `3f777d3...ci-4`、`b12586c-20261211-1204` 作为回退镜像。
+- 修复提醒弹窗异步加载后不重新居中（`self.recenter` 丢接收者）、简报高级选项展开后保存/预览被裁切；中文简报来源数改为 `%(count)s 个订阅源`。
+- 真实生产复验：自然 Beat run 7 → digest 68（3 篇、1 个 section、566 字符），提醒指向 `/reader/ai/brief/68`；8 次 provider 尝试共 50,886 tokens（7 manual / 1 scheduled，UNKNOWN 0）；自动子配额 5,421/600,000。
+- 生产 UI 50 张有效截图（桌面/移动/中英/深浅色/200% 缩放），75 行功能矩阵 45 PASS / 16 FIXED / 14 PARTIAL / 0 BROKEN；发现 50 条（15 VERIFIED_CLOSED / 21 FIXED / 7 PARTIAL / 6 OPEN / 1 EXTERNAL）。
+- 778 项 Django + 27 项部署测试由 CI 通过；本机测试/构建被 1,024/2,048 MiB 资源门禁拒绝，未绕过；全量备份 `r11-full-20261211-120143` PASS。
+- 生产临时账号 `r11_probe_prod` 及其 7 个 digest、1 个计划/run、1 条通知、1 个主题、8 条 attempt 已删除，生产恢复 2 账号/37 订阅/28 digest。
+- 已知：英文 `1 feeds`、brief 中 `[[ChatGPT Pro]]` 括号、200% 缩放横向裁切、移动提醒顶部锚定、图片/空正文故事仍会触发无意义摘要调用。
+
 ### v0.10.0（2026-12-11，R09 导航重组、简报/提醒体验与可靠性收口）
 
 - 保存搜索头部改为 `追踪` 菜单 + 主 `提问`，主题/事件/简报/提醒不再六个同级按钮；文章工具收进 `更多操作`。

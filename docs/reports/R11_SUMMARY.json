@@ -1,0 +1,301 @@
+{
+  "round": "R11",
+  "date": "2026-12-11",
+  "baseline": "v0.10.0 b12586c-20261211-1204",
+  "release": "v0.11.0",
+  "objective": "GitHub-hosted build/test/image, immutable deploy, real production UI/AI/schedule validation, normalized release docs, cleanup, evidence packages; no fake success.",
+  "source": {
+    "head_commit": "44d50d9d6bab48acd7e2f357962f605924ca3640",
+    "previous_commit": "2f8abfb",
+    "tag": "v0.11.0"
+  },
+  "pipeline": {
+    "workflow": ".github/workflows/release-image.yml",
+    "runs": {
+      "tests": "48773282296",
+      "image": "48773295045"
+    },
+    "tests_result": "success",
+    "image_result": "success",
+    "artifact_name": "rssnews-web-44d50d9-ci",
+    "artifact_bytes": 175583220,
+    "artifact_sha256": "7643c6af8859c16a44d8f8106f87a1b3e87e5ad793324cf9faf2fdbe6b4d5e8a",
+    "archive_upload_sha256": "b4eaa1a3b1a642b0eb84daa153776218a553d330184075e806a4240b76fd8948",
+    "image_id": "sha256:ef3554964a9f9473b9ce03a30fd19848020875fbb94088fcfbd6e02d3d94bbea",
+    "manifest_digest": "sha256:2af17fb15f16135656b359f6b0fd18f7e4a1b114a64bf52d904bede253f0f1d6",
+    "image_bytes": 464729271,
+    "platform": "linux/amd64"
+  },
+  "tests": {
+    "ci_django": 778,
+    "ci_deploy": 27,
+    "ci_jobs": 3,
+    "local_full_suite": "REFUSED_BY_RESOURCE_GATE",
+    "local_available_mib": 912,
+    "local_threshold_mib": 1024,
+    "node_check": "PASS",
+    "py_compile": "PASS",
+    "reason": "Host memory below 1,024 MiB test gate; substituted by CI, not claimed as local pass."
+  },
+  "deploy": {
+    "current_tag": "44d50d9-ci",
+    "previous_tag": "2f8abfb-ci",
+    "state": "succeeded",
+    "deployed_at": "2026-12-11T11:33:57Z",
+    "backup": "/srv/backups/newsblur-20261211-193242.dump",
+    "previous_backup": "/srv/backups/newsblur-20261211-192236.dump",
+    "migration": "reader.0030_aiproviderattempt",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "restarts": 0,
+    "oom": false,
+    "web_30m_errors": 0,
+    "pg_30m_errors": 0
+  },
+  "backup": {
+    "id": "r11-full-20261211-120143",
+    "result": "PASS",
+    "postgres_bytes": 15475106,
+    "redis_bytes": 777680,
+    "media_bytes": 5824384,
+    "postgres_tables": 58,
+    "redis_keys": 2644,
+    "media_entries": 6644,
+    "path": "/srv/backups/r11-full-20261211-120143"
+  },
+  "audit": {
+    "coverage": {
+      "CHECKED": [
+        "web/gunicorn/proxy",
+        "postgresql",
+        "redis/cache",
+        "core worker/beat",
+        "ai worker/provider",
+        "schedules/notifications",
+        "backups/images/disk",
+        "migrations",
+        "permissions"
+      ],
+      "PARTIAL": [
+        "feed freshness",
+        "provider currency cost",
+        "notification retention execution",
+        "accessibility/200% zoom"
+      ],
+      "NOT_CHECKED": [
+        "provider invoice reconciliation",
+        "load test",
+        "disaster restore drill"
+      ],
+      "N/A": [
+        "production fault injection"
+      ]
+    },
+    "production": {
+      "users": 2,
+      "feeds": 44,
+      "subscriptions": 37,
+      "active_subscriptions": 34,
+      "stories": 5041,
+      "clusters": 81,
+      "members": 135,
+      "orphan_members": 0,
+      "ai_digests_done": 28,
+      "schedules": 0,
+      "schedule_runs": 0,
+      "notifications": 0,
+      "provider_attempts": 0,
+      "attempt_tokens": 0,
+      "unknown_usage": 0
+    },
+    "provider": {
+      "model": "auto/deepseek-v4.1-flash",
+      "daily_budget": 2000000,
+      "monthly_budget": 10000000,
+      "max_concurrent": 2,
+      "auto_day_limit": 600000,
+      "auto_month_limit": 3000000,
+      "auto_day_used": 5421,
+      "auto_month_used": 5421,
+      "global_day_used": 100758
+    },
+    "validation_period": {
+      "users": 3,
+      "feeds": 44,
+      "subscriptions": 40,
+      "active_subscriptions": 37,
+      "stories": 5041,
+      "clusters": 81,
+      "members": 135,
+      "orphan_members": 0,
+      "ai_digests_done": 35,
+      "schedules": 1,
+      "schedule_runs": 1,
+      "notifications": 1,
+      "provider_attempts": 8,
+      "attempt_tokens": 50886,
+      "unknown_usage": 0
+    }
+  },
+  "real_ai": {
+    "ask_digests": [
+      63,
+      64,
+      65,
+      66,
+      67,
+      69
+    ],
+    "ask_scopes_verified": [
+      "all",
+      "feed",
+      "topic",
+      "event"
+    ],
+    "folder_scope": "no_match",
+    "scheduled": {
+      "run_id": 7,
+      "occurrence_key": "4:20261211T111517Z",
+      "digest_id": 68,
+      "stories": 3,
+      "sections": 1,
+      "sent_count": 3,
+      "sent_chars": 566,
+      "notification_id": 6,
+      "notification_url": "/reader/ai/brief/68",
+      "attempt_tokens": 5421
+    },
+    "attempts": {
+      "total": 8,
+      "manual": 7,
+      "scheduled": 1,
+      "tokens": 50886,
+      "unknown": 0,
+      "may_have_billed": 8
+    }
+  },
+  "ui": {
+    "screenshots": 50,
+    "unique_sha256": true,
+    "feature_matrix_rows": 75,
+    "feature_matrix_status": {
+      "PASS": 45,
+      "FIXED": 16,
+      "PARTIAL": 14,
+      "BROKEN": 0
+    },
+    "viewports": [
+      "1440x900",
+      "1280x720 (one Ask result)",
+      "390x844",
+      "360x800",
+      "720x450 (200% zoom)"
+    ],
+    "locales": [
+      "zh-Hans",
+      "en"
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "findings": {
+    "total": 50,
+    "by_status": {
+      "VERIFIED_CLOSED": 15,
+      "OPEN": 6,
+      "PARTIAL": 7,
+      "EXTERNAL": 1,
+      "FIXED": 21
+    },
+    "by_severity": {
+      "P1": 3,
+      "P2": 18,
+      "P3": 29
+    },
+    "new_ids": [
+      "R11-UI-016",
+      "R11-UI-017",
+      "R11-UI-018",
+      "R11-AI-019",
+      "R11-AI-020",
+      "R11-A11Y-021",
+      "R11-OPS-022",
+      "R11-UI-023"
+    ]
+  },
+  "cleanup": {
+    "images_before": 124,
+    "images_after": 69,
+    "image_size_gb_before": 14.26,
+    "image_size_gb_after": 10.17,
+    "disk_used_gb_before": 40,
+    "disk_used_gb_after": 33,
+    "disk_available_gb_before": 53,
+    "disk_available_gb_after": 61,
+    "removed_web_tags": 50,
+    "kept_web_tags": [
+      "44d50d9-ci",
+      "2f8abfb-ci",
+      "3f777d3...ci-4",
+      "b12586c-20261211-1204"
+    ],
+    "backups_size": "1.5G",
+    "test_account_deleted": "r11_probe_prod",
+    "deleted_digests": 7,
+    "deleted_schedules": 1,
+    "deleted_runs": 1,
+    "deleted_notifications": 1,
+    "deleted_topics": 1,
+    "deleted_attempts": 8,
+    "baseline_restored": {
+      "users": 2,
+      "feeds": 44,
+      "subscriptions": 37,
+      "active_subscriptions": 34,
+      "stories": 5041,
+      "ai_digests": 28,
+      "provider_attempts": 0
+    },
+    "budget_counters_not_refunded": true
+  },
+  "deliverables": [
+    "docs/reports/R11_DEVELOPMENT_REPORT.md",
+    "docs/reports/R11_SUMMARY.json",
+    "docs/reports/R11_FINDINGS.json",
+    "docs/reports/R11_FINDINGS.md",
+    "docs/reports/R11_FEATURE_MATRIX.md",
+    "docs/reports/R11_SCREENSHOT_INDEX.md",
+    "docs/reports/R11_SCREENSHOT_INDEX.json",
+    "docs/reports/R11_UI_EVIDENCE.zip",
+    "docs/reports/R11_EVIDENCE.zip",
+    "docs/reports/R11_evidence/"
+  ],
+  "open_items": [
+    "PROD-004 stale feeds",
+    "PROD-006 retention automation",
+    "PROD-007 audit query noise",
+    "PROD-010 solo-worker heartbeat",
+    "PROD-017 provider currency cost",
+    "PROD-022 notification retention authorization",
+    "UI-014 English filter clipping",
+    "UI-015 mobile notification anchor",
+    "R11-UI-018 English plural",
+    "R11-AI-019 brief brackets",
+    "R11-AI-020 image-only summary billing",
+    "R11-A11Y-021 200% reflow",
+    "R11-UI-023 Ask scope timing"
+  ],
+  "no_fake_success": {
+    "local_full_suite": "not claimed; CI used",
+    "local_heavy_build": "not run; GitHub-hosted used",
+    "screenshots": "50 real production captures with unique SHA-256",
+    "ai": "real provider attempts recorded",
+    "deploy": "artifact loaded and release state machine succeeded"
+  }
+}

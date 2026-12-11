@@ -1,0 +1,5 @@
+53 objects imported automatically (use -v 2 for details).
+
+{"attempts": 8, "tokens": 50886, "by_category": [{"category": "scheduled", "n": 1, "t": 5421}, {"category": "manual", "n": 7, "t": 45465}], "unknown": 0, "may_have_billed": 8}
+{"day": 100758, "month": 296788, "day_limit": 2000000, "month_limit": 10000000, "auto_day": 5421, "auto_month": 5421, "auto_day_limit": 600000, "auto_month_limit": 3000000, "concurrent": 0, "max_concurrent": 2, "unknown": 0, "checked_at": 1796991022.720347}
+{"digests": {"done": 35}}

@@ -1279,6 +1279,7 @@ NEWSBLUR.Views.NotificationsDialog = {
         });
     },
     load: function (dialog, before) {
+        var self = this;
         var $dialog = $(dialog.data[0]);
         var params = {limit: 30};
         if (before) params.before = before;

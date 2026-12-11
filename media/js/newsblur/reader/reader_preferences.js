@@ -1454,7 +1454,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 self.render_storage_usage(data);
             },
             error: function () {
-                $box.find('.NB-storage-usage-total').text(gettext('Unavailable'));
+                // Ordinary readers do not get host capacity diagnostics.
+                $box.hide();
             }
         });
     },

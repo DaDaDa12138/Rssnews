@@ -622,6 +622,12 @@ def storage_usage(request):
     minute. Postgres and Redis live in containers, so their numbers are the
     logical database size and the Redis allocator size, not the volume bytes.
     """
+    # Host disk and database size are operator diagnostics, not reader data.
+    # The personal edition used to expose them to every account; on a shared
+    # deployment that leaks server capacity and activity to ordinary readers.
+    if not request.user.is_staff:
+        return HttpResponseForbidden("staff only")
+
     now = time.time()
     if storage_cache["data"] and now - storage_cache["at"] < STORAGE_CACHE_SECONDS:
         return storage_cache["data"]

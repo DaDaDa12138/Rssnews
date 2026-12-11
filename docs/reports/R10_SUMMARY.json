@@ -8,14 +8,17 @@
   },
   "release": {
     "status": "BLOCKED_RESOURCE_GATE",
-    "committed": false,
+    "committed": true,
     "built": false,
     "deployed": false,
     "reason": "Local available memory 1121-1315 MiB is below the enforced 2048 MiB heavy-build threshold; no threshold bypass or fake build was used.",
     "evidence": [
       "docs/reports/R10_evidence/gates/gate-refusal.txt",
       "docs/reports/R10_evidence/gates/lock-refusal.txt"
-    ]
+    ],
+    "commit": "2f22337ad0da9eb54ae41c53163abfd3edaf1615",
+    "ci_run": "48745978131",
+    "ci_status": "success"
   },
   "tests": {
     "django": 776,
@@ -53,7 +56,10 @@
     "PARTIAL": 3,
     "OPEN": 5,
     "EXTERNAL": 1,
-    "new_in_r10": ["UI-014", "UI-015"]
+    "new_in_r10": [
+      "UI-014",
+      "UI-015"
+    ]
   },
   "production_audit": {
     "checked_at": "2026-12-11T06:23:00Z",
@@ -80,7 +86,7 @@
     "backup_latest": "newsblur-20261211-120746.dump"
   },
   "ai": {
-    "auto_subquota_default_ratio": 0.30,
+    "auto_subquota_default_ratio": 0.3,
     "provider_attempt_table": "reader_aiproviderattempt",
     "migration": "0030_aiproviderattempt",
     "dev_manual_tokens": 200,

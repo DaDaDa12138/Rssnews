@@ -917,7 +917,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.on('change', 'select[name=scope_kind]', function () { self.scope_fields($dialog); });
         $dialog.on('change', 'select[name=cadence]', function () { self.scope_fields($dialog); });
         $dialog.on('submit', 'form.NB-brief-form', function (e) { e.preventDefault(); self.save(dialog); });
-        $dialog.on('click', '.NB-brief-history summary', function () {
+        $dialog.on('click', 'details > summary', function () {
             _.defer(function () { $.modal.resize(); });
         });
         $dialog.on('click', '.NB-brief-new', function () { self.new(dialog); });

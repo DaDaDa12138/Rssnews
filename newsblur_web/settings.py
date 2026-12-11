@@ -263,6 +263,10 @@ EVENT_CLUSTERING_BATCH = env_int("EVENT_CLUSTERING_BATCH", 300)
 # A pending digest older than this is failed by the core-queue reaper instead of
 # polling forever when no AI worker is running.
 AI_DIGEST_PENDING_MAX_AGE = env_int("AI_DIGEST_PENDING_MAX_AGE", 900)
+# In-app notifications are bounded so a long-lived account cannot grow an
+# unbounded alert table. Unread rows are never removed by the reaper.
+NOTIFICATION_RETENTION_DAYS = env_int("NOTIFICATION_RETENTION_DAYS", 90)
+NOTIFICATION_HISTORY_LIMIT = env_int("NOTIFICATION_HISTORY_LIMIT", 500)
 AI_WORKER_CONCURRENCY = env_int("AI_WORKER_CONCURRENCY", 1)
 AI_WORKER_HEARTBEAT_KEY = "newsblur:ai:worker:heartbeat"
 CELERY_IMPORTS = (
@@ -340,6 +344,10 @@ CELERY_BEAT_SCHEDULE = {
     "reap-ai-digests": {
         "task": "reap-ai-digests",
         "schedule": datetime.timedelta(minutes=10),
+    },
+    "reap-reader-notifications": {
+        "task": "reap-reader-notifications",
+        "schedule": datetime.timedelta(hours=24),
     },
     "dispatch-scheduled-digests": {
         "task": "dispatch-scheduled-digests",

@@ -454,3 +454,70 @@ class ScheduleApiTests(TestCase):
         self.assertEqual(payload["code"], -1)
         other.refresh_from_db()
         self.assertIsNone(other.read_at)
+
+
+class NotificationHistoryTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("notification-owner", "notifications@example.com", "x")
+        self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (compatible; R09 test)"
+        self.client.force_login(self.user)
+
+    def test_notification_page_is_bounded_and_has_a_cursor(self):
+        for index in range(35):
+            ReaderNotification.objects.create(
+                user=self.user,
+                kind=ReaderNotification.KIND_SCHEDULED_DIGEST,
+                title="Brief %s" % index,
+                dedupe_key="page-%s" % index,
+            )
+        first = self.client.get("/reader/notifications?limit=10")
+        self.assertEqual(first.status_code, 200)
+        payload = first.json()
+        self.assertTrue(payload["has_more"])
+        self.assertEqual(len(payload["notifications"]), 10)
+        self.assertIsNotNone(payload["next_before"])
+        second = self.client.get(
+            "/reader/notifications?limit=10&before=%s" % payload["next_before"]
+        )
+        second_payload = second.json()
+        self.assertEqual(len(second_payload["notifications"]), 10)
+        self.assertFalse(
+            {row["id"] for row in payload["notifications"]}
+            & {row["id"] for row in second_payload["notifications"]}
+        )
+
+    def test_retention_removes_old_read_rows_but_keeps_unread(self):
+        from django.test import override_settings
+
+        from apps.reader.tasks import ReapReaderNotifications
+
+        now = timezone.now()
+        old_read = ReaderNotification.objects.create(
+            user=self.user,
+            kind=ReaderNotification.KIND_SCHEDULED_DIGEST,
+            title="Old read",
+            dedupe_key="old-read",
+            read_at=now - timedelta(days=120),
+        )
+        old_unread = ReaderNotification.objects.create(
+            user=self.user,
+            kind=ReaderNotification.KIND_SCHEDULED_ERROR,
+            title="Old unread",
+            dedupe_key="old-unread",
+        )
+        for index in range(8):
+            ReaderNotification.objects.create(
+                user=self.user,
+                kind=ReaderNotification.KIND_SCHEDULED_DIGEST,
+                title="Recent %s" % index,
+                dedupe_key="recent-%s" % index,
+                read_at=now - timedelta(days=1),
+            )
+        with override_settings(NOTIFICATION_RETENTION_DAYS=90, NOTIFICATION_HISTORY_LIMIT=5):
+            result = ReapReaderNotifications()
+        self.assertGreaterEqual(result["expired"], 1)
+        self.assertFalse(ReaderNotification.objects.filter(pk=old_read.pk).exists())
+        self.assertTrue(ReaderNotification.objects.filter(pk=old_unread.pk).exists())
+        self.assertEqual(
+            ReaderNotification.objects.filter(user=self.user, read_at__isnull=False).count(), 5
+        )

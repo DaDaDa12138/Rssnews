@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -538,7 +539,7 @@ def on_digest_terminal(digest, status=None):
                 "scheduled_digest",
                 _("Scheduled brief ready: %(name)s") % {"name": schedule.name},
                 (digest.overview or "")[:500],
-                "/reader/ai/brief/%s/" % digest.pk,
+                reverse("ai-brief-page", args=[digest.pk]),
                 "done:%s" % run.pk,
             )
             return
@@ -560,7 +561,7 @@ def on_digest_terminal(digest, status=None):
             "scheduled_error",
             "Scheduled brief failed: %s" % schedule.name,
             run.error,
-            "/reader/ai/brief/%s/" % digest.pk,
+            reverse("ai-brief-page", args=[digest.pk]),
             "error:%s" % run.pk,
         )
 

@@ -1048,6 +1048,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             row.created_at.slice(0, 16).replace('T', ' ')),
                         $.make('span', { className: 'NB-digest-history-status' }, label),
                         $.make('span', { className: 'NB-digest-history-meta' },
+                            (row.question ? row.question.slice(0, 48) + ' · ' : '') +
                             interpolate(gettext('%(feeds)s feeds · %(stories)s stories'),
                                 { feeds: row.feed_count, stories: row.story_count }, true)),
                         $actions,

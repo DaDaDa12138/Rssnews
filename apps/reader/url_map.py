@@ -27,6 +27,7 @@ PARAMETERIZED_ROUTES = {
     "ai-digest-detail": "/reader/ai/digest/{digest_id}",
     "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",
     "ai-digest-retry": "/reader/ai/digest/{digest_id}/retry",
+    "ai-brief-page": "/reader/ai/brief/{digest_id}",
     "event-cluster": "/reader/event_cluster/{story_hash}",
     "event-cluster-correct": "/reader/event_cluster/correct",
     "event-clusters": "/reader/event_clusters",

@@ -695,6 +695,8 @@ def ai_digest_history(request):
             "progress_total": row.progress_total,
             "cancel_requested": row.cancel_requested,
             "model_name": row.model_name,
+            "input_kind": row.input_kind,
+            "question": (row.options or {}).get("question", ""),
         }
         for row in rows
     ])
@@ -1152,7 +1154,8 @@ def ai_scope_digest(request):
     if cooldown and not cache.add(cooldown_key, 1, cooldown):
         return dict(code=-1, message="one digest at a time, try again shortly", retry_after=cooldown)
 
-    duplicate = _active_duplicate(request.user, kind, manifest)
+    refresh = bool(payload.get("refresh"))
+    duplicate = None if refresh else _active_duplicate(request.user, kind, manifest)
     if duplicate:
         return dict(code=1, digest_id=duplicate.pk, status=duplicate.status,
                     coalesced=True, story_count=duplicate.story_count)
@@ -1164,7 +1167,7 @@ def ai_scope_digest(request):
         since=since,
         until=until,
         feed_ids=[group["feed_id"] for group in groups],
-        options={**filters, "length": "brief"},
+        options={**filters, "length": "brief", "refresh": refresh},
         input_kind=kind,
         input_manifest=manifest,
         story_count=total,
@@ -1188,7 +1191,7 @@ def ai_scope_digest(request):
         )
     try:
         return finish_digest(
-            digest, groups, _window_label(hours), key, refresh=True, progress=None
+            digest, groups, _window_label(hours), key, refresh=refresh, progress=None
         )
     except ai_summary.AISummaryError as error:
         AIDigest.objects.filter(pk=digest.pk, status="running").update(
@@ -1334,7 +1337,7 @@ def ai_ask(request):
         if not stories:
             return dict(
                 code=-1,
-                message=(
+                message=_(
                     "No relevant stories were found in the selected time range. "
                     "Try a wider time range or a different source scope."
                 ),
@@ -1457,7 +1460,18 @@ def _question_query(question):
     """Small keyword query for the existing PostgreSQL search; no extra model call."""
     import re
 
-    tokens = re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", (question or "").lower())
+    text = (question or "").lower()
+    # Chinese questions often arrive as one unspaced run.  The search backend
+    # applies every term with AND, so keeping the whole sentence makes an
+    # otherwise relevant story impossible to match.  Drop the interrogative
+    # scaffolding first; the remaining noun phrase is what the reader meant.
+    for phrase in (
+        "有什么变化", "有哪些变化", "发生了什么", "发生什么", "有什么", "有哪些",
+        "什么", "怎么", "如何", "是否", "以及", "关于", "最近", "情况",
+        "变化", "进展", "消息", "新闻",
+    ):
+        text = text.replace(phrase, " ")
+    tokens = re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", text)
     stop = {
         "the", "and", "for", "with", "what", "when", "where", "which", "who", "how",
         "does", "did", "are", "was", "were", "from", "that", "this", "about", "any",

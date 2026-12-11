@@ -135,16 +135,23 @@ reader panes. Icons come from media/img/icons/nouns/.
                 <div class="NB-saved-searches" id="NB-saved-searches">
                     <div class="NB-saved-searches-header">
                         <span class="NB-saved-searches-title">{% trans "Saved Searches" %}</span>
-                        <button type="button" class="NB-saved-searches-topic"
-                                title="{% trans "Track a topic" %}">{% trans "Topic" %}</button>
-                        <button type="button" class="NB-events-browse"
-                                title="{% trans "Browse recent events" %}">{% trans "Events" %}</button>
+                        <div class="NB-tracking">
+                            <button type="button" class="NB-tracking-toggle"
+                                    aria-haspopup="true" aria-expanded="false"
+                                    title="{% trans "Tracking tools" %}">{% trans "Tracking" %}<span class="NB-tracking-dot" hidden></span></button>
+                            <div class="NB-tracking-menu" hidden>
+                                <button type="button" class="NB-saved-searches-topic"
+                                        title="{% trans "Track a topic" %}">{% trans "Topic" %}</button>
+                                <button type="button" class="NB-events-browse"
+                                        title="{% trans "Browse recent events" %}">{% trans "Events" %}</button>
+                                <button type="button" class="NB-scheduled-briefs"
+                                        title="{% trans "Scheduled AI briefs" %}">{% trans "Briefs" %}</button>
+                                <button type="button" class="NB-notifications"
+                                        title="{% trans "Notifications" %}">{% trans "Alerts" %}<span class="NB-notifications-badge"></span></button>
+                            </div>
+                        </div>
                         <button type="button" class="NB-ai-ask"
                                 title="{% trans "Ask your subscriptions" %}">{% trans "Ask" %}</button>
-                        <button type="button" class="NB-scheduled-briefs"
-                                title="{% trans "Scheduled AI briefs" %}">{% trans "Briefs" %}</button>
-                        <button type="button" class="NB-notifications"
-                                title="{% trans "Notifications" %}">{% trans "Alerts" %}<span class="NB-notifications-badge"></span></button>
                         <button type="button" class="NB-saved-searches-save NB-hidden"
                                 title="{% trans "Save this search" %}">{% trans "Save" %}</button>
                     </div>
@@ -380,6 +387,21 @@ reader panes. Icons come from media/img/icons/nouns/.
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="mark-read">
                         <span class="NB-sheet-row-label">{% trans "Mark all as read" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="topics">
+                        <span class="NB-sheet-row-label">{% trans "Topics" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="events">
+                        <span class="NB-sheet-row-label">{% trans "Events" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="digest">
+                        <span class="NB-sheet-row-label">{% trans "AI summary" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="briefs">
+                        <span class="NB-sheet-row-label">{% trans "Scheduled briefs" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="notifications">
+                        <span class="NB-sheet-row-label">{% trans "Alerts" %}</span>
                     </button>
                 </div>
 

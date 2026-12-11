@@ -76,6 +76,15 @@ class ScopeDigestTests(TestCase):
         self.assertEqual(row.status, "done")
         self.assertTrue(call.called)
 
+    def test_scope_digest_does_not_force_a_cache_refresh(self):
+        import importlib
+
+        ai_digest_view = importlib.import_module("apps.reader.views.ai_digest")
+        with patch.object(ai_digest_view, "finish_digest", return_value={"code": 1}) as finish:
+            payload = self.post({"kind": "topic", "topic_id": self.topic.pk})
+        self.assertEqual(payload["code"], 1)
+        self.assertFalse(finish.call_args.kwargs["refresh"])
+
     def test_topic_digest_is_owner_only(self):
         self.client.force_login(self.other)
         payload = self.post({"kind": "topic", "topic_id": self.topic.pk})

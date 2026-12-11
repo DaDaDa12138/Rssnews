@@ -337,9 +337,25 @@ def notifications(request):
     user = get_user(request)
     if request.method == "GET":
         rows = ReaderNotification.objects.filter(user=user)
+        try:
+            limit = max(1, min(int(request.GET.get("limit") or 30), 50))
+        except (TypeError, ValueError):
+            limit = 30
+        before = request.GET.get("before")
+        page = rows
+        if before:
+            try:
+                page = page.filter(pk__lt=int(before))
+            except (TypeError, ValueError):
+                page = page.none()
+        items = list(page[: limit + 1])
+        has_more = len(items) > limit
+        items = items[:limit]
         return {
             "code": 0,
             "unread": rows.filter(read_at__isnull=True).count(),
+            "has_more": has_more,
+            "next_before": items[-1].pk if has_more and items else None,
             "notifications": [
                 {
                     "id": row.pk,
@@ -350,7 +366,7 @@ def notifications(request):
                     "read": bool(row.read_at),
                     "created_at": row.created_at.isoformat(),
                 }
-                for row in rows[:50]
+                for row in items
             ],
         }
     if request.method != "POST":
@@ -367,7 +383,7 @@ def notifications(request):
 
 
 @login_required
-def ai_brief(request, digest_id):
+def ai_brief_page(request, digest_id):
     """A standalone, owner-scoped page for a notification link.
 
     The reader's AI dialogs are AJAX-only, so a notification cannot link to the

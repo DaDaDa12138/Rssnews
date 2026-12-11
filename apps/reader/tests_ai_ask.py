@@ -192,3 +192,7 @@ class AskTests(TestCase):
             _question_query("What is in the synthetic Q&A report?"),
             "synthetic",
         )
+
+    def test_question_query_removes_chinese_interrogative_scaffolding(self):
+        self.assertEqual(_question_query("开源模型发布有什么变化？"), "开源模型发布")
+        self.assertEqual(_question_query("AI 监管框架有哪些变化？"), "ai 监管框架")

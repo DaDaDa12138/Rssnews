@@ -5963,7 +5963,7 @@ body.NB-dark .NB-classifier-filter-empty-actions button {
     box-sizing: border-box;
     width: 100%;
     max-width: 560px;
-    max-height: 82vh;
+    max-height: 90vh;
     overflow-y: auto;
     padding: var(--nb-space-2) var(--nb-space-4) calc(var(--nb-space-4) + env(safe-area-inset-bottom, 0px));
     border-radius: var(--nb-radius-xl) var(--nb-radius-xl) 0 0;
@@ -6048,7 +6048,7 @@ body.NB-sheet-open {
     align-items: center;
     justify-content: space-between;
     gap: var(--nb-space-2);
-    min-height: 52px;
+    min-height: 44px;
     padding: 0 var(--nb-space-1);
     border: 0;
     border-top: 1px solid var(--nb-border);
@@ -8162,3 +8162,304 @@ body.NB-digest-open #story_taskbar {
 .NB-brief-source ul { margin: 0; padding-left: 20px; }
 .NB-brief-source li { margin: 4px 0; line-height: 1.5; }
 .NB-brief-back { margin-top: 36px; font-size: 13px; }
+
+/* R09: one tracking entry replaces a row of peer-level buttons. */
+.NB-saved-searches-header {
+    gap: 6px;
+}
+.NB-saved-searches-header .NB-saved-searches-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.NB-tracking {
+    position: relative;
+    flex: 0 0 auto;
+}
+.NB-tracking-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-pill);
+    background: transparent;
+    color: var(--nb-text-2);
+    font-size: 10px;
+    letter-spacing: .02em;
+    cursor: pointer;
+}
+.NB-tracking-toggle:hover,
+.NB-tracking-toggle[aria-expanded="true"] {
+    background: var(--nb-hover);
+    color: var(--nb-text);
+}
+.NB-tracking-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--nb-accent);
+}
+.NB-tracking-menu {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 5px);
+    right: 0;
+    min-width: 132px;
+    padding: 4px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+.NB-tracking-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: var(--nb-radius-xs);
+    background: transparent;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-3);
+    text-align: left;
+    cursor: pointer;
+}
+.NB-tracking-menu button:hover { background: var(--nb-hover); }
+.NB-saved-searches-header .NB-ai-ask {
+    flex: 0 0 auto;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10px;
+}
+
+/* R09: briefs dialog is a list first and a form only when editing. */
+.NB-brief-dialog {
+    width: 720px;
+    max-width: calc(100vw - 28px);
+    min-width: 0;
+}
+.NB-brief-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.NB-brief-head > div { min-width: 0; }
+.NB-brief-form[hidden],
+.NB-brief-list-view[hidden] { display: none; }
+.NB-brief-list { margin: 0; }
+.NB-brief-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--nb-border);
+}
+.NB-brief-row-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.NB-brief-row-title strong { font-size: 14px; }
+.NB-brief-status {
+    display: inline-block;
+    margin: 0;
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: var(--nb-surface-2);
+    color: var(--nb-meta);
+    font-size: 10px;
+    font-weight: var(--nb-fw-normal);
+}
+.NB-brief-status-active { color: var(--nb-accent); }
+.NB-brief-row-meta,
+.NB-brief-row-scope {
+    margin-top: 3px;
+    color: var(--nb-meta);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.NB-brief-history { margin-top: 5px; }
+.NB-brief-history summary {
+    color: var(--nb-text-soft);
+    font-size: 11px;
+    cursor: pointer;
+}
+.NB-brief-history ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+    color: var(--nb-meta);
+    font-size: 11px;
+}
+.NB-brief-history li { margin: 3px 0; }
+.NB-brief-history a { margin-left: 5px; color: var(--nb-accent); }
+.NB-brief-run-error { display: block; color: var(--nb-danger, var(--nb-text)); }
+.NB-brief-row-actions { margin-top: 7px; }
+.NB-brief-row-actions button { margin: 0 3px 3px 0; }
+.NB-brief-new {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    font-size: 11px;
+}
+.NB-brief-back {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--nb-accent);
+    font-size: 11px;
+    cursor: pointer;
+}
+.NB-brief-grid { gap: 0 12px; }
+.NB-brief-form label { margin-bottom: 10px; }
+.NB-brief-field-label {
+    margin-bottom: 4px;
+    color: var(--nb-text-soft);
+    font-size: 12px;
+}
+.NB-brief-feed-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+    max-height: 132px;
+    overflow: auto;
+    margin-bottom: 10px;
+    padding: 6px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: 4px;
+}
+.NB-brief-feed-list .NB-brief-feed-choice {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    color: var(--nb-text);
+    font-size: 11px;
+}
+.NB-brief-feed-list .NB-brief-feed-choice input {
+    width: auto;
+    margin: 0;
+}
+.NB-brief-advanced {
+    margin: 2px 0 10px;
+    padding: 7px 9px;
+    border: 1px solid var(--nb-border);
+    border-radius: 4px;
+}
+.NB-brief-advanced summary {
+    color: var(--nb-text-soft);
+    font-size: 12px;
+    cursor: pointer;
+}
+.NB-brief-advanced[open] summary { margin-bottom: 9px; }
+.NB-brief-actions {
+    position: sticky;
+    bottom: -18px;
+    margin: 12px -18px -18px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+}
+.NB-brief-empty {
+    margin: 8px 0;
+    color: var(--nb-meta);
+    font-size: 12px;
+}
+.NB-notifications-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+.NB-notifications-head h3 { margin: 0 0 6px; }
+.NB-notifications-count { color: var(--nb-accent); font-size: 11px; }
+.NB-notifications-hint {
+    margin: 0 0 10px;
+    color: var(--nb-meta);
+    font-size: 11px;
+    line-height: 1.45;
+}
+.NB-notifications-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+}
+.NB-notifications-more {
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--nb-text-2);
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+}
+.NB-notification-empty { color: var(--nb-meta); font-size: 12px; }
+
+/* R09: secondary article tools are one disclosure, not four peer buttons. */
+.NB-story-more-toggle {
+    display: inline-block;
+    margin: 8px 0;
+    padding: 2px 7px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-pill);
+    background: transparent;
+    color: var(--nb-text-soft);
+    font-size: 11px;
+    cursor: pointer;
+}
+.NB-story-more-toggle:hover,
+.NB-story-more-toggle[aria-expanded="true"] {
+    background: var(--nb-hover);
+    color: var(--nb-text);
+}
+.NB-story-tools-hidden { display: none; }
+
+@media (max-width: 768px) {
+    .NB-saved-searches-header .NB-ai-ask,
+    .NB-saved-searches-header .NB-saved-searches-save { display: none; }
+    .NB-brief-dialog {
+        width: calc(100vw - 20px);
+        max-height: calc(100vh - 88px);
+        padding: 13px 13px 16px;
+    }
+    .NB-brief-feed-list { grid-template-columns: 1fr; }
+    .NB-brief-actions { margin: 12px -13px -16px; padding: 10px 13px; }
+    .NB-brief-head { gap: 8px; }
+    .NB-brief-row-actions button { padding: 4px 8px; }
+}
+
+/* R09: long alert history scrolls inside the dialog; header and actions stay put. */
+.NB-notifications-dialog {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.NB-notifications-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.NB-notifications-head,
+.NB-notifications-hint,
+.NB-notifications-foot { flex: 0 0 auto; }
+
+/* R09: keep the brief editor's save/preview row inside the dialog. */
+.NB-brief-dialog {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.NB-brief-list-view,
+.NB-brief-form {
+    min-height: 0;
+    overflow-y: auto;
+}
+.NB-brief-form { flex: 1 1 auto; }
+.NB-brief-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex: 0 0 auto;
+}

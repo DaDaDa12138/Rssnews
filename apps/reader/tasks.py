@@ -96,7 +96,7 @@ def TaskPush():
 
     return {"sent": sent}
 
-@app.task(name="ai-digest-run")
+@app.task(name="ai-digest-run", queue="ai")
 def TaskAIDigest(digest_id):
     """Build one large digest in the background; the page polls its row for progress."""
     from apps.reader.digest_runner import run_digest
@@ -159,6 +159,47 @@ def ReapAIDigests():
         ):
             scheduling.on_digest_terminal(digest, "error")
     return updated
+
+
+@app.task(name="reap-reader-notifications")
+def ReapReaderNotifications():
+    """Bound the in-app notification history without touching unread alerts.
+
+    Read rows older than the retention window are deleted, and each reader keeps
+    at most the configured number of newest read rows. Unread rows are never
+    removed here: an alert the reader has not seen is still actionable.
+    """
+    import datetime
+
+    from django.conf import settings
+    from django.db.models import Subquery
+    from django.utils import timezone
+
+    from apps.reader.models import ReaderNotification
+
+    now = timezone.now()
+    days = max(1, int(getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)))
+    keep = max(1, int(getattr(settings, "NOTIFICATION_HISTORY_LIMIT", 500)))
+    cutoff = now - datetime.timedelta(days=days)
+    deleted, _ = ReaderNotification.objects.filter(read_at__lt=cutoff).delete()
+
+    capped = 0
+    user_ids = list(
+        ReaderNotification.objects.values_list("user_id", flat=True).distinct()
+    )
+    for user_id in user_ids:
+        newest = (
+            ReaderNotification.objects.filter(user_id=user_id, read_at__isnull=False)
+            .order_by("-created_at", "-pk")
+            .values("pk")[:keep]
+        )
+        removed, _ = (
+            ReaderNotification.objects.filter(user_id=user_id, read_at__isnull=False)
+            .exclude(pk__in=Subquery(newest))
+            .delete()
+        )
+        capped += removed
+    return {"expired": deleted, "capped": capped}
 
 
 @app.task(name="cluster-recent-stories")

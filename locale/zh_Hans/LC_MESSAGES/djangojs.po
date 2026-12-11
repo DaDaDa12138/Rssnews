@@ -23,11 +23,6 @@ msgid " (%(count)s domain)"
 msgid_plural " (%(count)s domains)"
 msgstr[0] "（%(count)s 个域名）"
 
-msgid ""
-" As great as finding good stuff is, you can just as easily ignore the "
-"stories you do not like."
-msgstr "发现好内容固然很棒，但你也可以轻松忽略不喜欢的文章。"
-
 msgid " Choose Premium, Archive, or Pro and check out."
 msgstr " 选择高级版、归档版或专业版，然后结账。"
 
@@ -39,10 +34,6 @@ msgstr "只需点击一下，他们就能享受高级版。"
 
 msgid " Send the gift link to anyone."
 msgstr " 将礼物链接发送给任何人。"
-
-msgid ""
-" Sites will be ordered by popularity. Click on what you like and don't like."
-msgstr "网站将按受欢迎程度排序。点击你喜欢或不喜欢的内容。"
 
 msgid " You can easily train individual stories as you read."
 msgstr " 阅读时，你可以轻松地训练单篇文章。"
@@ -469,15 +460,6 @@ msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "已索引 %(indexed)s 个网站，共 %(count)s 个"
 
 #, python-format
-msgid ""
-"%(indexed)s of %(count)s site indexed. Index remaining feeds to get better "
-"recommendations."
-msgid_plural ""
-"%(indexed)s of %(count)s sites indexed. Index remaining feeds to get better "
-"recommendations."
-msgstr[0] "已为 %(count)s 个网站中的 %(indexed)s 个建立索引。为剩余订阅源建立索引，以获取更好的推荐。"
-
-#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s 升级即可查看整个归档中的相关文章。"
 
@@ -896,10 +878,6 @@ msgstr "1 个月"
 msgid "1 year"
 msgstr "1 年"
 
-msgid ""
-"28 tools are available, covering reading, actions, training, and discovery."
-msgstr "提供 28 种工具，涵盖阅读、操作、训练和发现。"
-
 msgid "2x daily"
 msgstr "每天 2 次"
 
@@ -925,21 +903,6 @@ msgid "< 30 stories/month"
 msgstr "每月少于 30 篇文章"
 
 #, python-format
-msgid ""
-"<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
-msgid_plural ""
-"<b>%(value_1)s days</b> &mdash; exceeds your plan limit of %(value_3)s days"
-msgstr[0] "<b>%(value_1)s 天</b> &mdash; 超出你的套餐上限 %(value_3)s 天"
-
-#, python-format
-msgid ""
-"<span class=\"NB-preview-label\">%(value_1)s:</span> <span class=\"NB-no-"
-"matches\">No matches</span>"
-msgstr ""
-"<span class=\"NB-preview-label\">%(value_1)s:</span> <span class=\"NB-no-"
-"matches\">没有匹配结果</span>"
-
-#, python-format
 msgid "<strong>%(count)s day</strong> left in your premium trial"
 msgid_plural "<strong>%(count)s days</strong> left in your premium trial"
 msgstr[0] "高级试用还剩 <strong>%(count)s 天</strong>"
@@ -949,10 +912,6 @@ msgstr "由分享文章组成的 Blurblog"
 
 msgid "A folder of feeds read as one stream"
 msgstr "将多个订阅源合并为一个信息流的文件夹"
-
-msgid ""
-"A fresh handful of the stories NewsBlur readers shared, chosen every hour."
-msgstr "每小时精选一批 NewsBlur 读者分享的文章。"
 
 #, python-format
 msgid "A gift from %(value_1)s has been applied to your account."
@@ -986,18 +945,9 @@ msgstr "AI 帮你发现文章"
 msgid "AI-curated summary of your top stories"
 msgstr "由 AI 精选的热门文章摘要"
 
-msgid ""
-"AI-powered story analysis and personalized daily summaries from your news "
-"feeds."
-msgstr "借助 AI 分析文章，并根据你的新闻订阅源生成个性化每日摘要。"
-
 #, python-format
 msgid "ALL CATEGORIES (%(value_1)s)"
 msgstr "所有分类 (%(value_1)s)"
-
-msgid ""
-"Absolutely. Open the trainer and remove any thumbs up or down to reset it."
-msgstr "当然可以。打开训练器，移除任何点赞或点踩即可重置。"
 
 msgid "Account"
 msgstr "账户"
@@ -1051,18 +1001,6 @@ msgstr "添加你永远不想归档的域名。"
 
 msgid "Add folder"
 msgstr "添加文件夹"
-
-msgid ""
-"Add it to Claude Code with: claude mcp add --transport http newsblur "
-"https://newsblur.com/mcp/"
-msgstr ""
-"使用以下命令将其添加到 Claude Code：claude mcp add --transport http newsblur "
-"https://newsblur.com/mcp/"
-
-msgid ""
-"Add keyword filters that create their own briefing section. All keywords "
-"must match."
-msgstr "添加关键词过滤器，为其创建独立的简报版块。所有关键词都必须匹配。"
 
 msgid "Add keyword section"
 msgstr "添加关键词分区"
@@ -1147,12 +1085,6 @@ msgstr "全部完成！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5–15 分钟抓取所有订阅源"
 
-#, python-format
-msgid ""
-"All patterns are case-insensitive by default. Use %(code)s for word "
-"boundaries to avoid partial matches."
-msgstr "默认情况下，所有模式均不区分大小写。使用 %(code)s 表示单词边界，以避免部分匹配。"
-
 msgid "All sites"
 msgstr "所有网站"
 
@@ -1161,11 +1093,6 @@ msgstr "文件夹中的所有网站"
 
 msgid "All stories"
 msgstr "所有文章"
-
-msgid ""
-"All users see clustered stories on popular feeds. Premium Archive unlocks "
-"full control: toggles, display styles, and auto mark-as-read."
-msgstr "所有用户都会在热门订阅源中看到聚类的文章。高级归档版可解锁完整控制：切换选项、显示样式以及自动标记为已读。"
 
 msgid "Allowed Domains"
 msgstr "允许的域名"
@@ -1191,11 +1118,6 @@ msgstr "始终在文章下方显示训练/保存/分享按钮"
 
 msgid "Always show unread counts on folders"
 msgstr "始终显示文件夹中的未读数量"
-
-msgid ""
-"An AI-generated summary of your top stories, with sections for top stories, "
-"long reads, widely covered topics, and custom sections you define."
-msgstr "由 AI 生成的精选文章摘要，包含热门文章、长篇阅读、广泛报道的话题，以及你自定义的版块。"
 
 msgid "An error occurred during analysis."
 msgstr "分析时出错。"
@@ -1240,11 +1162,6 @@ msgstr "动画"
 
 msgid "Any"
 msgstr "任意"
-
-msgid ""
-"Any public web page: Twitter profiles, Reddit threads, GitHub repos, product"
-" pages, job boards, government sites, and more."
-msgstr "任何公开网页：Twitter 个人资料、Reddit 讨论串、GitHub 仓库、产品页面、招聘网站、政府网站等。"
 
 msgid "Any time"
 msgstr "任何时间"
@@ -1319,11 +1236,6 @@ msgstr "就这篇文章询问 AI"
 msgid "Ask AI anything about your browsing history"
 msgstr "询问 AI 任何有关你浏览记录的问题"
 
-msgid ""
-"Ask AI can transcribe a podcast or video first, then answer questions about "
-"it."
-msgstr "“询问 AI”可以先转录播客或视频，然后回答有关内容的问题。"
-
 msgid "Ask AI questions about stories"
 msgstr "向 AI 提问有关文章的问题"
 
@@ -1338,11 +1250,6 @@ msgstr "提个问题……"
 
 msgid "Ask about your browsing history..."
 msgstr "询问有关你浏览记录的问题…"
-
-msgid ""
-"Ask questions about everything you've read. I can search your browsing "
-"history and find relevant information."
-msgstr "询问你读过的内容。我可以搜索你的浏览历史并查找相关信息。"
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "提问、获取摘要或请求要点"
@@ -1459,10 +1366,6 @@ msgstr "屏蔽 %(value_1)s？"
 msgid "Block Domain"
 msgstr "屏蔽域名"
 
-msgid ""
-"Block URLs matching these patterns (supports wildcards like *.example.com)."
-msgstr "屏蔽匹配以下模式的网址（支持 *.example.com 这样的通配符）。"
-
 msgid "Blocked"
 msgstr "已屏蔽"
 
@@ -1539,11 +1442,6 @@ msgstr "按类别浏览"
 msgid "Browse domains from your archives and click to block them."
 msgstr "浏览归档中的域名，点击即可屏蔽。"
 
-msgid ""
-"Browse domains from your archives. Click on a domain to block it from future"
-" archiving."
-msgstr "浏览归档中的域名。点击域名即可阻止今后对其进行归档。"
-
 msgid "Browse goodies & integrations"
 msgstr "浏览实用工具和集成"
 
@@ -1552,14 +1450,6 @@ msgstr "浏览提供 RSS 订阅源的热门博客、新闻网站和出版物。"
 
 msgid "Browse saved stories by tag in the sidebar"
 msgstr "在侧边栏按标签浏览已保存的文章"
-
-#, python-format
-msgid ""
-"Browse the full %(faq_link_start)sFAQ page%(faq_link_end)s or "
-"%(forum_link_start)sask the community%(forum_link_end)s."
-msgstr ""
-"浏览完整的 %(faq_link_start)s常见问题页面%(faq_link_end)s，或 "
-"%(forum_link_start)s向社区提问%(forum_link_end)s。"
 
 msgid "Browser"
 msgstr "浏览器"
@@ -1759,12 +1649,6 @@ msgstr "分类器筛选范围"
 msgid "Classifier scope requires %(tier_link)s"
 msgstr "分类器范围需要 %(tier_link)s"
 
-msgid ""
-"Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). "
-"Switch between them at any time."
-msgstr ""
-"Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）和 Grok（SpaceXSI）。随时在它们之间切换。"
-
 msgid "Cleanup and rearrange feeds"
 msgstr "整理并重新排列订阅源"
 
@@ -1799,15 +1683,6 @@ msgstr "清除搜索"
 msgid "Cleared %(count)s override."
 msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "已清除 %(count)s 个覆盖设置。"
-
-msgid ""
-"Click any source card on a clustered story to read that version instead."
-msgstr "点击聚类文章中的任意来源卡片，即可阅读该来源的版本。"
-
-msgid ""
-"Click any source to read that version instead, or mark all duplicates as "
-"read at once"
-msgstr "点击任意来源以改读该版本，或一次性将所有重复项标记为已读"
 
 msgid "Click to block"
 msgstr "点击以屏蔽"
@@ -1894,24 +1769,8 @@ msgstr "恭喜！已完成。"
 msgid "Connect %(provider)s"
 msgstr "连接 %(provider)s"
 
-msgid ""
-"Connect AI agents to your NewsBlur account. Read feeds, triage stories, "
-"train classifiers, and manage subscriptions from Claude Code, Codex, or any "
-"MCP-compatible tool."
-msgstr ""
-"将 AI 代理连接到你的 NewsBlur 账户。使用 Claude Code、Codex 或任何兼容 MCP "
-"的工具阅读订阅源、筛选文章、训练分类器并管理订阅。"
-
 msgid "Connect AI agents with MCP server and CLI"
 msgstr "通过 MCP 服务器和 CLI 连接 AI 代理"
-
-msgid ""
-"Connect NewsBlur to hundreds of services. Save stories to Pocket, "
-"Instapaper, Evernote, or Notion; post shares to Slack; trigger custom "
-"workflows from your training."
-msgstr ""
-"将 NewsBlur 连接到数百种服务。将文章保存到 Pocket、Instapaper、Evernote 或 Notion；将分享内容发布到 "
-"Slack；根据你的训练触发自定义工作流。"
 
 msgid "Connected"
 msgstr "已连接"
@@ -1924,16 +1783,6 @@ msgstr "内容"
 
 msgid "Content Filter"
 msgstr "内容筛选器"
-
-msgid ""
-"Control clustering per feed from the feed options popover, or globally in "
-"Preferences > Stories."
-msgstr "可在订阅源选项弹出菜单中单独控制每个订阅源的聚类，也可在“偏好设置”>“文章”中全局设置。"
-
-msgid ""
-"Control which websites are archived. Blocked sites will not be saved by the "
-"browser extension."
-msgstr "控制要归档的网站。被屏蔽的网站不会由浏览器扩展保存。"
 
 msgid "Copied"
 msgstr "已复制"
@@ -2052,12 +1901,6 @@ msgstr "每日简报"
 msgid "Daily Briefing with story summaries"
 msgstr "每日简报，含文章摘要"
 
-msgid ""
-"Daily Briefings are a Premium Archive feature. On your plan you can generate"
-" a preview with the first 3 stories of each briefing. Upgrade for every "
-"story and automatic briefings on your schedule."
-msgstr "每日简报是高级归档版功能。在你当前的套餐中，你可以预览每份简报的前 3 篇文章。升级后即可查看所有文章，并按你的计划自动生成简报。"
-
 msgid "Daily briefing with your top stories and keywords"
 msgstr "包含热门文章和关键词的每日简报"
 
@@ -2160,23 +2003,8 @@ msgstr "已删除！"
 msgid "Deleting..."
 msgstr "正在删除…"
 
-msgid ""
-"Describe a story you're looking for and we'll re-analyze the page to find "
-"it."
-msgstr "描述一下你要找的文章，我们会重新分析页面并帮你找到它。"
-
-msgid ""
-"Describe a topic and AI will score each story against your prompt to focus "
-"or hide matches."
-msgstr "描述一个主题，AI 会根据你的提示为每篇文章评分，帮你聚焦或隐藏匹配内容。"
-
 msgid "Describe what to focus or hide"
 msgstr "描述要聚焦或隐藏的内容"
-
-msgid ""
-"Describe what to look for and AI will analyze each story’s images against "
-"your prompt."
-msgstr "描述你要查找的内容，AI 将根据你的提示分析每篇文章的图片。"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -2196,12 +2024,6 @@ msgstr "停用文章聚类"
 
 msgid "Disable the highlighter"
 msgstr "停用高亮"
-
-#, python-format
-msgid ""
-"Disconnect %(account)s? You will no longer be able to use it to sign in to "
-"this NewsBlur account."
-msgstr "要断开 %(account)s 吗？断开后，你将无法再使用它登录此 NewsBlur 账户。"
 
 #, python-format
 msgid "Disconnect %(provider)s (%(email)s)"
@@ -2319,11 +2141,6 @@ msgstr "下载此 XML 文件作为备份"
 msgid "Drag categories here to exclude them"
 msgstr "将分类拖到此处以排除"
 
-msgid ""
-"Drag the button to your bookmark toolbar. On any site, it subscribes to the "
-"feed or shares the story you're reading."
-msgstr "将按钮拖到书签工具栏。在任何网站上，点击它即可订阅该网站的订阅源，或分享你正在阅读的文章。"
-
 msgid "Drag this bookmarklet into your bookmarks bar"
 msgstr "将此书签小工具拖到书签栏"
 
@@ -2342,31 +2159,17 @@ msgstr "重复内容会折叠在新闻流中得分最高的版本下方"
 msgid "EXCLUDED FROM MERGES"
 msgstr "不参与合并"
 
-msgid ""
-"Each feed can notify a different way: browser push, email, iOS, or Android."
-msgstr "每个订阅源都可以选择不同的通知方式：浏览器推送、电子邮件、iOS 或 Android。"
-
 msgid "Each newsletter sender becomes its own feed"
 msgstr "每位新闻简报发件人都会成为单独的订阅源"
 
 msgid "Each selected split needs a name and at least one story"
 msgstr "每个选定的拆分都需要名称和至少一篇文章"
 
-msgid ""
-"Each sender becomes its own feed, so you can train away the newsletters that"
-" overstay their welcome."
-msgstr "每个发件人都会成为一个独立订阅源，你可以通过训练过滤掉那些没完没了的邮件简报。"
-
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "每个标签都有专属 RSS 源，可用于分享或接入其他工具"
 
 msgid "Earn Free Premium"
 msgstr "赚取免费高级版"
-
-msgid ""
-"Earn free time on your subscription for every person who signs up and "
-"subscribes. The credit scales with what they pick — no cap."
-msgstr "每有一人注册并订阅，你就能获得订阅免费时长。奖励时长根据对方选择的套餐而定，且没有上限。"
 
 msgid "Edit Profile"
 msgstr "编辑个人资料"
@@ -2463,11 +2266,6 @@ msgstr "在上方输入作者模式"
 msgid "Enter author pattern..."
 msgstr "输入作者匹配模式…"
 
-msgid ""
-"Enter keywords to create a section for matching stories. Matches exact "
-"phrases in story titles and content."
-msgstr "输入关键词，为匹配的文章创建一个分区。系统会在文章标题和内容中查找完全匹配的短语。"
-
 msgid "Enter text above"
 msgstr "在上方输入文字"
 
@@ -2530,22 +2328,8 @@ msgstr "每"
 msgid "Every new story is archived permanently"
 msgstr "每篇新文章都会永久存档"
 
-msgid ""
-"Every saved-story tag has its own RSS feed, perfect for piping into IFTTT or"
-" Zapier."
-msgstr "每个已保存文章的标签都有自己的 RSS 订阅源，非常适合接入 IFTTT 或 Zapier。"
-
 msgid "Every story archived and searchable forever"
 msgstr "每篇文章都会永久归档并可供搜索"
-
-msgid ""
-"Every story archived and searchable forever. Your personal knowledge base."
-msgstr "所有文章永久归档并可搜索。你的个人知识库。"
-
-msgid ""
-"Every tag gets its own RSS feed. Share the link or pipe it into IFTTT or "
-"Zapier."
-msgstr "每个标签都有自己的 RSS 订阅源。分享链接，或将其接入 IFTTT 或 Zapier。"
 
 msgid "Everybody"
 msgstr "所有人"
@@ -2567,12 +2351,6 @@ msgstr "包含免费版的所有功能，另外还包括："
 
 msgid "Everything in Premium, plus:"
 msgstr "高级版包含的所有功能，另加："
-
-msgid ""
-"Everything the MCP server can do, from your terminal. Read feeds, search "
-"stories, manage subscriptions, and train classifiers. Pipe to jq or script "
-"your workflows."
-msgstr "在终端中使用 MCP 服务器的全部功能。阅读订阅源、搜索文章、管理订阅并训练分类器。可通过管道传给 jq，或编写脚本自动化工作流。"
 
 msgid "Exact phrase"
 msgstr "精确短语"
@@ -2812,11 +2590,6 @@ msgstr "筛选图标…"
 msgid "Filter newsletters..."
 msgstr "筛选新闻简报…"
 
-msgid ""
-"Filter notifications to focus-only stories so your training decides what "
-"pings you."
-msgstr "将通知筛选为仅显示聚焦文章，让你的训练结果决定哪些内容会提醒你。"
-
 msgid "Filter podcasts..."
 msgstr "筛选播客…"
 
@@ -2852,10 +2625,6 @@ msgstr "查找 %(value_1)s 好友"
 msgid "Find Friends"
 msgstr "查找好友"
 
-msgid ""
-"Find your unique NewsBlur email address in the Email Newsletters dialog"
-msgstr "在“电子邮件简报”对话框中查找你的专属 NewsBlur 邮箱地址"
-
 msgid "Finish recording..."
 msgstr "完成录制…"
 
@@ -2864,11 +2633,6 @@ msgstr "先从最重要的开始……"
 
 msgid "First, add sites"
 msgstr "首先，添加网站"
-
-msgid ""
-"First-class native apps built for each platform, not web wrappers. "
-"Everything you love about NewsBlur, on every device."
-msgstr "为每个平台打造的一流原生应用，而非网页套壳。你喜爱的 NewsBlur，随时随地伴你左右。"
 
 msgid "Fix a misbehaving site"
 msgstr "修复异常网站"
@@ -2924,11 +2688,6 @@ msgstr "关注 %(value_1)s"
 
 msgid "Follow any website, even ones that don't publish an RSS feed."
 msgstr "关注任何网站，即使它们没有发布 RSS 订阅源。"
-
-msgid ""
-"Follow social profiles, job boards, changelogs, and product pages that never"
-" offered a feed."
-msgstr "关注社交媒体账号、招聘网站、更新日志和从未提供订阅源的产品页面。"
 
 msgid "Follow to see their shared stories"
 msgstr "关注以查看他们分享的文章"
@@ -2994,15 +2753,6 @@ msgstr "将邮件简报转发到该地址，或直接用该地址订阅"
 
 msgid "Forwarding email address"
 msgstr "转发邮箱地址"
-
-#, python-format
-msgid ""
-"Found %(count)s pattern. Select the one that best matches the stories you "
-"want."
-msgid_plural ""
-"Found %(count)s patterns. Select the one that best matches the stories you "
-"want."
-msgstr[0] "找到 %(count)s 种模式。请选择最符合你想要的文章的模式。"
 
 msgid "Found in the Account dialog"
 msgstr "在“账户”对话框中找到"
@@ -3095,12 +2845,6 @@ msgstr "来自不常更新的网站"
 msgid "Full"
 msgstr "完整"
 
-#, python-format
-msgid ""
-"Full Archive Assistant responses are a %(link_start)spremium archive "
-"feature%(link_end)s."
-msgstr "归档助手的完整回复属于%(link_start)s高级归档版功能%(link_end)s。"
-
 msgid "Full Refund"
 msgstr "全额退款"
 
@@ -3185,11 +2929,6 @@ msgstr "获取 AI 精选的每日简报，了解重要文章和长篇阅读"
 msgid "Get more from NewsBlur"
 msgstr "让 NewsBlur 发挥更大作用"
 
-msgid ""
-"Get notified the moment a feed publishes a new story. Per-feed notifications"
-" on web, email, iOS, and Android, filtered by your training."
-msgstr "订阅源发布新文章时立即收到通知。可在网页、电子邮件、iOS 和 Android 上设置单个订阅源的通知，并根据你的训练结果进行筛选。"
-
 msgid "Get notified when a new briefing is ready"
 msgstr "有新简报时通知我"
 
@@ -3224,10 +2963,6 @@ msgstr "礼品链接已创建："
 msgid "Gifts Sent"
 msgstr "已送出的礼物"
 
-msgid ""
-"Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
-msgstr "为你的 AI 代理添加此技能：npx skills add samuelclay/newsblur-cli-skill"
-
 msgid "Global"
 msgstr "全局"
 
@@ -3239,12 +2974,6 @@ msgstr "全局分享的文章"
 
 msgid "Global settings"
 msgstr "全局设置"
-
-msgid ""
-"Gmail will walk you through confirming the email address. You'll want to "
-"come back to NewsBlur and look for the confirmation email under the "
-"\"Newsletters\" folder."
-msgstr "Gmail 会引导你确认电子邮件地址。之后请返回 NewsBlur，在“Newsletters”文件夹中查找确认邮件。"
 
 msgid "Go Premium — $36/year"
 msgstr "升级到高级版 — 每年 36 美元"
@@ -3349,10 +3078,6 @@ msgstr "历史记录"
 msgid "Home"
 msgstr "家居"
 
-msgid ""
-"Home-screen widgets show unread counts and the latest stories at a glance."
-msgstr "主屏幕小组件可一览未读数量和最新文章。"
-
 msgid "How Gifting Works"
 msgstr "赠送方式"
 
@@ -3388,11 +3113,6 @@ msgstr "识别重要人物及其关系"
 
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "如果未找到 RSS 订阅源，NewsBlur 会提供创建网页订阅源的选项"
-
-msgid ""
-"If none of the options match, type a story title you see on the page and "
-"we'll re-analyze."
-msgstr "如果这些选项都不匹配，请输入页面上显示的文章标题，我们会重新分析。"
 
 #, python-format
 msgid "If you went %(premium_link)s,<br>this site would update every"
@@ -3443,31 +3163,11 @@ msgid_plural ""
 "In %(count)s days, your premium trial ends and you'll return to Free"
 msgstr[0] "再过 %(count)s 天，你的高级版试用期将结束，届时将恢复为免费版"
 
-#, python-format
-msgid ""
-"In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your "
-"custom NewsBlur email address."
-msgstr ""
-"在 Gmail 中，前往 %(settings_menu)s 并点击 %(add_button)s。添加你的自定义 NewsBlur 邮箱地址。"
-
 msgid "In NewsBlur"
 msgstr "已在 NewsBlur 中"
 
-#, python-format
-msgid ""
-"In a new tab, open <b>%(config_page)s</b>, search for <b>%(setting)s</b>, "
-"and set it to <b>%(value)s</b>. Stories opened with %(shortcut)s will then "
-"load in the background."
-msgstr ""
-"在新标签页中打开<b>%(config_page)s</b>，搜索<b>%(setting)s</b>，并将其设置为<b>%(value)s</b>。之后，通过%(shortcut)s打开的文章将会在后台加载。"
-
 msgid "In a new window"
 msgstr "在新窗口中"
-
-msgid ""
-"In the Feed view, click tags and authors right in the story header to train "
-"them. Each click rotates between like, dislike, and neutral."
-msgstr "在订阅源视图中，点击文章标题栏中的标签和作者即可训练它们。每次点击都会在喜欢、不喜欢和中立之间切换。"
 
 msgid "In this window"
 msgstr "在此窗口中"
@@ -3504,11 +3204,6 @@ msgstr "即时抓取文章"
 
 msgid "Install"
 msgstr "安装"
-
-msgid ""
-"Install the browser extension to automatically save every page you visit. "
-"Ask AI questions about anything you've read."
-msgstr "安装浏览器扩展程序，自动保存你访问的每个页面。还可以向 AI 提问任何你读过的内容。"
 
 msgid "Install with: uv pip install newsblur-cli"
 msgstr "安装命令：uv pip install newsblur-cli"
@@ -3647,11 +3342,6 @@ msgstr "来添加一些网站阅读吧。"
 msgid "Light"
 msgstr "浅色"
 
-msgid ""
-"Light, dark, and auto themes across web, iOS, and Android. Fonts, text "
-"sizes, line spacing, density, and image previews, all customizable per-feed."
-msgstr "网页、iOS 和 Android 均支持浅色、深色和自动主题。字体、文字大小、行间距、内容密度和图片预览都可按订阅源自定义。"
-
 msgid "Like"
 msgstr "喜欢"
 
@@ -3770,12 +3460,6 @@ msgstr "手动按下 %(first_key)s 或 %(second_key)s"
 msgid "Manually or by clicking in the story"
 msgstr "手动操作或点击文章时"
 
-msgid ""
-"Many feeds only include a summary. Text view extracts the full story from "
-"the original website and displays it right in NewsBlur, with clean "
-"formatting and no clutter."
-msgstr "许多订阅源只提供摘要。文本视图会从原始网站提取完整文章，并直接显示在 NewsBlur 中，排版清晰简洁，没有多余内容。"
-
 msgid "March"
 msgstr "三月"
 
@@ -3877,11 +3561,6 @@ msgstr "正在标记为未读…"
 msgid "Match"
 msgstr "匹配"
 
-msgid ""
-"Match stories by words or phrases in the body. Highlight text in the story "
-"and click Train to auto-fill."
-msgstr "根据正文中的词语或短语匹配文章。选中文章中的文本并点击“训练”即可自动填入。"
-
 msgid "Matched via a duplicate title"
 msgstr "通过重复标题匹配"
 
@@ -3904,10 +3583,6 @@ msgctxt "card height"
 msgid "Medium"
 msgstr "中"
 
-msgctxt "summary length"
-msgid "Medium"
-msgstr "中等"
-
 msgid "Merge"
 msgstr "合并"
 
@@ -3929,11 +3604,6 @@ msgstr "正在合并…"
 
 msgid "Messages"
 msgstr "消息"
-
-msgid ""
-"Microphone blocked - click the lock icon in your browser's address bar to "
-"enable"
-msgstr "麦克风已被阻止——点击浏览器地址栏中的锁形图标以启用"
 
 msgid "Misc"
 msgstr "其他"
@@ -4077,11 +3747,6 @@ msgstr "自然"
 msgid "Navigate between stories"
 msgstr "在文章之间导航"
 
-msgid ""
-"Navigate everything without touching the mouse. Open feeds, scroll stories, "
-"mark as read, save, share, and train, all from the keyboard."
-msgstr "无需触碰鼠标即可浏览所有内容。打开订阅源、滚动文章、标记为已读、保存、分享和训练，全都可以通过键盘完成。"
-
 msgid "Need at least 2 categories to merge"
 msgstr "至少需要 2 个分类才能合并"
 
@@ -4198,11 +3863,6 @@ msgstr "下一步 "
 msgid "Next story"
 msgstr "下一篇文章"
 
-msgid ""
-"Next, create a filter with all of your newsletters so that they forward to "
-"the custom address on NewsBlur."
-msgstr "接下来，创建一个包含所有新闻简报的筛选器，将它们转发到 NewsBlur 上的自定义地址。"
-
 msgid "No"
 msgstr "否"
 
@@ -4220,11 +3880,6 @@ msgstr "没有符合筛选条件的归档内容"
 
 msgid "No briefings yet."
 msgstr "暂无简报。"
-
-msgid ""
-"No categories available. Categories will appear here once they are "
-"configured."
-msgstr "没有可用的分类。配置后，分类将在此处显示。"
 
 msgid "No categories with 10+ stories available for splitting."
 msgstr "没有可拆分的分类（每个分类至少需有 10 篇文章）。"
@@ -4291,10 +3946,6 @@ msgstr "没有合并建议"
 msgid "No merge suggestions available"
 msgstr "没有可用的合并建议"
 
-msgid ""
-"No merge suggestions available. Categories are analyzed for similarity."
-msgstr "没有可用的合并建议。系统会分析分类之间的相似度。"
-
 msgid "No merges to apply"
 msgstr "没有要应用的合并"
 
@@ -4325,11 +3976,6 @@ msgstr "不限制时间范围"
 msgid "No referrals yet. Share your link to get started!"
 msgstr "还没有推荐记录。分享你的链接，开始推荐吧！"
 
-msgid ""
-"No results found, but you can subscribe directly if you know the subreddit "
-"name."
-msgstr "未找到结果，但如果你知道子版块名称，可以直接订阅。"
-
 msgid "No similar stories found"
 msgstr "未找到相似的文章"
 
@@ -4354,15 +4000,6 @@ msgstr "没有文章"
 #, python-format
 msgid "No stories from %(folder)s have yet been indexed for related stories."
 msgstr "尚未为 %(folder)s 的文章建立相关文章索引。"
-
-#, python-format
-msgid ""
-"No stories from your %(count)s site have yet been indexed for related "
-"stories."
-msgid_plural ""
-"No stories from your %(count)s sites have yet been indexed for related "
-"stories."
-msgstr[0] "你的 %(count)s 个网站尚无文章被编入相关文章索引。"
 
 msgid "No stories published last month"
 msgstr "上个月没有发布文章"
@@ -4426,11 +4063,6 @@ msgstr "90 天内未兑换？"
 
 msgid "Not seeing the right stories?"
 msgstr "没看到合适的文章？"
-
-msgid ""
-"Not the most read, but the best received, and tilted toward small sites over"
-" big ones."
-msgstr "不一定阅读量最高，但口碑最佳，并且更偏向小型网站而非大型网站。"
 
 msgid "Nothing"
 msgstr "无"
@@ -4502,11 +4134,6 @@ msgstr "官方 NewsBlur macOS 应用"
 msgid "Oh no! <br> There was an error!"
 msgstr "糟糕！<br> 出错了！"
 
-msgid ""
-"Oh no, there was a problem grabbing that URL and there's no good explanation"
-" for what happened."
-msgstr "糟糕，获取该 URL 时出了问题，而且无法明确解释原因。"
-
 msgid "Old password"
 msgstr "旧密码"
 
@@ -4529,44 +4156,11 @@ msgstr "最早的未读文章"
 msgid "On"
 msgstr "开启"
 
-msgid ""
-"On Premium Archive, search reaches every story ever archived, not just "
-"recent ones."
-msgstr "在高级归档版中，搜索可以查找所有已归档的文章，而不仅限于近期文章。"
-
-msgid ""
-"On Premium, search covers your recent stories. On Premium Archive, every "
-"story ever archived is searchable."
-msgstr "高级版可搜索近期文章。高级归档版则可搜索所有已归档的文章。"
-
 msgid "One command with Docker"
 msgstr "使用 Docker 一条命令即可"
 
 msgid "One sentence"
 msgstr "一句话"
-
-msgid ""
-"One-click subscribe on any site with a feed. Use the custom add site URL "
-"from the Extras tab."
-msgstr "在任何提供订阅源的网站上一键订阅。请使用“附加功能”标签页中的自定义添加网站 URL。"
-
-#, python-format
-msgid ""
-"Only %(indexed)s of your %(count)s site has been indexed for related "
-"stories."
-msgid_plural ""
-"Only %(indexed)s of %(count)s of your sites have been indexed for related "
-"stories."
-msgstr[0] "你的 %(count)s 个网站中只有 %(indexed)s 个已建立相关文章索引。"
-
-#, python-format
-msgid ""
-"Only %(indexed)s of your %(count)s site is indexed for discovery. Upgrade to"
-" index all your sites and get personalized recommendations."
-msgid_plural ""
-"Only %(indexed)s of your %(count)s sites are indexed for discovery. Upgrade "
-"to index all your sites and get personalized recommendations."
-msgstr[0] "目前仅有 %(count)s 个网站中的 %(indexed)s 个已编入发现索引。升级即可为所有网站建立索引，并获得个性化推荐。"
 
 msgid "Only Focus:"
 msgstr "仅聚焦："
@@ -4613,11 +4207,6 @@ msgstr "打开全部"
 
 msgid "Open Site"
 msgstr "打开网站"
-
-msgid ""
-"Open any folder title to read all of its feeds at once. All Site Stories is "
-"the river of everything."
-msgstr "打开任意文件夹标题，即可一次阅读其中的所有订阅源。“所有网站的文章”汇集了全部内容。"
 
 msgid "Open clustering preferences"
 msgstr "打开聚类偏好设置"
@@ -4706,11 +4295,6 @@ msgstr "选项 3："
 msgid "Option 4:"
 msgstr "选项 4："
 
-msgid ""
-"Optional. Classifiers pause when the limit is reached and resume next "
-"billing cycle."
-msgstr "可选。达到上限后，分类器将暂停，并在下一个计费周期恢复。"
-
 msgid "Options"
 msgstr "选项"
 
@@ -4725,11 +4309,6 @@ msgstr "原始"
 
 msgid "Outline Icons"
 msgstr "线框图标"
-
-msgid ""
-"Override the default blocklist for these domains. These sites WILL be "
-"archived even if normally blocked."
-msgstr "为这些域名覆盖默认屏蔽列表。即使这些网站通常会被屏蔽，也仍会被存档。"
 
 msgid "PNG, JPG, GIF, SVG, or WebP — max 5 MB, any size"
 msgstr "PNG、JPG、GIF、SVG 或 WebP — 最大 5 MB，尺寸不限"
@@ -4751,24 +4330,11 @@ msgstr "每次向下翻动屏幕的 %(slider)s %(percent)s"
 msgid "Page up"
 msgstr "向上翻页"
 
-msgid ""
-"Pages are re-checked on a configurable schedule and diffed for new content."
-msgstr "页面会按可配置的时间表重新检查，并比对差异以发现新内容。"
-
-msgid ""
-"Paired with full-text search, the archive doubles as a personal knowledge "
-"base."
-msgstr "结合全文搜索，归档功能还能变成你的个人知识库。"
-
 msgid "Parse this RSS/XML Feed"
 msgstr "解析此 RSS/XML 订阅源"
 
 msgid "Parsing..."
 msgstr "正在解析…"
-
-msgid ""
-"Paste any URL and NewsBlur creates a feed from the page, even without RSS."
-msgstr "粘贴任意 URL，NewsBlur 就会从页面创建订阅源，即使没有 RSS 也可以。"
 
 msgid "Paste any URL into the \"Add Site\" dialog"
 msgstr "在“添加网站”对话框中粘贴任意 URL"
@@ -4813,11 +4379,6 @@ msgstr "单个订阅源的通知设置"
 msgid "Pick a tier & pay."
 msgstr "选择套餐并付款。"
 
-msgid ""
-"Pick the language you'd like NewsBlur to use. You can change this anytime in"
-" Preferences."
-msgstr "选择你希望 NewsBlur 使用的语言。你可以随时在“偏好设置”中更改。"
-
 msgid "Places"
 msgstr "地点"
 
@@ -4842,10 +4403,6 @@ msgstr "播放速度"
 msgid "Player settings"
 msgstr "播放器设置"
 
-msgid ""
-"Please create an account and add sites you read. Then you can train them."
-msgstr "请创建账户并添加你阅读的网站，然后就可以训练它们了。"
-
 msgid "Please create an account. Not much to do without an account."
 msgstr "请创建一个账户。没有账户能做的事情不多。"
 
@@ -4866,11 +4423,6 @@ msgstr "请至少选择一个要拆分的分类"
 
 msgid "Podcasts"
 msgstr "播客"
-
-msgid ""
-"Point it at a self-hosted instance with --server or the NEWSBLUR_SERVER "
-"environment variable."
-msgstr "使用 --server 或 NEWSBLUR_SERVER 环境变量，将其指向自行托管的实例。"
 
 msgid "Popular"
 msgstr "热门"
@@ -4905,11 +4457,6 @@ msgstr "发布到 %(service)s"
 
 msgid "Posting..."
 msgstr "正在发布……"
-
-msgid ""
-"Prefer a third-party app? The open API powers Reeder, ReadKit, Unread, and "
-"dozens more."
-msgstr "更喜欢第三方应用？开放 API 支持 Reeder、ReadKit、Unread 等数十款应用。"
 
 msgid "Preferences"
 msgstr "偏好设置"
@@ -4996,10 +4543,6 @@ msgstr "隐私"
 msgid "Privacy options for your blurblog"
 msgstr "你的 Blurblog 隐私选项"
 
-msgid ""
-"Private by default — banking, medical, and email sites are never archived"
-msgstr "默认保护隐私——银行、医疗和电子邮件网站的内容绝不会归档"
-
 msgid "Private notes:"
 msgstr "私人备注："
 
@@ -5054,24 +4597,6 @@ msgstr "推送过期时间"
 msgid "Questions"
 msgstr "问题"
 
-#, python-format
-msgid ""
-"Queued %(count)s story for categorization (%(remaining)s remaining). "
-"Categories will appear as stories are processed."
-msgid_plural ""
-"Queued %(count)s stories for categorization (%(remaining)s remaining). "
-"Categories will appear as stories are processed."
-msgstr[0] "已将 %(count)s 篇文章加入分类队列（还剩 %(remaining)s 篇）。文章处理后，相应分类将会显示。"
-
-#, python-format
-msgid ""
-"Queued %(count)s story for categorization. Categories will appear as stories"
-" are processed."
-msgid_plural ""
-"Queued %(count)s stories for categorization. Categories will appear as "
-"stories are processed."
-msgstr[0] "已将 %(count)s 篇文章加入分类队列。文章处理后，相应分类将会显示。"
-
 msgid "Quick search for a site"
 msgstr "快速搜索网站"
 
@@ -5087,12 +4612,6 @@ msgstr "RSS 源"
 #, python-format
 msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
 msgstr "文件夹 RSS 源是 %(link_start)s高级功能%(link_end)s。"
-
-#, python-format
-msgid ""
-"RSS feeds for saved story tags is a %(link_start)spremium "
-"feature%(link_end)s."
-msgstr "已保存文章标签的 RSS 源是%(link_start)s高级功能%(link_end)s。"
 
 msgid "RSS/XML URL: "
 msgstr "RSS/XML 网址："
@@ -5124,12 +4643,6 @@ msgstr "已读文章"
 msgid "Read Stories:"
 msgstr "已读文章："
 
-msgid ""
-"Read all feeds in a folder as one scrollable stream, in chronological order."
-" Combined with training, the river surfaces the best stories across your "
-"subscriptions."
-msgstr "按时间顺序，将文件夹中的所有订阅源作为一个可滚动的信息流阅读。结合训练功能，新闻流会从你的订阅中呈现最值得阅读的文章。"
-
 msgid "Read more on the NewsBlur Blog"
 msgstr "在 NewsBlur 博客上阅读更多"
 
@@ -5151,20 +4664,11 @@ msgstr "使用以下命令阅读未读文章：newsblur stories list"
 msgid "Read your email newsletters in your news reader, not your inbox."
 msgstr "在新闻阅读器中阅读邮件简报，而不是在收件箱里。"
 
-msgid ""
-"Read your feeds: unread stories, folders, search, and saved stories by tag"
-msgstr "阅读订阅源：未读文章、文件夹、搜索，以及按标签保存的文章"
-
 msgid "Reading"
 msgstr "阅读"
 
 msgid "Reading article..."
 msgstr "正在阅读文章…"
-
-#, python-format
-msgid ""
-"Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s."
-msgstr "按标签阅读已保存文章是 %(link_start)s高级功能%(link_end)s。"
 
 msgid "Reading saved story..."
 msgstr "正在读取已保存的文章…"
@@ -5318,11 +4822,6 @@ msgstr "请求超时"
 msgid "Request timed out."
 msgstr "请求超时。"
 
-msgid ""
-"Request timed out. The AI service took too long to respond. Please try "
-"again."
-msgstr "请求超时。AI 服务响应时间过长，请重试。"
-
 msgid "Requested"
 msgstr "已请求"
 
@@ -5361,8 +4860,6 @@ msgstr "结果会显示匹配的文章，并突出显示相关词语"
 msgid "Results will appear as indexing completes"
 msgstr "索引完成后将显示结果"
 
-msgid "Resume"
-msgstr "继续"
 
 msgid "Retry"
 msgstr "重试"
@@ -5396,13 +4893,6 @@ msgstr "自行运行 NewsBlur"
 
 msgid "Runs silently — pages are captured after 5 seconds of reading"
 msgstr "静默运行 — 阅读 5 秒后捕获页面"
-
-#, python-format
-msgid ""
-"Safari App Extension that lets %(shortcut)s open stories in a background "
-"tab. Download the app from the Releases appcast in the repo."
-msgstr ""
-"Safari 应用扩展，可让 %(shortcut)s 在后台标签页中打开文章。请从代码库 Releases 中的 appcast 更新源下载该应用。"
 
 msgid "Sat"
 msgstr "周六"
@@ -5448,10 +4938,6 @@ msgstr "保存偏好设置"
 msgid "Save Search"
 msgstr "保存搜索"
 
-msgid ""
-"Save a search as a feed and it keeps collecting matches in your sidebar."
-msgstr "将搜索保存为订阅源后，它会持续收集匹配内容并显示在侧边栏中。"
-
 msgid "Save any story with one click or the s key"
 msgstr "点击一下或按 s 键即可保存文章"
 
@@ -5466,11 +4952,6 @@ msgstr "将搜索保存为订阅源，以便持续监控"
 
 msgid "Save stories for later"
 msgstr "保存文章以便稍后阅读"
-
-msgid ""
-"Save stories for later and organize them with custom tags. Your personal "
-"clipping library, searchable and shareable."
-msgstr "保存文章以便稍后阅读，并用自定义标签整理。打造专属剪藏库，支持搜索和分享。"
 
 msgid "Save stories with searchable tags"
 msgstr "使用可搜索的标签保存文章"
@@ -5496,10 +4977,6 @@ msgstr "已保存的文章和标签"
 msgid "Saved Tags"
 msgstr "已保存的标签"
 
-msgid ""
-"Saved stories are kept forever, even from feeds you later unsubscribe from."
-msgstr "已保存的文章会永久保留，即使你之后取消订阅其订阅源也一样。"
-
 msgid "Saved stories organized with custom tags"
 msgstr "用自定义标签整理已保存的文章"
 
@@ -5509,21 +4986,11 @@ msgstr "已保存！"
 msgid "Saved:"
 msgstr "已保存："
 
-msgid ""
-"Saving stories is available on all plans. Tags and tag RSS feeds require "
-"Premium or higher."
-msgstr "所有套餐均可保存文章。标签和标签 RSS 订阅源需要高级版或更高套餐。"
-
 msgid "Saving..."
 msgstr "正在保存…"
 
 msgid "Schedule when your briefing is generated"
 msgstr "安排简报生成时间"
-
-msgid ""
-"Scheduled briefings require a Premium Archive subscription. On your plan, "
-"briefings are only generated when you use the Generate button."
-msgstr "定时简报需要高级归档版订阅。你当前的套餐仅在点击“生成”按钮时生成简报。"
 
 msgid "Scheduled delivery (daily or twice daily)"
 msgstr "定时发送（每天一次或两次）"
@@ -5553,11 +5020,6 @@ msgstr "搜索 YouTube 频道…"
 
 msgid "Search across all saved stories and tags"
 msgstr "搜索所有已保存的文章和标签"
-
-msgid ""
-"Search across all your subscriptions with Elasticsearch-powered full-text "
-"search."
-msgstr "使用 Elasticsearch 全文搜索，检索所有订阅内容。"
 
 msgid "Search archives..."
 msgstr "搜索归档…"
@@ -5659,12 +5121,6 @@ msgstr "查看所有快捷键"
 msgid "See feature"
 msgstr "查看功能"
 
-msgid ""
-"See how a story evolves after it's first published. NewsBlur tracks "
-"revisions and shows you a diff of what changed, highlighted in green and "
-"red."
-msgstr "查看文章首次发布后如何演变。NewsBlur 会追踪修订记录，并以差异对比展示更改之处，用绿色和红色标出。"
-
 msgid "See shared stories"
 msgstr "查看分享的文章"
 
@@ -5707,11 +5163,6 @@ msgstr "在文章标题列表中选择一篇文章会将其标记为已读。"
 msgid "Self-Hosted"
 msgstr "自托管"
 
-msgid ""
-"Semantic matching finds stories about the same topic with different "
-"headlines"
-msgstr "语义匹配可找到标题不同但主题相同的文章"
-
 msgid "Send"
 msgstr "发送"
 
@@ -5746,11 +5197,6 @@ msgstr "设置电子邮件简报"
 msgid "Set up notifications"
 msgstr "设置通知"
 
-msgid ""
-"Set up usage-based billing to use natural language content and image "
-"filters."
-msgstr "设置按用量计费，以使用自然语言内容和图片筛选器。"
-
 msgid "Set up your blurblog"
 msgstr "设置你的 Blurblog"
 
@@ -5766,29 +5212,14 @@ msgstr "设置说明"
 msgid "Share"
 msgstr "分享"
 
-msgid ""
-"Share a story with a comment and it's published on your blurblog, followable"
-" via RSS or on the web."
-msgstr "分享文章并附上评论，它就会发布到你的 Blurblog 上，可通过 RSS 或网页关注。"
-
 msgid "Share on NewsBlur"
 msgstr "分享到 NewsBlur"
 
 msgid "Share stories"
 msgstr "分享文章"
 
-msgid ""
-"Share stories with your own comments on your public blurblog. Follow friends"
-" to see what they're reading and sharing."
-msgstr "在你的公开 Blurblog 上分享文章并附上评论。关注好友，了解他们正在阅读和分享的内容。"
-
 msgid "Share the link."
 msgstr "分享链接。"
-
-msgid ""
-"Share this link. When someone signs up and subscribes to premium, you earn a"
-" free year."
-msgstr "分享此链接。有人注册并订阅高级版后，你将获得一年的免费使用期。"
 
 msgid "Share this story"
 msgstr "分享这篇文章"
@@ -6057,10 +5488,6 @@ msgstr "排序 "
 msgid "Sort By"
 msgstr "排序方式"
 
-msgid ""
-"Sort the river oldest-first or newest-first from the feed options popover."
-msgstr "在订阅源选项弹出菜单中，将文章流排序为从旧到新或从新到旧。"
-
 msgid "Sort, filter, and display options"
 msgstr "排序、筛选和显示选项"
 
@@ -6112,11 +5539,6 @@ msgstr "使用 AI 拆分"
 
 msgid "Sports"
 msgstr "体育"
-
-msgid ""
-"Spruce up the site's tagline. If chosen, this site will enjoy a week on the "
-"NewsBlur dashboard."
-msgstr "为网站标语润色。如果被选中，该网站将在 NewsBlur 控制面板上展示一周。"
 
 #, python-format
 msgid "Stale %(date)s"
@@ -6338,27 +5760,8 @@ msgstr "订阅高级归档版"
 msgid "Subscribe to YouTube channels and playlists as RSS feeds."
 msgstr "将 YouTube 频道和播放列表订阅为 RSS 订阅源。"
 
-msgid ""
-"Subscribe to a new feed and its entire available history back-fills "
-"automatically."
-msgstr "订阅新订阅源后，其所有可用历史内容都会自动回填。"
-
 msgid "Subscribe to add this feed to your NewsBlur"
 msgstr "订阅即可将此订阅源添加到你的 NewsBlur"
-
-msgid ""
-"Subscribe to any website as a feed, even without RSS. Upgrade to Premium "
-"Archive to unlock Web Feeds."
-msgstr "将任何网站订阅为订阅源，即使它没有 RSS。升级到高级归档版即可解锁网页订阅源。"
-
-msgid ""
-"Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
-msgstr "订阅来自 Substack、Medium、Ghost、Buttondown 等平台的新闻简报。"
-
-msgid ""
-"Subscribe to newsletters with your NewsBlur address directly and they never "
-"touch your inbox."
-msgstr "直接使用你的 NewsBlur 地址订阅邮件简报，它们不会进入你的收件箱。"
 
 msgid "Subscribe to podcasts via RSS. Search by name or paste a feed URL."
 msgstr "通过 RSS 订阅播客。按名称搜索或粘贴订阅源 URL。"
@@ -6424,11 +5827,6 @@ msgstr "在视图间切换（原始、订阅源、文本、文章）"
 
 msgid "Switch focus/unread"
 msgstr "切换聚焦/未读"
-
-msgid ""
-"Switch models per question. Each answer is labeled with the model that wrote"
-" it."
-msgstr "每个问题都可以切换模型。每个回答都会标明生成它的模型。"
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "在“管理”菜单底部即时切换主题。"
@@ -6538,48 +5936,14 @@ msgid "Thank you! You have a %(bold_start)spremium account%(bold_end)s."
 msgstr "谢谢！你现在拥有%(bold_start)s高级账户%(bold_end)s。"
 
 #, python-format
-msgid ""
-"Thank you! You have a %(bold_start)spremium archive account%(bold_end)s."
-msgstr "谢谢！你拥有一个%(bold_start)s高级归档版账户%(bold_end)s。"
-
-#, python-format
 msgid "Thank you! You have a %(bold_start)spremium pro account%(bold_end)s."
 msgstr "谢谢！你拥有一个%(bold_start)s高级专业版账户%(bold_end)s。"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AI 服务响应超时，请重试。"
 
-msgid ""
-"The CLI is a standalone terminal tool you run directly. The MCP server lets "
-"AI agents connect on your behalf. Both use the same API and have the same "
-"capabilities."
-msgstr "CLI 是一个可直接运行的独立终端工具。MCP 服务器可让 AI 代理代表你连接。两者使用相同的 API，功能也相同。"
-
-msgid ""
-"The Daily Briefing appears at the top of your sidebar, with sections for top"
-" stories, long reads, and custom sections you define."
-msgstr "每日简报显示在侧边栏顶部，包含热门文章、长篇阅读和你自定义的版块。"
-
-msgid ""
-"The MCP server uses OAuth, the same authentication as third-party apps. You "
-"authorize through your browser and can revoke access at any time."
-msgstr "MCP 服务器使用 OAuth，与第三方应用采用相同的身份验证方式。你可以通过浏览器授权，并随时撤销访问权限。"
-
-msgid ""
-"The Model Context Protocol is an open standard for connecting AI agents to "
-"external tools and data. It lets Claude, Codex, and other AI assistants "
-"interact with NewsBlur on your behalf."
-msgstr ""
-"模型上下文协议（MCP）是一项开放标准，用于将 AI 代理连接到外部工具和数据。它让 Claude、Codex 及其他 AI 助手能够代表你与 "
-"NewsBlur 互动。"
-
 msgid "The NewsBlur Blog"
 msgstr "NewsBlur 博客"
-
-#, python-format
-msgid ""
-"The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
-msgstr "完整的 %(icon)s 文本视图是%(link_start)s高级功能%(link_end)s。"
 
 msgid "The full NewsBlur API is open and documented for custom integrations."
 msgstr "完整的 NewsBlur API 已开放并提供文档，可用于自定义集成。"
@@ -6597,16 +5961,6 @@ msgstr "礼品已应用到你的账户。"
 msgid "The intelligence slider filters stories."
 msgstr "智能筛选滑块可筛选文章。"
 
-msgid ""
-"The intelligence slider in the bottom-left corner filters between all "
-"stories, unread stories, and focus stories."
-msgstr "左下角的智能筛选滑块可在所有文章、未读文章和聚焦文章之间切换。"
-
-msgid ""
-"The login command opens your browser for OAuth authorization. Your token is "
-"stored locally and never sent anywhere except the NewsBlur API."
-msgstr "登录命令会打开浏览器进行 OAuth 授权。你的令牌会保存在本地，除了发送到 NewsBlur API 外，绝不会发送到其他地方。"
-
 msgid "The most important stories from your feeds"
 msgstr "订阅源中最重要的文章"
 
@@ -6615,11 +5969,6 @@ msgstr "发布者已禁用原始页面。"
 
 msgid "The page HTML is fetched and parsed to extract content structure."
 msgstr "抓取并解析页面 HTML，以提取内容结构。"
-
-msgid ""
-"The view you pick is remembered per-site, so summary-only feeds can default "
-"to Text."
-msgstr "所选视图会按网站分别记住，因此仅显示摘要的订阅源可以默认使用文本视图。"
 
 msgid "Themes & Customization"
 msgstr "主题与自定义"
@@ -6636,12 +5985,6 @@ msgstr[0] "有 %(count)s 篇隐藏文章"
 msgid "There is %(count)s public comment"
 msgid_plural "There are %(count)s public comments"
 msgstr[0] "共有 %(count)s 条公开评论"
-
-msgid ""
-"There was a issue on the backend with sending your email. Sorry about this! "
-"It has been noted and will be fixed soon. You should probably send this "
-"manually now."
-msgstr "发送邮件时后端出现问题。很抱歉！我们已记录此问题，很快会修复。你现在可能需要手动发送邮件。"
 
 msgid "There was a problem deleting your classifiers."
 msgstr "删除分类器时出了点问题。"
@@ -6661,10 +6004,6 @@ msgstr "从此网址抓取订阅源时出现问题。"
 msgid "There was a problem loading your training data. Please try again."
 msgstr "加载训练数据时出错。请重试。"
 
-msgid ""
-"There was a problem trying to add this site. Please try a different URL."
-msgstr "添加此网站时出现问题。请尝试其他网址。"
-
 msgid "There was a problem uploading your OPML file."
 msgstr "上传 OPML 文件时出错。"
 
@@ -6674,17 +6013,8 @@ msgstr "上传照片时出现问题。"
 msgid "There was an error trying to logout, ouch."
 msgstr "退出登录时出错了，哎呀。"
 
-msgid ""
-"There's no limit. Save as many stories as you want and they're kept forever."
-msgstr "没有数量限制。想保存多少篇文章都可以，而且会永久保存。"
-
 msgid "These clusters were found because other subscribers share these feeds."
 msgstr "这些聚类是根据其他订阅者共同订阅的这些订阅源发现的。"
-
-msgid ""
-"These domains are blocked by default (search engines, social media, etc.). "
-"Add them to \"Allowed Domains\" above to override."
-msgstr "这些域名默认处于屏蔽状态（搜索引擎、社交媒体等）。将其添加到上方的“允许的域名”中即可解除屏蔽。"
 
 msgid "They redeem it."
 msgstr "对方进行兑换。"
@@ -6710,52 +6040,15 @@ msgstr "今年"
 msgid "This is just the demo."
 msgstr "这只是演示版。"
 
-msgid ""
-"This matches the entire URL and will only match this exact story. Select a "
-"portion of the URL instead."
-msgstr "这会匹配整个 URL，因此只会匹配这篇确切的文章。请改为选择 URL 的一部分。"
-
-msgid ""
-"This matches the entire story text and will only match this exact story. "
-"Consider using a shorter phrase or pattern."
-msgstr "这会匹配整篇文章的文本，因此只会匹配这篇确切的文章。建议使用较短的短语或模式。"
-
-msgid ""
-"This matches the entire title and will only match this exact story. Select a"
-" portion of the title instead."
-msgstr "这会匹配整个标题，因此只匹配这篇完全相同的文章。请改为选择标题中的一部分。"
-
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "此已读文章列表是%(link_start)s高级功能%(link_end)s。"
 
-msgid ""
-"This removes the tag from all saved stories. Stories will remain saved "
-"without this tag."
-msgstr "这会从所有已保存的文章中移除此标签。文章仍会保留，只是不再带有此标签。"
-
 msgid "This site"
 msgstr "此网站"
 
-msgid ""
-"This site has is throwing exceptions and is not in a healthy state. Look at "
-"the bottom of this dialog to see the exact status codes for the feed. The "
-"more errors for the feed, the longer time taken between fetches."
-msgstr "此网站出现异常，状态不正常。请查看此对话框底部，了解该订阅源的具体状态码。订阅源出错越多，两次抓取之间的间隔就越长。"
-
-#, python-format
-msgid ""
-"This site has not been fetched in <b>%(time)s</b> and is throwing errors."
-msgstr "此网站已超过 <b>%(time)s</b> 未抓取内容，并且出现错误。"
-
 msgid "This site has not yet been indexed for related stories."
 msgstr "此网站尚未建立相关文章索引。"
-
-msgid ""
-"This site has published zero stories in the past month or has averaged less "
-"than a single story a month. As soon as it starts publishing at least once a"
-" month, it will automatically fetch more frequently."
-msgstr "此网站过去一个月没有发布任何文章，或平均每月发布不足一篇。只要它开始至少每月发布一次，系统就会自动提高抓取频率。"
 
 msgid "This site is active and receiving stories."
 msgstr "此网站处于活跃状态，正在接收文章。"
@@ -6763,18 +6056,8 @@ msgstr "此网站处于活跃状态，正在接收文章。"
 msgid "This site only"
 msgstr "仅此网站"
 
-msgid ""
-"This web feed is <b>paused</b>. Upgrade to Premium Archive to resume "
-"fetching new stories."
-msgstr "此网页订阅源已<b>暂停</b>。升级到高级归档版即可恢复抓取新文章。"
-
 msgid "This will erase all existing feeds and folders."
 msgstr "这将清除所有现有订阅源和文件夹。"
-
-msgid ""
-"This will prevent the browser extension from archiving pages from this "
-"domain in the future."
-msgstr "这将阻止浏览器扩展今后归档此域名下的页面。"
 
 msgid "Thu"
 msgstr "周四"
@@ -6832,11 +6115,6 @@ msgstr "标题匹配可识别完全重复和近似重复的内容"
 msgid "Title only"
 msgstr "仅标题"
 
-msgid ""
-"Title training matches phrases, so train just the words that matter and "
-"future stories with those words follow suit."
-msgstr "标题训练会匹配短语，因此只需训练重要词语，今后包含这些词语的文章也会相应匹配。"
-
 msgid "Title: "
 msgstr "标题："
 
@@ -6845,15 +6123,6 @@ msgstr "标题"
 
 msgid "To"
 msgstr "收件人"
-
-msgctxt "date range"
-msgid "To"
-msgstr "至"
-
-msgid ""
-"To read your email newsletters in NewsBlur, forward your newsletters to your"
-" custom email address shown above."
-msgstr "要在 NewsBlur 中阅读电子邮件简报，请将简报转发到上方显示的专属邮箱地址。"
 
 msgid "Today"
 msgstr "今天"
@@ -6914,11 +6183,6 @@ msgstr "训练"
 
 msgid "Train &amp; filter"
 msgstr "训练 &amp; 筛选"
-
-msgid ""
-"Train NewsBlur to show you what you want and hide what you don't. You're in "
-"control, not an algorithm."
-msgstr "训练 NewsBlur，让它显示你想看的内容，并隐藏你不想看的内容。由你掌控，而不是由算法决定。"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "使用高级归档版，可按文件夹或全局进行训练"
@@ -7014,13 +6278,6 @@ msgstr[0] "请启用这些 %(count)s 个网站"
 
 msgid "Turning any page into a feed"
 msgstr "将任意网页转换为订阅源"
-
-msgid ""
-"Two layers: title matching normalizes headlines for exact and fuzzy matches,"
-" and semantic matching uses Elasticsearch to catch the same event under "
-"completely different headlines."
-msgstr ""
-"两层匹配：标题匹配会对标题进行规范化，以实现精确和模糊匹配；语义匹配则使用 Elasticsearch，识别标题完全不同但描述同一事件的文章。"
 
 msgid "Type a story title you see on the page"
 msgstr "输入你在页面上看到的文章标题"
@@ -7198,11 +6455,6 @@ msgstr "升级至高级归档版"
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "升级到高级归档版以接收分类器通知"
 
-msgid ""
-"Upgrade to Premium Archive to scan all your feeds for duplicates so you "
-"never miss a cluster."
-msgstr "升级到高级归档版，扫描所有订阅源以查找重复内容，不再错过任何聚类。"
-
 msgid "Upgrade to Premium Pro"
 msgstr "升级到高级专业版"
 
@@ -7261,18 +6513,8 @@ msgstr "使用提示词模板进行收件箱分类、主题研究和订阅源审
 msgid "Use the native browser context menu"
 msgstr "使用浏览器原生右键菜单"
 
-msgid ""
-"Use this URL template in browser extensions and feed readers to subscribe on"
-" NewsBlur."
-msgstr "在浏览器扩展和订阅源阅读器中使用此 URL 模板，即可在 NewsBlur 上订阅。"
-
 msgid "Use widgets to see unread counts and stories at a glance"
 msgstr "使用小组件一览未读数量和文章"
-
-msgid ""
-"Useful for developing news stories, corrected articles, and evolving product"
-" announcements."
-msgstr "适用于持续发展的新闻、经过更正的文章以及不断更新的产品公告。"
 
 msgid "User Admin"
 msgstr "用户管理"
@@ -7349,16 +6591,6 @@ msgstr "网页订阅源"
 msgid "Web Feeds from any website, even without RSS"
 msgstr "任何网站的网页订阅源，即使没有 RSS"
 
-msgid ""
-"Web Feeds require Premium Archive or Premium Pro, since page-scraping is "
-"more resource-intensive than RSS fetching."
-msgstr "网页订阅源需要高级归档版或高级专业版，因为抓取网页的资源消耗高于获取 RSS。"
-
-msgid ""
-"Web feeds are checked on the same schedule as regular feeds, faster on "
-"higher plans."
-msgstr "网页订阅源的检查频率与常规订阅源相同；套餐等级越高，检查越频繁。"
-
 msgid "Web feeds train, search, and organize exactly like RSS feeds."
 msgstr "网页订阅源的训练、搜索和整理方式与 RSS 订阅源完全相同。"
 
@@ -7427,16 +6659,6 @@ msgstr "背景和上下文是什么？"
 msgid "What's the difference between CLI and MCP?"
 msgstr "CLI 和 MCP 有什么区别？"
 
-msgid ""
-"When a feed updates, NewsBlur checks for duplicates across all your "
-"subscriptions"
-msgstr "订阅源更新时，NewsBlur 会检查你所有订阅中是否有重复内容"
-
-msgid ""
-"When multiple feeds cover the same story, NewsBlur groups them together so "
-"you only see it once."
-msgstr "当多个订阅源报道同一篇文章时，NewsBlur 会将它们归为一组，让你只看到一次。"
-
 msgid "When opening a site"
 msgstr "打开网站时"
 
@@ -7445,11 +6667,6 @@ msgstr "阅读聚合文章时："
 
 msgid "When story content changes"
 msgstr "文章内容发生变化时"
-
-msgid ""
-"When you subscribe to a feed, NewsBlur back-fills its entire available "
-"history. Going forward, every story is kept forever."
-msgstr "订阅某个订阅源后，NewsBlur 会补齐其全部可用历史内容。此后，每篇文章都会永久保存。"
 
 msgid "When you subscribe to a new feed, its history is back-filled"
 msgstr "订阅新订阅源时，系统会补齐其历史内容"
@@ -7511,18 +6728,8 @@ msgstr "已获得的年数"
 msgid "Yes"
 msgstr "是"
 
-msgid ""
-"Yes, all intelligence training features work on newsletters just like "
-"regular feeds."
-msgstr "是的，所有智能训练功能都适用于新闻简报，与普通订阅源一样。"
-
 msgid "Yes, both apps are open source and actively developed on GitHub."
 msgstr "是的，这两款应用都是开源的，并在 GitHub 上积极开发。"
-
-msgid ""
-"Yes, both the iOS and Android apps are free. Premium features in the apps "
-"match your subscription on the web."
-msgstr "是的，iOS 和 Android 应用都免费。应用中的高级功能与你在网页上的订阅相同。"
 
 msgid "Yes, delete it"
 msgstr "是，删除它"
@@ -7530,46 +6737,11 @@ msgstr "是，删除它"
 msgid "Yes, email newsletters are a free feature."
 msgstr "是的，电子邮件新闻简报是免费功能。"
 
-msgid ""
-"Yes, every NewsBlur account has a unique email address for receiving "
-"newsletters."
-msgstr "是的，每个 NewsBlur 账户都有一个专属邮箱地址，用于接收邮件简报。"
-
 msgid "Yes, every archived story is fully searchable."
 msgstr "是的，每篇归档文章都可以完整搜索。"
 
-msgid ""
-"Yes, it can transcribe audio and video content and then answer questions "
-"about it."
-msgstr "可以，它能转录音频和视频内容，然后回答相关问题。"
-
 msgid "Yes, saved stories and their tags are fully searchable."
 msgstr "是的，已保存的文章及其标签均可完全搜索。"
-
-msgid ""
-"Yes. Every tag generates its own RSS feed, so you can subscribe to it from "
-"another reader or share the link."
-msgstr "是的。每个标签都会生成独立的 RSS 源，因此你可以在其他阅读器中订阅，也可以分享链接。"
-
-msgid ""
-"Yes. Stories are cached locally and background refresh keeps them up to "
-"date."
-msgstr "是的。文章会缓存在本地，后台刷新会让内容保持最新。"
-
-msgid ""
-"Yes. Toggle \"Keep stories separate\" in the feed options popover or in "
-"Preferences."
-msgstr "可以。在订阅源选项弹出菜单或“偏好设置”中开启“保持文章分开”。"
-
-msgid ""
-"Yes. Training on authors, tags, and title keywords is free. Full-text "
-"training on story content requires Premium Archive."
-msgstr "可以。根据作者、标签和标题关键词进行训练是免费的。根据文章正文进行全文训练需要高级归档版。"
-
-msgid ""
-"Yes. Web Feeds monitor a page's HTML for changes, while RSS reads a "
-"structured feed file. Web Feeds work even when sites don't offer RSS."
-msgstr "是的。网页订阅源会监控页面 HTML 的变化，而 RSS 则读取结构化的订阅源文件。即使网站不提供 RSS，网页订阅源也能正常使用。"
 
 msgid "Yesterday"
 msgstr "昨天"
@@ -7615,11 +6787,6 @@ msgstr "你正在试用此套餐"
 msgid "You are unsubscribed from all NewsBlur emails"
 msgstr "你已取消订阅所有来自 NewsBlur 的邮件"
 
-msgid ""
-"You are unsubscribed from all NewsBlur emails. Choose to receive emails "
-"below and save to resubscribe."
-msgstr "你已取消订阅所有 NewsBlur 邮件。选择下方要接收的邮件并保存，即可重新订阅。"
-
 msgid "You can also filter out stories you don't want to read."
 msgstr "你还可以过滤掉不想读的文章。"
 
@@ -7629,22 +6796,11 @@ msgstr "你可以随时在“偏好设置”中更改。"
 msgid "You can change your opinions."
 msgstr "你可以更改自己的观点。"
 
-#, python-format
-msgid ""
-"You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as "
-"you read them."
-msgstr "阅读文章时，你可以点击文章旁边的 %(like_icon)s%(dislike_icon)s 按钮。"
-
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "你可以针对单个网站和文件夹覆盖此设置。"
 
 msgid "You can override this on a per-site basis."
 msgstr "你可以针对每个网站单独覆盖此设置。"
-
-msgid ""
-"You can train per-feed for free, or per-folder and globally on Premium "
-"Archive."
-msgstr "免费版支持按订阅源训练；高级归档版还支持按文件夹和全局训练。"
 
 #, python-format
 msgid "You follow %(count)s site. Premium makes all of them better."
@@ -7677,17 +6833,6 @@ msgstr "你必须关注 %(value_1)s 才能回复"
 msgid "You must be logged in to send a story over email."
 msgstr "你必须登录才能通过电子邮件发送文章。"
 
-#, python-format
-msgid ""
-"You must have a %(link_start)spremium account%(link_end)s to change keyboard"
-" shortcuts."
-msgstr "你必须拥有 %(link_start)s高级账户%(link_end)s 才能更改键盘快捷键。"
-
-#, python-format
-msgid ""
-"You must have a %(link_start)spremium account%(link_end)s to change privacy."
-msgstr "你必须拥有%(link_start)s高级账户%(link_end)s才能更改隐私设置。"
-
 msgid "You need to be logged in to reply to a comment."
 msgstr "你需要登录后才能回复评论。"
 
@@ -7706,23 +6851,12 @@ msgstr "你触发了频率限制。<br>请稍后再试，但别太快。"
 msgid "You're presented with multiple story pattern options to choose from."
 msgstr "系统会提供多个文章模式选项供你选择。"
 
-msgid ""
-"You're previewing the first 3 stories of each briefing. Upgrade to unlock "
-"every story and automatic briefings on your schedule."
-msgstr "你正在预览每期简报的前 3 篇文章。升级即可解锁所有文章，并按你的日程自动生成简报。"
-
 msgid "You're ready to go! Hope you enjoy NewsBlur."
 msgstr "一切就绪！希望你喜欢 NewsBlur。"
 
 #, python-format
 msgid "You've been gifted %(value_1)s of %(value_2)s!"
 msgstr "你获赠了 %(value_1)s 的 %(value_2)s！"
-
-#, python-format
-msgid ""
-"You've reached your limit of %(value_1)s sites. Mute some sites or upgrade "
-"your account to add more."
-msgstr "你已达到 %(value_1)s 个网站的上限。请屏蔽部分网站或升级账户以添加更多网站。"
 
 msgid "You:"
 msgstr "你："
@@ -7752,11 +6886,6 @@ msgstr "你的推荐链接"
 
 msgid "Your Referral Stats"
 msgstr "你的推荐统计"
-
-msgid ""
-"Your archived stories remain accessible, but new stories follow the standard"
-" retention policy."
-msgstr "你已归档的文章仍可访问，但新文章将遵循标准保留政策。"
 
 msgid "Your cookie has expired — Please login again"
 msgstr "Cookie 已过期 — 请重新登录"
@@ -8134,11 +7263,6 @@ msgstr "每 %(minutes)s 分钟"
 msgid "Fetch interval"
 msgstr "抓取间隔"
 
-msgid ""
-"How often to check every site for new stories. Each site can set its own "
-"interval."
-msgstr "多久检查一次所有站点的新文章。每个站点可以单独设置间隔。"
-
 msgid "Could not save"
 msgstr "保存失败"
 
@@ -8208,12 +7332,6 @@ msgstr "给这次搜索命名"
 #: media/js/newsblur/views/filters_view.js
 msgid "Add tag"
 msgstr "添加标签"
-
-#: media/js/newsblur/views/filters_view.js
-msgid ""
-"Rules run on new stories. Matching stories are marked read, starred, tagged "
-"or hidden."
-msgstr "规则在新文章入库时运行：命中的文章会被标记已读、加星、打标签或隐藏。"
 
 #: media/js/newsblur/views/settings_transfer_view.js
 msgid "Import failed"
@@ -8336,11 +7454,6 @@ msgstr "清除密钥"
 
 msgid "AI summaries"
 msgstr "AI 摘要"
-
-msgid ""
-"Any OpenAI-compatible endpoint works. The key stays on the server and is "
-"only shown masked."
-msgstr "任何 OpenAI 兼容接口都可以。密钥只保存在服务器上，界面上只显示掩码。"
 
 msgid "Enable AI summaries"
 msgstr "启用 AI 摘要"
@@ -8543,10 +7656,6 @@ msgid "%(count)s reports from %(sources)s sources"
 msgstr "%(count)s 篇报道，来自 %(sources)s 个来源"
 
 #: media/js/newsblur/views/story_title_view.js
-msgid "Untitled"
-msgstr "无标题"
-
-#: media/js/newsblur/views/story_title_view.js
 msgid "Not the same event"
 msgstr "不是同一事件"
 
@@ -8591,10 +7700,6 @@ msgid "A topic re-runs a saved query over the feeds you choose. It stays private
 msgstr "主题会在你选择的订阅源中重新执行保存的查询。除非你主动分享，否则它保持私有。"
 
 #: media/js/newsblur/views/saved_searches_view.js
-msgid "Name"
-msgstr "名称"
-
-#: media/js/newsblur/views/saved_searches_view.js
 msgid "Keywords"
 msgstr "关键词"
 
@@ -8637,14 +7742,6 @@ msgstr "最近一周"
 #: media/js/newsblur/views/saved_searches_view.js
 msgid "Last month"
 msgstr "最近一个月"
-
-#: media/js/newsblur/views/saved_searches_view.js
-msgid "Feeds"
-msgstr "订阅源"
-
-#: media/js/newsblur/views/saved_searches_view.js
-msgid "Folder"
-msgstr "文件夹"
 
 #: media/js/newsblur/views/saved_searches_view.js
 msgid "Save topic"
@@ -8805,3 +7902,165 @@ msgstr "询问此主题"
 
 msgid "Ask about this event"
 msgstr "询问此事件"
+
+msgid "Tracking"
+msgstr "追踪"
+
+msgid "Tracking tools"
+msgstr "追踪工具"
+
+msgid "Topic: %(name)s"
+msgstr "主题：%(name)s"
+
+msgid "Matched your question"
+msgstr "已按你的问题精确匹配"
+
+msgid "Few exact matches; showing related stories"
+msgstr "精确匹配较少，显示相关文章"
+
+msgid "No relevant stories in this scope and time range"
+msgstr "此范围和时间段内没有相关文章"
+
+msgid "%(count)s sources"
+msgstr "%(count)s 个来源"
+
+msgid "Unread alerts stay until you read them. Read alerts are kept for a limited time."
+msgstr "未读提醒会一直保留；已读提醒仅保留一段时间。"
+
+msgid "Load more"
+msgstr "加载更多"
+
+msgid "%(count)s unread"
+msgstr "%(count)s 条未读"
+
+msgid "Open brief"
+msgstr "打开简报"
+
+msgid "Scheduled AI briefs"
+msgstr "定时 AI 简报"
+
+msgid "New brief"
+msgstr "新建简报"
+
+msgid "Back to briefs"
+msgstr "返回简报列表"
+
+msgid "Create a brief"
+msgstr "创建简报"
+
+msgid "Edit brief"
+msgstr "编辑简报"
+
+msgid "Run history"
+msgstr "运行记录"
+
+msgid "No runs yet."
+msgstr "还没有运行记录。"
+
+msgid "Mark all read"
+msgstr "全部标为已读"
+
+msgid "Mark read"
+msgstr "标为已读"
+
+msgid "Briefs run only when you enable them. Each run uses your AI budget and is delivered here as an in-app notification."
+msgstr "简报只会在你启用后运行。每次运行会消耗你的 AI 预算，并以站内提醒送达。"
+
+msgid "Weekly on %(day)s at %(time)s"
+msgstr "每周%(day)s %(time)s"
+
+msgid "Daily at %(time)s"
+msgstr "每天 %(time)s"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Last %(hours)s h"
+msgstr "最近 %(hours)s 小时"
+
+msgid "Done"
+msgstr "已完成"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Folder: %(name)s"
+msgstr "文件夹：%(name)s"
+
+msgid "No briefs yet. Create one to get a scheduled summary."
+msgstr "还没有简报。创建一个，按计划获取摘要。"
+
+msgid "Run this brief now? It will use your AI budget."
+msgstr "立即运行这份简报？这会消耗你的 AI 预算。"
+
+msgid "Delete this brief? Existing notifications stay in your history."
+msgstr "删除这份简报？已有提醒会保留在历史中。"
+
+msgid "Next: %(when)s"
+msgstr "下次：%(when)s"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Choose when it runs and which stories it may use. New briefs start paused."
+msgstr "选择运行时间和可用文章。新建简报默认暂停。"
+
+msgid "Cadence"
+msgstr "频率"
+
+msgid "Local time"
+msgstr "本地时间"
+
+msgid "Window (hours)"
+msgstr "时间范围（小时）"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "A topic"
+msgstr "一个主题"
+
+msgid "Advanced options"
+msgstr "高级选项"
+
+msgid "Save paused brief"
+msgstr "保存并暂停"
+
+msgid "Preview (no AI call)"
+msgstr "预览（不调用 AI）"
+
+msgid "Event: %(title)s"
+msgstr "事件：%(title)s"
+
+msgid "%(count)s stories"
+msgstr "%(count)s 篇文章"
+
+msgid "%(new)s new of %(candidate)s candidates; no AI call."
+msgstr "%(new)s 篇新文章，共 %(candidate)s 篇候选；未调用 AI。"
+
+msgid "Save the brief first, then preview it."
+msgstr "请先保存简报，再预览。"
+
+msgid "Could not preview this brief."
+msgstr "预览失败，请稍后重试。"
+
+msgid "Could not save this brief."
+msgstr "保存失败，请稍后重试。"
+
+msgid "Saved paused. Resume it when you are ready."
+msgstr "已保存并暂停。准备好后可继续。"
+
+msgid "%(new)s new / %(candidate)s candidates"
+msgstr "%(new)s 篇新文章 / %(candidate)s 篇候选"
+
+msgid "Read aloud"
+msgstr "朗读"
+
+msgid "Copy as Markdown"
+msgstr "复制为 Markdown"
+
+msgid "Download list as JSON"
+msgstr "下载列表 JSON"

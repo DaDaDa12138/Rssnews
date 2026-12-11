@@ -7005,3 +7005,21 @@ msgstr "篇文章"
 
 msgid "Scheduled brief ready: %(name)s"
 msgstr "定时简报已就绪：%(name)s"
+
+msgid "Tracking"
+msgstr "追踪"
+
+msgid "Tracking tools"
+msgstr "追踪工具"
+
+msgid "Scheduled briefs"
+msgstr "定时简报"
+
+msgid "Topics"
+msgstr "主题"
+
+msgid "No relevant stories were found in the selected time range. Try a wider time range or a different source scope."
+msgstr "所选时间范围内没有找到相关文章。可以扩大时间范围或更换订阅源。"
+
+msgid "AI summary"
+msgstr "AI 摘要"

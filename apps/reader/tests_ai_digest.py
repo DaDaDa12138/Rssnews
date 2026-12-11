@@ -525,6 +525,16 @@ class UnconfiguredTests(DigestBase):
         payload = json.loads(self.client.get("/reader/ai/digest/feeds").content)
         self.assertEqual(payload["code"], 1)
 
+    def test_json_brief_endpoint_is_not_the_html_brief_page(self):
+        response = self.client.post(
+            "/reader/ai/brief", data=json.dumps({"scope": "river:"}),
+            content_type="application/json",
+        )
+        payload = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["code"], -1)
+        self.assertIn("not configured", payload["message"])
+
 
 def sse_events(response):
     body = b"".join(response.streaming_content).decode("utf-8")

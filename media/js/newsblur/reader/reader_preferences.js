@@ -1455,7 +1455,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             },
             error: function () {
                 // Ordinary readers do not get host capacity diagnostics.
-                $box.hide();
+                $box.closest('.NB-preference-storage').hide();
             }
         });
     },

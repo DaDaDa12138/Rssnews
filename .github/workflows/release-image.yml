@@ -121,7 +121,7 @@ jobs:
         run: |
           mkdir -p dist
           docker save "$IMAGE_REPO:$IMAGE_TAG" | gzip -1 > "dist/rssnews-web-${IMAGE_TAG}.tar.gz"
-          sha256sum "dist/rssnews-web-${IMAGE_TAG}.tar.gz" | tee "dist/SHA256SUMS"
+          (cd dist && sha256sum "rssnews-web-${IMAGE_TAG}.tar.gz" > SHA256SUMS)
           ls -lh dist
 
       - name: Write build manifest

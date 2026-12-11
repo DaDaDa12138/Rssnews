@@ -1,0 +1,18 @@
+c72edab R08: localize scheduled brief notifications
+29425bd R08: add opt-in scheduled AI briefs and in-app notifications
+5341f19 R07: record docs CI in the release summary
+840197f R07: publish production AI enablement and audit report
+a851cf4 R07: expose Q&A on the mobile reader (#15)
+ M AGENTS.md
+ M CHANGELOG.md
+ M README.md
+ M docs/AUDIT_FINDINGS.md
+ M docs/DECISIONS.md
+ M docs/RELEASE_POLICY.md
+ M docs/ROADMAP.md
+ M docs/TECHNICAL_DEBT.md
+ M docs/reports/README.md
+?? docs/reports/R08_DEVELOPMENT_REPORT.md
+?? docs/reports/R08_FINDINGS.json
+?? docs/reports/R08_SUMMARY.json
+?? docs/reports/R08_evidence/

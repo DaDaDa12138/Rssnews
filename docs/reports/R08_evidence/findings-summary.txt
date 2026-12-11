@@ -1,0 +1,10 @@
+R08 findings summary
+Total: 22 (17 inherited from R07, 5 new)
+Status: VERIFIED_CLOSED 11, FIXED 1, OPEN 7, PARTIAL 2, EXTERNAL 1
+
+New:
+PROD-018 P3 OPEN  Event cluster member references a deleted story
+PROD-019 P3 VERIFIED_CLOSED  Scheduled brief notification title bypassed translation
+PROD-020 P3 VERIFIED_CLOSED  Brief page ignored persisted story fields
+PROD-021 P3 OPEN  Notification action labels remain English
+PROD-022 P3 OPEN  In-app notifications have no retention policy

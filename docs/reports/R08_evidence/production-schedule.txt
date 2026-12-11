@@ -1,0 +1,33 @@
+R08 production scheduled-brief validation (redacted)
+Environment: single-host Docker Compose, image rssnews/web:c72edab-20261211-0950
+Date: 2026-12-11 (UTC), temporary user r08_probe_prod pk13
+Feeds: 6, 10, 36; schedule id 1 "R08 生产验证简报"; new schedules default paused
+
+1) GET /reader/scheduled_digests -> 200
+2) POST /reader/scheduled_digest/preview {"id":1} -> 200
+{"code":0,"candidate_count":15,"new_count":5,"feed_ids":[6,10,36],
+ "since":"2026-12-10T01:49:00.134392","until":"2026-12-11T01:49:00.134392",
+ "estimated_model_calls":1,"note":"Preview does not call the AI provider."}
+
+3) POST /reader/scheduled_digest/run {"id":1} -> 200
+{"code":0,"status":"dispatched","run_id":2,"dispatch":"dispatched","message":""}
+Poll result: run 2 done; digest 57 done; 5 stories; overview 390 chars; 1 section.
+Notification 1: kind=scheduled_digest, title="Scheduled brief ready: R08 生产验证简报",
+url=/reader/ai/brief/57/
+GET /reader/ai/brief/57/ -> 200, 21852 bytes
+
+4) Automatic dispatcher: schedule active, window_hours=1, max_stories=1,
+next_run_at=now-1m; call DispatchScheduledDigests()
+task result: {"created":[3],"dispatched":[(3,"dispatched")],"recovered":0}
+Poll result: run 3 done; digest 58 done; 1 story; overview 269 chars.
+Notification 2: url=/reader/ai/brief/58/
+Schedule: active=true, next_run_at=2026-12-12T01:00:00Z, last_status=done
+
+5) Real usage (reader_aiusage, day 2026-12-11, style digest):
+calls=2, prompt_tokens=9435, completion_tokens=2234, total=11669.
+Currency cost: UNKNOWN (provider returns token usage only).
+
+6) Cleanup: temporary user deleted. Final counts:
+users=2, feeds=44, stories=5035, subscriptions=37, scheduled_digests=0,
+scheduled_runs=0, reader_notifications=0, ai_digests=27.
+No live user read/star/subscription state was changed.

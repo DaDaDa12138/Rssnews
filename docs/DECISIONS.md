@@ -331,3 +331,29 @@ Prompt 构建同步产生 `sent_story_hashes` 和截断统计；引用校验、�
 R07 将 `R07-LIVE`、`R07-LIVE-FEATURES`、`R07-QUALITY` 分开：健康 200 只证明能力状态；
 真实调用成功证明 provider/feature 可用；质量评估需要对照原文、引用支持和失败样本。
 理由：一次 200 或一个 done 任务不能代表事实准确性；样本小必须明确标注局限。
+
+## D41 — 定时简报使用一个 bounded scanner，不新增调度服务（R08）
+
+Celery Beat 每分钟调用一次 `DispatchScheduledDigests`，先按 `next_run_at` 创建到期
+`ScheduledDigestRun`，再对 pending run 做 bounded dispatch。`(schedule, occurrence_key)`
+唯一约束保证同一 occurrence 不重复；错过超过 `max(24h, 2*window_hours)` 的 run 标 cancelled，
+不补跑停机期间的所有历史。理由：复用现有 Beat/worker，避免第二个调度器；不补跑避免恢复后
+一次性产生大量付费调用。
+
+## D42 — 定时简报默认 paused，增量按当前权限重算（R08）
+
+新计划 `active=False`，用户显式恢复才计算 `next_run_at`。每次 dispatch 都重新解析当前
+active 订阅/folder/topic、时间窗、排除项和上一成功 manifest；不缓存“上次的订阅集合”。
+理由：权限和订阅会变化，定时任务不能沿用旧范围；默认关闭避免用户无意中产生费用。
+
+## D43 — 简报页是 owner-scoped 的持久化结果，不调用模型（R08）
+
+通知链接指向 `/reader/ai/brief/<digest_id>/`，只按 `user=request.user` 取 `AIDigest`；
+页面渲染持久化的 overview/sections，来源链接只允许 http/https，不重新生成。理由：通知
+打开必须快且不产生第二次费用；owner 过滤避免跨用户泄露。
+
+## D44 — 通知中心先做站内轮询，不新增推送平台（R08）
+
+`ReaderNotification` 由调度终态创建，前端在可见标签页每 60 秒刷新 badge；已有 Web Push
+仍由原 `TaskPush` 管理，不把定时简报接入新的推送服务。理由：R08 目标是站内可追踪，
+不引入新的通知基础设施；轮询有界且不阻塞阅读器。

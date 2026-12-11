@@ -200,3 +200,13 @@ a mock, one HTTP 200, or a single `done` task. Use the R07 gates
 Do not use production fault injection. SIGKILL/Redis failure/lease takeover
 drills belong in an isolated environment or CI. Never restore an old database
 over newer real data, force-push, or delete real user data/backups.
+
+## R08 scheduled brief gates
+
+Use `R08-AUDIT`, `R08-SCHEDULE`, `R08-INCREMENTAL`, `R08-LIFECYCLE`,
+`R08-NOTIFICATION`, `R08-UI`, `R08-AI-LIVE`, `R08-RESOURCE`, `R08-CORE`,
+`R08-OBSERVE`. A preview is not a run; a manual run is not proof that the Beat
+dispatcher works. Record both, plus worker consumption, notification URL and
+brief-page status. The default is paused; do not silently enable a schedule.
+Do not call a 20-minute log window a 24-hour observation. Notification
+retention and English action labels remain open.

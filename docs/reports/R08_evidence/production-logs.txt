@@ -1,0 +1,13 @@
+R08 post-deploy log review (redacted)
+Window: 20 minutes after final deploy, image c72edab-20261211-0950
+
+web container: 145 lines, 0 ERROR / Traceback / Exception
+postgresql: 0 ERROR
+redis: 0 ERROR
+application errors.log: gunicorn startup only
+application newsblur.log: tail 400 lines, no error
+queues: celery=0, ai=0
+health: live=200, ready=200, worker=200, ai=200 state=ok
+restarts: 0, oom_killed: false
+
+Note: this is a 20-minute window, not a 24-hour continuous observation.

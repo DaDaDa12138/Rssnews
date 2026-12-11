@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.9.0 — R08 定时 AI 简报、增量追踪与站内通知（生产发布，2026-12-11）
+
+状态：**已开发、已测试、已部署生产、真实调度与通知已验证**。
+
+### 定时简报
+
+- 新增 `ScheduledDigest`、`ScheduledDigestRun`、`ScheduledDigestRunEvent`，迁移 `reader.0029`；生产 68 个迁移。
+- daily/weekly、IANA timezone、DST 不存在/重复时间处理；bounded 每分钟 dispatcher，不补跑停机期间所有 occurrence。
+- 增量选择按当前订阅/folder/topic、时间窗、排除项、上一成功 manifest 的 hash/指纹去重，最多 `max_stories`；生成 `input_kind=scheduled` 的 AIDigest，交给现有 `-Q ai` worker。
+- 手动运行可绕过 paused；worker/budget 不可用显式记录 `worker_blocked`/`budget_blocked`；无新增记 `no_new_content`。
+- `on_digest_terminal` 行锁 + 终态幂等；`reconcile_runs` 修复丢失的 terminal hook；`ReapAIDigests` 同步兜底。
+
+### 站内通知与页面
+
+- 新增 `ReaderNotification`：去重键、已读时间、60 秒 badge 轮询、移动端布局。
+- 通知链接指向 owner-scoped `/reader/ai/brief/<id>/`；页面不调用模型，只渲染持久化结果和 http/https 来源链接。
+- 修复 brief 页不识别 `story_title`/`story_permalink` 的问题；生产简报页 200。
+- 通知标题改用 gettext；`c72edab` 起 zh-Hans 显示“定时简报已就绪”。
+
+### 生产巡检
+
+- 新增 `audit_diagnostics`：ORM-only、只读事务、10 秒 statement timeout、固定 sections、JSON；生产 59.6 ms、0 errors。
+- R08 生产审计：2 用户/44 feeds/5,035 stories/37 订阅/67 clusters/111 members/1 orphan/19 unclustered/7 stale；27 AI digests done；队列 0/0。
+- 部署后 20 分钟 web 145 行 0 error，PostgreSQL/Redis 0 error；宿主 2.66 GiB available、55 GiB free。
+
+### 真实验证与发布
+
+- 临时生产用户：preview 15 候选/5 新增（不调用模型）；手动 run → digest 57（5 篇）；自动 dispatcher → digest 58（1 篇）；通知 2 条、brief 页 200。
+- 2 次真实 digest 调用，9,435 prompt + 2,234 completion = 11,669 tokens；货币费用 UNKNOWN。
+- 757 项 Django + 27 项部署测试通过；CI 3/3。
+- 生产镜像 `rssnews/web:c72edab-20261211-0950`，备份 15M，`phase=succeeded`；临时用户/计划/run/通知已删除，数据恢复基线。
+
+### 已知限制
+
+- PROD-018 orphan event member、PROD-021 通知 action 英文、PROD-022 通知无保留策略。
+- PROD-003 duplicate-key、7 个零订阅 stale feed、备份/镜像增长、货币费用不可观测仍未解决。
+- 仅 20 分钟部署后日志窗口；未做 SIGKILL/Redis/迁移失败演练。
+
 ## v0.8.0 — R07 生产 AI 启用、真实业务验证与质量基线（生产发布，2026-12-10）
 
 状态：**已开发、已测试、已部署生产、真实 AI 已启用并完成有界真实调用**。

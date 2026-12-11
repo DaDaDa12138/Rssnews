@@ -122,3 +122,14 @@
 | TD-58 | 租约/Redis/SIGKILL 无生产演练 | 只有确定性单测；真实崩溃接管未验证 | P2 | 在隔离环境做 SIGKILL/Redis 故障接管演练，禁止生产注入 |
 | TD-59 | 移动端 scope 选择不完整 | 以入口上下文为主，没有统一五类下拉 | P3 | 增加移动端 scope 选择器或明确入口说明 |
 | TD-60 | 无连续 P50/P95 | 真实负载样本不足；只有单次延迟范围 | P3 | 在自然业务量或有界测试下建立连续采样，不伪造峰值 |
+
+## R08 新增 / 更新（2026-12-11）
+
+| ID | 债务 | 影响 | 优先级 | 建议 |
+| --- | --- | --- | --- | --- |
+| TD-61 | 站内通知无保留策略 | `ReaderNotification` 只增不减，长期用户会累积 | P3 | 每日有界删除已读且超过 30 天的通知；保留未读 |
+| TD-62 | orphan event member | 生产 member 129 指向不存在的 `10:109aa2`；事件来源可能失效 | P3 | 隔离库复现 trim/delete 路径，再加有界 reconcile |
+| TD-63 | 通知 action 未翻译 | `Mark read`/`Mark all read` 在 zh-Hans 中仍为英文 | P3 | 用 catalog-aware 工具加 msgid；禁止重建时删除已有翻译 |
+| TD-64 | 调度只有 2 次真实运行 | 单用户、单时区、短窗口，未覆盖大计划量/并发/长时间停机 | P2 | 在隔离环境做 bounded 多计划与 DST 边界；生产只做自然周期观察 |
+| TD-65 | 无完整调度周期观察 | 部署后只复核 20 分钟，未等一个 daily/weekly occurrence | P2 | 至少观察一个自然 occurrence 的 next_run→dispatch→notification→log |
+| TD-66 | 通知页面/来源链接只做基础回归 | 只验证 3 条合成链接与生产 200，未覆盖所有 section 形状 | P3 | 加模板测试覆盖 story_title/story_permalink 和空 section |

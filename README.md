@@ -465,6 +465,16 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.9.0（2026-12-11，R08 定时 AI 简报、增量追踪与站内通知）
+
+- 新增可关闭的 daily/weekly 定时 AI 简报：IANA 时区、DST 处理、bounded 每分钟 dispatcher、幂等 occurrence、错过不补跑。
+- 增量选择按当前订阅/folder/topic、时间窗、排除项、上一成功 manifest 的 hash/指纹去重；创建 `input_kind=scheduled` 的 AIDigest，交给现有 AI worker。
+- 新增站内通知中心和 owner-scoped 简报页；通知 60 秒轮询、可标记已读，链接不调用模型。
+- 新增生产安全巡检命令 `audit_diagnostics`：只读事务、10 秒超时、固定 sections、JSON；不再靠手写 SQL。
+- 生产真实验证：手动/自动各一次调度，digest 57/58，2 次真实调用、11,669 tokens；通知和简报页通过；临时用户已删除。
+- 757 项 Django、27 项部署测试；生产镜像 `c72edab-20261211-0950`，68 个迁移，备份 15M，部署后日志 0 error。
+- 已知：1 个 orphan event member、通知 action 英文、通知无保留策略；货币费用 UNKNOWN。
+
 ### v0.8.0（2026-12-10，R07 生产 AI 启用、真实业务验证与质量基线）
 
 - 生产 AI 正式启用：`AI_ENABLED=true`，独立 AI worker 消费任务，日预算 2,000,000 tokens、月预算 10,000,000、并发 2；真实供应商完成摘要、简报、主题、事件、问答与后台长任务。

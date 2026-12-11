@@ -331,3 +331,92 @@ host credentials belong here.
   feeds; 0 unclustered in 72 h. Temporary `r07_probe` user and topic deleted.
 - Logs before the final observation: web 147 lines/1 h and 24 h, 0
   ERROR/Traceback/Warning; PG 3 duplicate-key + 11 audit-query errors; Redis 0.
+
+## Coverage in R08
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web container / Gunicorn | CHECKED | 20 min after final deploy; `docker logs`, 145 lines |
+| Application error log | CHECKED | `errors.log`, tail 400 lines of `newsblur.log` |
+| PostgreSQL / Redis logs | CHECKED | 20 min, ERROR counts |
+| AI worker, health, queues | CHECKED | `/_health/ai`, `/_health/ready`, process table, LLEN |
+| Scheduled briefs and notifications | CHECKED | temporary user; manual + automatic run; DB and page |
+| Feeds, events, AI data | CHECKED | `audit_diagnostics --hours 24`, 59.6 ms, 0 errors |
+| Migration / image / backup | CHECKED | deploy state, `showmigrations`, docker inspect |
+| Host / container resources | CHECKED | `/proc/meminfo`, `df`, `docker stats` |
+| Reverse proxy / HTTPS | PARTIAL | inherited R07 evidence; not rescanned |
+| Fault injection / SIGKILL | NOT_RUN | out of scope this round |
+
+## R08 findings
+
+### PROD-018 — Event member references a deleted story
+- Severity: P3
+- Category: data integrity / events
+- Discovery: R08, production audit
+- Environment: production
+- Affected version: `c72edab-20261211-0950`
+- Confidence: CONFIRMED
+- Evidence: `audit_diagnostics` reports `orphan_members=1`; member 129 references `10:109aa2`, absent from `MStory`.
+- Impact: an event can retain a source that cannot be opened or verified.
+- Root cause: unknown; likely a trim/delete path does not remove members. Not reproduced in a controlled deletion.
+- Current status: OPEN
+- Action taken: registered only; no destructive cleanup.
+- Remaining risk: low now, grows with trim frequency.
+- Recommended next action: reproduce a legal story trim in an isolated DB, then add bounded reconcile.
+
+### PROD-019 — Scheduled notification title bypassed translation
+- Severity: P3
+- Category: i18n / notifications
+- Discovery: R08, production real run
+- Environment: production
+- Affected version: `29425bd-20261211-0938`
+- Confidence: CONFIRMED
+- Evidence: title `Scheduled brief ready: R08 生产验证简报` under zh-Hans.
+- Impact: mixed-language notification title.
+- Root cause: literal string concatenation, not a gettext format string.
+- Fix: `c72edab` uses `gettext("Scheduled brief ready: %(name)s")` and a zh_Hans translation.
+- Verification: image shell returns `定时简报已就绪：测试`; production deployed. Existing probe notifications were deleted before a new post-fix notification was generated.
+- Current status: VERIFIED_CLOSED
+- Remaining risk: low; keep format strings translated.
+
+### PROD-020 — Brief page ignored persisted story fields
+- Severity: P3
+- Category: UI / brief page
+- Discovery: R08, dev fixture then production page
+- Environment: development + production
+- Affected version: `29425bd-20261211-0938`
+- Confidence: CONFIRMED
+- Evidence: stored sections use `story_title`/`story_permalink`; view read only `title`/`permalink`, so no source links rendered.
+- Impact: notification link shows a summary but no sources.
+- Root cause: view mapping did not match the persisted section schema.
+- Fix: accept both shapes; sanitize links to http/https.
+- Verification: dev page rendered 3 links; production brief 57 returned 200/21,852 bytes before probe cleanup.
+- Current status: VERIFIED_CLOSED
+- Remaining risk: low; add a template assertion for source links.
+
+### PROD-021 — Notification action labels remain English
+- Severity: P3
+- Category: i18n / UI
+- Discovery: R08, browser verification
+- Environment: production/dev zh-Hans
+- Affected version: `c72edab-20261211-0950`
+- Confidence: CONFIRMED
+- Evidence: dialog shows `Mark read` and `Mark all read`; djangojs catalog lacks these msgids.
+- Impact: cosmetic mixed language; function works.
+- Root cause: new JS strings not added to the contextual catalog.
+- Current status: OPEN
+- Action taken: registered; did not regenerate the catalog because it contains duplicate entries and 900+ translations.
+- Recommended next action: add the two msgids with a catalog-aware tool and compile.
+
+### PROD-022 — In-app notifications have no retention policy
+- Severity: P3
+- Category: operations / notifications
+- Discovery: R08, code review
+- Environment: production
+- Affected version: `c72edab-20261211-0950`
+- Confidence: CONFIRMED
+- Evidence: no cleanup task or age filter; production had 0 rows after probe cleanup.
+- Impact: read notifications accumulate for long-running users.
+- Root cause: storage added without a retention job.
+- Current status: OPEN
+- Recommended next action: bounded daily deletion of read notifications older than 30 days; keep unread until read or a longer cap.

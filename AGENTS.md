@@ -59,3 +59,16 @@ A release is not proven by health 200, a mock, or one live call. Record
 `R07-LIVE`, `R07-LIVE-FEATURES`, `R07-QUALITY`, `R07-COST`, `R07-RETRIEVAL`,
 `R07-LEASE`, `R07-CITATION`, `R07-CACHE` and `R07-OBSERVE` separately, with
 evidence and remaining risk. Production fault injection remains out of scope.
+
+## R08 scheduled brief rule
+
+Scheduled briefs are opt-in and default paused. A due scan may create at most a
+bounded number of runs, never backfill every missed occurrence, and must keep
+`(schedule, occurrence_key)` idempotent. Every dispatch re-resolves current
+subscriptions/folder/topic and the previous manifest; it must not reuse an old
+scope or bypass budget/worker gates. Notifications are owner-scoped, and a
+notification link must render persisted output without a second model call.
+Do not claim a schedule is verified from a preview or a single manual run; record
+manual, automatic, worker consumption, notification and brief-page evidence.
+`ReaderNotification` currently has no retention policy and notification action
+labels remain English (PROD-021/022); do not report them as solved.

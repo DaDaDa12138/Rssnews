@@ -1,0 +1,39 @@
+{
+  "local": {
+    "before_build_mem_available_mib": 1821,
+    "after_mem_available_mib": 1457,
+    "disk_avail_gib": 199,
+    "dev_stack_restored": true,
+    "image_builds": 2,
+    "base_rebuilt": false,
+    "global_prune": false
+  },
+  "production": {
+    "host_mem_total_kb": 6074244,
+    "host_mem_available_kb": 2657252,
+    "disk_total": "98G",
+    "disk_used": "39G",
+    "disk_avail": "55G",
+    "disk_use_percent": 42,
+    "web_mem": "316.4MiB / 1GiB",
+    "web_cpu_percent": 0.35,
+    "postgres_mem": "379.1MiB / 5.793GiB",
+    "postgres_cpu_percent": 0.16,
+    "redis_mem": "17.46MiB / 5.793GiB",
+    "redis_cpu_percent": 1.47,
+    "deeplx_mem": "12.49MiB / 192MiB",
+    "backups_size": "1.4G",
+    "containers": {
+      "web_restarts": 0,
+      "oom_killed": false
+    }
+  },
+  "cleanup": {
+    "production_probe_user_deleted": true,
+    "production_scheduled_runs": 0,
+    "production_notifications": 0,
+    "production_temp_scripts_removed": true,
+    "dev_synthetic_user_deleted": true,
+    "dev_synthetic_feed_deleted": true
+  }
+}

@@ -158,3 +158,23 @@
 - 新增依赖前先证明现有 PostgreSQL/Redis/Django/Celery 做不到。
 - 参考 GPL/AGPL 项目时只借鉴设计，不复制代码；本项目是 MIT。
 - 每轮必须给出可复现的测试命令和真实结果，不用「应该可以」。
+
+## R08 — 定时 AI 简报、增量追踪与站内通知（已完成，v0.9.0）
+
+- [x] `ScheduledDigest` / `ScheduledDigestRun` / `ScheduledDigestRunEvent` / `ReaderNotification`，迁移 `reader.0029`
+- [x] daily/weekly、IANA timezone、DST、bounded dispatcher、幂等 occurrence、不补跑停机历史
+- [x] 当前订阅/folder/topic 增量选择、上一 manifest hash/指纹去重、max_stories、worker/budget/no-new 状态
+- [x] 通知中心、已读、60 秒 badge、owner-scoped 简报页、http/https 来源链接
+- [x] 生产安全巡检 `audit_diagnostics`：只读、超时、固定 sections、JSON
+- [x] 真实生产手动/自动调度、真实 AI 调用、通知与简报页验证；临时数据清理
+- [x] 757 项 Django、27 项部署测试；v0.9.0 生产部署、备份校验、部署后日志复核
+- [ ] PROD-018 orphan event member 清理
+- [ ] PROD-021 通知 action 中文、PROD-022 通知保留策略
+- [ ] PROD-003 duplicate-key 隔离复现、7 个零订阅 stale feed 可逆停用
+- [ ] 24h 连续观察、SIGKILL/Redis/迁移失败演练、货币费用对账
+
+## R08.1 — 调度运营与数据卫生（候选）
+
+- 通知保留与清理、通知 action 翻译、orphan event member reconcile。
+- stale feed 可逆停用/恢复命令；备份/镜像保留策略。
+- 至少一个完整调度周期的生产观察和更长的质量样本。

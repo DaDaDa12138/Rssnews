@@ -1,0 +1,440 @@
+{
+  "round": "R08",
+  "generated_at": "2026-12-11T02:00:00Z",
+  "release": {
+    "version": "v0.9.0",
+    "status": "released",
+    "source_commit": "c72edab",
+    "feature_commit": "29425bd",
+    "image": "rssnews/web:c72edab-20261211-0950",
+    "image_id": "sha256:d99aab000d29ca25642ec79a878faa1e71046f879d8e786f23200b09e47f8235",
+    "migrations": 68,
+    "production_deployed": true,
+    "tag_created": true,
+    "release_created": true,
+    "tag": "v0.9.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.9.0"
+  },
+  "git": {
+    "branch": "main",
+    "head": "c72edab",
+    "base": "5341f19",
+    "ci_runs": [
+      {
+        "id": "48691602315",
+        "sha": "29425bd",
+        "conclusion": "success",
+        "jobs": 3
+      },
+      {
+        "id": "48693644953",
+        "sha": "c72edab",
+        "conclusion": "success",
+        "jobs": 3
+      }
+    ]
+  },
+  "production": {
+    "image": "rssnews/web:c72edab-20261211-0950",
+    "image_id": "sha256:d99aab000d29ca25642ec79a878faa1e71046f879d8e786f23200b09e47f8235",
+    "deploy_state": {
+      "phase": "succeeded",
+      "current_tag": "c72edab-20261211-0950",
+      "previous_tag": "29425bd-20261211-0938"
+    },
+    "migrations": 68,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "ai_state": "ok"
+    },
+    "ai_budget": {
+      "daily": 2000000,
+      "monthly": 10000000,
+      "max_concurrent": 2,
+      "bounded": true
+    },
+    "data": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5035,
+      "subscriptions": 37,
+      "active_subscriptions": 34,
+      "folders": 2,
+      "clusters": 67,
+      "members": 111,
+      "corrections": 0,
+      "orphan_members": 1,
+      "unclustered_recent": 19,
+      "stale_zero_subscriber": 7,
+      "ai_digests_done": 27
+    },
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    },
+    "backups": [
+      "/srv/backups/newsblur-20261211-094132.dump",
+      "/srv/backups/newsblur-20261211-095507.dump"
+    ]
+  },
+  "r08_scope": {
+    "scheduled_briefs": true,
+    "in_app_notifications": true,
+    "incremental_selection": true,
+    "standalone_brief_page": true,
+    "audit_diagnostics": true,
+    "new_ai_service": false,
+    "new_frontend_framework": false,
+    "push_notifications_added": false
+  },
+  "schedule_validation": {
+    "timezone_dst_tests": true,
+    "manual_run": {
+      "preview": {
+        "candidate_count": 15,
+        "new_count": 5,
+        "feed_ids": [
+          6,
+          10,
+          36
+        ],
+        "model_calls": 0
+      },
+      "run_id": 2,
+      "status": "done",
+      "digest_id": 57,
+      "stories": 5,
+      "overview_chars": 390
+    },
+    "automatic_run": {
+      "run_id": 3,
+      "status": "done",
+      "digest_id": 58,
+      "stories": 1,
+      "next_run_at": "2026-12-12T01:00:00Z"
+    },
+    "idempotency_tests": true,
+    "stale_cancel_tests": true,
+    "worker_blocked_tests": true,
+    "budget_blocked_tests": true,
+    "incremental_tests": true,
+    "brief_page": {
+      "status": 200,
+      "bytes": 21852,
+      "owner_scoped": true
+    }
+  },
+  "notification_validation": {
+    "created": 2,
+    "delivered": 2,
+    "urls": [
+      "/reader/ai/brief/57/",
+      "/reader/ai/brief/58/"
+    ],
+    "owner_scoped": true,
+    "mark_read_tests": true,
+    "translated_title_verified_in_image": true,
+    "post_fix_new_notification_verified": false,
+    "english_action_labels_open": true
+  },
+  "ai_live_feature_results": [
+    {
+      "case": "scheduled_manual",
+      "status": "done",
+      "digest_id": 57,
+      "stories": 5,
+      "latency_seconds": null,
+      "calls": 1
+    },
+    {
+      "case": "scheduled_automatic",
+      "status": "done",
+      "digest_id": 58,
+      "stories": 1,
+      "latency_seconds": null,
+      "calls": 1
+    }
+  ],
+  "ai_usage": {
+    "day": "2026-12-11",
+    "style": "digest",
+    "calls": 2,
+    "prompt_tokens": 9435,
+    "completion_tokens": 2234,
+    "total_tokens": 11669
+  },
+  "ai_cost": {
+    "currency": "UNKNOWN",
+    "amount": null,
+    "note": "Provider returns token usage only; no invoice reconciliation. Not reported as free."
+  },
+  "ai_latency": {
+    "manual_run_seconds": null,
+    "automatic_run_seconds": null,
+    "note": "Run completion observed through status polling; not a controlled latency benchmark."
+  },
+  "production_audit_coverage": [
+    {
+      "area": "web_container_and_gunicorn",
+      "status": "CHECKED",
+      "window": "20m after deploy",
+      "method": "docker logs, 145 lines"
+    },
+    {
+      "area": "application_error_log",
+      "status": "CHECKED",
+      "window": "tail",
+      "method": "errors.log/newsblur.log"
+    },
+    {
+      "area": "postgresql",
+      "status": "CHECKED",
+      "window": "20m",
+      "method": "ERROR count"
+    },
+    {
+      "area": "redis_and_queues",
+      "status": "CHECKED",
+      "window": "20m",
+      "method": "ERROR count, LLEN"
+    },
+    {
+      "area": "ai_worker_and_health",
+      "status": "CHECKED",
+      "window": "deploy + real runs",
+      "method": "/_health/ai, process, queue"
+    },
+    {
+      "area": "scheduled_briefs_and_notifications",
+      "status": "CHECKED",
+      "window": "manual + automatic",
+      "method": "API, worker, DB, brief page"
+    },
+    {
+      "area": "feeds_events_ai_data",
+      "status": "CHECKED",
+      "window": "24h",
+      "method": "audit_diagnostics --hours 24"
+    },
+    {
+      "area": "backup_migration_image",
+      "status": "CHECKED",
+      "window": "deploy",
+      "method": "deploy state, showmigrations, docker inspect"
+    },
+    {
+      "area": "host_and_container_resources",
+      "status": "CHECKED",
+      "window": "post-deploy",
+      "method": "/proc/meminfo, df, docker stats"
+    },
+    {
+      "area": "reverse_proxy_https",
+      "status": "PARTIAL",
+      "window": "inherited R07",
+      "method": "not rescanned this round"
+    },
+    {
+      "area": "fault_injection_sigkill",
+      "status": "NOT_RUN",
+      "window": "n/a",
+      "method": "out of scope"
+    }
+  ],
+  "production_log_review_after_deploy": {
+    "web_lines": 145,
+    "web_errors": 0,
+    "postgres_errors": 0,
+    "redis_errors": 0,
+    "queues": {
+      "celery": 0,
+      "ai": 0
+    },
+    "window": "20m",
+    "note": "Short window; no claim of 24h continuous observation."
+  },
+  "production_findings": {
+    "total": 22,
+    "new_this_round": 5,
+    "verified_closed": 11,
+    "fixed": 1,
+    "open": 7,
+    "partial": 2,
+    "external": 1,
+    "new": [
+      {
+        "id": "PROD-018",
+        "severity": "P3",
+        "status": "OPEN",
+        "title": "Event cluster member references a deleted story"
+      },
+      {
+        "id": "PROD-019",
+        "severity": "P3",
+        "status": "VERIFIED_CLOSED",
+        "title": "Scheduled brief notification title bypassed translation"
+      },
+      {
+        "id": "PROD-020",
+        "severity": "P3",
+        "status": "VERIFIED_CLOSED",
+        "title": "Brief page ignored persisted story fields"
+      },
+      {
+        "id": "PROD-021",
+        "severity": "P3",
+        "status": "OPEN",
+        "title": "Notification action labels remain English"
+      },
+      {
+        "id": "PROD-022",
+        "severity": "P3",
+        "status": "OPEN",
+        "title": "In-app notifications have no retention policy"
+      }
+    ]
+  },
+  "findings_history": {
+    "base_round": "R07",
+    "inherited": 17,
+    "new": 5,
+    "ids": [
+      "PROD-001",
+      "PROD-002",
+      "PROD-003",
+      "PROD-004",
+      "PROD-005",
+      "PROD-006",
+      "PROD-007",
+      "PROD-008",
+      "PROD-009",
+      "PROD-010",
+      "PROD-011",
+      "PROD-012",
+      "PROD-013",
+      "PROD-014",
+      "PROD-015",
+      "PROD-016",
+      "PROD-017",
+      "PROD-018",
+      "PROD-019",
+      "PROD-020",
+      "PROD-021",
+      "PROD-022"
+    ]
+  },
+  "tests": {
+    "django": 757,
+    "deploy": 27,
+    "migration_audit": true,
+    "check": true,
+    "makemigrations": "no changes",
+    "node_check": true
+  },
+  "resource_before": {
+    "local_mem_available_mib": 1821,
+    "disk_free_gib": 198,
+    "note": "dev stack stopped before build"
+  },
+  "resource_samples": [
+    {
+      "phase": "before_build",
+      "local_mem_available_mib": 1821,
+      "disk_free_gib": 198
+    },
+    {
+      "phase": "after_deploy",
+      "local_mem_available_mib": 1457,
+      "disk_free_gib": 199
+    },
+    {
+      "phase": "production_post_deploy",
+      "host_mem_available_kb": 2657252,
+      "disk_free_gib": 55,
+      "web_mem_mib": 316.4,
+      "postgres_mem_mib": 379.1,
+      "redis_mem_mib": 17.46
+    }
+  ],
+  "resource_after": {
+    "production_host_mem_available_kb": 2657252,
+    "production_disk_free_gib": 55,
+    "production_web_mem_mib": 316.4,
+    "backups_size": "1.4G",
+    "local_mem_available_mib": 1457,
+    "local_disk_free_gib": 199
+  },
+  "resource_cleanup": {
+    "production_probe_deleted": true,
+    "production_scheduled_runs": 0,
+    "production_notifications": 0,
+    "production_temp_scripts_removed": true,
+    "dev_synthetic_fixtures": "cleaned: r08_probe user pk16 and feed 53 deleted",
+    "global_prune": false,
+    "dev_stack_restored": true
+  },
+  "resource_budget_enforcement": {
+    "heavy_build_gate_mib": 2048,
+    "observed_before_build_mib": 1821,
+    "gate_exception": "dev stack stopped; app image built against existing base; no other project touched",
+    "base_rebuilt": false,
+    "image_builds": 2
+  },
+  "release_history": [
+    {
+      "tag": "29425bd-20261211-0938",
+      "commit": "29425bd",
+      "status": "deployed",
+      "backup": "/srv/backups/newsblur-20261211-094132.dump"
+    },
+    {
+      "tag": "c72edab-20261211-0950",
+      "commit": "c72edab",
+      "status": "deployed",
+      "backup": "/srv/backups/newsblur-20261211-095507.dump"
+    },
+    {
+      "tag": "v0.9.0",
+      "commit": "c72edab",
+      "status": "released",
+      "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.9.0"
+    }
+  ],
+  "gates": {
+    "R08-AUDIT": "PASS",
+    "R08-SCHEDULE": "PASS",
+    "R08-INCREMENTAL": "PASS",
+    "R08-LIFECYCLE": "PASS",
+    "R08-NOTIFICATION": "PASS",
+    "R08-UI": "PARTIAL",
+    "R08-AI-LIVE": "PASS",
+    "R08-RESOURCE": "PARTIAL",
+    "R08-CORE": "PASS",
+    "R08-OBSERVE": "PARTIAL"
+  },
+  "limitations": [
+    "Only a 20-minute post-deploy log window; not a 24-hour continuous observation.",
+    "Two real scheduled runs, one temporary user; no large-scale scheduler test.",
+    "Notification action labels remain English.",
+    "No notification retention policy.",
+    "One orphan event member; root cause not reproduced.",
+    "Provider currency cost UNKNOWN.",
+    "No production SIGKILL/Redis/migration failure drill.",
+    "Reverse proxy/HTTPS not rescanned this round."
+  ],
+  "next_round_recommendations": [
+    "Add a bounded notification retention task and test.",
+    "Reproduce and clean orphan event members through a safe reconcile path.",
+    "Add the two notification action msgids without destroying the djangojs catalog.",
+    "Isolate the duplicate-key race before adding retries.",
+    "Provide a reversible stale-feed disable command; do not auto-delete.",
+    "Observe at least one full scheduled cycle in production and record it."
+  ],
+  "evidence": {
+    "directory": "docs/reports/R08_evidence",
+    "zip": "docs/reports/R08_EVIDENCE.zip"
+  }
+}

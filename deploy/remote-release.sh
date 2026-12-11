@@ -8,6 +8,9 @@ ALLOW_IRREVERSIBLE_MIGRATIONS="${6:-0}"
 ALLOW_FORWARD_SCHEMA_ROLLBACK="${7:-0}"
 ALLOW_UNKNOWN_SCHEMA_ROLLBACK="${8:-0}"
 ROLLBACK_REASON="${9:-}"
+# ssh drops an empty argument, which would shift every later positional parameter.
+# release.sh sends "-" for an absent reason; normalize it back to empty here.
+[ "$ROLLBACK_REASON" = "-" ] && ROLLBACK_REASON=""
 REMOTE_DIR="${10:-/srv/newsblur}"
 BACKUP_MODE="${11:-full}"
 cd "$REMOTE_DIR"

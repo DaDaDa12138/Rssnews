@@ -23,6 +23,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 UTC = datetime.timezone.utc
 
@@ -535,7 +536,7 @@ def on_digest_terminal(digest, status=None):
             _notify(
                 run,
                 "scheduled_digest",
-                "Scheduled brief ready: %s" % schedule.name,
+                _("Scheduled brief ready: %(name)s") % {"name": schedule.name},
                 (digest.overview or "")[:500],
                 "/reader/ai/brief/%s/" % digest.pk,
                 "done:%s" % run.pk,

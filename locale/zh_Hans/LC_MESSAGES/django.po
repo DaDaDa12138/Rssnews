@@ -7002,3 +7002,6 @@ msgstr "这份简报正在生成中。"
 
 msgid "stories"
 msgstr "篇文章"
+
+msgid "Scheduled brief ready: %(name)s"
+msgstr "定时简报已就绪：%(name)s"

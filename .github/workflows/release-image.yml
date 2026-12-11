@@ -1,0 +1,110 @@
+name: Release image
+
+# Build the exact commit on a GitHub-hosted runner, smoke-test the final image,
+# and upload a compressed docker archive. The production host only loads this
+# artifact; it never builds the frontend or the image itself.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag (default: short SHA + run number)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and verify candidate image
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      IMAGE_REPO: rssnews/web
+      IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Record build source
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+        id: source
+
+      - name: Show runner and disk before build
+        run: |
+          echo "runner=$RUNNER_NAME"
+          echo "image=$IMAGE_REPO:$IMAGE_TAG"
+          df -h /
+          docker system df
+
+      - name: Build dependency image
+        run: |
+          docker build -f docker/newsblur_base_image.Dockerfile \
+            -t newsblur/newsblur_python3:latest .
+
+      - name: Build application image
+        run: |
+          DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
+            --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+            -t "$IMAGE_REPO:$IMAGE_TAG" .
+
+      - name: Inspect image and verify production assets
+        run: |
+          docker image inspect "$IMAGE_REPO:$IMAGE_TAG" \
+            --format 'id={{.Id}} size={{.Size}} arch={{.Architecture}} os={{.Os}}'
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python -c "import json,pathlib; p=pathlib.Path('/srv/newsblur/static/staticfiles.json'); assert p.is_file(), p; d=json.loads(p.read_text()); assert d.get('paths'), 'empty staticfiles manifest'; print('staticfiles', len(d['paths']))"
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py check --settings=newsblur_web.settings_test
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py makemigrations --check --dry-run --settings=newsblur_web.settings_test
+
+      - name: Save compressed candidate archive
+        run: |
+          mkdir -p dist
+          docker save "$IMAGE_REPO:$IMAGE_TAG" | gzip -1 > "dist/rssnews-web-${IMAGE_TAG}.tar.gz"
+          sha256sum "dist/rssnews-web-${IMAGE_TAG}.tar.gz" | tee "dist/SHA256SUMS"
+          ls -lh dist
+
+      - name: Write build manifest
+        run: |
+          cat > dist/build-manifest.json <<JSON
+          {
+            "commit": "${{ steps.source.outputs.commit }}",
+            "tree": "${{ steps.source.outputs.tree }}",
+            "image": "$IMAGE_REPO:$IMAGE_TAG",
+            "image_id": "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "size_bytes": $(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$IMAGE_TAG"),
+            "architecture": "$(docker image inspect -f '{{.Architecture}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "os": "$(docker image inspect -f '{{.Os}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "workflow_run": "${{ github.run_id }}",
+            "workflow_job": "${{ github.job }}",
+            "runner": "${{ runner.name }}",
+            "built_at_utc": "$(date -u +%FT%TZ)"
+          }
+          JSON
+          cat dist/build-manifest.json
+
+      - name: Upload candidate image
+        uses: actions/upload-artifact@v4
+        with:
+          name: rssnews-web-${{ env.IMAGE_TAG }}
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          echo "### Candidate image" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat dist/build-manifest.json >> "$GITHUB_STEP_SUMMARY"
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

@@ -162,6 +162,7 @@ def groups_from_manifest(manifest, user):
     ``stats`` is stored on the digest so the page can say how many of the
     submitted articles were dropped, instead of pretending the model saw them.
     """
+    from apps.reader import ai_content
     from apps.rss_feeds.models import Feed, MStory
 
     if not isinstance(manifest, dict) or manifest.get("version") != MANIFEST_VERSION:
@@ -209,10 +210,12 @@ def groups_from_manifest(manifest, user):
                 "title": titles.get(feed_id) or str(feed_id),
                 "stories": stories,
             })
+    groups, no_content = ai_content.filter_groups(groups)
     return groups, {
         "missing": missing,
         "excluded": len(excluded),
         "changed": len(changed),
+        "no_content": no_content,
         "submitted": len(hashes),
         "used": sum(len(group["stories"]) for group in groups),
     }

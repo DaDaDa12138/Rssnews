@@ -8131,7 +8131,16 @@ body.NB-digest-open #story_taskbar {
 .NB-brief-message { color: var(--nb-text-soft); font-size: 11px; }
 .NB-notification-row { padding: 8px 0; border-bottom: 1px solid var(--nb-border); }
 .NB-notification-title { font-size: 13px; font-weight: var(--nb-fw-semibold); }
-.NB-notification-body { margin-top: 2px; color: var(--nb-text-soft); font-size: 12px; white-space: pre-wrap; }
+.NB-notification-body {
+    margin-top: 2px;
+    color: var(--nb-text-soft);
+    font-size: 12px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
 .NB-notification-actions { display: flex; gap: 8px; margin-top: 5px; font-size: 11px; }
 .NB-notification-actions a { color: var(--nb-accent); }
 @media (max-width: 600px) {

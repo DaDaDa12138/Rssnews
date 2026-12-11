@@ -9,6 +9,7 @@ ALLOW_FORWARD_SCHEMA_ROLLBACK="${7:-0}"
 ALLOW_UNKNOWN_SCHEMA_ROLLBACK="${8:-0}"
 ROLLBACK_REASON="${9:-}"
 REMOTE_DIR="${10:-/srv/newsblur}"
+BACKUP_MODE="${11:-full}"
 cd "$REMOTE_DIR"
 
 STATE_FILE='.deploy-state'
@@ -86,6 +87,36 @@ acquire_lock() {
     fi
     fail "another deploy holds $LOCK_DIR (pid $owner_pid host $owner_host, ${age}s old, still alive)"
     exit 75
+}
+
+backup_full() {
+    local target="$BACKUP_DIR/full-$STAMP"
+    mkdir -p "$BACKUP_DIR"
+    local avail
+    avail=$(df -Pk "$BACKUP_DIR" | awk 'NR==2 {print $4}')
+    if [ "${avail:-0}" -lt 524288 ]; then
+        fail "less than 512 MB free in $BACKUP_DIR; refusing to deploy"
+        return 1
+    fi
+    rm -rf "$target"
+    if ! bash .r12-backup-all.sh "$target"; then
+        fail "full backup failed (postgres + redis + media)"
+        return 1
+    fi
+    if ! (cd "$target" && sha256sum -c SHA256SUMS >/dev/null); then
+        fail "full backup checksums did not verify"
+        return 1
+    fi
+    if ! REDIS_DUMP="$target/redis.rdb" MEDIA_TAR="$target/media.tar.gz" MANIFEST="$target/manifest.json" \
+        bash .r12-verify-backup.sh "$target/postgres.dump"; then
+        fail "full backup did not restore cleanly into the isolated check"
+        return 1
+    fi
+    printf '%s\n' "$target" > .last-full-backup
+    printf '%s\n' "$target/postgres.dump" > .last-backup
+    BACKUP_FILE="$target"
+    say "verified full backup: $target ($(du -sh "$target" | cut -f1))"
+    return 0
 }
 
 backup_db() {
@@ -381,8 +412,15 @@ do_deploy() {
 
     # 1. Verified backup before anything is rewritten.
     write_state "backup" "${PREV:-}" "${PREVIOUS:-}" "$TAG"
-    if ! backup_db; then
-        write_state "backup_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "nothing was changed"
+    if [ "$BACKUP_MODE" = "db" ]; then
+        BACKUP_OK=0
+        backup_db || BACKUP_OK=$?
+    else
+        BACKUP_OK=0
+        backup_full || BACKUP_OK=$?
+    fi
+    if [ "$BACKUP_OK" != "0" ]; then
+        write_state "backup_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "nothing was changed mode=$BACKUP_MODE"
         exit 1
     fi
 
@@ -525,7 +563,13 @@ do_rollback() {
         exit 1
     fi
 
-    if ! backup_db; then
+    BACKUP_OK=0
+    if [ "$BACKUP_MODE" = "db" ]; then
+        backup_db || BACKUP_OK=$?
+    else
+        backup_full || BACKUP_OK=$?
+    fi
+    if [ "$BACKUP_OK" != "0" ]; then
         fail "backup failed; rollback was not attempted"
         exit 1
     fi

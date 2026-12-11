@@ -1,0 +1,28 @@
+from django.test import SimpleTestCase
+
+from apps.reader.templatetags.ai_rich import render_ai_text
+
+
+class AIRenderTests(SimpleTestCase):
+    def test_entity_brackets_become_marks(self):
+        rendered = str(render_ai_text("[[ChatGPT Pro]] 发布了 [[GPT-5]]。"))
+        self.assertIn('<mark class="NB-ai-entity">ChatGPT Pro</mark>', rendered)
+        self.assertNotIn("[[", rendered)
+        self.assertNotIn("]]", rendered)
+
+    def test_numeric_entities_get_the_number_class(self):
+        rendered = str(render_ai_text("规模达到 [[503亿美元]]。"))
+        self.assertIn("NB-ai-entity-num", rendered)
+
+    def test_unresolved_citations_do_not_render(self):
+        rendered = str(render_ai_text("事实[[#abc123]]。"))
+        self.assertNotIn("abc123", rendered)
+        self.assertNotIn("[[", rendered)
+
+    def test_model_html_is_escaped(self):
+        rendered = str(render_ai_text('<script>alert(1)</script> & text'))
+        self.assertNotIn("<script>", rendered)
+        self.assertIn("&lt;script&gt;", rendered)
+
+    def test_newlines_become_breaks(self):
+        self.assertIn("<br>", str(render_ai_text("第一段\n第二段")))

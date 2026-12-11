@@ -30,7 +30,7 @@
 #
 # Environment overrides: SSH_CONFIG, REMOTE, REMOTE_DIR, BACKUP_DIR, IMAGE_REPO,
 # ALLOW_IRREVERSIBLE_MIGRATIONS=1, ALLOW_FORWARD_SCHEMA_ROLLBACK=1,
-# ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1.
+# ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1, R12_BACKUP_MODE=full|db (default full).
 
 set -euo pipefail
 
@@ -88,10 +88,13 @@ cmd_push() {
 run_remote() {
     local mode="$1" tag="${2:-}"
     rscp "$REPO_ROOT/deploy/docker-compose.prod.yml" "$REMOTE:$REMOTE_DIR/.docker-compose.yml.new"
-        rssh bash -s -- \
+    rscp "$REPO_ROOT/deploy/ops/backup-all.sh" "$REMOTE:$REMOTE_DIR/.r12-backup-all.sh"
+    rscp "$REPO_ROOT/deploy/ops/verify-backup.sh" "$REMOTE:$REMOTE_DIR/.r12-verify-backup.sh"
+    rssh bash -s -- \
         "$mode" "$tag" "$IMAGE_REPO" "$COMPOSE_FILE" "$BACKUP_DIR" \
         "${ALLOW_IRREVERSIBLE_MIGRATIONS:-0}" "${ALLOW_FORWARD_SCHEMA_ROLLBACK:-0}" \
         "${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}" "${ROLLBACK_REASON:-}" "$REMOTE_DIR" \
+        "${R12_BACKUP_MODE:-full}" \
         < "$REPO_ROOT/deploy/remote-release.sh"
 }
 

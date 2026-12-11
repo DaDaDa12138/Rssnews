@@ -7,6 +7,7 @@ calling a model.
 
 import datetime
 import time
+from types import SimpleNamespace
 from unittest import mock
 
 import redis
@@ -26,6 +27,7 @@ from apps.reader.models import AIDigest
     AI_BASE_URL="https://ai.invalid/v1",
     AI_MODEL="test-model",
     AI_WORKER_ENABLED=True,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
 )
 class DigestLeaseTests(TestCase):
     def setUp(self):
@@ -114,10 +116,19 @@ class DigestLeaseTests(TestCase):
         )
         with mock.patch.object(
             ai_summary, "summarize_overview",
-            return_value={"overview": "x", "bullets": [], "fallback": False, "batches": 1},
+            return_value={"overview": "x", "bullets": [], "lines": {}, "fallback": False, "batches": 1},
         ):
+            story = SimpleNamespace(
+                story_title="Lease test",
+                story_content="A substantive article body for the lease test.",
+                story_content_z=None,
+                story_hash="lease:1",
+                story_feed_id=1,
+                story_permalink="https://example.com/lease",
+            )
+            groups = [{"feed_id": 1, "title": "Lease", "stories": [story]}]
             with self.assertRaises(LeaseLost):
-                finish_digest(digest, [], "24h", "key", owner="old:1")
+                finish_digest(digest, groups, "24h", "key", owner="old:1")
         digest.refresh_from_db()
         self.assertEqual(digest.overview, "")
         self.assertEqual(digest.lease_owner, "new:2")

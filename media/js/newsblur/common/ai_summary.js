@@ -59,6 +59,7 @@ NEWSBLUR.ai_summary = {
         // so a model that ignores the instruction does not lose the styling.
         function decorate(escaped) {
             var marked = escaped.replace(/\[\[([^\[\]]{1,60})\]\]/g, function (m, inner) {
+                if (inner.charAt(0) === '#') return '';
                 var cls = 'NB-ai-entity' + (/\d/.test(inner) ? ' NB-ai-entity-num' : '');
                 return '<mark class="' + cls + '">' + inner + '</mark>';
             });

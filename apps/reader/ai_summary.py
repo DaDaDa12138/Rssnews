@@ -30,7 +30,7 @@ import zlib
 import requests
 from django.conf import settings
 
-from apps.reader import ai_budget
+from apps.reader import ai_budget, ai_content, ai_usage
 from apps.reader.models import AISettings, StorySummary
 
 logger = logging.getLogger(__name__)
@@ -96,7 +96,7 @@ SPACE_RE = re.compile(r"\s+")
 MAX_STYLES = {"short": 0, "brief": 1, "detailed": 2}
 # Bump when a system prompt or build_prompt changes in a way that should invalidate
 # stored summaries. apps/reader/ai_summary.py
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 # One constant so the cache fingerprint cannot drift from the request payload.
 AI_TEMPERATURE = 0.3
 
@@ -255,14 +255,14 @@ def story_html(story):
 
 def build_prompt(story, style="brief"):
     title = _plain_text(story.story_title)
-    body = _plain_text(story_html(story))
+    body, quality = ai_content.readable_body(story)
+
+    if quality != ai_content.OK:
+        raise AISummaryError(-1, ai_content.no_content_message(quality))
 
     limit = get_config().max_input_chars
     if len(body) > limit:
         body = body[:limit] + " …"
-
-    if not body:
-        raise AISummaryError(-1, "this story has no text to summarize")
 
     instruction = {
         "short": "Sum up this article in one sentence.",
@@ -350,7 +350,7 @@ def _record_provider_attempt(
     model="",
 ):
     """Persist one transport attempt without ever storing the prompt or output."""
-    from apps.reader import ai_budget
+    from apps.reader import ai_budget, ai_content
 
     prompt_tokens = completion_tokens = total_tokens = None
     usage_source = "unknown"
@@ -366,7 +366,7 @@ def _record_provider_attempt(
     try:
         from apps.reader.models import AIProviderAttempt
 
-        AIProviderAttempt.objects.create(
+        attempt = AIProviderAttempt.objects.create(
             request_id=request_id,
             job_id=_ATTEMPT_JOB.get(),
             category=ai_budget.current_category(),
@@ -383,6 +383,12 @@ def _record_provider_attempt(
             may_have_billed=bool(may_have_billed),
             error=(error or "")[:255],
         )
+        try:
+            ai_usage.record(attempt)
+        except Exception:
+            # Telemetry must never turn a successful provider response into a
+            # user-visible failure. The raw attempt remains for reconciliation.
+            logger.exception("could not update AI usage ledger")
     except Exception:  # noqa: BLE001 - accounting must not break the model call
         logger.warning("could not record the AI provider attempt", exc_info=True)
 
@@ -494,7 +500,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
     the reserved estimate: a gateway that omits usage would otherwise let spend
     through uncounted, and over-charging is the safe direction for a budget.
     """
-    from apps.reader import ai_budget
+    from apps.reader import ai_budget, ai_content
 
     config = config or get_config()
     if not config.usable:
@@ -573,7 +579,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
         if spent and finish == "length":
             bigger = min(max(config.max_tokens * REASONING_RETRY_FACTOR, 1500), REASONING_RETRY_CAP)
             logger.info("ai summary burned %s tokens on reasoning; retrying with max_tokens=%s", spent, bigger)
-            from apps.reader import ai_budget
+            from apps.reader import ai_budget, ai_content
 
             try:
                 retry_reservation = ai_budget.reserve(
@@ -631,7 +637,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
 
 def stream_model(prompt, system=None, config=None, style="brief"):
     """Streaming variant of the same gate; GeneratorExit also releases the slot."""
-    from apps.reader import ai_budget
+    from apps.reader import ai_budget, ai_content
 
     config = config or get_config()
     if not config.usable:
@@ -1025,7 +1031,7 @@ def _chunk_workers():
     Otherwise a digest with six chunks against ``max_concurrent=2`` would fail
     four calls with 429 even though it could have finished two at a time.
     """
-    from apps.reader import ai_budget
+    from apps.reader import ai_budget, ai_content
 
     limit = ai_budget.concurrency_limit()
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
@@ -1292,6 +1298,10 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         if cached:
             return cached
 
+    feed_stories, no_content_count = ai_content.filter_groups(feed_stories)
+    if not feed_stories:
+        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
+
     planned = plan_chunks(feed_stories)
     allowed_hashes = {
         getattr(story, "story_hash", "")
@@ -1364,6 +1374,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             "sent_story_hashes": sent_hashes,
             "sent_count": len(sent_hashes),
             "omitted_count": max(0, total_stories - len(sent_hashes)),
+            "no_content_count": no_content_count,
             "sent_chars": total_chars,
             "truncated": False,
             "truncation_reason": "",
@@ -1488,6 +1499,9 @@ def summarize_event(groups, label, key, refresh=False, progress=None):
         cached = cache.get(cache_key)
         if cached:
             return cached
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
     prompt, sent, sent_stats = build_event_context(groups, label)
     text = call_model(prompt, system=EVENT_SYSTEM_PROMPT, style="digest")
     if progress:
@@ -1515,6 +1529,9 @@ def summarize_question(groups, question, coverage, key, refresh=False, progress=
         cached = cache.get(cache_key)
         if cached:
             return cached
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
     prompt, sent, sent_stats = build_question_context(groups, question, coverage)
     text = call_model(prompt, system=QUESTION_SYSTEM_PROMPT, style="digest")
     if progress:
@@ -1543,6 +1560,12 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
         if cached:
             return cached
 
+    stories, _no_content_count = ai_content.filter_groups(
+        [{"feed_id": key, "title": feed_title, "stories": stories}]
+    )
+    if not stories:
+        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
+    stories = stories[0]["stories"]
     group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
 
     if len(group["chunks"]) <= 1:
@@ -1611,6 +1634,10 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
         if cached:
             yield {"stage": "result", "result": cached, "cached": True}
             return
+
+    feed_stories, no_content_count = ai_content.filter_groups(feed_stories)
+    if not feed_stories:
+        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
 
     planned = plan_chunks(feed_stories)
     total_batches = sum(len(group["chunks"]) for group in planned)

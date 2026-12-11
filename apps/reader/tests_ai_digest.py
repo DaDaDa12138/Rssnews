@@ -46,7 +46,7 @@ class DigestBase(TestCase):
     def tearDown(self):
         self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
-    def story(self, feed, title, hours_ago=1, content="<p>body text</p>"):
+    def story(self, feed, title, hours_ago=1, content="<p>This is a substantive article body with enough context for a useful summary.</p>"):
         return MStory.objects.create(
             story_hash="%s:%s" % (feed.pk, title.replace(" ", "-")),
             story_guid="guid-%s-%s" % (feed.pk, title.replace(" ", "-")),
@@ -62,6 +62,8 @@ class DigestBase(TestCase):
 
 @override_settings(
     AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",
@@ -168,6 +170,8 @@ class FeedTreeTests(DigestBase):
 
 @override_settings(
     AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",
@@ -433,6 +437,8 @@ class GenerateTests(DigestBase):
 
 @override_settings(
     AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",
@@ -553,6 +559,8 @@ def sse_events(response):
 
 @override_settings(
     AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",

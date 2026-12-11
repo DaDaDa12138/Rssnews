@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ai_rich %}
 
 {% block bodyclass %}NB-body-main{% endblock %}
 
@@ -9,11 +9,11 @@
   <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
   <p class="NB-brief-meta">
     {{ digest.since|date:"Y-m-d H:i" }} – {{ digest.until|date:"Y-m-d H:i" }}
-    · {{ digest.story_count }} {% trans "stories" %}
+    · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %}
   </p>
 
   {% if digest.overview %}
-    <div class="NB-brief-overview">{{ digest.overview|linebreaksbr }}</div>
+    <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
   {% else %}
     <p>{% trans "This brief has no summary yet." %}</p>
   {% endif %}
@@ -21,7 +21,7 @@
   {% for section in sections %}
     <section class="NB-brief-source">
       <h2>{{ section.title }}</h2>
-      {% if section.line %}<p>{{ section.line|linebreaksbr }}</p>{% endif %}
+      {% if section.line %}<p>{{ section.line|ai_rich }}</p>{% endif %}
       {% if section.stories %}
         <ul>
           {% for story in section.stories %}

@@ -637,7 +637,7 @@ NEWSBLUR.Views.EventBrowser = {
 
 NEWSBLUR.Views.AskDialog = {
 
-    scope_options: function () {
+    scope_options: function (topics, events) {
         var options = [{value: 'all', label: gettext('All subscriptions')}];
         var seen = {all: true};
         var feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
@@ -656,7 +656,63 @@ NEWSBLUR.Views.AskDialog = {
                 seen[value] = true;
             });
         }
+        _.each(topics || [], function (topic) {
+            if (topic.kind !== 'topic') return;
+            var value = 'topic:' + topic.id;
+            if (seen[value]) return;
+            options.push({value: value, label: interpolate(gettext('Topic: %(name)s'), {name: topic.name || topic.query}, true)});
+            seen[value] = true;
+        });
+        _.each(events || [], function (event) {
+            var story = (event && event.representative) || {};
+            var value = 'event:' + (story.story_hash || '');
+            if (!story.story_hash || seen[value]) return;
+            options.push({value: value, label: interpolate(gettext('Event: %(title)s'), {title: story.story_title || gettext('Untitled')}, true)});
+            seen[value] = true;
+        });
         return options;
+    },
+
+    render_scopes: function ($scope, options, selected) {
+        var html = '';
+        _.each(options, function (option) {
+            html += '<option value="' + _.escape(option.value) + '"' +
+                (option.value === selected ? ' selected' : '') + '>' +
+                _.escape(option.label) + '</option>';
+        });
+        $scope.html(html);
+    },
+
+    hydrate_scopes: function (dialog, initial_scope) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        var $scope = $dialog.find('.NB-ask-scope');
+        var selected = $scope.val() || 'all';
+        if (initial_scope && initial_scope.kind === 'topic') selected = 'topic:' + initial_scope.topic_id;
+        if (initial_scope && initial_scope.kind === 'event') selected = 'event:' + initial_scope.story_hash;
+        var topics = $.get(NEWSBLUR.URLs['load-saved-searches']);
+        var events = $.get(NEWSBLUR.URLs['event-clusters'], {hours: 72, limit: 8});
+        $.when(topics, events).done(function (topicResponse, eventResponse) {
+            var topicData = topicResponse && topicResponse[0] ? topicResponse[0] : topicResponse;
+            var eventData = eventResponse && eventResponse[0] ? eventResponse[0] : eventResponse;
+            var options = self.scope_options(
+                (topicData && topicData.searches) || [],
+                (eventData && eventData.clusters) || []
+            );
+            if (selected && !_.findWhere(options, {value: selected})) {
+                options.push({value: selected, label: gettext('Current selection')});
+            }
+            self.render_scopes($scope, options, selected);
+            $dialog.find('.NB-ask-submit').prop('disabled', false);
+            $dialog.find('.NB-ask-scope-status').text('');
+            _.defer(function () { $.modal.resize(); });
+        }).fail(function () {
+            $dialog.find('.NB-ask-submit').prop('disabled', false);
+            $dialog.find('.NB-ask-scope-status').text(
+                gettext('Could not load topics and events. All subscriptions and the current feed still work.')
+            );
+            $dialog.find('.NB-ask-retry').prop('hidden', false);
+        });
     },
 
     scope_from_value: function (value) {
@@ -670,25 +726,14 @@ NEWSBLUR.Views.AskDialog = {
 
     open: function (initial_scope) {
         if ($('.NB-ask-dialog').length) return;
-        var options = this.scope_options();
+        var options = this.scope_options([], []);
         var selected = 'all';
-        var seen = {};
-        _.each(options, function (option) { seen[option.value] = true; });
-        var saved = NEWSBLUR.app.saved_searches && NEWSBLUR.app.saved_searches.searches;
-        _.each(saved || [], function (topic) {
-            if (topic.kind !== 'topic') return;
-            var value = 'topic:' + topic.id;
-            if (!seen[value]) {
-                options.push({value: value, label: interpolate(gettext('Topic: %(name)s'), {name: topic.name || topic.query}, true)});
-                seen[value] = true;
-            }
-        });
         if (initial_scope && initial_scope.kind === 'topic') {
             selected = 'topic:' + initial_scope.topic_id;
-            if (!seen[selected]) options.push({value: selected, label: gettext('Current topic')});
+            options.push({value: selected, label: gettext('Current topic')});
         } else if (initial_scope && initial_scope.kind === 'event') {
             selected = 'event:' + initial_scope.story_hash;
-            if (!seen[selected]) options.push({value: selected, label: gettext('Current event')});
+            options.push({value: selected, label: gettext('Current event')});
         }
         var scope_html = '';
         _.each(options, function (option) {
@@ -696,16 +741,19 @@ NEWSBLUR.Views.AskDialog = {
                 (option.value === selected ? ' selected' : '') + '>' +
                 _.escape(option.label) + '</option>';
         });
+        scope_html += '<option disabled>' + _.escape(gettext('Loading topics and events…')) + '</option>';
         var html = '' +
             '<div class="NB-ask-dialog">' +
             '  <h2 class="NB-ask-title">' + _.escape(gettext('Ask your subscriptions')) + '</h2>' +
             '  <p class="NB-ask-hint">' + _.escape(gettext('Answers use only the stories in the selected time range and include source links. The model never sees your whole library.')) + '</p>' +
             '  <textarea class="NB-ask-question" maxlength="500" rows="4" placeholder="' + _.escape(gettext('What changed this week?')) + '"></textarea>' +
             '  <div class="NB-ask-row"><label>' + _.escape(gettext('Scope')) +
-            '    <select class="NB-ask-scope">' + scope_html + '</select></label>' +
+            '    <select class="NB-ask-scope">' + scope_html + '</select>' +
+            '    <span class="NB-ask-scope-status" role="status">' + _.escape(gettext('Loading topics and events…')) + '</span>' +
+            '    <button type="button" class="NB-ask-retry" hidden>' + _.escape(gettext('Retry')) + '</button></label>' +
             '    <label>' + _.escape(gettext('Time range')) +
             '    <select class="NB-ask-hours"><option value="24">24h</option><option value="72" selected>72h</option><option value="168">7d</option></select></label>' +
-            '    <button type="button" class="NB-modal-submit-button NB-modal-submit-green NB-ask-submit">' + _.escape(gettext('Ask')) + '</button>' +
+            '    <button type="button" class="NB-modal-submit-button NB-modal-submit-green NB-ask-submit" disabled>' + _.escape(gettext('Ask')) + '</button>' +
             '  </div>' +
             '  <div class="NB-ask-result"></div>' +
             '</div>';
@@ -718,7 +766,7 @@ NEWSBLUR.Views.AskDialog = {
                 $(dialog.container[0]).show();
                 $(dialog.data[0]).show();
                 NEWSBLUR.Views.AskDialog.bind(dialog);
-                NEWSBLUR.Views.AskDialog.load_events(dialog);
+                NEWSBLUR.Views.AskDialog.hydrate_scopes(dialog, initial_scope);
                 _.defer(function () { $.modal.resize(); });
             }
         });
@@ -743,6 +791,12 @@ NEWSBLUR.Views.AskDialog = {
     bind: function (dialog) {
         var self = this;
         var $dialog = $(dialog.data[0]);
+        $dialog.on('click', '.NB-ask-retry', function () {
+            $dialog.find('.NB-ask-retry').prop('hidden', true);
+            $dialog.find('.NB-ask-scope-status').text(gettext('Loading topics and events…'));
+            $dialog.find('.NB-ask-submit').prop('disabled', true);
+            self.hydrate_scopes(dialog);
+        });
         $dialog.on('click', '.NB-ask-submit', function () {
             var question = ($dialog.find('.NB-ask-question').val() || '').trim();
             var hours = parseInt($dialog.find('.NB-ask-hours').val(), 10) || 72;
@@ -1143,7 +1197,8 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
                 (item.next_run_local ? ' · ' + interpolate(gettext('Next: %(when)s'), {when: item.next_run_local}, true) : '') +
                 (item.last_status ? ' · ' + self.status_label(item.last_status) : '')
             ).appendTo($main);
-            var scope = item.scope_kind === 'feeds' ? interpolate(gettext('%(count)s feeds'), {count: (item.feed_ids || []).length}, true) :
+            var feed_count = (item.feed_ids || []).length;
+            var scope = item.scope_kind === 'feeds' ? (feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(count)s feeds'), {count: feed_count}, true)) :
                 item.scope_kind === 'folder' ? interpolate(gettext('Folder: %(name)s'), {name: item.folder}, true) :
                 item.scope_kind === 'topic' ? interpolate(gettext('Topic: %(name)s'), {name: item.topic_name}, true) : gettext('All subscriptions');
             $('<div class="NB-brief-row-scope"></div>').text(scope + ' · ' + interpolate(gettext('Last %(hours)s h'), {hours: item.window_hours}, true)).appendTo($main);

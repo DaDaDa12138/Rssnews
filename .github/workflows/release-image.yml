@@ -28,7 +28,7 @@ jobs:
       IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
     steps:
       - name: Check out exact commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -73,6 +73,50 @@ jobs:
           docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
             python manage.py makemigrations --check --dry-run --settings=newsblur_web.settings_test
 
+      - name: Smoke-test the final image with isolated PostgreSQL and Redis
+        run: |
+          set -euo pipefail
+          NET=rssnews-smoke
+          cleanup() {
+            docker rm -f smoke-web smoke-pg smoke-redis >/dev/null 2>&1 || true
+            docker network rm "$NET" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create "$NET"
+          docker run -d --name smoke-pg --network "$NET" \
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only \
+            postgres:18
+          docker run -d --name smoke-redis --network "$NET" redis:8
+          for i in $(seq 1 40); do
+            docker exec smoke-pg pg_isready -U newsblur >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec smoke-pg pg_isready -U newsblur
+          ENV=(-e DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
+            -e SECRET_KEY=smoke-only-secret-key-not-for-production
+            -e ALLOWED_HOSTS=127.0.0.1,localhost
+            -e NEWSBLUR_URL=http://127.0.0.1:18080
+            -e CSRF_TRUSTED_ORIGINS=http://127.0.0.1:18080
+            -e POSTGRES_HOST=smoke-pg -e POSTGRES_PORT=5432
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only
+            -e REDIS_HOST=smoke-redis -e REDIS_PORT=6379
+            -e AI_ENABLED=False -e PUSH_ENABLED=False)
+          docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py migrate --noinput
+          docker run -d --name smoke-web --network "$NET" -p 18080:8000 "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" gunicorn -c config/gunicorn_conf.py -b 0.0.0.0:8000 \
+            --workers 1 --threads 2 newsblur_web.wsgi:application
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:18080/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18080/_health/live
+          curl -fsS http://127.0.0.1:18080/_health/ready
+          STATIC_PATH="$(docker run --rm "$IMAGE_REPO:$IMAGE_TAG" python -c \
+            "import json; d=json.load(open('/srv/newsblur/static/staticfiles.json')); print(next(iter(d['paths'])))")"
+          curl -fsS "http://127.0.0.1:18080/static/$STATIC_PATH" >/dev/null
+          echo "image smoke PASS: live, ready, static/$STATIC_PATH"
+
       - name: Save compressed candidate archive
         run: |
           mkdir -p dist
@@ -82,18 +126,25 @@ jobs:
 
       - name: Write build manifest
         run: |
-          # BuildKit's image inspect Id is the manifest-list digest. The config
-          # digest is the image ID a runtime actually reports after docker load;
-          # keep both so provenance checks do not conflate them.
+          # Docker save's Config digest is the config object; the runtime image ID
+          # is the local inspect Id. Neither is a registry manifest digest, so do
+          # not label one as such. A registry digest is recorded only when a
+          # registry actually returns one.
           CONFIG_DIGEST="$(tar -xzOf "dist/rssnews-web-${IMAGE_TAG}.tar.gz" manifest.json \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["Config"].split("/")[-1])')"
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["Config"].split("/")[-1].removeprefix("sha256:"))')"
+          DOCKER_ID="$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")"
+          ARCHIVE_SHA="$(sha256sum "dist/rssnews-web-${IMAGE_TAG}.tar.gz" | awk '{print $1}')"
+          STATIC_SHA="$(docker run --rm "$IMAGE_REPO:$IMAGE_TAG" sha256sum /srv/newsblur/static/staticfiles.json | awk '{print $1}')"
           cat > dist/build-manifest.json <<JSON
           {
             "commit": "${{ steps.source.outputs.commit }}",
             "tree": "${{ steps.source.outputs.tree }}",
             "image": "$IMAGE_REPO:$IMAGE_TAG",
             "image_id": "sha256:${CONFIG_DIGEST}",
-            "manifest_digest": "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "docker_inspect_id": "${DOCKER_ID}",
+            "manifest_digest": "N/A (local docker archive; no registry manifest)",
+            "archive_sha256": "${ARCHIVE_SHA}",
+            "staticfiles_manifest_sha256": "${STATIC_SHA}",
             "size_bytes": $(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$IMAGE_TAG"),
             "architecture": "$(docker image inspect -f '{{.Architecture}}' "$IMAGE_REPO:$IMAGE_TAG")",
             "os": "$(docker image inspect -f '{{.Os}}' "$IMAGE_REPO:$IMAGE_TAG")",
@@ -104,9 +155,8 @@ jobs:
           }
           JSON
           cat dist/build-manifest.json
-
       - name: Upload candidate image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rssnews-web-${{ env.IMAGE_TAG }}
           path: dist/

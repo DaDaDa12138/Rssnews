@@ -7050,3 +7050,13 @@ msgstr "只有管理员可以查看用量"
 
 msgid "only staff can test the AI endpoint"
 msgstr "只有管理员可以测试 AI 接口"
+
+msgid "This story does not contain enough readable text to summarize."
+msgstr "这篇文章没有足够的可读正文，无法生成摘要。"
+
+msgid "This story has no readable text to summarize."
+msgstr "这篇文章没有可读正文，无法生成摘要。"
+
+msgid "%(count)s story"
+msgid_plural "%(count)s stories"
+msgstr[0] "%(count)s 篇文章"

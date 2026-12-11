@@ -16,7 +16,7 @@ from apps.reader.models import AIDigest, AISettings, StorySummary
 from apps.rss_feeds.models import Feed, MStory
 
 
-def make_story(body="<p>First body</p>"):
+def make_story(body="<p>This is a substantive first article body for the summary cache tests.</p>"):
     feed = Feed.objects.create(feed_address="http://example.com/feed", feed_title="Example")
     return MStory.objects.create(
         story_feed_id=feed.pk,
@@ -112,7 +112,7 @@ class SummaryCacheTestCase(TestCase):
 
     def test_editing_the_story_body_regenerates_the_summary(self):
         _, first = self._summarize(self.config)
-        _, second = self._summarize(self.config, body="<p>Rewritten body</p>")
+        _, second = self._summarize(self.config, body="<p>This is a fully rewritten article body with enough readable text for a new summary.</p>")
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
 

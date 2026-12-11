@@ -206,6 +206,7 @@ class ReleaseScriptTest(unittest.TestCase):
             "BACKUP_DIR": str(self.backups),
             "IMAGE_REPO": "rssnews/web",
             "FAKE_STATE_DIR": str(self.state_dir),
+            "R12_BACKUP_MODE": "db",
         }
         environment.update({key: str(value) for key, value in env.items()})
         return subprocess.run(
@@ -388,6 +389,15 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
         self.assertFalse(list(self.remote.glob(".env.bak-*")))
         self.assertFalse(list(self.backups.glob("*.dump")))
+
+    def test_full_backup_gate_refuses_when_the_backup_fails(self):
+        result = self.run_release(
+            "deploy", "new-1", FAKE_BACKUP_FAIL="1", R12_BACKUP_MODE="full"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "backup_failed")
+        self.assertIn("nothing was changed", self.state()["detail"])
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
 
     def test_migration_failure_restores_env_and_compose(self):
         self.record_schema("old-1")

@@ -8144,3 +8144,15 @@ msgstr "以上未读"
 
 msgid "%(count)s feeds"
 msgstr "%(count)s 个订阅源"
+
+msgid "1 feed"
+msgstr "1 个订阅源"
+
+msgid "Loading topics and events…"
+msgstr "正在加载主题和事件…"
+
+msgid "Could not load all scopes. Try again."
+msgstr "无法加载全部范围，请重试。"
+
+msgid "Current selection"
+msgstr "当前选择"

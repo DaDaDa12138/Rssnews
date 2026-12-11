@@ -19,7 +19,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_inputs, ai_summary
+from apps.reader import ai_content, ai_inputs, ai_summary
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 
 logger = getLogger(__name__)
@@ -522,6 +522,11 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
 
 def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise ai_summary.AISummaryError(
+            -1, ai_content.no_content_message(ai_content.NO_CONTENT)
+        )
     if digest.input_kind == "event":
         result = ai_summary.summarize_event(groups, label, key, refresh=refresh, progress=progress)
         sections = [{
@@ -580,6 +585,11 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
 
 def finish_question(digest, groups, question, coverage, key, refresh=False, progress=None, owner=None):
     """Answer a subscription question and persist the cited sources."""
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise ai_summary.AISummaryError(
+            -1, ai_content.no_content_message(ai_content.NO_CONTENT)
+        )
     result = ai_summary.summarize_question(
         groups, question, coverage, key, refresh=refresh, progress=progress
     )
@@ -1357,6 +1367,16 @@ def ai_ask(request):
             retrieval="no_match",
             window_hours=hours,
             story_count=0,
+        )
+    groups, no_content = ai_content.filter_groups(groups)
+    if not groups:
+        return dict(
+            code=-1,
+            message=ai_content.no_content_message(ai_content.NO_CONTENT),
+            retrieval="no_content",
+            window_hours=hours,
+            story_count=0,
+            no_content_count=no_content,
         )
 
     manifest = ai_inputs.from_groups(

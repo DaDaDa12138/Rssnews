@@ -22,6 +22,8 @@ BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0.0.0 Safari/537.36"
 
 @override_settings(
     AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",
@@ -44,7 +46,7 @@ class ScopeDigestTests(TestCase):
                 story_guid="scope-%s" % index,
                 story_feed_id=self.feed.pk,
                 story_title="AI release %s" % index,
-                story_content="<p>body</p>",
+                story_content="<p>This is a substantive article body with enough context for a useful summary.</p>",
                 story_date=timezone.now() - timedelta(hours=1),
             )
         self.topic = SavedSearch.objects.create(
@@ -113,7 +115,7 @@ class ScopeDigestTests(TestCase):
             story_guid="scope-old",
             story_feed_id=self.feed.pk,
             story_title="AI release older",
-            story_content="<p>body</p>",
+            story_content="<p>This is a substantive article body with enough context for a useful summary.</p>",
             story_date=timezone.now() - timedelta(hours=100),
         )
         self.topic.query = "AI"

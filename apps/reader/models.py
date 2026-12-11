@@ -4235,3 +4235,42 @@ class EventClusterMember(models.Model):
 
     def __str__(self):
         return "%s in event %s" % (self.story_hash, self.cluster_id)
+
+
+class AIUsageDaily(models.Model):
+    """Anonymized per-day provider usage that survives business-row deletion.
+
+    ``AIProviderAttempt`` is an operational detail with a bounded retention. A
+    user deletion must remove their digests and raw attempt rows, but the fact
+    that the provider was called and how many tokens it reported still has to be
+    reconcilable. This table keeps only the UTC day, category, model and counters.
+    """
+
+    day = models.DateField(db_index=True)
+    category = models.CharField(max_length=16, default="manual", db_index=True)
+    model = models.CharField(max_length=120, blank=True, default="")
+    attempts = models.PositiveIntegerField(default=0)
+    ok_attempts = models.PositiveIntegerField(default=0)
+    error_attempts = models.PositiveIntegerField(default=0)
+    prompt_tokens = models.BigIntegerField(default=0)
+    completion_tokens = models.BigIntegerField(default=0)
+    total_tokens = models.BigIntegerField(default=0)
+    provider_usage_attempts = models.PositiveIntegerField(default=0)
+    estimated_usage_attempts = models.PositiveIntegerField(default=0)
+    unknown_usage_attempts = models.PositiveIntegerField(default=0)
+    may_have_billed_attempts = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "reader_aiusagedaily"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "category", "model"],
+                name="uniq_ai_usage_daily",
+            )
+        ]
+        ordering = ["-day", "category", "model"]
+
+    def __str__(self):
+        return "%s %s %s: %s" % (self.day, self.category, self.model, self.total_tokens)

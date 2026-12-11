@@ -8,14 +8,15 @@ import requests
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.reader import ai_budget, ai_summary
-from apps.reader.models import AIProviderAttempt
+from apps.reader import ai_budget, ai_summary, ai_usage
+from apps.reader.models import AIProviderAttempt, AIUsageDaily
 from apps.reader.tasks import ReapAIProviderAttempts
 
 
 class ProviderAttemptTests(TestCase):
     def setUp(self):
         AIProviderAttempt.objects.all().delete()
+        AIUsageDaily.objects.all().delete()
         day, month, auto_day, auto_month = (
             ai_budget._keys() + ai_budget._auto_keys()
         )
@@ -124,3 +125,25 @@ class ProviderAttemptTests(TestCase):
         self.assertEqual(ReapAIProviderAttempts(), 1)
         self.assertFalse(AIProviderAttempt.objects.filter(pk=old.pk).exists())
         self.assertTrue(AIProviderAttempt.objects.filter(pk=fresh.pk).exists())
+
+    @override_settings(AI_ATTEMPT_RETENTION_DAYS=30)
+    def test_usage_ledger_survives_raw_attempt_retention(self):
+        old = AIProviderAttempt.objects.create(
+            request_id="old-ledger",
+            status=AIProviderAttempt.STATUS_OK,
+            model="test-model",
+            prompt_tokens=7,
+            completion_tokens=3,
+            total_tokens=10,
+            usage_source="provider",
+            may_have_billed=True,
+        )
+        ai_usage.record(old)
+        AIProviderAttempt.objects.filter(pk=old.pk).update(
+            created_at=timezone.now() - datetime.timedelta(days=60)
+        )
+        self.assertEqual(ReapAIProviderAttempts(), 1)
+        row = AIUsageDaily.objects.get()
+        self.assertEqual(row.attempts, 1)
+        self.assertEqual(row.total_tokens, 10)
+        self.assertEqual(row.provider_usage_attempts, 1)

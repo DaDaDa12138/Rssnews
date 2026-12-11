@@ -84,12 +84,19 @@ class Command(BaseCommand):
         }
 
     def _section_feeds(self, hours):
+        from apps.reader.models import UserSubscription
         from apps.rss_feeds.models import Feed, MStory
 
         now = timezone.now()
         stale = Feed.objects.filter(
             active=True,
             active_subscribers=0,
+            last_update__lt=now - datetime.timedelta(days=7),
+        ).order_by("pk")
+        subscribed_ids = UserSubscription.objects.filter(active=True).values_list("feed_id", flat=True)
+        stale_subscribed = Feed.objects.filter(
+            active=True,
+            pk__in=subscribed_ids,
             last_update__lt=now - datetime.timedelta(days=7),
         ).order_by("pk")
         duplicate_hashes = (
@@ -103,6 +110,8 @@ class Command(BaseCommand):
             "feeds_active": Feed.objects.filter(active=True).count(),
             "stories": MStory.objects.count(),
             "stale_zero_subscriber": stale.count(),
+            "stale_active_subscriptions": stale_subscribed.count(),
+            "stale_active_feed_ids": list(stale_subscribed.values_list("pk", flat=True)[:20]),
             "stale_feeds": [
                 {
                     "id": feed.pk,

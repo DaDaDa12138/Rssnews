@@ -82,12 +82,18 @@ jobs:
 
       - name: Write build manifest
         run: |
+          # BuildKit's image inspect Id is the manifest-list digest. The config
+          # digest is the image ID a runtime actually reports after docker load;
+          # keep both so provenance checks do not conflate them.
+          CONFIG_DIGEST="$(tar -xzOf "dist/rssnews-web-${IMAGE_TAG}.tar.gz" manifest.json \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["Config"].split("/")[-1])')"
           cat > dist/build-manifest.json <<JSON
           {
             "commit": "${{ steps.source.outputs.commit }}",
             "tree": "${{ steps.source.outputs.tree }}",
             "image": "$IMAGE_REPO:$IMAGE_TAG",
-            "image_id": "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "image_id": "sha256:${CONFIG_DIGEST}",
+            "manifest_digest": "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")",
             "size_bytes": $(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$IMAGE_TAG"),
             "architecture": "$(docker image inspect -f '{{.Architecture}}' "$IMAGE_REPO:$IMAGE_TAG")",
             "os": "$(docker image inspect -f '{{.Os}}' "$IMAGE_REPO:$IMAGE_TAG")",

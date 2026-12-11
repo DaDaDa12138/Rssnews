@@ -403,6 +403,21 @@ reader panes. Icons come from media/img/icons/nouns/.
                     <button type="button" class="NB-sheet-row" data-sheet-action="notifications">
                         <span class="NB-sheet-row-label">{% trans "Alerts" %}</span>
                     </button>
+                    <details class="NB-sheet-settings">
+                        <summary>{% trans "Settings" %}</summary>
+                        <button type="button" class="NB-sheet-row" data-sheet-action="theme">
+                            <span class="NB-sheet-row-label">{% trans "Toggle theme" %}</span>
+                        </button>
+                        <button type="button" class="NB-sheet-row" data-sheet-action="filters">
+                            <span class="NB-sheet-row-label">{% trans "Filters" %}</span>
+                        </button>
+                        <button type="button" class="NB-sheet-row" data-sheet-action="preferences">
+                            <span class="NB-sheet-row-label">{% trans "Preferences" %}</span>
+                        </button>
+                        <button type="button" class="NB-sheet-row" data-sheet-action="account">
+                            <span class="NB-sheet-row-label">{% trans "Account" %}</span>
+                        </button>
+                    </details>
                 </div>
 
                 <button type="button" class="NB-sheet-cancel" data-sheet-dismiss="1">{% trans "Cancel" %}</button>

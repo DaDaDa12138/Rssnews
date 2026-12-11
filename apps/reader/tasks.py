@@ -163,16 +163,18 @@ def ReapAIDigests():
 
 @app.task(name="reap-reader-notifications")
 def ReapReaderNotifications():
-    """Bound the in-app notification history without touching unread alerts.
+    """Report or bound notification history, never touching unread alerts.
 
-    Read rows older than the retention window are deleted, and each reader keeps
-    at most the configured number of newest read rows. Unread rows are never
+    Physical deletion is opt-in: without ``NOTIFICATION_RETENTION_ENABLED`` the
+    task returns a bounded dry-run count and deletes nothing. When enabled, read
+    rows older than the retention window are deleted and each reader keeps at
+    most the configured number of newest read rows. Unread rows are never
     removed here: an alert the reader has not seen is still actionable.
     """
     import datetime
 
     from django.conf import settings
-    from django.db.models import Subquery
+    from django.db.models import Count, Subquery
     from django.utils import timezone
 
     from apps.reader.models import ReaderNotification
@@ -180,12 +182,36 @@ def ReapReaderNotifications():
     now = timezone.now()
     days = max(1, int(getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)))
     keep = max(1, int(getattr(settings, "NOTIFICATION_HISTORY_LIMIT", 500)))
+    enabled = bool(getattr(settings, "NOTIFICATION_RETENTION_ENABLED", False))
     cutoff = now - datetime.timedelta(days=days)
-    deleted, _ = ReaderNotification.objects.filter(read_at__lt=cutoff).delete()
+    expired_qs = ReaderNotification.objects.filter(read_at__lt=cutoff)
+    expired_candidates = expired_qs.count()
+
+    capped_candidates = 0
+    for row in (
+        ReaderNotification.objects.filter(read_at__isnull=False)
+        .values("user_id")
+        .annotate(read_count=Count("pk"))
+        .filter(read_count__gt=keep)
+    ):
+        capped_candidates += row["read_count"] - keep
+
+    if not enabled:
+        return {
+            "enabled": False,
+            "expired": 0,
+            "capped": 0,
+            "would_expire": expired_candidates,
+            "would_cap": capped_candidates,
+        }
+
+    deleted, _ = expired_qs.delete()
 
     capped = 0
     user_ids = list(
-        ReaderNotification.objects.values_list("user_id", flat=True).distinct()
+        ReaderNotification.objects.filter(read_at__isnull=False)
+        .values_list("user_id", flat=True)
+        .distinct()
     )
     for user_id in user_ids:
         newest = (
@@ -199,7 +225,13 @@ def ReapReaderNotifications():
             .delete()
         )
         capped += removed
-    return {"expired": deleted, "capped": capped}
+    return {
+        "enabled": True,
+        "expired": deleted,
+        "capped": capped,
+        "would_expire": expired_candidates,
+        "would_cap": capped_candidates,
+    }
 
 
 @app.task(name="cluster-recent-stories")
@@ -232,3 +264,31 @@ def DispatchScheduledDigests():
         "dispatched": dispatched,
         "recovered": recovered,
     }
+
+
+@app.task(name="reap-ai-provider-attempts")
+def ReapAIProviderAttempts():
+    """Bound metadata-only provider attempt rows.
+
+    Attempts are useful for reconciliation, not as an unbounded audit archive.
+    Delete at most 5,000 expired rows per daily run so a large backlog cannot
+    hold a long transaction or grow the table forever.
+    """
+    import datetime
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    from apps.reader.models import AIProviderAttempt
+
+    days = max(1, int(getattr(settings, "AI_ATTEMPT_RETENTION_DAYS", 30)))
+    cutoff = timezone.now() - datetime.timedelta(days=days)
+    ids = list(
+        AIProviderAttempt.objects.filter(created_at__lt=cutoff)
+        .order_by("pk")
+        .values_list("pk", flat=True)[:5000]
+    )
+    if not ids:
+        return 0
+    deleted, _ = AIProviderAttempt.objects.filter(pk__in=ids).delete()
+    return deleted

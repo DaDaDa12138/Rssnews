@@ -7023,3 +7023,30 @@ msgstr "所选时间范围内没有找到相关文章。可以扩大时间范围
 
 msgid "AI summary"
 msgstr "AI 摘要"
+
+msgid "Scheduled brief failed: %(name)s"
+msgstr "定时简报失败：%(name)s"
+
+msgid "Scheduled brief blocked: %(name)s"
+msgstr "定时简报被阻止：%(name)s"
+
+msgid "The daily AI budget is exhausted. The brief was not generated and no new provider request was made."
+msgstr "每日 AI 预算已用尽。本次简报未生成，也没有向模型发出新请求。"
+
+msgid "The AI worker is not available. The brief was not generated and no new provider request was made."
+msgstr "AI 工作进程不可用。本次简报未生成，也没有向模型发出新请求。"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "AI digest"
+msgstr "AI 摘要"
+
+msgid "only staff can read or change the AI endpoint"
+msgstr "只有管理员可以查看或修改 AI 接口"
+
+msgid "only staff can read the usage"
+msgstr "只有管理员可以查看用量"
+
+msgid "only staff can test the AI endpoint"
+msgstr "只有管理员可以测试 AI 接口"

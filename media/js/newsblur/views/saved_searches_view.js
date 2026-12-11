@@ -639,13 +639,22 @@ NEWSBLUR.Views.AskDialog = {
 
     scope_options: function () {
         var options = [{value: 'all', label: gettext('All subscriptions')}];
+        var seen = {all: true};
         var feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
         if (feed && /^\d+$/.test(String(feed))) {
             options.push({value: 'feed:' + feed, label: gettext('Current feed')});
+            seen['feed:' + feed] = true;
         }
-        var folder = NEWSBLUR.reader && NEWSBLUR.reader.active_folder;
-        if (folder && folder.id) {
-            options.push({value: 'folder:' + folder.id, label: gettext('Current folder')});
+        var folders = NEWSBLUR.assets && NEWSBLUR.assets.folders;
+        if (folders && folders.each) {
+            folders.each(function (model) {
+                var title = model && model.get && model.get('folder_title');
+                if (!title || title === 'All Site Stories') return;
+                var value = 'folder:' + title;
+                if (seen[value]) return;
+                options.push({value: value, label: interpolate(gettext('Folder: %(name)s'), {name: title}, true)});
+                seen[value] = true;
+            });
         }
         return options;
     },
@@ -856,7 +865,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             '</div>',
             '<form class="NB-brief-form" hidden>',
             '<div class="NB-brief-head"><div><h3 class="NB-brief-form-title">' + gettext('Create a brief') + '</h3>',
-            '<p class="NB-brief-hint">' + gettext('Choose when it runs and which stories it may use. New briefs start paused.') + '</p></div>',
+            '<p class="NB-brief-hint NB-brief-form-hint">' + gettext('Choose when it runs and which stories it may use. New briefs start paused.') + '</p></div>',
             '<button type="button" class="NB-brief-back">' + gettext('Back to briefs') + '</button></div>',
             '<input type="hidden" name="id">',
             '<div class="NB-brief-grid">',
@@ -879,7 +888,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             '</div>',
             '<label class="NB-brief-check"><input type="checkbox" name="incremental" checked> ' + gettext('Only new or changed stories') + '</label>',
             '</details>',
-            '<div class="NB-brief-actions"><button type="submit" class="NB-modal-submit-button">' + gettext('Save paused brief') + '</button><button type="button" class="NB-brief-preview">' + gettext('Preview (no AI call)') + '</button><span class="NB-brief-message" role="status"></span></div>',
+            '<div class="NB-brief-actions"><button type="submit" class="NB-modal-submit-button NB-brief-submit">' + gettext('Save paused brief') + '</button><button type="button" class="NB-brief-preview">' + gettext('Preview (no AI call)') + '</button><button type="button" class="NB-brief-delete NB-brief-delete-form" hidden>' + gettext('Delete this brief') + '</button><span class="NB-brief-message" role="status"></span></div>',
             '</form>',
             '</div>'
         ].join('');
@@ -908,6 +917,9 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.on('change', 'select[name=scope_kind]', function () { self.scope_fields($dialog); });
         $dialog.on('change', 'select[name=cadence]', function () { self.scope_fields($dialog); });
         $dialog.on('submit', 'form.NB-brief-form', function (e) { e.preventDefault(); self.save(dialog); });
+        $dialog.on('click', '.NB-brief-history summary', function () {
+            _.defer(function () { $.modal.resize(); });
+        });
         $dialog.on('click', '.NB-brief-new', function () { self.new(dialog); });
         $dialog.on('click', '.NB-brief-back', function () { self.show_list(dialog); });
         $dialog.on('click', '.NB-brief-preview', function () { self.preview(dialog); });
@@ -979,6 +991,9 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.find('select[name=scope_kind]').val('all');
         $dialog.find('select[name=cadence]').val('daily');
         $dialog.find('.NB-brief-form-title').text(gettext('Create a brief'));
+        $dialog.find('.NB-brief-form-hint').text(gettext('Choose when it runs and which stories it may use. New briefs start paused.'));
+        $dialog.find('.NB-brief-submit').text(gettext('Save paused brief'));
+        $dialog.find('.NB-brief-delete-form').attr('hidden', 'hidden').removeAttr('data-id');
         $dialog.find('.NB-brief-message').text('');
         this.scope_fields($dialog);
         this.show_form(dialog);
@@ -998,6 +1013,9 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
     fill: function (dialog, item) {
         var $dialog = $(dialog.data[0]);
         $dialog.find('.NB-brief-form-title').text(gettext('Edit brief'));
+        $dialog.find('.NB-brief-form-hint').text(gettext('Saving keeps the current status; use Pause or Resume in the list to change it.'));
+        $dialog.find('.NB-brief-submit').text(item.active ? gettext('Save') : gettext('Save paused brief'));
+        $dialog.find('.NB-brief-delete-form').removeAttr('hidden').attr('data-id', item.id);
         $dialog.find('input[name=id]').val(item.id);
         $dialog.find('input[name=name]').val(item.name);
         $dialog.find('select[name=cadence]').val(item.cadence);
@@ -1134,7 +1152,6 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             $('<button type="button" class="NB-brief-edit"></button>').attr('data-id', item.id).text(gettext('Edit')).appendTo($actions);
             $('<button type="button" class="NB-brief-toggle"></button>').attr('data-id', item.id).attr('data-action', item.active ? 'pause' : 'resume').text(item.active ? gettext('Pause') : gettext('Resume')).appendTo($actions);
             $('<button type="button" class="NB-brief-run"></button>').attr('data-id', item.id).text(gettext('Run now')).appendTo($actions);
-            $('<button type="button" class="NB-brief-delete"></button>').attr('data-id', item.id).text(gettext('Delete')).appendTo($actions);
             $list.append($row);
         });
     },
@@ -1166,6 +1183,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
     save: function (dialog) {
         var self = this;
         var $dialog = $(dialog.data[0]);
+        var editing = !!$dialog.find('input[name=id]').val();
         $.ajax({
             url: NEWSBLUR.URLs['scheduled-digests'], type: 'POST',
             contentType: 'application/json', dataType: 'json',
@@ -1173,7 +1191,9 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             data: JSON.stringify(this.payload($dialog))
         }).done(function (data) {
             if (data && data.code === 1) {
-                $dialog.find('.NB-brief-message').text(gettext('Saved paused. Resume it when you are ready.'));
+                $dialog.find('.NB-brief-message').text(editing
+                    ? gettext('Saved')
+                    : gettext('Saved paused. Resume it when you are ready.'));
                 self.load(dialog, function () { self.show_list(dialog); });
             } else {
                 $dialog.find('.NB-brief-message').text((data && data.message) || gettext('Could not save this brief.'));
@@ -1266,7 +1286,10 @@ NEWSBLUR.Views.NotificationsDialog = {
                 $('<div class="NB-notification-body"></div>').text(item.body || '').appendTo($row);
                 var $actions = $('<div class="NB-notification-actions"></div>');
                 if (/^\/(?!\/)/.test(item.url || '')) {
-                    $('<a></a>').attr('href', item.url).text(gettext('Open brief')).appendTo($actions);
+                    var actionLabel = (item.kind === 'scheduled_error' || item.kind === 'scheduled_blocked')
+                        ? gettext('View schedule')
+                        : gettext('Open brief');
+                    $('<a></a>').attr('href', item.url).text(actionLabel).appendTo($actions);
                 }
                 if (!item.read) {
                     $('<button type="button" class="NB-notification-mark"></button>')
@@ -1320,6 +1343,9 @@ $(document).on('click.NBAlerts', '.NB-notifications', function (e) {
     NEWSBLUR.Views.NotificationsDialog.open();
 });
 $(function () {
+    if (window.location.hash === '#scheduled-briefs') {
+        NEWSBLUR.Views.ScheduledDigestDialog.open();
+    }
     if (NEWSBLUR.Views.refreshNotificationBadge) NEWSBLUR.Views.refreshNotificationBadge();
     if (!NEWSBLUR._notificationTimer) {
         NEWSBLUR._notificationTimer = setInterval(function () {

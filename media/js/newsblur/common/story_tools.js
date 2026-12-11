@@ -20,6 +20,7 @@ NEWSBLUR.story_tools = {
             e.stopPropagation();
             var open = $button.attr('aria-expanded') !== 'true';
             $button.attr('aria-expanded', open ? 'true' : 'false');
+            $button.text(open ? gettext('Fewer actions') : gettext('More actions'));
             $tools.toggleClass('NB-story-tools-hidden', !open);
         });
     }

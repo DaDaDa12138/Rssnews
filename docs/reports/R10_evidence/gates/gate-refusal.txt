@@ -1,0 +1,6 @@
+UTC 2026-12-11T06:27:59Z
+host available: 1315 MiB
+resource-gate: mode=build mem_available=1314MiB disk_available=198GiB/67% docker_disk=198GiB/67% load=19% cores=4
+resource-gate: refusing build: 1314 MiB available, need 2048 MiB.
+  Stop round-owned test containers or use GitHub Actions; do not stop other projects.
+exit=1

@@ -92,9 +92,9 @@ cmd_identity() {
 }
 
 cmd_up() {
-    "$ROOT/deploy/ops/resource-gate.sh" stack
     exec 8>"${RSSNEWS_HEAVY_LOCK:-/tmp/rssnews-heavy.lock}"
     flock -n 8 || { echo "test-env: another heavy task is running" >&2; return 1; }
+    "$ROOT/deploy/ops/resource-gate.sh" stack
     build_image
     export R02_TEST_ENV_TOKEN="$(token)"
     compose up -d test_db test_redis mock_ai mock_receiver

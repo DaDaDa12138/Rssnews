@@ -3856,6 +3856,57 @@ class AISettings(models.Model):
         return f"{self.base_url or '(unset)'} · {self.model or '(no model)'}"
 
 
+class AIProviderAttempt(models.Model):
+    """One actual HTTP attempt to the configured AI provider.
+
+    This is deliberately metadata-only: no prompt, article body, API key or
+    model output. It exists so a business digest can be reconciled with the
+    provider calls (including SDK/transport retries) without inferring attempts
+    from the number of Celery tasks. Rows are bounded by a retention task.
+    """
+
+    STATUS_OK = "ok"
+    STATUS_HTTP_ERROR = "http_error"
+    STATUS_TRANSPORT_ERROR = "transport_error"
+    STATUS_PARSE_ERROR = "parse_error"
+    STATUS_UNKNOWN = "unknown"
+    STATUS_CHOICES = (
+        (STATUS_OK, "OK"),
+        (STATUS_HTTP_ERROR, "HTTP error"),
+        (STATUS_TRANSPORT_ERROR, "Transport error"),
+        (STATUS_PARSE_ERROR, "Parse error"),
+        (STATUS_UNKNOWN, "Unknown"),
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    request_id = models.CharField(max_length=64, unique=True)
+    job_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    category = models.CharField(max_length=16, default="manual", db_index=True)
+    style = models.CharField(max_length=16, blank=True, default="")
+    model = models.CharField(max_length=120, blank=True, default="")
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default=STATUS_UNKNOWN)
+    http_status = models.PositiveIntegerField(null=True, blank=True)
+    retry_index = models.PositiveSmallIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField(null=True, blank=True)
+    prompt_tokens = models.IntegerField(null=True, blank=True)
+    completion_tokens = models.IntegerField(null=True, blank=True)
+    total_tokens = models.IntegerField(null=True, blank=True)
+    usage_source = models.CharField(max_length=16, default="unknown")
+    may_have_billed = models.BooleanField(default=True)
+    error = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "reader_aiproviderattempt"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["category", "-created_at"]),
+            models.Index(fields=["job_id", "created_at"]),
+        ]
+
+    def __str__(self):
+        return "%s %s %s" % (self.request_id, self.status, self.http_status or "")
+
+
 class AIDigest(models.Model):
     """One AI digest over a set of feeds and a time window.
 

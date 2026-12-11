@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 
 from ._base import *  # noqa: F401,F403
 from apps.reader import scheduling
+from apps.rss_feeds.models import MStory
 from apps.reader.models import (
     AIDigest,
     ReaderNotification,
@@ -411,6 +412,30 @@ def ai_brief_page(request, digest_id):
             "line": section.get("line") or "",
             "stories": stories,
         })
+    if not sections:
+        # A compact/legacy digest may persist only the input manifest. Render the
+        # exact stories it was submitted with instead of an empty brief page.
+        hashes = (digest.input_manifest or {}).get("story_hashes") or []
+        rows = {
+            row["story_hash"]: row
+            for row in MStory.objects.filter(story_hash__in=hashes).values(
+                "story_hash", "story_title", "story_permalink"
+            )
+        }
+        stories = []
+        for story_hash in hashes:
+            row = rows.get(story_hash)
+            if not row:
+                continue
+            permalink = (row.get("story_permalink") or "").strip()
+            if not permalink.startswith(("http://", "https://")):
+                permalink = ""
+            stories.append({
+                "title": row.get("story_title") or "",
+                "permalink": permalink,
+            })
+        if stories:
+            sections.append({"title": _("Stories"), "line": "", "stories": stories})
     return render(request, "reader/ai_brief.xhtml", {
         "digest": digest,
         "sections": sections,

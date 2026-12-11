@@ -1,0 +1,115 @@
+{
+  "round": "R10",
+  "generated_at": "2026-12-11T16:30:00+08:00",
+  "baseline": {
+    "version": "v0.10.0",
+    "commit": "b12586c",
+    "production_image": "rssnews/web:b12586c-20261211-1204"
+  },
+  "release": {
+    "status": "BLOCKED_RESOURCE_GATE",
+    "committed": false,
+    "built": false,
+    "deployed": false,
+    "reason": "Local available memory 1121-1315 MiB is below the enforced 2048 MiB heavy-build threshold; no threshold bypass or fake build was used.",
+    "evidence": [
+      "docs/reports/R10_evidence/gates/gate-refusal.txt",
+      "docs/reports/R10_evidence/gates/lock-refusal.txt"
+    ]
+  },
+  "tests": {
+    "django": 776,
+    "deploy": 27,
+    "django_status": "OK",
+    "deploy_status": "OK",
+    "migration_audit": "OK",
+    "manage_check": "clean",
+    "makemigrations_check": "No changes",
+    "node_check": "passed",
+    "log": "/tmp/r10-test-all2.log"
+  },
+  "screenshots": {
+    "count": 56,
+    "index_markdown": "docs/reports/R10_SCREENSHOT_INDEX.md",
+    "index_json": "docs/reports/R10_SCREENSHOT_INDEX.json",
+    "baseline": 1,
+    "after": 55,
+    "invalid_removed": 4
+  },
+  "feature_matrix": {
+    "path": "docs/reports/R10_FEATURE_MATRIX.md",
+    "rows": 75,
+    "PASS": 45,
+    "FIXED": 16,
+    "PARTIAL": 14,
+    "BROKEN": 0
+  },
+  "findings": {
+    "path": "docs/reports/R10_FINDINGS.json",
+    "total": 42,
+    "FIXED": 18,
+    "VERIFIED_CLOSED": 13,
+    "FIXED_PENDING_DEPLOY": 2,
+    "PARTIAL": 3,
+    "OPEN": 5,
+    "EXTERNAL": 1,
+    "new_in_r10": ["UI-014", "UI-015"]
+  },
+  "production_audit": {
+    "checked_at": "2026-12-11T06:23:00Z",
+    "image": "rssnews/web:b12586c-20261211-1204",
+    "users": 2,
+    "feeds": 44,
+    "stories": 5038,
+    "subscriptions": 37,
+    "active_subscriptions": 34,
+    "clusters": 75,
+    "cluster_members": 125,
+    "orphan_members": 0,
+    "unclustered_stories": 2,
+    "ai_digests": 28,
+    "schedules": 0,
+    "runs": 0,
+    "notifications": 0,
+    "web_24h_lines": 2157,
+    "web_24h_errors": 0,
+    "pg_24h_errors": 14,
+    "pg_duplicate_key_errors": 3,
+    "host_available_mib": 2463,
+    "disk_free": "55G/42%",
+    "backup_latest": "newsblur-20261211-120746.dump"
+  },
+  "ai": {
+    "auto_subquota_default_ratio": 0.30,
+    "provider_attempt_table": "reader_aiproviderattempt",
+    "migration": "0030_aiproviderattempt",
+    "dev_manual_tokens": 200,
+    "dev_scheduled_tokens": 200,
+    "dev_auto_day": "200/30000",
+    "dev_auto_month": "200/150000",
+    "cost_currency": "UNKNOWN"
+  },
+  "schedule_evidence": {
+    "schedule_id": 6,
+    "run_id": 6,
+    "digest_id": 127,
+    "status": "done",
+    "stories": 5,
+    "sections": 3,
+    "notification_id": 44,
+    "brief_url": "/reader/ai/brief/127"
+  },
+  "resource_gate": {
+    "build_available_mib": 1314,
+    "required_mib": 2048,
+    "build_exit": 1,
+    "make_build_exit": 2,
+    "lock_exit": 2,
+    "inner_lock_exit": 75
+  },
+  "blockers": [
+    "Heavy image build cannot start below 2048 MiB available; production deploy therefore not executed.",
+    "PROD-017 provider currency/cost remains unknown.",
+    "PROD-022 notification retention remains dry-run pending explicit owner authorization."
+  ]
+}

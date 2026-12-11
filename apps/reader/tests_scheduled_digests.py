@@ -258,6 +258,10 @@ class ScheduleLifecycleTests(TestCase):
         run.refresh_from_db()
         self.assertEqual(run.status, ScheduledDigestRun.STATUS_BUDGET_BLOCKED)
         self.assertEqual(AIDigest.objects.count(), 0)
+        notification = ReaderNotification.objects.get(user=self.user)
+        self.assertEqual(notification.kind, "scheduled_blocked")
+        self.assertEqual(notification.url, "/reader/#scheduled-briefs")
+        self.assertIn("budget", notification.body.lower())
 
     def test_reconcile_closes_a_run_whose_terminal_hook_was_lost(self):
         schedule = self.schedule(active=False)
@@ -311,6 +315,34 @@ class ScheduleApiTests(TestCase):
         self.client.force_login(self.other)
         listing = json.loads(self.client.get("/reader/scheduled_digests").content)
         self.assertEqual(listing["schedules"], [])
+
+    def test_editing_an_active_schedule_does_not_pause_it(self):
+        schedule = ScheduledDigest.objects.create(
+            user=self.user,
+            name="Active edit",
+            cadence="daily",
+            local_time=datetime.time(9, 0),
+            timezone="UTC",
+            scope_kind="all",
+            active=True,
+        )
+        schedule.next_run_at = scheduling.next_occurrence(schedule, timezone.now())
+        schedule.save(update_fields=["next_run_at"])
+        before = schedule.next_run_at
+        payload = json.loads(self.client.post("/reader/scheduled_digests", {
+            "id": schedule.pk,
+            "name": "Active edit renamed",
+            "cadence": "daily",
+            "local_time": "10:00",
+            "timezone": "UTC",
+            "scope_kind": "all",
+            "window_hours": "24",
+            "max_stories": "20",
+        }).content)
+        self.assertEqual(payload["code"], 1, payload)
+        self.assertTrue(payload["schedule"]["active"])
+        self.assertIsNotNone(payload["schedule"]["next_run_at"])
+        self.assertNotEqual(payload["schedule"]["next_run_at"], before.isoformat())
 
     def test_resume_sets_a_future_occurrence_and_pause_clears_it(self):
         schedule = ScheduledDigest.objects.create(
@@ -433,6 +465,31 @@ class ScheduleApiTests(TestCase):
             self.client.get("/reader/ai/brief/%s/" % digest.pk).status_code, 404
         )
 
+    def test_brief_page_falls_back_to_the_input_manifest(self):
+        feed = Feed.objects.create(
+            feed_address="http://manifest.example/feed", feed_title="Manifest"
+        )
+        story = MStory.objects.create(
+            story_guid="manifest-1",
+            story_feed_id=feed.pk,
+            story_title="Manifest story",
+            story_permalink="https://example.com/manifest",
+            story_date=timezone.now(),
+        )
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[feed.pk],
+            input_kind="scheduled",
+            status="done",
+            overview="Manifest brief",
+            story_count=1,
+            input_manifest={"story_hashes": [story.story_hash]},
+        )
+        response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
+        self.assertContains(response, "Manifest story")
+        self.assertContains(response, "https://example.com/manifest")
+
     def test_notification_read_is_owner_scoped(self):
         notification = ReaderNotification.objects.create(
             user=self.user, kind="scheduled_digest", title="Ready",
@@ -513,11 +570,39 @@ class NotificationHistoryTests(TestCase):
                 dedupe_key="recent-%s" % index,
                 read_at=now - timedelta(days=1),
             )
-        with override_settings(NOTIFICATION_RETENTION_DAYS=90, NOTIFICATION_HISTORY_LIMIT=5):
+        with override_settings(
+            NOTIFICATION_RETENTION_DAYS=90,
+            NOTIFICATION_HISTORY_LIMIT=5,
+            NOTIFICATION_RETENTION_ENABLED=True,
+        ):
             result = ReapReaderNotifications()
+        self.assertTrue(result["enabled"])
         self.assertGreaterEqual(result["expired"], 1)
         self.assertFalse(ReaderNotification.objects.filter(pk=old_read.pk).exists())
         self.assertTrue(ReaderNotification.objects.filter(pk=old_unread.pk).exists())
         self.assertEqual(
             ReaderNotification.objects.filter(user=self.user, read_at__isnull=False).count(), 5
         )
+
+    def test_retention_is_dry_run_until_explicitly_enabled(self):
+        from django.test import override_settings
+
+        from apps.reader.tasks import ReapReaderNotifications
+
+        old_read = ReaderNotification.objects.create(
+            user=self.user,
+            kind=ReaderNotification.KIND_SCHEDULED_DIGEST,
+            title="Old read",
+            dedupe_key="dry-old-read",
+            read_at=timezone.now() - timedelta(days=120),
+        )
+        with override_settings(
+            NOTIFICATION_RETENTION_DAYS=90,
+            NOTIFICATION_HISTORY_LIMIT=500,
+            NOTIFICATION_RETENTION_ENABLED=False,
+        ):
+            result = ReapReaderNotifications()
+        self.assertFalse(result["enabled"])
+        self.assertEqual(result["expired"], 0)
+        self.assertGreaterEqual(result["would_expire"], 1)
+        self.assertTrue(ReaderNotification.objects.filter(pk=old_read.pk).exists())

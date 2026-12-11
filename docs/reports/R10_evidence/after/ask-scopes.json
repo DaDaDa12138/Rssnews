@@ -1,0 +1,14 @@
+{
+  "url": "http://127.0.0.1:8080/site/60/",
+  "dialog": ".NB-ask-dialog",
+  "options": [
+    {"value": "all", "label": "全部订阅"},
+    {"value": "feed:60", "label": "当前订阅源"},
+    {"value": "folder:产品", "label": "文件夹：产品"},
+    {"value": "folder:科技", "label": "文件夹：科技"},
+    {"value": "topic:8", "label": "主题：AI 监管追踪"},
+    {"value": "event:60:401fd4", "label": "事件：AI 监管框架进入公开征求意见阶段"}
+  ],
+  "scope_kinds": ["all", "feed", "folder", "topic", "event"],
+  "result": "verified in DOM; native select options cannot be captured in a viewport screenshot"
+}

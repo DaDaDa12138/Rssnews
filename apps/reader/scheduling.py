@@ -380,13 +380,13 @@ def dispatch_run(run, manual=False):
             _notify(
                 run,
                 "scheduled_blocked",
-                "Scheduled brief blocked: %s" % schedule.name,
+                _("Scheduled brief blocked: %(name)s") % {"name": schedule.name},
                 (
-                    "The daily AI budget is exhausted. The brief was not generated and no new provider request was made."
+                    _("The daily AI budget is exhausted. The brief was not generated and no new provider request was made.")
                     if run.status == ScheduledDigestRun.STATUS_BUDGET_BLOCKED
-                    else "The AI worker is not available. The brief was not generated and no new provider request was made."
+                    else _("The AI worker is not available. The brief was not generated and no new provider request was made.")
                 ),
-                "/reader/",
+                "/reader/#scheduled-briefs",
                 "blocked:%s" % run.pk,
             )
             return run.status
@@ -404,9 +404,9 @@ def dispatch_run(run, manual=False):
             _notify(
                 run,
                 "scheduled_error",
-                "Scheduled brief failed: %s" % schedule.name,
+                _("Scheduled brief failed: %(name)s") % {"name": schedule.name},
                 run.error,
-                "/reader/ai/digest",
+                "/reader/#scheduled-briefs",
                 "error:%s" % run.pk,
             )
             return "error"
@@ -559,9 +559,9 @@ def on_digest_terminal(digest, status=None):
         _notify(
             run,
             "scheduled_error",
-            "Scheduled brief failed: %s" % schedule.name,
+            _("Scheduled brief failed: %(name)s") % {"name": schedule.name},
             run.error,
-            reverse("ai-brief-page", args=[digest.pk]),
+            "/reader/#scheduled-briefs",
             "error:%s" % run.pk,
         )
 

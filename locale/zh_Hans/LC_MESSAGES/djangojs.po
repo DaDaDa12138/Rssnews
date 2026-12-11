@@ -8064,3 +8064,78 @@ msgstr "复制为 Markdown"
 
 msgid "Download list as JSON"
 msgstr "下载列表 JSON"
+
+msgid "Weekday"
+msgstr "星期"
+
+msgid "View schedule"
+msgstr "查看简报"
+
+msgid "Choose feeds"
+msgstr "选择订阅源"
+
+msgid "Choose a folder"
+msgstr "选择文件夹"
+
+msgid "Choose a topic"
+msgstr "选择主题"
+
+msgid "Max stories"
+msgstr "最多文章数"
+
+msgid "Only new or changed stories"
+msgstr "仅使用新增或变更的文章"
+
+msgid "Toggle theme"
+msgstr "切换主题"
+
+msgid "Style"
+msgstr "样式"
+
+msgid "Scheduled briefs: %(used)s / %(limit)s today"
+msgstr "定时简报：今天 %(used)s / %(limit)s"
+
+msgid "Fewer actions"
+msgstr "收起操作"
+
+msgid "Delete this brief"
+msgstr "删除此简报"
+
+msgid "Saving keeps the current status; use Pause or Resume in the list to change it."
+msgstr "保存不会改变当前状态；需要暂停或继续时，请在列表中操作。"
+
+msgid "Any OpenAI-compatible endpoint works. The key stays on the server and is only shown masked."
+msgstr "支持任何兼容 OpenAI 的接口。密钥只保存在服务器上，并且只以掩码显示。"
+
+msgid "Daily token budget (0 = off)"
+msgstr "每日 token 预算（0 = 关闭）"
+
+msgid "Monthly token budget (0 = off)"
+msgstr "每月 token 预算（0 = 关闭）"
+
+msgid "Concurrent AI calls (0 = off)"
+msgstr "并发 AI 调用数（0 = 关闭）"
+
+msgid "Token budget"
+msgstr "token 预算"
+
+msgid "%(used)s / %(limit)s today"
+msgstr "今日 %(used)s / %(limit)s"
+
+msgid "%(used)s today · no daily limit"
+msgstr "今日 %(used)s · 无每日上限"
+
+msgid "%(used)s / %(limit)s this month"
+msgstr "本月 %(used)s / %(limit)s"
+
+msgid "%(used)s this month · no monthly limit"
+msgstr "本月 %(used)s · 无每月上限"
+
+msgid "%(live)s of %(limit)s AI calls in flight"
+msgstr "正在进行的 AI 调用：%(live)s / %(limit)s"
+
+msgid "No concurrency limit configured."
+msgstr "未配置并发上限。"
+
+msgid "%(tokens)s tokens were sent with unknown billing (timeouts or disconnects)."
+msgstr "有 %(tokens)s 个 token 的计费状态未知（超时或连接中断）。"

@@ -16,14 +16,25 @@ def _keys():
     return (
         "ai:budget:day:%s" % now.strftime("%Y%m%d"),
         "ai:budget:month:%s" % now.strftime("%Y%m"),
+        "ai:budget:auto:day:%s" % now.strftime("%Y%m%d"),
+        "ai:budget:auto:month:%s" % now.strftime("%Y%m"),
     )
 
 
 class BudgetTests(TestCase):
     def setUp(self):
-        day, month = _keys()
+        day, month, auto_day, auto_month = _keys()
         client = ai_budget._client()
-        client.delete(day, month, "ai:concurrent", "ai:concurrent:owners", "ai:budget:unknown")
+        client.delete(
+            day,
+            month,
+            auto_day,
+            auto_month,
+            "ai:concurrent",
+            "ai:concurrent:owners",
+            "ai:budget:unknown",
+            "ai:budget:unknown:auto",
+        )
 
     def test_budget_is_off_by_default(self):
         self.assertEqual(ai_budget.reserve(10 ** 9), 0)
@@ -57,6 +68,47 @@ class BudgetTests(TestCase):
         reservation = ai_budget.reserve(50)
         ai_budget.settle(reservation, 12)
         self.assertEqual(ai_budget.usage_snapshot()["day"], 12)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_AUTO_DAILY_TOKEN_BUDGET=30)
+    def test_scheduled_subquota_is_separate_from_manual(self):
+        self.assertEqual(ai_budget.reserve(50, category="manual"), 50)
+        self.assertEqual(ai_budget.reserve(30, category="scheduled"), 30)
+        self.assertIsNone(ai_budget.reserve(1, category="scheduled"))
+        self.assertEqual(ai_budget.reserve(20, category="manual"), 20)
+        snapshot = ai_budget.usage_snapshot()
+        self.assertEqual(snapshot["day"], 100)
+        self.assertEqual(snapshot["auto_day"], 30)
+        self.assertEqual(snapshot["auto_day_limit"], 30)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_AUTO_DAILY_TOKEN_BUDGET=0)
+    def test_scheduled_subquota_defaults_to_thirty_percent(self):
+        self.assertIsNone(ai_budget.reserve(31, category="scheduled"))
+        self.assertEqual(ai_budget.reserve(30, category="scheduled"), 30)
+        self.assertEqual(ai_budget.usage_snapshot()["auto_day_limit"], 30)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_AUTO_DAILY_TOKEN_BUDGET=30)
+    def test_manual_work_does_not_consume_the_automatic_subquota(self):
+        self.assertEqual(ai_budget.reserve(100, category="manual"), 100)
+        self.assertIsNone(ai_budget.reserve(1, category="scheduled"))
+        self.assertEqual(ai_budget.usage_snapshot()["auto_day"], 0)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_AUTO_DAILY_TOKEN_BUDGET=30)
+    def test_settle_refunds_the_automatic_subquota(self):
+        reservation = ai_budget.reserve(30, category="scheduled")
+        ai_budget.settle(reservation, 10)
+        snapshot = ai_budget.usage_snapshot()
+        self.assertEqual(snapshot["day"], 10)
+        self.assertEqual(snapshot["auto_day"], 10)
+
+    @override_settings(AI_DAILY_TOKEN_BUDGET=100, AI_AUTO_DAILY_TOKEN_BUDGET=30)
+    def test_context_category_is_server_side_and_resettable(self):
+        token = ai_budget.set_category("scheduled")
+        try:
+            self.assertIsNone(ai_budget.reserve(31))
+        finally:
+            ai_budget.reset_category(token)
+        self.assertEqual(ai_budget.reserve(100), 100)
+        self.assertEqual(ai_budget.usage_snapshot()["auto_day"], 0)
 
     @override_settings(AI_MAX_CONCURRENT=2)
     def test_concurrency_slots(self):

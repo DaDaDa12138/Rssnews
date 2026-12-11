@@ -266,6 +266,10 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
                 $.make('div', { className: 'NB-ai-settings-usage-title' }, gettext('Token budget')),
                 $.make('div', { className: 'NB-ai-settings-budget-line' }, day),
                 $.make('div', { className: 'NB-ai-settings-budget-line' }, month),
+                (b.auto_day_limit || b.auto_month_limit) ? $.make('div', { className: 'NB-ai-settings-budget-line' },
+                    interpolate(gettext('Scheduled briefs: %(used)s / %(limit)s today'), {
+                        used: self.thousands(b.auto_day || 0), limit: self.thousands(b.auto_day_limit || 0)
+                    }, true)) : null,
                 $.make('div', { className: 'NB-ai-settings-budget-line' },
                     b.max_concurrent ? interpolate(gettext('%(live)s of %(limit)s AI calls in flight'), {
                         live: b.concurrent || 0, limit: b.max_concurrent

@@ -11,6 +11,7 @@ AI_DAILY_TOKEN_BUDGET or AI_MONTHLY_TOKEN_BUDGET turns the gate on. A configured
 budget with an unavailable Redis counter fails closed.
 """
 
+import contextvars
 import datetime
 import logging
 import time
@@ -29,42 +30,95 @@ class BudgetUnavailable(RuntimeError):
 class Reservation(int):
     """An integer amount plus the identity needed for an idempotent settle."""
 
-    def __new__(cls, amount, reservation_id="", day_key="", month_key=""):
+    def __new__(
+        cls,
+        amount,
+        reservation_id="",
+        day_key="",
+        month_key="",
+        automatic=False,
+        auto_day_key="",
+        auto_month_key="",
+    ):
         value = super().__new__(cls, int(amount))
         value.id = reservation_id
         value.day_key = day_key
         value.month_key = month_key
+        value.automatic = bool(automatic)
+        value.auto_day_key = auto_day_key
+        value.auto_month_key = auto_month_key
         return value
+
+
+_CATEGORY = contextvars.ContextVar("ai_budget_category", default="manual")
+
+
+def set_category(category):
+    """Mark the current execution as manual or scheduled for nested calls."""
+    category = "scheduled" if category == "scheduled" else "manual"
+    return _CATEGORY.set(category)
+
+
+def reset_category(token):
+    try:
+        _CATEGORY.reset(token)
+    except ValueError:
+        _CATEGORY.set("manual")
+
+
+def current_category():
+    return _CATEGORY.get()
 
 
 _RESERVE_LUA = """
 local day = redis.call('GET', KEYS[1]) or '0'
 local month = redis.call('GET', KEYS[2]) or '0'
+local auto_day = redis.call('GET', KEYS[3]) or '0'
+local auto_month = redis.call('GET', KEYS[4]) or '0'
 local amount = tonumber(ARGV[1])
 local day_limit = tonumber(ARGV[2])
 local month_limit = tonumber(ARGV[3])
+local auto_day_limit = tonumber(ARGV[4])
+local auto_month_limit = tonumber(ARGV[5])
+local automatic = ARGV[6] == '1'
 if day_limit > 0 and tonumber(day) + amount > day_limit then return 0 end
 if month_limit > 0 and tonumber(month) + amount > month_limit then return 0 end
+if automatic then
+  if auto_day_limit > 0 and tonumber(auto_day) + amount > auto_day_limit then return 0 end
+  if auto_month_limit > 0 and tonumber(auto_month) + amount > auto_month_limit then return 0 end
+end
 redis.call('INCRBY', KEYS[1], amount)
 redis.call('INCRBY', KEYS[2], amount)
-redis.call('EXPIRE', KEYS[1], ARGV[4])
-redis.call('EXPIRE', KEYS[2], ARGV[5])
-redis.call('HSET', KEYS[3], 'amount', amount, 'day', KEYS[1], 'month', KEYS[2])
-redis.call('EXPIRE', KEYS[3], ARGV[6])
+if automatic then
+  redis.call('INCRBY', KEYS[3], amount)
+  redis.call('INCRBY', KEYS[4], amount)
+  redis.call('EXPIRE', KEYS[3], ARGV[9])
+  redis.call('EXPIRE', KEYS[4], ARGV[10])
+end
+redis.call('EXPIRE', KEYS[1], ARGV[7])
+redis.call('EXPIRE', KEYS[2], ARGV[8])
+redis.call('HSET', KEYS[5], 'amount', amount, 'day', KEYS[1], 'month', KEYS[2],
+  'auto_day', KEYS[3], 'auto_month', KEYS[4], 'automatic', automatic and '1' or '0')
+redis.call('EXPIRE', KEYS[5], ARGV[11])
 return 1
 """
 
 _SETTLE_LUA = """
-if redis.call('SETNX', KEYS[3], '1') == 0 then return 0 end
+if redis.call('SETNX', KEYS[5], '1') == 0 then return 0 end
 local amount = tonumber(ARGV[1])
 local actual = tonumber(ARGV[2])
+local automatic = ARGV[3] == '1'
 local difference = amount - actual
 if difference ~= 0 then
   redis.call('INCRBY', KEYS[1], -difference)
   redis.call('INCRBY', KEYS[2], -difference)
+  if automatic then
+    redis.call('INCRBY', KEYS[3], -difference)
+    redis.call('INCRBY', KEYS[4], -difference)
+  end
 end
-redis.call('EXPIRE', KEYS[3], ARGV[3])
-redis.call('DEL', KEYS[4])
+redis.call('EXPIRE', KEYS[5], ARGV[4])
+redis.call('DEL', KEYS[6])
 return 1
 """
 
@@ -109,6 +163,14 @@ def _keys():
     )
 
 
+def _auto_keys():
+    now = datetime.datetime.utcnow()
+    return (
+        "ai:budget:auto:day:%s" % now.strftime("%Y%m%d"),
+        "ai:budget:auto:month:%s" % now.strftime("%Y%m"),
+    )
+
+
 def _row():
     """The settings row, if the reader ever saved one (no import at module load)."""
     try:
@@ -129,28 +191,66 @@ def limits():
     )
 
 
+def auto_limits(day_limit=None, month_limit=None):
+    """The scheduled-task subquota, bounded by the global allowance.
+
+    Explicit ``AI_AUTO_*`` settings win; otherwise 30% of the global limit is a
+    conservative default. The subquota is a slice of the global budget, never an
+    extra allowance: it is clamped to the global value when that is positive.
+    """
+    if day_limit is None or month_limit is None:
+        day_limit, month_limit = limits()
+    explicit_day = max(0, int(getattr(settings, "AI_AUTO_DAILY_TOKEN_BUDGET", 0) or 0))
+    explicit_month = max(0, int(getattr(settings, "AI_AUTO_MONTHLY_TOKEN_BUDGET", 0) or 0))
+    auto_day = explicit_day or int(day_limit * 0.30) if day_limit > 0 else explicit_day
+    auto_month = explicit_month or int(month_limit * 0.30) if month_limit > 0 else explicit_month
+    if day_limit > 0:
+        auto_day = min(auto_day, day_limit)
+    if month_limit > 0:
+        auto_month = min(auto_month, month_limit)
+    return auto_day, auto_month
+
+
 def estimate_tokens(prompt, max_tokens):
     return max(1, len(prompt or "") // 4) + max(1, int(max_tokens or 0))
 
 
-def reserve(tokens):
-    """Reserve `tokens` or return None when the budget would be exceeded."""
+def reserve(tokens, category=None):
+    """Reserve `tokens` or return None when the budget would be exceeded.
+
+    Scheduled work additionally reserves from its own day/month subquota. Manual
+    work only consumes the global counters, so it can still use the global
+    remainder after an automatic burst; it does not inherit an automatic
+    reservation. The category is server-derived (TaskAIDigest input_kind), never
+    a client-supplied bypass.
+    """
     day_limit, month_limit = limits()
-    if day_limit <= 0 and month_limit <= 0:
+    category = category or current_category()
+    automatic = category == "scheduled"
+    auto_day_limit, auto_month_limit = auto_limits(day_limit, month_limit) if automatic else (0, 0)
+    if day_limit <= 0 and month_limit <= 0 and auto_day_limit <= 0 and auto_month_limit <= 0:
         return 0
     day_key, month_key = _keys()
+    auto_day_key, auto_month_key = _auto_keys()
     reservation_id = uuid.uuid4().hex
     reservation_key = "ai:budget:reservation:%s" % reservation_id
     try:
         allowed = _client().eval(
             _RESERVE_LUA,
-            3,
+            5,
             day_key,
             month_key,
+            auto_day_key,
+            auto_month_key,
             reservation_key,
             int(tokens),
             day_limit,
             month_limit,
+            auto_day_limit,
+            auto_month_limit,
+            "1" if automatic else "0",
+            90000,
+            4000000,
             90000,
             4000000,
             604800,
@@ -160,7 +260,15 @@ def reserve(tokens):
         raise BudgetUnavailable("the AI budget counter is unavailable") from error
     if int(allowed) != 1:
         return None
-    return Reservation(int(tokens), reservation_id, day_key, month_key)
+    return Reservation(
+        int(tokens),
+        reservation_id,
+        day_key,
+        month_key,
+        automatic,
+        auto_day_key,
+        auto_month_key,
+    )
 
 
 def settle(reserved, actual):
@@ -168,7 +276,8 @@ def settle(reserved, actual):
 
     The original day/month keys are used, not the current clock, and the
     reservation id makes the operation idempotent. A negative difference charges
-    the overshoot rather than hiding it.
+    the overshoot rather than hiding it. Automatic reservations also refund or
+    charge their subquota keys.
     """
     if not reserved:
         return
@@ -191,18 +300,24 @@ def settle(reserved, actual):
         return
     day_key = getattr(reserved, "day_key", "") or _keys()[0]
     month_key = getattr(reserved, "month_key", "") or _keys()[1]
+    automatic = bool(getattr(reserved, "automatic", False))
+    auto_day_key = getattr(reserved, "auto_day_key", "") or "ai:budget:auto:day:unused"
+    auto_month_key = getattr(reserved, "auto_month_key", "") or "ai:budget:auto:month:unused"
     settled_key = "ai:budget:settled:%s" % reservation_id
     reservation_key = "ai:budget:reservation:%s" % reservation_id
     try:
         _client().eval(
             _SETTLE_LUA,
-            4,
+            6,
             day_key,
             month_key,
+            auto_day_key,
+            auto_month_key,
             settled_key,
             reservation_key,
             amount,
             actual,
+            "1" if automatic else "0",
             604800,
         )
     except Exception:  # noqa: BLE001
@@ -232,9 +347,21 @@ def mark_unknown(reserved):
                 amount,
                 604800,
             )
+            if getattr(reserved, "automatic", False):
+                client.eval(
+                    _UNKNOWN_LUA,
+                    2,
+                    "ai:budget:unknown:auto",
+                    "ai:budget:unknown:auto:%s" % reservation_id,
+                    amount,
+                    604800,
+                )
         else:
             client.incrby(key, amount)
             client.expire(key, 4000000)
+            if getattr(reserved, "automatic", False):
+                client.incrby("ai:budget:unknown:auto", amount)
+                client.expire("ai:budget:unknown:auto", 4000000)
     except Exception:  # noqa: BLE001
         logger.warning("could not record an unknown AI charge", exc_info=True)
 
@@ -296,7 +423,9 @@ def release_slot(token):
 def usage_snapshot():
     """Numbers for the settings page: used, limits and live reservations."""
     day_limit, month_limit = limits()
+    auto_day_limit, auto_month_limit = auto_limits(day_limit, month_limit)
     day_key, month_key = _keys()
+    auto_day_key, auto_month_key = _auto_keys()
     try:
         client = _client()
         return {
@@ -304,6 +433,10 @@ def usage_snapshot():
             "month": int(client.get(month_key) or 0),
             "day_limit": day_limit,
             "month_limit": month_limit,
+            "auto_day": int(client.get(auto_day_key) or 0),
+            "auto_month": int(client.get(auto_month_key) or 0),
+            "auto_day_limit": auto_day_limit,
+            "auto_month_limit": auto_month_limit,
             "concurrent": int(client.zcard("ai:concurrent:owners") or 0),
             "max_concurrent": (
                 int(getattr(_row(), "max_concurrent", 0) or 0)
@@ -318,6 +451,10 @@ def usage_snapshot():
             "month": None,
             "day_limit": day_limit,
             "month_limit": month_limit,
+            "auto_day": None,
+            "auto_month": None,
+            "auto_day_limit": auto_day_limit,
+            "auto_month_limit": auto_month_limit,
             "concurrent": None,
             "max_concurrent": (
                 int(getattr(_row(), "max_concurrent", 0) or 0)

@@ -62,6 +62,7 @@ new_tag() {
 
 cmd_build() {
     take_heavy_lock
+    "$REPO_ROOT/deploy/ops/resource-gate.sh" build
     local tag="${1:-$(new_tag)}"
     log "building newsblur/newsblur_python3:latest (dependency image)"
     docker build -f "$REPO_ROOT/docker/newsblur_base_image.Dockerfile" -t newsblur/newsblur_python3:latest "$REPO_ROOT"

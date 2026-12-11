@@ -1649,17 +1649,12 @@ body.NB-measure-full { --nb-reading-measure: none; }
         gap: 0;
     }
 
+    /* The footer is low-frequency on phones. Theme, filters, preferences and
+       account live in the More sheet, so the bottom bar keeps five destinations. */
     .NB-rail-footer {
-        flex-direction: row;
-        gap: 0;
-        padding: 0;
-        /* margin-top:auto parks the footer at the bottom of the column rail;
-           in the bottom bar it would drop the group 4px below the icons. */
-        margin-top: 0;
+        display: none;
     }
 
-    /* Four nav icons plus three footer controls have to share 320px phones,
-       so the icons flex down instead of pushing the footer past the edge. */
     .NB-rail-item {
         width: auto;
         min-width: 0;
@@ -5931,7 +5926,7 @@ body.NB-dark .NB-classifier-filter-empty-actions button {
     /* Marking the whole feed read is a sheet action now; the icon used to eat
        the 42px the feed title needs to stay recognizable. */
     .NB-feedbar .NB-feedbar-mark-feed-read {
-        display: none !important;
+        display: none;
     }
 }
 
@@ -6078,7 +6073,7 @@ body.NB-sheet-open {
 }
 
 .NB-sheet-row-hidden {
-    display: none !important;
+    display: none;
 }
 
 .NB-sheet-cancel {
@@ -6507,6 +6502,11 @@ body.NB-focus-mode .NB-feed-story-content {
 .NB-ai-summary-button.NB-loading {
     opacity: .6;
     cursor: progress;
+}
+
+.NB-ai-summary-body[hidden],
+.NB-ai-summary-foot[hidden] {
+    display: none !important;
 }
 
 .NB-ai-summary-body {
@@ -8217,6 +8217,7 @@ body.NB-digest-open #story_taskbar {
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    min-height: 34px;
     padding: 7px 8px;
     border: 0;
     border-radius: var(--nb-radius-xs);
@@ -8462,4 +8463,82 @@ body.NB-digest-open #story_taskbar {
     bottom: 0;
     z-index: 2;
     flex: 0 0 auto;
+}
+
+/* R10: the Ask scope/time/submit row must never clip on a phone. Two
+   half-width selects with a full-width primary action stay inside 360px and
+   leave the answer area scrollable when the keyboard is open. */
+@media (max-width: 600px) {
+    .NB-ask-dialog {
+        max-height: calc(100vh - 20px);
+        padding: 14px;
+    }
+    .NB-ask-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        align-items: stretch;
+    }
+    .NB-ask-row label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+    .NB-ask-row select {
+        width: 100%;
+        min-width: 0;
+    }
+    .NB-ask-scope {
+        min-width: 0;
+    }
+    .NB-ask-submit {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 44px;
+    }
+    .NB-ask-result {
+        max-height: 42vh;
+        overflow-y: auto;
+    }
+}
+
+/* Low-frequency phone controls stay one tap away without lengthening the sheet. */
+.NB-sheet-settings {
+    border-top: 1px solid var(--nb-border);
+    margin-top: var(--nb-space-2);
+    padding-top: var(--nb-space-1);
+}
+.NB-sheet-settings summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--nb-text-soft);
+    cursor: pointer;
+    font-size: 13px;
+}
+.NB-sheet-settings .NB-sheet-row:first-of-type {
+    border-top: 1px solid var(--nb-border);
+}
+
+/* R10: destructive schedule actions live in the editor, not the list. */
+.NB-brief-delete-form {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--nb-danger, var(--nb-text));
+    font-size: var(--nb-fs-3);
+    cursor: pointer;
+}
+.NB-brief-delete-form:hover { text-decoration: underline; }
+
+/* R10: the floating Ask entry must not sit on top of an open dialog. */
+body:has(#simplemodal-overlay) .NB-ai-ask-floating {
+    display: none !important;
+}
+/* R10: the delete-saved-stories action is a block button inside a floated
+   preference row. The legacy options wrapper clips it; let the tab scroll it
+   into view instead of slicing the button at the tab edge. */
+.NB-modal-account .NB-preference-delete .NB-preference-options {
+    overflow: visible;
 }

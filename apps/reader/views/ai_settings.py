@@ -10,6 +10,7 @@ import json as jsonlib
 import time
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
@@ -55,7 +56,7 @@ def _clamped(payload, name, default, low, high):
 @json.json_view
 def ai_config(request):
     if not request.user.is_staff:
-        return dict(code=-1, message="only staff can read or change the AI endpoint")
+        return dict(code=-1, message=_("only staff can read or change the AI endpoint"))
 
     if request.method == "GET":
         return dict(code=1, config=_serialize(ai_summary.get_config(), AISettings.load()))
@@ -115,7 +116,7 @@ def ai_test(request):
     if request.method != "POST":
         return dict(code=-1, message="ai_test takes a POST")
     if not request.user.is_staff:
-        return dict(code=-1, message="only staff can test the AI endpoint")
+        return dict(code=-1, message=_("only staff can test the AI endpoint"))
 
     config = ai_summary.get_config()
     if not config.usable:
@@ -143,7 +144,7 @@ def ai_test(request):
 def ai_usage(request):
     """Calls and tokens per day, for the settings window."""
     if not request.user.is_staff:
-        return dict(code=-1, message="only staff can read the usage")
+        return dict(code=-1, message=_("only staff can read the usage"))
 
     from datetime import timedelta
 

@@ -267,6 +267,9 @@ AI_DIGEST_PENDING_MAX_AGE = env_int("AI_DIGEST_PENDING_MAX_AGE", 900)
 # unbounded alert table. Unread rows are never removed by the reaper.
 NOTIFICATION_RETENTION_DAYS = env_int("NOTIFICATION_RETENTION_DAYS", 90)
 NOTIFICATION_HISTORY_LIMIT = env_int("NOTIFICATION_HISTORY_LIMIT", 500)
+# Physical deletion of a reader's notification history needs an explicit owner
+# decision. The default is a bounded dry-run report, not a destructive task.
+NOTIFICATION_RETENTION_ENABLED = env_bool("NOTIFICATION_RETENTION_ENABLED", False)
 AI_WORKER_CONCURRENCY = env_int("AI_WORKER_CONCURRENCY", 1)
 AI_WORKER_HEARTBEAT_KEY = "newsblur:ai:worker:heartbeat"
 CELERY_IMPORTS = (
@@ -347,6 +350,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "reap-reader-notifications": {
         "task": "reap-reader-notifications",
+        "schedule": datetime.timedelta(hours=24),
+    },
+    "reap-ai-provider-attempts": {
+        "task": "reap-ai-provider-attempts",
         "schedule": datetime.timedelta(hours=24),
     },
     "dispatch-scheduled-digests": {
@@ -528,6 +535,11 @@ AI_MAX_INPUT_CHARS = env_int("AI_MAX_INPUT_CHARS", 6000)
 # Set either budget to bound spend; the reservation is charged before the request.
 AI_DAILY_TOKEN_BUDGET = env_int("AI_DAILY_TOKEN_BUDGET", 0)
 AI_MONTHLY_TOKEN_BUDGET = env_int("AI_MONTHLY_TOKEN_BUDGET", 0)
+# Scheduled tasks get a slice of the global allowance. 0 means "use 30% of the
+# global limit"; an explicit value is clamped to the global limit in ai_budget.
+AI_AUTO_DAILY_TOKEN_BUDGET = env_int("AI_AUTO_DAILY_TOKEN_BUDGET", 0)
+AI_AUTO_MONTHLY_TOKEN_BUDGET = env_int("AI_AUTO_MONTHLY_TOKEN_BUDGET", 0)
+AI_ATTEMPT_RETENTION_DAYS = env_int("AI_ATTEMPT_RETENTION_DAYS", 30)
 AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
 # A deployment that enables AI must either set a token budget or explicitly accept
 # unbounded provider spend. The default is safe for an installation that never

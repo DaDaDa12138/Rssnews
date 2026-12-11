@@ -27,7 +27,7 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.postgres.indexes import GinIndex
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, connection, models, transaction
 from django.db.models.query import QuerySet
 from django.db.utils import DatabaseError
 from django.template.defaultfilters import slugify
@@ -1854,7 +1854,9 @@ class Feed(models.Model):
                     story_tags=story_tags,
                 )
                 try:
-                    s.save()
+                    if not MStory.insert_if_absent(s):
+                        ret_values["same"] += 1
+                        continue
                     ret_values["new"] += 1
                     if story_filter_rules:
                         story_filters.apply_rules(story_filter_rules, s, self.pk, verbose=verbose)
@@ -3698,6 +3700,31 @@ class MStory(LegacyDocument):
             )
             truncated = truncate_story_content(zlib.decompress(compressed))
             setattr(self, field_name, zlib.compress(smart_bytes(truncated)))
+
+    @classmethod
+    def insert_if_absent(cls, story):
+        """Insert a new story without racing another fetcher for the same hash.
+
+        PostgreSQL's unique violation is correct but writes an ERROR to the server
+        log and aborts the surrounding transaction. A transaction-scoped advisory
+        lock keyed by story_hash serializes only the same story; the existence
+        check then turns the loser into the ordinary "same" count. SQLite tests
+        keep the previous save/catch path.
+        """
+        story_hash = story.feed_guid_hash
+        if connection.vendor != "postgresql":
+            try:
+                story.save()
+                return True
+            except IntegrityError:
+                return False
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [story_hash])
+            if cls.objects.filter(story_hash=story_hash).exists():
+                return False
+            story.save()
+            return True
 
     def save(self, *args, **kwargs):
         story_title_max = MStory._meta.get_field("story_title").max_length

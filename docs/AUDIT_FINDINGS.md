@@ -496,3 +496,20 @@ host credentials belong here.
 
 ### UI-001..UI-012
 The 12 UI findings are recorded with evidence and status in `docs/reports/R09_FINDINGS.json` and `docs/reports/R09_SCREENSHOT_INDEX.md`: crowded header, brief list/editor, weekday, raw feed IDs, advanced options, English actions, article tools, Ask scope, mobile entries, no-match copy, clipped brief actions, and tracking menu layering. All are FIXED in `3766d00`/`b12586c`; no BROKEN row remains.
+
+## R10 更新（2026-12-11，工作树，未部署）
+
+R10 以 v0.10.0 `b12586c` 为基线，完成只读生产审计、界面收敛、移动 Ask、AI 自动子配额、provider 尝试记录和重复键竞态修复。完整记录见 `docs/reports/R10_FINDINGS.json`（42 条）。
+
+状态变化：
+
+| ID | R10 状态 | 说明 |
+| --- | --- | --- |
+| PROD-003 | FIXED_PENDING_DEPLOY | PostgreSQL advisory-xact-lock 插入路径；并发 fixture `[True, False]`、count=1；待部署 |
+| PROD-018 | VERIFIED_CLOSED | R10 生产审计 75 clusters/125 members/0 orphan |
+| PROD-022 | PARTIAL | 保留任务默认 dry-run；物理删除未启用 |
+| PROD-028 | FIXED_PENDING_DEPLOY | 自动任务 30% 子配额、manual 保留全局余量；待部署 |
+| UI-014 | OPEN | 英文 1440px 筛选标签末字符裁切（`ALL · NEWES`） |
+| UI-015 | OPEN | 移动提醒弹窗顶部锚定，可用但未垂直居中 |
+
+仍 OPEN/PARTIAL：PROD-004、006、007、010、017、022。R10 没有把“代码已改”写成“生产已验证”；发布被 2,048 MiB 资源门禁阻断，证据在 `docs/reports/R10_evidence/gates/`。

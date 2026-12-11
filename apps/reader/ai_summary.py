@@ -16,6 +16,7 @@ Errors travel as AISummaryError with the same code/message shape the rest of the
 reader endpoints use.
 """
 
+import contextvars
 import hashlib
 import html
 import json
@@ -23,6 +24,7 @@ import logging
 import re
 import threading
 import time
+import uuid
 import zlib
 
 import requests
@@ -36,6 +38,18 @@ logger = logging.getLogger(__name__)
 # lives in the wrappers. A thread-local hand-off keeps the public signature of
 # call_model/stream_model unchanged and still settles real usage when it exists.
 _usage_state = threading.local()
+_ATTEMPT_JOB = contextvars.ContextVar("ai_attempt_job", default="")
+
+
+def set_attempt_job(job_id):
+    return _ATTEMPT_JOB.set(str(job_id or ""))
+
+
+def reset_attempt_job(token):
+    try:
+        _ATTEMPT_JOB.reset(token)
+    except ValueError:
+        _ATTEMPT_JOB.set("")
 
 
 def _set_last_usage(tokens):
@@ -321,25 +335,111 @@ def _sum_usages(usages):
     return total
 
 
+def _record_provider_attempt(
+    request_id,
+    *,
+    status,
+    http_status=None,
+    retry_index=0,
+    latency_ms=None,
+    usage=None,
+    error="",
+    may_have_billed=True,
+    style="",
+    model="",
+):
+    """Persist one transport attempt without ever storing the prompt or output."""
+    from apps.reader import ai_budget
+
+    prompt_tokens = completion_tokens = total_tokens = None
+    usage_source = "unknown"
+    if isinstance(usage, dict):
+        try:
+            prompt_tokens = int(usage.get("prompt_tokens") or 0) or None
+            completion_tokens = int(usage.get("completion_tokens") or 0) or None
+            total_tokens = int(usage.get("total_tokens") or 0) or None
+        except (TypeError, ValueError):
+            prompt_tokens = completion_tokens = total_tokens = None
+        if total_tokens or prompt_tokens or completion_tokens:
+            usage_source = "provider"
+    try:
+        from apps.reader.models import AIProviderAttempt
+
+        AIProviderAttempt.objects.create(
+            request_id=request_id,
+            job_id=_ATTEMPT_JOB.get(),
+            category=ai_budget.current_category(),
+            style=style or "",
+            model=model or "",
+            status=status,
+            http_status=http_status,
+            retry_index=retry_index,
+            latency_ms=max(0, int(latency_ms or 0)),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            usage_source=usage_source,
+            may_have_billed=bool(may_have_billed),
+            error=(error or "")[:255],
+        )
+    except Exception:  # noqa: BLE001 - accounting must not break the model call
+        logger.warning("could not record the AI provider attempt", exc_info=True)
+
+
 REASONING_RETRY_FACTOR = 4
 REASONING_RETRY_CAP = 8000
 
 
-def _post_completion(url, headers, payload, config):
+def _post_completion(url, headers, payload, config, style="", retry_index=0):
     """POST one completion and return (text, data). Raises AISummaryError on transport.
 
     Kept separate from call_model so the reasoning-budget retry can reuse the exact
-    same error handling instead of duplicating it.
+    same error handling instead of duplicating it. Every exit records one
+    metadata-only AIProviderAttempt; the prompt and model output never enter it.
     """
+    request_id = uuid.uuid4().hex
+    started = time.monotonic()
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=config.timeout)
     except requests.RequestException as error:
+        _record_provider_attempt(
+            request_id,
+            status="transport_error",
+            latency_ms=(time.monotonic() - started) * 1000,
+            error=str(error),
+            style=style,
+            model=getattr(config, "model", ""),
+            retry_index=retry_index,
+        )
         logger.warning("ai summary request failed: %s", error)
         raise AISummaryError(-1, "the AI endpoint did not answer")
 
+    latency_ms = (time.monotonic() - started) * 1000
     if response.status_code in (401, 403):
+        _record_provider_attempt(
+            request_id,
+            status="http_error",
+            http_status=response.status_code,
+            latency_ms=latency_ms,
+            error="authentication rejected",
+            may_have_billed=False,
+            style=style,
+            model=getattr(config, "model", ""),
+            retry_index=retry_index,
+        )
         raise AISummaryError(-1, "the AI endpoint rejected the API key")
     if response.status_code >= 400:
+        _record_provider_attempt(
+            request_id,
+            status="http_error",
+            http_status=response.status_code,
+            latency_ms=latency_ms,
+            error="HTTP %s" % response.status_code,
+            may_have_billed=response.status_code >= 500,
+            style=style,
+            model=getattr(config, "model", ""),
+            retry_index=retry_index,
+        )
         logger.warning("ai summary upstream %s: %s", response.status_code, response.text[:300])
         raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
 
@@ -347,8 +447,28 @@ def _post_completion(url, headers, payload, config):
         data = response.json()
         message = (data["choices"][0].get("message") or {})
     except (ValueError, KeyError, IndexError, TypeError):
+        _record_provider_attempt(
+            request_id,
+            status="parse_error",
+            http_status=response.status_code,
+            latency_ms=latency_ms,
+            error="unexpected response body",
+            style=style,
+            model=getattr(config, "model", ""),
+            retry_index=retry_index,
+        )
         logger.warning("ai summary returned an unexpected body: %s", response.text[:300])
         raise AISummaryError(-1, "the AI endpoint returned an unexpected body")
+    _record_provider_attempt(
+        request_id,
+        status="ok",
+        http_status=response.status_code,
+        latency_ms=latency_ms,
+        usage=data.get("usage"),
+        style=style,
+        model=getattr(config, "model", ""),
+        retry_index=retry_index,
+    )
     return (message.get("content") or "").strip(), data
 
 
@@ -437,7 +557,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
 
     usages = []
     try:
-        text, data = _post_completion(url, headers, payload, config)
+        text, data = _post_completion(url, headers, payload, config, style=style, retry_index=0)
     except AISummaryError:
         _record_usage(style, prompt, "", error=True)
         raise
@@ -472,7 +592,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
                 )
             retry = dict(payload, max_tokens=bigger)
             try:
-                text, data = _post_completion(url, headers, retry, config)
+                text, data = _post_completion(url, headers, retry, config, style=style, retry_index=1)
             except AISummaryError as error:
                 # The first request was already sent and may have consumed
                 # reasoning tokens. Keep its reservation even though the retry
@@ -587,14 +707,44 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
     finish_reason = None
     reasoning_chars = 0
     deadline = time.monotonic() + max(60, _timeout_seconds(config) * 2)
+    attempt_id = uuid.uuid4().hex
+    attempt_started = time.monotonic()
+    attempt_status = None
+    attempt_recorded = False
+
+    def record_attempt(status, *, error="", may_have_billed=True):
+        nonlocal attempt_recorded
+        if attempt_recorded:
+            return
+        attempt_recorded = True
+        _record_provider_attempt(
+            attempt_id,
+            status=status,
+            http_status=attempt_status,
+            latency_ms=(time.monotonic() - attempt_started) * 1000,
+            usage=usage,
+            error=error,
+            may_have_billed=may_have_billed,
+            style=style,
+            model=getattr(config, "model", ""),
+            retry_index=0,
+        )
+
     try:
         response = requests.post(
             url, json=payload, headers=headers, stream=True, timeout=(10, _timeout_seconds(config))
         )
+        attempt_status = response.status_code
         with response:
             if response.status_code in (401, 403):
+                record_attempt("http_error", error="authentication rejected", may_have_billed=False)
                 raise AISummaryError(-1, "the AI endpoint rejected the API key")
             if response.status_code >= 400:
+                record_attempt(
+                    "http_error",
+                    error="HTTP %s" % response.status_code,
+                    may_have_billed=response.status_code >= 500,
+                )
                 logger.warning("ai stream upstream %s: %s", response.status_code, response.text[:300])
                 raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
             for raw in response.iter_lines(decode_unicode=False):
@@ -624,18 +774,25 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
                     if text_delta:
                         chunks.append(text_delta)
                         yield text_delta
-    except AISummaryError:
+    except AISummaryError as error:
         # 4xx/5xx and the empty-stream branches raise inside the try; they were
         # billed too, so they belong in the error counter. apps/reader/ai_summary.py
+        record_attempt(
+            "http_error" if attempt_status is not None else "transport_error",
+            error=error.message,
+            may_have_billed=error.may_have_billed,
+        )
         _record_usage(style, prompt, "", error=True)
         raise
     except requests.RequestException as error:
+        record_attempt("transport_error", error=str(error))
         logger.warning("ai stream failed: %s", error)
         _record_usage(style, prompt, "", error=True)
         raise AISummaryError(-1, "the AI endpoint did not answer")
 
     text = "".join(chunks).strip()
     if not text:
+        record_attempt("ok", error="empty response", may_have_billed=True)
         _record_usage(style, prompt, "", error=True)
         if reasoning_chars and finish_reason == "length":
             raise AISummaryError(
@@ -644,6 +801,7 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
                 "raise max tokens in the AI settings",
             )
         raise AISummaryError(-1, "the AI endpoint returned an empty summary")
+    record_attempt("ok")
     _record_usage(style, prompt, text, usage=usage)
     _set_last_usage((usage or {}).get("total_tokens") or 0)
 

@@ -112,7 +112,7 @@ def _start_lease_thread(digest_id, owner, cancelled):
 
 
 def run_digest(digest_id):
-    from apps.reader import ai_inputs, ai_summary
+    from apps.reader import ai_budget, ai_inputs, ai_summary
     from apps.reader.models import AIDigest
     from apps.reader.views.ai_digest import (
         DigestCancelled,
@@ -134,6 +134,12 @@ def run_digest(digest_id):
         # Another delivery owns a live lease; ACKS_LATE makes this normal.
         return "already running"
 
+    # Server-derived category: a scheduled digest consumes the automatic
+    # subquota; every manual/feed/question/scope digest keeps the global only.
+    category_token = ai_budget.set_category(
+        "scheduled" if digest.input_kind == "scheduled" else "manual"
+    )
+    attempt_token = ai_summary.set_attempt_job(digest.pk)
     options = digest.options or {}
     cancelled = threading.Event()
     _ai_heartbeat("busy")
@@ -272,6 +278,8 @@ def run_digest(digest_id):
         scheduling.on_digest_terminal(digest, "error")
         return "error: %s" % error
     finally:
+        ai_summary.reset_attempt_job(attempt_token)
+        ai_budget.reset_category(category_token)
         lease_stop.set()
         heartbeat_stop.set()
         _ai_heartbeat("idle")

@@ -357,3 +357,24 @@ active 订阅/folder/topic、时间窗、排除项和上一成功 manifest；不
 `ReaderNotification` 由调度终态创建，前端在可见标签页每 60 秒刷新 badge；已有 Web Push
 仍由原 `TaskPush` 管理，不把定时简报接入新的推送服务。理由：R08 目标是站内可追踪，
 不引入新的通知基础设施；轮询有界且不阻塞阅读器。
+
+## D45 — 自动 AI 任务使用独立子配额，不新增总预算（R10）
+
+`scheduled` 类别在 global 日/月计数之外，再检查/增加 auto 日/月键；auto 默认上限为全局的
+30%，可用 `AI_AUTO_DAILY_TOKEN_BUDGET`/`AI_AUTO_MONTHLY_TOKEN_BUDGET` 覆盖并 clamp 到全局。
+manual 任务只消耗 global，保留交互余量。预留是 5 键原子 Lua，结算退差额；Redis 错误
+fail-closed。理由：定时 burst 不能挤占用户主动提问/摘要的额度，也不能把 auto 限额变成
+新的总预算。
+
+## D46 — Provider 尝试逐次记录元数据，不记录正文（R10）
+
+`AIProviderAttempt` 记录 request/job/category/style/model、HTTP 状态、重试序号、耗时、
+token、usage_source、may_have_billed 和错误摘要；不记录 prompt、输出、密钥。阻塞与流式
+调用在成功/HTTP/传输/解析错误处各写一条；保留 30 天、每次清理最多 5,000 行。理由：
+重试和未知计费必须可对账，但不能把用户内容复制进运维表。
+
+## D47 — 通知保留先 dry-run，物理删除需显式授权（R10）
+
+`ReapReaderNotifications` 默认只返回 `would_expire`/`would_cap`，不删除；只有
+`NOTIFICATION_RETENTION_ENABLED=True` 才物理删除已读 >90 天或超出 500 条的部分，未读永不
+删除。理由：R09 的删除策略没有 owner 明确授权；R10 先让策略可观察，再谈启用。

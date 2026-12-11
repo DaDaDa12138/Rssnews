@@ -144,6 +144,14 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
             NEWSBLUR.Views.ScheduledDigestDialog.open();
         } else if (action == 'notifications') {
             NEWSBLUR.Views.NotificationsDialog.open();
+        } else if (action == 'theme') {
+            $('.NB-rail-item[data-rail-action="theme"]').trigger('click');
+        } else if (action == 'filters') {
+            $('.NB-rail-item[data-rail-action="filters"]').trigger('click');
+        } else if (action == 'preferences') {
+            $('.NB-rail-item[data-rail-action="preferences"]').trigger('click');
+        } else if (action == 'account') {
+            $('.NB-rail-avatar').trigger('click');
         } else if (action == 'style') {
             // story_options_popover.js normally hangs off the Style pill, which
             // the phone header hides, so anchor it to the button that is there.

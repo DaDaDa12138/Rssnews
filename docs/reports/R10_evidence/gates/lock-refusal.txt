@@ -1,0 +1,5 @@
+UTC 2026-12-11T06:28:11Z
+make build with held lock exit=2
+deploy/ops/heavy-lock.sh sh -c 'deploy/ops/resource-gate.sh build && docker compose build newsblur_web'
+heavy-lock: another build/test/drill holds /tmp/rssnews-heavy.lock; refusing to run concurrently
+make: *** [Makefile:112: build] Error 75

@@ -142,6 +142,8 @@ class Handler(BaseHTTPRequestHandler):
             ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
         citation = " [[#%s]]" % ids[0] if ids else ""
         content = "Mock summary of the supplied stories." + citation
+        if mode == "long":
+            content = "Mock long answer. " + ("This sentence repeats to exercise scrolling. " * 80) + citation
         self._send(200, _completion(model, content, usage=(mode != "no_usage")))
 
 

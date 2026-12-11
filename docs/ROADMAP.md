@@ -196,3 +196,9 @@
 - [ ] orphan event member reconcile
 - [ ] stale feed 可逆停用/恢复命令；备份/镜像保留策略
 - [ ] 更长的质量样本与自动任务子额度
+
+## R10（工作树，未发布）
+
+全局界面收敛、真实入口验证、AI 自动子配额与 provider 尝试记录已完成代码和测试；因本机
+可用内存低于 2,048 MiB，heavy 构建被资源门禁拒绝，未部署。发布前需在 ≥2 GiB 可用内存
+的构建机执行 `make build`，再按 `release.sh deploy` 走迁移/健康检查/生产审计。

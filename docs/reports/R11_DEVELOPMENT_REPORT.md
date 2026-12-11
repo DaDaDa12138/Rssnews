@@ -2,7 +2,7 @@
 
 日期：2026-12-11  
 基线：R10/v0.10.0 `b12586c-20261211-1204`  
-发布：`v0.11.0`，生产镜像 `rssnews/web:44d50d9-ci`  
+发布：`v0.11.0`（https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.11.0），生产镜像 `rssnews/web:44d50d9-ci`  
 代码提交：`44d50d9d6bab48acd7e2f357962f605924ca3640`（父提交 `2f8abfb`）  
 结论：**已通过 GitHub 托管构建、不可变镜像部署、真实生产 AI/自然调度/UI 复验。** 本机未跑 full suite、未本地构建镜像，原因是资源门禁拒绝；这里不把 CI 结果冒称本机结果。
 

@@ -297,5 +297,9 @@
     "screenshots": "50 real production captures with unique SHA-256",
     "ai": "real provider attempts recorded",
     "deploy": "artifact loaded and release state machine succeeded"
-  }
+  },
+  "release_commit": "44d50d9d6bab48acd7e2f357962f605924ca3640",
+  "docs_commit": "eaf5946",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.11.0",
+  "release_tag_object": "v0.11.0 -> 44d50d9"
 }

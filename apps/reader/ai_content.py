@@ -15,6 +15,15 @@ from django.utils.translation import gettext as _
 TAG_RE = re.compile(r"</?[A-Za-z][^>]*>")
 SCRIPT_RE = re.compile(r"(?is)<(script|style)\b.*?</\1>")
 SPACE_RE = re.compile(r"\s+")
+
+RICH_HASH_RE = re.compile(r"\[\[#[^\]]+\]\]")
+RICH_ENTITY_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
+
+
+def strip_rich_markers(text):
+    """Turn the model's [[entity]]/[[#hash]] markers into plain notification text."""
+    text = RICH_HASH_RE.sub("", text or "")
+    return RICH_ENTITY_RE.sub(r"\1", text)
 PLACEHOLDER_RE = re.compile(
     r"\[(?:image|img|photo|picture|video|图片|图像|照片|视频)\]|"
     r"\b(?:image|photo|picture)\s+(?:only|credit)\b",

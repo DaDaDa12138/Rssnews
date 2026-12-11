@@ -1,5 +1,6 @@
 from django.test import SimpleTestCase
 
+from apps.reader.ai_content import strip_rich_markers
 from apps.reader.templatetags.ai_rich import render_ai_text
 
 
@@ -26,3 +27,7 @@ class AIRenderTests(SimpleTestCase):
 
     def test_newlines_become_breaks(self):
         self.assertIn("<br>", str(render_ai_text("第一段\n第二段")))
+
+    def test_notification_plain_text_strips_entity_and_citation_markers(self):
+        plain = strip_rich_markers("[[上海市通信管理局]] 约谈 [[哔哩哔哩]]。[[#abc123]]")
+        self.assertEqual(plain, "上海市通信管理局 约谈 哔哩哔哩。")

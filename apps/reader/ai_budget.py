@@ -83,7 +83,12 @@ redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
 local current = redis.call('ZCARD', KEYS[1])
 if current >= tonumber(ARGV[1]) then return 0 end
 redis.call('ZADD', KEYS[1], now + ttl, ARGV[4])
-redis.call('EXPIRE', KEYS[1], ttl * 2)
+-- Do not shorten the key lifetime when a later request has a shorter TTL:
+-- the set must outlive every token already in it.
+local current_ttl = redis.call('TTL', KEYS[1])
+if current_ttl < 0 or current_ttl < ttl * 2 then
+  redis.call('EXPIRE', KEYS[1], ttl * 2)
+end
 return 1
 """
 
@@ -246,7 +251,7 @@ def concurrency_limit():
     return _slot_limit()
 
 
-def acquire_slot(owner=None):
+def acquire_slot(owner=None, ttl=300):
     """Acquire one owned concurrency slot.
 
     Returns a truthy token that must be passed to release_slot(). With no
@@ -257,6 +262,7 @@ def acquire_slot(owner=None):
     if limit <= 0:
         return True
     token = str(owner or uuid.uuid4().hex)
+    ttl = max(30, min(int(ttl or 300), 3600))
     now = time.time()
     try:
         acquired = _client().eval(
@@ -265,7 +271,7 @@ def acquire_slot(owner=None):
             "ai:concurrent:owners",
             limit,
             now,
-            300,
+            ttl,
             token,
         )
     except Exception as error:  # noqa: BLE001

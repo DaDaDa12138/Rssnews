@@ -6891,3 +6891,114 @@ msgstr "提问"
 
 msgid "Ask your subscriptions"
 msgstr "向你的订阅提问"
+
+msgid "Briefs"
+msgstr "简报"
+
+msgid "Alerts"
+msgstr "提醒"
+
+msgid "Scheduled AI briefs"
+msgstr "定时 AI 简报"
+
+msgid "Daily"
+msgstr "每天"
+
+msgid "Weekly"
+msgstr "每周"
+
+msgid "Local time"
+msgstr "本地时间"
+
+msgid "Weekday"
+msgstr "星期"
+
+msgid "Timezone"
+msgstr "时区"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Specific feeds (IDs)"
+msgstr "指定订阅源（ID）"
+
+msgid "Feed IDs, comma separated"
+msgstr "订阅源 ID，用逗号分隔"
+
+msgid "Folder name"
+msgstr "文件夹名称"
+
+msgid "Window (hours)"
+msgstr "时间窗口（小时）"
+
+msgid "Max stories"
+msgstr "最多文章数"
+
+msgid "Chinese"
+msgstr "中文"
+
+msgid "Only new or changed stories"
+msgstr "只包含新增或内容有变化的文章"
+
+msgid "Save paused brief"
+msgstr "保存为暂停状态"
+
+msgid "Preview (no AI call)"
+msgstr "预览（不调用 AI）"
+
+msgid "Create or edit a brief"
+msgstr "创建或编辑简报"
+
+msgid "No briefs yet. Create one below; it starts paused."
+msgstr "还没有简报。在下方创建一个，它默认处于暂停状态。"
+
+msgid "Run now"
+msgstr "立即运行"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Active"
+msgstr "已启用"
+
+msgid "Mark all read"
+msgstr "全部标为已读"
+
+msgid "Mark read"
+msgstr "标为已读"
+
+msgid "Nothing yet."
+msgstr "暂时没有内容。"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Resume"
+msgstr "启用"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Brief"
+msgstr "简要"
+
+msgid "Detailed"
+msgstr "详细"
+
+msgid "Scheduled AI brief"
+msgstr "定时 AI 简报"
+
+msgid "AI brief"
+msgstr "AI 简报"
+
+msgid "This brief has no summary yet."
+msgstr "这份简报还没有摘要。"
+
+msgid "Back to the reader"
+msgstr "返回阅读器"
+
+msgid "This brief is already running."
+msgstr "这份简报正在生成中。"
+
+msgid "stories"
+msgstr "篇文章"

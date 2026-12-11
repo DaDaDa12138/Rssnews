@@ -3923,6 +3923,192 @@ class AIDigest(models.Model):
         }
 
 
+class ScheduledDigest(models.Model):
+    """A user-owned, opt-in scheduled AI brief.
+
+    The row stores the human schedule (local time + IANA zone) and the next UTC
+    occurrence. Runs are separate rows keyed by ``(schedule, occurrence_key)`` so
+    a repeated Beat scan, a redelivered message or an edit cannot create the same
+    slot twice. New rows start paused: an upgrade must never silently create a
+    paid recurring task for an existing reader.
+    """
+
+    CADENCE_DAILY = "daily"
+    CADENCE_WEEKLY = "weekly"
+    CADENCE_CHOICES = ((CADENCE_DAILY, "Daily"), (CADENCE_WEEKLY, "Weekly"))
+
+    SCOPE_ALL = "all"
+    SCOPE_FEEDS = "feeds"
+    SCOPE_FOLDER = "folder"
+    SCOPE_TOPIC = "topic"
+    SCOPE_CHOICES = (
+        (SCOPE_ALL, "All subscriptions"),
+        (SCOPE_FEEDS, "Selected feeds"),
+        (SCOPE_FOLDER, "A folder"),
+        (SCOPE_TOPIC, "A topic"),
+    )
+
+    STATUS_PAUSED = "paused"
+    STATUS_ACTIVE = "active"
+    STATUS_ERROR = "error"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="scheduled_digests")
+    name = models.CharField(max_length=128)
+    cadence = models.CharField(max_length=8, choices=CADENCE_CHOICES, default=CADENCE_DAILY)
+    local_time = models.TimeField()
+    weekday = models.PositiveSmallIntegerField(null=True, blank=True)  # Monday=0
+    timezone = models.CharField(max_length=64, default="UTC")
+    scope_kind = models.CharField(max_length=8, choices=SCOPE_CHOICES, default=SCOPE_ALL)
+    feed_ids = models.JSONField(default=list, blank=True)
+    folder = models.CharField(max_length=128, blank=True, default="")
+    topic = models.ForeignKey(
+        SavedSearch, on_delete=models.SET_NULL, null=True, blank=True, related_name="scheduled_digests"
+    )
+    window_hours = models.PositiveIntegerField(default=24)
+    language = models.CharField(max_length=16, default="zh-Hans")
+    style = models.CharField(max_length=16, default="brief")
+    incremental = models.BooleanField(default=True)
+    max_stories = models.PositiveIntegerField(default=40)
+    active = models.BooleanField(default=False, db_index=True)
+    revision = models.PositiveIntegerField(default=1)
+    next_run_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    last_run_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=24, blank=True, default="")
+    last_error = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "reader_scheduleddigest"
+        ordering = ["name", "id"]
+        unique_together = ("user", "name")
+        indexes = [models.Index(fields=["user", "active", "next_run_at"])]
+
+    def __str__(self):
+        return "%s: %s (%s)" % (self.user_id, self.name, self.cadence)
+
+
+class ScheduledDigestRun(models.Model):
+    """One logical occurrence of a schedule.
+
+    ``occurrence_key`` is the idempotency boundary, not the Celery task id. It is
+    derived from the schedule and the intended UTC occurrence, so an edit cannot
+    bypass dedupe by changing a revision number.
+    """
+
+    STATUS_PENDING = "pending"
+    STATUS_DISPATCHED = "dispatched"
+    STATUS_RUNNING = "running"
+    STATUS_DONE = "done"
+    STATUS_NO_NEW = "no_new_content"
+    STATUS_BUDGET_BLOCKED = "budget_blocked"
+    STATUS_WORKER_BLOCKED = "worker_blocked"
+    STATUS_ERROR = "error"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_DISPATCHED, "Dispatched"),
+        (STATUS_RUNNING, "Running"),
+        (STATUS_DONE, "Done"),
+        (STATUS_NO_NEW, "No new content"),
+        (STATUS_BUDGET_BLOCKED, "Budget blocked"),
+        (STATUS_WORKER_BLOCKED, "Worker blocked"),
+        (STATUS_ERROR, "Error"),
+        (STATUS_CANCELLED, "Cancelled"),
+    )
+
+    schedule = models.ForeignKey(ScheduledDigest, on_delete=models.CASCADE, related_name="runs")
+    occurrence_key = models.CharField(max_length=96)
+    scheduled_for = models.DateTimeField(db_index=True)
+    window_since = models.DateTimeField()
+    window_until = models.DateTimeField()
+    digest = models.ForeignKey(
+        AIDigest, on_delete=models.SET_NULL, null=True, blank=True, related_name="scheduled_runs"
+    )
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    candidate_count = models.IntegerField(default=0)
+    new_count = models.IntegerField(default=0)
+    input_count = models.IntegerField(default=0)
+    dispatch_attempts = models.PositiveSmallIntegerField(default=0)
+    dispatch_error = models.CharField(max_length=255, blank=True, default="")
+    notification_sent = models.BooleanField(default=False)
+    error = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "reader_scheduleddigestrun"
+        ordering = ["-scheduled_for", "-id"]
+        unique_together = (("schedule", "occurrence_key"),)
+        indexes = [
+            models.Index(fields=["schedule", "-scheduled_for"]),
+            models.Index(fields=["status", "updated_at"]),
+        ]
+
+    def __str__(self):
+        return "%s %s: %s" % (self.schedule_id, self.occurrence_key, self.status)
+
+
+class ScheduledDigestRunEvent(models.Model):
+    """A small append-only timeline for a scheduled run.
+
+    The timeline is deliberately separate from AIDigest: it records dispatch,
+    recovery, no-new and notification outcomes even when no model was called.
+    """
+
+    run = models.ForeignKey(ScheduledDigestRun, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=32)
+    detail = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "reader_scheduleddigestrunevent"
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["run", "created_at"])]
+
+    def __str__(self):
+        return "%s %s" % (self.run_id, self.kind)
+
+
+class ReaderNotification(models.Model):
+    """An in-app notification owned by exactly one reader.
+
+    Notifications are generated from a persisted result and carry a dedupe key,
+    so a retry or a second delivery cannot fan out duplicate messages. There is
+    no external recipient in this MVP.
+    """
+
+    KIND_SCHEDULED_DIGEST = "scheduled_digest"
+    KIND_SCHEDULED_ERROR = "scheduled_error"
+    KIND_SCHEDULED_BLOCKED = "scheduled_blocked"
+    KIND_CHOICES = (
+        (KIND_SCHEDULED_DIGEST, "Scheduled digest"),
+        (KIND_SCHEDULED_ERROR, "Scheduled digest error"),
+        (KIND_SCHEDULED_BLOCKED, "Scheduled digest blocked"),
+    )
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="reader_notifications")
+    kind = models.CharField(max_length=32, choices=KIND_CHOICES)
+    title = models.CharField(max_length=200)
+    body = models.TextField(blank=True, default="")
+    url = models.CharField(max_length=500, blank=True, default="")
+    dedupe_key = models.CharField(max_length=200)
+    metadata = models.JSONField(default=dict, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "reader_readernotification"
+        ordering = ["-created_at", "-id"]
+        unique_together = (("user", "dedupe_key"),)
+        indexes = [models.Index(fields=["user", "read_at", "-created_at"])]
+
+    def __str__(self):
+        return "%s: %s" % (self.user_id, self.title)
+
+
 class EventCluster(models.Model):
     """A set of stories that report the same real-world event.
 

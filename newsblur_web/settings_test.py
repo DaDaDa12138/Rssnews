@@ -125,6 +125,7 @@ ATTACK_BAN_DRY_RUN = env_bool("ATTACK_BAN_DRY_RUN", False)
 # enables it against deploy/test/mock_ai.py only.
 AI_ENABLED = os.environ.get("R02_TEST_AI_ENABLED", "0") == "1"
 AI_ALLOW_UNBOUNDED_BUDGET = True
+AI_SCOPE_BACKGROUND = False
 PUSH_ENABLED = os.environ.get("R02_TEST_PUSH_ENABLED", "0") == "1"
 TRANSLATE_ENABLED = False
 DEV_AUTOLOGIN_ENABLED = False

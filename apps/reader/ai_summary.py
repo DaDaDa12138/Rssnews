@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import threading
+import time
 import zlib
 
 import requests
@@ -358,6 +359,13 @@ def _reasoning_spent(data):
     return int(details.get("reasoning_tokens") or usage.get("completion_thinking_tokens") or 0)
 
 
+def _timeout_seconds(config, default=60):
+    try:
+        return max(1, int(getattr(config, "timeout", default) or default))
+    except (TypeError, ValueError):
+        return default
+
+
 def call_model(prompt, system=None, config=None, style="brief"):
     """Budget-gated wrapper around the real completion call.
 
@@ -378,7 +386,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
     try:
-        slot = ai_budget.acquire_slot()
+        slot = ai_budget.acquire_slot(ttl=_timeout_seconds(config) + 30)
     except ai_budget.BudgetUnavailable:
         ai_budget.settle(reservation, 0)
         raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
@@ -515,7 +523,7 @@ def stream_model(prompt, system=None, config=None, style="brief"):
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
     try:
-        slot = ai_budget.acquire_slot()
+        slot = ai_budget.acquire_slot(ttl=max(120, _timeout_seconds(config) * 3))
     except ai_budget.BudgetUnavailable:
         ai_budget.settle(reservation, 0)
         raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
@@ -578,9 +586,10 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
     chunks, usage = [], None
     finish_reason = None
     reasoning_chars = 0
+    deadline = time.monotonic() + max(60, _timeout_seconds(config) * 2)
     try:
         response = requests.post(
-            url, json=payload, headers=headers, stream=True, timeout=(10, config.timeout)
+            url, json=payload, headers=headers, stream=True, timeout=(10, _timeout_seconds(config))
         )
         with response:
             if response.status_code in (401, 403):
@@ -589,6 +598,8 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
                 logger.warning("ai stream upstream %s: %s", response.status_code, response.text[:300])
                 raise AISummaryError(-1, f"the AI endpoint returned {response.status_code}")
             for raw in response.iter_lines(decode_unicode=False):
+                if time.monotonic() > deadline:
+                    raise AISummaryError(-1, "the AI stream exceeded its total time limit", may_have_billed=True)
                 if not raw:
                     continue
                 line = raw.decode("utf-8", "ignore").strip()

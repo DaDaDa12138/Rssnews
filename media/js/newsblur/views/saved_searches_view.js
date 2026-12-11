@@ -786,3 +786,314 @@ $(document).on('click.NBAsk', '.NB-ai-ask', function (e) {
     e.stopPropagation();
     NEWSBLUR.Views.AskDialog.open();
 });
+
+// ==========================================
+// = Scheduled briefs and in-app notifications =
+// ==========================================
+
+NEWSBLUR.Views.ScheduledDigestDialog = {
+    open: function (schedule) {
+        var self = this;
+        if ($('.NB-brief-dialog').length) return;
+        var html = [
+            '<div class="NB-brief-dialog">',
+            '<h3 class="NB-brief-title">' + gettext('Scheduled AI briefs') + '</h3>',
+            '<p class="NB-brief-hint">' + gettext('Briefs run only when you enable them. Each run uses your AI budget and is delivered here as an in-app notification.') + '</p>',
+            '<div class="NB-brief-list"></div>',
+            '<form class="NB-brief-form">',
+            '<h4>' + gettext('Create or edit a brief') + '</h4>',
+            '<input type="hidden" name="id">',
+            '<label>' + gettext('Name') + '<input name="name" maxlength="128" required></label>',
+            '<div class="NB-brief-grid">',
+            '<label>' + gettext('Cadence') + '<select name="cadence"><option value="daily">' + gettext('Daily') + '</option><option value="weekly">' + gettext('Weekly') + '</option></select></label>',
+            '<label>' + gettext('Local time') + '<input type="time" name="local_time" value="09:00" required></label>',
+            '<label>' + gettext('Weekday') + '<select name="weekday"><option value="0">' + gettext('Monday') + '</option><option value="1">' + gettext('Tuesday') + '</option><option value="2">' + gettext('Wednesday') + '</option><option value="3">' + gettext('Thursday') + '</option><option value="4">' + gettext('Friday') + '</option><option value="5">' + gettext('Saturday') + '</option><option value="6">' + gettext('Sunday') + '</option></select></label>',
+            '<label>' + gettext('Timezone') + '<select name="timezone"><option>Asia/Shanghai</option><option>UTC</option><option>America/New_York</option><option>America/Los_Angeles</option><option>Europe/London</option></select></label>',
+            '</div>',
+            '<label>' + gettext('Source') + '<select name="scope_kind"><option value="all">' + gettext('All subscriptions') + '</option><option value="feeds">' + gettext('Specific feeds (IDs)') + '</option><option value="folder">' + gettext('Folder') + '</option><option value="topic">' + gettext('Topic') + '</option></select></label>',
+            '<label class="NB-brief-feeds">' + gettext('Feed IDs, comma separated') + '<input name="feed_ids" placeholder="6, 10, 36"></label>',
+            '<label class="NB-brief-folder">' + gettext('Folder name') + '<input name="folder"></label>',
+            '<label class="NB-brief-topic">' + gettext('Topic') + '<select name="topic_id"></select></label>',
+            '<div class="NB-brief-grid">',
+            '<label>' + gettext('Window (hours)') + '<input type="number" name="window_hours" min="1" max="168" value="24"></label>',
+            '<label>' + gettext('Max stories') + '<input type="number" name="max_stories" min="1" max="100" value="40"></label>',
+            '<label>' + gettext('Style') + '<select name="style"><option value="brief">' + pgettext('summary length', 'Brief') + '</option><option value="detailed">' + pgettext('summary length', 'Detailed') + '</option></select></label>',
+            '<label>' + gettext('Language') + '<select name="language"><option value="zh-Hans">' + gettext('Chinese') + '</option><option value="en">English</option></select></label>',
+            '</div>',
+            '<label class="NB-brief-check"><input type="checkbox" name="incremental" checked> ' + gettext('Only new or changed stories') + '</label>',
+            '<div class="NB-brief-actions"><button type="submit" class="NB-modal-submit-button">' + gettext('Save paused brief') + '</button><button type="button" class="NB-brief-preview">' + gettext('Preview (no AI call)') + '</button><span class="NB-brief-message"></span></div>',
+            '</form>',
+            '</div>'
+        ].join('');
+        $.modal(html, {
+            maxWidth: 680,
+            minWidth: 320,
+            overlayClose: true,
+            onOpen: function (dialog) {
+                dialog.container.addClass('NB-modal');
+                $(dialog.overlay[0]).show();
+                $(dialog.container[0]).show();
+                $(dialog.data[0]).show();
+                self.bind(dialog);
+                self.load(dialog);
+                self.scope_fields($(dialog.data[0]));
+                if (schedule) self.fill(dialog, schedule);
+                _.defer(function () { $.modal.resize(); });
+            }
+        });
+    },
+    bind: function (dialog) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        $dialog.on('change', 'select[name=scope_kind]', function () { self.scope_fields($dialog); });
+        $dialog.on('submit', 'form.NB-brief-form', function (e) {
+            e.preventDefault();
+            self.save(dialog);
+        });
+        $dialog.on('click', '.NB-brief-preview', function () { self.preview(dialog); });
+        $dialog.on('click', '.NB-brief-toggle', function () {
+            var id = $(this).attr('data-id');
+            var action = $(this).attr('data-action');
+            $.ajax({
+                url: NEWSBLUR.URLs['scheduled-digest-toggle'], type: 'POST',
+                contentType: 'application/json', dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({id: parseInt(id, 10), action: action})
+            }).done(function () { self.load(dialog); });
+        });
+        $dialog.on('click', '.NB-brief-run', function () {
+            var id = $(this).attr('data-id');
+            $(this).prop('disabled', true);
+            $.ajax({
+                url: NEWSBLUR.URLs['scheduled-digest-run'], type: 'POST',
+                contentType: 'application/json', dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({id: parseInt(id, 10)})
+            }).done(function (data) {
+                $dialog.find('.NB-brief-message').text((data && (data.message || data.status)) || '');
+                self.load(dialog);
+            }).always(function () { $('.NB-brief-run[data-id="' + id + '"]').prop('disabled', false); });
+        });
+        $dialog.on('click', '.NB-brief-edit', function () {
+            var id = $(this).attr('data-id');
+            var item = ($dialog.data('schedules') || []).filter(function (row) { return row.id === parseInt(id, 10); })[0];
+            if (item) self.fill(dialog, item);
+        });
+        $dialog.on('click', '.NB-brief-delete', function () {
+            var id = $(this).attr('data-id');
+            if (!window.confirm(gettext('Delete this brief? Existing notifications stay in your history.'))) return;
+            $.ajax({
+                url: NEWSBLUR.URLs['scheduled-digest-toggle'], type: 'POST',
+                contentType: 'application/json', dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({id: parseInt(id, 10), action: 'delete'})
+            }).done(function () { self.load(dialog); });
+        });
+    },
+    scope_fields: function ($dialog) {
+        var kind = $dialog.find('select[name=scope_kind]').val();
+        $dialog.find('.NB-brief-feeds').toggle(kind === 'feeds');
+        $dialog.find('.NB-brief-folder').toggle(kind === 'folder');
+        $dialog.find('.NB-brief-topic').toggle(kind === 'topic');
+    },
+    fill: function (dialog, item) {
+        var $dialog = $(dialog.data[0]);
+        $dialog.find('input[name=id]').val(item.id);
+        $dialog.find('input[name=name]').val(item.name);
+        $dialog.find('select[name=cadence]').val(item.cadence);
+        $dialog.find('input[name=local_time]').val(item.local_time);
+        $dialog.find('select[name=weekday]').val(String(item.weekday == null ? 0 : item.weekday));
+        $dialog.find('select[name=timezone]').val(item.timezone);
+        $dialog.find('select[name=scope_kind]').val(item.scope_kind);
+        $dialog.find('input[name=feed_ids]').val((item.feed_ids || []).join(', '));
+        $dialog.find('input[name=folder]').val(item.folder || '');
+        $dialog.find('select[name=topic_id]').val(item.topic_id || '');
+        $dialog.find('input[name=window_hours]').val(item.window_hours);
+        $dialog.find('input[name=max_stories]').val(item.max_stories);
+        $dialog.find('select[name=style]').val(item.style);
+        $dialog.find('select[name=language]').val(item.language);
+        $dialog.find('input[name=incremental]').prop('checked', !!item.incremental);
+        this.scope_fields($dialog);
+    },
+    load: function (dialog) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        $.get(NEWSBLUR.URLs['scheduled-digests'], function (data) {
+            $dialog.data('schedules', data.schedules || []);
+            var $list = $dialog.find('.NB-brief-list').empty();
+            if (!data.schedules || !data.schedules.length) {
+                $list.append($('<p class="NB-brief-empty"></p>').text(gettext('No briefs yet. Create one below; it starts paused.')));
+            }
+            _.each(data.schedules || [], function (item) {
+                var $row = $('<div class="NB-brief-row"></div>').attr('data-id', item.id);
+                $('<div class="NB-brief-row-main"></div>')
+                    .append($('<strong></strong>').text(item.name))
+                    .append($('<span class="NB-brief-status"></span>').text(
+                        (item.active ? gettext('Active') : gettext('Paused')) +
+                        (item.next_run_local ? ' · ' + item.next_run_local : '') +
+                        (item.last_status ? ' · ' + item.last_status : '')
+                    )).appendTo($row);
+                $('<div class="NB-brief-row-actions"></div>')
+                    .append($('<button type="button" class="NB-brief-edit"></button>').attr('data-id', item.id).text(gettext('Edit')))
+                    .append($('<button type="button" class="NB-brief-toggle"></button>').attr('data-id', item.id).attr('data-action', item.active ? 'pause' : 'resume').text(item.active ? gettext('Pause') : gettext('Resume')))
+                    .append($('<button type="button" class="NB-brief-run"></button>').attr('data-id', item.id).text(gettext('Run now')))
+                    .append($('<button type="button" class="NB-brief-delete"></button>').attr('data-id', item.id).text(gettext('Delete')))
+                    .appendTo($row);
+                $list.append($row);
+            });
+            var $topic = $dialog.find('select[name=topic_id]').empty().append('<option value="">' + gettext('Choose a topic') + '</option>');
+            $.get(NEWSBLUR.URLs['load-saved-searches'], function (saved) {
+                _.each((saved && saved.searches) || [], function (topic) {
+                    if (topic.kind === 'topic') $topic.append($('<option></option>').val(topic.id).text(topic.query));
+                });
+            });
+        });
+    },
+    payload: function ($dialog) {
+        return {
+            id: $dialog.find('input[name=id]').val() || undefined,
+            name: $dialog.find('input[name=name]').val(),
+            cadence: $dialog.find('select[name=cadence]').val(),
+            local_time: $dialog.find('input[name=local_time]').val(),
+            weekday: $dialog.find('select[name=weekday]').val(),
+            timezone: $dialog.find('select[name=timezone]').val(),
+            scope_kind: $dialog.find('select[name=scope_kind]').val(),
+            feed_ids: $dialog.find('input[name=feed_ids]').val(),
+            folder: $dialog.find('input[name=folder]').val(),
+            topic_id: $dialog.find('select[name=topic_id]').val(),
+            window_hours: $dialog.find('input[name=window_hours]').val(),
+            max_stories: $dialog.find('input[name=max_stories]').val(),
+            style: $dialog.find('select[name=style]').val(),
+            language: $dialog.find('select[name=language]').val(),
+            incremental: $dialog.find('input[name=incremental]').is(':checked')
+        };
+    },
+    save: function (dialog) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        $.ajax({
+            url: NEWSBLUR.URLs['scheduled-digests'], type: 'POST',
+            contentType: 'application/json', dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify(this.payload($dialog))
+        }).done(function (data) {
+            if (data && data.code === 1) {
+                $dialog.find('.NB-brief-message').text(gettext('Saved paused. Resume it when you are ready.'));
+                $dialog.find('input[name=id]').val(data.schedule.id);
+                self.load(dialog);
+            } else {
+                $dialog.find('.NB-brief-message').text((data && data.message) || gettext('Could not save this brief.'));
+            }
+        }).fail(function () {
+            $dialog.find('.NB-brief-message').text(gettext('Could not save this brief.'));
+        });
+    },
+    preview: function (dialog) {
+        var $dialog = $(dialog.data[0]);
+        var id = $dialog.find('input[name=id]').val();
+        if (!id) {
+            $dialog.find('.NB-brief-message').text(gettext('Save the brief first, then preview it.'));
+            return;
+        }
+        $.get(NEWSBLUR.URLs['scheduled-digest-preview'], {id: id}, function (data) {
+            $dialog.find('.NB-brief-message').text(data && data.code === 0
+                ? interpolate(gettext('%(new)s new of %(candidate)s candidates; no AI call.'), {new: data.new_count, candidate: data.candidate_count}, true)
+                : ((data && data.message) || gettext('Could not preview this brief.')));
+        });
+    }
+};
+
+NEWSBLUR.Views.NotificationsDialog = {
+    open: function () {
+        var self = this;
+        if ($('.NB-notifications-dialog').length) return;
+        var html = '<div class="NB-notifications-dialog"><h3>' + gettext('Notifications') + '</h3><div class="NB-notifications-list"></div><button type="button" class="NB-notifications-read-all">' + gettext('Mark all read') + '</button></div>';
+        $.modal(html, {
+            maxWidth: 560, minWidth: 300, overlayClose: true,
+            onOpen: function (dialog) {
+                dialog.container.addClass('NB-modal');
+                $(dialog.overlay[0]).show();
+                $(dialog.container[0]).show();
+                $(dialog.data[0]).show();
+                self.bind(dialog);
+                self.load(dialog);
+                _.defer(function () { $.modal.resize(); });
+            }
+        });
+    },
+    bind: function (dialog) {
+        var self = this;
+        var $dialog = $(dialog.data[0]);
+        $dialog.on('click', '.NB-notification-mark', function () {
+            $.ajax({
+                url: NEWSBLUR.URLs['reader-notifications'], type: 'POST',
+                contentType: 'application/json', dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({id: parseInt($(this).attr('data-id'), 10)})
+            }).done(function () { self.load(dialog); });
+        });
+        $dialog.on('click', '.NB-notifications-read-all', function () {
+            $.ajax({
+                url: NEWSBLUR.URLs['reader-notifications'], type: 'POST',
+                contentType: 'application/json', dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({all: true})
+            }).done(function () { self.load(dialog); });
+        });
+    },
+    load: function (dialog) {
+        var $dialog = $(dialog.data[0]);
+        $.get(NEWSBLUR.URLs['reader-notifications'], function (data) {
+            var $list = $dialog.find('.NB-notifications-list').empty();
+            $('.NB-notifications-badge').text(data.unread || '').toggle(!!data.unread);
+            if (!data.notifications || !data.notifications.length) {
+                $list.append($('<p></p>').text(gettext('Nothing yet.')));
+            }
+            _.each(data.notifications || [], function (item) {
+                var $row = $('<div class="NB-notification-row"></div>');
+                $('<div class="NB-notification-title"></div>').text(item.title).appendTo($row);
+                $('<div class="NB-notification-body"></div>').text(item.body || '').appendTo($row);
+                var $actions = $('<div class="NB-notification-actions"></div>');
+                if (/^\/(?!\/)/.test(item.url || '')) {
+                    $('<a></a>').attr('href', item.url).text(gettext('Open')).appendTo($actions);
+                }
+                if (!item.read) {
+                    $('<button type="button" class="NB-notification-mark"></button>')
+                        .attr('data-id', item.id).text(gettext('Mark read')).appendTo($actions);
+                }
+                $actions.appendTo($row);
+                $list.append($row);
+            });
+        });
+    }
+};
+
+NEWSBLUR.Views.refreshNotificationBadge = function () {
+    $.get(NEWSBLUR.URLs['reader-notifications'], function (data) {
+        $('.NB-notifications-badge').text(data.unread || '').toggle(!!data.unread);
+    });
+};
+
+$(document).on('click.NBBriefs', '.NB-scheduled-briefs', function (e) {
+    e.preventDefault();
+    NEWSBLUR.Views.ScheduledDigestDialog.open();
+});
+$(document).on('click.NBAlerts', '.NB-notifications', function (e) {
+    e.preventDefault();
+    NEWSBLUR.Views.NotificationsDialog.open();
+});
+$(function () {
+    if (NEWSBLUR.Views.refreshNotificationBadge) NEWSBLUR.Views.refreshNotificationBadge();
+    if (!NEWSBLUR._notificationTimer) {
+        NEWSBLUR._notificationTimer = setInterval(function () {
+            if (document.visibilityState === 'visible' && NEWSBLUR.Views.refreshNotificationBadge) {
+                NEWSBLUR.Views.refreshNotificationBadge();
+            }
+        }, 60000);
+    }
+    $(document).on('visibilitychange.NBAlerts', function () {
+        if (document.visibilityState === 'visible' && NEWSBLUR.Views.refreshNotificationBadge) {
+            NEWSBLUR.Views.refreshNotificationBadge();
+        }
+    });
+});

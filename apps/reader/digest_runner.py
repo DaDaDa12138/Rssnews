@@ -157,10 +157,18 @@ def run_digest(digest_id):
         if cancelled.is_set():
             raise DigestCancelled()
         if not groups:
-            AIDigest.objects.filter(pk=digest.pk).update(
+            updated = AIDigest.objects.filter(
+                pk=digest.pk, lease_owner=owner, status="running"
+            ).update(
                 status="error", error="no submitted stories are still available",
                 lease_owner="", lease_expires_at=None,
             )
+            if not updated:
+                return "lease lost"
+            digest.refresh_from_db()
+            from apps.reader import scheduling
+
+            scheduling.on_digest_terminal(digest, "error")
             return "empty"
 
         total = sum(len(group["stories"]) for group in groups)
@@ -202,7 +210,7 @@ def run_digest(digest_id):
                 (options or {}).get("question") or "",
                 (options or {}).get("coverage") or _window_label(digest.window_hours),
                 key,
-                refresh=True,
+                refresh=bool((options or {}).get("refresh")),
                 progress=progress,
                 owner=owner,
             )
@@ -212,7 +220,7 @@ def run_digest(digest_id):
                 groups,
                 _window_label(digest.window_hours),
                 key,
-                refresh=True,
+                refresh=bool((options or {}).get("refresh")),
                 progress=progress,
                 owner=owner,
             )
@@ -221,23 +229,47 @@ def run_digest(digest_id):
         )
         return "done"
     except DigestCancelled:
-        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+        updated = AIDigest.objects.filter(
+            pk=digest.pk, lease_owner=owner, status="running"
+        ).update(
             status="cancelled", error="cancelled by the reader", lease_owner="", lease_expires_at=None
         )
+        if not updated:
+            return "lease lost"
+        digest.refresh_from_db()
+        from apps.reader import scheduling
+
+        scheduling.on_digest_terminal(digest, "cancelled")
         return "cancelled"
     except LeaseLost:
         # Another worker took the expired lease; this run must not write its result.
         return "lease lost"
     except ai_summary.AISummaryError as error:
-        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+        updated = AIDigest.objects.filter(
+            pk=digest.pk, lease_owner=owner, status="running"
+        ).update(
             status="error", error=error.message[:250], lease_owner="", lease_expires_at=None
         )
+        if not updated:
+            return "lease lost"
+        digest.refresh_from_db()
+        from apps.reader import scheduling
+
+        scheduling.on_digest_terminal(digest, "error")
         return "error: %s" % error.message
     except Exception as error:  # noqa: BLE001 - the page must see a reason, not a 500
         logger.exception("digest %s failed", digest_id)
-        AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+        updated = AIDigest.objects.filter(
+            pk=digest.pk, lease_owner=owner, status="running"
+        ).update(
             status="error", error=str(error)[:250], lease_owner="", lease_expires_at=None
         )
+        if not updated:
+            return "lease lost"
+        digest.refresh_from_db()
+        from apps.reader import scheduling
+
+        scheduling.on_digest_terminal(digest, "error")
         return "error: %s" % error
     finally:
         lease_stop.set()

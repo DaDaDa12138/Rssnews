@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block bodyclass %}NB-body-main{% endblock %}
+
+{% block content %}
+<article class="NB-brief-page">
+  <p class="NB-brief-kicker">{% trans "Scheduled AI brief" %}</p>
+  <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
+  <p class="NB-brief-meta">
+    {{ digest.since|date:"Y-m-d H:i" }} – {{ digest.until|date:"Y-m-d H:i" }}
+    · {{ digest.story_count }} {% trans "stories" %}
+  </p>
+
+  {% if digest.overview %}
+    <div class="NB-brief-overview">{{ digest.overview|linebreaksbr }}</div>
+  {% else %}
+    <p>{% trans "This brief has no summary yet." %}</p>
+  {% endif %}
+
+  {% for section in sections %}
+    <section class="NB-brief-source">
+      <h2>{{ section.title }}</h2>
+      {% if section.line %}<p>{{ section.line|linebreaksbr }}</p>{% endif %}
+      {% if section.stories %}
+        <ul>
+          {% for story in section.stories %}
+            <li>
+              {% if story.permalink %}
+                <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer">{{ story.title }}</a>
+              {% else %}
+                {{ story.title }}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  <p class="NB-brief-back"><a href="/reader/">{% trans "Back to the reader" %}</a></p>
+</article>
+{% endblock %}

@@ -464,6 +464,40 @@ class SourceAndHistoryTests(DigestBase):
         self.assertEqual(payload["code"], 1)
         self.assertEqual(len(payload["digests"]), 1)
 
+    def test_retry_refuses_to_clobber_a_live_lease(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[self.feed_a.pk],
+            story_count=1,
+            status="running",
+            lease_owner="live-worker",
+            lease_expires_at=timezone.now() + timedelta(minutes=5),
+        )
+        payload = self.post("/reader/ai/digest/%s/retry" % digest.pk, {})
+        self.assertEqual(payload["code"], -1)
+        digest.refresh_from_db()
+        self.assertEqual(digest.status, "running")
+        self.assertEqual(digest.lease_owner, "live-worker")
+
+    def test_cancel_pending_is_conditional_and_owner_scoped(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[self.feed_a.pk],
+            story_count=1,
+            status="pending",
+        )
+        payload = self.post("/reader/ai/digest/%s/cancel" % digest.pk, {})
+        self.assertEqual(payload["code"], 1)
+        digest.refresh_from_db()
+        self.assertEqual(digest.status, "cancelled")
+        self.assertTrue(digest.cancel_requested)
+        stranger = User.objects.create_user("stranger5", "s5@example.com", "x")
+        self.client.force_login(stranger)
+        payload = self.post("/reader/ai/digest/%s/cancel" % digest.pk, {})
+        self.assertEqual(payload["code"], -1)
+
     def test_detail_and_delete_are_owner_only(self):
         digest_id = self.make_digest()
         detail = json.loads(self.client.get("/reader/ai/digest/%s/" % digest_id).content)

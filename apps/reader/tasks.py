@@ -121,11 +121,44 @@ def ReapAIDigests():
     from apps.reader.models import AIDigest
 
     max_age = int(getattr(settings, "AI_DIGEST_PENDING_MAX_AGE", 900))
-    cutoff = timezone.now() - datetime.timedelta(seconds=max_age)
+    now = timezone.now()
+    cutoff = now - datetime.timedelta(seconds=max_age)
     message = "no AI worker claimed this digest; retry after the worker is enabled"
-    return AIDigest.objects.filter(status="pending", created_at__lt=cutoff).update(
-        status="error", error=message
+    rows = list(
+        AIDigest.objects.filter(status="pending", created_at__lt=cutoff)
+        .order_by("pk")
+        .values_list("pk", flat=True)[:50]
     )
+    stale = list(
+        AIDigest.objects.filter(status="running", lease_expires_at__lt=now)
+        .exclude(lease_owner="")
+        .order_by("pk")
+        .values_list("pk", "lease_owner")[:20]
+    )
+    if not rows and not stale:
+        return 0
+    updated = 0
+    if rows:
+        updated += AIDigest.objects.filter(pk__in=rows, status="pending").update(
+            status="error", error=message, lease_owner="", lease_expires_at=None
+        )
+    for pk, owner in stale:
+        updated += AIDigest.objects.filter(
+            pk=pk, status="running", lease_owner=owner, lease_expires_at__lt=now
+        ).update(
+            status="error",
+            error="the AI worker lease expired; retry after the worker is healthy",
+            lease_owner="",
+            lease_expires_at=None,
+        )
+    if updated:
+        from apps.reader import scheduling
+
+        for digest in AIDigest.objects.filter(
+            pk__in=rows + [pk for pk, _owner in stale], status="error"
+        ):
+            scheduling.on_digest_terminal(digest, "error")
+    return updated
 
 
 @app.task(name="cluster-recent-stories")
@@ -138,3 +171,23 @@ def ClusterRecentStories():
     from apps.reader.event_clustering import cluster_recent
 
     return cluster_recent()
+
+
+@app.task(name="dispatch-scheduled-digests")
+def DispatchScheduledDigests():
+    """Create due schedule occurrences and hand them to the AI queue.
+
+    Bounded at both steps. Beat can run this every minute; a slow or unavailable
+    AI worker leaves explicit ``worker_blocked`` rows instead of a growing
+    pending queue, and a restarted Beat cannot replay an old year of briefs.
+    """
+    from apps.reader.scheduling import create_due_runs, dispatch_due_runs, reconcile_runs
+
+    created = create_due_runs(limit=20)
+    dispatched = dispatch_due_runs(limit=20)
+    recovered = reconcile_runs(limit=20)
+    return {
+        "created": [run.pk for run in created],
+        "dispatched": dispatched,
+        "recovered": recovered,
+    }

@@ -58,7 +58,12 @@ def _ai_worker_disabled_response(digest=None):
         "most %(limit)s stories."
     ) % {"limit": SYNC_STORY_LIMIT}
     if digest is not None:
-        AIDigest.objects.filter(pk=digest.pk).update(status="error", error=message[:250])
+        # Only a still-pending row can be failed here. A running task may have
+        # already started (or another request may have retried it); clobbering
+        # that row would make the task center lie about its state.
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error=message[:250]
+        )
     payload = dict(
         code=-1,
         message=message,
@@ -424,9 +429,9 @@ def ai_digest(request):
     try:
         return finish_digest(digest, ctx["groups"], ctx["label"], ctx["key"], refresh=ctx["refresh"])
     except ai_summary.AISummaryError as error:
-        digest.status = "error"
-        digest.error = error.message[:250]
-        digest.save(update_fields=["status", "error"])
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
         return dict(code=error.code, message=_(error.message))
 
 
@@ -495,6 +500,9 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
                 raise DigestCancelled()
             raise LeaseLost()
         digest.refresh_from_db()
+        from apps.reader import scheduling
+
+        scheduling.on_digest_terminal(digest, "done")
         return
     if digest.cancel_requested:
         raise DigestCancelled()
@@ -507,6 +515,9 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
     digest.status = "done"
     digest.error = ""
     digest.save()
+    from apps.reader import scheduling
+
+    scheduling.on_digest_terminal(digest, "done")
 
 
 def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None):
@@ -708,11 +719,19 @@ def ai_digest_cancel(request, digest_id):
     if digest.status in ("done", "error", "cancelled"):
         return dict(code=-1, message="that digest already finished", status=digest.status)
     if digest.status == "pending":
-        AIDigest.objects.filter(pk=digest.pk).update(
+        updated = AIDigest.objects.filter(pk=digest.pk, status="pending").update(
             status="cancelled", cancel_requested=True, error="cancelled before it started"
         )
-        return dict(code=1, digest_id=digest.pk, status="cancelled")
-    AIDigest.objects.filter(pk=digest.pk).update(cancel_requested=True)
+        if updated:
+            return dict(code=1, digest_id=digest.pk, status="cancelled")
+        digest.refresh_from_db()
+        if digest.status in ("done", "error", "cancelled"):
+            return dict(code=-1, message="that digest already finished", status=digest.status)
+    updated = AIDigest.objects.filter(
+        pk=digest.pk, status="running", cancel_requested=False
+    ).update(cancel_requested=True)
+    if not updated:
+        return dict(code=-1, message="that digest is no longer running", status=digest.status)
     return dict(code=1, digest_id=digest.pk, status="cancelling")
 
 
@@ -736,7 +755,12 @@ def ai_digest_retry(request, digest_id):
         if digest.lease_expires_at > timezone.now():
             return dict(code=-1, message="that digest is still running", status="running")
 
-    AIDigest.objects.filter(pk=digest.pk).update(
+    allowed_statuses = ["error", "cancelled"]
+    if digest.status == "running":
+        allowed_statuses.append("running")
+    updated = AIDigest.objects.filter(
+        pk=digest.pk, status__in=allowed_statuses
+    ).update(
         status="pending",
         error="",
         cancel_requested=False,
@@ -745,6 +769,9 @@ def ai_digest_retry(request, digest_id):
         progress_done=0,
         progress_total=0,
     )
+    if not updated:
+        digest.refresh_from_db()
+        return dict(code=-1, message="that digest changed state; refresh and retry", status=digest.status)
     from apps.reader.tasks import TaskAIDigest
 
     TaskAIDigest.delay(digest.pk)
@@ -838,14 +865,27 @@ def ai_digest_stream(request):
             if result is None:
                 raise ai_summary.AISummaryError(-1, "the AI endpoint returned nothing")
 
-            digest.overview = result["overview"]
-            digest.bullets = result.get("bullets") or []
-            digest.sections = build_sections(ctx["groups"], result)
-            digest.story_count = ctx["total"]
-            digest.model_name = config.model or ""
-            digest.status = "done"
-            digest.error = ""
-            digest.save()
+            updated = AIDigest.objects.filter(
+                pk=digest.pk, status="running", cancel_requested=False
+            ).update(
+                overview=result["overview"],
+                bullets=result.get("bullets") or [],
+                sections=build_sections(ctx["groups"], result),
+                story_count=ctx["total"],
+                model_name=config.model or "",
+                status="done",
+                error="",
+            )
+            if not updated:
+                digest.refresh_from_db()
+                yield _sse({
+                    "stage": "error",
+                    "code": -1,
+                    "message": _("that digest was cancelled"),
+                    "status": digest.status,
+                })
+                return
+            digest.refresh_from_db()
             yield _sse({
                 "stage": "done",
                 "digest": digest.summary_dict(),
@@ -853,25 +893,24 @@ def ai_digest_stream(request):
                 "batches": result.get("batches", 1),
             })
         except ai_summary.AISummaryError as err:
-            digest.status = "error"
-            digest.error = (err.message or "")[:250]
-            digest.save(update_fields=["status", "error"])
+            AIDigest.objects.filter(pk=digest.pk, status="running").update(
+                status="error", error=(err.message or "")[:250]
+            )
             yield _sse({"stage": "error", "code": err.code, "message": _(err.message)})
         except Exception:
             logger.exception("digest stream failed for digest %s", digest.pk)
-            digest.status = "error"
-            digest.error = "unexpected error"
-            digest.save(update_fields=["status", "error"])
+            AIDigest.objects.filter(pk=digest.pk, status="running").update(
+                status="error", error="unexpected error"
+            )
             yield _sse({"stage": "error", "code": -1, "message": _("the digest failed")})
         finally:
             # GeneratorExit is not an Exception, so a browser that closes the tab
             # mid-stream used to leave the row at status="running" forever. The
             # worker thread may still finish its current batch; this only makes the
-            # stored job state honest. apps/reader/views/ai_digest.py
-            if digest.status == "running":
-                digest.status = "error"
-                digest.error = "client disconnected"
-                digest.save(update_fields=["status", "error"])
+            # stored job state honest.
+            AIDigest.objects.filter(pk=digest.pk, status="running").update(
+                status="error", error="client disconnected"
+            )
 
     return _stream(events())
 
@@ -957,6 +996,20 @@ def ai_digest_source_stream(request):
             yield _sse({"stage": "error", "code": -1, "message": _("the summary failed")})
 
     return _stream(events())
+
+def _active_duplicate(user, kind, manifest):
+    """Return an in-flight task with the same authorized input, if one exists."""
+    wanted = ai_inputs.manifest_key(manifest)
+    if not wanted:
+        return None
+    rows = AIDigest.objects.filter(
+        user=user, input_kind=kind, status__in=("pending", "running")
+    ).only("pk", "status", "input_manifest", "story_count").order_by("-pk")[:20]
+    for row in rows:
+        if ai_inputs.manifest_key(row.input_manifest) == wanted:
+            return row
+    return None
+
 
 @ajax_login_required
 @json.json_view
@@ -1099,7 +1152,11 @@ def ai_scope_digest(request):
     if cooldown and not cache.add(cooldown_key, 1, cooldown):
         return dict(code=-1, message="one digest at a time, try again shortly", retry_after=cooldown)
 
-    background = total > SYNC_STORY_LIMIT
+    duplicate = _active_duplicate(request.user, kind, manifest)
+    if duplicate:
+        return dict(code=1, digest_id=duplicate.pk, status=duplicate.status,
+                    coalesced=True, story_count=duplicate.story_count)
+    background = total > SYNC_STORY_LIMIT or bool(getattr(django_settings, "AI_SCOPE_BACKGROUND", True))
     config = ai_summary.get_config()
     digest = AIDigest.objects.create(
         user=request.user,
@@ -1134,9 +1191,9 @@ def ai_scope_digest(request):
             digest, groups, _window_label(hours), key, refresh=True, progress=None
         )
     except ai_summary.AISummaryError as error:
-        digest.status = "error"
-        digest.error = error.message[:250]
-        digest.save(update_fields=["status", "error"])
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
         return dict(code=error.code, message=_(error.message))
 
 
@@ -1338,7 +1395,11 @@ def ai_ask(request):
 
     total = sum(len(group["stories"]) for group in groups)
     refresh = bool(payload.get("refresh"))
-    background = total > SYNC_STORY_LIMIT
+    duplicate = None if refresh else _active_duplicate(request.user, "question", manifest)
+    if duplicate:
+        return dict(code=1, digest_id=duplicate.pk, status=duplicate.status,
+                    coalesced=True, story_count=duplicate.story_count)
+    background = total > SYNC_STORY_LIMIT or bool(getattr(django_settings, "AI_SCOPE_BACKGROUND", True))
     config = ai_summary.get_config()
     digest = AIDigest.objects.create(
         user=request.user,
@@ -1352,6 +1413,7 @@ def ai_ask(request):
             "scope": kind,
             "hours": hours,
             "retrieval": retrieval,
+            "refresh": refresh,
             "length": "brief",
         },
         input_kind="question",
@@ -1385,9 +1447,9 @@ def ai_ask(request):
             refresh=refresh,
         )
     except ai_summary.AISummaryError as error:
-        digest.status = "error"
-        digest.error = error.message[:250]
-        digest.save(update_fields=["status", "error"])
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
         return dict(code=error.code, message=_(error.message))
 
 

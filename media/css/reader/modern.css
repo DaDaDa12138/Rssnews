@@ -4555,6 +4555,7 @@ body.NB-dark .NB-toolbar-actions .NB-toolbar-translate.NB-active {
 }
 .NB-saved-searches-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--nb-space-2);
     padding: 6px 12px 4px 16px;
@@ -7971,6 +7972,12 @@ body.NB-digest-open #story_taskbar {
 .NB-story-event-current-label { font-style: italic; }
 
 /* R06: subscription Q&A MVP. */
+.NB-ai-ask,
+.NB-scheduled-briefs,
+.NB-notifications {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
 .NB-ai-ask {
     margin-left: 4px;
 }
@@ -8034,3 +8041,124 @@ body.NB-digest-open #story_taskbar {
 .NB-ask-sources li {
     margin: 3px 0;
 }
+
+/* R08: scheduled briefs and in-app notifications. */
+.NB-saved-searches-header .NB-scheduled-briefs,
+.NB-saved-searches-header .NB-notifications {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 11px;
+    opacity: .65;
+    padding: 2px 4px;
+    position: relative;
+}
+.NB-saved-searches-header .NB-scheduled-briefs:hover,
+.NB-saved-searches-header .NB-notifications:hover { opacity: 1; }
+.NB-notifications-badge {
+    display: inline-block;
+    min-width: 14px;
+    margin-left: 3px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+    font-size: 9px;
+    line-height: 14px;
+    text-align: center;
+}
+.NB-brief-dialog,
+.NB-notifications-dialog {
+    box-sizing: border-box;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    padding: 16px 18px 18px;
+    color: var(--nb-text);
+}
+.NB-brief-title { margin: 0 0 6px; font-size: 18px; }
+.NB-brief-hint { margin: 0 0 12px; color: var(--nb-text-soft); font-size: 12px; line-height: 1.5; }
+.NB-brief-list { margin-bottom: 14px; }
+.NB-brief-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--nb-border);
+}
+.NB-brief-row-main { min-width: 0; }
+.NB-brief-row-main strong { display: block; font-size: 13px; }
+.NB-brief-status { display: block; margin-top: 2px; color: var(--nb-muted); font-size: 11px; }
+.NB-brief-row-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.NB-brief-row-actions button,
+.NB-brief-preview,
+.NB-notification-mark,
+.NB-notifications-read-all {
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--nb-text-2);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 3px 7px;
+}
+.NB-brief-row-actions button:hover,
+.NB-brief-preview:hover,
+.NB-notification-mark:hover,
+.NB-notifications-read-all:hover { background: var(--nb-hover); color: var(--nb-text); }
+.NB-brief-form h4 { margin: 0 0 8px; font-size: 14px; }
+.NB-brief-form label { display: block; margin: 0 0 8px; color: var(--nb-text-soft); font-size: 12px; }
+.NB-brief-form input,
+.NB-brief-form select {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    margin-top: 3px;
+    padding: 5px 6px;
+    border: 1px solid var(--nb-border);
+    border-radius: 4px;
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+}
+.NB-brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.NB-brief-check { display: flex; align-items: center; gap: 6px; }
+.NB-brief-check input { display: inline-block; width: auto; margin: 0; }
+.NB-brief-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.NB-brief-message { color: var(--nb-text-soft); font-size: 11px; }
+.NB-notification-row { padding: 8px 0; border-bottom: 1px solid var(--nb-border); }
+.NB-notification-title { font-size: 13px; font-weight: var(--nb-fw-semibold); }
+.NB-notification-body { margin-top: 2px; color: var(--nb-text-soft); font-size: 12px; white-space: pre-wrap; }
+.NB-notification-actions { display: flex; gap: 8px; margin-top: 5px; font-size: 11px; }
+.NB-notification-actions a { color: var(--nb-accent); }
+@media (max-width: 600px) {
+    .NB-brief-grid { grid-template-columns: 1fr; }
+    .NB-brief-row { display: block; }
+    .NB-brief-row-actions { margin-top: 6px; }
+}
+
+/* R08: standalone scheduled brief page opened from an in-app notification. */
+.NB-brief-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 72px;
+    color: var(--nb-text);
+}
+.NB-brief-kicker {
+    margin: 0 0 6px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-2);
+    font-weight: var(--nb-fw-semibold);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.NB-brief-page h1 { margin: 0 0 8px; font-size: 28px; }
+.NB-brief-meta { margin: 0 0 28px; color: var(--nb-meta); font-size: 13px; }
+.NB-brief-overview { margin: 0 0 28px; font-size: 16px; line-height: 1.65; }
+.NB-brief-source { margin: 0 0 24px; padding-top: 18px; border-top: 1px solid var(--nb-border); }
+.NB-brief-source h2 { margin: 0 0 8px; font-size: 16px; }
+.NB-brief-source p { margin: 0 0 10px; line-height: 1.6; }
+.NB-brief-source ul { margin: 0; padding-left: 20px; }
+.NB-brief-source li { margin: 4px 0; line-height: 1.5; }
+.NB-brief-back { margin-top: 36px; font-size: 13px; }

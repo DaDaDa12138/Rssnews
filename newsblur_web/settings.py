@@ -341,6 +341,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "reap-ai-digests",
         "schedule": datetime.timedelta(minutes=10),
     },
+    "dispatch-scheduled-digests": {
+        "task": "dispatch-scheduled-digests",
+        "schedule": datetime.timedelta(minutes=1),
+    },
 }
 
 # ===========================
@@ -521,6 +525,7 @@ AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
 # unbounded provider spend. The default is safe for an installation that never
 # opted into paid calls.
 AI_ALLOW_UNBOUNDED_BUDGET = env_bool("AI_ALLOW_UNBOUNDED_BUDGET", False)
+AI_SCOPE_BACKGROUND = env_bool("AI_SCOPE_BACKGROUND", True)
 
 TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)
 # auto tries the DLX sidecar first and falls back to Bing when DeepL rate limits the

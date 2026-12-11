@@ -30,6 +30,7 @@ import zlib
 import requests
 from django.conf import settings
 
+from apps.reader import ai_budget
 from apps.reader.models import AISettings, StorySummary
 
 logger = logging.getLogger(__name__)

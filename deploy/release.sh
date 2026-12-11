@@ -93,7 +93,7 @@ run_remote() {
     rssh bash -s -- \
         "$mode" "$tag" "$IMAGE_REPO" "$COMPOSE_FILE" "$BACKUP_DIR" \
         "${ALLOW_IRREVERSIBLE_MIGRATIONS:-0}" "${ALLOW_FORWARD_SCHEMA_ROLLBACK:-0}" \
-        "${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}" "${ROLLBACK_REASON:-}" "$REMOTE_DIR" \
+        "${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}" "${ROLLBACK_REASON:--}" "$REMOTE_DIR" \
         "${R12_BACKUP_MODE:-full}" \
         < "$REPO_ROOT/deploy/remote-release.sh"
 }

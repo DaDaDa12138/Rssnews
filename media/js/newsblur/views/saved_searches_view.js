@@ -1239,7 +1239,18 @@ NEWSBLUR.Views.NotificationsDialog = {
                 $(dialog.data[0]).show();
                 self.bind(dialog);
                 self.load(dialog);
-                _.defer(function () { $.modal.resize(); });
+                self.recenter(dialog);
+            }
+        });
+    },
+    recenter: function (dialog) {
+        _.defer(function () {
+            $.modal.resize();
+            var $container = $(dialog.container);
+            var height = $container.outerHeight();
+            var viewport = $(window).height();
+            if (height && height < viewport - 20) {
+                $container.css('top', Math.round((viewport - height) / 2));
             }
         });
     },
@@ -1300,7 +1311,7 @@ NEWSBLUR.Views.NotificationsDialog = {
             });
             $dialog.data('next-before', data.next_before || null);
             $dialog.find('.NB-notifications-more').attr('hidden', !data.has_more);
-            _.defer(function () { $.modal.resize(); });
+            self.recenter(dialog);
         });
     }
 };

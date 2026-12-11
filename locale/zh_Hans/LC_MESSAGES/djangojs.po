@@ -8139,3 +8139,5 @@ msgstr "未配置并发上限。"
 
 msgid "%(tokens)s tokens were sent with unknown billing (timeouts or disconnects)."
 msgstr "有 %(tokens)s 个 token 的计费状态未知（超时或连接中断）。"
+msgid "Unread above"
+msgstr "以上未读"

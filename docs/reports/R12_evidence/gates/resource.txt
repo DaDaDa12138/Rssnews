@@ -1,0 +1,9 @@
+R12 local resource gate
+date: 2026-12-12T12:37:39+08:00
+threshold: 2048 MiB available for heavy build
+
+               total        used        free      shared  buff/cache   available
+Mem:            5927        5525         178        1330        1815         401
+Swap:              0           0           0
+
+decision: local heavy build NOT_RUN; GitHub-hosted build used.

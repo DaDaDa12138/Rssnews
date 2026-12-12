@@ -465,6 +465,16 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.12.0（2026-12-12，R12 生产审计、内容预检、用量留存与真实 UI 复验）
+
+- 空正文/纯图片正文在调用 provider 前被拒绝，返回中文提示，不产生 provider attempt 或 usage 记录；简报/通知清除 `[[实体]]` 与 `[[#hash]]` 标记。
+- 新增 `AIUsageDaily` 聚合账本，按天/类别/模型保留 attempts 与 token；测试账号删除后历史仍保留。
+- 非管理员偏好设置不再暴露宿主磁盘、数据库大小和剩余空间；接口 403、前端隐藏整行。
+- Ask 五范围异步补齐，长范围选项不再挤出提交按钮；通知弹窗异步 resize；简报高级选项展开不再裁切。
+- 发布接入全量备份门禁（PostgreSQL + Redis + media，SHA256 + 隔离恢复）；生产部署 `6d7d99c-ci-1`，上一版 `7542b87-ci-1`。
+- 真实生产：Ask digest 70–74 覆盖 topic/event/feed/folder/all；自然 Beat run 9/10 → digest 76/77、通知 7/8；50 张生产截图、56 行矩阵 46 PASS/10 PARTIAL/0 BROKEN、62 条发现。
+- 已知：移动 More sheet 与通知叠加、360/390 顶部裁切、390 文章栏过窄、英文 `1 feeds`、主题占位符英文、200% 缩放横向裁切。
+
 ### v0.11.0（2026-12-11，R11 托管构建、不可变镜像发布与生产 UI/AI 复验）
 
 - 发布链改为 GitHub Actions 托管构建：`ubuntu-latest` 上校验静态清单、`manage.py check`、`makemigrations --check`，产出压缩镜像归档、`SHA256SUMS` 和 `build-manifest.json`（config image ID 与 manifest digest 分开记录）。

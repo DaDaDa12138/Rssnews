@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.12.0 — R12 生产审计、内容预检、用量留存与真实 UI 复验（生产发布，2026-12-12）
+
+状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 AI/自然调度复验**。发布时仍有 3 个移动布局 OPEN、2 个 i18n PARTIAL，未宣称全绿。
+
+### AI 输入与输出
+
+- 新增 `ai_content`：解码/规范化正文，去除 script/style、HTML、软连字符、零宽/控制字符和图片占位符；纯图片/空正文在 reserve/provider 前返回 `no_content`，不产生 `AIProviderAttempt` 或 `AIUsageDaily`。
+- `ai_summary`/`ai_inputs`/`ai_digest` 的 overview、source、question、event、stream 路径统一过滤，结果记录 `no_content_count`。
+- 新增 `ai_rich.render_ai_text`：HTML 转义，`[[实体]]` → `<mark>`，`[[#hash]]` 删除；简报页与通知正文不再显示原始模型标记。
+- 生产纯图片故事返回“这篇文章没有可读正文，无法生成摘要。”，attempts 与 usage 均不增加。
+
+### 用量与预算
+
+- 新增 `AIUsageDaily`（`reader_aiusagedaily`，迁移 `0031`），按天/类别/模型聚合 attempts/ok/error、prompt/completion/total、provider/estimated/unknown、may-have-billed；原始 attempt 保留 30 天。
+- 聚合账本在测试账号删除后仍保留：manual 8 次/59,958 tokens，scheduled 4 次/22,635 tokens；UNKNOWN 0。
+- 自动子配额继续只由 scheduled 消耗，manual 使用全局余量；真实自动日 22,635/600,000。
+
+### Ask 与界面
+
+- Ask 首屏先渲染 all/feed/folder，异步补齐 topic/event 后恢复选择与提交；失败显示 Retry。
+- Ask 范围行改 grid + `min-width:0`，长事件名不再把提交按钮挤出弹窗；1440 对话框 624px、360 提交 292×44。
+- 通知弹窗补 `var self = this`，异步行追加后 resize/recenter；容器 294px、动作可见。
+- 简报 `details > summary` 统一 resize；高级选项容器 691px。
+- 非管理员偏好设置不再返回磁盘/数据库/媒体容量；`storage_usage` 返回 403，前端隐藏整行。
+
+### 发布与备份
+
+- `release.sh` 接入 `BACKUP_MODE=full|db`；full 检查 512MB、上传 backup-all/verify-backup、校验 SHA256、隔离恢复，失败不切容器。
+- 修复空 `ROLLBACK_REASON` 经 SSH 丢参导致远端目录错位。
+- 全量备份 `full-20261212-003419`：22M，PostgreSQL 15M、Redis 2,658 keys、media 6,644 entries，隔离恢复 PASS。
+- 生产部署 `6d7d99c-ci-1`，上一版 `7542b87-ci-1`；config ID `sha256:a94f1d74…`，CI `48824745748`、镜像 `48824778066` 通过。
+
+### 真实生产验证
+
+- Ask digest 70–74 覆盖 topic/event/feed/folder/all；event 回答明确说明合成事件三篇报道无关；无匹配返回 `no_match` 且不创建 digest。
+- 自然 Beat run 9/10：digest 76（3 篇）与 77（2 篇），通知 7/8，brief page 直接读持久化结果，scheduled attempts 5,665/5,587 tokens。
+- 50 张生产截图（唯一 SHA-256）、56 行矩阵（46 PASS/10 PARTIAL/0 BROKEN）、62 条发现（R12 新增 12 条）。
+
+### 已知
+
+- R12-UI-007 移动 More sheet 留在通知/简报弹窗后面；R12-UI-008 360/390 顶部 feedbar 裁切；R12-UI-009 390 文章栏约 250px。
+- R12-I18N-010 中文主题弹窗占位符仍英文；R12-I18N-011 英文 `1 feeds`；200% 缩放横向裁切。
+- 本地 heavy 构建被资源门禁拒绝（1,926 MiB < 2,048），改用 GitHub-hosted 构建，未绕过门禁。
+
 ## v0.11.0 — R11 托管构建、不可变镜像发布与生产复验（生产发布，2026-12-11）
 
 状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 UI/AI/自然调度复验**。

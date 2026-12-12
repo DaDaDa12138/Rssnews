@@ -1,0 +1,75 @@
+# R12 production audit 2026-12-11T13:13:12Z
+2026-12-11T13:13:12Z
+44d50d9-ci
+phase=succeeded
+current_tag=44d50d9-ci
+previous_tag=2f8abfb-ci
+candidate_tag=44d50d9-ci
+stamp=20261211-193242
+updated_at=2026-12-11T11:33:57Z
+phase_at=1796988837
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-600971-20261211-193242
+detail=backup=/srv/backups/newsblur-20261211-193242.dump
+image=sha256:ef3554964a9f9473b9ce03a30fd19848020875fbb94088fcfbd6e02d3d94bbea started=2026-12-11T11:33:24.008191008Z restarts=0 oom=false
+live=400
+ready=400
+1207
+0
+0
+13
+ERROR:  syntax error at or near "\"
+LINE 1: ...select count(*) from reader_aidigest where status=\x27done\x...
+                                                             ^
+ai:budget:auto:day:20261211=5421
+ai:budget:auto:month:202612=5421
+ai:budget:day:20261211=112435
+ai:budget:month:202612=308465
+ai:budget:settled:074cc5f6a0a34236b71e4fc97d2a5b39=1
+ai:budget:settled:1ac7673d3b014132bb4a89fab96b2e94=1
+ai:budget:settled:2c8acbd034ec4fa2bf03522a33493060=1
+ai:budget:settled:30ee5062e4674a90ba76054e9e84c5a5=1
+ai:budget:settled:3aea9e7d33de4a0fbd0ab675000a482a=1
+ai:budget:settled:3b1076927f764bd7b06308e30392f1df=1
+ai:budget:settled:3c4c1952a1414b2c8503d5039db439b7=1
+ai:budget:settled:3d3882ee023548d7a888f99839e38542=1
+ai:budget:settled:53d2491ade014fcb82188007f31cd1d3=1
+ai:budget:settled:6620008b067d4784b1269b257fea6f00=1
+ai:budget:settled:67db80e5baa6406798ef059da42350a8=1
+ai:budget:settled:682f9cfc17f147dc807676fa5f5ac92e=1
+ai:budget:settled:6f57178389e347be96ee7b2b18885970=1
+ai:budget:settled:738ec0c671914a0a94899c505b7983ef=1
+ai:budget:settled:77a105913cc9480489bd9973ce1642b3=1
+ai:budget:settled:79e21804f64143b8bbb9a19669ef0f56=1
+ai:budget:settled:81286cad1d9346c19c11fb2ba532c3cd=1
+ai:budget:settled:84cf045f5c6c443f80a283bed18131f0=1
+ai:budget:settled:869465d1ec9e4f83af82dc5e15407d2c=1
+ai:budget:settled:8727546e0ba94fcd950f57b90483e7ff=1
+ai:budget:settled:88dc7bfc64b54c14aa40ed1f50baab9d=1
+ai:budget:settled:943f0e2f01184d17b1b793310a6c951f=1
+ai:budget:settled:94e70f4ae57e4d229b03fa922cb12202=1
+ai:budget:settled:a246a3e97d554c73b576be6f78f99b22=1
+ai:budget:settled:a262d61baffb4f5e889ffb18d673a6f6=1
+ai:budget:settled:a589500f3a40444b929e8ac1dabb5560=1
+ai:budget:settled:a85060d9e2fd452d8c89e5822aaab0dc=1
+ai:budget:settled:a8944def478a4799ae2969ace60a7398=1
+ai:budget:settled:ac8b47885c684a679ce07d46e14af1c6=1
+ai:budget:settled:b0f096f399b84508812e4c7357acc80e=1
+ai:budget:settled:b41f18a7c3524b7d8217dc3f5dddfd4d=1
+ai:budget:settled:ca40b72eee374f9d83763fd83afd5c5e=1
+ai:budget:settled:cbd545c8f1c94e9db3c99d5606cacef1=1
+ai:budget:settled:cbedd68ac15c48d699bd5b6d33982a35=1
+ai:budget:settled:d00f63dd96ba4276882439cb464e157d=1
+ai:budget:settled:d1fefbdd0cb2418e92314384101a3935=1
+ai:budget:settled:d74da54553a8478584627c15e9a31cdf=1
+ai:budget:settled:dd75f5273fdf4f6fb0570e6eca99a7e5=1
+ai:budget:settled:ddf4511ae7be4f63b95f974cf3f30dd0=1
+ai:budget:settled:e041e50a97b540428904ceac41cac4c0=1
+ai:budget:settled:e3efd4d978f54fdcad7e9c1521409786=1
+ai:budget:settled:e9de47edcde843b0b48172cdb0bb8a79=1
+ai:budget:settled:ec802f67a2e24a3fac5323c76ab58cc8=1
+ai:budget:settled:eca4302cc98d40e2bf90f1cce24a7ca8=1
+ai:budget:settled:ed1788b739cb45a698bac6cdb4bd6514=1
+ai:budget:settled:edd00293687343aaa2deb0f1c4ead7e0=1
+ai:budget:settled:f8008d36a64b4f7fa901418c972a88c3=1
+/dev/sda1        98G   33G   61G  36% /
+mem_available_mib=2359

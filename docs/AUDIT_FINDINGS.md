@@ -23,6 +23,27 @@ host credentials belong here.
 | Log secret scan | CHECKED | count-only scan for key-shaped strings |
 | Production fault injection | NOT_RUN | explicitly out of scope |
 
+## R12 update (2026-12-12)
+
+Coverage: Web/Gunicorn, PostgreSQL, Redis, AI worker, Beat, feeds/events, AI budget, backups, images, disk. Production image `6d7d99c-ci-1`; 1h web 0 ERROR; health live/ready/worker/AI 200; restarts 0/OOM false. Full backup `full-20261212-003419` verified by isolated restore.
+
+New findings (full evidence in `docs/reports/R12_FINDINGS.json`):
+
+- `R12-AI-001` image/empty body reached provider — FIXED_VERIFIED: preflight rejects before reserve/provider; production image story produced no attempt/usage.
+- `R12-AI-002` `[[...]]` markers in brief/notification — FIXED_VERIFIED: brief template sanitizer and notification body stripper.
+- `R12-SEC-003` non-staff preferences exposed host capacity — FIXED_VERIFIED: 403 + hidden row.
+- `R12-UI-004` Ask long scope pushed submit outside dialog — FIXED_VERIFIED: grid/min-width/96px submit.
+- `R12-UI-005` notification modal clipped after async rows — FIXED_VERIFIED: `self` receiver + resize.
+- `R12-UI-006` brief advanced details clipped — FIXED_VERIFIED: details resize.
+- `R12-UI-007` mobile More sheet stays behind notifications/briefs — OPEN.
+- `R12-UI-008` 360/390 feed header clipped — OPEN.
+- `R12-UI-009` 390 article column ~250px — OPEN.
+- `R12-I18N-010` topic placeholders English — OPEN.
+- `R12-I18N-011` English `1 feeds` — PARTIAL.
+- `R12-OPS-012` release lacked full backup gate — FIXED_VERIFIED: PostgreSQL + Redis + media, SHA256 + isolated restore.
+
+Historical `PROD-003` and `PROD-028` are now FIXED_VERIFIED in `R12_FINDINGS.json`; other R11 OPEN/PARTIAL items remain as recorded there.
+
 ## Findings
 
 ### PROD-001 — Database says AI is enabled, deployment does not

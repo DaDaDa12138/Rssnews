@@ -1,0 +1,136 @@
+{
+  "round": "R12",
+  "status": "released_with_known_ui_partials",
+  "generated_at": "2026-12-12T04:40:00Z",
+  "baseline": {
+    "version": "v0.11.0",
+    "commit": "44d50d9",
+    "image": "rssnews/web:44d50d9-ci"
+  },
+  "release": {
+    "version": "v0.12.0",
+    "commit": "6d7d99c",
+    "image": "rssnews/web:6d7d99c-ci-1",
+    "image_id": "sha256:a94f1d7402aa9c39655cecc913167b94ad44e85392bd1efead5303c75eb202f1",
+    "previous_image": "rssnews/web:7542b87-ci-1",
+    "archive_sha256": "3eb3eed5c8c0ccc03d97bd1dfa3961588e51388160212b7f61bc47e02d75e7f4",
+    "archive_bytes": 202710694,
+    "ci_run": "48824745748",
+    "image_run": "48824778066"
+  },
+  "tests": {
+    "django": 791,
+    "deploy": 28,
+    "migration_audit": "pass",
+    "check": "pass",
+    "makemigrations_check": "no changes",
+    "js_check": "pass"
+  },
+  "production": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5082,
+    "subscriptions": 37,
+    "active_subscriptions": 34,
+    "ai_digests": 28,
+    "schedules": 0,
+    "runs": 0,
+    "notifications": 0,
+    "topics": 0,
+    "provider_attempts": 12,
+    "usage": {
+      "manual_attempts": 8,
+      "manual_tokens": 59958,
+      "scheduled_attempts": 4,
+      "scheduled_tokens": 22635,
+      "unknown": 0
+    },
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "web_errors_1h": 0,
+    "restarts": 0,
+    "oom": false,
+    "disk_used": "35G",
+    "disk_free": "59G",
+    "disk_percent": 38
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261212-003419",
+    "bytes": "22M",
+    "postgres": "15M",
+    "redis_keys": 2658,
+    "media_entries": 6644,
+    "checksums": "pass",
+    "isolated_restore": "pass"
+  },
+  "screenshots": {
+    "total": 50,
+    "unique_sha256": 50,
+    "index": "docs/reports/R12_SCREENSHOT_INDEX.md",
+    "json": "docs/reports/R12_SCREENSHOT_INDEX.json"
+  },
+  "feature_matrix": {
+    "total": 56,
+    "pass": 46,
+    "partial": 10,
+    "broken": 0
+  },
+  "findings": {
+    "total": 62,
+    "r12_new": 12,
+    "fixed_verified": 9,
+    "open": 10,
+    "partial": 8
+  },
+  "live_ai": {
+    "ask_digests": [
+      70,
+      71,
+      72,
+      73,
+      74
+    ],
+    "ask_scopes": [
+      "topic",
+      "event",
+      "feed",
+      "folder",
+      "all"
+    ],
+    "natural_runs": [
+      9,
+      10
+    ],
+    "natural_digests": [
+      76,
+      77
+    ],
+    "image_preflight": "no_content, no attempt, no usage"
+  },
+  "known_open": [
+    "R12-UI-007 mobile sheet stacks over notifications",
+    "R12-UI-008 360/390 feed header clipped",
+    "R12-UI-009 mobile article column too narrow",
+    "R12-I18N-010 topic placeholders English",
+    "R12-I18N-011 English 1 feeds",
+    "200% zoom horizontal clipping"
+  ],
+  "not_run": [
+    "local heavy image build (resource gate: 1926 MiB < 2048)",
+    "production fault injection",
+    "currency cost reconciliation"
+  ],
+  "artifacts": [
+    "docs/reports/R12_DEVELOPMENT_REPORT.md",
+    "docs/reports/R12_FINDINGS.json",
+    "docs/reports/R12_FEATURE_MATRIX.md",
+    "docs/reports/R12_SCREENSHOT_INDEX.md",
+    "docs/reports/R12_SCREENSHOT_INDEX.json",
+    "docs/reports/R12_EVIDENCE.zip",
+    "docs/reports/R12_UI_EVIDENCE.zip"
+  ]
+}

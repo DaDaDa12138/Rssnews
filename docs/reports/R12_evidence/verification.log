@@ -1,0 +1,72 @@
+R12 verification log
+====================
+
+Host: production VPS (SSH alias `rssnews`), Asia/Shanghai
+Code: 6d7d99c96fe74e531f22a4ceeec7df4a1a37b9a9
+Image: rssnews/web:6d7d99c-ci-1
+
+1. CI (GitHub Actions)
+   gh run view 48824745748 --json conclusion,jobs
+   conclusion=success
+   jobs: Compose config renders=success; Deploy script scenarios=success;
+         Django checks and tests=success
+   gh run view 48824778066 --json conclusion
+   conclusion=success
+
+2. Local tests (before final docs)
+   make test-all ARGS='--keepdb --noinput'
+   791 Django tests OK
+   28 deploy tests OK
+   migration audit OK
+   manage.py check: no issues
+   makemigrations --check: no changes
+   node --check: pass
+   Note: local heavy image build NOT_RUN; resource gate required 2048 MiB,
+   host had 1926 MiB available. The release image was built on GitHub-hosted
+   ubuntu-latest, not by lowering the gate.
+
+3. Production image and health
+   docker inspect newsblur_web
+   Config.Image=rssnews/web:6d7d99c-ci-1
+   Image=sha256:a94f1d7402aa9c39655cecc913167b94ad44e85392bd1efead5303c75eb202f1
+   State=running RestartCount=0 OOMKilled=false
+   docker exec newsblur_web curl -H 'Host: newsblur.uhi.site' \
+     -H 'X-Forwarded-Proto: https' http://127.0.0.1:8000/_health/{live,ready,worker,ai}
+   live 200; ready 200; worker 200; ai 200
+   docker logs newsblur_web --since 1h | grep -cE 'ERROR|Traceback|Exception'
+   0
+   df -h /: 35G used, 59G free, 38%
+
+4. Full backup gate
+   /srv/backups/full-20261212-003419 (22M)
+   postgres.dump 15M; redis.rdb 2,658 keys; media.tar.gz 6,644 entries
+   SHA256SUMS verified; verify-backup.sh isolated restore PASS
+   restore check: 3 users, 44 feeds, 5,042 stories, 40 subscriptions,
+   8 starred, 70 migrations (at deploy time; test account deleted afterwards)
+
+5. Real AI / Ask / schedule
+   Ask digests 70-74: topic, event, feed, folder, all; all status=done.
+   Event answer stated the three synthetic cluster reports were unrelated.
+   No-match requests returned no_match and created no digest.
+   Image-only story: localized no-content message; AIProviderAttempt and
+   AIUsageDaily unchanged (2 attempts before/after).
+   Natural schedule pk5:
+     run 9 key 5:20261211T155311Z -> digest 76 (3 stories), notification 7
+     run 10 key 5:20261211T160824Z -> digest 77 (2 stories), notification 8
+   AIUsageDaily after cleanup:
+     manual 8 attempts / 59,958 tokens
+     scheduled 4 attempts / 22,635 tokens
+     UNKNOWN 0
+
+6. Screenshots
+   find docs/reports/R12_evidence/production -name '*.png' | wc -l
+   50
+   unique SHA-256 count: 50
+   Index: docs/reports/R12_SCREENSHOT_INDEX.json
+
+7. Cleanup
+   Deleted user r12_probe_prod pk16, 9 digests, 1 schedule/3 runs,
+   2 notifications, 1 topic, event cluster 95.
+   Remaining: 2 users, 44 feeds, 5,082 stories, 28 AI digests,
+   0 schedules/runs/notifications/topics, 12 raw provider attempts.
+   AIUsageDaily retained; budget counters not refunded.

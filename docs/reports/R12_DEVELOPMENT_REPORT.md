@@ -147,12 +147,14 @@ event 回答明确指出合成事件的三篇报道彼此无关；feed/folder/al
 ## 7. 交付与清理
 
 - 代码：`6d7d99c`（`fix(profile): hide the whole storage preference row for readers`）。
-- 生产：`rssnews/web:6d7d99c-ci-1`，上一版 `7542b87-ci-1`。
+- 文档：`5a04954`；标签/发布：`v0.12.0`，https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.12.0
+- 生产：`rssnews/web:6d7d99c-ci-1`，上一版 `7542b87-ci-1`；保留 `44d50d9-ci`、`2f8abfb-ci` 作为回退。
 - 全量备份：`/srv/backups/full-20261212-003419`。
 - 验证账号：`r12_probe_prod` pk16 及其 9 个 digest、1 个计划/3 个 run、2 条通知、1 个主题、event cluster 95 已删除；生产恢复 2 用户/44 源/28 digest/0 计划/0 通知/0 主题。
 - 聚合账本：`AIUsageDaily` 保留 manual 8/59,958、scheduled 4/22,635；原始 attempt 12 条。
 - 截图：50 张，`docs/reports/R12_evidence/production/`；索引 `docs/reports/R12_SCREENSHOT_INDEX.md`/`.json`。
 - 通用证据 ZIP 不重复打包 50 张整图；UI ZIP 单独包含 50 张图与索引。
+- 清理：删除 `a9ce1ad-ci-1`、`e6755e1-ci-1`、`3f777d3...ci-4`、`b12586c-20261211-1204` 四个旧标签；磁盘 35G→33G，剩余 60G。
 - 未做：本地 heavy 构建（资源门禁拒绝）、生产故障注入、真实货币成本换算（provider 发票未对账）。
 
 ## 8. 结论口径

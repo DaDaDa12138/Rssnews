@@ -16,7 +16,11 @@
     "archive_sha256": "3eb3eed5c8c0ccc03d97bd1dfa3961588e51388160212b7f61bc47e02d75e7f4",
     "archive_bytes": 202710694,
     "ci_run": "48824745748",
-    "image_run": "48824778066"
+    "image_run": "48824778066",
+    "tag": "v0.12.0",
+    "tag_target": "6d7d99c",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.12.0",
+    "docs_commit": "5a04954"
   },
   "tests": {
     "django": 791,
@@ -54,9 +58,15 @@
     "web_errors_1h": 0,
     "restarts": 0,
     "oom": false,
-    "disk_used": "35G",
-    "disk_free": "59G",
-    "disk_percent": 38
+    "disk_used": "33G",
+    "disk_free": "60G",
+    "disk_percent": 36,
+    "images_retained": [
+      "6d7d99c-ci-1",
+      "7542b87-ci-1",
+      "44d50d9-ci",
+      "2f8abfb-ci"
+    ]
   },
   "backup": {
     "path": "/srv/backups/full-20261212-003419",

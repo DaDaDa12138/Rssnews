@@ -31,11 +31,15 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     },
 
     detail_content: function () {
-        var $content = $('.NB-story-content-container:visible').first();
+        // Only the article body is swapped. The container also holds the AI
+        // summary panel, the expander and the side options; replacing the whole
+        // container destroyed their event handlers and made the summary button
+        // dead after one translation toggle.
+        var $content = $('.NB-feed-story-content:visible').first();
         if ($content.length) return $content;
         var story = this.current_story();
         if (story && story.story_detail_view) {
-            return story.story_detail_view.$('.NB-story-content-container').first();
+            return story.story_detail_view.$('.NB-feed-story-content').first();
         }
         return $();
     },

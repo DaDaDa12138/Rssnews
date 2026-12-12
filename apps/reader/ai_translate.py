@@ -16,15 +16,19 @@ from apps.reader.models import TranslationCache
 
 TRANSLATION_VERSION = "r13-2026-12-12"
 MAX_PARAGRAPHS = 80
+MAX_INPUT_CHARS = 12000
+MAX_OUTPUT_TOKENS = 8000
 
 
-def _config():
+def _config(input_chars=0):
     base = ai_summary.get_config()
     if not base.usable:
         raise ai_summary.AISummaryError(-1, "AI translation is not configured")
-    # Translation needs more room than a one-line summary, but it must stay a
-    # bounded request: one article, not a whole feed.
-    max_tokens = max(600, min(1600, int(base.max_tokens or 400) * 2))
+    # A translated article needs roughly as many output tokens as the source
+    # text, not the 400-token budget of a short summary. Cap it so one very
+    # long article cannot turn into an unbounded request.
+    needed = 1200 + max(0, int(input_chars)) // 2
+    max_tokens = max(1600, min(MAX_OUTPUT_TOKENS, needed))
     return ai_summary.AIConfig(
         base.enabled, base.base_url, base.api_key, base.model, base.timeout,
         max_tokens, base.max_input_chars, base.source,
@@ -48,6 +52,11 @@ def _parse(text, fallback_title, fallback_paragraphs):
     raw = (text or "").strip()
     raw = re.sub(r"^```(?:json)?\s*", "", raw)
     raw = re.sub(r"\s*```$", "", raw)
+    if not raw:
+        raise ai_summary.AISummaryError(-1, "the translation response was empty")
+    start, end = raw.find("{"), raw.rfind("}")
+    if start >= 0 and end > start:
+        raw = raw[start:end + 1]
     try:
         data = json.loads(raw)
     except ValueError:
@@ -81,6 +90,14 @@ def translate_story(story, target_language=None, refresh=False):
     if not paragraphs:
         raise ai_summary.AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
     paragraphs = paragraphs[:MAX_PARAGRAPHS]
+    selected = []
+    input_chars = 0
+    for paragraph in paragraphs:
+        if selected and input_chars + len(paragraph) > MAX_INPUT_CHARS:
+            break
+        selected.append(paragraph)
+        input_chars += len(paragraph)
+    paragraphs = selected
     body = "\n\n".join(paragraphs)
     digest = hashlib.sha256(
         ("%s\x00%s\x00%s" % (story.story_hash, TRANSLATION_VERSION, body)).encode("utf-8")
@@ -101,7 +118,7 @@ def translate_story(story, target_language=None, refresh=False):
         except ValueError:
             pass
 
-    config = _config()
+    config = _config(len(body))
     source_language = ai_language.guess_language(title + " " + body) or "unknown"
     token = ai_language.set_output_language(target)
     try:

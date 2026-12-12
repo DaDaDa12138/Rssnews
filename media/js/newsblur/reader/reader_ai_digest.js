@@ -1114,8 +1114,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         $.make('span', { className: 'NB-digest-history-status' }, label),
                         $.make('span', { className: 'NB-digest-history-meta' },
                             (row.question ? row.question.slice(0, 48) + ' · ' : '') +
-                            interpolate(gettext('%(feeds)s feeds · %(stories)s stories'),
-                                { feeds: row.feed_count, stories: row.story_count }, true)),
+                            (row.feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(feeds)s feeds'), { feeds: row.feed_count }, true)) +
+                            ' · ' +
+                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true))),
                         $actions,
                         $.make('button', { type: 'button', className: 'NB-digest-history-delete' }, '×')
                     ]));

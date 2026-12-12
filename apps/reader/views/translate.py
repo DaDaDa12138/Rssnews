@@ -8,6 +8,8 @@ in the body's code field, the way every other reader endpoint reports them.
 
 import json as jsonlib
 
+from django.utils.translation import gettext as _
+
 from ._base import *  # noqa: F401,F403
 
 from apps.reader import ai_language, ai_summary, ai_translate, translation

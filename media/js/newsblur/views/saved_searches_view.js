@@ -1401,7 +1401,7 @@ $(document).on('click.NBBriefs', '.NB-scheduled-briefs', function (e) {
     e.preventDefault();
     $('.NB-tracking-menu').attr('hidden', 'hidden');
     $('.NB-tracking-toggle').attr('aria-expanded', 'false');
-    window.location.href = '/briefs/';
+    window.location.href = '/reader/briefs/';
 });
 $(document).on('click.NBAlerts', '.NB-notifications', function (e) {
     e.preventDefault();

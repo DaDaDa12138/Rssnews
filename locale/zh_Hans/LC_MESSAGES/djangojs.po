@@ -8210,3 +8210,12 @@ msgstr "繁体中文"
 
 msgid "Korean"
 msgstr "韩语"
+
+msgid "1 story"
+msgstr "1 篇文章"
+
+msgid "%(feeds)s feeds"
+msgstr "%(feeds)s 个订阅源"
+
+msgid "%(stories)s stories"
+msgstr "%(stories)s 篇文章"

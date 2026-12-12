@@ -115,7 +115,7 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
                 reader.open_starred_stories();
                 break;
             case 'digest':
-                window.location.href = '/briefs/';
+                window.location.href = '/reader/briefs/';
                 break;
             case 'add':
                 // The rail owns the add entry now; the sidebar row and footer "+"

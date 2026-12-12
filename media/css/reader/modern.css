@@ -3543,6 +3543,9 @@ body.NB-dark .NB-feeds-header-container {
 
 .NB-feedlist .folder > .folder_title.NB-sticky-sidebar-folder {
     position: sticky;
+    /* The feed list is already below the fixed header; `top: 68px` made the
+       sticky folder title slide down over the first feed and hide it. */
+    top: 0;
 }
 
 .NB-feedlist .folder > .folder_title .feed_counts_floater {

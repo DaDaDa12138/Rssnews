@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load i18n ai_rich %}
+
+{% block bodyclass %}NB-body-main{% endblock %}
+
+{% block content %}
+{% trans "AI brief" as ai_brief_label %}
+<main class="NB-briefs-workspace">
+  <header class="NB-briefs-head">
+    <div>
+      <p class="NB-brief-kicker">{% trans "AI briefs" %}</p>
+      <h1>{% trans "Briefs" %}</h1>
+      <p class="NB-brief-meta">{% trans "Your latest summary, the history, and the schedules that produce them." %}</p>
+    </div>
+    <div class="NB-briefs-actions">
+      <a class="NB-button" href="/reader/#scheduled-briefs">{% trans "New brief" %}</a>
+      <a class="NB-button NB-button-quiet" href="/reader/#scheduled-briefs">{% trans "Manage schedules" %}</a>
+    </div>
+  </header>
+
+  {% if latest %}
+  <section class="NB-briefs-latest" aria-labelledby="NB-briefs-latest-title">
+    <div class="NB-briefs-section-head">
+      <h2 id="NB-briefs-latest-title">{% trans "Latest brief" %}</h2>
+      <span class="NB-brief-meta">{{ latest.created_at|date:"Y-m-d H:i" }} · {% blocktrans count count=latest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %}</span>
+    </div>
+    <article class="NB-briefs-card">
+      <h3><a href="{% url 'ai-brief-page' latest.pk %}">{{ latest.options.schedule_name|default:ai_brief_label }}</a></h3>
+      {% if latest.overview %}<div class="NB-brief-overview">{{ latest.overview|ai_rich }}</div>{% endif %}
+      <a class="NB-briefs-open" href="{% url 'ai-brief-page' latest.pk %}">{% trans "Open brief" %} →</a>
+    </article>
+  </section>
+  {% else %}
+  <p class="NB-briefs-empty">{% trans "No briefs yet. Create one from the AI digest page." %}</p>
+  {% endif %}
+
+  <section class="NB-briefs-history" aria-labelledby="NB-briefs-history-title">
+    <h2 id="NB-briefs-history-title">{% trans "History" %}</h2>
+    {% if digests %}
+    <ul class="NB-briefs-list">
+      {% for digest in digests %}
+      <li>
+        <a href="{% url 'ai-brief-page' digest.pk %}">
+          <span class="NB-briefs-list-title">{{ digest.options.schedule_name|default:ai_brief_label }}</span>
+          <span class="NB-brief-meta">{{ digest.created_at|date:"Y-m-d H:i" }} · {{ digest.story_count }} · {{ digest.status }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="NB-briefs-empty">{% trans "No history yet." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="NB-briefs-schedules" aria-labelledby="NB-briefs-schedules-title">
+    <h2 id="NB-briefs-schedules-title">{% trans "Scheduled briefs" %}</h2>
+    {% if schedules %}
+    <ul class="NB-briefs-list">
+      {% for schedule in schedules %}
+      <li>
+        <span class="NB-briefs-list-title">{{ schedule.name }}</span>
+        <span class="NB-brief-meta">
+          {% if schedule.active %}{% trans "Active" %}{% else %}{% trans "Paused" %}{% endif %}
+          · {{ schedule.get_cadence_display }} · {{ schedule.local_time|time:"H:i" }} {{ schedule.timezone }}
+          {% if schedule.next_run_at %}· {% trans "Next" %} {{ schedule.next_run_at|date:"Y-m-d H:i" }}{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="NB-briefs-empty">{% trans "No scheduled briefs yet." %}</p>
+    {% endif %}
+  </section>
+
+  {% if notifications %}
+  <section class="NB-briefs-notifications" aria-labelledby="NB-briefs-notifications-title">
+    <h2 id="NB-briefs-notifications-title">{% trans "Recent alerts" %}</h2>
+    <ul class="NB-briefs-list">
+      {% for note in notifications %}
+      <li><a href="{{ note.url|default:'/reader/' }}">{{ note.title }}</a> <span class="NB-brief-meta">{{ note.created_at|date:"Y-m-d H:i" }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

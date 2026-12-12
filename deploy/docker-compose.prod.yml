@@ -35,10 +35,6 @@ services:
       - NEWSBLUR_URL=${NEWSBLUR_URL:?missing in .env}
       - DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE:-newsblur_web.settings_production}
       - MALLOC_ARENA_MAX=2
-      - TRANSLATE_ENABLED=${TRANSLATE_ENABLED:-True}
-      - TRANSLATE_ENDPOINT=${TRANSLATE_ENDPOINT:-http://newsblur_deeplx:1188/translate}
-      - TRANSLATE_TOKEN=${TRANSLATE_TOKEN:-}
-      - TRANSLATE_TARGET_LANG=${TRANSLATE_TARGET_LANG:-ZH}
       # AI summaries. Any OpenAI-compatible /chat/completions endpoint works
       # (vLLM, Ollama, LM Studio, a hosted provider). Disabled until a base URL
       # and a model are set, so the button never shows up on an unconfigured box.
@@ -100,7 +96,6 @@ services:
     depends_on:
       - newsblur_db_postgres
       - newsblur_db_redis
-      - newsblur_deeplx
     ulimits:
       nproc: 10000
       nofile:
@@ -175,19 +170,3 @@ services:
       - ./docker/volumes/redis:/data
     command: redis-server /etc/redis/redis.conf --port 6579
 
-  newsblur_deeplx:
-    container_name: newsblur_deeplx
-    image: ghcr.io/owo-network/deeplx:latest
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      - TOKEN=${TRANSLATE_TOKEN:-}
-    mem_limit: 192m
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:1188/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s

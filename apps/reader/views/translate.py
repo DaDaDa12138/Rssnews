@@ -10,7 +10,7 @@ import json as jsonlib
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import translation
+from apps.reader import ai_language, ai_summary, ai_translate, translation
 
 
 @ajax_login_required
@@ -45,3 +45,43 @@ def translate_text(request):
         return dict(code=error.code, message=error.message)
 
     return dict(code=0, **result)
+
+
+@ajax_login_required
+@json.json_view
+def translate_article(request):
+    """Translate the current article, preserving paragraphs and the original toggle."""
+    if request.method != "POST":
+        return dict(code=-1, message="translation takes a POST")
+    if not ai_summary.is_configured():
+        return dict(code=-1, message="AI translation is not configured")
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body")
+    story_hash = payload.get("story_hash")
+    if not isinstance(story_hash, str) or not story_hash:
+        return dict(code=-1, message="story_hash is required")
+
+    story, _found = MStory.find_story(story_hash=story_hash)
+    if not story:
+        return dict(code=-1, message="that story is not available any more")
+    subscribed = UserSubscription.objects.filter(
+        user=request.user, feed_id=story.story_feed_id
+    ).exists()
+    starred = MStarredStory.objects.filter(
+        user_id=request.user.pk, story_hash=story_hash
+    ).exists()
+    if not (subscribed or starred):
+        return dict(code=-1, message="that story is not in your subscriptions")
+
+    target = ai_language.resolve(request, explicit=payload.get("target_language"))
+    try:
+        result = ai_translate.translate_story(
+            story, target_language=target, refresh=bool(payload.get("refresh"))
+        )
+    except ai_summary.AISummaryError as error:
+        return dict(code=error.code, message=_(error.message))
+    return dict(code=1, **result)

@@ -1,0 +1,49 @@
+"""R13: previewing a digest never calls the provider."""
+
+import json
+
+from django.contrib.auth.models import User
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.reader.models import AIProviderAttempt, MStory, UserSubscription
+from apps.profile.models import Profile
+from apps.rss_feeds.models import Feed
+
+
+@override_settings(
+    AI_ENABLED=True,
+    AI_BASE_URL="http://example.invalid/v1",
+    AI_MODEL="mock",
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+)
+class DigestPreviewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("preview", password="x")
+        self.feed = Feed.objects.create(feed_title="Preview", feed_address="http://example.invalid/feed")
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        MStory.objects.create(
+            story_feed_id=self.feed.pk,
+            story_title="A story",
+            story_content="<p>Enough readable text for a preview to count.</p>",
+            story_guid="preview-story",
+            story_date=timezone.now(),
+        )
+        Profile.objects.filter(user=self.user).update(preferences='{"language": "zh-hans"}')
+        self.client.force_login(self.user)
+
+    def test_preview_reports_counts_and_makes_no_attempt(self):
+        response = self.client.post(
+            reverse("ai-digest-preview"),
+            data=json.dumps({"feed_ids": [self.feed.pk], "window_hours": 24,
+                             "options": {"language": "", "source_language": "all"}}),
+            content_type="application/json",
+            HTTP_USER_AGENT="Mozilla/5.0",
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = json.loads(response.content)
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["total"], 1)
+        self.assertEqual(payload["output_language"], "zh-Hans")
+        self.assertEqual(AIProviderAttempt.objects.count(), 0)

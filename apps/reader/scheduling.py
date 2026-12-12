@@ -24,7 +24,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.urls import reverse
 
-from apps.reader import ai_content
+from apps.reader import ai_content, ai_language
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -85,6 +85,14 @@ def window_for(schedule, scheduled_for):
     until = scheduled_for.astimezone(UTC)
     since = until - datetime.timedelta(hours=max(1, int(schedule.window_hours)))
     return since, until
+
+
+def _output_language(schedule):
+    """FOLLOW_UI schedules use the owner's account locale, not the worker's."""
+    if not schedule.language or schedule.language.lower() == "auto":
+        from utils.languages import account_language
+        return ai_language.normalize(account_language(schedule.user.profile)) or "en"
+    return ai_language.normalize(schedule.language) or "en"
 
 
 def _timeline(run, kind, detail=""):
@@ -208,7 +216,7 @@ def _candidate_stories(schedule, feed_ids, since, until, max_stories):
 
 def select_incremental(schedule, run):
     """Select a bounded, authorized, genuinely new set for this occurrence."""
-    from apps.reader import ai_inputs, ai_worker
+    from apps.reader import ai_inputs, ai_language, ai_worker
     feed_ids = scope_feed_ids(schedule)
     if schedule.scope_kind == schedule.SCOPE_TOPIC and not feed_ids:
         return {"error": "the topic is paused, deleted or outside this reader's subscriptions"}
@@ -257,12 +265,14 @@ def select_incremental(schedule, run):
                 "stories": by_feed[feed_id],
             })
 
+    output_language = _output_language(schedule)
     filters = {
         "schedule_id": schedule.pk,
         "cadence": schedule.cadence,
         "scope_kind": schedule.scope_kind,
         "incremental": schedule.incremental,
-        "language": schedule.language,
+        "language": output_language,
+        "language_policy": ai_language.policy(schedule.language),
         "style": schedule.style,
     }
     manifest = ai_inputs.from_groups(
@@ -427,10 +437,13 @@ def dispatch_run(run, manual=False):
             _timeline(run, "no_new_content", "no new authorized stories")
             return "no_new_content"
 
+        output_language = _output_language(schedule)
         options = {
             "style": schedule.style,
             "length": schedule.style,
-            "language": schedule.language,
+            "language": output_language,
+            "output_language": output_language,
+            "language_policy": ai_language.policy(schedule.language),
             "scheduled_run_id": run.pk,
             "schedule_id": schedule.pk,
             "schedule_name": schedule.name,

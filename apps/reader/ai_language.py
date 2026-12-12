@@ -1,0 +1,165 @@
+"""One output-language contract for every AI surface.
+
+The UI locale is the default.  A caller may override it explicitly (a scheduled
+brief, a translation target, a query parameter), but an article's own language
+never silently becomes the answer language.  The context variable keeps the
+contract identical for request handlers and Celery workers without threading a
+new argument through every prompt builder.
+"""
+
+import contextvars
+import re
+
+from django.utils import translation
+
+from utils.languages import match_language
+
+FOLLOW_UI = "FOLLOW_UI"
+FIXED = "FIXED"
+
+LANGUAGE_NAMES = {
+    "en": "English",
+    "zh-Hans": "Simplified Chinese",
+    "zh-Hant": "Traditional Chinese",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "fr": "French",
+    "de": "German",
+    "es": "Spanish",
+    "pt-BR": "Brazilian Portuguese",
+    "ru": "Russian",
+    "ar": "Arabic",
+    "it": "Italian",
+    "nl": "Dutch",
+    "tr": "Turkish",
+    "pl": "Polish",
+    "vi": "Vietnamese",
+    "th": "Thai",
+    "id": "Indonesian",
+}
+ALIASES = {
+    "zh": "zh-Hans",
+    "zh-cn": "zh-Hans",
+    "zh-sg": "zh-Hans",
+    "zh-tw": "zh-Hant",
+    "zh-hk": "zh-Hant",
+    "pt": "pt-BR",
+}
+
+_current = contextvars.ContextVar("ai_output_language", default=None)
+
+
+def normalize(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip().replace("_", "-")
+    if not value or value.lower() == "auto":
+        return None
+    lowered = value.lower()
+    if lowered in ALIASES:
+        return ALIASES[lowered]
+    matched = match_language(value)
+    if matched and matched != "auto":
+        return matched
+    # Translation targets are not limited to the two UI catalogs.  Accept a
+    # well-formed BCP-47-ish tag only when it is one of the names we can instruct.
+    primary = lowered.split("-")[0]
+    for code in LANGUAGE_NAMES:
+        if code.lower() == lowered or code.lower().split("-")[0] == primary:
+            return code
+    return None
+
+
+def ui_locale(request=None):
+    if request is not None:
+        code = getattr(request, "LANGUAGE_CODE", None)
+        if code:
+            return normalize(code) or "en"
+    return normalize(translation.get_language()) or "en"
+
+
+def resolve(request=None, explicit=None, fallback="en"):
+    chosen = normalize(explicit)
+    if chosen:
+        return chosen
+    return ui_locale(request) or normalize(fallback) or "en"
+
+
+def policy(explicit=None):
+    return FIXED if normalize(explicit) else FOLLOW_UI
+
+
+def set_output_language(value):
+    return _current.set(normalize(value) or "en")
+
+
+def reset_output_language(token):
+    _current.reset(token)
+
+
+def current():
+    return _current.get() or normalize(translation.get_language()) or "en"
+
+
+def language_name(code=None):
+    code = normalize(code) or current()
+    return LANGUAGE_NAMES.get(code, code)
+
+
+def instruction(code=None):
+    code = normalize(code) or current()
+    name = language_name(code)
+    return (
+        " OUTPUT LANGUAGE CONTRACT: Write the entire answer in %s (%s), even when "
+        "the source articles, titles or quoted material are in another language. "
+        "Do not answer in the article's language unless it is also %s. Preserve "
+        "proper names, numbers, code, URLs and direct quotations accurately; "
+        "translate quoted titles only when needed for readability."
+    ) % (name, code, name)
+
+
+def with_instruction(system):
+    base = (system or "").strip()
+    return (base + instruction()).strip()
+
+
+# A deliberately small heuristic for the independent source-language filter.
+# It is not a language detector: it separates the scripts this deployment
+# actually receives, and returns None for mixed/unknown text.
+_SCRIPTS = (
+    ("zh", re.compile(r"[\u4e00-\u9fff]")),
+    ("ja", re.compile(r"[\u3040-\u30ff]")),
+    ("ko", re.compile(r"[\uac00-\ud7af]")),
+    ("ru", re.compile(r"[\u0400-\u04ff]")),
+    ("ar", re.compile(r"[\u0600-\u06ff]")),
+)
+
+
+def guess_language(text):
+    text = text or ""
+    counts = [(code, len(pattern.findall(text))) for code, pattern in _SCRIPTS]
+    code, count = max(counts, key=lambda item: item[1])
+    if count >= 4:
+        return code
+    letters = len(re.findall(r"[A-Za-z]", text))
+    if letters >= 20:
+        return "en"
+    return None
+
+
+def matches_source_language(story, wanted):
+    wanted = normalize(wanted)
+    if not wanted or wanted == "all":
+        return True
+    title = getattr(story, "story_title", "") or ""
+    body = getattr(story, "story_content", "") or ""
+    if not body:
+        compressed = getattr(story, "story_content_z", None)
+        if compressed:
+            try:
+                import zlib
+                body = zlib.decompress(compressed).decode("utf-8", "ignore")
+            except Exception:
+                body = ""
+    found = guess_language((title or "") + " " + (body or "")[:2000])
+    return found == wanted

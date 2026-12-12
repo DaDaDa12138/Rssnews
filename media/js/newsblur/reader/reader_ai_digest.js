@@ -16,6 +16,8 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.by_id = {};
     this.result = null;
     this.digest_id = null;
+    this.language = '';
+    this.source_language = 'all';
     this.$el = null;
     this.loading = false;
 
@@ -60,6 +62,26 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             type: 'button', className: 'NB-digest-history-button'
         }, gettext('History'));
 
+        this.$language = $('<select class="NB-digest-language" aria-label="' + gettext('Output language') + '"></select>');
+        _.each([
+            ['', gettext('Follow UI')], ['en', 'English'], ['zh-Hans', '简体中文'],
+            ['zh-Hant', '繁體中文'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'],
+            ['de', 'Deutsch'], ['es', 'Español']
+        ], function (item) {
+            self.$language.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
+        this.$source_language = $('<select class="NB-digest-source-language" aria-label="' + gettext('Source language') + '"></select>');
+        _.each([
+            ['all', gettext('Any source language')], ['zh', gettext('Chinese sources')],
+            ['en', gettext('English sources')], ['ja', gettext('Japanese sources')],
+            ['ko', gettext('Korean sources')], ['ru', gettext('Russian sources')],
+            ['ar', gettext('Arabic sources')]
+        ], function (item) {
+            self.$source_language.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
+        this.$preview = $.make('button', {
+            type: 'button', className: 'NB-digest-preview'
+        }, gettext('Preview'));
         this.$meta = $.make('span', { className: 'NB-digest-meta' });
 
         this.$el = $.make('div', { className: 'NB-digest-page' }, [
@@ -70,6 +92,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 ]),
                 $.make('div', { className: 'NB-digest-controls' }, [
                     this.$windows,
+                    this.$language,
+                    this.$source_language,
+                    this.$preview,
                     this.$history_button,
                     this.$generate
                 ])
@@ -111,6 +136,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
         this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
+        this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
+        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); });
+        this.$el.on('change', '.NB-digest-source-language', function () { self.source_language = $(this).val(); });
         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
         this.$el.on('click', '.NB-digest-select-none', function () { self.select_all(false); });
@@ -486,8 +514,45 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.stream_digest({
             feed_ids: ids,
             window_hours: this.hours,
-            options: { unread_only: false, per_feed: 0, max_stories: 0 },
+            options: {
+                unread_only: false, per_feed: 0, max_stories: 0,
+                language: this.language || '',
+                source_language: this.source_language || 'all'
+            },
             refresh: !!refresh
+        });
+    },
+
+    preview: function () {
+        var self = this;
+        var ids = this.selected_ids();
+        if (!ids.length || this.loading) return;
+        this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-preview'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({
+                feed_ids: ids,
+                window_hours: this.hours,
+                options: {
+                    unread_only: false, per_feed: 0, max_stories: 0,
+                    language: this.language || '', source_language: this.source_language || 'all'
+                }
+            }),
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.show_error(payload && payload.message);
+                    return;
+                }
+                self.$status.text(interpolate(
+                    gettext('%(stories)s stories · %(feeds)s sources · about %(tokens)s tokens · %(language)s'),
+                    {stories: payload.total, feeds: payload.feed_count, tokens: payload.estimated_tokens, language: payload.output_language}, true
+                ));
+            },
+            error: function () { self.show_error(gettext('Preview failed.')); }
         });
     },
 

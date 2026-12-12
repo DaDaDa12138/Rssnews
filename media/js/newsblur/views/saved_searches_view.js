@@ -938,7 +938,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             '<div class="NB-brief-grid">',
             '<label>' + gettext('Max stories') + '<input type="number" name="max_stories" min="1" max="100" value="40"></label>',
             '<label>' + gettext('Style') + '<select name="style"><option value="brief">' + pgettext('summary length', 'Brief') + '</option><option value="detailed">' + pgettext('summary length', 'Detailed') + '</option></select></label>',
-            '<label>' + gettext('Language') + '<select name="language"><option value="zh-Hans">' + gettext('Chinese') + '</option><option value="en">English</option></select></label>',
+            '<label>' + gettext('Language') + '<select name="language"><option value="auto">' + gettext('Follow interface') + '</option><option value="zh-Hans">' + gettext('Chinese') + '</option><option value="zh-Hant">' + gettext('Traditional Chinese') + '</option><option value="en">English</option><option value="ja">' + gettext('Japanese') + '</option><option value="ko">' + gettext('Korean') + '</option><option value="fr">' + gettext('French') + '</option><option value="de">' + gettext('German') + '</option><option value="es">' + gettext('Spanish') + '</option></select></label>',
             '</div>',
             '<label class="NB-brief-check"><input type="checkbox" name="incremental" checked> ' + gettext('Only new or changed stories') + '</label>',
             '</details>',
@@ -1401,7 +1401,7 @@ $(document).on('click.NBBriefs', '.NB-scheduled-briefs', function (e) {
     e.preventDefault();
     $('.NB-tracking-menu').attr('hidden', 'hidden');
     $('.NB-tracking-toggle').attr('aria-expanded', 'false');
-    NEWSBLUR.Views.ScheduledDigestDialog.open();
+    window.location.href = '/briefs/';
 });
 $(document).on('click.NBAlerts', '.NB-notifications', function (e) {
     e.preventDefault();

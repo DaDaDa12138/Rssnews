@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_summary
+from apps.reader import ai_language, ai_summary
 from apps.reader.models import StorySummary
 
 
@@ -67,12 +67,17 @@ def ai_summarize(request):
         if not cache.add(cooldown_key, 1, cooldown):
             return dict(code=-1, message="one summary at a time, try again shortly")
 
+    language_token = ai_language.set_output_language(
+        ai_language.resolve(request, explicit=payload.get("language"))
+    )
     try:
         summary = ai_summary.summarize_story(
             story, style=style, refresh=bool(payload.get("refresh"))
         )
     except ai_summary.AISummaryError as error:
         return dict(code=error.code, message=_(error.message))
+    finally:
+        ai_language.reset_output_language(language_token)
 
     return dict(
         code=1,
@@ -80,6 +85,7 @@ def ai_summarize(request):
         model=ai_summary.get_config().model,
         style=style,
         story_hash=story_hash,
+        output_language=ai_language.resolve(request, explicit=payload.get("language")),
     )
 
 
@@ -127,9 +133,14 @@ def ai_brief(request):
     if not stories:
         return dict(code=-1, message="there is nothing unread to brief")
 
+    language_token = ai_language.set_output_language(
+        ai_language.resolve(request, explicit=payload.get("language"))
+    )
     try:
         brief = ai_summary.summarize_brief(stories, f"{request.user.pk}:{scope}", refresh=bool(payload.get("refresh")))
     except ai_summary.AISummaryError as error:
         return dict(code=error.code, message=_(error.message))
+    finally:
+        ai_language.reset_output_language(language_token)
 
-    return dict(code=1, brief=brief, count=len(stories), model=ai_summary.get_config().model)
+    return dict(code=1, brief=brief, count=len(stories), model=ai_summary.get_config().model, output_language=ai_language.resolve(request, explicit=payload.get("language")))

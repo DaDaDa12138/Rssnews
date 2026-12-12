@@ -115,3 +115,29 @@ def no_content_message(status):
     if status == INSUFFICIENT:
         return _("This story does not contain enough readable text to summarize.")
     return _("This story has no readable text to summarize.")
+
+
+BLOCK_RE = re.compile(r"(?is)</?(?:p|div|section|article|li|blockquote|h[1-6]|tr|br)\b[^>]*>")
+
+
+def paragraphs(story):
+    """Readable paragraphs with boundaries, for translation.
+
+    ``normalize_text`` deliberately collapses whitespace so summaries do not pay for
+    layout. Translation needs the opposite: keep paragraph boundaries so the reader
+    sees the same structure as the original article.
+    """
+    raw = decode_body(story)
+    raw = SCRIPT_RE.sub(" ", raw)
+    raw = re.sub(r"(?i)<br\s*/?>", "\n", raw)
+    raw = BLOCK_RE.sub("\n\n", raw)
+    raw = TAG_RE.sub(" ", raw)
+    raw = html.unescape(raw).replace("\u00ad", "")
+    raw = ZERO_WIDTH_RE.sub("", raw)
+    raw = CONTROL_RE.sub(" ", raw)
+    out = []
+    for block in re.split(r"\n\s*\n+", raw):
+        text = SPACE_RE.sub(" ", block).strip()
+        if text and len(text) >= 2:
+            out.append(text)
+    return out

@@ -8156,3 +8156,57 @@ msgstr "无法加载全部范围，请重试。"
 
 msgid "Current selection"
 msgstr "当前选择"
+
+msgid "Output language"
+msgstr "输出语言"
+
+msgid "Source language"
+msgstr "来源语言"
+
+msgid "Follow UI"
+msgstr "跟随界面"
+
+msgid "Any source language"
+msgstr "任意来源语言"
+
+msgid "Chinese sources"
+msgstr "中文来源"
+
+msgid "English sources"
+msgstr "英文来源"
+
+msgid "Japanese sources"
+msgstr "日文来源"
+
+msgid "Korean sources"
+msgstr "韩文来源"
+
+msgid "Russian sources"
+msgstr "俄文来源"
+
+msgid "Arabic sources"
+msgstr "阿拉伯文来源"
+
+msgid "Checking the selection…"
+msgstr "正在检查选择…"
+
+msgid "%(stories)s stories · %(feeds)s sources · about %(tokens)s tokens · %(language)s"
+msgstr "%(stories)s 篇文章 · %(feeds)s 个来源 · 约 %(tokens)s tokens · %(language)s"
+
+msgid "Preview failed."
+msgstr "预览失败。"
+
+msgid "Translating…"
+msgstr "翻译中…"
+
+msgid "Translation failed. Try again."
+msgstr "翻译失败，请重试。"
+
+msgid "Follow interface"
+msgstr "跟随界面"
+
+msgid "Traditional Chinese"
+msgstr "繁体中文"
+
+msgid "Korean"
+msgstr "韩语"

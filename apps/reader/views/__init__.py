@@ -31,3 +31,4 @@ from .ai_settings import *  # noqa: F401,F403
 from .ai_digest import *  # noqa: F401,F403
 from .events import *  # noqa: F401,F403
 from .scheduled_digests import *  # noqa: F401,F403
+from .briefs import *  # noqa: F401,F403

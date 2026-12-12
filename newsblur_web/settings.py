@@ -547,7 +547,7 @@ AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
 AI_ALLOW_UNBOUNDED_BUDGET = env_bool("AI_ALLOW_UNBOUNDED_BUDGET", False)
 AI_SCOPE_BACKGROUND = env_bool("AI_SCOPE_BACKGROUND", True)
 
-TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", True)
+TRANSLATE_ENABLED = env_bool("TRANSLATE_ENABLED", False)
 # auto tries the DLX sidecar first and falls back to Bing when DeepL rate limits the
 # whole IP range, which is the usual case for a home connection.
 TRANSLATE_PROVIDER = os.environ.get("TRANSLATE_PROVIDER", "auto").strip().lower()

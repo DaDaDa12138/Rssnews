@@ -112,7 +112,7 @@ def _start_lease_thread(digest_id, owner, cancelled):
 
 
 def run_digest(digest_id):
-    from apps.reader import ai_budget, ai_inputs, ai_summary
+    from apps.reader import ai_budget, ai_inputs, ai_language, ai_summary
     from apps.reader.models import AIDigest
     from apps.reader.views.ai_digest import (
         DigestCancelled,
@@ -141,6 +141,9 @@ def run_digest(digest_id):
     )
     attempt_token = ai_summary.set_attempt_job(digest.pk)
     options = digest.options or {}
+    language_token = ai_language.set_output_language(
+        ai_language.resolve(explicit=options.get("output_language") or options.get("language"), fallback="en")
+    )
     cancelled = threading.Event()
     _ai_heartbeat("busy")
     heartbeat_stop = _start_heartbeat_thread()
@@ -278,6 +281,7 @@ def run_digest(digest_id):
         scheduling.on_digest_terminal(digest, "error")
         return "error: %s" % error
     finally:
+        ai_language.reset_output_language(language_token)
         ai_summary.reset_attempt_job(attempt_token)
         ai_budget.reset_category(category_token)
         lease_stop.set()

@@ -17,7 +17,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from ._base import *  # noqa: F401,F403
-from apps.reader import scheduling
+from apps.reader import ai_language, scheduling
 from apps.rss_feeds.models import MStory
 from apps.reader.models import (
     AIDigest,
@@ -120,11 +120,12 @@ def _validate(user, payload, existing=None):
         max_stories = max(1, min(int(payload.get("max_stories") or 40), 100))
     except (TypeError, ValueError):
         return None, _("Use a bounded window and article count.")
-    language = payload.get("language") or "zh-Hans"
+    requested_language = payload.get("language") or "auto"
+    language = "auto" if requested_language == "auto" else ai_language.normalize(requested_language)
     style = payload.get("style") or "brief"
     if style not in {"brief", "detailed"}:
         return None, _("Choose a valid summary style.")
-    if language not in {"zh-Hans", "en"}:
+    if not language:
         return None, _("Choose a supported language.")
     return {
         "name": name,

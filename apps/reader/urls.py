@@ -100,13 +100,16 @@ urlpatterns = [
     re_path(
         r"^get_auto_mark_read_settings", views.get_auto_mark_read_settings, name="get-auto-mark-read-settings"
     ),
+    re_path(r"^translate/article/?$", views.translate_article, name="translate-article"),
     re_path(r"^translate/?$", views.translate_text, name="translate-text"),
     re_path(r"^ai/summarize/?$", views.ai_summarize, name="ai-summarize"),
+    re_path(r"^briefs/?$", views.briefs_workspace, name="briefs-workspace"),
     re_path(r"^ai/brief/?$", views.ai_brief, name="ai-brief"),
     re_path(r"^ai/config/?$", views.ai_config, name="ai-config"),
     re_path(r"^ai/test/?$", views.ai_test, name="ai-test"),
     re_path(r"^ai/usage/?$", views.ai_usage, name="ai-usage"),
     re_path(r"^ai/digest/feeds/?$", views.ai_digest_feeds, name="ai-digest-feeds"),
+    re_path(r"^ai/digest/preview/?$", views.ai_digest_preview, name="ai-digest-preview"),
     re_path(r"^ai/digest/stream/?$", views.ai_digest_stream, name="ai-digest-stream"),
     re_path(r"^ai/digest/source/stream/?$", views.ai_digest_source_stream,
             name="ai-digest-source-stream"),

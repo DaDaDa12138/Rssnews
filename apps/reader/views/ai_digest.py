@@ -6,6 +6,7 @@ them, and what was generated before. Single-story summaries live in views/ai.py;
 prompt and cache helpers live in apps.reader.ai_summary.
 """
 
+import functools
 import json as jsonlib
 from datetime import timedelta
 # _base does a wildcard import that brings a module named `logging` into scope, so the
@@ -19,7 +20,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_content, ai_inputs, ai_summary
+from apps.reader import ai_content, ai_inputs, ai_language, ai_summary
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 
 logger = getLogger(__name__)
@@ -110,12 +111,25 @@ def _options(payload, n_feeds=1):
     except (TypeError, ValueError):
         max_stories = 0
     length = options.get("length") if options.get("length") in ("brief", "detailed") else "brief"
+    source_language = ai_language.normalize(options.get("source_language")) or "all"
     return {
         "per_feed": per_feed,
         "max_stories": max_stories,
         "length": length,
+        "depth": options.get("depth") if options.get("depth") in ("brief", "detailed") else length,
         "unread_only": bool(options.get("unread_only", False)),
         "language": options.get("language") if isinstance(options.get("language"), str) else "",
+        "source_language": source_language,
+    }
+
+
+def output_language_options(request, payload):
+    """Resolve one explicit language override, or follow the request UI locale."""
+    options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
+    explicit = payload.get("language") or options.get("language")
+    return {
+        "output_language": ai_language.resolve(request, explicit=explicit),
+        "language_policy": ai_language.policy(explicit),
     }
 
 
@@ -201,7 +215,7 @@ def _read_flags(reader, read_key, stories):
     return [reader.sismember(read_key, story_hash) for story_hash in hashes]
 
 
-def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0):
+def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0, source_language=None):
     """Every story a feed published in the window, which is what the digest reads.
 
     This is the single source of truth for both the picker counts and the prompt, so
@@ -222,6 +236,8 @@ def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False
         if max_stories:
             limit = min(limit, max(1, max_stories - taken))
         rows = list(query[:limit])
+        if source_language and source_language != "all":
+            rows = [story for story in rows if ai_language.matches_source_language(story, source_language)]
         if reader is not None:
             read_flags = _read_flags(reader, read_key, rows)
             rows = [story for story, is_read in zip(rows, read_flags) if not is_read]
@@ -285,6 +301,7 @@ def collect_groups(user_id, feed_ids, since, until, options):
         options.get("per_feed") or 0,
         options.get("unread_only", False),
         options.get("max_stories") or 0,
+        options.get("source_language"),
     )
     titles = dict(Feed.objects.filter(pk__in=list(buckets.keys())).values_list("pk", "feed_title"))
     groups = []
@@ -296,7 +313,7 @@ def collect_groups(user_id, feed_ids, since, until, options):
     return groups
 
 
-def _prepare_digest(request, payload):
+def _prepare_digest(request, payload, preview=False):
     """Validate a digest request and collect what it will read.
 
     Returns (error, ctx): exactly one of them is None. Both the JSON view and the
@@ -321,6 +338,10 @@ def _prepare_digest(request, payload):
 
     since, until, hours, label = _window(payload)
     options = _options(payload, len(feed_ids))
+    options["output_language"] = ai_language.resolve(
+        request, explicit=options.get("language") or payload.get("language")
+    )
+    options["language_policy"] = ai_language.policy(options.get("language") or payload.get("language"))
     refresh = bool(payload.get("refresh"))
 
     key = ai_summary.digest_key(feed_ids, hours, None, None, options)
@@ -331,7 +352,7 @@ def _prepare_digest(request, payload):
     from django.core.cache import cache
 
     cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
-    if cooldown and (refresh or not ai_summary.digest_overview_cached(user_key)):
+    if not preview and cooldown and (refresh or not ai_summary.digest_overview_cached(user_key)):
         cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
         if not cache.add(cooldown_key, 1, cooldown):
             ttl = cache.ttl(cooldown_key) if hasattr(cache, "ttl") else 20
@@ -371,6 +392,45 @@ def _prepare_digest(request, payload):
         "manifest": manifest,
         "total": sum(len(group["stories"]) for group in groups),
     }
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_preview(request):
+    """What the digest would read, without a provider call or a digest row."""
+    if request.method != "POST":
+        return dict(code=-1, message="a preview takes a POST")
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    error, ctx = _prepare_digest(request, payload, preview=True)
+    if error:
+        return error
+    by_language = {}
+    sample = []
+    for group in ctx["groups"]:
+        for story in group["stories"]:
+            code = ai_language.guess_language(
+                (story.story_title or "") + " " + (story.story_content or "")[:1500]
+            ) or "unknown"
+            by_language[code] = by_language.get(code, 0) + 1
+            if len(sample) < 5:
+                sample.append({"hash": story.story_hash, "title": story.story_title})
+    chars = sum(len(story.story_title or "") + len(story.story_content or "") for group in ctx["groups"] for story in group["stories"])
+    return dict(
+        code=1,
+        preview=True,
+        total=ctx["total"],
+        feed_count=len(ctx["groups"]),
+        window_hours=ctx["hours"],
+        output_language=ctx["options"].get("output_language"),
+        source_language=ctx["options"].get("source_language") or "all",
+        by_language=by_language,
+        estimated_tokens=max(1, chars // 4),
+        sample=sample,
+        manifest_key=ai_inputs.manifest_key(ctx["manifest"]),
+    )
 
 
 @ajax_login_required
@@ -520,6 +580,25 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
     scheduling.on_digest_terminal(digest, "done")
 
 
+def _digest_language(digest):
+    options = digest.options or {}
+    return ai_language.resolve(
+        explicit=options.get("output_language") or options.get("language"), fallback="en"
+    )
+
+
+def with_digest_language(fn):
+    @functools.wraps(fn)
+    def wrapper(digest, *args, **kwargs):
+        token = ai_language.set_output_language(_digest_language(digest))
+        try:
+            return fn(digest, *args, **kwargs)
+        finally:
+            ai_language.reset_output_language(token)
+    return wrapper
+
+
+@with_digest_language
 def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
     groups, _no_content_count = ai_content.filter_groups(groups)
@@ -583,6 +662,7 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
     )
 
 
+@with_digest_language
 def finish_question(digest, groups, question, coverage, key, refresh=False, progress=None, owner=None):
     """Answer a subscription question and persist the cited sources."""
     groups, _no_content_count = ai_content.filter_groups(groups)
@@ -1178,7 +1258,7 @@ def ai_scope_digest(request):
         since=since,
         until=until,
         feed_ids=[group["feed_id"] for group in groups],
-        options={**filters, "length": "brief", "refresh": refresh},
+        options={**filters, "length": "brief", "refresh": refresh, **output_language_options(request, payload)},
         input_kind=kind,
         input_manifest=manifest,
         story_count=total,
@@ -1439,6 +1519,7 @@ def ai_ask(request):
             "retrieval": retrieval,
             "refresh": refresh,
             "length": "brief",
+            **output_language_options(request, payload),
         },
         input_kind="question",
         input_manifest=manifest,

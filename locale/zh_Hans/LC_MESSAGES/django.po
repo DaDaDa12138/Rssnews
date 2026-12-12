@@ -7060,3 +7060,36 @@ msgstr "这篇文章没有可读正文，无法生成摘要。"
 msgid "%(count)s story"
 msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s 篇文章"
+
+msgid "AI briefs"
+msgstr "AI 简报"
+
+msgid "Your latest summary, the history, and the schedules that produce them."
+msgstr "最新摘要、历史记录，以及生成它们的定时计划。"
+
+msgid "New brief"
+msgstr "新建简报"
+
+msgid "Manage schedules"
+msgstr "管理定时计划"
+
+msgid "Latest brief"
+msgstr "最新简报"
+
+msgid "Open brief"
+msgstr "打开简报"
+
+msgid "No briefs yet. Create one from the AI digest page."
+msgstr "还没有简报。请从 AI 摘要页面创建。"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "No history yet."
+msgstr "还没有历史记录。"
+
+msgid "No scheduled briefs yet."
+msgstr "还没有定时简报。"
+
+msgid "Recent alerts"
+msgstr "最近提醒"

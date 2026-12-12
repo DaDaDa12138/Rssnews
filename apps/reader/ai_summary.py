@@ -30,7 +30,7 @@ import zlib
 import requests
 from django.conf import settings
 
-from apps.reader import ai_budget, ai_content, ai_usage
+from apps.reader import ai_budget, ai_content, ai_language, ai_usage
 from apps.reader.models import AISettings, StorySummary
 
 logger = logging.getLogger(__name__)
@@ -63,8 +63,7 @@ def _pop_last_usage():
     return tokens
 
 SYSTEM_PROMPT = (
-    "You summarize news articles for a fast reader. Answer in the language of the "
-    "article. Reply with 3 to 5 short sentences: what happened, who is affected, and "
+    "You summarize news articles for a fast reader. Reply with 3 to 5 short sentences: what happened, who is affected, and "
     "why it matters. Wrap every person, organisation and concrete number in double "
     "square brackets, like [[日本央行]] or [[503亿美元]]. No preamble, no bullet "
     "points, no markdown, no repetition of the headline."
@@ -74,15 +73,13 @@ SYSTEM_PROMPT = (
 # StorySummary.style, so a cached row always answers the length that was asked for.
 SYSTEM_PROMPTS = {
     "short": (
-        "You write one-line summaries for a fast reader. Answer in the language of "
-        "the article with a single sentence of at most 30 words: the fact, nothing "
+        "You write one-line summaries for a fast reader. Write a single sentence of at most 30 words: the fact, nothing "
         "else. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
         "No preamble, no markdown, no headline echo."
     ),
     "brief": SYSTEM_PROMPT,
     "detailed": (
-        "You summarize news articles for a reader who wants the substance. Answer in "
-        "the language of the article with 6 to 10 sentences: what happened, the "
+        "You summarize news articles for a reader who wants the substance. Write 6 to 10 sentences: what happened, the "
         "concrete numbers and names, who is affected, the background that explains it, "
         "and what to watch next. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
         "Then, on a new line, add three bullet points, each on its own line starting "
@@ -96,7 +93,7 @@ SPACE_RE = re.compile(r"\s+")
 MAX_STYLES = {"short": 0, "brief": 1, "detailed": 2}
 # Bump when a system prompt or build_prompt changes in a way that should invalidate
 # stored summaries. apps/reader/ai_summary.py
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
 # One constant so the cache fingerprint cannot drift from the request payload.
 AI_TEMPERATURE = 0.3
 
@@ -350,7 +347,7 @@ def _record_provider_attempt(
     model="",
 ):
     """Persist one transport attempt without ever storing the prompt or output."""
-    from apps.reader import ai_budget, ai_content
+    from apps.reader import ai_budget, ai_content, ai_language
 
     prompt_tokens = completion_tokens = total_tokens = None
     usage_source = "unknown"
@@ -500,7 +497,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
     the reserved estimate: a gateway that omits usage would otherwise let spend
     through uncounted, and over-charging is the safe direction for a budget.
     """
-    from apps.reader import ai_budget, ai_content
+    from apps.reader import ai_budget, ai_content, ai_language
 
     config = config or get_config()
     if not config.usable:
@@ -522,7 +519,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
         raise AISummaryError(429, "too many AI requests are already in flight")
     _set_last_usage(0)
     try:
-        text = _call_model_impl(prompt, system=system, config=config, style=style)
+        text = _call_model_impl(prompt, system=ai_language.with_instruction(system), config=config, style=style)
     except AISummaryError as error:
         # 4xx/429 never reached the model; anything else may have been billed.
         # A retry that failed after an earlier request still may have spent tokens.
@@ -579,7 +576,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
         if spent and finish == "length":
             bigger = min(max(config.max_tokens * REASONING_RETRY_FACTOR, 1500), REASONING_RETRY_CAP)
             logger.info("ai summary burned %s tokens on reasoning; retrying with max_tokens=%s", spent, bigger)
-            from apps.reader import ai_budget, ai_content
+            from apps.reader import ai_budget, ai_content, ai_language
 
             try:
                 retry_reservation = ai_budget.reserve(
@@ -637,7 +634,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
 
 def stream_model(prompt, system=None, config=None, style="brief"):
     """Streaming variant of the same gate; GeneratorExit also releases the slot."""
-    from apps.reader import ai_budget, ai_content
+    from apps.reader import ai_budget, ai_content, ai_language
 
     config = config or get_config()
     if not config.usable:
@@ -661,7 +658,7 @@ def stream_model(prompt, system=None, config=None, style="brief"):
     charged = False
     handled = False
     try:
-        yield from _stream_model_impl(prompt, system=system, config=config, style=style)
+        yield from _stream_model_impl(prompt, system=ai_language.with_instruction(system), config=config, style=style)
         charged = True
     except AISummaryError as error:
         if error.code in (400, 401, 403, 404, 429) and not error.may_have_billed:
@@ -830,6 +827,7 @@ def _summary_fingerprint(prompt, style):
             str(AI_TEMPERATURE),
             style,
             str(PROMPT_VERSION),
+            ai_language.current(),
             prompt or "",
         )
     )
@@ -871,8 +869,7 @@ BRIEF_SYSTEM_PROMPT = (
     "You write a short daily briefing from a list of news items, each tagged with its "
     "source. Group the briefing by source: one short paragraph per source, starting "
     "with the source name, a colon, then what happened there. Put the source that "
-    "matters most first and keep the whole thing under 180 words. Answer in the "
-    "language most of the items are written in. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
+    "matters most first and keep the whole thing under 180 words. Mark entities with double square brackets: only specific people, organisations or companies, and amounts or quantities containing a digit, like [[日本央行]], [[兴湘资本]], [[503亿美元]]. Never mark durations (「一年多」), industry jargon (「吨级」「Pre-A轮」) or generic nouns. "
     "Plain sentences, no markdown headings, no bullet characters."
 )
 
@@ -925,7 +922,7 @@ def summarize_brief(stories, scope_key, refresh=False):
 
     # v2: the prompt now groups by source, so briefs cached by the flat prompt
     # would come back ungrouped.
-    cache_key = f"ai-brief:v2:{scope_key}"
+    cache_key = f"ai-brief:v3:{scope_key}:{ai_language.current()}"
     if not refresh:
         cached = cache.get(cache_key)
         if cached:
@@ -950,9 +947,9 @@ def summarize_brief(stories, scope_key, refresh=False):
 
 DIGEST_SYSTEM_PROMPT = (
     "You brief a reader on what their subscriptions published in a window of time. "
-    "Answer in the language most of the items are written in. Reply in exactly two "
+    "Reply in exactly two "
     "parts. First, the themes: between 3 and 8 lines, each starting with '• ', each in "
-    "the form 'Label：one sentence'. Label is a 2 to 6 character topic in that language "
+    "the form 'Label：one sentence'. Label is a short topic "
     "(政策, 硬件, 安全, 资本, 游戏…), and the sentence after it must carry a concrete fact "
     "with a name or a number — never a category name on its own. Write as many theme "
     "lines as the material needs: a window full of unrelated stories deserves more than "
@@ -967,7 +964,7 @@ DIGEST_SYSTEM_PROMPT = (
 
 QUESTION_SYSTEM_PROMPT = (
     "You answer a reader's question using only the supplied subscription items. "
-    "Answer in the language of the question. Be concrete, distinguish what the "
+    "Be concrete, distinguish what the "
     "sources report from your own inference, and say plainly when the items do not "
     "support an answer. Cite the item ids you actually used at the end of the "
     "relevant sentence with [[#id]] blocks; never invent an id or cite an item "
@@ -977,7 +974,7 @@ QUESTION_SYSTEM_PROMPT = (
 
 EVENT_SYSTEM_PROMPT = (
     "You analyse one news event across several sources. Use only the supplied "
-    "items. Answer in the language most items use, with exactly these headings: "
+    "items. Use exactly these headings: "
     "Event summary; Shared facts; Source additions; Differences; Unconfirmed; "
     "Citations. Keep every claim tied to a supplied item and cite it with [[#id]]. "
     "Do not treat repetition across sources as proof, and do not invent facts."
@@ -985,8 +982,7 @@ EVENT_SYSTEM_PROMPT = (
 
 
 DIGEST_SOURCE_SYSTEM_PROMPT = (
-    "You summarise one news source for a reader who already saw the headlines. Answer "
-    "in the language of the source with 3 to 5 short paragraphs separated by one blank "
+    "You summarise one news source for a reader who already saw the headlines. Write 3 to 5 short paragraphs separated by one blank "
     "line. The first paragraph says what happened, the next ones carry the numbers that "
     "matter, the context behind them, and why it matters. Two or three sentences per "
     "paragraph, no headings, no bullet points. Mark entities with double square "
@@ -997,7 +993,7 @@ DIGEST_SOURCE_SYSTEM_PROMPT = (
 
 DIGEST_CHUNK_SYSTEM_PROMPT = (
     "You compress a batch of stories from ONE source so that a later pass can brief a "
-    "reader on the whole window. Answer in the language of the stories with 3 to 6 "
+    "reader on the whole window. Write 3 to 6 "
     "plain lines, no bullets, no headings: the facts, the numbers, the names that "
     "recur. Drop anything that only repeats another line. Mark entities with double "
     "square brackets: only specific people, organisations or companies, and amounts "
@@ -1006,10 +1002,9 @@ DIGEST_CHUNK_SYSTEM_PROMPT = (
 
 DIGEST_MERGE_SYSTEM_PROMPT = (
     "You brief a reader on what their subscriptions published in a window of time. "
-    "You get compressed notes per source instead of the raw stories. Answer in the "
-    "language most of the notes are written in. Reply in exactly two parts. First, the "
+    "You get compressed notes per source instead of the raw stories. Reply in exactly two parts. First, the "
     "themes: between 3 and 8 lines, each starting with '• ', each in the form "
-    "'Label：one sentence', where Label is a 2 to 6 character topic and the sentence "
+    "'Label：one sentence', where Label is a short topic and the sentence "
     "carries a concrete fact with a name or a number. Write as many theme lines as the "
     "notes support. Then one line per source, in the form 'Source name: one sentence of "
     "at most 60 characters'. Mark entities with double square brackets: only specific "
@@ -1031,13 +1026,13 @@ def _chunk_workers():
     Otherwise a digest with six chunks against ``max_concurrent=2`` would fail
     four calls with 429 even though it could have finished two at a time.
     """
-    from apps.reader import ai_budget, ai_content
+    from apps.reader import ai_budget, ai_content, ai_language
 
     limit = ai_budget.concurrency_limit()
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r07-2026-12-10"
+DIGEST_PROMPT_VERSION = "r13-2026-12-12"
 
 
 def cache_identity(config=None):
@@ -1049,6 +1044,7 @@ def cache_identity(config=None):
     """
     config = config or get_config()
     return {
+        "language": ai_language.current(),
         "provider": config.base_url or "",
         "model": config.model or "",
         "max_tokens": int(config.max_tokens or 0),

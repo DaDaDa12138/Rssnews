@@ -8564,3 +8564,123 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 .NB-modal-account .NB-preference-delete .NB-preference-options {
     overflow: visible;
 }
+
+/* R13: AI article translation replaces the legacy whole-feed mode. */
+.NB-ai-translation {
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--nb-text);
+}
+.NB-ai-translation p { margin: 0 0 1em; }
+.NB-ai-translation-error {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-danger, #b42318);
+    border-radius: var(--nb-radius-sm);
+    color: var(--nb-danger, #b42318);
+    background: var(--nb-surface);
+    font-size: 13px;
+}
+.NB-toolbar-translate.NB-loading { opacity: .7; pointer-events: none; }
+
+/* R13: dedicated briefs workspace. */
+.NB-briefs-workspace {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 48px 24px 72px;
+    color: var(--nb-text);
+}
+.NB-briefs-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 32px;
+}
+.NB-briefs-head h1 { margin: 0 0 6px; font-size: 30px; }
+.NB-briefs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.NB-briefs-actions .NB-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+    text-decoration: none;
+    font-size: 14px;
+}
+.NB-briefs-actions .NB-button-quiet { background: transparent; color: var(--nb-text); }
+.NB-briefs-latest,
+.NB-briefs-history,
+.NB-briefs-schedules,
+.NB-briefs-notifications { margin: 0 0 32px; }
+.NB-briefs-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.NB-briefs-card {
+    padding: 18px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-lg);
+    background: var(--nb-surface);
+}
+.NB-briefs-card h3 { margin: 0 0 8px; font-size: 18px; }
+.NB-briefs-card h3 a { color: var(--nb-text); text-decoration: none; }
+.NB-briefs-open { display: inline-block; margin-top: 8px; color: var(--nb-accent); }
+.NB-briefs-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--nb-border); }
+.NB-briefs-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--nb-border);
+}
+.NB-briefs-list a { color: var(--nb-text); text-decoration: none; }
+.NB-briefs-list-title { font-weight: 600; }
+.NB-briefs-empty { color: var(--nb-meta); }
+@media (max-width: 620px) {
+    .NB-briefs-workspace { padding: 24px 16px 72px; }
+    .NB-briefs-head { display: block; }
+    .NB-briefs-actions { margin-top: 16px; }
+    .NB-briefs-list li { display: block; }
+}
+
+/* R13: the More sheet must sit above an open simplemodal dialog, not behind it. */
+.NB-sheet { z-index: 10050; }
+
+/* R13: keep the phone toolbar and reading column inside 360/390px. */
+@media (max-width: 620px) {
+    .NB-feedbar { min-height: 52px; height: auto; overflow: visible; }
+    .NB-feedbar .NB-story-titles-header { min-height: 44px; }
+    .NB-story-detail-view,
+    .NB-story-detail-view .NB-story-content-container { max-width: 100%; }
+    .NB-story-detail-view .NB-story-content-container { padding-inline: 12px; }
+}
+/* R13: digest language and preview controls. */
+.NB-digest-controls { flex-wrap: wrap; }
+.NB-digest-language,
+.NB-digest-source-language {
+    max-width: 150px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font-size: 12px;
+}
+.NB-digest-preview {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: transparent;
+    color: var(--nb-text);
+    font-size: 12px;
+    cursor: pointer;
+}
+@media (max-width: 620px) {
+    .NB-digest-language,
+    .NB-digest-source-language { max-width: 120px; }
+}
+.NB-ai-translation-title { margin: 0 0 12px; font-size: 22px; line-height: 1.35; }

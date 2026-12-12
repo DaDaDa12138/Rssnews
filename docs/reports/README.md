@@ -33,7 +33,7 @@ R02.1 的证据索引在 `R02_1_evidence/`（测试日志、门禁 JSON、截图
 
 - `R12_DEVELOPMENT_REPORT.md` — 生产审计、内容预检、用量留存、Ask/UI、自然调度、备份门禁与限制。
 - `R12_SUMMARY.json` — 机器可读指标与发布链。
-- `R12_FINDINGS.json` — 62 条发现（保留 R11 ID，新增 12 条 R12-*）。
+- `R12_FINDINGS.json` / `.md` — 62 条发现（保留 R11 ID，新增 12 条 R12-*）。
 - `R12_FEATURE_MATRIX.md` — 56 行入口矩阵（46 PASS/10 PARTIAL/0 BROKEN）。
 - `R12_SCREENSHOT_INDEX.md` / `.json` — 50 张生产截图索引与 SHA-256。
 - `R12_evidence/` — 生产截图、验证日志、资源门禁证据。

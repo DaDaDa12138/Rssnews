@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.14.0 — 块级 AI 翻译、可恢复任务、多语言简报与真实简报工作区（生产发布，2026-12-13）
+
+状态：**已开发、824 项 Django 测试、GitHub 托管构建、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。仍有 9 个 gate 与 10 个用户功能为 PARTIAL，未宣称全绿。
+
+### 翻译
+
+- 新增 `apps/reader/ai_blocks.py`：按真实文章 HTML 提取稳定块 `b1..bN`（标题、段落、列表、引用、代码、表格行、链接、图片），脚本/样式/表单跳过，代码不送翻译。
+- 新增 `TranslationJob`（迁移 `0032_translationjob`）与 `ai-translation-run` worker：进度、取消、重试、租约、逐批持久化；短文章同步，长文章后台。
+- 批次 4500 字符/8 块，同步 3200/8，输出上限 8000；JSON 只接受同 id/同顺序块，缺失块直接丢弃，不用原文填充冒充成功。
+- 缓存键包含源版本、目标语言、模型、prompt、块 id/文本；原文/译文/双语切换只重渲染已存任务，不重复调用模型。
+- 修复翻译替换 `.NB-story-content-container` 导致 AI 摘要事件丢失；修复 `current_story()` 信任旧选中文章导致把 A 的译文贴到 B。
+- 生产 23 个任务、402 块、394 块成功（98.0%），22 done/1 partial（`6:639b19` ja 5/13）。
+
+### 多语言与简报
+
+- `source_languages` 多选（OR），兼容旧单值；与权限、范围、主题、时间 AND。真实 digest 94/95/96 与自然调度 digest 98 覆盖 `[ja,en]`、`[zh,ja]`、`[zh,en]`。
+- 预览排除不可读/纯图片文章并返回 `no_content_count`；真实 72h `[en,ja]` 预览 total 31、no_content 99、零 AI。
+- 新增 `ScheduledDigest.source_languages`（迁移 `0033`），计划派发/预览/UI 全部贯通。
+- `/reader/briefs/` 最新/历史/计划/提醒；桌面侧栏与移动 AI 入口；brief 87/97/98 HTTP 200；自然 Beat run 14/15 生成 digest 97/98，通知 12/13 链接正确。
+- 修复 brief 页缺少 `citations` 导致的 500；旧行无引用映射时安全降级。
+
+### 其它修复
+
+- 修复 `EventClusterMember.story_hash` 并发唯一键竞态（savepoint + IntegrityError 回收）。
+- 修复落地页 `login-username` 前缀表单无法登录。
+- 修复移动端 `translate_story is not a function` 导致正文空白。
+- 翻译按钮中文化；仍有两个英文字符串（来源语言 `English`、移动简报 `Back to reader`）。
+
+### 发布与生产
+
+- CI `49120232743` 成功（824 Django tests、28 deploy tests、compose、JS、前端构建、迁移审计）；镜像 `49120557724` 成功；artifact `rssnews-web-00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22` 258,229,451 bytes，archive sha256 `353d861a…`，image_id `sha256:86184c40…`，inspect `sha256:05c957b0…`，staticfiles `c28c845d…`。
+- 部署 `00646d9-ci-22`（上一版 `27cdb46-ci-21`）；备份 `full-20261213-222618`（22M，60 表、Redis 2,964 keys、media 6,644 entries，SHA256 + 隔离恢复 PASS）；无迁移；health 全 200，restarts 0，OOM false。
+- 生产清理：3→2 用户、40→28 digests、23→0 jobs、4→0 schedules、2→0 notifications、1→0 topics；保留 210 attempts/6 usage rows。
+- 证据：72 张唯一生产截图、82 行功能矩阵、28 个 gate、103 条历史/本轮 findings。
+
 ## v0.13.0 — AI 语言契约、AI 翻译、简报工作区与生产复验（生产发布，2026-12-13）
 
 状态：**已开发、CI 测试、GitHub 托管构建、全量备份门禁部署、真实生产 AI/翻译/自然调度复验**。仍有 5 个 PARTIAL（翻译非 JSON、Ask 事件范围、200% 缩放、390 正文宽度、主题占位文案），未宣称全绿。

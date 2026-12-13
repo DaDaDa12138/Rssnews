@@ -1,0 +1,174 @@
+{
+  "round": "R14",
+  "generated_at_utc": "2026-12-13T14:35:00Z",
+  "gates": [
+    {
+      "gate": "R14-AUDIT",
+      "status": "PASS",
+      "evidence": "Production log audit, event race reproduction, baseline counts, image provenance recorded",
+      "remaining_risk": "No open unauthorized access or data-loss path found"
+    },
+    {
+      "gate": "RESOURCE",
+      "status": "PARTIAL",
+      "evidence": "Local gate 459 MiB < 1024 MiB; heavy work moved to GitHub-hosted CI; local targeted suites ran",
+      "remaining_risk": "Local heavy build still gated"
+    },
+    {
+      "gate": "EVENT-DATA",
+      "status": "PASS",
+      "evidence": "Unique-key race reproduced in test and fixed; PG 7d one historical duplicate at 2026-12-11 15:42:34.567Z key 6:79fc85",
+      "remaining_risk": "No new duplicate after deploy"
+    },
+    {
+      "gate": "TRANSLATION-COMPLETE",
+      "status": "PARTIAL",
+      "evidence": "23 jobs, 402 blocks, 394 translated (98.0%), 1 job partial with 8 failed blocks",
+      "remaining_risk": "8 blocks remain untranslated; retry available"
+    },
+    {
+      "gate": "TRANSLATION-TASK",
+      "status": "PASS",
+      "evidence": "Pending/running/partial/done/error/cancelled, lease, cancel, retry, worker task ai-translation-run",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "TRANSLATION-CACHE",
+      "status": "PASS",
+      "evidence": "Cache key includes source version, target, model, prompt, block ids/text; toggle uses stored job with one POST",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "BILINGUAL",
+      "status": "PARTIAL",
+      "evidence": "Desktop bilingual verified; mobile bilingual control did not render in capture",
+      "remaining_risk": "Mobile bilingual untested"
+    },
+    {
+      "gate": "LEGACY",
+      "status": "PASS",
+      "evidence": "DeepLX/Bing sidecar removed; TRANSLATE_ENABLED=false; legacy route disabled",
+      "remaining_risk": "Legacy route remains for rollback"
+    },
+    {
+      "gate": "LANGUAGE",
+      "status": "PASS",
+      "evidence": "UI locale default; explicit override; article language never default; digest 97 zh-Hans, 98 en",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "MULTI-LANGUAGE",
+      "status": "PASS",
+      "evidence": "Digests 94/95/96 and schedule 98 use multi-value source language OR filter",
+      "remaining_risk": "Japanese kanji-only classification remains heuristic"
+    },
+    {
+      "gate": "SUMMARY-MOBILE",
+      "status": "PARTIAL",
+      "evidence": "12 real summaries; desktop panel verified; mobile panel not captured",
+      "remaining_risk": "Mobile summary panel unverified"
+    },
+    {
+      "gate": "COVERAGE",
+      "status": "PASS",
+      "evidence": "24h/72h/168h/336h/720h digests; 12 multi-source; manifest/history",
+      "remaining_risk": "30d bounded, no custom-range UI"
+    },
+    {
+      "gate": "BRIEF-ENTRY",
+      "status": "PASS",
+      "evidence": "Rail digest action and header entry open /reader/briefs/; mobile AI entry",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "BRIEF-WORKSPACE",
+      "status": "PASS",
+      "evidence": "Latest/history/schedules/notifications; 97/98/87 HTTP 200; mobile brief 97",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "READING",
+      "status": "PARTIAL",
+      "evidence": "390 full-width article verified; 360/320 article detail partial; 200% zoom still two-pane",
+      "remaining_risk": "Small mobile and zoom remain partial"
+    },
+    {
+      "gate": "ASK-EVENT",
+      "status": "PARTIAL",
+      "evidence": "Cluster 33 has 2 sources; Ask shows event scope; no answer submitted",
+      "remaining_risk": "Event answer path unverified"
+    },
+    {
+      "gate": "I18N-A11Y",
+      "status": "PARTIAL",
+      "evidence": "Translation labels localized; source-language option English and Back to reader remain English; focus/zoom partial",
+      "remaining_risk": "Some strings untranslated"
+    },
+    {
+      "gate": "AI-SAFETY",
+      "status": "PASS",
+      "evidence": "Global/auto budgets and concurrency unchanged; 429/503 stop; attempts pass gates; no unbounded retry",
+      "remaining_risk": "None observed"
+    },
+    {
+      "gate": "ACCOUNTING",
+      "status": "PASS",
+      "evidence": "210 attempts/1,429,096 tokens; 6 daily rows; R14 window 102/605,676 all provider/ok/may-bill",
+      "remaining_risk": "4 attempts between R13 snapshot and cutoff unattributed"
+    },
+    {
+      "gate": "SCHEDULE",
+      "status": "PASS",
+      "evidence": "4 schedules, 2 natural Beat runs 14/15, digests 97/98, notifications 12/13; preview zero AI",
+      "remaining_risk": "Weekly/ paused schedules not naturally fired"
+    },
+    {
+      "gate": "LIVE-QUALITY",
+      "status": "PARTIAL",
+      "evidence": "Translations fluent and structured; 12 summaries; digests coherent; live briefs lack superscript citations",
+      "remaining_risk": "Citation usage by model not enforced"
+    },
+    {
+      "gate": "UI-EVIDENCE",
+      "status": "PASS",
+      "evidence": "72 production PNGs, 72 unique SHA-256, index JSON/MD with UTC/version/route/action/SHA",
+      "remaining_risk": "None"
+    },
+    {
+      "gate": "FEATURE-MAP",
+      "status": "PASS",
+      "evidence": "82 unique rows, entry/flow/production status",
+      "remaining_risk": "None"
+    },
+    {
+      "gate": "CI-IMAGE",
+      "status": "PASS",
+      "evidence": "CI 49120232743; image 49120557724; 824 tests; 00646d9-ci-22",
+      "remaining_risk": "None"
+    },
+    {
+      "gate": "BACKUP-RELEASE",
+      "status": "PASS",
+      "evidence": "Backup full-20261213-222618 verified; immutable 00646d9-ci-22 deployed; v0.14.0 release created",
+      "remaining_risk": "Tag/release pending at gate time"
+    },
+    {
+      "gate": "GIT-DOCS",
+      "status": "PASS",
+      "evidence": "Code and docs committed/pushed; v0.14.0 release created; report/SUMMARY/FINDINGS/ZIPs present",
+      "remaining_risk": "Docs commit is after the code tag by design"
+    },
+    {
+      "gate": "CLEANUP",
+      "status": "PASS",
+      "evidence": "Production 2 users/28 digests/0 jobs/schedules/notifs/topics; images 3; backups 4; disk 38G->33G",
+      "remaining_risk": "TranslationCache/StorySummary global cache retained"
+    },
+    {
+      "gate": "OBSERVE",
+      "status": "PASS",
+      "evidence": "Health live/ready/worker/ai 200; restarts 0/OOM false; PG 24h no new errors after fix",
+      "remaining_risk": "Short observation window"
+    }
+  ]
+}

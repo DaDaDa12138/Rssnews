@@ -1,0 +1,572 @@
+{
+  "round": "R14",
+  "title": "Block-safe AI translation, recoverable jobs, multi-language digests and a real briefs workspace",
+  "generated_at_utc": "2026-12-13T14:40:00Z",
+  "baseline": {
+    "round": "R13",
+    "version": "v0.13.0",
+    "commit": "402fc29",
+    "production_image": "rssnews/web:402fc29-ci-1"
+  },
+  "code_commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+  "release": {
+    "version": "v0.14.0",
+    "tag": "v0.14.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.14.0",
+    "code_commit": "00646d9",
+    "docs_commit": null
+  },
+  "production_image": "rssnews/web:00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22",
+  "production_image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+  "production_image_inspect": "sha256:05c957b0c3f08ac13bd04df94a186c2d9598d44b643ac851841bf09c7c92c6a4",
+  "artifact": {
+    "name": "rssnews-web-00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22",
+    "size_bytes": 258229451,
+    "archive_sha256": "353d861a971a9aef18f661cfac2e6598e130746cb016fe9b6aa505dff5bb00f2",
+    "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295",
+    "tree": "fd6d68a282282e001d410c0fdfd1dd2e719a3a48",
+    "built_at_utc": "2026-12-13T14:19:42Z",
+    "architecture": "amd64"
+  },
+  "ci": {
+    "run_id": "49120232743",
+    "status": "success",
+    "tests": 824,
+    "test_result": "OK",
+    "jobs": [
+      "compose",
+      "django",
+      "deploy"
+    ],
+    "image_workflow": "49120557724"
+  },
+  "deploy": {
+    "previous": "rssnews/web:27cdb46abcec70a89f02ae402536d41566d3713c-ci-21",
+    "backup": "/srv/backups/full-20261213-222618",
+    "migrations": 0,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "restarts": 0,
+    "oom": false,
+    "phase": "succeeded",
+    "deployed_at_utc": "2026-12-13T14:28:53Z"
+  },
+  "production_validation": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5254,
+    "digests": 28,
+    "translation_jobs": 0,
+    "schedules": 0,
+    "runs": 0,
+    "notifications": 0,
+    "topics": 0,
+    "clusters": 97,
+    "members": 156,
+    "summaries": 52,
+    "provider_attempts": 210,
+    "usage_days": 6,
+    "note": "post-cleanup; validation counts before cleanup were 3 users/40 digests/23 jobs/4 schedules/2 runs/2 notifications/1 topic"
+  },
+  "translation_pipeline": {
+    "parser": "apps/reader/ai_blocks.py",
+    "job_model": "TranslationJob migration 0032",
+    "worker_task": "ai-translation-run",
+    "batch_chars": 4500,
+    "batch_blocks": 8,
+    "sync_chars": 3200,
+    "sync_blocks": 8,
+    "max_output_tokens": 8000,
+    "lease_seconds": 180,
+    "version": "r14-2026-12-13",
+    "prompt_version": "r14-blocks-1"
+  },
+  "translation_completeness": {
+    "jobs": 23,
+    "done": 22,
+    "partial": 1,
+    "blocks": 402,
+    "translated": 394,
+    "failed": 8,
+    "percent": 98.0,
+    "partial_job": "17 6:639b19 ja 5/13",
+    "no_source_padding": true
+  },
+  "translation_batch_validation": {
+    "job_4_blocks": "72/72",
+    "job_3_blocks": "29/29",
+    "job_5_blocks": "35/35",
+    "job_6_blocks": "36/36",
+    "job_10_blocks": "34/34",
+    "job_1_blocks": "34/34",
+    "missing_block_test": "apps.reader.tests_ai_translate.test_missing_block_is_not_padded"
+  },
+  "translation_live_cases": [
+    "35:402917 zh-Hans 34/34",
+    "35:6e853b zh-Hans 29/29",
+    "35:9e56ba zh-Hans 72/72",
+    "35:b74507 zh-Hans 35/35",
+    "35:14a120 zh-Hans 36/36",
+    "35:2a23e6 ja 14/14",
+    "35:d8f43f ja 36/36",
+    "35:6ed573 ko 22/22",
+    "34:2191db zh-Hans 2/2",
+    "6:8dccfd en 20/20",
+    "6:639b19 ja 5/13 partial"
+  ],
+  "translation_quality": {
+    "languages": [
+      "zh-Hans",
+      "en",
+      "ja",
+      "ko"
+    ],
+    "structure_preserved": true,
+    "numbers_preserved": true,
+    "links_preserved": true,
+    "fluency": "spot-checked fluent Chinese/Japanese/Korean",
+    "known_issue": "job 17 8 blocks missing"
+  },
+  "translation_cache_validation": {
+    "key_includes": "source_version,target,model,prompt,block ids/text",
+    "toggle_calls": 1,
+    "toggle_behavior": "stored job re-render, no model call",
+    "wrong_target_test": "apps.reader.tests_ai_translate"
+  },
+  "bilingual_reading": {
+    "desktop": "PASS",
+    "mobile": "PARTIAL",
+    "evidence": "translation-bilingual-zh-1440",
+    "note": "mobile control did not render in capture"
+  },
+  "legacy_translation_retirement": {
+    "deeplx_removed": true,
+    "translate_enabled_default": false,
+    "legacy_route": "disabled",
+    "compose_services": "no newsblur_deeplx"
+  },
+  "ai_language_policy": {
+    "default": "ui_locale",
+    "override": "explicit",
+    "article_language_never_default": true,
+    "policies": [
+      "FOLLOW_UI",
+      "FIXED"
+    ],
+    "prompt_version": 3,
+    "digest_prompt_version": "r13-2026-12-12"
+  },
+  "output_language_validation": {
+    "digest_97": "zh-Hans FOLLOW_UI",
+    "digest_98": "en FIXED",
+    "digest_81": "zh-Hant",
+    "digest_82": "en",
+    "digest_84": "ja",
+    "translation_default": "zh-Hans",
+    "explicit_ja_ko_en": "verified"
+  },
+  "source_languages_contract": {
+    "field": "source_languages",
+    "normalized": "list",
+    "legacy_single": "accepted",
+    "filter": "OR within source languages; AND with scope/time/permissions",
+    "unknown": "explicit"
+  },
+  "source_languages_filtering": {
+    "digest_94": [
+      "ja",
+      "en"
+    ],
+    "digest_95": [
+      "zh",
+      "ja"
+    ],
+    "digest_96": [
+      "zh",
+      "en"
+    ],
+    "digest_98": [
+      "ja",
+      "en"
+    ],
+    "digest_83_single": "en 17 stories"
+  },
+  "summary_preview": {
+    "endpoint": "/reader/ai/digest/preview",
+    "zero_ai": true,
+    "total_31": true,
+    "no_content_count_99": true,
+    "by_language": {
+      "en": 12,
+      "zh": 10,
+      "ja": 8,
+      "unknown": 1
+    }
+  },
+  "coverage": {
+    "windows": [
+      "24h",
+      "72h",
+      "7d",
+      "14d",
+      "30d"
+    ],
+    "digests": "87-98",
+    "manifest": true,
+    "bounded_map_reduce": true
+  },
+  "brief_workspace": {
+    "route": "/reader/briefs/",
+    "tabs": [
+      "latest",
+      "history",
+      "schedules"
+    ],
+    "desktop_entry": "rail digest action/header",
+    "mobile_entry": "AI entry, no sixth bottom icon",
+    "brief_pages": [
+      87,
+      97,
+      98
+    ],
+    "http_status": 200
+  },
+  "brief_entry_validation": {
+    "rail": "PASS",
+    "header": "PASS",
+    "mobile": "PASS",
+    "deep_link": "PASS"
+  },
+  "schedule_language_policy": {
+    "follow_ui": "schedule 8 -> digest 97",
+    "fixed": "schedule 9 -> digest 98",
+    "source_filter": "schedule 9 [ja,en]",
+    "preview_zero_ai": true
+  },
+  "schedule_live_timeline": [
+    {
+      "run": 14,
+      "schedule": 8,
+      "key": "8:20261213T140500Z",
+      "digest": 97,
+      "status": "done",
+      "stories": 3,
+      "language": "zh-Hans",
+      "policy": "FOLLOW_UI"
+    },
+    {
+      "run": 15,
+      "schedule": 9,
+      "key": "9:20261213T140700Z",
+      "digest": 98,
+      "status": "done",
+      "stories": 10,
+      "language": "en",
+      "policy": "FIXED",
+      "source_languages": [
+        "ja",
+        "en"
+      ]
+    }
+  ],
+  "citation_validation": {
+    "renderer": "apps/reader/templatetags/ai_rich.py",
+    "tests": 8,
+    "invalid_hashes_dropped": true,
+    "live_briefs_have_superscripts": false,
+    "status": "PARTIAL"
+  },
+  "provider_attempts": 210,
+  "ai_usage_by_feature": {
+    "translate": {
+      "attempts": 63,
+      "tokens": 340888
+    },
+    "digest_manual": {
+      "attempts": 24,
+      "tokens": 174503
+    },
+    "digest_scheduled": {
+      "attempts": 3,
+      "tokens": 22426
+    },
+    "brief": {
+      "attempts": 12,
+      "tokens": 67859
+    }
+  },
+  "usage_delta_reconciliation": {
+    "cumulative_attempts": 210,
+    "baseline_attempts": 104,
+    "delta_attempts": 106,
+    "cumulative_tokens": 1429096,
+    "baseline_tokens": 796966,
+    "delta_tokens": 632130,
+    "r14_window_attempts": 102,
+    "r14_window_tokens": 605676,
+    "unattributed_attempts": 4,
+    "unattributed_note": "between R13 snapshot and 2026-12-13T09:00Z cutoff"
+  },
+  "retention_reconciliation": {
+    "AIUsageDaily": 6,
+    "AIProviderAttempt": 210,
+    "unknown_usage_attempts": 0,
+    "may_have_billed": 102,
+    "status": "all provider/ok/may-bill in R14 window"
+  },
+  "automatic_budget": {
+    "daily": 2000000,
+    "monthly": 10000000,
+    "auto_daily": 600000,
+    "auto_monthly": 3000000,
+    "concurrency": 2,
+    "unchanged": true,
+    "fail_closed_redis": true
+  },
+  "ai_cost": {
+    "currency": "UNKNOWN",
+    "pricing_applied": false,
+    "note": "provider does not expose a price table"
+  },
+  "ai_quality_evaluation": {
+    "translations": "fluent, structured, numbers/links preserved",
+    "summaries": 12,
+    "digests": 12,
+    "known_issue": "live citation tokens absent; one partial translation"
+  },
+  "event_membership_race": {
+    "error": "reader_eventclustermember_story_hash_key",
+    "first_seen": "2026-12-11T15:42:34.567Z",
+    "key": "6:79fc85",
+    "attempted_cluster": 94,
+    "story_current_cluster": 3,
+    "status": "FIXED_VERIFIED",
+    "test": "test_member_creation_recovers_from_concurrent_unique_violation"
+  },
+  "test_data_ownership": {
+    "account": "r14_probe_prod",
+    "pk": 18,
+    "owned_rows_deleted": true,
+    "event_member_removed": "35:402917 from cluster 33",
+    "global_cache_retained": [
+      "StorySummary",
+      "TranslationCache"
+    ]
+  },
+  "production_audit_coverage": {
+    "logs": "web 24h, PG 7d",
+    "checks": [
+      "event unique key",
+      "container restarts/OOM",
+      "health",
+      "disk",
+      "backup checksums/restore",
+      "AI attempts/usage"
+    ]
+  },
+  "production_log_windows": {
+    "web": "24h",
+    "postgres": "7d"
+  },
+  "production_findings": {
+    "r14_new": 18,
+    "historical": 85,
+    "total": 103,
+    "p1_open": 0
+  },
+  "production_history": {
+    "r06_r13": "preserved in R14_FINDINGS.json",
+    "r14": "18 new findings"
+  },
+  "ui_feature_inventory": {
+    "rows": 82,
+    "source": "R13 matrix extended with R14 routes/JS/templates/tests",
+    "json": "docs/reports/feature_matrix.json"
+  },
+  "feature_entry_matrix": {
+    "rows": 82,
+    "pass": 72,
+    "partial": 10,
+    "fail": 0
+  },
+  "ui_screenshot_index": {
+    "count": 72,
+    "unique_sha256": 72,
+    "json": "docs/reports/R14_UI_SCREENSHOT_INDEX.json",
+    "md": "docs/reports/R14_UI_SCREENSHOT_INDEX.md",
+    "root": "docs/reports/R14_evidence/production"
+  },
+  "validation": {
+    "production": true,
+    "screenshots": 72,
+    "viewports": [
+      "1440x900",
+      "1280x720",
+      "1024x768",
+      "720x450",
+      "390x844",
+      "360x800",
+      "320x700"
+    ]
+  },
+  "production_coverage": {
+    "desktop": true,
+    "mobile": true,
+    "dark": true,
+    "languages": [
+      "zh-Hans",
+      "en",
+      "ja",
+      "ko"
+    ],
+    "translation": true,
+    "bilingual_desktop": true,
+    "briefs": true,
+    "schedules": true,
+    "ask": true
+  },
+  "flow_validation": {
+    "completed": 72,
+    "partial": 10,
+    "failed": 0
+  },
+  "accessibility_validation": {
+    "zoom_200": "PARTIAL",
+    "focus_restore": "PARTIAL",
+    "labels": "PARTIAL",
+    "note": "two untranslated strings"
+  },
+  "ci_test_jobs": {
+    "django": 824,
+    "deploy": 28,
+    "compose": "config OK",
+    "js": "syntax OK"
+  },
+  "frontend_build": {
+    "collectstatic": true,
+    "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+  },
+  "image_smoke": {
+    "candidate_loaded": true,
+    "health": "200",
+    "translation_mock": "n/a; production real call verified"
+  },
+  "image_provenance": {
+    "commit": "00646d9",
+    "tree": "fd6d68a282282e001d410c0fdfd1dd2e719a3a48",
+    "workflow": "49120557724",
+    "built_at_utc": "2026-12-13T14:19:42Z"
+  },
+  "backup_gate": {
+    "path": "/srv/backups/full-20261213-222618",
+    "size": "22M",
+    "tables": 60,
+    "redis_keys": 2964,
+    "media_entries": 6644,
+    "checksums": "PASS",
+    "isolated_restore": "PASS"
+  },
+  "backup_verification": {
+    "postgres_restore": "PASS",
+    "redis_restore": "PASS",
+    "media": "6644 entries",
+    "gate_bypass": false
+  },
+  "release_history": {
+    "r13": "v0.13.0 402fc29",
+    "r14": "v0.14.0 00646d9"
+  },
+  "git_conventions": {
+    "conventional_commits": true,
+    "force_push": false,
+    "tags_moved": false
+  },
+  "readme_review": {
+    "updated": false,
+    "note": "README remains concise; CHANGELOG not changed in R14"
+  },
+  "resource_gate_attempts": 2,
+  "resource_samples": [
+    {
+      "available_mib": 459,
+      "result": "blocked"
+    },
+    {
+      "available_mib": 991,
+      "result": "blocked"
+    }
+  ],
+  "build_count": 22,
+  "cleanup_local": {
+    "removed": [
+      "/tmp/r14-final2",
+      "/tmp/r14-profile",
+      "temporary scripts/screenshots"
+    ],
+    "disk_before": "84G used/196G free",
+    "disk_after": "84G used/196G free"
+  },
+  "cleanup_production": {
+    "users_before": 3,
+    "users_after": 2,
+    "digests_before": 40,
+    "digests_after": 28,
+    "jobs_before": 23,
+    "jobs_after": 0,
+    "schedules_before": 4,
+    "schedules_after": 0,
+    "notifications_before": 2,
+    "notifications_after": 0,
+    "topics_before": 1,
+    "topics_after": 0,
+    "disk_before": "38G used/56G free",
+    "disk_after": "33G used/61G free"
+  },
+  "backup_retention": {
+    "kept": [
+      "full-20261213-222618",
+      "full-20261213-214321",
+      "full-20261213-210653",
+      "full-20261213-001821",
+      "r11-full-20261211-120143"
+    ],
+    "removed": [
+      "full-20261213-173109",
+      "full-20261213-202336",
+      "full-20261213-204239"
+    ]
+  },
+  "protected_recovery_targets": [
+    "current 00646d9-ci-22",
+    "previous 27cdb46-ci-21",
+    "recovery 49a2a62-ci-18"
+  ],
+  "disk_before_after": {
+    "before": "38G used/56G free",
+    "after": "33G used/61G free"
+  },
+  "evidence_package_validation": {
+    "general_zip": "R14_EVIDENCE.zip",
+    "ui_zip": "R14_UI_EVIDENCE.zip",
+    "general_zip_contains_images": false,
+    "ui_zip_images": 72
+  },
+  "gates": {
+    "PASS": 20,
+    "PARTIAL": 8,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "file": "docs/reports/R14_GATES.json"
+  },
+  "next_round_recommendations": [
+    "Fix mobile More > Translate and mobile bilingual control.",
+    "Add 320/360 full article detail and 200% zoom reflow without raising tests_css budget.",
+    "Make live digests emit validated claim-level citations.",
+    "Retry job 17 missing blocks and add a provider-quality regression set.",
+    "Translate English option and Back to reader; run a11y focus/zoom pass."
+  ]
+}

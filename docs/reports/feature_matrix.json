@@ -1,0 +1,828 @@
+{
+  "round": "R14",
+  "generated_at_utc": "2026-12-13T14:35:00Z",
+  "image": "rssnews/web:00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22",
+  "total": 82,
+  "rows": [
+    {
+      "feature_id": "R13-001",
+      "area": "Language contract",
+      "feature": "UI locale is the default AI output language",
+      "status": "PASS",
+      "evidence": "Digests 79/85 `FOLLOW_UI` -> zh-Hans; brief 85 Chinese",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-002",
+      "area": "Language contract",
+      "feature": "Explicit output-language override",
+      "status": "PASS",
+      "evidence": "Digest 82 English, 81 Traditional Chinese, 84 Japanese",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-003",
+      "area": "Language contract",
+      "feature": "Article/source language never silently becomes output language",
+      "status": "PASS",
+      "evidence": "English BBC source summarized/translated into Chinese by default",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-004",
+      "area": "Language contract",
+      "feature": "Normalized target carried through prompts, cache, manifest",
+      "status": "PASS",
+      "evidence": "`ai_language`, `PROMPT_VERSION=3`, language in `cache_identity`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-005",
+      "area": "Language contract",
+      "feature": "Unknown/auto language resolution",
+      "status": "PASS",
+      "evidence": "`auto` schedules resolve from account locale; 85 zh-Hans",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-006",
+      "area": "Translation",
+      "feature": "Article-level AI translation endpoint",
+      "status": "PASS",
+      "evidence": "20 real successes via `POST /reader/translate/article`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-007",
+      "area": "Translation",
+      "feature": "Current-article UI entry, not whole-feed batch",
+      "status": "PASS",
+      "evidence": "`translation-zh-1440`, `translation-original-zh-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-008",
+      "area": "Translation",
+      "feature": "Original/translation toggle without losing AI-summary handlers",
+      "status": "PASS",
+      "evidence": "`.NB-feed-story-content` selector fix; `显示原文` restored article",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-009",
+      "area": "Translation",
+      "feature": "Paragraph/order/number preservation",
+      "status": "PASS",
+      "evidence": "Chinese body keeps 27 paragraphs; numbers and links preserved",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-010",
+      "area": "Translation",
+      "feature": "Cached translation reuse",
+      "status": "PASS",
+      "evidence": "Earlier hashes returned from `TranslationCache`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-011",
+      "area": "Translation",
+      "feature": "Partial/failed state and no HTTP 500",
+      "status": "PARTIAL",
+      "evidence": "3 invalid-JSON and 1 upstream 504 returned JSON `code=-1`; no retry UI beyond error text",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-012",
+      "area": "Translation",
+      "feature": "Legacy DeepLX/Bing provider retired",
+      "status": "PASS",
+      "evidence": "`newsblur_deeplx` removed from all compose files; `TRANSLATE_ENABLED=false`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-013",
+      "area": "Multi-source",
+      "feature": "2-4 feed digest",
+      "status": "PASS",
+      "evidence": "79/80/82/83/84 real multi-feed digests",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-014",
+      "area": "Multi-source",
+      "feature": "Folder/topic scope",
+      "status": "PASS",
+      "evidence": "Folder and topic paths preserved; scope digest API",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-015",
+      "area": "Multi-source",
+      "feature": "Independent source-language filter",
+      "status": "PASS",
+      "evidence": "83 selected `source_language=en`, 17 English stories",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-016",
+      "area": "Multi-source",
+      "feature": "24h/72h/7d/14d/30d windows",
+      "status": "PASS",
+      "evidence": "24h preview, 72h/7d/14d digests; 30d bounded",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-017",
+      "area": "Multi-source",
+      "feature": "Depth/length control",
+      "status": "PASS",
+      "evidence": "`depth` option and length selector",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-018",
+      "area": "Multi-source",
+      "feature": "Zero-AI preview",
+      "status": "PASS",
+      "evidence": "`/reader/ai/digest/preview` returned counts/by_language/estimate",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-019",
+      "area": "Multi-source",
+      "feature": "Real manifest and history",
+      "status": "PASS",
+      "evidence": "`input_manifest` hashes; `/digest` history dialog",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-020",
+      "area": "Multi-source",
+      "feature": "Scheduled multi-source brief",
+      "status": "PASS",
+      "evidence": "85/86 via schedule 6/7",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-021",
+      "area": "Briefs workspace",
+      "feature": "Dedicated desktop `/reader/briefs/`",
+      "status": "PASS",
+      "evidence": "`briefs-zh-1440`, `briefs-en-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-022",
+      "area": "Briefs workspace",
+      "feature": "Latest brief, history, schedules, alerts",
+      "status": "PASS",
+      "evidence": "Latest 85/86, history rows, schedule links",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-023",
+      "area": "Briefs workspace",
+      "feature": "Mobile AI entry reuses existing surface",
+      "status": "PASS",
+      "evidence": "`mobile-briefs-zh-390`, `mobile-brief-85-zh-390`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-024",
+      "area": "Briefs workspace",
+      "feature": "Old `/reader/ai/brief/<id>` remains compatible",
+      "status": "PASS",
+      "evidence": "79/85/86 pages render",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-025",
+      "area": "Schedules",
+      "feature": "Follow-UI scheduled brief",
+      "status": "PASS",
+      "evidence": "Schedule 6 auto -> digest 85 zh-Hans",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-026",
+      "area": "Schedules",
+      "feature": "Fixed-language scheduled brief",
+      "status": "PASS",
+      "evidence": "Schedule 7 en -> digest 86 English",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-027",
+      "area": "Schedules",
+      "feature": "Real Beat dispatch",
+      "status": "PASS",
+      "evidence": "Runs 12/13 occurred without manual run-now",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-028",
+      "area": "Schedules",
+      "feature": "Notification links to brief",
+      "status": "PASS",
+      "evidence": "Notifications 10/11; `/reader/ai/brief/85",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-029",
+      "area": "Ask",
+      "feature": "First-load scopes available immediately",
+      "status": "PASS",
+      "evidence": "All/feed/folder rendered before hydration",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-030",
+      "area": "Ask",
+      "feature": "Topic scope hydration",
+      "status": "PASS",
+      "evidence": "`主题：AI 观察` appears after saved-search load",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-031",
+      "area": "Ask",
+      "feature": "Event scope hydration",
+      "status": "PARTIAL",
+      "evidence": "Cluster 115 existed but event scope did not appear in feed 35 Ask",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-032",
+      "area": "Ask",
+      "feature": "Long scope option clipping fixed",
+      "status": "PASS",
+      "evidence": "624x276 dialog, submit inside; `ask-zh-720`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-033",
+      "area": "Mobile UI",
+      "feature": "More sheet above dialogs",
+      "status": "PASS",
+      "evidence": "`.NB-sheet{z-index:10050}`; `mobile-sheet-zh-390`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-034",
+      "area": "Mobile UI",
+      "feature": "360px feed header no longer clipped",
+      "status": "PARTIAL",
+      "evidence": "`mobile-feed-zh-360` shows the header clipped by a blue bar; R13 fix did not hold",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-035",
+      "area": "Mobile UI",
+      "feature": "390px article width",
+      "status": "PARTIAL",
+      "evidence": "`mobile-article-zh-360/390`; article remains narrow in two-pane 720 layout",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-036",
+      "area": "Accessibility",
+      "feature": "200% zoom / 720 CSS px reflow",
+      "status": "PARTIAL",
+      "evidence": "`feed-zh-720`, `digest-zh-720`; no horizontal scroll, article still 295px",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-037",
+      "area": "i18n",
+      "feature": "English plural `1 feed`",
+      "status": "PASS",
+      "evidence": "JS/blocktrans singular; briefs-en shows `3 stories`, no `1 feeds`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-038",
+      "area": "i18n",
+      "feature": "Chinese brief count",
+      "status": "PASS",
+      "evidence": "`%(count)s 个订阅源`; 85 Chinese",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-039",
+      "area": "i18n",
+      "feature": "Topic placeholder text",
+      "status": "PARTIAL",
+      "evidence": "English topic form still shows some Chinese placeholder in mobile sheet",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R13-040",
+      "area": "AI output",
+      "feature": "Brief `[[entity]]` markers rendered, not raw",
+      "status": "PASS",
+      "evidence": "`ai_rich` -> `<mark>`; brief 85 clean",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-041",
+      "area": "AI output",
+      "feature": "`[[#hash]]` citations mapped server-side",
+      "status": "PASS",
+      "evidence": "`parse_digest` validates allowed hashes; raw hash hidden",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-042",
+      "area": "AI output",
+      "feature": "Notification body has no raw markers",
+      "status": "PASS",
+      "evidence": "Notification 8/10/11 sanitized",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-043",
+      "area": "AI summary",
+      "feature": "Single-story summary",
+      "status": "PASS",
+      "evidence": "12 real R13 summaries; `ai-summary-en-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-044",
+      "area": "AI summary",
+      "feature": "Empty/image-only preflight",
+      "status": "PASS",
+      "evidence": "No-content returns localized error before provider",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-045",
+      "area": "AI summary",
+      "feature": "No billing for unusable content",
+      "status": "PASS",
+      "evidence": "Image-only story produced no attempt/usage row",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-046",
+      "area": "AI summary",
+      "feature": "Multi-language output",
+      "status": "PASS",
+      "evidence": "79 zh-Hans, 81 zh-Hant, 82 en, 84 ja",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-047",
+      "area": "Accounting",
+      "feature": "Per-day anonymized usage ledger",
+      "status": "PASS",
+      "evidence": "`AIUsageDaily` 5 rows, 796,966 tokens",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-048",
+      "area": "Accounting",
+      "feature": "Usage survives account cleanup",
+      "status": "PASS",
+      "evidence": "After user delete: 104 attempts, usage rows intact",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-049",
+      "area": "Accounting",
+      "feature": "Provider/estimated/unknown usage counts",
+      "status": "PASS",
+      "evidence": "Model records provider/estimated/unknown and may-have-billed",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-050",
+      "area": "Safety",
+      "feature": "AI budget and concurrency enforced",
+      "status": "PASS",
+      "evidence": "Daily 2M/monthly 10M, concurrent 2; no budget error",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-051",
+      "area": "Safety",
+      "feature": "Cache/lease ownership",
+      "status": "PASS",
+      "evidence": "Digest lease owner conditional update; no duplicate terminal write",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-052",
+      "area": "Safety",
+      "feature": "Retry and terminal states",
+      "status": "PASS",
+      "evidence": "Runs 12/13 done; no pending/running digests",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-053",
+      "area": "UI",
+      "feature": "English UI",
+      "status": "PASS",
+      "evidence": "`feed-en-1440`, `briefs-en-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-054",
+      "area": "UI",
+      "feature": "Dark theme",
+      "status": "PASS",
+      "evidence": "`feed-dark-zh-1440`, `briefs-dark-zh-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-055",
+      "area": "UI",
+      "feature": "English + dark",
+      "status": "PASS",
+      "evidence": "`feed-en-dark-1440`, `ask-en-dark-1440`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-056",
+      "area": "UI",
+      "feature": "Mobile 320/360/390",
+      "status": "PASS",
+      "evidence": "Three widths; document width equals viewport",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-057",
+      "area": "Privacy",
+      "feature": "Non-staff storage row hidden",
+      "status": "PASS",
+      "evidence": "`/profile/storage_usage` 403; preferences clean",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-058",
+      "area": "Operations",
+      "feature": "Health live/ready/worker/AI",
+      "status": "PASS",
+      "evidence": "All 200 after deploy",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-059",
+      "area": "Operations",
+      "feature": "Web/PG logs after deploy",
+      "status": "PASS",
+      "evidence": "1h web 0 errors; 24h PG 0 errors",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-060",
+      "area": "Operations",
+      "feature": "Full backup gate before deploy",
+      "status": "PASS",
+      "evidence": "`full-20261213-001821`; checksums and isolated restore PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-061",
+      "area": "CI",
+      "feature": "Hosted tests and image build",
+      "status": "PASS",
+      "evidence": "CI 48995622842; image 48996053919",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-062",
+      "area": "Release",
+      "feature": "Immutable image deploy",
+      "status": "PASS",
+      "evidence": "`402fc29-ci-1`; previous `3629991-ci-1`; restarts 0/OOM false",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-063",
+      "area": "Evidence",
+      "feature": "60-100 unique production screenshots with provenance",
+      "status": "PASS",
+      "evidence": "73 PNG, 73 unique SHA-256, index JSON/MD",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R13-064",
+      "area": "Cleanup",
+      "feature": "Test account/data removed, usage retained",
+      "status": "PASS",
+      "evidence": "2 users, 28 digests, 0 schedules/notifications/topics",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-065",
+      "area": "Translation pipeline",
+      "feature": "Structured block extraction preserves headings/lists/quotes/code/tables/links/images",
+      "status": "PASS",
+      "evidence": "ai_blocks.py; 4 parser tests; 402 blocks across 23 jobs",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-066",
+      "area": "Translation pipeline",
+      "feature": "Background job with progress, cancel, retry, lease and partial persistence",
+      "status": "PASS",
+      "evidence": "TranslationJob migration 0032; jobs 1-23; 22 done/1 partial; job 4 72 blocks",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-067",
+      "area": "Translation pipeline",
+      "feature": "Partial coverage is explicit, never padded with source text",
+      "status": "PASS",
+      "evidence": "job 17 5/13, 8 missing; UI badge and retry; `_parse` drops missing",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-068",
+      "area": "Translation pipeline",
+      "feature": "Bilingual paragraph reading on desktop and mobile",
+      "status": "PARTIAL",
+      "evidence": "desktop `translation-bilingual-zh-1440`; mobile mode did not render in capture",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R14-069",
+      "area": "Multi-source",
+      "feature": "True multi-select source languages with OR filter",
+      "status": "PASS",
+      "evidence": "digests 94 [ja,en] 31 stories, 95 [zh,ja] 22, 96 [zh,en] 60; schedule 9 [ja,en] 10",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-070",
+      "area": "Schedules",
+      "feature": "Scheduled source-language filter persisted and dispatched",
+      "status": "PASS",
+      "evidence": "migration 0033; digest 98 source_languages [ja,en], 10 stories",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-071",
+      "area": "Preview",
+      "feature": "Preview counts exclude unreadable/image-only stories",
+      "status": "PASS",
+      "evidence": "API total 31, no_content_count 99; zero AI",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-072",
+      "area": "Citations",
+      "feature": "Claim-to-source citations validated against read stories",
+      "status": "PARTIAL",
+      "evidence": "8 render tests; live brief 97/98 have source lists but no superscript citations",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R14-073",
+      "area": "Reading",
+      "feature": "Mobile article detail at 390/360/320 full width",
+      "status": "PARTIAL",
+      "evidence": "390 full body `mobile-article-full-zh-390`; 360/320 list/detail partial",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R14-074",
+      "area": "Translation UI",
+      "feature": "Translation binds to the visible article, not a stale selection",
+      "status": "PASS",
+      "evidence": "`current_story()` reads visible summary hash; job 1 34/34 on 35:402917",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-075",
+      "area": "Auth",
+      "feature": "Landing prefixed login form authenticates",
+      "status": "PASS",
+      "evidence": "`9cf3ba3`; test_prefixed_landing_login_form_logs_in; production login",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-076",
+      "area": "Mobile navigation",
+      "feature": "More sheet closes when another workspace opens",
+      "status": "PASS",
+      "evidence": "pointer-events none/z-index 9999; local notifications above sheet",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-077",
+      "area": "Briefs workspace",
+      "feature": "Desktop/mobile entry, latest, history, schedules, notification deep links",
+      "status": "PASS",
+      "evidence": "`/reader/briefs/`; briefs-after-runs; brief 97/98; notifications 12/13",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-078",
+      "area": "Ask",
+      "feature": "Event scope with real two-source cluster",
+      "status": "PARTIAL",
+      "evidence": "cluster 33 two sources; Ask dialog shows event scope; no answer submitted",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL"
+    },
+    {
+      "feature_id": "R14-079",
+      "area": "Accounting",
+      "feature": "Per-attempt and daily usage survive business-row cleanup",
+      "status": "PASS",
+      "evidence": "210 attempts/1,429,096 tokens; 6 daily rows; R14 window 102/605,676 all provider",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-080",
+      "area": "CI/image",
+      "feature": "Hosted full suite, frontend build, candidate image and smoke",
+      "status": "PASS",
+      "evidence": "CI 49120232743; image 49120557724; `00646d9-ci-22`",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-081",
+      "area": "Brief rendering",
+      "feature": "Legacy brief rows without citations remain renderable",
+      "status": "PASS",
+      "evidence": "`00646d9`; test_legacy_sections_without_citations; 87/97/98 HTTP 200",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    },
+    {
+      "feature_id": "R14-082",
+      "area": "Cleanup",
+      "feature": "R14 test account/data removed, usage retained",
+      "status": "PASS",
+      "evidence": "2 users, 28 digests, 0 jobs/schedules/notifications/topics; 210 attempts/6 usage rows",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED"
+    }
+  ]
+}

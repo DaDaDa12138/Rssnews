@@ -1,0 +1,2175 @@
+{
+  "generated_at_utc": "2026-12-13T14:30:14.798127Z",
+  "round": "R14",
+  "image": "rssnews/web:00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-21",
+  "count": 72,
+  "unique_sha256": 72,
+  "shots": [
+    {
+      "id": "add-site-zh-1440",
+      "file": "production/add-site-zh-1440.png",
+      "sha256": "a95331610e56f3497cf7384bc719061ba18c3ab5071b41d15e0b170d858e803c",
+      "bytes": 154809,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open add site modal",
+      "selector": ".NB-add-site",
+      "dom": "添加网站",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open add site modal",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:50:00.746994Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "ai-summary-zh-1440",
+      "file": "production/ai-summary-zh-1440.png",
+      "sha256": "f6fc4f6bbc8a663e417cd6c67d3daffd1c3c75efa23ebf7f56adec9728564114",
+      "bytes": 644596,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "click .NB-ai-summary-button",
+      "selector": ".NB-ai-summary-body",
+      "dom": "中文 AI 摘要面板展开",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click .NB-ai-summary-button",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SUMMARY"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:46:59.569840Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "article-zh-1024",
+      "file": "production/article-zh-1024.png",
+      "sha256": "c83c42927297e3ef91b5b0a3f0c9781f459b7e10d4a1bcaba4cbc20361963647",
+      "bytes": 459370,
+      "pixels": "1024x768",
+      "viewport": "1024x768",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "open article deep link",
+      "selector": ".NB-feed-story-content",
+      "dom": "文章详情、标题、正文与工具条可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article deep link",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-READING"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:22.592285Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "article-zh-1280",
+      "file": "production/article-zh-1280.png",
+      "sha256": "24b4ea111463087e1000e26aa48aa35e0fc0560c7cfa578fdec9ceab12c070c2",
+      "bytes": 554493,
+      "pixels": "1280x720",
+      "viewport": "1280x720",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "open article deep link",
+      "selector": ".NB-feed-story-content",
+      "dom": "文章详情、标题、正文与工具条可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article deep link",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-READING"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:01.808151Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "article-zh-1440",
+      "file": "production/article-zh-1440.png",
+      "sha256": "545f12db2621662dd60b946c1450c18a2e20e2ba16224583c5c3f240e6c329cc",
+      "bytes": 246163,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "open article deep link",
+      "selector": ".NB-feed-story-content",
+      "dom": "文章详情、标题、正文与工具条可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article deep link",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-READING"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:46:57.565828Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "article-zh-720",
+      "file": "production/article-zh-720.png",
+      "sha256": "63fbb8eac218fbf95246571ef8d5131c6ca0f38645cc6d85000e822bb8d8c26a",
+      "bytes": 37927,
+      "pixels": "720x450",
+      "viewport": "720x450",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "open article deep link",
+      "selector": ".NB-feed-story-content",
+      "dom": "文章详情、标题、正文与工具条可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article deep link",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-READING"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:43.872421Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "ask-event-zh-1440",
+      "file": "production/ask-event-zh-1440.png",
+      "sha256": "804709f8f27af06d40780d15a5c36683053108858e2de4706ead393108963b4c",
+      "bytes": 139199,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open Ask with event story 35:402917",
+      "selector": ".NB-ask-dialog",
+      "dom": "事件范围已选",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open Ask with event story 35:402917",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-ASK"
+      ],
+      "finding_ids": [
+        "R14-F-014"
+      ],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:50:26.567158Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "ask-folder-zh-1440",
+      "file": "production/ask-folder-zh-1440.png",
+      "sha256": "c35f075c52d8f7669053d58e9feaf1f94bf979f05d87d573ef782a05fa8c70cc",
+      "bytes": 139215,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open Ask with folder 科技",
+      "selector": ".NB-ask-dialog",
+      "dom": "文件夹范围已选",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open Ask with folder 科技",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-ASK"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:50:13.931078Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "ask-scopes-zh-1440",
+      "file": "production/ask-scopes-zh-1440.png",
+      "sha256": "aa0dcc3126cbbe56221d16536e009b76570e98608a6e98abc96604b530eb5d98",
+      "bytes": 139015,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open Ask dialog",
+      "selector": ".NB-ask-dialog",
+      "dom": "范围选项含全部/订阅源/文件夹/主题/事件",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open Ask dialog",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-ASK"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:50:07.447036Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "ask-topic-zh-1440",
+      "file": "production/ask-topic-zh-1440.png",
+      "sha256": "d27c2f98988ef724fd0829510695b1ee27b2e60a1aa6be7f033a9cb9e16fd29a",
+      "bytes": 139924,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open Ask with topic 9",
+      "selector": ".NB-ask-dialog",
+      "dom": "主题范围已选",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open Ask with topic 9",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-ASK"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:50:20.315118Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "brief-97-zh-1440",
+      "file": "production/brief-97-zh-1440.png",
+      "sha256": "501d2a8d8deea6e564153e642562195af3cd9ba4da0dd2309beb6d8ad7316015",
+      "bytes": 105291,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/ai/brief/97",
+      "action": "open natural Beat brief 97",
+      "selector": ".NB-brief",
+      "dom": "中文定时简报正文",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open natural Beat brief 97",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:29:39.208120Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "brief-98-en-1440",
+      "file": "production/brief-98-en-1440.png",
+      "sha256": "38251ab85a293b6f20c8200c0e4129321e3a52d30d33515965c332d8e8cd6c1a",
+      "bytes": 186180,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/ai/brief/98",
+      "action": "open natural Beat brief 98",
+      "selector": ".NB-brief",
+      "dom": "英文定时简报正文",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open natural Beat brief 98",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:29:43.880148Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "briefs-after-runs-zh-1440",
+      "file": "production/briefs-after-runs-zh-1440.png",
+      "sha256": "7cd5e6cb97d932dc25407f766f722392574f310b01a8210081efbcc3b63f8df7",
+      "bytes": 155838,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace after natural runs",
+      "selector": ".NB-briefs",
+      "dom": "最新简报 97/98 与历史",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace after natural runs",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:29:49.388180Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "briefs-zh-1024",
+      "file": "production/briefs-zh-1024.png",
+      "sha256": "7046e10e05e2c7ccf64c8cd056bf13f7a682f1ab4239e76b25d140104f4a0053",
+      "bytes": 178023,
+      "pixels": "1024x768",
+      "viewport": "1024x768",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "最新/历史/计划入口与最新简报",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BRIEFS"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:33.372354Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "briefs-zh-1280",
+      "file": "production/briefs-zh-1280.png",
+      "sha256": "cb099acb6958e73a4112db877beb67970f650dfa2d05bec12e3e21f8aea53803",
+      "bytes": 169773,
+      "pixels": "1280x720",
+      "viewport": "1280x720",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "最新/历史/计划入口与最新简报",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BRIEFS"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:12.000217Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "briefs-zh-1440",
+      "file": "production/briefs-zh-1440.png",
+      "sha256": "4ea774739dd29648b338d041328e3566442f9970a6af52467f487c9df31fb5dd",
+      "bytes": 196531,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "最新/历史/计划入口与最新简报",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BRIEFS"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:47:20.557974Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "briefs-zh-720",
+      "file": "production/briefs-zh-720.png",
+      "sha256": "ee9e60c0587ddc67879e5d734bf6a0bd6a72f099e1222da17e7d11ab576c9897",
+      "bytes": 49543,
+      "pixels": "720x450",
+      "viewport": "720x450",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "最新/历史/计划入口与最新简报",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BRIEFS"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:54.204487Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "dark-article-zh-1440",
+      "file": "production/dark-article-zh-1440.png",
+      "sha256": "70a0b579dce2c09e758e9034a5a7c297b1a6582596640211fe2074d692173a67",
+      "bytes": 223649,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:31.239572Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "dark-briefs-zh-1440",
+      "file": "production/dark-briefs-zh-1440.png",
+      "sha256": "4fba17df68929ffe4a138aced11b407ea5dff045c2806ae255288c283fbbc0fc",
+      "bytes": 200937,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:42.831646Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "dark-digest-zh-1440",
+      "file": "production/dark-digest-zh-1440.png",
+      "sha256": "44bcd7debc0a28298166c731e5801f09ae63d0830525c2cc16549fa105ec26c5",
+      "bytes": 38661,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:37.367611Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "dark-feed-zh-1440",
+      "file": "production/dark-feed-zh-1440.png",
+      "sha256": "2a7af47ebec60baf14e9958a3c77b5fd2c91c62b829cca7b1eea27568ae17d0c",
+      "bytes": 163123,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:25.063532Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "dashboard-zh-1440",
+      "file": "production/dashboard-zh-1440.png",
+      "sha256": "62deaccbf5a2757b1f30fe8aa7acad07262afb90980bb2cfc53439832341b10c",
+      "bytes": 155871,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open dashboard",
+      "selector": "#NB-splash",
+      "dom": "仪表盘",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open dashboard",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:49:55.698961Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-controls-zh-1440",
+      "file": "production/digest-controls-zh-1440.png",
+      "sha256": "dbeb014969e228e80640e668fdbede5e38eeb03e26d8875dfa1fed06d3d09a76",
+      "bytes": 38556,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "范围、时间窗、来源、语言与预览控件",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-DIGEST"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:47:06.625885Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-history-zh-1440",
+      "file": "production/digest-history-zh-1440.png",
+      "sha256": "800349e56ff3ff14f8ee7edce75f6d01bd0f48c1ee769bb7696df47a6f94ccfc",
+      "bytes": 83457,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/digest",
+      "action": "click history button",
+      "selector": ".NB-digest-history",
+      "dom": "历史简报列表",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click history button",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-DIGEST"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:01:19.499004Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-result-87-zh-1440",
+      "file": "production/digest-result-87-zh-1440.png",
+      "sha256": "21ac2e45cdc8f7be02ddbfd681b64d0bfb14c917949e9176a3842706f38605d8",
+      "bytes": 90746,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/ai/brief/87",
+      "action": "open completed brief 87",
+      "selector": ".NB-brief",
+      "dom": "简报 87 中文正文与来源",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open completed brief 87",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BRIEF"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:29:34.100090Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-zh-1024",
+      "file": "production/digest-zh-1024.png",
+      "sha256": "d0e00b23b5ba442bf4323d4704d3091ab56dab2560c44605066cad60972de5ad",
+      "bytes": 35608,
+      "pixels": "1024x768",
+      "viewport": "1024x768",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "响应式布局无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-DIGEST"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:27.892319Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-zh-1280",
+      "file": "production/digest-zh-1280.png",
+      "sha256": "ecc1f67f6f99231857d8691c84f84d7a7385d28387daefb4da8d0b5b912406d8",
+      "bytes": 36096,
+      "pixels": "1280x720",
+      "viewport": "1280x720",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "响应式布局无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-DIGEST"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:06.912184Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "digest-zh-720",
+      "file": "production/digest-zh-720.png",
+      "sha256": "551c3bdc29397dd1fb8399de3c93add85cb248fb97ff34971479b2f41569fbca",
+      "bytes": 22585,
+      "pixels": "720x450",
+      "viewport": "720x450",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "响应式布局无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-DIGEST"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:49.152455Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "feed-zh-1024",
+      "file": "production/feed-zh-1024.png",
+      "sha256": "b6c3ed20ade752f4b6d319422f24b1fabd7e54fa930c48f20f81d35c6f947f29",
+      "bytes": 109129,
+      "pixels": "1024x768",
+      "viewport": "1024x768",
+      "route": "/reader/",
+      "action": "open feed river",
+      "selector": ".NB-feedlist, #story_titles",
+      "dom": "订阅列表与文章列表可见，中文界面",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open feed river",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-FEED"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:17.484252Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "feed-zh-1280",
+      "file": "production/feed-zh-1280.png",
+      "sha256": "1c9ba6545c431de65ff3c295eca4a273dc026a4b3380fe37920714304c74fe06",
+      "bytes": 134892,
+      "pixels": "1280x720",
+      "viewport": "1280x720",
+      "route": "/reader/",
+      "action": "open feed river",
+      "selector": ".NB-feedlist, #story_titles",
+      "dom": "订阅列表与文章列表可见，中文界面",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open feed river",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-FEED"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:52:56.688119Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "feed-zh-1440",
+      "file": "production/feed-zh-1440.png",
+      "sha256": "a22149378c19ddce4dcc9ac93f60e7ce2838ebee159276da1387d68d8f7d9218",
+      "bytes": 152354,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open feed river",
+      "selector": ".NB-feedlist, #story_titles",
+      "dom": "订阅列表与文章列表可见，中文界面",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open feed river",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-FEED"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:46:50.521783Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "feed-zh-720",
+      "file": "production/feed-zh-720.png",
+      "sha256": "a7b5c1812428abb0fa392937e7a9be17396009418a0dd816beff65323cee4045",
+      "bytes": 47725,
+      "pixels": "720x450",
+      "viewport": "720x450",
+      "route": "/reader/",
+      "action": "open feed river",
+      "selector": ".NB-feedlist, #story_titles",
+      "dom": "订阅列表与文章列表可见，中文界面",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open feed river",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-FEED"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:53:38.620388Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-article-full-zh-390",
+      "file": "production/mobile-article-full-zh-390.png",
+      "sha256": "c93a2bf67e1f32bfd43b558d34ed055d4ce8f99d72432969cf9b924d3f2770fb",
+      "bytes": 62494,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/site/35",
+      "action": "scroll to .NB-feed-story-content",
+      "selector": ".NB-feed-story-content",
+      "dom": "移动端全文正文",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "scroll to .NB-feed-story-content",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:57:10.329747Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-article-zh-320",
+      "file": "production/mobile-article-zh-320.png",
+      "sha256": "44ecd06498c28eaef5da6acd2bb7482db6d274c17f20b6dfdd3ae5998116bf1a",
+      "bytes": 42484,
+      "pixels": "320x700",
+      "viewport": "320x700",
+      "route": "/site/35",
+      "action": "open article then resize",
+      "selector": ".NB-feed-story-content",
+      "dom": "移动端文章详情",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article then resize",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:17.981025Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-article-zh-360",
+      "file": "production/mobile-article-zh-360.png",
+      "sha256": "c129721ee428efe98e5cc9496d93030f2f28793ec3b3684ce87355b6ddb217d5",
+      "bytes": 77491,
+      "pixels": "360x800",
+      "viewport": "360x800",
+      "route": "/site/35",
+      "action": "open article then resize",
+      "selector": ".NB-feed-story-content",
+      "dom": "移动端文章详情",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article then resize",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:51.232853Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-article-zh-390",
+      "file": "production/mobile-article-zh-390.png",
+      "sha256": "167ab12172ea1dd231d9a1c4814aa7449c87da9371a6a877a22b8e69a3b69eef",
+      "bytes": 79246,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/site/35",
+      "action": "open article then resize",
+      "selector": ".NB-feed-story-content",
+      "dom": "移动端文章详情",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open article then resize",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:25.108686Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-ask-zh-390",
+      "file": "production/mobile-ask-zh-390.png",
+      "sha256": "d3d50468102ad26716b80f2479a9cba1cd2d6ee28b11902cff79bb71ae8ed742",
+      "bytes": 28806,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open Ask",
+      "selector": ".NB-ask-dialog",
+      "dom": "移动端 Ask",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open Ask",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:21.958208Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-brief-87-zh-320",
+      "file": "production/mobile-brief-87-zh-320.png",
+      "sha256": "08cbefccbf6139d7b9a17612e7299e3dfbf45be41dde60aac7f7a684c9fe9af5",
+      "bytes": 28598,
+      "pixels": "320x700",
+      "viewport": "320x700",
+      "route": "/reader/ai/brief/87",
+      "action": "open brief 87",
+      "selector": ".NB-brief",
+      "dom": "移动端简报正文",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open brief 87",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:34.029128Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-brief-87-zh-360",
+      "file": "production/mobile-brief-87-zh-360.png",
+      "sha256": "7d233f422e0706dbbfb43270497ef4c5dfdecc891b0b7be97b76fac5866e7a20",
+      "bytes": 33742,
+      "pixels": "360x800",
+      "viewport": "360x800",
+      "route": "/reader/ai/brief/87",
+      "action": "open brief 87",
+      "selector": ".NB-brief",
+      "dom": "移动端简报正文",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open brief 87",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:06.920954Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-brief-97-zh-390",
+      "file": "production/mobile-brief-97-zh-390.png",
+      "sha256": "a498f4142f6087eea3f6fd5f458cb99b7dd1c991f7f597a56c3fa6b2826df776",
+      "bytes": 96755,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/ai/brief/97",
+      "action": "open natural brief 97",
+      "selector": ".NB-brief",
+      "dom": "移动端中文定时简报",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open natural brief 97",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:29:53.956207Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-briefs-zh-320",
+      "file": "production/mobile-briefs-zh-320.png",
+      "sha256": "5471c536957f4874514255e346ffb592d97d02d16aba82bfbbc7425be541fad9",
+      "bytes": 71531,
+      "pixels": "320x700",
+      "viewport": "320x700",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "移动端简报工作区",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:29.041096Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-briefs-zh-360",
+      "file": "production/mobile-briefs-zh-360.png",
+      "sha256": "2237a74b8518feac74230c1222e411698224e87f89f31f431128acc1a837ff3c",
+      "bytes": 85876,
+      "pixels": "360x800",
+      "viewport": "360x800",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "移动端简报工作区",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:01.948922Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-briefs-zh-390",
+      "file": "production/mobile-briefs-zh-390.png",
+      "sha256": "00e9f636d8a1df1616f6b69da0899d913ed8ed031aca226ab32599a4c5da87ce",
+      "bytes": 107197,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/briefs/",
+      "action": "open briefs workspace",
+      "selector": ".NB-briefs",
+      "dom": "移动端简报工作区",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open briefs workspace",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:35.760754Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-dark-article-zh-390",
+      "file": "production/mobile-dark-article-zh-390.png",
+      "sha256": "c60c7d8e946f78f78ef4f48ee3218d128e92452d210ebf413d2f43a4c0169050",
+      "bytes": 60985,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open feed and add NB-dark",
+      "selector": ".NB-feedlist",
+      "dom": "移动端深色主题",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open feed and add NB-dark",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:01:26.135029Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-digest-history-zh-390",
+      "file": "production/mobile-digest-history-zh-390.png",
+      "sha256": "03011c4e3a6ac377c5d18bbf4d558dc5df9de2c14f7e3e8a64ed33e7f737f9bf",
+      "bytes": 70708,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/digest",
+      "action": "open history",
+      "selector": ".NB-digest-history",
+      "dom": "移动端历史列表",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open history",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:40.210326Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-digest-language-zh-390",
+      "file": "production/mobile-digest-language-zh-390.png",
+      "sha256": "0aa1c4b2e93bf777235174933585d7458d3bec695a3e2181da951d9d5460b1ba",
+      "bytes": 33555,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/digest",
+      "action": "open source language menu and check en/ja",
+      "selector": ".NB-digest-lang-options",
+      "dom": "来源语言多选，2 种已选",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open source language menu and check en/ja",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:34.274287Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-digest-zh-320",
+      "file": "production/mobile-digest-zh-320.png",
+      "sha256": "9814ee9e4b2ff91ab8262c3450ab9ac6a3556ea47ac22425e00165a37b341a3d",
+      "bytes": 26182,
+      "pixels": "320x700",
+      "viewport": "320x700",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "移动端表单换行无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:23.193058Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-digest-zh-360",
+      "file": "production/mobile-digest-zh-360.png",
+      "sha256": "93e43f669c4dc1d710b2771ce351f86be44a98d246cee7f5323fca1dd05eb5ff",
+      "bytes": 29049,
+      "pixels": "360x800",
+      "viewport": "360x800",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "移动端表单换行无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:56.912890Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-digest-zh-390",
+      "file": "production/mobile-digest-zh-390.png",
+      "sha256": "3b8f9a103de9a14d03fb9e1d0a678f8bb456b0c1d66e0366045a0e726f638afb",
+      "bytes": 29529,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/digest",
+      "action": "open digest composer",
+      "selector": ".NB-digest-form",
+      "dom": "移动端表单换行无横向溢出",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open digest composer",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:30.536721Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-feed-selected-zh-390",
+      "file": "production/mobile-feed-selected-zh-390.png",
+      "sha256": "60d584e36a33db4171c645b1b4a8b87d15347d08c9e3d020a56d6276ac2633db",
+      "bytes": 83585,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/site/35",
+      "action": "click story title",
+      "selector": ".NB-story-title.NB-selected",
+      "dom": "移动端选中行与详情展开",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click story title",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:57:08.965739Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-feed-zh-320",
+      "file": "production/mobile-feed-zh-320.png",
+      "sha256": "a2070854730f8c4e8f6a941ff51453abd54480f1f6053774607555829db6b35b",
+      "bytes": 47810,
+      "pixels": "320x700",
+      "viewport": "320x700",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:55:12.580990Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-feed-zh-360",
+      "file": "production/mobile-feed-zh-360.png",
+      "sha256": "c5673b0d283aa413c1970437aa6f9d4905b68e0e2af8a8ab08a55c6aec547335",
+      "bytes": 55483,
+      "pixels": "360x800",
+      "viewport": "360x800",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:45.964819Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-feed-zh-390",
+      "file": "production/mobile-feed-zh-390.png",
+      "sha256": "1ac0a0836c66d01219e3124a94a1ba1f6fde993d28a91ecd9733936437f05a64",
+      "bytes": 59206,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "capture",
+      "selector": "body",
+      "dom": "页面可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "capture",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:54:19.656651Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-more-zh-390",
+      "file": "production/mobile-more-zh-390.png",
+      "sha256": "094909e07b599cd55e2957a1b5ccd92d605b86193451a348acd50904bfd1107e",
+      "bytes": 19623,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "click .NB-toolbar-more",
+      "selector": "#NB-mobile-sheet",
+      "dom": "移动端更多面板",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click .NB-toolbar-more",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:11.522141Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-notifications-zh-390",
+      "file": "production/mobile-notifications-zh-390.png",
+      "sha256": "525b1dd642442fcc58ab75a3c7209e9ecd37d6da99f25dfb619bcc15d7fdd063",
+      "bytes": 17631,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open notifications",
+      "selector": ".NB-notifications-dialog",
+      "dom": "移动端通知",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open notifications",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:16.542173Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-schedule-form-zh-390",
+      "file": "production/mobile-schedule-form-zh-390.png",
+      "sha256": "c8ae6b46249bd9c8cdb406b17ab5e61d00fb70e8bf91bab838a56e8eb25a5fe0",
+      "bytes": 39252,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open schedule form and expand advanced",
+      "selector": ".NB-brief-advanced",
+      "dom": "移动端高级选项",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open schedule form and expand advanced",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:29.390256Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-schedule-source-zh-390",
+      "file": "production/mobile-schedule-source-zh-390.png",
+      "sha256": "9484f50a40a855ea5e80a10478c303f325192acb52f1a4e0e05071b8bd051f82",
+      "bytes": 33744,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open schedule form and scroll source languages",
+      "selector": ".NB-brief-source-languages",
+      "dom": "移动端来源语言多选",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open schedule form and scroll source languages",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:59:54.054688Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-schedule-zh-390",
+      "file": "production/mobile-schedule-zh-390.png",
+      "sha256": "66b898f484fda3947a53bddc326ddaa272adf9918d059ea8abab8267d19ffde2",
+      "bytes": 66211,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/reader/",
+      "action": "open scheduled briefs",
+      "selector": ".NB-briefs-dialog",
+      "dom": "移动端计划列表",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open scheduled briefs",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:58:27.578244Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "mobile-translation-zh-390",
+      "file": "production/mobile-translation-zh-390.png",
+      "sha256": "41ec99faad733e5e01fa4f65177127ddc950eeb226464fae67f0234e20fb8544",
+      "bytes": 147832,
+      "pixels": "390x844",
+      "viewport": "390x844",
+      "route": "/site/35",
+      "action": "open More > translate",
+      "selector": ".NB-ai-translation",
+      "dom": "移动端翻译状态",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open More > translate",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-MOBILE"
+      ],
+      "finding_ids": [
+        "R14-F-013"
+      ],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:00:08.202738Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "notifications-after-runs-zh-1440",
+      "file": "production/notifications-after-runs-zh-1440.png",
+      "sha256": "d278c9614d9254e404fb8e429eeaa89c96b5a6701cd10758531770fe9b4130ec",
+      "bytes": 119901,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open notifications after natural runs",
+      "selector": ".NB-notifications-dialog",
+      "dom": "定时简报通知 12/13",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open notifications after natural runs",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:11:24.509873Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "notifications-zh-1440",
+      "file": "production/notifications-zh-1440.png",
+      "sha256": "2d6ec984da5ffe4d1e1123fa08e50e9dd743f9d2e3a4d1395babf6b19c7fe949",
+      "bytes": 134659,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open notifications dialog",
+      "selector": ".NB-notifications-dialog",
+      "dom": "通知对话框",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open notifications dialog",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:49:39.182856Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "preferences-zh-1440",
+      "file": "production/preferences-zh-1440.png",
+      "sha256": "8f0167f91f2f67c41ce4773dc5d266961626f4e1744f2fdff9eaecfc6e5c3515",
+      "bytes": 136439,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open preferences modal",
+      "selector": ".NB-preferences",
+      "dom": "偏好设置",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open preferences modal",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:49:44.730891Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "saved-zh-1440",
+      "file": "production/saved-zh-1440.png",
+      "sha256": "a83682ab126468a885d08fd679131fe5b4129f2cdd89841dcc7ee17bb2e2e347",
+      "bytes": 68670,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open saved stories",
+      "selector": ".NB-saved-stories",
+      "dom": "已保存文章",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open saved stories",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-UI"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:49:50.674929Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "schedule-dialog-zh-1440",
+      "file": "production/schedule-dialog-zh-1440.png",
+      "sha256": "58d645ee70dbdef895b093aaedfa21d98695a02e27950bbce4ac38421cc65133",
+      "bytes": 163988,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open scheduled briefs dialog",
+      "selector": ".NB-briefs-dialog",
+      "dom": "计划列表",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open scheduled briefs dialog",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:18.715492Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "schedule-form-zh-1440",
+      "file": "production/schedule-form-zh-1440.png",
+      "sha256": "d6f4182ebbdf99948c07dfee5ac0bf20d5fad9aefe5a0081a67ab8975733a48a",
+      "bytes": 129042,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open schedule form and expand advanced",
+      "selector": ".NB-brief-advanced",
+      "dom": "高级选项展开",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open schedule form and expand advanced",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:20.011500Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "schedule-source-zh-1440",
+      "file": "production/schedule-source-zh-1440.png",
+      "sha256": "37a6cb79bc0312af0730191f1fccb6e194a26bce44b3b3916f552d101ed17e24",
+      "bytes": 93807,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/reader/",
+      "action": "open schedule form and expand advanced",
+      "selector": ".NB-brief-source-languages",
+      "dom": "来源语言多选列表可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open schedule form and expand advanced",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-SCHEDULE"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T14:01:14.618985Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-bilingual-zh-1440",
+      "file": "production/translation-bilingual-zh-1440.png",
+      "sha256": "124fcf045495f6957cdbf6a2ec7a92176f180cca4e0232f8b505a4e80b8bcaf2",
+      "bytes": 178010,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "click Bilingual mode",
+      "selector": ".NB-ai-translation-blocks",
+      "dom": "原文与译文逐段并排",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click Bilingual mode",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-BILINGUAL"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:10:38.412320Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-ja-1440",
+      "file": "production/translation-ja-1440.png",
+      "sha256": "bea793d47815c22460c997c8aa4c1ffbeafcdc320a31c286c965d2a3c5445dc4",
+      "bytes": 521824,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:2a23e6",
+      "action": "open cached Japanese translation",
+      "selector": ".NB-ai-translation",
+      "dom": "日文译文与标题可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open cached Japanese translation",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-TRANSLATION"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:49.703690Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-ko-1440",
+      "file": "production/translation-ko-1440.png",
+      "sha256": "454b3c58e5c8a27060735a41dab6c82c868d00208ea42e4b33365eb60e96ba3a",
+      "bytes": 177767,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:6ed573",
+      "action": "open cached Korean translation",
+      "selector": ".NB-ai-translation",
+      "dom": "韩文译文与标题可见",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open cached Korean translation",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-TRANSLATION"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:51:57.215738Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-original-zh-1440",
+      "file": "production/translation-original-zh-1440.png",
+      "sha256": "468c6807320e74269535a635cc291d407c51a3f117bf40a004d5c92ed3913c08",
+      "bytes": 657770,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "click 显示原文",
+      "selector": ".NB-feed-story-content",
+      "dom": "原文恢复且 AI 摘要按钮仍可用",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click 显示原文",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-TRANSLATION"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:10:39.540327Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-partial-ja-1440",
+      "file": "production/translation-partial-ja-1440.png",
+      "sha256": "05fb58d970a16f038c016a898eec47ad66c30f8668887d74d9a372c14eeb8fc4",
+      "bytes": 493120,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/6/linux-do-latest-topics?story=6:639b19",
+      "action": "open partial Japanese translation",
+      "selector": ".NB-ai-translation",
+      "dom": "部分段落缺失提示与重试入口",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "open partial Japanese translation",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-TRANSLATION"
+      ],
+      "finding_ids": [
+        "R14-F-011"
+      ],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:52:04.483784Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    },
+    {
+      "id": "translation-zh-1440",
+      "file": "production/translation-zh-1440.png",
+      "sha256": "7a0306dec292f8f78d60a8dfc5e4a65d24432636e2283005c5d8dc2d47cd5720",
+      "bytes": 430620,
+      "pixels": "1440x900",
+      "viewport": "1440x900",
+      "route": "/site/35/bbc-news-worldasia?story=35:402917",
+      "action": "click translate",
+      "selector": ".NB-ai-translation",
+      "dom": "中文译文与显示原文按钮",
+      "role": "r14_probe_prod",
+      "data": "production",
+      "steps": [
+        "click translate",
+        "wait for network idle",
+        "screenshot viewport"
+      ],
+      "result": "PASS",
+      "feature_ids": [
+        "R14-TRANSLATION"
+      ],
+      "finding_ids": [],
+      "before_after": "R13 baseline vs R14 current",
+      "captured_at_utc": "2026-12-13T13:10:19.308192Z",
+      "version": "00646d9-ci-22",
+      "commit": "00646d96db4b5c2bb544cdf95400d2f431bad8f6",
+      "image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",
+      "staticfiles_sha256": "c28c845dec698fc6237590282b56613304f149f26227880ee69f803f8e99c295"
+    }
+  ]
+}

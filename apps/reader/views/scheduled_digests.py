@@ -417,6 +417,9 @@ def ai_brief_page(request, digest_id):
             "title": section.get("title") or "",
             "line": section.get("line") or "",
             "stories": stories,
+            # Older rows predate validated citations; an empty map keeps their
+            # [[#hash]] markers from failing template argument resolution.
+            "citations": section.get("citations") or {},
         })
     if not sections:
         # A compact/legacy digest may persist only the input manifest. Render the
@@ -441,7 +444,7 @@ def ai_brief_page(request, digest_id):
                 "permalink": permalink,
             })
         if stories:
-            sections.append({"title": _("Stories"), "line": "", "stories": stories})
+            sections.append({"title": _("Stories"), "line": "", "stories": stories, "citations": {}})
     return render(request, "reader/ai_brief.xhtml", {
         "digest": digest,
         "sections": sections,

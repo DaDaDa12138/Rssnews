@@ -481,6 +481,26 @@ class ScheduleApiTests(TestCase):
             self.client.get("/reader/ai/brief/%s/" % digest.pk).status_code, 404
         )
 
+    def test_brief_page_renders_legacy_sections_without_citations(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[],
+            input_kind="scheduled",
+            status="done",
+            overview="Legacy brief",
+            story_count=1,
+            sections=[{
+                "title": "BBC",
+                "line": "A claim [[#35:deadbeef]] with no citation map",
+                "stories": [{"title": "Story", "permalink": "https://example.com/a"}],
+            }],
+        )
+        response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Legacy brief")
+        self.assertContains(response, "A claim")
+
     def test_brief_page_falls_back_to_the_input_manifest(self):
         feed = Feed.objects.create(
             feed_address="http://manifest.example/feed", feed_title="Manifest"

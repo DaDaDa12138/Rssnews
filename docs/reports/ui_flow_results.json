@@ -1,0 +1,83 @@
+{
+  "round": "R15",
+  "image": "rssnews/web:6a93970-ci-1",
+  "flows": [
+    {
+      "flow": "reader_open_article_mobile",
+      "status": "COMPLETED",
+      "viewport": "390x844",
+      "evidence": "mobile-feed-zh-390 -> mobile-article-zh-390",
+      "notes": "tap 35:402917"
+    },
+    {
+      "flow": "reader_translate_mobile",
+      "status": "COMPLETED",
+      "viewport": "390x844",
+      "evidence": "mobile-translation-zh-390",
+      "notes": "one job, Chinese title/body"
+    },
+    {
+      "flow": "reader_bilingual_mobile",
+      "status": "COMPLETED",
+      "viewport": "390x844",
+      "evidence": "mobile-bilingual-zh-390",
+      "notes": "paragraph original+translation"
+    },
+    {
+      "flow": "reader_200_percent",
+      "status": "COMPLETED",
+      "viewport": "720x450",
+      "evidence": "reader-feed-zh-720, reader-article-zh-720",
+      "notes": "single pane, full-width article"
+    },
+    {
+      "flow": "digest_configure_preview_generate",
+      "status": "COMPLETED",
+      "viewport": "1440x900",
+      "evidence": "digest-workspace + digests 100-106",
+      "notes": "source languages and windows"
+    },
+    {
+      "flow": "briefs_latest_history_schedules",
+      "status": "COMPLETED",
+      "viewport": "1440x900",
+      "evidence": "briefs-*-zh-1440 + brief-99..108",
+      "notes": "tabs and detail"
+    },
+    {
+      "flow": "schedule_natural_beat",
+      "status": "COMPLETED",
+      "viewport": "backend",
+      "evidence": "runs 20/21 -> 107/108; notifications 14/15",
+      "notes": "FOLLOW_UI and FIXED"
+    },
+    {
+      "flow": "ask_five_scopes",
+      "status": "COMPLETED",
+      "viewport": "1440x900",
+      "evidence": "ask-all/folder/topic/event-zh-1440",
+      "notes": "fixtures needed for topic/event"
+    },
+    {
+      "flow": "notifications_to_brief",
+      "status": "COMPLETED",
+      "viewport": "1440x900",
+      "evidence": "notifications-zh-1440 -> /reader/ai/brief/108",
+      "notes": "no second model call"
+    },
+    {
+      "flow": "mobile_more_sheet",
+      "status": "PARTIAL",
+      "viewport": "390x844",
+      "evidence": "mobile-more-zh-390",
+      "notes": "visual only; close/focus not instrumented"
+    },
+    {
+      "flow": "citation_claim_to_source",
+      "status": "PARTIAL",
+      "viewport": "1440x900",
+      "evidence": "brief-99-zh-1440",
+      "notes": "citation map empty; entity markers only"
+    }
+  ]
+}

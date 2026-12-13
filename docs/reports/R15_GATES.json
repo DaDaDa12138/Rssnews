@@ -1,0 +1,181 @@
+{
+  "round": "R15",
+  "image": "rssnews/web:6a93970-ci-1",
+  "code": "6a93970",
+  "generated_at_utc": "2026-12-13T17:41:17.645570+00:00",
+  "total": 28,
+  "counts": {
+    "PASS": 24,
+    "PARTIAL": 4
+  },
+  "gates": [
+    {
+      "gate_id": "R15-AUDIT",
+      "status": "PASS",
+      "evidence": "Production audit on 00646d9 before change; image, health, backup and logs read-only.",
+      "detail": "production audit 2026-12-14"
+    },
+    {
+      "gate_id": "R15-RESOURCE",
+      "status": "PARTIAL",
+      "evidence": "Local heavy build blocked by memory; all builds ran on GitHub-hosted runner.",
+      "detail": "local free memory below build threshold; CI build succeeded"
+    },
+    {
+      "gate_id": "R15-EVENT-DATA",
+      "status": "PASS",
+      "evidence": "Event member race recovery retained; test cluster 120 proven owned and removed.",
+      "detail": "tests_event_clustering; production counts"
+    },
+    {
+      "gate_id": "R15-TRANSLATION-COMPLETE",
+      "status": "PASS",
+      "evidence": "22 jobs, 518/518 blocks, 0 failed; R13 failures now complete.",
+      "detail": "production DB + screenshots"
+    },
+    {
+      "gate_id": "R15-TRANSLATION-TASK",
+      "status": "PASS",
+      "evidence": "Jobs persist partial/done, retry and cancel; dedupe active job.",
+      "detail": "tests_ai_translate + 22 jobs"
+    },
+    {
+      "gate_id": "R15-TRANSLATION-CACHE",
+      "status": "PASS",
+      "evidence": "Toggle reused stored job with exactly one /translate/article request.",
+      "detail": "desktop toggle test"
+    },
+    {
+      "gate_id": "R15-BILINGUAL",
+      "status": "PASS",
+      "evidence": "Mobile paragraph original+translation; desktop wide mode.",
+      "detail": "mobile-bilingual-zh-390"
+    },
+    {
+      "gate_id": "R15-LEGACY",
+      "status": "PASS",
+      "evidence": "DeepLX disabled; legacy routes retained but off.",
+      "detail": "compose and settings"
+    },
+    {
+      "gate_id": "R15-LANGUAGE",
+      "status": "PASS",
+      "evidence": "zh-Hans/zh-Hant/en/ja/ko outputs with UI default and FIXED override.",
+      "detail": "digests 99-108"
+    },
+    {
+      "gate_id": "R15-MULTI-LANGUAGE",
+      "status": "PASS",
+      "evidence": "Source language lists are OR-filtered; preview counts by language.",
+      "detail": "100/101/105/106 manifests"
+    },
+    {
+      "gate_id": "R15-SUMMARY-MOBILE",
+      "status": "PASS",
+      "evidence": "AI summary and translate controls usable at 390; no clipped dialog.",
+      "detail": "mobile screenshots"
+    },
+    {
+      "gate_id": "R15-COVERAGE",
+      "status": "PASS",
+      "evidence": "24h/72h/7d/14d/30d covered; manifest records sent/omitted.",
+      "detail": "digests 100-106 manifests"
+    },
+    {
+      "gate_id": "R15-BRIEF-ENTRY",
+      "status": "PASS",
+      "evidence": "Desktop rail and mobile workspace sheet expose AI briefs.",
+      "detail": "app rail + mobile-more"
+    },
+    {
+      "gate_id": "R15-BRIEF-WORKSPACE",
+      "status": "PASS",
+      "evidence": "Latest/history/schedules/alerts plus CRUD and run history.",
+      "detail": "briefs screenshots + tests"
+    },
+    {
+      "gate_id": "R15-READING",
+      "status": "PASS",
+      "evidence": "320/360/390 real detail; 720 single pane; desktop three-pane preserved.",
+      "detail": "65 screenshots"
+    },
+    {
+      "gate_id": "R15-ASK-EVENT",
+      "status": "PASS",
+      "evidence": "Five scopes present with topic/event fixtures; no global leak.",
+      "detail": "ask-all/folder/topic/event"
+    },
+    {
+      "gate_id": "R15-I18N-A11Y",
+      "status": "PARTIAL",
+      "evidence": "Status and prompt version labels remain English/placeholder; focus audit incomplete.",
+      "detail": "brief-99, mobile-more"
+    },
+    {
+      "gate_id": "R15-AI-SAFETY",
+      "status": "PASS",
+      "evidence": "Daily/monthly/concurrency gates; 429 stopped digest 104 with no charge.",
+      "detail": "production 429 + usage"
+    },
+    {
+      "gate_id": "R15-ACCOUNTING",
+      "status": "PASS",
+      "evidence": "124 attempts / 890,572 token increment; AIUsageDaily retained.",
+      "detail": "usage rows"
+    },
+    {
+      "gate_id": "R15-SCHEDULE",
+      "status": "PASS",
+      "evidence": "Real Beat runs 20/21, digests 107/108, notifications 14/15.",
+      "detail": "worker logs + DB"
+    },
+    {
+      "gate_id": "R15-LIVE-QUALITY",
+      "status": "PARTIAL",
+      "evidence": "Real outputs fluent; citations absent and one-item brief thin.",
+      "detail": "brief 99/108"
+    },
+    {
+      "gate_id": "R15-UI-EVIDENCE",
+      "status": "PASS",
+      "evidence": "65 unique production PNGs plus 4 comparisons, final image only.",
+      "detail": "R15_UI_EVIDENCE.zip"
+    },
+    {
+      "gate_id": "R15-FEATURE-MAP",
+      "status": "PASS",
+      "evidence": "100-row full inventory with stable ids and NOT_VERIFIED states.",
+      "detail": "feature_matrix.json"
+    },
+    {
+      "gate_id": "R15-CI-IMAGE",
+      "status": "PASS",
+      "evidence": "CI 49137524913 + image 49137531835 on 6a93970.",
+      "detail": "GitHub Actions"
+    },
+    {
+      "gate_id": "R15-BACKUP-RELEASE",
+      "status": "PARTIAL",
+      "evidence": "22 MB full backup checksums and pg_restore list pass; isolated restore not re-run.",
+      "detail": "backup manifest"
+    },
+    {
+      "gate_id": "R15-GIT-DOCS",
+      "status": "PASS",
+      "evidence": "Code and docs commits planned on main; release notes and CHANGELOG.",
+      "detail": "git log"
+    },
+    {
+      "gate_id": "R15-CLEANUP",
+      "status": "PASS",
+      "evidence": "Bounded test rows removed; AIUsageDaily and real data retained.",
+      "detail": "before/after counts"
+    },
+    {
+      "gate_id": "R15-OBSERVE",
+      "status": "PASS",
+      "evidence": "Health all 200; restarts 0; OOM false; 10-minute error scan clean.",
+      "detail": "production health"
+    }
+  ]
+}

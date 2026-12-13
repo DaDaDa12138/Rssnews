@@ -1,0 +1,1376 @@
+{
+  "round": "R15",
+  "image": "rssnews/web:6a93970-ci-1",
+  "image_id": "sha256:09d28df6ebd33520dbc6ab5a7ac4bf9c3daf6d5a95dbfb5c4cd22b2661e84123",
+  "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+  "generated_at_utc": "2026-12-13T17:41:32.464274+00:00",
+  "count": 65,
+  "unique_sha256": 65,
+  "rows": [
+    {
+      "file": "production/account-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "settings",
+      "action": "open account",
+      "result": "account",
+      "utc": "2026-12-13T17:18:27.535717+00:00",
+      "sha256": "51ecd84a6c465c78f03a947f565a0e48b477bccd51e97ba786cb61d027c40f17",
+      "bytes": 131866,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:27.535717+00:00"
+    },
+    {
+      "file": "production/ask-all-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "ask",
+      "action": "open Ask scope selector",
+      "result": "scope options",
+      "utc": "2026-12-13T17:31:47.983328+00:00",
+      "sha256": "016ae8630aeced30104febb725e9f6da4ec3690dccfa25759898cf4b8a922180",
+      "bytes": 487429,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:47.983328+00:00"
+    },
+    {
+      "file": "production/ask-event-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "ask",
+      "action": "open Ask scope selector",
+      "result": "scope options",
+      "utc": "2026-12-13T17:31:49.263334+00:00",
+      "sha256": "4778c3d7a7309f0197d0ec11a07811034e1862187089156cd162c23405cf3f2a",
+      "bytes": 477030,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:49.263334+00:00"
+    },
+    {
+      "file": "production/ask-folder-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "ask",
+      "action": "open Ask scope selector",
+      "result": "scope options",
+      "utc": "2026-12-13T17:31:48.411330+00:00",
+      "sha256": "12a2bcaf27e8c26d9b574489a7c8318c1b3641018b02fc82ed06836da2bacc80",
+      "bytes": 488184,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.411330+00:00"
+    },
+    {
+      "file": "production/ask-topic-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "ask",
+      "action": "open Ask scope selector",
+      "result": "scope options",
+      "utc": "2026-12-13T17:31:48.863332+00:00",
+      "sha256": "eec053249f4d5af26ef9c2ca8fe61c176146f68f8b6a7330f4a8faf4418fc104",
+      "bytes": 322514,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.863332+00:00"
+    },
+    {
+      "file": "production/brief-100-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/100",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:07.455583+00:00",
+      "sha256": "2c5a464c3485178817c533531ad895fef606f7c0b47868add80a8f4f4d8f4338",
+      "bytes": 179666,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:07.455583+00:00"
+    },
+    {
+      "file": "production/brief-101-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/101",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:09.667597+00:00",
+      "sha256": "eab1ce89e42ae8485e78770198a18d6404d5470ea4eba2dd24963db5d2a3df35",
+      "bytes": 149673,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:09.667597+00:00"
+    },
+    {
+      "file": "production/brief-102-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/102",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:11.619610+00:00",
+      "sha256": "a4d0f6535bedd962e94695b6fcc184714edc03547277befd86107831de8e5a37",
+      "bytes": 182625,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:11.619610+00:00"
+    },
+    {
+      "file": "production/brief-103-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/103",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:13.751625+00:00",
+      "sha256": "3c30a6c0eb9495f5a4dd3bfcf3e1b0c7b31de501a842c161b102f5b44362233e",
+      "bytes": 95245,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:13.751625+00:00"
+    },
+    {
+      "file": "production/brief-105-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/105",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:15.951639+00:00",
+      "sha256": "eacc2f08c8e63cf187e6fefba523018a7b5bff96ae46b6828efbc74854c156e1",
+      "bytes": 178588,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:15.951639+00:00"
+    },
+    {
+      "file": "production/brief-106-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/106",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:18.247655+00:00",
+      "sha256": "4eee7fa3e323513859728b0d3b22dba94cf1b403db52a8b599783ebeef1ce13e",
+      "bytes": 142930,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:18.247655+00:00"
+    },
+    {
+      "file": "production/brief-107-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/107",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:32:12.059428+00:00",
+      "sha256": "546f68c8b0aa8891ffc5dc35a003c85f553fb2fe019efd8fe204308fcd6adaa8",
+      "bytes": 165440,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:12.059428+00:00"
+    },
+    {
+      "file": "production/brief-108-en-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/108",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:32:14.163437+00:00",
+      "sha256": "62a6d5633e6673ce2d211396725f1bf7590cb284b10880f10a3a8cc6b8473bab",
+      "bytes": 101341,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:14.163437+00:00"
+    },
+    {
+      "file": "production/brief-99-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/99",
+      "feature": "brief",
+      "action": "open generated brief",
+      "result": "brief rendered",
+      "utc": "2026-12-13T17:18:05.503570+00:00",
+      "sha256": "bc66bc4ace8638887e25e2111342849011619c43c8e998d6cc6e9dc9df7e9471",
+      "bytes": 165713,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:05.503570+00:00"
+    },
+    {
+      "file": "production/briefs-alerts-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:33:06.659662+00:00",
+      "sha256": "dca1cb6150d7c0de1969dff6914ed8a41c66b1d041f75f5aeebd2bcc45e6affa",
+      "bytes": 83273,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:06.659662+00:00"
+    },
+    {
+      "file": "production/briefs-dark-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:24:46.670025+00:00",
+      "sha256": "54f556a378d10677ee427dee8f6d74d56170eece830868295e02e2fa7455568b",
+      "bytes": 192658,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:46.670025+00:00"
+    },
+    {
+      "file": "production/briefs-history-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:33:02.059642+00:00",
+      "sha256": "46e904e7fdb42f08c2db198cb19276f6f63d5e3e12e8141c43f48d4d3352c368",
+      "bytes": 57259,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:02.059642+00:00"
+    },
+    {
+      "file": "production/briefs-latest-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:17:56.787511+00:00",
+      "sha256": "04c1625c960b372bb05bc4ddcebcef3a39ccec37765297e71d2056c2445d78cf",
+      "bytes": 172016,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:56.787511+00:00"
+    },
+    {
+      "file": "production/briefs-schedules-runs-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:32:16.199445+00:00",
+      "sha256": "6ce1741730d9d4ddb37ef0f2d7218652075aa0b9ae3af820982d1e165e01e6ef",
+      "bytes": 108296,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:16.199445+00:00"
+    },
+    {
+      "file": "production/briefs-schedules-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:33:04.307652+00:00",
+      "sha256": "7bbf32ef183fc294079b8e0afc44a5d9b908fdb21321d3f08e71c561d59394c4",
+      "bytes": 87196,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:04.307652+00:00"
+    },
+    {
+      "file": "production/briefs-zh-1024.png",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:24:22.993985+00:00",
+      "sha256": "44929f9555d4e832a19f0b3cec670f5612c387380cf4a197b72bce6e725c7125",
+      "bytes": 151366,
+      "pixels": [
+        1024,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:22.993985+00:00"
+    },
+    {
+      "file": "production/briefs-zh-1280.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:24:10.585967+00:00",
+      "sha256": "2a1c715d9a99616847a27f4fd3214ffa640836517afa1c244c82a44163b961de",
+      "bytes": 174184,
+      "pixels": [
+        1280,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:10.585967+00:00"
+    },
+    {
+      "file": "production/briefs-zh-720.png",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "url": "https://newsblur.uhi.site/reader/briefs/",
+      "feature": "briefs",
+      "action": "open briefs workspace",
+      "result": "latest/history/schedules",
+      "utc": "2026-12-13T17:24:34.478004+00:00",
+      "sha256": "0c5cb91cb407269121545d92e515caf2af8a0e6e2a8d054dde63ed58964998b4",
+      "bytes": 42016,
+      "pixels": [
+        720,
+        450
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:34.478004+00:00"
+    },
+    {
+      "file": "production/digest-workspace-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/?open=digest",
+      "feature": "digest",
+      "action": "open digest workspace",
+      "result": "workspace controls",
+      "utc": "2026-12-13T17:17:54.071493+00:00",
+      "sha256": "e792842fb955a97f9377e29409cb6eb6786969045cb4e3b9878463eb3489fab5",
+      "bytes": 38714,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:54.071493+00:00"
+    },
+    {
+      "file": "production/digest-zh-1024.png",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "url": "https://newsblur.uhi.site/reader/?open=digest",
+      "feature": "digest",
+      "action": "open digest workspace",
+      "result": "workspace controls",
+      "utc": "2026-12-13T17:24:26.581991+00:00",
+      "sha256": "5c22885263c1f4f59cba5c8b772431cd2a25148792617aa68026a4dabc432e58",
+      "bytes": 36161,
+      "pixels": [
+        1024,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:26.581991+00:00"
+    },
+    {
+      "file": "production/digest-zh-1280.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/?open=digest",
+      "feature": "digest",
+      "action": "open digest workspace",
+      "result": "workspace controls",
+      "utc": "2026-12-13T17:24:14.285972+00:00",
+      "sha256": "a0a5c1fa6bfdd00bf19be0c64f87e1e0cecda74b25bdac639e4958a06a2066e1",
+      "bytes": 36869,
+      "pixels": [
+        1280,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:14.285972+00:00"
+    },
+    {
+      "file": "production/digest-zh-720.png",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "url": "https://newsblur.uhi.site/reader/?open=digest",
+      "feature": "digest",
+      "action": "open digest workspace",
+      "result": "workspace controls",
+      "utc": "2026-12-13T17:24:38.378011+00:00",
+      "sha256": "9a30bf37d9e724fca27c7ad01150a42c174cd95cebae5a2aeb7fa03ecd987a90",
+      "bytes": 22360,
+      "pixels": [
+        720,
+        450
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:38.378011+00:00"
+    },
+    {
+      "file": "production/mobile-article-zh-320.png",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "320px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:27:03.158335+00:00",
+      "sha256": "4b1dcf43ef49e294f289b3dbaa7fe3361407b2da194cde17378461d1d2662021",
+      "bytes": 57295,
+      "pixels": [
+        320,
+        700
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:03.158335+00:00"
+    },
+    {
+      "file": "production/mobile-article-zh-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "360px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:50.962302+00:00",
+      "sha256": "832813f7a38986ea546839ae3dffdd4b6fff080b0995f5f94cf9304a14e31870",
+      "bytes": 146763,
+      "pixels": [
+        360,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:50.962302+00:00"
+    },
+    {
+      "file": "production/mobile-article-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:13.534075+00:00",
+      "sha256": "beb5d72c6a80b8dd3c219c5e8d62b6e7de211e8c0c06717076e6ab31f9ed7595",
+      "bytes": 190949,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:13.534075+00:00"
+    },
+    {
+      "file": "production/mobile-ask-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:41.562278+00:00",
+      "sha256": "9d69e7a1a4b93932740b6cc3600d77eda8c4751c651f88b7173480d25c5f281a",
+      "bytes": 42460,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:41.562278+00:00"
+    },
+    {
+      "file": "production/mobile-bilingual-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:14.982078+00:00",
+      "sha256": "40f73dbcb7178e659c168663dc2a6019b114d86301917345219132fc3474c82e",
+      "bytes": 100987,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.982078+00:00"
+    },
+    {
+      "file": "production/mobile-brief-107-zh-320.png",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "320px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:27:11.430358+00:00",
+      "sha256": "499040e8f53ac4177b3dc551713f2846015bc7c2565295eeb0402c0edbe9841b",
+      "bytes": 34107,
+      "pixels": [
+        320,
+        700
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:11.430358+00:00"
+    },
+    {
+      "file": "production/mobile-brief-107-zh-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "360px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:57.458320+00:00",
+      "sha256": "5f910e602765abc76084b82f41b63564b0d6f88b79f216e352e8facb3ecf6a3f",
+      "bytes": 36763,
+      "pixels": [
+        360,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:57.458320+00:00"
+    },
+    {
+      "file": "production/mobile-brief-107-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:23.450095+00:00",
+      "sha256": "98b20771691394f3864e12b9400ef9065be82b902e1da679647f2d8d3dc4a021",
+      "bytes": 37697,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:23.450095+00:00"
+    },
+    {
+      "file": "production/mobile-briefs-zh-320.png",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "320px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:27:09.258352+00:00",
+      "sha256": "01bba22e4e8d506e18e9efcdb27a2b796890bf8d3976a828e28d88b614652af1",
+      "bytes": 55944,
+      "pixels": [
+        320,
+        700
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:09.258352+00:00"
+    },
+    {
+      "file": "production/mobile-briefs-zh-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "360px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:55.710315+00:00",
+      "sha256": "0a96190db5176ed88ac62f36a2bd3444a5e6fd2060dc7a2f2d96aeffb615cee2",
+      "bytes": 83935,
+      "pixels": [
+        360,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:55.710315+00:00"
+    },
+    {
+      "file": "production/mobile-briefs-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:20.914090+00:00",
+      "sha256": "8ea79ce752343c8138ab881eea3df4b8ea074819183c0eb4b31bded3f1fe0678",
+      "bytes": 94176,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:20.914090+00:00"
+    },
+    {
+      "file": "production/mobile-digest-zh-320.png",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "320px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:27:07.486347+00:00",
+      "sha256": "7fb2d18044b423e57e6b8300b496b4be1b41e9d8b3437f0a6ec83edc6855a819",
+      "bytes": 25983,
+      "pixels": [
+        320,
+        700
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:07.486347+00:00"
+    },
+    {
+      "file": "production/mobile-digest-zh-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "360px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:53.906310+00:00",
+      "sha256": "754dbd7781872b7d5d714489d4a27600c6c32071431c522164f0bc3a74206909",
+      "bytes": 28849,
+      "pixels": [
+        360,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:53.906310+00:00"
+    },
+    {
+      "file": "production/mobile-digest-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:18.310085+00:00",
+      "sha256": "974f7928a90f7cdf8a9b7f7b8b2491c30bf620be748ce1b290cce33bdd823788",
+      "bytes": 29322,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:18.310085+00:00"
+    },
+    {
+      "file": "production/mobile-feed-bbc-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:12.766073+00:00",
+      "sha256": "f34944d23e481ddab49c9f46410a3e30ee6bba8c5b7ca36b612300c6253cffb4",
+      "bytes": 82864,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:12.766073+00:00"
+    },
+    {
+      "file": "production/mobile-feed-zh-320.png",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "320px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:27:00.506328+00:00",
+      "sha256": "f29c089cadbbf6cc95299a6e31eaa378f29aa0385b828e9eacb262241c885b47",
+      "bytes": 42703,
+      "pixels": [
+        320,
+        700
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:00.506328+00:00"
+    },
+    {
+      "file": "production/mobile-feed-zh-360.png",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "360px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:26:48.310295+00:00",
+      "sha256": "b97b1faa8e1fc11ea0d60595600b78a20eff96ae152703fa44a9f27a04354608",
+      "bytes": 50096,
+      "pixels": [
+        360,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:48.310295+00:00"
+    },
+    {
+      "file": "production/mobile-feed-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:09.882068+00:00",
+      "sha256": "00d4568487a6cd8d4f1274ad15d1005c7c63f933927ff8f95d8fb1942b81cf1b",
+      "bytes": 49081,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:09.882068+00:00"
+    },
+    {
+      "file": "production/mobile-more-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:32:20.011462+00:00",
+      "sha256": "1c769ed7ba82555332f4680daa389cc8e2445fc7c70507bc3bb4dd9d1cc08d49",
+      "bytes": 32064,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:20.011462+00:00"
+    },
+    {
+      "file": "production/mobile-notifications-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:33:09.015672+00:00",
+      "sha256": "21ef8c4ae0ed63488a7382897fe993e1e00207463688dde22a1209a2edb5ad6c",
+      "bytes": 86588,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:09.015672+00:00"
+    },
+    {
+      "file": "production/mobile-schedules-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:33:11.327682+00:00",
+      "sha256": "faaf961f235f697cbdaf063ad49121b927613e7fa95fabe71b0dd8ea1d4196f0",
+      "bytes": 48002,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:11.327682+00:00"
+    },
+    {
+      "file": "production/mobile-translation-zh-390.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "mobile",
+      "action": "390px viewport",
+      "result": "responsive layout",
+      "utc": "2026-12-13T17:25:14.498077+00:00",
+      "sha256": "acb100496a1901ff764556a5f030b27ab7ad534905eabff237fc0439a73e99ca",
+      "bytes": 69303,
+      "pixels": [
+        390,
+        844
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.498077+00:00"
+    },
+    {
+      "file": "production/notifications-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "notifications",
+      "action": "open notification panel",
+      "result": "notification rows",
+      "utc": "2026-12-13T17:31:41.007300+00:00",
+      "sha256": "94d5382c104112ead3adbe53c7bc58ec546ee8e52f364e3b9cf09568e33a2d73",
+      "bytes": 154570,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:41.007300+00:00"
+    },
+    {
+      "file": "production/preferences-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "settings",
+      "action": "open preferences",
+      "result": "preferences",
+      "utc": "2026-12-13T17:18:22.799685+00:00",
+      "sha256": "e55f674c635829468d2eb1b90b86b987dbca6059b00f789569f49cec60937e15",
+      "bytes": 135846,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:22.799685+00:00"
+    },
+    {
+      "file": "production/reader-article-dark-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:44.562021+00:00",
+      "sha256": "aaf1b393828cb1b87e5d9e2057fd12376427f9edec2667eea65d4b42601cb53b",
+      "bytes": 643922,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:44.562021+00:00"
+    },
+    {
+      "file": "production/reader-article-zh-1024.png",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "1024px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:20.737982+00:00",
+      "sha256": "be96af7529e650ee98261e4e5470973489c5c3d8737c3cceb7e3bd21630f5f21",
+      "bytes": 248012,
+      "pixels": [
+        1024,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:20.737982+00:00"
+    },
+    {
+      "file": "production/reader-article-zh-1280.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "1280px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:07.869963+00:00",
+      "sha256": "dc1bd481eb4d317f3a94ef605090a8ed641570b08c8e337d3ebf025c9f18d71d",
+      "bytes": 424109,
+      "pixels": [
+        1280,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:07.869963+00:00"
+    },
+    {
+      "file": "production/reader-article-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:17:48.555456+00:00",
+      "sha256": "172e66fc9e74fccf961c1454699d8eaa575bc944a96b0930b96df0da3932e48f",
+      "bytes": 704711,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:48.555456+00:00"
+    },
+    {
+      "file": "production/reader-article-zh-720.png",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "720px CSS viewport (200% zoom equivalent)",
+      "result": "single-pane reader",
+      "utc": "2026-12-13T17:24:32.478001+00:00",
+      "sha256": "6b27d6bc1338845a06ca09ddcab5acd573f126e7a0c84e43b8528ea7722d9c29",
+      "bytes": 47595,
+      "pixels": [
+        720,
+        450
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:32.478001+00:00"
+    },
+    {
+      "file": "production/reader-bilingual-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:17:50.199467+00:00",
+      "sha256": "9afc5425cd77e2c6ce4b82923064eddc9d27b159a12bd93f5815cef68f1f3cd1",
+      "bytes": 317729,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:50.199467+00:00"
+    },
+    {
+      "file": "production/reader-feed-bbc-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:17:46.535443+00:00",
+      "sha256": "76c11f742fdd547c3f1504b900a3cabde65db94a5dab280607b7ef5ce1c88746",
+      "bytes": 505364,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:46.535443+00:00"
+    },
+    {
+      "file": "production/reader-feed-dark-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:42.278017+00:00",
+      "sha256": "03075f655713dace824270004e239a6fd6c527e0f16e6941f406749849d030e7",
+      "bytes": 138750,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:42.278017+00:00"
+    },
+    {
+      "file": "production/reader-feed-zh-1024.png",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "1024px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:18.309978+00:00",
+      "sha256": "6e1593bac4a419b498d30bdfb7f8f345a056e0fbe363c001695c8691ebe18eb9",
+      "bytes": 91115,
+      "pixels": [
+        1024,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:18.309978+00:00"
+    },
+    {
+      "file": "production/reader-feed-zh-1280.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "1280px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:24:05.333956+00:00",
+      "sha256": "e48423a12fcfffffda536461b4686341319428f6181daf13299c414bf61595fc",
+      "bytes": 119815,
+      "pixels": [
+        1280,
+        800
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:05.333956+00:00"
+    },
+    {
+      "file": "production/reader-feed-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:17:43.887425+00:00",
+      "sha256": "a5dfb997ed920e65fc1c3ea0615298d1a927edd8d151d183562a3849139f9c76",
+      "bytes": 129148,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:43.887425+00:00"
+    },
+    {
+      "file": "production/reader-feed-zh-720.png",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "responsive",
+      "action": "720px CSS viewport (200% zoom equivalent)",
+      "result": "single-pane reader",
+      "utc": "2026-12-13T17:24:30.077997+00:00",
+      "sha256": "b752d8257549bda08fe3955cecc95fcb1db2e7c071bdaa277bfdddb4bd41c134",
+      "bytes": 36716,
+      "pixels": [
+        720,
+        450
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:30.077997+00:00"
+    },
+    {
+      "file": "production/reader-translation-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "desktop",
+      "action": "1440px viewport",
+      "result": "layout",
+      "utc": "2026-12-13T17:17:49.663464+00:00",
+      "sha256": "4cd236a70169bca9a01ada39eb4b03da6a89f2fba04eb41c2b3efbc9862fc881",
+      "bytes": 325534,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:49.663464+00:00"
+    },
+    {
+      "file": "production/schedule-edit-zh-1440.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/",
+      "feature": "schedules",
+      "action": "open schedule editor",
+      "result": "editor",
+      "utc": "2026-12-13T17:31:52.011345+00:00",
+      "sha256": "147a11e2b8f532228a22158371839dd637439d3946a71d7f4b3cc52dfb8243c9",
+      "bytes": 100511,
+      "pixels": [
+        1440,
+        900
+      ],
+      "image_version": "rssnews/web:6a93970-ci-1",
+      "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:52.011345+00:00"
+    }
+  ]
+}

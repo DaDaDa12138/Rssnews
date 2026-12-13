@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.15.0 — 统一阅读壳、真实移动正文、AI 简报工作区与可验证的移动翻译（生产发布，2026-12-14）
+
+状态：**已开发、830 项 Django 测试、GitHub 托管 CI/镜像、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。28 个 gate 中 24 PASS / 4 PARTIAL；引用 claim→source、i18n 元数据、移动 More 焦点审计与隔离恢复演练仍未全绿。
+
+### 统一 AppShell
+
+- 新增 `templates/reader/app_shell.xhtml` 与 `_app_rail.xhtml`：阅读器、AI 简报、简报详情、偏好、账号共用一条 76px 侧栏和一个 sticky 顶栏，页面只有一个 `<main>`。
+- `/reader/briefs/` 改为 Latest / History / Schedules / Alerts 四区；计划卡支持编辑、立即运行、暂停/恢复、删除和最近运行；`?open=scheduled-briefs&schedule=<id>` 直接打开编辑器。
+- `/reader/ai/brief/<id>` 使用同一壳，面包屑、指标、目录和正文分区；旧 brief 的 citations 缺失安全降级。
+- 新增 `media/js/newsblur/views/app_shell.js`：通知面板、全部已读、计划操作、tab 状态和错误提示；桌面侧栏与移动 AI 菜单均可进入简报。
+
+### 移动阅读与翻译
+
+- 修复 `#story_titles` 的 `z-index:10` 把标题行压在自己 pane 下面，移动端点击无反应；回归测试锁定。
+- 修复 `.NB-splash-modules` 盖住 `.NB-feedbar` 左上角菜单；`.NB-feedbar` 提升到 z-index 20。
+- 手机切换 feed 不再自动选中最新文章并滚过列表；列表优先，点击标题进入正文。
+- 修复翻译绑定旧 `active_story`：`current_story()` 先读可见 `.NB-feed-story-content`，轮询比较 `job.story_hash`，不会把 A 的译文贴到 B。
+- 移动底栏新增 `文A`，真实启动 `/reader/translate/article`；译文/双语共享同一个 `TranslationJob`，切换不重复调用模型。
+- 720 CSS px（约 200% 缩放）走单栏布局，正文全宽；320/360/390 正文可见，320 顶栏只省略 feed 名称，不裁控件。
+
+### 真实生产验证
+
+- 翻译 22 个任务全部 done，518/518 块，0 失败；R13 的四个失败样本（`35:e8428e`、`35:e5e5cd`、`35:b74a3f`、`6:8dccfd`）全部完成。
+- 12 条中文单篇摘要；多源简报 99–108，覆盖 zh-Hans/zh-Hant/en/ja/ko、24h/72h/168h/336h/720h 和 `[zh,en]`/`[en]`/`[zh]` 来源过滤；104 被并发门禁 429 拒绝，未计费、未重试。
+- 自然 Beat：计划 12/13 生成 run 20/21、digest 107/108、通知 14/15，链接 `/reader/ai/brief/107|108` 可直接打开且不二次调用模型。
+- Ask 五范围在测试账号具备 topic/event 后全部出现：全部、当前 feed、文件夹科技、主题 R15 AI 观察、事件 MH370。
+- 生产证据 65 张唯一 PNG + 4 张 R14/R15 对比图；100 行功能矩阵（52 PASS/6 PARTIAL/42 NOT_VERIFIED）；113 条 findings（15 OPEN）。
+
+### 安全、预算与清理
+
+- 预算/并发未改：日 2,000,000、月 10,000,000、自动日 600,000、自动月 3,000,000、并发 2；每次 HTTP 尝试仍走 gate 并写 `AIProviderAttempt`。
+- R15 增量 124 attempts / 890,572 tokens；累计 334 attempts / 2,319,668 tokens，货币成本 UNKNOWN。
+- 测试账号 `r15_probe_prod` 与其 10 digests、22 jobs、3 schedules、2 runs、2 notifications、1 topic、事件簇 120 全部删除；`AIUsageDaily`、`AIProviderAttempt` 保留。用户 3→2，digests 38→28，clusters 98→97，members 157→155。
+- 最终生产：2 用户、44 feeds、5,264 stories、28 digests、0 jobs/schedules/notifications；health 全 200，restarts 0，OOM false，磁盘 35G/59G。
+
+### 发布
+
+- 最终代码 `6a93970`；CI `49137524913`、镜像 `49137531835` 成功。
+- 镜像 `rssnews/web:6a93970-ci-1`，image_id `sha256:09d28df6…`，archive sha256 `7417d82d…`，static manifest `efa140f7…`，tree `bb25db5d…`。
+- 全量备份 `/srv/backups/full-20261214-010714`（22M，60 表、3,037 Redis keys、6,645 media entries，SHA256 与 pg_restore list PASS；隔离恢复未重跑）。
+- 已知 PARTIAL：citations claim→source、brief `Done`/`—` i18n、digest 104 并发拒绝、移动 More 焦点/滚动锁未在最终镜像上重新测量、最终备份未做隔离恢复演练。
+
 ## v0.14.0 — 块级 AI 翻译、可恢复任务、多语言简报与真实简报工作区（生产发布，2026-12-13）
 
 状态：**已开发、824 项 Django 测试、GitHub 托管构建、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。仍有 9 个 gate 与 10 个用户功能为 PARTIAL，未宣称全绿。

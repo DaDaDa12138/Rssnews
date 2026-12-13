@@ -9106,3 +9106,12 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 @media (max-width: 768px) {
     #NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }
 }
+.NB-ai-translation-progress {
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    color: var(--nb-text-2);
+    font: 600 12px/1.4 var(--nb-font);
+}

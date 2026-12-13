@@ -227,6 +227,13 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     show_progress: function (job) {
         var done = (job && job.translated_blocks) || 0;
         var total = (job && job.total_blocks) || 0;
+        var $content = this.detail_content();
+        var $progress = $content.find('.NB-ai-translation-progress');
+        if (!$progress.length) {
+            $progress = $('<div class="NB-ai-translation-progress" role="status"></div>').prependTo($content);
+        }
+        $progress.text(gettext('Translating…') + ' ' + done + '/' + total);
+        this.$('.NB-story-mobile-translate').attr('aria-busy', 'true');
         this.$('.NB-toolbar-translate-label').text(
             total ? gettext('Translating…') + ' ' + done + '/' + total : gettext('Translating…')
         );
@@ -285,6 +292,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     },
 
     render_job: function (job) {
+        this.detail_content().find('.NB-ai-translation-progress').remove();
+        this.$('.NB-story-mobile-translate').removeAttr('aria-busy');
         var story = this.current_story();
         if (!job || !story || job.story_hash !== story.get('story_hash')) return;
         var result = job.result || {};

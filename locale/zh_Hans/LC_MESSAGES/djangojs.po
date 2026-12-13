@@ -8219,3 +8219,24 @@ msgstr "%(feeds)s 个订阅源"
 
 msgid "%(stories)s stories"
 msgstr "%(stories)s 篇文章"
+
+msgid "Source languages"
+msgstr "来源语言"
+
+msgid "English sources"
+msgstr "英文来源"
+
+msgid "Japanese sources"
+msgstr "日文来源"
+
+msgid "Korean sources"
+msgstr "韩文来源"
+
+msgid "Russian sources"
+msgstr "俄文来源"
+
+msgid "Arabic sources"
+msgstr "阿拉伯文来源"
+
+msgid "Nothing yet."
+msgstr "暂时没有内容。"

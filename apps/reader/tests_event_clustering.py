@@ -1,11 +1,15 @@
 import datetime
 
 from django.contrib.auth.models import User
+from unittest import mock
+
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.reader.event_clustering import (
+    _ensure_member,
     candidate_stories,
     cluster_recent,
     cluster_story,
@@ -70,6 +74,34 @@ class EventClusteringTests(TestCase):
         hashes = {candidate.story_hash for candidate in candidates}
         self.assertIn(near.story_hash, hashes)
         self.assertLessEqual(len(candidates), 200)
+
+    def test_member_creation_recovers_from_concurrent_unique_violation(self):
+        first = self.story(self.feed_a, "a1", "Severe storm hits the coast")
+        second = self.story(self.feed_b, "b1", "Severe storm hits coast")
+        cluster = EventCluster.objects.create(
+            representative_story_hash=first.story_hash,
+            algorithm_version="v2",
+            confidence=0.9,
+            match_reason={"reason": "test"},
+        )
+        existing = EventClusterMember.objects.create(
+            story_hash=second.story_hash,
+            cluster=cluster,
+            story_feed_id=self.feed_b.pk,
+            similarity=0.9,
+            match_reason={"reason": "test"},
+        )
+        # Simulate the loser of a concurrent INSERT: the first lookup misses,
+        # the INSERT raises the unique violation, and the re-read finds the
+        # winner. It must return the winner, not move the story.
+        with mock.patch("apps.reader.event_clustering._member_row", side_effect=[None, existing]), \
+                mock.patch.object(EventClusterMember.objects, "create", side_effect=IntegrityError):
+            member, created = _ensure_member(
+                second.story_hash, self.feed_b.pk, cluster, 0.9, {"reason": "test"}
+            )
+        self.assertFalse(created)
+        self.assertEqual(member.pk, existing.pk)
+        self.assertEqual(EventClusterMember.objects.get(pk=existing.pk).cluster_id, cluster.pk)
 
     def test_same_feed_is_not_clustered(self):
         self.story(self.feed_a, "a1", "Severe storm hits the coast")

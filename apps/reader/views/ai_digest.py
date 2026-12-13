@@ -111,7 +111,9 @@ def _options(payload, n_feeds=1):
     except (TypeError, ValueError):
         max_stories = 0
     length = options.get("length") if options.get("length") in ("brief", "detailed") else "brief"
-    source_language = ai_language.normalize(options.get("source_language")) or "all"
+    source_languages = ai_language.normalize_languages(
+        options.get("source_languages") or options.get("source_language")
+    )
     return {
         "per_feed": per_feed,
         "max_stories": max_stories,
@@ -119,7 +121,8 @@ def _options(payload, n_feeds=1):
         "depth": options.get("depth") if options.get("depth") in ("brief", "detailed") else length,
         "unread_only": bool(options.get("unread_only", False)),
         "language": options.get("language") if isinstance(options.get("language"), str) else "",
-        "source_language": source_language,
+        "source_languages": source_languages,
+        "source_language": source_languages[0] if len(source_languages) == 1 else "all",
     }
 
 
@@ -215,7 +218,8 @@ def _read_flags(reader, read_key, stories):
     return [reader.sismember(read_key, story_hash) for story_hash in hashes]
 
 
-def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0, source_language=None):
+def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0,
+                  source_language=None, source_languages=None):
     """Every story a feed published in the window, which is what the digest reads.
 
     This is the single source of truth for both the picker counts and the prompt, so
@@ -236,8 +240,9 @@ def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False
         if max_stories:
             limit = min(limit, max(1, max_stories - taken))
         rows = list(query[:limit])
-        if source_language and source_language != "all":
-            rows = [story for story in rows if ai_language.matches_source_language(story, source_language)]
+        wanted = ai_language.normalize_languages(source_languages or source_language)
+        if wanted:
+            rows = [story for story in rows if ai_language.matches_source_languages(story, wanted)]
         if reader is not None:
             read_flags = _read_flags(reader, read_key, rows)
             rows = [story for story, is_read in zip(rows, read_flags) if not is_read]
@@ -301,7 +306,7 @@ def collect_groups(user_id, feed_ids, since, until, options):
         options.get("per_feed") or 0,
         options.get("unread_only", False),
         options.get("max_stories") or 0,
-        options.get("source_language"),
+        options.get("source_languages") or options.get("source_language"),
     )
     titles = dict(Feed.objects.filter(pk__in=list(buckets.keys())).values_list("pk", "feed_title"))
     groups = []
@@ -319,7 +324,7 @@ def _prepare_digest(request, payload, preview=False):
     Returns (error, ctx): exactly one of them is None. Both the JSON view and the
     streaming view go through here, so they cannot drift apart.
     """
-    if not ai_summary.is_configured():
+    if not preview and not ai_summary.is_configured():
         return dict(code=-1, message=_("AI summaries are not configured")), None
 
     if not isinstance(payload, dict):
@@ -425,6 +430,7 @@ def ai_digest_preview(request):
         feed_count=len(ctx["groups"]),
         window_hours=ctx["hours"],
         output_language=ctx["options"].get("output_language"),
+        source_languages=ctx["options"].get("source_languages") or [],
         source_language=ctx["options"].get("source_language") or "all",
         by_language=by_language,
         estimated_tokens=max(1, chars // 4),
@@ -504,6 +510,20 @@ def build_sections(groups, result):
     sections = []
     for group in groups:
         stories = group["stories"]
+        story_map = {
+            getattr(story, "story_hash", ""): {
+                "title": (story.story_title or "").strip(),
+                "permalink": (story.story_permalink or "").strip(),
+            }
+            for story in stories
+            if getattr(story, "story_hash", "")
+        }
+        line = result["lines"].get(group["title"], "")
+        cited = {
+            match.group(1): story_map[match.group(1)]
+            for match in ai_summary.CITATION_RE.finditer(line or "")
+            if match.group(1) in story_map
+        }
         sections.append({
             "feed_id": group["feed_id"],
             "title": group["title"],
@@ -516,7 +536,8 @@ def build_sections(groups, result):
                 }
                 for story in stories[:SECTION_STORY_LIMIT]
             ],
-            "line": result["lines"].get(group["title"], ""),
+            "line": line,
+            "citations": cited,
         })
     return sections
 

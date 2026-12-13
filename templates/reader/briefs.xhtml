@@ -6,6 +6,11 @@
 {% block content %}
 {% trans "AI brief" as ai_brief_label %}
 <main class="NB-briefs-workspace">
+  <nav class="NB-briefs-nav" aria-label="{% trans 'Briefs navigation' %}">
+    <a class="NB-briefs-back" href="/reader/">← {% trans "Back to reader" %}</a>
+    <a href="#NB-briefs-history-title">{% trans "History" %}</a>
+    <a href="#NB-briefs-schedules-title">{% trans "Scheduled briefs" %}</a>
+  </nav>
   <header class="NB-briefs-head">
     <div>
       <p class="NB-brief-kicker">{% trans "AI briefs" %}</p>

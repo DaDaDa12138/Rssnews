@@ -24,11 +24,12 @@ def briefs_workspace(request):
     notifications = list(
         ReaderNotification.objects.filter(user=request.user).order_by("-created_at")[:8]
     )
+    latest = next((digest for digest in digests if digest.status == "done"), None)
     return render(
         request,
         "reader/briefs.xhtml",
         {
-            "latest": digests[0] if digests else None,
+            "latest": latest,
             "digests": digests,
             "schedules": schedules,
             "notifications": notifications,

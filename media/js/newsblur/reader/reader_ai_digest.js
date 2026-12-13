@@ -17,7 +17,7 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.result = null;
     this.digest_id = null;
     this.language = '';
-    this.source_language = 'all';
+    this.source_languages = [];
     this.$el = null;
     this.loading = false;
 
@@ -70,15 +70,24 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         ], function (item) {
             self.$language.append($('<option></option>').attr('value', item[0]).text(item[1]));
         });
-        this.$source_language = $('<select class="NB-digest-source-language" aria-label="' + gettext('Source language') + '"></select>');
+        this.$source_languages = $('<details class="NB-digest-lang-menu"></details>');
+        this.$source_languages_summary = $('<summary class="NB-digest-lang-summary"></summary>')
+            .text(gettext('Any source language'));
+        this.$source_languages.append(this.$source_languages_summary);
+        var $lang_menu = $('<div class="NB-digest-lang-options" role="group"></div>')
+            .attr('aria-label', gettext('Source languages'));
         _.each([
-            ['all', gettext('Any source language')], ['zh', gettext('Chinese sources')],
-            ['en', gettext('English sources')], ['ja', gettext('Japanese sources')],
-            ['ko', gettext('Korean sources')], ['ru', gettext('Russian sources')],
-            ['ar', gettext('Arabic sources')]
+            ['zh', gettext('Chinese sources')], ['en', gettext('English sources')],
+            ['ja', gettext('Japanese sources')], ['ko', gettext('Korean sources')],
+            ['ru', gettext('Russian sources')], ['ar', gettext('Arabic sources')]
         ], function (item) {
-            self.$source_language.append($('<option></option>').attr('value', item[0]).text(item[1]));
+            var $label = $('<label class="NB-digest-lang-option"></label>');
+            $label.append($('<input type="checkbox" class="NB-digest-source-language">')
+                .attr('value', item[0]));
+            $label.append($('<span></span>').text(item[1]));
+            $lang_menu.append($label);
         });
+        this.$source_languages.append($lang_menu);
         this.$preview = $.make('button', {
             type: 'button', className: 'NB-digest-preview'
         }, gettext('Preview'));
@@ -93,7 +102,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $.make('div', { className: 'NB-digest-controls' }, [
                     this.$windows,
                     this.$language,
-                    this.$source_language,
+                    this.$source_languages,
                     this.$preview,
                     this.$history_button,
                     this.$generate
@@ -138,7 +147,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
         this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
         this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); });
-        this.$el.on('change', '.NB-digest-source-language', function () { self.source_language = $(this).val(); });
+        this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
         this.$el.on('click', '.NB-digest-select-none', function () { self.select_all(false); });
@@ -154,6 +163,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown(); });
         this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
         this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
+        this.apply_source_languages();
         this.$el.on('click', '.NB-digest-history-row', function (e) {
             if ($(e.target).closest('button').length) return;
             self.open_history_item($(this).data('id'));
@@ -397,6 +407,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.save_selection();
     },
 
+    apply_source_languages: function () {
+        var self = this;
+        this.$el.find('.NB-digest-source-language').each(function () {
+            $(this).prop('checked', self.source_languages.indexOf($(this).val()) !== -1);
+        });
+        this.$source_languages_summary.text(this.source_languages.length
+            ? this.source_languages.length + ' ' + gettext('Source languages')
+            : gettext('Any source language'));
+    },
+
     apply_selection_to_dom: function () {
         var self = this;
         this.$el.find('.NB-digest-feed').each(function () {
@@ -474,11 +494,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (this.result) this.$status.text(gettext('Window changed — generate again.'));
     },
 
+    read_source_languages: function () {
+        this.source_languages = this.$el.find('.NB-digest-source-language:checked').map(function () {
+            return $(this).val();
+        }).get();
+        this.$source_languages_summary.text(this.source_languages.length
+            ? this.source_languages.length + ' ' + gettext('Source languages')
+            : gettext('Any source language'));
+        this.save_selection();
+    },
+
     save_selection: function () {
         try {
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
                 feeds: this.selected_ids(),
-                hours: this.hours
+                hours: this.hours,
+                source_languages: this.source_languages
             }));
         } catch (e) { /* private mode */ }
     },
@@ -494,6 +525,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 _.each(saved.feeds, function (id) { self.selected[id] = true; });
             }
             if (saved && saved.hours) this.hours = saved.hours;
+            if (saved && _.isArray(saved.source_languages)) this.source_languages = saved.source_languages;
+            else if (saved && saved.source_language && saved.source_language !== 'all') this.source_languages = [saved.source_language];
         } catch (e) { /* ignore a corrupt entry */ }
     },
 
@@ -517,7 +550,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             options: {
                 unread_only: false, per_feed: 0, max_stories: 0,
                 language: this.language || '',
-                source_language: this.source_language || 'all'
+                source_languages: this.source_languages || []
             },
             refresh: !!refresh
         });
@@ -539,7 +572,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 window_hours: this.hours,
                 options: {
                     unread_only: false, per_feed: 0, max_stories: 0,
-                    language: this.language || '', source_language: this.source_language || 'all'
+                    language: this.language || '', source_languages: this.source_languages || []
                 }
             }),
             success: function (payload) {

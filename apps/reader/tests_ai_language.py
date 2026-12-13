@@ -84,19 +84,23 @@ class TranslationTests(TestCase):
     @patch("apps.reader.ai_translate.ai_summary.call_model")
     def test_translation_preserves_paragraphs_and_caches(self, call_model):
         call_model.return_value = json.dumps(
-            {"title": "标题", "paragraphs": ["第一段。", "第二段。"]}, ensure_ascii=False
+            {"title": "标题", "blocks": [{"id": "b1", "text": "第一段。"}, {"id": "b2", "text": "第二段。"}]},
+            ensure_ascii=False,
         )
         from apps.reader import ai_translate
 
-        first = ai_translate.translate_story(self.story, "zh-Hans")
-        self.assertEqual(first["title"], "标题")
-        self.assertEqual(first["paragraphs"], ["第一段。", "第二段。"])
-        self.assertFalse(first["cached"])
+        first, cached = ai_translate.start_job(self.user, self.story, "zh-Hans")
+        first.refresh_from_db()
+        self.assertFalse(cached)
+        self.assertEqual(first.status, "done")
+        self.assertEqual(first.result["title"], "标题")
+        self.assertEqual([block["translated_text"] for block in first.result["blocks"]], ["第一段。", "第二段。"])
         self.assertEqual(call_model.call_count, 1)
         self.assertEqual(TranslationCache.objects.count(), 1)
 
-        second = ai_translate.translate_story(self.story, "zh-Hans")
-        self.assertTrue(second["cached"])
+        second, cached = ai_translate.start_job(self.user, self.story, "zh-Hans")
+        self.assertTrue(cached)
+        self.assertEqual(second.pk, first.pk)
         self.assertEqual(call_model.call_count, 1)
 
     @patch("apps.reader.ai_translate.ai_summary.call_model")
@@ -106,5 +110,5 @@ class TranslationTests(TestCase):
         from apps.reader import ai_translate
 
         with self.assertRaises(ai_summary.AISummaryError):
-            ai_translate.translate_story(self.story, "zh-Hans")
+            ai_translate.start_job(self.user, self.story, "zh-Hans")
         self.assertEqual(call_model.call_count, 0)

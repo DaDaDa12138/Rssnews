@@ -3648,6 +3648,78 @@ class TranslationCache(models.Model):
         return deleted
 
 
+class TranslationJob(models.Model):
+    """One article translation, sync for short text and background for long text.
+
+    The job is deliberately separate from ``AIDigest``: a translation has blocks,
+    partial coverage and a retry boundary, while a digest has sections.  It uses
+    the same AI queue, budget, provider-attempt ledger and translation cache.
+    """
+
+    STATUS_PENDING = "pending"
+    STATUS_RUNNING = "running"
+    STATUS_PARTIAL = "partial"
+    STATUS_DONE = "done"
+    STATUS_ERROR = "error"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_RUNNING, "Running"),
+        (STATUS_PARTIAL, "Partial"),
+        (STATUS_DONE, "Done"),
+        (STATUS_ERROR, "Error"),
+        (STATUS_CANCELLED, "Cancelled"),
+    )
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="translation_jobs")
+    story_hash = models.CharField(max_length=64, db_index=True)
+    target_language = models.CharField(max_length=16)
+    source_language = models.CharField(max_length=16, blank=True, default="")
+    source_version = models.CharField(max_length=64)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    result = models.JSONField(default=dict, blank=True)
+    total_blocks = models.IntegerField(default=0)
+    translated_blocks = models.IntegerField(default=0)
+    failed_blocks = models.IntegerField(default=0)
+    model_name = models.CharField(max_length=120, blank=True, default="")
+    error = models.CharField(max_length=255, blank=True, default="")
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    lease_owner = models.CharField(max_length=100, blank=True, default="")
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    cancel_requested = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "reader_translationjob"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "-created_at"]),
+            models.Index(fields=["story_hash", "target_language", "-created_at"]),
+            models.Index(fields=["status", "updated_at"]),
+        ]
+
+    def summary_dict(self):
+        return {
+            "id": self.pk,
+            "story_hash": self.story_hash,
+            "status": self.status,
+            "target_language": self.target_language,
+            "source_language": self.source_language,
+            "total_blocks": self.total_blocks,
+            "translated_blocks": self.translated_blocks,
+            "failed_blocks": self.failed_blocks,
+            "progress_done": self.translated_blocks,
+            "progress_total": self.total_blocks,
+            "model": self.model_name,
+            "error": self.error,
+            "result": self.result or {},
+            "created_at": self.created_at.isoformat(),
+            "finished_at": self.finished_at.isoformat() if self.finished_at else None,
+        }
+
+
 class StoryTag(models.Model):
     """A reader's own tag on a story, saved or not.
 

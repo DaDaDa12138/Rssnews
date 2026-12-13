@@ -71,7 +71,7 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
         this.last_focus = document.activeElement;
         this.sync_state();
 
-        this.$el.removeAttr('hidden');
+        this.$el.removeAttr('hidden').css({'pointer-events': '', 'z-index': ''});
         $('body').addClass('NB-sheet-open');
         this.$more.attr('aria-expanded', 'true').addClass('NB-active');
 
@@ -87,7 +87,10 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
         if (!this.is_open) return;
 
         this.is_open = false;
-        this.$el.removeClass('NB-sheet-visible');
+        // Stop the scrim intercepting the dialog that the chosen row is about to
+        // open. The panel still animates out for 200 ms, but it must not sit above
+        // Notifications/Briefs and swallow their first click.
+        this.$el.removeClass('NB-sheet-visible').css({'pointer-events': 'none', 'z-index': 9999});
         $('body').removeClass('NB-sheet-open');
         this.$more.attr('aria-expanded', 'false').removeClass('NB-active');
 
@@ -141,7 +144,7 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
         } else if (action == 'digest') {
             window.location.href = '/digest';
         } else if (action == 'briefs') {
-            NEWSBLUR.Views.ScheduledDigestDialog.open();
+            window.location.href = NEWSBLUR.URLs['briefs-workspace'];
         } else if (action == 'notifications') {
             NEWSBLUR.Views.NotificationsDialog.open();
         } else if (action == 'theme') {

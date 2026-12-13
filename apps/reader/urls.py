@@ -101,6 +101,9 @@ urlpatterns = [
         r"^get_auto_mark_read_settings", views.get_auto_mark_read_settings, name="get-auto-mark-read-settings"
     ),
     re_path(r"^translate/article/?$", views.translate_article, name="translate-article"),
+    re_path(r"^translate/job/(?P<job_id>\d+)/?$", views.translation_job, name="translation-job"),
+    re_path(r"^translate/job/(?P<job_id>\d+)/cancel/?$", views.translation_cancel, name="translation-cancel"),
+    re_path(r"^translate/job/(?P<job_id>\d+)/retry/?$", views.translation_retry, name="translation-retry"),
     re_path(r"^translate/?$", views.translate_text, name="translate-text"),
     re_path(r"^ai/summarize/?$", views.ai_summarize, name="ai-summarize"),
     re_path(r"^briefs/?$", views.briefs_workspace, name="briefs-workspace"),

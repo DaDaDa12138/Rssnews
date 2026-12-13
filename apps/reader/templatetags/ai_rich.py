@@ -11,15 +11,35 @@ register = template.Library()
 ENTITY_RE = re.compile(r"\[\[([^\[\]]{1,80})\]\]")
 
 
-def render_ai_text(value):
+def render_ai_text(value, citations=None):
+    """Escape model prose and resolve only server-validated citations.
+
+    ``citations`` maps a story hash to ``{"title": ..., "permalink": ...}``.
+    A model can emit any hash it likes; a hash absent from that map is dropped
+    instead of becoming a link to a story the digest did not read.
+    """
+    citations = citations or {}
     escaped = html.escape(str(value or ""), quote=False)
+    order = {}
 
     def replace(match):
         inner = match.group(1)
         if inner.startswith("#"):
-            # A citation that was not resolved to an authorized story must not
-            # masquerade as a visible source marker.
-            return ""
+            citation = citations.get(inner[1:])
+            if not citation:
+                return ""
+            permalink = citation.get("permalink") or ""
+            if not permalink:
+                return ""
+            if inner not in order:
+                order[inner] = len(order) + 1
+            number = order[inner]
+            title = html.escape(citation.get("title") or "", quote=True)
+            href = html.escape(permalink, quote=True)
+            return (
+                f'<a class="NB-ai-citation" href="{href}" target="_blank" '
+                f'rel="noopener noreferrer" title="{title}">[{number}]</a>'
+            )
         css = "NB-ai-entity"
         if re.search(r"\d", inner):
             css += " NB-ai-entity-num"
@@ -30,5 +50,5 @@ def render_ai_text(value):
 
 
 @register.filter(name="ai_rich")
-def ai_rich(value):
-    return render_ai_text(value)
+def ai_rich(value, citations=None):
+    return render_ai_text(value, citations)

@@ -21,7 +21,7 @@
   {% for section in sections %}
     <section class="NB-brief-source">
       <h2>{{ section.title }}</h2>
-      {% if section.line %}<p>{{ section.line|ai_rich }}</p>{% endif %}
+      {% if section.line %}<p>{{ section.line|ai_rich:section.citations }}</p>{% endif %}
       {% if section.stories %}
         <ul>
           {% for story in section.stories %}

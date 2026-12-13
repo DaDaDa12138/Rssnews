@@ -20,7 +20,7 @@ import unicodedata
 
 from django.conf import settings
 from django.contrib.postgres.search import TrigramSimilarity
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -377,41 +377,68 @@ def _cluster_conflict(story, cluster):
     return None
 
 
+def _member_row(story_hash):
+    return EventClusterMember.objects.filter(story_hash=story_hash).select_related("cluster").first()
+
+
+def _ensure_member(story_hash, feed_id, cluster, score, reason):
+    """Create one membership, tolerating a concurrent winner.
+
+    ``get_or_create`` is not enough under READ COMMITTED: two workers can both
+    miss the row, then one INSERT wins the unique constraint and the other raises
+    IntegrityError. The loser must re-read and return the winner's cluster; it
+    must not move the story to a different cluster or retry blindly.
+    """
+    member = _member_row(story_hash)
+    if member is not None:
+        return member, False
+    try:
+        with transaction.atomic():
+            member = EventClusterMember.objects.create(
+                story_hash=story_hash,
+                cluster=cluster,
+                story_feed_id=feed_id,
+                similarity=score,
+                match_reason=reason,
+            )
+            return member, True
+    except IntegrityError:
+        member = _member_row(story_hash)
+        if member is None:
+            raise
+        return member, False
+
+
 def _attach(story, best, score, reason):
     with transaction.atomic():
-        member = EventClusterMember.objects.filter(story_hash=best.story_hash).select_related("cluster").first()
+        member = _member_row(best.story_hash)
         if member is not None:
             cluster = member.cluster
         else:
-            # get_or_create keeps two workers that picked the same representative
-            # from creating duplicate clusters; the unique story hash does the
-            # same for the member row.
-            cluster, _ = EventCluster.objects.get_or_create(
-                representative_story_hash=best.story_hash,
-                defaults={
-                    "algorithm_version": ALGORITHM_VERSION,
-                    "confidence": score,
-                    "match_reason": reason,
-                },
+            try:
+                with transaction.atomic():
+                    cluster, _ = EventCluster.objects.get_or_create(
+                        representative_story_hash=best.story_hash,
+                        defaults={
+                            "algorithm_version": ALGORITHM_VERSION,
+                            "confidence": score,
+                            "match_reason": reason,
+                        },
+                    )
+            except IntegrityError:
+                cluster = EventCluster.objects.get(representative_story_hash=best.story_hash)
+            representative, _ = _ensure_member(
+                best.story_hash, best.story_feed_id, cluster, score, reason
             )
-            EventClusterMember.objects.get_or_create(
-                story_hash=best.story_hash,
-                defaults={
-                    "cluster": cluster,
-                    "story_feed_id": best.story_feed_id,
-                    "similarity": score,
-                    "match_reason": reason,
-                },
-            )
-        _, created = EventClusterMember.objects.get_or_create(
-            story_hash=story.story_hash,
-            defaults={
-                "cluster": cluster,
-                "story_feed_id": story.story_feed_id,
-                "similarity": score,
-                "match_reason": reason,
-            },
+            cluster = representative.cluster
+        member, created = _ensure_member(
+            story.story_hash, story.story_feed_id, cluster, score, reason
         )
+        # A concurrent worker may already have attached this story to another
+        # cluster. Keep that membership: moving it here would silently change the
+        # event a reader sees, and the unique constraint is the source of truth.
+        if member.cluster_id != cluster.pk:
+            return member.cluster, False
         if created and score > cluster.confidence:
             cluster.confidence = score
             cluster.match_reason = reason

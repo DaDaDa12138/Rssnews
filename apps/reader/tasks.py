@@ -104,6 +104,14 @@ def TaskAIDigest(digest_id):
     return run_digest(digest_id)
 
 
+@app.task(name="ai-translation-run", queue="ai")
+def TaskAITranslation(job_id):
+    """Translate one article in the AI worker; the reader polls the job row."""
+    from apps.reader.ai_translate import run_job
+
+    return run_job(job_id)
+
+
 @app.task(name="reap-ai-digests")
 def ReapAIDigests():
     """Fail digests that have waited too long for an AI worker.

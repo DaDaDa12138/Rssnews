@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from ._base import *  # noqa: F401,F403
 
 from apps.reader import ai_language, ai_summary, ai_translate, translation
+from apps.reader.models import TranslationJob
 
 
 @ajax_login_required
@@ -49,10 +50,21 @@ def translate_text(request):
     return dict(code=0, **result)
 
 
+def _can_read(user, story):
+    if UserSubscription.objects.filter(user=user, feed_id=story.story_feed_id).exists():
+        return True
+    return MStarredStory.objects.filter(user_id=user.pk, story_hash=story.story_hash).exists()
+
+
 @ajax_login_required
 @json.json_view
 def translate_article(request):
-    """Translate the current article, preserving paragraphs and the original toggle."""
+    """Start one article translation job.
+
+    Short articles complete inside this request; long articles return a job id and
+    the browser polls ``translation_job``.  The original HTML is never touched by
+    the server, so a failed/partial job cannot destroy the reader's article.
+    """
     if request.method != "POST":
         return dict(code=-1, message="translation takes a POST")
     if not ai_summary.is_configured():
@@ -70,20 +82,50 @@ def translate_article(request):
     story, _found = MStory.find_story(story_hash=story_hash)
     if not story:
         return dict(code=-1, message="that story is not available any more")
-    subscribed = UserSubscription.objects.filter(
-        user=request.user, feed_id=story.story_feed_id
-    ).exists()
-    starred = MStarredStory.objects.filter(
-        user_id=request.user.pk, story_hash=story_hash
-    ).exists()
-    if not (subscribed or starred):
+    if not _can_read(request.user, story):
         return dict(code=-1, message="that story is not in your subscriptions")
 
     target = ai_language.resolve(request, explicit=payload.get("target_language"))
     try:
-        result = ai_translate.translate_story(
-            story, target_language=target, refresh=bool(payload.get("refresh"))
+        job, cached = ai_translate.start_job(
+            request.user, story, target_language=target, refresh=bool(payload.get("refresh"))
         )
     except ai_summary.AISummaryError as error:
         return dict(code=error.code, message=_(error.message))
-    return dict(code=1, **result)
+    return dict(code=1, job=job.summary_dict(), job_id=job.pk, cached=cached)
+
+
+@ajax_login_required
+@json.json_view
+def translation_job(request, job_id):
+    """Return one owner-scoped translation job; polling never calls the model."""
+    job = TranslationJob.objects.filter(pk=job_id, user=request.user).first()
+    if job is None:
+        return dict(code=-1, message="translation job not found")
+    return dict(code=1, job=job.summary_dict())
+
+
+@ajax_login_required
+@json.json_view
+def translation_retry(request, job_id):
+    if request.method != "POST":
+        return dict(code=-1, message="retry takes a POST")
+    job = TranslationJob.objects.filter(pk=job_id, user=request.user).first()
+    if job is None:
+        return dict(code=-1, message="translation job not found")
+    ai_translate.retry_job(job)
+    job.refresh_from_db()
+    return dict(code=1, job=job.summary_dict())
+
+
+@ajax_login_required
+@json.json_view
+def translation_cancel(request, job_id):
+    if request.method != "POST":
+        return dict(code=-1, message="cancel takes a POST")
+    job = TranslationJob.objects.filter(pk=job_id, user=request.user).first()
+    if job is None:
+        return dict(code=-1, message="translation job not found")
+    ai_translate.cancel_job(job)
+    job.refresh_from_db()
+    return dict(code=1, job=job.summary_dict())

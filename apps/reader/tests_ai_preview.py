@@ -47,3 +47,19 @@ class DigestPreviewTests(TestCase):
         self.assertEqual(payload["total"], 1)
         self.assertEqual(payload["output_language"], "zh-Hans")
         self.assertEqual(AIProviderAttempt.objects.count(), 0)
+
+    @override_settings(AI_ENABLED=False)
+    def test_preview_works_without_ai_configuration(self):
+        response = self.client.post(
+            reverse("ai-digest-preview"),
+            data=json.dumps({"feed_ids": [self.feed.pk], "window_hours": 24,
+                             "options": {"language": "", "source_languages": ["zh", "en"]}}),
+            content_type="application/json",
+            HTTP_USER_AGENT="Mozilla/5.0",
+        )
+        payload = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["total"], 1)
+        self.assertEqual(payload["source_languages"], ["zh", "en"])
+        self.assertEqual(AIProviderAttempt.objects.count(), 0)

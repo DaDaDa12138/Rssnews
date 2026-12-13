@@ -147,9 +147,54 @@ def guess_language(text):
     return None
 
 
-def matches_source_language(story, wanted):
-    wanted = normalize(wanted)
-    if not wanted or wanted == "all":
+SOURCE_LANGUAGE_ALIASES = {
+    "zh": "zh",
+    "zh-hans": "zh",
+    "zh-hant": "zh",
+    "cn": "zh",
+    "en": "en",
+    "ja": "ja",
+    "jp": "ja",
+    "ko": "ko",
+    "kr": "ko",
+    "ru": "ru",
+    "ar": "ar",
+}
+
+
+def normalize_source(value):
+    """Normalize a source-language filter without collapsing zh-Hans/zh-Hant.
+
+    The heuristic returns the script family (``zh``), while the output contract
+    uses BCP-47 (``zh-Hans``). A source filter must compare like with like.
+    """
+    if not isinstance(value, str):
+        return None
+    lowered = value.strip().lower().replace("_", "-")
+    if not lowered or lowered == "all":
+        return None
+    if lowered in SOURCE_LANGUAGE_ALIASES:
+        return SOURCE_LANGUAGE_ALIASES[lowered]
+    primary = lowered.split("-")[0]
+    return SOURCE_LANGUAGE_ALIASES.get(primary)
+
+
+def normalize_languages(value):
+    """Accept one legacy value or a list, preserve order, drop duplicates."""
+    if value is None or value == "all":
+        return []
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    out = []
+    for item in values:
+        code = normalize_source(item)
+        if code and code not in out:
+            out.append(code)
+    return out
+
+
+def matches_source_languages(story, wanted):
+    codes = normalize_languages(wanted)
+    if not codes:
         return True
     title = getattr(story, "story_title", "") or ""
     body = getattr(story, "story_content", "") or ""
@@ -162,4 +207,8 @@ def matches_source_language(story, wanted):
             except Exception:
                 body = ""
     found = guess_language((title or "") + " " + (body or "")[:2000])
-    return found == wanted
+    return found in codes
+
+
+def matches_source_language(story, wanted):
+    return matches_source_languages(story, [wanted] if wanted else [])

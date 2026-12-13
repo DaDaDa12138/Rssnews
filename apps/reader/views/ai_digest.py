@@ -419,7 +419,7 @@ def ai_digest_preview(request):
     for group in ctx["groups"]:
         for story in group["stories"]:
             code = ai_language.guess_language(
-                (story.story_title or "") + " " + (story.story_content or "")[:1500]
+                (story.story_title or "") + " " + (story.story_content or "")[:2000]
             ) or "unknown"
             by_language[code] = by_language.get(code, 0) + 1
             if len(sample) < 5:

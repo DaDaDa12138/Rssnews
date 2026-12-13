@@ -33,6 +33,15 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     },
 
     current_story: function () {
+        // The visible article is authoritative. active_story can lag behind a
+        // deep link or a fast row switch, and translating the model that
+        // happens to be selected elsewhere would translate the wrong story.
+        var $summary = $('.NB-ai-summary[data-story-hash]:visible').first();
+        var hash = $summary.attr('data-story-hash');
+        if (hash && NEWSBLUR.assets.stories.get_by_story_hash) {
+            var displayed = NEWSBLUR.assets.stories.get_by_story_hash(hash);
+            if (displayed) return displayed;
+        }
         if (NEWSBLUR.reader.active_story) return NEWSBLUR.reader.active_story;
         return NEWSBLUR.assets.stories.find(function (model) {
             return model.get('selected');

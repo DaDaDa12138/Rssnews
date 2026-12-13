@@ -122,6 +122,9 @@ def _validate(user, payload, existing=None):
         return None, _("Use a bounded window and article count.")
     requested_language = payload.get("language") or "auto"
     language = "auto" if requested_language == "auto" else ai_language.normalize(requested_language)
+    source_languages = ai_language.normalize_languages(
+        payload.get("source_languages") or payload.get("source_language")
+    )
     style = payload.get("style") or "brief"
     if style not in {"brief", "detailed"}:
         return None, _("Choose a valid summary style.")
@@ -140,6 +143,7 @@ def _validate(user, payload, existing=None):
         "window_hours": window_hours,
         "max_stories": max_stories,
         "language": language,
+        "source_languages": source_languages,
         "style": style,
         "incremental": _parse_bool(payload.get("incremental"), True),
     }, None
@@ -163,6 +167,7 @@ def _serialize(schedule):
         "window_hours": schedule.window_hours,
         "max_stories": schedule.max_stories,
         "language": schedule.language,
+        "source_languages": schedule.source_languages or [],
         "style": schedule.style,
         "incremental": schedule.incremental,
         "active": schedule.active,

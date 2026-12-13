@@ -939,6 +939,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             '<label>' + gettext('Max stories') + '<input type="number" name="max_stories" min="1" max="100" value="40"></label>',
             '<label>' + gettext('Style') + '<select name="style"><option value="brief">' + pgettext('summary length', 'Brief') + '</option><option value="detailed">' + pgettext('summary length', 'Detailed') + '</option></select></label>',
             '<label>' + gettext('Language') + '<select name="language"><option value="auto">' + gettext('Follow interface') + '</option><option value="zh-Hans">' + gettext('Chinese') + '</option><option value="zh-Hant">' + gettext('Traditional Chinese') + '</option><option value="en">English</option><option value="ja">' + gettext('Japanese') + '</option><option value="ko">' + gettext('Korean') + '</option><option value="fr">' + gettext('French') + '</option><option value="de">' + gettext('German') + '</option><option value="es">' + gettext('Spanish') + '</option></select></label>',
+            '<label class="NB-brief-source-languages">' + gettext('Source languages') + '<select multiple name="source_languages" size="6"><option value="zh">' + gettext('Chinese') + '</option><option value="en">English</option><option value="ja">' + gettext('Japanese') + '</option><option value="ko">' + gettext('Korean') + '</option><option value="fr">' + gettext('French') + '</option><option value="de">' + gettext('German') + '</option><option value="es">' + gettext('Spanish') + '</option></select></label>',
             '</div>',
             '<label class="NB-brief-check"><input type="checkbox" name="incremental" checked> ' + gettext('Only new or changed stories') + '</label>',
             '</details>',
@@ -1084,6 +1085,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.find('input[name=max_stories]').val(item.max_stories);
         $dialog.find('select[name=style]').val(item.style);
         $dialog.find('select[name=language]').val(item.language);
+        $dialog.find('select[name=source_languages]').val(item.source_languages || []);
         $dialog.find('input[name=incremental]').prop('checked', !!item.incremental);
         $dialog.find('.NB-brief-feed-list input[type=checkbox]').each(function () {
             $(this).prop('checked', (item.feed_ids || []).indexOf(parseInt($(this).val(), 10)) !== -1);
@@ -1231,6 +1233,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             max_stories: $dialog.find('input[name=max_stories]').val(),
             style: $dialog.find('select[name=style]').val(),
             language: $dialog.find('select[name=language]').val(),
+            source_languages: $dialog.find('select[name=source_languages]').val() || [],
             incremental: $dialog.find('input[name=incremental]').is(':checked')
         };
     },

@@ -8827,3 +8827,4 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     vertical-align: super;
 }
 .NB-ai-citation:hover { text-decoration: underline; }
+.NB-brief-source-languages select { min-height: 108px; }

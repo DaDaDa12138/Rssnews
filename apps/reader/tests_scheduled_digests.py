@@ -150,6 +150,22 @@ class ScheduleLifecycleTests(TestCase):
         self.assertEqual(digest.input_manifest["story_hashes"], [self.story.story_hash])
         queued.assert_called_once_with(args=[digest.pk], queue="ai")
 
+    def test_schedule_source_language_filter_is_or_and_bounded(self):
+        schedule = self.schedule(active=False, source_languages=["en"])
+        run = ScheduledDigestRun.objects.create(
+            schedule=schedule,
+            occurrence_key="language",
+            scheduled_for=self.now,
+            window_since=self.now - timedelta(hours=1),
+            window_until=self.now,
+        )
+        selection = scheduling.select_incremental(schedule, run)
+        self.assertEqual(selection["new_count"], 1)
+        self.assertEqual(selection["groups"][0]["stories"][0].story_hash, self.story.story_hash)
+        schedule.source_languages = ["ja"]
+        selection = scheduling.select_incremental(schedule, run)
+        self.assertEqual(selection["new_count"], 0)
+
     def test_folder_scope_obeys_current_subscription_state(self):
         UserSubscriptionFolders.objects.create(
             user=self.user, folders='[{"Synthetic": [%s]}]' % self.feed.pk

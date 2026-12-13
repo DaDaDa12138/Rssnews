@@ -4089,6 +4089,7 @@ class ScheduledDigest(models.Model):
     )
     window_hours = models.PositiveIntegerField(default=24)
     language = models.CharField(max_length=16, default="zh-Hans")
+    source_languages = models.JSONField(default=list, blank=True)
     style = models.CharField(max_length=16, default="brief")
     incremental = models.BooleanField(default=True)
     max_stories = models.PositiveIntegerField(default=40)

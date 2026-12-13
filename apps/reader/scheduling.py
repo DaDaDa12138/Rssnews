@@ -249,6 +249,12 @@ def select_incremental(schedule, run):
         fresh.append(story)
 
     # Keep the newest stories and preserve a stable feed grouping.
+    wanted_languages = ai_language.normalize_languages(schedule.source_languages or [])
+    if wanted_languages:
+        fresh = [
+            story for story in fresh
+            if ai_language.matches_source_languages(story, wanted_languages)
+        ]
     fresh = fresh[: max(1, int(schedule.max_stories))]
     groups = []
     by_feed = {}
@@ -272,6 +278,7 @@ def select_incremental(schedule, run):
         "scope_kind": schedule.scope_kind,
         "incremental": schedule.incremental,
         "language": output_language,
+        "source_languages": wanted_languages,
         "language_policy": ai_language.policy(schedule.language),
         "style": schedule.style,
     }
@@ -443,6 +450,7 @@ def dispatch_run(run, manual=False):
             "length": schedule.style,
             "language": output_language,
             "output_language": output_language,
+            "source_languages": schedule.source_languages or [],
             "language_policy": ai_language.policy(schedule.language),
             "scheduled_run_id": run.pk,
             "schedule_id": schedule.pk,

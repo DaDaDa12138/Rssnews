@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.13.0 — AI 语言契约、AI 翻译、简报工作区与生产复验（生产发布，2026-12-13）
+
+状态：**已开发、CI 测试、GitHub 托管构建、全量备份门禁部署、真实生产 AI/翻译/自然调度复验**。仍有 5 个 PARTIAL（翻译非 JSON、Ask 事件范围、200% 缩放、390 正文宽度、主题占位文案），未宣称全绿。
+
+### AI 输出语言
+
+- 新增 `apps/reader/ai_language.py`：`ui_locale` 默认、显式覆盖、`FOLLOW_UI`/`FIXED` 策略、contextvar 贯穿请求与 Celery worker；文章语言不再默认为答案语言。
+- `ai_summary.PROMPT_VERSION=3`、`DIGEST_PROMPT_VERSION="r13-2026-12-12"`；所有 system prompt 删除“按文章语言回答”，由统一 `with_instruction` 追加目标语言。
+- 语言进入 `cache_identity`、摘要指纹、brief 缓存键、digest options、manifest 与 `ScheduledDigest` dispatch；`auto` 在派发时解析为账户界面语言。
+- 真实 digest 覆盖 zh-Hans、zh-Hant、en、ja；自然调度 digest 85（FOLLOW_UI→zh-Hans）与 86（FIXED→en）。
+
+### AI 翻译与旧 provider 退役
+
+- 新增 `apps/reader/ai_translate.py` 与 `POST /reader/translate/article`：按当前文章翻译标题/段落，复用 AI provider、预算、并发、attempt、缓存与用量账本；保留段落、数字、链接与原文/译文切换。
+- 动态输出预算（最多 8,000 tokens）、12,000 输入字符、JSON 围栏/说明剥离、空响应/非法 JSON/504 均返回本地化错误；修复初版替换整块 story container 导致 AI 摘要事件丢失。
+- 从所有 compose 文件删除 `newsblur_deeplx`，`TRANSLATE_ENABLED` 默认 False，生产移除遗留容器；旧 `/reader/translate` 保留但默认关闭。
+- 真实翻译 20 篇成功、4 篇失败（3 非 JSON、1 个 504），失败均 JSON `code=-1`，无 500。
+
+### 多源简报与 `/briefs/`
+
+- 多源 digest 支持 feed/folder/topic、独立来源语言筛选、24h/72h/7d/14d/30d、深度选项、零 AI 预览（total/feed_count/by_language/estimated_tokens/sample/manifest_key）与真实 manifest/历史。
+- 新增 `/reader/briefs/` 工作区（最新、历史、定时计划、提醒）；桌面侧栏 `AI 简报` 进入，移动端复用 AI 入口；旧 `/reader/ai/brief/<id>` 保持兼容。
+- 修复硬编码 briefs URL、sticky folder 覆盖首行、英文 `1 feeds`、Ask 长范围裁切、More 面板层级、360/390 顶栏裁切；200% 缩放与 390 正文宽度仍 PARTIAL。
+
+### 发布与生产
+
+- CI `48995622842` 成功（808 Django tests、compose、deploy）；镜像 `48996053919` 成功；artifact `rssnews-web-402fc29-ci-1` 217,878,676 bytes，archive sha256 `86676402679ef594763785d6af160889113dfc9cf65248d8d93b0febeb683b3b`；image_id `sha256:59484111…`，inspect `sha256:f302bc9f…`，manifest digest `N/A`。
+- 部署 `402fc29-ci-1`（上一版 `3629991-ci-1`）；全量备份 `full-20261213-001821`（22M，PostgreSQL/Redis/media，SHA256 + 隔离恢复 PASS）；无迁移；health 全 200，restarts 0，OOM false。
+- 真实生产：20 翻译、12 单篇摘要、8 个多源 digest（79–86）、2 个自然 Beat run；清理测试账号与生成行，`AIUsageDaily` 保留（总 796,966 tokens，UNKNOWN 0）。
+- 73 张唯一生产截图、64 行矩阵（59 PASS/5 PARTIAL/0 BROKEN）、85 条发现；通用证据 ZIP 不含全量图片，UI ZIP 独立。
+
+---
 ## v0.12.0 — R12 生产审计、内容预检、用量留存与真实 UI 复验（生产发布，2026-12-12）
 
 状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 AI/自然调度复验**。发布时仍有 3 个移动布局 OPEN、2 个 i18n PARTIAL，未宣称全绿。

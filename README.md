@@ -465,6 +465,14 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.13.0（2026-12-13，AI 语言契约、AI 翻译、简报工作区与生产复验）
+
+- AI 输出语言默认跟随界面语言，支持显式固定；文章语言不再默认为答案语言，语言进入 prompt、缓存、manifest 与定时计划派发。
+- 新增文章级 AI 翻译（标题/段落、原文/译文切换、错误态），复用 AI 预算/attempt/用量账本；退役 DeepLX/Bing 旧 provider。
+- 多源简报支持独立来源语言筛选、24h/72h/7d/14d/30d、深度、零 AI 预览；新增 `/reader/briefs/` 工作区，旧 brief 页面兼容。
+- 修复 Ask 长范围裁切、移动 More 面板层级、360/390 顶栏裁切、英文 `1 feeds`；200% 缩放与 390 正文宽度仍为 PARTIAL。
+- 生产部署 `402fc29-ci-1`，全量备份 `full-20261213-001821` 隔离恢复通过；真实生产 20 翻译、12 单篇摘要、8 个多源 digest、2 个自然调度；73 张截图、64 行矩阵、85 条发现。
+
 ### v0.12.0（2026-12-12，R12 生产审计、内容预检、用量留存与真实 UI 复验）
 
 - 空正文/纯图片正文在调用 provider 前被拒绝，返回中文提示，不产生 provider attempt 或 usage 记录；简报/通知清除 `[[实体]]` 与 `[[#hash]]` 标记。

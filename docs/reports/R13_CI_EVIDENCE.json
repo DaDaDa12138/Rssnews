@@ -1,0 +1,47 @@
+{
+  "generated_at_utc": "2026-12-13T06:20:00Z",
+  "repository": "DaDaDa12138/Rssnews",
+  "code_commit": "402fc29",
+  "ci_run": {
+    "id": "48995622842",
+    "url": "https://github.com/DaDaDa12138/Rssnews/actions/runs/48995622842",
+    "status": "success",
+    "jobs": [
+      "compose",
+      "django 808 tests",
+      "deploy 28 tests"
+    ]
+  },
+  "image_run": {
+    "id": "48996053919",
+    "url": "https://github.com/DaDaDa12138/Rssnews/actions/runs/48996053919",
+    "status": "success"
+  },
+  "artifact": {
+    "name": "rssnews-web-402fc29-ci-1",
+    "bytes": 217878676,
+    "archive_sha256": "86676402679ef594763785d6af160889113dfc9cf65248d8d93b0febeb683b3b",
+    "image_id": "sha256:59484111aee79fbd6f33621b30fda690b7eaa10526f0a193829d988bf521aa0d",
+    "docker_inspect_id": "sha256:f302bc9fddcf976299fa086216554562aecc98c18cd4c7b86f1304e62f70b933",
+    "manifest_digest": "N/A",
+    "staticfiles_manifest_sha256": "9a35562e...",
+    "built_at_utc": "2026-12-12T16:13:29Z",
+    "arch": "amd64"
+  },
+  "deploy": {
+    "current_tag": "402fc29-ci-1",
+    "previous_tag": "3629991-ci-1",
+    "backup": "/srv/backups/full-20261213-001821",
+    "backup_bytes": 22000000,
+    "restore": "PASS",
+    "migrations": 0,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "restarts": 0,
+    "oom": false
+  }
+}

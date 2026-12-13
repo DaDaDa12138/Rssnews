@@ -1,0 +1,141 @@
+{
+  "generated_at_utc": "2026-12-13T06:10:00Z",
+  "environment": "production",
+  "image": "rssnews/web:402fc29-ci-1",
+  "commit": "402fc29",
+  "endpoint": "POST /reader/translate/article",
+  "success_count": 20,
+  "failure_count": 4,
+  "successes": [
+    {
+      "story_hash": "35:b74507",
+      "target_language": "zh-Hans",
+      "title": "一幅72米长卷，讲述一整部印度史诗的故事"
+    },
+    {
+      "story_hash": "35:916b02",
+      "target_language": "zh-Hans",
+      "title": ""
+    },
+    {
+      "story_hash": "35:2a23e6",
+      "target_language": "zh-Hans",
+      "title": ""
+    },
+    {
+      "story_hash": "35:d8f43f",
+      "target_language": "zh-Hans",
+      "title": ""
+    },
+    {
+      "story_hash": "35:59fe5a",
+      "target_language": "zh-Hans",
+      "title": ""
+    },
+    {
+      "story_hash": "35:6ed573",
+      "target_language": "zh-Hans",
+      "title": ""
+    },
+    {
+      "story_hash": "35:296624",
+      "target_language": "zh-Hans",
+      "title": "加拿大迎接印度总理莫迪之际，锡克教活动人士称自己感到被抛弃"
+    },
+    {
+      "story_hash": "35:c25262",
+      "target_language": "zh-Hans",
+      "title": "新加坡樟宜机场遭黑客攻击，170万乘客数据被盗"
+    },
+    {
+      "story_hash": "35:2536a5",
+      "target_language": "zh-Hans",
+      "title": "印度一头孟加拉虎出逃六天，大象加入搜寻"
+    },
+    {
+      "story_hash": "35:bc02c9",
+      "target_language": "zh-Hans",
+      "title": "印度一邦紧急行动，遏制致命尼帕病毒传播"
+    },
+    {
+      "story_hash": "35:d2015b",
+      "target_language": "zh-Hans",
+      "title": "澳大利亚对16岁以下人群的社交媒体禁令实施一年后，是否奏效？"
+    },
+    {
+      "story_hash": "35:8d6c28",
+      "target_language": "zh-Hans",
+      "title": "印度洋出现罕见的双热带气旋"
+    },
+    {
+      "story_hash": "35:31b8d1",
+      "target_language": "zh-Hans",
+      "title": "TikTok成为澳大利亚社交媒体禁令下首家被罚款的公司"
+    },
+    {
+      "story_hash": "35:6d5c33",
+      "target_language": "zh-Hans",
+      "title": "旅游软件公司Amadeus发生故障，日本各地航班取消"
+    },
+    {
+      "story_hash": "35:a4a655",
+      "target_language": "zh-Hans",
+      "title": "澳大利亚最大连锁超市遭网络攻击后，线上购物恢复\"没有时间表\""
+    },
+    {
+      "story_hash": "35:ac6bd1",
+      "target_language": "zh-Hans",
+      "title": "是什么导致了印度尼西亚巴布亚十多年来最致命的骚乱？"
+    },
+    {
+      "story_hash": "35:a3fe23",
+      "target_language": "zh-Hans",
+      "title": "泰国拘留缅甸叛军指挥官后陷入外交拉锯战"
+    },
+    {
+      "story_hash": "6:eab276",
+      "target_language": "en",
+      "title": "OpenAI launches a new interven"
+    },
+    {
+      "story_hash": "6:639b19",
+      "target_language": "en",
+      "title": "Nvidia cuts CEO Jensen Huang's"
+    },
+    {
+      "story_hash": "6:6f130f",
+      "target_language": "en",
+      "title": "How Should Audiobook/Article-T"
+    }
+  ],
+  "failures": [
+    {
+      "story_hash": "35:e8428e",
+      "target_language": "zh-Hans",
+      "error": "the translation response was not valid JSON",
+      "http_status": 200,
+      "code": -1
+    },
+    {
+      "story_hash": "35:e5e5cd",
+      "target_language": "zh-Hans",
+      "error": "the AI endpoint returned 504",
+      "http_status": 200,
+      "code": -1
+    },
+    {
+      "story_hash": "6:8dccfd",
+      "target_language": "en",
+      "error": "the translation response was not valid JSON",
+      "http_status": 200,
+      "code": -1
+    },
+    {
+      "story_hash": "35:b74a3f",
+      "target_language": "zh-Hans",
+      "error": "the translation response was not valid JSON",
+      "http_status": 200,
+      "code": -1
+    }
+  ]
+}

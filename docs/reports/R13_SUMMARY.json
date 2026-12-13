@@ -1,0 +1,142 @@
+{
+  "round": "R13",
+  "title": "AI language contract, AI translation, briefs workspace, and production revalidation",
+  "generated_at_utc": "2026-12-13T06:20:00Z",
+  "baseline": "R12 / v0.12.0 / 6d7d99c",
+  "code_commit": "402fc29",
+  "release": "v0.13.0",
+  "production_image": "rssnews/web:402fc29-ci-1",
+  "production_image_id": "sha256:59484111aee79fbd6f33621b30fda690b7eaa10526f0a193829d988bf521aa0d",
+  "ci": {
+    "tests_run": "48995622842",
+    "django_tests": 808,
+    "deploy_tests": 28,
+    "compose": "PASS",
+    "deploy": "PASS",
+    "image_run": "48996053919",
+    "image": "PASS"
+  },
+  "artifact": {
+    "name": "rssnews-web-402fc29-ci-1",
+    "bytes": 217878676,
+    "archive_sha256": "86676402679ef594763785d6af160889113dfc9cf65248d8d93b0febeb683b3b",
+    "docker_inspect_id": "sha256:f302bc9fddcf976299fa086216554562aecc98c18cd4c7b86f1304e62f70b933",
+    "manifest_digest": "N/A",
+    "staticfiles_manifest_sha256": "9a35562e...",
+    "built_at_utc": "2026-12-12T16:13:29Z",
+    "arch": "amd64"
+  },
+  "deploy": {
+    "current": "402fc29-ci-1",
+    "previous": "3629991-ci-1",
+    "backup": "/srv/backups/full-20261213-001821",
+    "backup_bytes": 22000000,
+    "backup_restore": "PASS",
+    "migrations": 0,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "restarts": 0,
+    "oom": false
+  },
+  "production_validation": {
+    "translations": {
+      "success": 20,
+      "failure": 4,
+      "target_min": 15,
+      "target_max": 25
+    },
+    "single_summaries": {
+      "success": 12,
+      "no_content": 8
+    },
+    "multi_source_digests": 8,
+    "manual_digests": 6,
+    "natural_schedules": 2,
+    "natural_runs": 2,
+    "digest_ids": [
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86
+    ],
+    "languages": [
+      "zh-Hans",
+      "zh-Hant",
+      "en",
+      "ja"
+    ],
+    "source_language_filter": "PASS",
+    "preview_zero_ai": "PASS"
+  },
+  "usage": {
+    "provider_attempts": 104,
+    "usage_total_tokens": 796966,
+    "manual_attempts": 98,
+    "manual_tokens": 760026,
+    "scheduled_attempts": 6,
+    "scheduled_tokens": 36940,
+    "unknown": 0,
+    "retained_after_account_delete": true
+  },
+  "cleanup": {
+    "test_user_deleted": true,
+    "digests_after": 28,
+    "schedules_after": 0,
+    "runs_after": 0,
+    "notifications_after": 0,
+    "topics_after": 0,
+    "clusters_after": 97,
+    "members_after": 159,
+    "orphan_members": 0,
+    "stories_after": 5253,
+    "users_after": 2,
+    "feeds_after": 44
+  },
+  "ui_evidence": {
+    "screenshots": 73,
+    "unique_sha256": 73,
+    "duplicates": 0,
+    "feature_matrix_rows": 64,
+    "pass": 59,
+    "partial": 5,
+    "broken": 0,
+    "findings": 85
+  },
+  "findings_status": {
+    "FIXED_VERIFIED": 31,
+    "FIXED": 21,
+    "PARTIAL": 14,
+    "VERIFIED_CLOSED": 13,
+    "OPEN": 5,
+    "EXTERNAL": 1
+  },
+  "remaining_partial": [
+    "Translation non-JSON responses (3/24)",
+    "Provider 504 (1/24)",
+    "Ask event scope hydration",
+    "200% zoom reading width",
+    "390px mobile article width",
+    "Topic placeholder mixed language"
+  ],
+  "deliverables": [
+    "docs/reports/R13_DEVELOPMENT_REPORT.md",
+    "docs/reports/R13_SUMMARY.json",
+    "docs/reports/R13_FINDINGS.json",
+    "docs/reports/R13_FEATURE_MATRIX.md",
+    "docs/reports/R13_SCREENSHOT_INDEX.md",
+    "docs/reports/R13_SCREENSHOT_INDEX.json",
+    "docs/reports/R13_AI_EVIDENCE.json",
+    "docs/reports/R13_TRANSLATION_EVIDENCE.json",
+    "docs/reports/R13_EVIDENCE.zip",
+    "docs/reports/R13_UI_EVIDENCE.zip"
+  ],
+  "no_fake_success": true
+}

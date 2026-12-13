@@ -1,0 +1,266 @@
+{
+  "generated_at_utc": "2026-12-13T06:10:00Z",
+  "environment": "production",
+  "image": "rssnews/web:402fc29-ci-1",
+  "commit": "402fc29",
+  "multi_source_digests": [
+    {
+      "id": 79,
+      "kind": "feed",
+      "status": "done",
+      "stories": 232,
+      "output_language": "zh-Hans",
+      "policy": "FOLLOW_UI",
+      "source_language": "all",
+      "sections": 2,
+      "feeds": [
+        6,
+        35
+      ],
+      "window": "7d"
+    },
+    {
+      "id": 80,
+      "kind": "feed",
+      "status": "done",
+      "stories": 174,
+      "output_language": "zh-Hans",
+      "policy": "FIXED",
+      "source_language": "all",
+      "sections": 2,
+      "feeds": [
+        6,
+        34
+      ],
+      "window": "72h"
+    },
+    {
+      "id": 81,
+      "kind": "feed",
+      "status": "done",
+      "stories": 379,
+      "output_language": "zh-Hant",
+      "policy": "FIXED",
+      "source_language": "all",
+      "sections": 3,
+      "feeds": [
+        6,
+        10,
+        34
+      ],
+      "window": "72h"
+    },
+    {
+      "id": 82,
+      "kind": "feed",
+      "status": "done",
+      "stories": 72,
+      "output_language": "en",
+      "policy": "FIXED",
+      "source_language": "all",
+      "sections": 2,
+      "feeds": [
+        34,
+        35
+      ],
+      "window": "7d"
+    },
+    {
+      "id": 83,
+      "kind": "feed",
+      "status": "done",
+      "stories": 17,
+      "output_language": "zh-Hans",
+      "policy": "FIXED",
+      "source_language": "en",
+      "sections": 2,
+      "feeds": [
+        6,
+        10,
+        34,
+        35
+      ],
+      "window": "72h"
+    },
+    {
+      "id": 84,
+      "kind": "feed",
+      "status": "done",
+      "stories": 405,
+      "output_language": "ja",
+      "policy": "FIXED",
+      "source_language": "all",
+      "sections": 2,
+      "feeds": [
+        6,
+        10
+      ],
+      "window": "14d"
+    },
+    {
+      "id": 85,
+      "kind": "scheduled",
+      "status": "done",
+      "stories": 20,
+      "output_language": "zh-Hans",
+      "policy": "FOLLOW_UI",
+      "source_language": null,
+      "sections": 2,
+      "schedule": 6,
+      "run": 12,
+      "occurrence_key": "6:20261212T160051Z",
+      "notification": "/reader/ai/brief/85"
+    },
+    {
+      "id": 86,
+      "kind": "scheduled",
+      "status": "done",
+      "stories": 3,
+      "output_language": "en",
+      "policy": "FIXED",
+      "source_language": null,
+      "sections": 1,
+      "schedule": 7,
+      "run": 13,
+      "occurrence_key": "7:20261212T160321Z",
+      "notification": "/reader/ai/brief/86"
+    }
+  ],
+  "single_summaries": {
+    "success_count": 12,
+    "successes": [
+      {
+        "story_hash": "10:6781c0",
+        "summary_excerpt": "BreachForums 数据泄露"
+      },
+      {
+        "story_hash": "10:06e7b0",
+        "summary_excerpt": "WalletLink Windows 木马"
+      },
+      {
+        "story_hash": "10:282158",
+        "summary_excerpt": "PoseWear 参考图库"
+      },
+      {
+        "story_hash": "10:dd321e",
+        "summary_excerpt": "OpenAI Custom GPTs 退役"
+      },
+      {
+        "story_hash": "10:1be406",
+        "summary_excerpt": "特朗普 G20 度假村邀请"
+      },
+      {
+        "story_hash": "10:c7ec99",
+        "summary_excerpt": "换季衣物洗护指南"
+      },
+      {
+        "story_hash": "10:9056fe",
+        "summary_excerpt": "闲鱼 AI 商品治理"
+      },
+      {
+        "story_hash": "34:afecbb",
+        "summary_excerpt": "日本社会人士转行教师"
+      },
+      {
+        "story_hash": "34:10c82d",
+        "summary_excerpt": "日元贬值五年"
+      },
+      {
+        "story_hash": "34:e72eb5",
+        "summary_excerpt": "Niconico 二十周年"
+      },
+      {
+        "story_hash": "6:79fc85",
+        "summary_excerpt": "antigravity 额度"
+      },
+      {
+        "story_hash": "6:1c4153",
+        "summary_excerpt": "115 生活 16 周年"
+      }
+    ]
+  },
+  "schedules": [
+    {
+      "id": 6,
+      "name": "R13 自然调度 auto",
+      "language": "auto",
+      "feeds": [
+        6,
+        35
+      ],
+      "active": true
+    },
+    {
+      "id": 7,
+      "name": "R13 自然调度 en",
+      "language": "en",
+      "feeds": [
+        34,
+        35
+      ],
+      "active": true
+    }
+  ],
+  "natural_runs": [
+    {
+      "run": 12,
+      "schedule": 6,
+      "status": "done",
+      "digest": 85,
+      "output_language": "zh-Hans",
+      "policy": "FOLLOW_UI"
+    },
+    {
+      "run": 13,
+      "schedule": 7,
+      "status": "done",
+      "digest": 86,
+      "output_language": "en",
+      "policy": "FIXED"
+    }
+  ],
+  "provider_attempts_total": 104,
+  "usage_daily": [
+    {
+      "day": "2026-12-11",
+      "category": "scheduled",
+      "attempts": 3,
+      "tokens": 17326
+    },
+    {
+      "day": "2026-12-11",
+      "category": "manual",
+      "attempts": 8,
+      "tokens": 59958
+    },
+    {
+      "day": "2026-12-12",
+      "category": "scheduled",
+      "attempts": 3,
+      "tokens": 19614
+    },
+    {
+      "day": "2026-12-12",
+      "category": "manual",
+      "attempts": 75,
+      "tokens": 622674
+    },
+    {
+      "day": "2026-12-13",
+      "category": "manual",
+      "attempts": 15,
+      "tokens": 77394
+    }
+  ],
+  "usage_total_tokens": 796966,
+  "unknown_usage": 0,
+  "cleanup": {
+    "test_user_deleted": true,
+    "digests_after": 28,
+    "schedules_after": 0,
+    "notifications_after": 0,
+    "topics_after": 0,
+    "attempts_after": 104,
+    "usage_retained": true
+  }
+}

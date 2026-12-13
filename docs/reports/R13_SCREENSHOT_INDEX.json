@@ -1,0 +1,1248 @@
+{
+  "generated_at_utc": "2026-12-13T06:06:17.516439Z",
+  "count": 73,
+  "unique_sha256": 73,
+  "rows": [
+    {
+      "name": "add-site-zh-1440",
+      "file": "production/add-site-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:32.366Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open add site",
+      "selector": "[data-rail-action=\"add\"]",
+      "dom_excerpt": "未读 · 最新 所有网站的文章 日本経済新聞 出光興産、車レースの全車両に合成ガソリン供給 水素とCO2から製造 13:46 Allen2 https://github.com/Losses/rune/releases/tag/v2.0.0-alpha.24 13:41 Allen2 Chrome 中出现了一个伪造的“Cloud”扩展程序，会篡改银行转账信息并隐藏收据。 总部位于米兰的反欺诈公司 Cleafy 正在监控一个名为 Wall",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "9835471c6781a0fdde05a80178c9f469265d72ee233c0164a341223d0819de15",
+      "bytes": 157898,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ai-summary-dark-zh-1440",
+      "file": "production/ai-summary-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:01.878Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open AI summary in dark theme",
+      "selector": "AI 摘要",
+      "dom_excerpt": "Skip to story list N 550 r13_probe_prod 550 低频网站文章 科技 299 Allen2 1 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "33724cbff30bf5574c8e5f2dec44afe6a14515faaefc678f5458a978ea1822c7",
+      "bytes": 635673,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ai-summary-en-1440",
+      "file": "production/ai-summary-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:18.751Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open AI summary in English",
+      "selector": "AI summary",
+      "dom_excerpt": "Skip to story list N 551 r13_probe_prod 551 Infrequent Site Stories 科技 299 Allen2 2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "7baa600c2e3e1cc6e667c4e440cff38d002413436a844d03d288289b78522bf4",
+      "bytes": 700136,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ai-summary-zh-1440",
+      "file": "production/ai-summary-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:39.226Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open AI summary panel",
+      "selector": ".NB-ai-summary-button",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "f2ca4d9d0a7b8e268127246302225758aa8f9e78698ea4caa00c3ad8352927c4",
+      "bytes": 769032,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-dark-zh-1440",
+      "file": "production/article-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:59.939Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open article in dark theme",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list N 550 r13_probe_prod 550 低频网站文章 科技 299 Allen2 1 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "92d771811e9a756f0fe18e97e402f980b031b66cd1d7536b6b226ac0e135bd78",
+      "bytes": 645294,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-en-1440",
+      "file": "production/article-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:16.267Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open article in English",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list N 551 r13_probe_prod 551 Infrequent Site Stories 科技 299 Allen2 2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "31a81f50d902c47391d36351c8e24bf088f8ddc22d4954db79e81f4931e859b6",
+      "bytes": 711328,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-zh-1024",
+      "file": "production/article-zh-1024.png",
+      "captured_at_utc": "2026-12-13T05:56:24.543Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open article at 1024x768",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "image_sha256": "66ba3f7df586f5525e96f6d65d4fde268205127b21a80a6a33ffbd91c41e6940",
+      "bytes": 240561,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-zh-1280",
+      "file": "production/article-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:07.340Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open article at 1280x720",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "f2d53629ebbb77d982db1b98f53dfcdd15028e0265c19f3f34a6bf20e92265fa",
+      "bytes": 449756,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-zh-1440",
+      "file": "production/article-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:37.001Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open first story",
+      "selector": ".NB-story-title:visible",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "f5b9ca1f718d7148dfca31b4ac3fd2916456d5a014fe0675b7bf8e97690b44f1",
+      "bytes": 823987,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "article-zh-720",
+      "file": "production/article-zh-720.png",
+      "captured_at_utc": "2026-12-13T05:56:39.516Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open article at 720x450",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "image_sha256": "096c4d90054691b937f1add7c1bafd695e39c43e8b4086ad1972af4482dc5cd3",
+      "bytes": 100212,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-all-scope-zh-1440",
+      "file": "production/ask-all-scope-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:47.368Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "select all scope",
+      "selector": ".NB-ask-scope",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "f41e51984b90d77b53fc664e70929d3be19fe011d0ce3f17856bd7e40eca2507",
+      "bytes": 639524,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-dark-zh-1440",
+      "file": "production/ask-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:03.308Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask in dark theme",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 550 r13_probe_prod 550 低频网站文章 科技 299 Allen2 1 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "98bba8b70b20d8507c007e21cd8bd746bd836d283bc4b5f8b7148ae2af48457b",
+      "bytes": 465870,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-en-1440",
+      "file": "production/ask-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:20.275Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask dialog in English",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 551 r13_probe_prod 551 Infrequent Site Stories 科技 299 Allen2 2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "3ee2603f7580715826bb3903b6ead8ec0a45fa9fd0c813a341741168c0d03e74",
+      "bytes": 513618,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-en-dark-1440",
+      "file": "production/ask-en-dark-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:31.757Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open English Ask in dark theme",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 Infrequent Site Stories 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR O",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "3501332b26f7623eb479beed77b6310a53d17a8129f97be60956cdbd367784bc",
+      "bytes": 355659,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-folder-scope-zh-1440",
+      "file": "production/ask-folder-scope-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:45.206Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "select folder scope",
+      "selector": ".NB-ask-scope",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "e6a265eb9b5bb706c7c338d466e21950a915f0a99e1e5bf502b054dc600314d7",
+      "bytes": 640168,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-scopes-zh-1440",
+      "file": "production/ask-scopes-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:44.107Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask dialog",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "39470d3d5d8c507d397929dc0dc9ba6b31e1094c0cf086162fa225f1f21b6fdc",
+      "bytes": 639503,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-topic-scope-zh-1440",
+      "file": "production/ask-topic-scope-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:46.286Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "select topic scope",
+      "selector": ".NB-ask-scope",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "1646aa3a532a9da49f6e5e3083ba62816ed0bf2a1b941fd3aaee86802eec9fef",
+      "bytes": 640139,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-zh-1024",
+      "file": "production/ask-zh-1024.png",
+      "captured_at_utc": "2026-12-13T05:56:34.277Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask at 1024x768",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "image_sha256": "011f0173fe173d214c9e83b0eee555d0eaa9c83455a2077095254f639e198360",
+      "bytes": 202278,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-zh-1280",
+      "file": "production/ask-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:19.468Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask at 1280x720",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "a4f0cca2d41fbb5f652efe496cf1d435231e658327e5211ad67505aa18fa26f1",
+      "bytes": 336581,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "ask-zh-720",
+      "file": "production/ask-zh-720.png",
+      "captured_at_utc": "2026-12-13T05:56:47.427Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open Ask at 720x450",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "image_sha256": "1f0ee6411b01eae1fe7da7fc4471dacf10553ac06ee6126c7f2a95c8c4c54c8d",
+      "bytes": 43035,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "brief-79-zh-1440",
+      "file": "production/brief-79-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:56.996Z",
+      "route": "https://newsblur.uhi.site/reader/ai/brief/79",
+      "action": "open multi-source brief 79",
+      "selector": "/reader/ai/brief/79",
+      "dom_excerpt": "定时 AI 简报  AI 简报  2026-12-05 15:48 – 2026-12-12 15:48 · 232 篇文章  • 订阅额度告急：单人一周内已用满 ChatGPT Pro 100x 额度，Claude 100x 也已用掉约一半。 • 网盘长期空间：115网盘 18 周年活动有人领到 60T 至 103TB，活动标称持续到 2027 年 02 月 20 日。 • 谷歌账号风控：修改密码、删除支付方式、扫码验证都会卡住，反重",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "d2d63578a5db01eece1f2331a1ccabaaf609d2fa592ae5356b8f805a0add5afe",
+      "bytes": 207319,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "brief-85-zh-1280",
+      "file": "production/brief-85-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:14.723Z",
+      "route": "https://newsblur.uhi.site/reader/ai/brief/85",
+      "action": "open brief at 1280x720",
+      "selector": "/reader/ai/brief/85",
+      "dom_excerpt": "定时 AI 简报  R13 自然调度 auto  2026-12-05 16:00 – 2026-12-12 16:00 · 20 篇文章  • 外交：莫迪十年来首次访问加拿大，与卡尼着手修复已冻结两年多的双边关系，锡克教分离主义团体在加抗议被抛弃。 • 硬件：黄仁勋向美国议员表示，Nvidia将改为保留所有权并追踪芯片流向的销售模式，以回应走私关切。 • ",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "e6a18883a222bad91ac98ef383140d5727ff75b56d9bc59dee386f069fef8cc9",
+      "bytes": 179094,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "brief-85-zh-1440",
+      "file": "production/brief-85-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:48:02.038Z",
+      "route": "https://newsblur.uhi.site/reader/ai/brief/85",
+      "action": "open natural auto brief 85",
+      "selector": "/reader/ai/brief/85",
+      "dom_excerpt": "定时 AI 简报  R13 自然调度 auto  2026-12-05 16:00 – 2026-12-12 16:00 · 20 篇文章  • 外交：莫迪十年来首次访问加拿大，与卡尼着手修复已冻结两年多的双边关系，锡克教分离主义团体在加抗议被抛弃。 • 硬件：黄仁勋向美国议员表示，Nvidia将改为保留所有权并追踪芯片流向的销售模式，以回应走私关切。 • 网络安全：新加坡樟宜机场遭黑客入侵，约170万名过境旅客的个人数据被窃。 • 公",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "cf0242d1c84fa2444498bf69b2bb00f5843b8316ff3123da06e5fac6d9ca3ca4",
+      "bytes": 212890,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "brief-86-en-1440",
+      "file": "production/brief-86-en-1440.png",
+      "captured_at_utc": "2026-12-12T16:48:04.486Z",
+      "route": "https://newsblur.uhi.site/reader/ai/brief/86",
+      "action": "open natural English brief 86",
+      "selector": "/reader/ai/brief/86",
+      "dom_excerpt": "定时 AI 简报  R13 自然调度 en  2026-12-05 16:03 – 2026-12-12 16:03 · 3 篇文章  • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax break past its fiscal 2026 expiry rather than scrap it, tightenin",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "e63641fdf117268dafdb595d7975b3d56c56e07fb7ca8733cdff404ff426225c",
+      "bytes": 113882,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-dark-zh-1440",
+      "file": "production/briefs-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:08.526Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open briefs in dark theme",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax break past its fiscal 20",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "a58186f188a212cc6209107074454ff8561af095428bd316d65e530b40622b7d",
+      "bytes": 118551,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-en-1440",
+      "file": "production/briefs-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:26.660Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open briefs workspace in English",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI BRIEFS  Briefs  Your latest summary, the history, and the schedules that produce them.  New brief Manage schedules Latest brief 2026-12-12 16:03 · 3 stories R13 自然调度 en • Tax policy：Japan's governm",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "ad8403a66b543ca6fe3076b4cff4049a418a5a91455f21f455bb8e7fd13aed6e",
+      "bytes": 112945,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-en-dark-1440",
+      "file": "production/briefs-en-dark-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:34.056Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open English briefs in dark theme",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI BRIEFS  Briefs  Your latest summary, the history, and the schedules that produce them.  New brief Manage schedules Latest brief 2026-12-12 16:03 · 3 stories R13 自然调度 en • Tax policy：Japan's governm",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "7b492c87bdd2ac94430da4a629adf9c7c092d02b50fc8aa841e9e48d282500eb",
+      "bytes": 114645,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-schedules-zh-1440",
+      "file": "production/briefs-schedules-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:53:39.183Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "scroll briefs workspace",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax break past its fiscal 2026 expiry rather tha",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "d0bdc71fa34befcbef9c560ddef04b705f6d3205336a81e424778ca3361f190a",
+      "bytes": 75333,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-zh-1024",
+      "file": "production/briefs-zh-1024.png",
+      "captured_at_utc": "2026-12-13T05:56:29.567Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open briefs at 1024x768",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax brea",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "image_sha256": "c4665ef7bca9e0d5d267f44c465eadd164d783bdf73a7667047e49fb39aa04e1",
+      "bytes": 101883,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-zh-1280",
+      "file": "production/briefs-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:12.458Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open briefs at 1280x720",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax brea",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "71fcdade206892e6726d9e8fffe27f62edd7899047ed2a580bd623a364043ad0",
+      "bytes": 97704,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "briefs-zh-1440",
+      "file": "production/briefs-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:59.566Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open AI briefs workspace",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax break past its fiscal 2026 expiry rather tha",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "f791a25a6e121269af594dda7e0ec2fa9e6108a5ef5118ffc3fdbe6959e8228a",
+      "bytes": 117069,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "dashboard-zh-1440",
+      "file": "production/dashboard-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:16.574Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open dashboard",
+      "selector": "[data-rail-action=\"dashboard\"]",
+      "dom_excerpt": "未读 · 最新 所有网站的文章 日本経済新聞 出光興産、車レースの全車両に合成ガソリン供給 水素とCO2から製造 13:46 Allen2 https://github.com/Losses/rune/releases/tag/v2.0.0-alpha.24 13:41 Allen2 Chrome 中出现了一个伪造的“Cloud”扩展程序，会篡改银行转账信息并隐藏收据。 总部位于米兰的反欺诈公司 Cleafy 正在监控一个名为 Wall",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "44dc42a7654c871f6bf8372aefaa6bcac9054791c8c1585c9bc3f24362cd4877",
+      "bytes": 160044,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-controls-zh-1440",
+      "file": "production/digest-controls-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:51.191Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest builder",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 样式 完整 分栏 列表 杂志 网格 翻译 AI 摘要 2 ",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "d59942002727fc8cfd6e31d1e21f285509ac3d13e07bcfa7efa172404688b400",
+      "bytes": 42468,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-dark-zh-1440",
+      "file": "production/digest-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:06.236Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest in dark theme",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list N 550 r13_probe_prod 550 低频网站文章 科技 299 Allen2 1 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 样式 完整 分",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "2aeec49feb76dec2a2515c941bb53d8b20012ba043d44728de9a6fec3253ce7e",
+      "bytes": 42434,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-en-1440",
+      "file": "production/digest-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:23.869Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest controls in English",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list N 551 r13_probe_prod 551 Infrequent Site Stories 科技 299 Allen2 2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "d732f3e2aa1f680783727e80eee9f547ab35e1ebdc064ef71d04c6310b806fc1",
+      "bytes": 42121,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-history-zh-1440",
+      "file": "production/digest-history-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:53:36.503Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest history",
+      "selector": ".NB-digest-history-button",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 样式 完整 分栏 列表 杂志 网格 翻译 AI 摘要 2 ",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "eedfa046e87d5c3452393290277788d7e894ddcaf399585ea5b334b5fddce29e",
+      "bytes": 76927,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-preview-zh-1440",
+      "file": "production/digest-preview-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:54.358Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "run zero-AI preview",
+      "selector": ".NB-digest-preview",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 样式 完整 分栏 列表 杂志 网格 翻译 AI 摘要 2 ",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "1456d3c4ef461f6ff70c4f1571bdced214321dd2c60620635ca527a40a87fdf7",
+      "bytes": 46120,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-zh-1024",
+      "file": "production/digest-zh-1024.png",
+      "captured_at_utc": "2026-12-13T05:56:27.309Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest at 1024x768",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "image_sha256": "d8c71ce00c457690fdd9467ed8f986167ba3990e470410804e493e02613effb7",
+      "bytes": 39891,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-zh-1280",
+      "file": "production/digest-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:10.161Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest at 1280x720",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "c1e9f63b3895433d5e6390021de15a4488b19c6a69adcdefc1968ec76eae169d",
+      "bytes": 40152,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "digest-zh-720",
+      "file": "production/digest-zh-720.png",
+      "captured_at_utc": "2026-12-13T05:56:42.429Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open digest at 720x450",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "image_sha256": "8ad47b7c756d25bf367b3fc85fe386315a1e083202e80c7e37781ba689287abf",
+      "bytes": 25719,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "events-zh-1440",
+      "file": "production/events-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:51:48.614727Z",
+      "route": "https://newsblur.uhi.site/reader/events",
+      "action": "open events browser",
+      "selector": ".NB-events",
+      "dom_excerpt": "事件 · 跨来源聚类 · 97 个事件",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "e443150865cd55f0c3574a0d7defb3c6abafe355a311410b6ce91b4ff1793fcc",
+      "bytes": 132276,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-dark-zh-1440",
+      "file": "production/feed-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:58.375Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed in dark theme",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 550 r13_probe_prod 550 低频网站文章 科技 299 Allen2 1 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "02349875d5efb747870977cd252a1766a08ad26045bf6eb6551c200fc3cd023d",
+      "bytes": 539518,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-en-1440",
+      "file": "production/feed-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:14.710Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed in English",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 551 r13_probe_prod 551 Infrequent Site Stories 科技 299 Allen2 2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "1c5a07d08f36eacc4145d2cf6b71a5d3f7586dfb719cbe3eb66d4697ffab1c27",
+      "bytes": 711377,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-en-dark-1440",
+      "file": "production/feed-en-dark-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:30.321Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open English feed in dark theme",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 Infrequent Site Stories 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 Read Stories SAVED SEARCHES Tracking Ask TOPICAI 观察 AI OR O",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "58f4ceb911ee2fe76b5733c678b39b33a682d79cc96b13b1eb27d2be019a3320",
+      "bytes": 512649,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-zh-1024",
+      "file": "production/feed-zh-1024.png",
+      "captured_at_utc": "2026-12-13T05:56:23.145Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed at 1024x768",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "image_sha256": "42bbb5e924444f109330454608b1cfa6bc7e113284fb27df61f8cdd0b2afcd96",
+      "bytes": 236527,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-zh-1280",
+      "file": "production/feed-zh-1280.png",
+      "captured_at_utc": "2026-12-13T05:56:05.911Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed at 1280x720",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "image_sha256": "396cbb5526a8bbf032d225c6535993b6771b296291bcd81c4ebbc960b07622f7",
+      "bytes": 443898,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-zh-1440",
+      "file": "production/feed-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:35.060Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed 35",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "dbeeaa666385e9f390243cc16d7eab68df359a15e8509fb34f895208a279e30b",
+      "bytes": 816492,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "feed-zh-720",
+      "file": "production/feed-zh-720.png",
+      "captured_at_utc": "2026-12-13T05:56:38.102Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open feed at 720x450 (200% zoom equivalent)",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "image_sha256": "717a8ac24900be217ba0d55d42153a4686ce99abe88d297c4c943db2126281d4",
+      "bytes": 99530,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-article-zh-360",
+      "file": "production/mobile-article-zh-360.png",
+      "captured_at_utc": "2026-12-13T05:58:53.081Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile article 360x800",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "image_sha256": "bfdb1fe452fe388e949b271902ec778750f991b8fc548f750b97daf2f33f6b3f",
+      "bytes": 187484,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-article-zh-390",
+      "file": "production/mobile-article-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:47.694Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile article 390x844",
+      "selector": ".story_title",
+      "dom_excerpt": "Skip to story list r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 全部 · 最新 BBC News world-asia The hunt ",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "40ca703eb645034953c39e38f6c15e6f3145c79b515b99b0e517980a45d7b699",
+      "bytes": 211467,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-ask-zh-320",
+      "file": "production/mobile-ask-zh-320.png",
+      "captured_at_utc": "2026-12-13T05:59:05.115Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile Ask 320x700",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "image_sha256": "97002ac2472a5fa3a49b2ef7c46f7292b7c6ce7c52b8fdcbd44209c70a2874b5",
+      "bytes": 117929,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-ask-zh-360",
+      "file": "production/mobile-ask-zh-360.png",
+      "captured_at_utc": "2026-12-13T05:58:54.486Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile Ask 360x800",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "image_sha256": "e510584b43c2363e3d817a66d50acd323bb47897693d1cfd43cd3dc9cb7f082a",
+      "bytes": 139529,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-ask-zh-390",
+      "file": "production/mobile-ask-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:49.008Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile Ask 390x844",
+      "selector": ".NB-ai-ask",
+      "dom_excerpt": "Skip to story list r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 全部 · 最新 BBC News world-asia The hunt ",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "2f990433eea21e585f3ccd52e059fef85b26ab9f83a78942a4ea8f2c4bec30e5",
+      "bytes": 157489,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-brief-85-zh-390",
+      "file": "production/mobile-brief-85-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:57.367Z",
+      "route": "https://newsblur.uhi.site/reader/ai/brief/85",
+      "action": "open mobile brief 390x844",
+      "selector": "/reader/ai/brief/85",
+      "dom_excerpt": "定时 AI 简报  R13 自然调度 auto  2026-12-05 16:00 – 2026-12-12 16:00 · 20 篇文章  • 外交：莫迪十年来首次访问加拿大，与卡尼着手修复已冻结两年多的双边关系，锡克教分离主义团体在加抗议被抛弃。 • 硬件：黄仁勋向美国议员表示，Nvidia将改为保留所有权并追踪芯片流向的销售模式，以回应走私关切。 • 网络安全：新加坡樟宜机场遭黑客入侵，约170万名过境旅客的个人数据被窃。 • 公",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "a88b883bf183cac5bd81d77d91a1e42ce0856e3298cd1c950aa5ca51269ca393",
+      "bytes": 311171,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-briefs-zh-320",
+      "file": "production/mobile-briefs-zh-320.png",
+      "captured_at_utc": "2026-12-13T05:59:07.386Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open mobile briefs 320x700",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax brea",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "image_sha256": "a2cb9dc354af7e8a848474f91d021bb29f0afb1f27cdb2c482b4ea639fc0e779",
+      "bytes": 157285,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-briefs-zh-360",
+      "file": "production/mobile-briefs-zh-360.png",
+      "captured_at_utc": "2026-12-13T05:59:00.656Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open mobile briefs 360x800",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax brea",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "image_sha256": "8e236ccd7d73d35db041ae2117db2ed12b2d408a41909f5fb952e16e8bf69549",
+      "bytes": 200223,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-briefs-zh-390",
+      "file": "production/mobile-briefs-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:55.158Z",
+      "route": "https://newsblur.uhi.site/reader/briefs/",
+      "action": "open mobile briefs 390x844",
+      "selector": "/reader/briefs/",
+      "dom_excerpt": "AI 简报  简报  最新摘要、历史记录，以及生成它们的定时计划。  新建简报 管理定时计划 最新简报 2026-12-12 16:03 · 3 篇文章 R13 自然调度 en • Tax policy：Japan's government and ruling coalition will extend the SME wage-hike tax break past its fiscal 2026 expiry rather tha",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "8d58f4d19a52f1b24eb5525692b161668e7d1db5151df7ff2d289f23b38578c2",
+      "bytes": 216883,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-digest-zh-390",
+      "file": "production/mobile-digest-zh-390.png",
+      "captured_at_utc": "2026-12-13T05:58:48.549Z",
+      "route": "https://newsblur.uhi.site/digest",
+      "action": "open mobile digest 390x844",
+      "selector": "/digest",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "7d55c3c206f954518b2e92055d46c4bea62042d1748b87701fbb53798e08092b",
+      "bytes": 76640,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-feed-zh-320",
+      "file": "production/mobile-feed-zh-320.png",
+      "captured_at_utc": "2026-12-13T05:59:03.702Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile feed 320x700",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "image_sha256": "b2968b6c8129d52c8e05558e75088edf1791939a4ccf027d36b50a43be1a4336",
+      "bytes": 152137,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-feed-zh-360",
+      "file": "production/mobile-feed-zh-360.png",
+      "captured_at_utc": "2026-12-13T05:58:51.658Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile feed 360x800",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "image_sha256": "13509a0760d01ea2494185206d160583bc95962dfb100921d2c02ee35001cbe3",
+      "bytes": 187222,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-feed-zh-390",
+      "file": "production/mobile-feed-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:46.251Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile feed 390x844",
+      "selector": "/site/35/bbc-news-worldasia",
+      "dom_excerpt": "Skip to story list r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 全部 · 最新 BBC News world-asia The hunt ",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "5acdf2f651116e00647cf2dc7c755e7af966aa236353f3794cb637aa13c06fda",
+      "bytes": 215454,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-sheet-zh-360",
+      "file": "production/mobile-sheet-zh-360.png",
+      "captured_at_utc": "2026-12-13T05:58:58.379Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile sheet 360x800",
+      "selector": ".NB-toolbar-more",
+      "dom_excerpt": "Skip to story list r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "image_sha256": "b7d265e5e76c84c5d9ac26fc0e9a4c45c8a8caeb7d06c2f0d888729a2ba8ffd8",
+      "bytes": 56150,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "mobile-sheet-zh-390",
+      "file": "production/mobile-sheet-zh-390.png",
+      "captured_at_utc": "2026-12-13T06:05:52.932Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open mobile More sheet 390x844",
+      "selector": ".NB-toolbar-more",
+      "dom_excerpt": "Skip to story list r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 全部 · 最新 BBC News world-asia The hunt ",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_sha256": "262b00bc92a330115bf2fa69c2c9975c94809c414989f7cd80f3abf7d1506edd",
+      "bytes": 71134,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "notifications-dark-zh-1440",
+      "file": "production/notifications-dark-zh-1440.png",
+      "captured_at_utc": "2026-12-13T05:55:12.573Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open notifications in dark theme",
+      "selector": ".NB-notifications",
+      "dom_excerpt": "未读 · 最新 所有网站的文章 Allen2 BreachForums，这个用于交易被盗数据的黑客论坛，遭到了竞争对手的黑客攻击并被泄露。 711,462 个电子邮件地址被泄露，包括用户名、密码哈希、帖子及会员的私人消息。 管理员 diencracked 于 11 月 29 日宣布将针对竞争论坛，并点名了这个论坛。 竞争论坛 Breached 的管理员表示这是对一个 \"克隆\" 的报复。 13:48",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "caec01c0022e490246a7eaa34e69a71584aa7656eb5fa9ced9dece4385159c31",
+      "bytes": 200127,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "notifications-en-1440",
+      "file": "production/notifications-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:36.699Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open notifications in English",
+      "selector": ".NB-notifications",
+      "dom_excerpt": "UNREAD · NEWEST All Site Stories Allen2 BreachForums，这个用于交易被盗数据的黑客论坛，遭到了竞争对手的黑客攻击并被泄露。 711,462 个电子邮件地址被泄露，包括用户名、密码哈希、帖子及会员的私人消息。 管理员 diencracked 于 11 月 29 日宣布将针对竞争论坛，并点名了这个论坛。 竞争论坛 Breached 的管理员表示这是对一",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "767e8bff1408dd23a4404d10430f0b1d3fad4a28132c6a97d5ee72e90ea0bf80",
+      "bytes": 189205,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "notifications-zh-1440",
+      "file": "production/notifications-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:02.981Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open notifications from tracking menu",
+      "selector": ".NB-notifications",
+      "dom_excerpt": "未读 · 最新 所有网站的文章 日本経済新聞 出光興産、車レースの全車両に合成ガソリン供給 水素とCO2から製造 13:46 Allen2 https://github.com/Losses/rune/releases/tag/v2.0.0-alpha.24 13:41 Allen2 Chrome 中出现了一个伪造的“Cloud”扩展程序，会篡改银行转账信息并隐藏收据。 总部位于米兰的反欺诈公司 Cleafy 正在监控一个名为 Wall",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "839d8df1c7e8e2f38af925fda40631879fee0925db4978417425966a20614b54",
+      "bytes": 179382,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "preferences-en-1440",
+      "file": "production/preferences-en-1440.png",
+      "captured_at_utc": "2026-12-13T05:54:31.784Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open preferences in English",
+      "selector": "[data-rail-action=\"preferences\"]",
+      "dom_excerpt": "UNREAD · NEWEST All Site Stories Allen2 BreachForums，这个用于交易被盗数据的黑客论坛，遭到了竞争对手的黑客攻击并被泄露。 711,462 个电子邮件地址被泄露，包括用户名、密码哈希、帖子及会员的私人消息。 管理员 diencracked 于 11 月 29 日宣布将针对竞争论坛，并点名了这个论坛。 竞争论坛 Breached 的管理员表示这是对一",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "62396a4c1fc4a2b10b9cc710f82037604580120dc5a5bdef0c92875265cb3f10",
+      "bytes": 142215,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "preferences-zh-1440",
+      "file": "production/preferences-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:07.772Z",
+      "route": "https://newsblur.uhi.site/",
+      "action": "open preferences",
+      "selector": "[data-rail-action=\"preferences\"]",
+      "dom_excerpt": "未读 · 最新 所有网站的文章 日本経済新聞 出光興産、車レースの全車両に合成ガソリン供給 水素とCO2から製造 13:46 Allen2 https://github.com/Losses/rune/releases/tag/v2.0.0-alpha.24 13:41 Allen2 Chrome 中出现了一个伪造的“Cloud”扩展程序，会篡改银行转账信息并隐藏收据。 总部位于米兰的反欺诈公司 Cleafy 正在监控一个名为 Wall",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "a701ef3fbe7ffee3757eadb69acc7916ac5b743c3b368ed6230dafc172a551ca",
+      "bytes": 133793,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "saved-stories-zh-1440",
+      "file": "production/saved-stories-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:12.154Z",
+      "route": "https://newsblur.uhi.site/saved",
+      "action": "open saved stories",
+      "selector": "[data-rail-action=\"saved\"]",
+      "dom_excerpt": "Skip to story list N 655 r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 最新 已保存的文章 样式 完整 分栏 列表 杂志 网格 ",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "e5429a78d64f6d6082530f3c86555ffa638b99e81c3cedc3aa8e4a23ee8cc6af",
+      "bytes": 70206,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "statistics-zh-1440",
+      "file": "production/statistics-zh-1440.png",
+      "captured_at_utc": "2026-12-13T06:05:27.475Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "open site statistics",
+      "selector": "/site/35/statistics",
+      "dom_excerpt": "Skip to story list N 655 r13_probe_prod 655 低频网站文章 科技 298 Allen2 BBC News world-asia 158 LINUX DO - Latest topics 199 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC New",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "55a7cf374df2dc3fcec5ab343286af0de7e00da8ecf54b56eaa3e8243e3c413d",
+      "bytes": 634216,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "topic-zh-1440",
+      "file": "production/topic-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:50:20.678131Z",
+      "route": "https://newsblur.uhi.site/reader/?topic=8",
+      "action": "open saved topic AI 观察",
+      "selector": ".NB-topic",
+      "dom_excerpt": "主题 AI 观察 · AI OR OpenAI OR Qwen · 编辑 · 暂停 · 删除",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "f9f29c2ae6926e42b88228ed70ce3e4df7d341b4fbb565fe34cb521d9dd008c9",
+      "bytes": 122176,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "translation-original-zh-1440",
+      "file": "production/translation-original-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:42.141Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "restore original article",
+      "selector": ".NB-toolbar-translate",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "3e4b30bcb731a8ba9e837e8c33c0f8a788408ab67a93e086b0a6593d40583c48",
+      "bytes": 769175,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    },
+    {
+      "name": "translation-zh-1440",
+      "file": "production/translation-zh-1440.png",
+      "captured_at_utc": "2026-12-12T16:47:40.621Z",
+      "route": "https://newsblur.uhi.site/site/35/bbc-news-worldasia",
+      "action": "translate current article",
+      "selector": ".NB-toolbar-translate",
+      "dom_excerpt": "Skip to story list N 549 r13_probe_prod 549 低频网站文章 科技 299 Allen2 BBC News world-asia 50 LINUX DO - Latest topics 200 日本経済新聞 已读文章 已保存的搜索 追踪 提问 主题AI 观察 AI OR OpenAI OR Qwen ✎ ❚❚ × 全部 未读 聚焦 已保存 1D 3D 7D 14D 全部 · 最新 BBC News",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_sha256": "ca4930b2a618eeda51de549661b6cc358eb2f129be476a43767c225daa89c569",
+      "bytes": 376030,
+      "app_version": "0.13.0-dev",
+      "deployed_commit": "402fc29"
+    }
+  ]
+}

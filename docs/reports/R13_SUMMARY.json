@@ -138,5 +138,6 @@
     "docs/reports/R13_EVIDENCE.zip",
     "docs/reports/R13_UI_EVIDENCE.zip"
   ],
-  "no_fake_success": true
+  "no_fake_success": true,
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.13.0"
 }

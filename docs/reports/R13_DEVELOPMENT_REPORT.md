@@ -5,6 +5,7 @@
 - 生产镜像：`rssnews/web:402fc29-ci-1`
 - 生产镜像 ID：`sha256:59484111aee79fbd6f33621b30fda690b7eaa10526f0a193829d988bf521aa0d`
 - 验证时间：2026-12-12T16:19Z 至 2026-12-13T06:10Z（UTC）
+- Release：https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.13.0
 - 结论：**R13 功能已开发、CI 测试、GitHub 托管构建、全量备份门禁部署、真实生产 AI/翻译/自然调度复验。** 仍有 5 个 PARTIAL：翻译模型非 JSON、Ask 事件范围、200% 缩放、390 移动正文宽度、主题占位文案；没有把 PARTIAL 写成 PASS。
 
 ## 1. 执行摘要

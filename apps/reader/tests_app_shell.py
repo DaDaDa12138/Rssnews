@@ -55,3 +55,7 @@ class AppShellTests(TestCase):
         # so taps opened nothing. The modern shell must opt the pane back out.
         css = open("media/css/reader/modern.css", encoding="utf-8").read()
         self.assertIn("#story_titles { z-index: auto; }", css)
+
+    def test_feedbar_paints_above_dashboard_modules(self):
+        css = open("media/css/reader/modern.css", encoding="utf-8").read()
+        self.assertIn(".NB-feedbar { position: relative; z-index: 20; }", css)

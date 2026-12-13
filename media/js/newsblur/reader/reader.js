@@ -1212,6 +1212,11 @@
         },
 
         find_story_with_action_preference_on_open_feed: function () {
+            // On a phone the reader is list-first. Opening the newest story here
+            // skipped the list, scrolled past every row and left the user in an
+            // article they never picked. Keep the list at the top until tapped.
+            if (this.is_phone_width()) return;
+
             var open_feed_action = this.model.preference('open_feed_action');
 
             if (!this.active_story && open_feed_action == 'newest' &&

@@ -1496,6 +1496,11 @@ body.NB-measure-full { --nb-reading-measure: none; }
    in normal flow. That stacking context painted the pane above its own rows,
    so every title hit-tested as the pane and real taps/clicks did nothing.
    The pane does not overlap a sibling here; let it participate in flow. */
+/* The feed toolbar sits at the top of the same stacking context as the
+   dashboard modules. Without its own layer, the module wrapper paints over
+   the sidebar toggle and the first 32px of the toolbar on phones. */
+.NB-feedbar { position: relative; z-index: 20; }
+
 #story_titles { z-index: auto; }
 
 #story_titles.NB-layout-grid > .NB-story-titles {

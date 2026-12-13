@@ -26,7 +26,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:27.535717+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:27.535717+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/ask-all-zh-1440.png",
@@ -47,7 +50,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:47.983328+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:47.983328+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/ask-event-zh-1440.png",
@@ -68,7 +74,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:49.263334+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:49.263334+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/ask-folder-zh-1440.png",
@@ -89,7 +98,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.411330+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.411330+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/ask-topic-zh-1440.png",
@@ -110,7 +122,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.863332+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:48.863332+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-100-zh-1440.png",
@@ -131,7 +146,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:07.455583+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:07.455583+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-101-zh-1440.png",
@@ -152,7 +170,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:09.667597+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:09.667597+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-102-zh-1440.png",
@@ -173,7 +194,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:11.619610+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:11.619610+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-103-zh-1440.png",
@@ -194,7 +218,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:13.751625+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:13.751625+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-105-zh-1440.png",
@@ -215,7 +242,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:15.951639+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:15.951639+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-106-zh-1440.png",
@@ -236,7 +266,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:18.247655+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:18.247655+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-107-zh-1440.png",
@@ -257,7 +290,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:12.059428+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:12.059428+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-108-en-1440.png",
@@ -278,7 +314,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:14.163437+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:14.163437+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/brief-99-zh-1440.png",
@@ -299,7 +338,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:05.503570+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:05.503570+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-alerts-zh-1440.png",
@@ -320,7 +362,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:06.659662+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:06.659662+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-dark-zh-1440.png",
@@ -341,7 +386,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:46.670025+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:46.670025+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-history-zh-1440.png",
@@ -362,7 +410,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:02.059642+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:02.059642+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-latest-zh-1440.png",
@@ -383,7 +434,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:56.787511+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:56.787511+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-schedules-runs-zh-1440.png",
@@ -404,7 +458,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:16.199445+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:16.199445+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-schedules-zh-1440.png",
@@ -425,7 +482,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:04.307652+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:04.307652+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-zh-1024.png",
@@ -446,7 +506,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:22.993985+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:22.993985+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-zh-1280.png",
@@ -467,7 +530,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:10.585967+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:10.585967+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/briefs-zh-720.png",
@@ -488,7 +554,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:34.478004+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:34.478004+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/digest-workspace-zh-1440.png",
@@ -509,7 +578,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:54.071493+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:54.071493+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/digest-zh-1024.png",
@@ -530,7 +602,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:26.581991+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:26.581991+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/digest-zh-1280.png",
@@ -551,7 +626,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:14.285972+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:14.285972+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/digest-zh-720.png",
@@ -572,7 +650,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:38.378011+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:38.378011+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-article-zh-320.png",
@@ -593,7 +674,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:03.158335+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:03.158335+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-article-zh-360.png",
@@ -614,7 +698,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:50.962302+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:50.962302+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-article-zh-390.png",
@@ -635,7 +722,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:13.534075+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:13.534075+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-ask-zh-390.png",
@@ -656,7 +746,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:41.562278+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:41.562278+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-bilingual-zh-390.png",
@@ -677,7 +770,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.982078+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.982078+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-brief-107-zh-320.png",
@@ -698,7 +794,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:11.430358+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:11.430358+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-brief-107-zh-360.png",
@@ -719,7 +818,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:57.458320+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:57.458320+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-brief-107-zh-390.png",
@@ -740,7 +842,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:23.450095+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:23.450095+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-briefs-zh-320.png",
@@ -761,7 +866,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:09.258352+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:09.258352+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-briefs-zh-360.png",
@@ -782,7 +890,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:55.710315+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:55.710315+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-briefs-zh-390.png",
@@ -803,7 +914,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:20.914090+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:20.914090+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-digest-zh-320.png",
@@ -824,7 +938,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:07.486347+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:07.486347+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-digest-zh-360.png",
@@ -845,7 +962,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:53.906310+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:53.906310+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-digest-zh-390.png",
@@ -866,7 +986,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:18.310085+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:18.310085+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-feed-bbc-zh-390.png",
@@ -887,7 +1010,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:12.766073+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:12.766073+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-feed-zh-320.png",
@@ -908,7 +1034,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:00.506328+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:27:00.506328+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-feed-zh-360.png",
@@ -929,7 +1058,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:48.310295+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:26:48.310295+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-feed-zh-390.png",
@@ -950,7 +1082,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:09.882068+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:09.882068+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-more-zh-390.png",
@@ -971,7 +1106,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:20.011462+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:32:20.011462+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-notifications-zh-390.png",
@@ -992,7 +1130,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:09.015672+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:09.015672+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-schedules-zh-390.png",
@@ -1013,7 +1154,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:11.327682+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:33:11.327682+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/mobile-translation-zh-390.png",
@@ -1034,7 +1178,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.498077+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:25:14.498077+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/notifications-zh-1440.png",
@@ -1055,7 +1202,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:41.007300+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:41.007300+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/preferences-zh-1440.png",
@@ -1076,7 +1226,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:22.799685+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:18:22.799685+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-article-dark-zh-1440.png",
@@ -1097,7 +1250,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:44.562021+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:44.562021+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-article-zh-1024.png",
@@ -1118,7 +1274,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:20.737982+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:20.737982+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-article-zh-1280.png",
@@ -1139,7 +1298,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:07.869963+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:07.869963+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-article-zh-1440.png",
@@ -1160,7 +1322,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:48.555456+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:48.555456+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-article-zh-720.png",
@@ -1181,7 +1346,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:32.478001+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:32.478001+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-bilingual-zh-1440.png",
@@ -1202,7 +1370,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:50.199467+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:50.199467+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-bbc-zh-1440.png",
@@ -1223,7 +1394,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:46.535443+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:46.535443+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-dark-zh-1440.png",
@@ -1244,7 +1418,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:42.278017+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:42.278017+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-zh-1024.png",
@@ -1265,7 +1442,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:18.309978+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:18.309978+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-zh-1280.png",
@@ -1286,7 +1466,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:05.333956+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:05.333956+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-zh-1440.png",
@@ -1307,7 +1490,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:43.887425+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:43.887425+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-feed-zh-720.png",
@@ -1328,7 +1514,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:30.077997+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:24:30.077997+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/reader-translation-zh-1440.png",
@@ -1349,7 +1538,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:49.663464+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:17:49.663464+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     },
     {
       "file": "production/schedule-edit-zh-1440.png",
@@ -1370,7 +1562,10 @@
       ],
       "image_version": "rssnews/web:6a93970-ci-1",
       "static_hash": "efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a",
-      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:52.011345+00:00"
+      "dom_excerpt": "captured live production DOM at 2026-12-13T17:31:52.011345+00:00",
+      "role": "USER",
+      "image": "rssnews/web:6a93970-ci-1",
+      "commit": "6a93970"
     }
   ]
 }

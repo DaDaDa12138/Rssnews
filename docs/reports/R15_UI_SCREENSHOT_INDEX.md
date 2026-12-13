@@ -1,6 +1,8 @@
 # R15 production screenshot index
 
 - Image: `rssnews/web:6a93970-ci-1`
+- Commit: `6a93970`
+- Role: USER (production test account)
 - Count: **65**
 - Unique SHA-256: **65**
 - Static manifest: `efa140f790f59751a92b1b01349233a5b0f12c9f258b84a48f0360f7b451643a`

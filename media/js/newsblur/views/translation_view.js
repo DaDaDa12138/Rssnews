@@ -88,6 +88,25 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         $button.find('.NB-toolbar-translate-label').text(label);
     },
 
+    // story_detail_view.js attaches handlers after rendering the selected story.
+    // Re-apply a finished translation for that same story, but never leak the
+    // previous article's result onto a different one.
+    translate_story: function ($el) {
+        var story = this.current_story();
+        if (!story) return;
+        if (this.translated_hash && this.translated_hash !== story.get('story_hash')) {
+            this.stop_poll();
+            this.translated_hash = null;
+            this.original_html = null;
+            this.job = null;
+            this.showing_original = false;
+        }
+        this.render_button_state();
+        if (this.is_active() && this.job && !this.showing_original) {
+            this.render_job(this.job);
+        }
+    },
+
     toggle: function (e) {
         if (e) e.preventDefault();
         if (this.loading) return;

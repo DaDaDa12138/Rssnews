@@ -411,7 +411,7 @@ class GenerateTests(DigestBase):
             "feed_ids": [self.feed_a.pk], "options": {"unread_only": False},
         })
         self.assertEqual(payload["code"], -1)
-        self.assertIn("no stories", payload["message"])
+        self.assertIn("no readable stories", payload["message"])
 
     def test_unparseable_answer_falls_back_to_raw_text(self):
         self.story(self.feed_a, "Rates hold")

@@ -368,8 +368,9 @@ def _prepare_digest(request, payload, preview=False):
             ), None
 
     groups = collect_groups(request.user.pk, feed_ids, since, until, options)
+    groups, no_content = ai_content.filter_groups(groups)
     if not groups:
-        return dict(code=-1, message="no stories in that window"), None
+        return dict(code=-1, message="no readable stories in that window"), None
 
     # The manifest is part of the cache identity: the same feeds and window with a
     # different article set must not reuse an answer built from the old set.
@@ -395,6 +396,7 @@ def _prepare_digest(request, payload, preview=False):
         "key": user_key,
         "groups": groups,
         "manifest": manifest,
+        "no_content": no_content,
         "total": sum(len(group["stories"]) for group in groups),
     }
 
@@ -433,6 +435,7 @@ def ai_digest_preview(request):
         source_languages=ctx["options"].get("source_languages") or [],
         source_language=ctx["options"].get("source_language") or "all",
         by_language=by_language,
+        no_content_count=ctx.get("no_content", 0),
         estimated_tokens=max(1, chars // 4),
         sample=sample,
         manifest_key=ai_inputs.manifest_key(ctx["manifest"]),

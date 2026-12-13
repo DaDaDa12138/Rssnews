@@ -8240,3 +8240,27 @@ msgstr "阿拉伯文来源"
 
 msgid "Nothing yet."
 msgstr "暂时没有内容。"
+
+msgid "Translation"
+msgstr "译文"
+
+msgid "Bilingual"
+msgstr "双语"
+
+msgid "Show translation"
+msgstr "显示译文"
+
+msgid "Translation failed. Try again."
+msgstr "翻译失败，请重试。"
+
+msgid "Translation cancelled."
+msgstr "翻译已取消。"
+
+msgid "Not translated"
+msgstr "未翻译"
+
+msgid "Some blocks could not be translated."
+msgstr "部分段落未能翻译。"
+
+msgid "Retry missing blocks"
+msgstr "重试未翻译段落"

@@ -63,3 +63,26 @@ class DigestPreviewTests(TestCase):
         self.assertEqual(payload["total"], 1)
         self.assertEqual(payload["source_languages"], ["zh", "en"])
         self.assertEqual(AIProviderAttempt.objects.count(), 0)
+
+    def test_preview_skips_image_only_stories_and_reports_them(self):
+        MStory.objects.create(
+            story_feed_id=self.feed.pk,
+            story_title="[图片] 12-13 06:50",
+            story_content='<p><img src="https://example.invalid/x.jpg" alt="image"></p>',
+            story_guid="preview-image-only",
+            story_date=timezone.now(),
+        )
+        response = self.client.post(
+            reverse("ai-digest-preview"),
+            data=json.dumps({"feed_ids": [self.feed.pk], "window_hours": 24,
+                             "options": {"language": "", "source_languages": ["zh", "en"]}}),
+            content_type="application/json",
+            HTTP_USER_AGENT="Mozilla/5.0",
+        )
+        payload = json.loads(response.content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["total"], 1)
+        self.assertEqual(payload["no_content_count"], 1)
+        self.assertEqual([row["title"] for row in payload["sample"]], ["A story"])
+        self.assertEqual(AIProviderAttempt.objects.count(), 0)

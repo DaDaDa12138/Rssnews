@@ -319,10 +319,10 @@
             this.adjust_for_narrow_window();
         },
 
-        // True on phone-width browsers, where the reader shows one pane at a
-        // time and the layout buttons in the toolbar are hidden.
+        // True at the drawer/phone breakpoint (including 200% zoom at 1440px),
+        // where the reader shows one pane at a time.
         is_phone_width: function () {
-            return window.matchMedia && window.matchMedia('(max-width: 620px)').matches;
+            return window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
         },
 
         adjust_for_narrow_window: function () {

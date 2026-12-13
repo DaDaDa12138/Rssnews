@@ -8264,3 +8264,15 @@ msgstr "部分段落未能翻译。"
 
 msgid "Retry missing blocks"
 msgstr "重试未翻译段落"
+
+msgid "Could not load notifications."
+msgstr "无法加载通知。"
+
+msgid "Could not update the notification."
+msgstr "无法更新通知。"
+
+msgid "Could not update this schedule."
+msgstr "无法更新这个定时计划。"
+
+msgid "Delete this schedule?"
+msgstr "删除这个定时计划？"

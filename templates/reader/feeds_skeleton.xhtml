@@ -7,55 +7,7 @@ reader panes. Icons come from media/img/icons/nouns/.
 {% endcomment %}
 <a class="NB-skip-link" href="#story_titles">{% trans "Skip to story list" %}</a>
 
-<nav id="NB-rail" aria-label="{% trans "NewsBlur Dashboard" %}">
-    <a class="NB-rail-logo" href="{% url "index" %}" title="NewsBlur">
-        <span class="NB-rail-logo-mark">N</span>
-    </a>
-
-    <div class="NB-rail-items">
-        <button type="button" class="NB-rail-item" data-rail-action="dashboard"
-                title="{% trans "NewsBlur Dashboard" %}" aria-label="{% trans "NewsBlur Dashboard" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />
-        </button>
-        <button type="button" class="NB-rail-item" data-rail-action="all"
-                title="{% trans "All Site Stories" %}" aria-label="{% trans "All Site Stories" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/all-stories.svg" alt="" />
-            <span class="NB-rail-badge NB-hidden" data-rail-badge="all"></span>
-        </button>
-        <button type="button" class="NB-rail-item" data-rail-action="saved"
-                title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
-            <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
-        </button>
-        <button type="button" class="NB-rail-item" data-rail-action="digest"
-                title="{% trans "AI digest" %}" aria-label="{% trans "AI digest" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
-        </button>
-        <button type="button" class="NB-rail-item" data-rail-action="add"
-                title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/add.svg" alt="" />
-        </button>
-    </div>
-
-    <div class="NB-rail-footer">
-        <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="theme"
-                title="{% trans "Toggle theme" %}" aria-label="{% trans "Toggle theme" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/moon.svg" alt="" />
-        </button>
-        <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="filters"
-                title="{% trans "Filters" %}" aria-label="{% trans "Filters" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/dialog-trainer.svg" alt="" />
-        </button>
-        <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="preferences"
-                title="{% trans "Preferences" %}" aria-label="{% trans "Preferences" %}">
-            <img src="{{ MEDIA_URL }}img/icons/nouns/settings.svg" alt="" />
-        </button>
-        <button type="button" class="NB-rail-item NB-rail-avatar" data-rail-action="account"
-                title="{{ user.username }}" aria-label="{{ user.username }}">
-            <img src="{{ MEDIA_URL }}img/reader/account_premium_{{ account_images|random }}.jpg" alt="" />
-        </button>
-    </div>
-</nav>
+{% include "reader/_app_rail.xhtml" %}
 
 <div class="NB-layout">
 

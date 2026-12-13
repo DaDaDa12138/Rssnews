@@ -7093,3 +7093,105 @@ msgstr "还没有定时简报。"
 
 msgid "Recent alerts"
 msgstr "最近提醒"
+
+msgid "Your reading, distilled"
+msgstr "你的阅读，提炼成简报"
+
+msgid "The latest brief, every past issue, and the schedules that produce them — in one place."
+msgstr "最新一期、全部历史，以及生成它们的定时计划，都在这里。"
+
+msgid "New AI summary"
+msgstr "新建 AI 摘要"
+
+msgid "Latest"
+msgstr "最新"
+
+msgid "Schedules"
+msgstr "定时计划"
+
+msgid "No briefs yet. Generate one from the AI summary page."
+msgstr "还没有简报。去 AI 摘要页生成一期。"
+
+msgid "Open AI summary"
+msgstr "打开 AI 摘要"
+
+msgid "Filter briefs"
+msgstr "筛选简报"
+
+msgid "Create schedule"
+msgstr "创建计划"
+
+msgid "Create a schedule"
+msgstr "创建计划"
+
+msgid "Read the brief"
+msgstr "阅读简报"
+
+msgid "Sources"
+msgstr "来源"
+
+msgid "Window"
+msgstr "时间窗口"
+
+msgid "Recent runs"
+msgstr "最近运行"
+
+msgid "Back to briefs"
+msgstr "返回简报"
+
+msgid "No notifications yet."
+msgstr "还没有通知。"
+
+msgid "This issue"
+msgstr "本期"
+
+msgid "Generated"
+msgstr "生成时间"
+
+msgid "Model"
+msgstr "模型"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Prompt"
+msgstr "提示词版本"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Sections"
+msgstr "章节"
+
+msgid "Source stories"
+msgstr "来源文章"
+
+msgid "Back to reader"
+msgstr "返回阅读器"
+
+msgid "Follow interface"
+msgstr "跟随界面"
+
+msgid "All source languages"
+msgstr "全部来源语言"
+
+msgid "No briefs match that filter."
+msgstr "没有符合筛选的简报。"
+
+msgid "View all"
+msgstr "查看全部"
+
+msgid "Loading…"
+msgstr "加载中…"
+
+msgid "Brief details"
+msgstr "简报详情"
+
+msgid "Breadcrumb"
+msgstr "面包屑"
+
+msgid "Latest issue"
+msgstr "最新一期"
+
+msgid "Next"
+msgstr "下次"

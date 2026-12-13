@@ -9,6 +9,20 @@
 
             NEWSBLUR.reader = new NEWSBLUR.Reader();
             NEWSBLUR.reader.init();
+            // R15: app-shell links land on /reader/?open=...; open the requested
+            // surface after the reader has built its panes, then drop the query so
+            // a reload follows the reader's own route.
+            var params = new URLSearchParams(window.location.search);
+            var open = params.get('open');
+            if (open) {
+                window.setTimeout(function () {
+                    if (open === 'digest') NEWSBLUR.reader.open_ai_digest();
+                    else if (open === 'scheduled-briefs') NEWSBLUR.reader.open_brief();
+                    else if (open === 'account') NEWSBLUR.reader.open_account_modal();
+                    else if (open === 'preferences') NEWSBLUR.reader.open_preferences_modal();
+                    history.replaceState(null, '', window.location.pathname);
+                }, 500);
+            }
 
         });
     </script>

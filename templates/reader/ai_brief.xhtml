@@ -1,43 +1,87 @@
-{% extends "base.html" %}
+{% extends "reader/app_shell.xhtml" %}
 {% load i18n ai_rich %}
 
-{% block bodyclass %}NB-body-main{% endblock %}
+{% block title %}{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %} · NewsBlur{% endblock %}
+{% block app_section %}{% trans "AI briefs" %}{% endblock %}
 
-{% block content %}
+{% block app_content %}
 <article class="NB-brief-page">
-  <p class="NB-brief-kicker">{% trans "Scheduled AI brief" %}</p>
-  <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
-  <p class="NB-brief-meta">
-    {{ digest.since|date:"Y-m-d H:i" }} – {{ digest.until|date:"Y-m-d H:i" }}
-    · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %}
-  </p>
+  <nav class="NB-app-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+    <a href="{% url 'briefs-workspace' %}">{% trans "AI briefs" %}</a>
+    <span aria-hidden="true">/</span>
+    <span>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "Brief" %}{% endif %}</span>
+  </nav>
 
-  {% if digest.overview %}
-    <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
-  {% else %}
-    <p>{% trans "This brief has no summary yet." %}</p>
-  {% endif %}
+  <header class="NB-brief-hero">
+    <div>
+      <p class="NB-app-kicker">{% trans "AI brief" %}</p>
+      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
+      <p class="NB-app-lede">{{ digest.since|date:"Y-m-d H:i" }} – {{ digest.until|date:"Y-m-d H:i" }}</p>
+    </div>
+    <div class="NB-brief-hero-actions">
+      <a class="NB-button NB-button-quiet" href="{% url 'briefs-workspace' %}">{% trans "Back to briefs" %}</a>
+    </div>
+  </header>
 
-  {% for section in sections %}
-    <section class="NB-brief-source">
-      <h2>{{ section.title }}</h2>
-      {% if section.line %}<p>{{ section.line|ai_rich:section.citations }}</p>{% endif %}
-      {% if section.stories %}
-        <ul>
+  <div class="NB-brief-metrics" role="list">
+    <div role="listitem"><span class="NB-app-meta">{% trans "Stories" %}</span><strong>{{ digest.story_count }}</strong></div>
+    <div role="listitem"><span class="NB-app-meta">{% trans "Sources" %}</span><strong>{{ digest.feed_ids|length }}</strong></div>
+    <div role="listitem"><span class="NB-app-meta">{% trans "Window" %}</span><strong>{{ digest.window_hours }}h</strong></div>
+    <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% firstof digest.options.output_language digest.options.language "—" %}</strong></div>
+  </div>
+
+  <div class="NB-brief-layout">
+    <div class="NB-brief-main">
+      {% if digest.overview %}
+      <section class="NB-brief-overview-card">
+        <h2>{% trans "Overview" %}</h2>
+        <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
+      </section>
+      {% else %}
+      <p class="NB-app-empty">{% trans "This brief has no summary yet." %}</p>
+      {% endif %}
+
+      {% for section in sections %}
+      <section class="NB-brief-source" id="brief-section-{{ forloop.counter }}">
+        <div class="NB-brief-source-head">
+          <span class="NB-brief-source-index">{{ forloop.counter|stringformat:"02d" }}</span>
+          <h2>{{ section.title }}</h2>
+        </div>
+        {% if section.line %}<p class="NB-brief-source-line">{{ section.line|ai_rich:section.citations }}</p>{% endif %}
+        {% if section.stories %}
+        <ul class="NB-brief-story-list">
           {% for story in section.stories %}
-            <li>
-              {% if story.permalink %}
-                <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer">{{ story.title }}</a>
-              {% else %}
-                {{ story.title }}
-              {% endif %}
-            </li>
+          <li>
+            <span class="NB-brief-story-dot" aria-hidden="true"></span>
+            {% if story.permalink %}
+            <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer">{{ story.title }}</a>
+            {% else %}{{ story.title }}{% endif %}
+            {% if story.feed_title %}<span class="NB-app-meta">{{ story.feed_title }}</span>{% endif %}
+          </li>
           {% endfor %}
         </ul>
-      {% endif %}
-    </section>
-  {% endfor %}
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
 
-  <p class="NB-brief-back"><a href="/reader/">{% trans "Back to the reader" %}</a></p>
+    <aside class="NB-brief-aside" aria-label="{% trans 'Brief details' %}">
+      <div class="NB-brief-aside-card">
+        <h3>{% trans "This issue" %}</h3>
+        <dl>
+          <div><dt>{% trans "Generated" %}</dt><dd>{{ digest.created_at|date:"Y-m-d H:i" }}</dd></div>
+          <div><dt>{% trans "Model" %}</dt><dd>{{ digest.model_name|default:"—" }}</dd></div>
+          <div><dt>{% trans "Status" %}</dt><dd><span class="NB-status NB-status-{{ digest.status }}">{{ digest.get_status_display|default:digest.status|title }}</span></dd></div>
+          <div><dt>{% trans "Prompt" %}</dt><dd>{{ digest.options.prompt_version|default:"—" }}</dd></div>
+        </dl>
+      </div>
+      {% if sections %}
+      <nav class="NB-brief-aside-nav" aria-label="{% trans 'Sections' %}">
+        <h3>{% trans "Sections" %}</h3>
+        <ol>{% for section in sections %}<li><a href="#brief-section-{{ forloop.counter }}">{{ section.title }}</a></li>{% endfor %}</ol>
+      </nav>
+      {% endif %}
+    </aside>
+  </div>
 </article>
 {% endblock %}

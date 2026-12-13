@@ -84,7 +84,9 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
             action = 'all';
         } else if (path.indexOf('/add') === 0) {
             action = 'add';
-        } else if (path.indexOf('/digest') === 0 || path.indexOf('/briefs') === 0) {
+        } else if (path.indexOf('/briefs') === 0 || path.indexOf('/ai/brief/') !== -1) {
+            action = 'briefs';
+        } else if (path.indexOf('/digest') === 0) {
             action = 'digest';
         }
 
@@ -115,6 +117,9 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
                 reader.open_starred_stories();
                 break;
             case 'digest':
+                reader.open_ai_digest();
+                break;
+            case 'briefs':
                 window.location.href = NEWSBLUR.URLs['briefs-workspace'];
                 break;
             case 'add':

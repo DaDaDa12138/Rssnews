@@ -15,6 +15,7 @@ from django.http import Http404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from ._base import *  # noqa: F401,F403
 from apps.reader import ai_language, scheduling
@@ -390,6 +391,7 @@ def notifications(request):
 
 
 @login_required
+@ensure_csrf_cookie
 def ai_brief_page(request, digest_id):
     """A standalone, owner-scoped page for a notification link.
 

@@ -18,6 +18,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-story-tag-remove": "remove_story_tag",
         "click .NB-story-mobile-back": "close_mobile_story",
         "click .NB-story-mobile-next": "next_unread_from_bar",
+        "click .NB-story-mobile-translate": "toggle_mobile_translation",
         "click .NB-feed-story-content a": "click_link_in_story",
         "click .NB-feed-story-title": "click_link_in_story",
         "mouseenter .NB-feed-story-manage-icon": "mouseenter_manage_icon",
@@ -514,6 +515,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <span class="NB-story-mobile-label"><%- gettext(\"Back to stories\") %></span>\
                 </button>\
                 <div class="NB-story-mobile-feed" dir="auto"><%- mobile_feed_title || \"\" %></div>\
+                <button type="button" class="NB-story-mobile-translate" aria-label="<%- gettext(\"Translate\") %>" title="<%- gettext(\"Translate\") %>">\
+                    <span aria-hidden="true">文A</span>\
+                </button>\
                 <button type="button" class="NB-story-mobile-next" aria-label="<%- gettext(\"Next unread story\") %>">\
                     <span class="NB-story-mobile-icon NB-story-mobile-icon-next" aria-hidden="true"></span>\
                 </button>\

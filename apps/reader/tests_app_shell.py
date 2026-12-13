@@ -1,0 +1,50 @@
+"""R15 app-shell contracts: one navigation, valid landmarks, durable links."""
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.reader.models import AIDigest
+
+
+class AppShellTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("shell-user", password="pw")
+        self.client.force_login(self.user)
+
+    def test_briefs_workspace_uses_one_main_and_the_shared_rail(self):
+        response = self.client.get(reverse("briefs-workspace"), HTTP_USER_AGENT="Mozilla/5.0")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertEqual(html.count("<main"), 1)
+        self.assertIn('class="NB-app-shell"', html)
+        self.assertIn('id="NB-rail"', html)
+        self.assertIn('id="NB-app-content"', html)
+        self.assertNotIn("<main class=\"NB-briefs-workspace\"", html)
+
+    def test_brief_page_keeps_the_shell_and_valid_landmarks(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            overview="An issue.",
+            sections=[],
+            story_count=1,
+            status="done",
+        )
+        response = self.client.get(reverse("ai-brief-page", args=[digest.pk]), HTTP_USER_AGENT="Mozilla/5.0")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertEqual(html.count("<main"), 1)
+        self.assertIn('class="NB-app-shell"', html)
+        self.assertIn('class="NB-brief-page"', html)
+
+    def test_notification_panel_is_labelled_and_connected(self):
+        response = self.client.get(reverse("briefs-workspace"), HTTP_USER_AGENT="Mozilla/5.0")
+        html = response.content.decode()
+        self.assertIn('aria-controls="NB-app-notifications"', html)
+        self.assertIn('id="NB-app-notifications"', html)
+        self.assertIn('role="dialog"', html)
+
+    def test_mobile_rail_keeps_saved_out_of_the_five_slots(self):
+        css = open("media/css/reader/modern.css", encoding="utf-8").read()
+        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)

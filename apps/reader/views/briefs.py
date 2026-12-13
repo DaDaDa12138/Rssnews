@@ -7,11 +7,13 @@ scheduled plans, without opening a modal or losing the reading pane.
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from apps.reader.models import AIDigest, ReaderNotification, ScheduledDigest
 
 
 @login_required
+@ensure_csrf_cookie
 def briefs_workspace(request):
     digests = list(
         AIDigest.objects.filter(user=request.user)
@@ -19,8 +21,12 @@ def briefs_workspace(request):
         .order_by("-created_at")[:24]
     )
     schedules = list(
-        ScheduledDigest.objects.filter(user=request.user).order_by("active", "name")[:24]
+        ScheduledDigest.objects.filter(user=request.user)
+        .prefetch_related("runs")
+        .order_by("-active", "name")[:24]
     )
+    for schedule in schedules:
+        schedule.recent_runs = list(schedule.runs.all()[:4])
     notifications = list(
         ReaderNotification.objects.filter(user=request.user).order_by("-created_at")[:8]
     )

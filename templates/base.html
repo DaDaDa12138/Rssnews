@@ -99,6 +99,7 @@
       })()</script>
       {% block header %}{% endblock %}
       <div class="NB-body-inner">
+        {% block splash %}
         <div class="NB-splash-info NB-splash-top">
           <div class="NB-splash-top-nav">
             {% block nav_language %}{% endblock %}
@@ -136,6 +137,7 @@
         <a href="{% url "index" %}" class="NB-mobile-logo-link">
           <div class="NB-mobile-logo"></div>
         </a>
+        {% endblock splash %}
         {% block content %}{% endblock %}
         {% block footer %}
           {% render_footer "welcome" %}

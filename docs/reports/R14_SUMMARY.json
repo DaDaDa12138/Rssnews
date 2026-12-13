@@ -14,7 +14,7 @@
     "tag": "v0.14.0",
     "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.14.0",
     "code_commit": "00646d9",
-    "docs_commit": null
+    "docs_commit": "b3f671b"
   },
   "production_image": "rssnews/web:00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22",
   "production_image_id": "sha256:86184c404e36f6cc3a0b003c7b6b356a19087716f772f7430099981feb4b4322",

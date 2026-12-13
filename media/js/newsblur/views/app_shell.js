@@ -56,6 +56,12 @@
                     .done(function () { window.location.reload(); })
                     .fail(function () { self.flash($button, gettext('Could not update the schedule.')); });
             });
+            $('[data-schedule-edit]').on('click', function () {
+                var id = parseInt($(this).attr('data-schedule-edit'), 10);
+                if (window.NEWSBLUR && NEWSBLUR.Views && NEWSBLUR.Views.ScheduledDigestDialog) {
+                    NEWSBLUR.Views.ScheduledDigestDialog.open({id: id});
+                }
+            });
             $('[data-schedule-run]').on('click', function () {
                 var $button = $(this);
                 $button.prop('disabled', true).text(gettext('Starting…'));

@@ -938,6 +938,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // On a phone the story opens inline in the list, which leaves no way back
     // except scrolling up to the headline and tapping it again. The bar at the
     // top of the story collapses it and brings the headline back into view.
+    toggle_mobile_translation: function (e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (NEWSBLUR.app.translation && NEWSBLUR.app.translation.toggle) {
+            NEWSBLUR.app.translation.toggle(e);
+        }
+    },
+
     close_mobile_story: function (e) {
         if (e) {
             e.preventDefault();

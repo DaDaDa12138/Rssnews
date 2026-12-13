@@ -110,6 +110,7 @@
         <div class="NB-schedule-actions">
           <button type="button" class="NB-button NB-button-small" data-schedule-run="{{ schedule.pk }}">{% trans "Run now" %}</button>
           <button type="button" class="NB-button NB-button-small NB-button-quiet" data-schedule-toggle="{{ schedule.pk }}" data-active="{% if schedule.active %}1{% else %}0{% endif %}">{% if schedule.active %}{% trans "Pause" %}{% else %}{% trans "Resume" %}{% endif %}</button>
+          <button type="button" class="NB-button NB-button-small NB-button-quiet" data-schedule-edit="{{ schedule.pk }}">{% trans "Edit" %}</button>
           <button type="button" class="NB-button NB-button-small NB-button-danger" data-schedule-delete="{{ schedule.pk }}">{% trans "Delete" %}</button>
         </div>
         {% if schedule.recent_runs %}

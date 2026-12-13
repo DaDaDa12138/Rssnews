@@ -119,7 +119,7 @@ The test account `r15_probe_prod` was deleted after evidence capture. Deletion w
 | Event clusters | 98 | 97 |
 | Event members | 157 | 155 |
 
-The only event cluster removed was test cluster 120, which held exactly `35:402917` and `10:0efc00`; no real cluster was touched. `AIUsageDaily` and `AIProviderAttempt` were retained. There was no global prune, no `docker system prune`, and no deletion of the current or previous image. Final disk: 35 GB used / 59 GB free / 38%.
+The only event cluster removed was test cluster 120, which held exactly `35:402917` and `10:0efc00`; no real cluster was touched. `AIUsageDaily` and `AIProviderAttempt` were retained. There was no global prune and no `docker system prune`. Four obsolete round images (`7006413`, `048e0cf`, `49a2a62`, `27cdb46`) were removed, leaving the current `6a93970-ci-1`, the previous `418f37c-ci-1`, and the v0.14.0 recovery image `00646d9-ci-22`. Final disk after image cleanup: 33 GB used / 61 GB free / 36%.
 
 Final production: 2 users, 44 feeds, 5,264 stories, 28 digests, 0 translation jobs, 0 schedules, 0 notifications, 97 clusters, 155 members, 334 provider attempts, 2,319,668 cumulative tokens. Health all 200; 10-minute web log error scan clean.
 

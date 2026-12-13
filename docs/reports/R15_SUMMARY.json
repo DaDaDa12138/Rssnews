@@ -489,7 +489,13 @@
     "notifications_removed": 2,
     "topics_removed": 1,
     "clusters_removed": 1,
-    "members_removed": 2
+    "members_removed": 2,
+    "images_removed": 4,
+    "images_kept": [
+      "6a93970-ci-1",
+      "418f37c-ci-1",
+      "00646d9-ci-22"
+    ]
   },
   "backup_retention": {
     "protected_recovery_points": 3,
@@ -503,7 +509,7 @@
   ],
   "disk_before_after": {
     "before": "35G used / 59G free",
-    "after": "35G used / 59G free"
+    "after": "33G used / 61G free"
   },
   "evidence_package_validation": {
     "general_zip": "no PNG",

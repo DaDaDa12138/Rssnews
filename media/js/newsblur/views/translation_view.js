@@ -33,11 +33,15 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     },
 
     current_story: function () {
-        // The visible article is authoritative. active_story can lag behind a
-        // deep link or a fast row switch, and translating the model that
-        // happens to be selected elsewhere would translate the wrong story.
-        var $summary = $('.NB-ai-summary[data-story-hash]:visible').first();
-        var hash = $summary.attr('data-story-hash');
+        // The visible article body is authoritative. active_story can lag
+        // behind a deep link or a fast row switch, and the side pane can hold
+        // an AI summary for another story. Only the summary inside the visible
+        // body is safe to bind to.
+        var $content = $('.NB-feed-story-content:visible').first();
+        var hash = $content.find('.NB-ai-summary[data-story-hash]').first().attr('data-story-hash');
+        if (!hash) {
+            hash = $('.NB-ai-summary[data-story-hash]:visible').first().attr('data-story-hash');
+        }
         if (hash && NEWSBLUR.assets.stories.get_by_story_hash) {
             var displayed = NEWSBLUR.assets.stories.get_by_story_hash(hash);
             if (displayed) return displayed;
@@ -170,7 +174,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
                     self.show_error(payload && payload.message);
                     return;
                 }
-                if (self.current_story() !== story) return;
+                var current = self.current_story();
+                if (!current || current.get('story_hash') !== (payload.job && payload.job.story_hash)) return;
                 self.job = payload.job;
                 if (payload.job && (payload.job.status === 'pending' || payload.job.status === 'running')) {
                     self.show_progress(payload.job);
@@ -206,7 +211,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
                 self.stop_poll();
                 return;
             }
-            if (self.current_story() !== story) {
+            var current = self.current_story();
+            if (!current || current.get('story_hash') !== (payload.job && payload.job.story_hash)) {
                 self.stop_poll();
                 return;
             }

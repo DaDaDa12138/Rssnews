@@ -1492,6 +1492,12 @@ body.NB-measure-full { --nb-reading-measure: none; }
    of cover-less cards is as tall as the tallest card instead of a fixed 420px
    box with dead space under the preview. */
 
+/* core/03-story-titles.css gives the pane z-index:10 while its grid item is
+   in normal flow. That stacking context painted the pane above its own rows,
+   so every title hit-tested as the pane and real taps/clicks did nothing.
+   The pane does not overlap a sibling here; let it participate in flow. */
+#story_titles { z-index: auto; }
+
 #story_titles.NB-layout-grid > .NB-story-titles {
     align-items: stretch;
     gap: 20px;

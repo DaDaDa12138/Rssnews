@@ -40,6 +40,14 @@ class AuthHardeningTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    def test_prefixed_landing_login_form_logs_in(self):
+        response = self.client.post(
+            "/account/login",
+            {"login-username": "hardened", "login-password": "correct-horse-42"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
     def test_greader_login_rejects_empty_and_unusable_passwords(self):
         self.user.set_unusable_password()
         self.user.save(update_fields=["password"])

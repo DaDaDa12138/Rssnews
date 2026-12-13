@@ -204,7 +204,11 @@ def login(request):
                 {"form": form, "next": request.POST.get("next", "")},
                 status=429,
             )
-        form = LoginForm(data=request.POST)
+        # The landing page renders the same form with the "login-" prefix so
+        # its fields do not collide with the signup form.  Keep both the
+        # prefixed landing form and the unprefixed /account/login form working.
+        prefix = "login" if "login-username" in request.POST else None
+        form = LoginForm(data=request.POST, prefix=prefix)
         if form.is_valid():
             _auth_clear_failures(request, "login")
             login_user(request, form.get_user(), backend="django.contrib.auth.backends.ModelBackend")

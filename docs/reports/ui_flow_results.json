@@ -1,83 +1,162 @@
 {
-  "round": "R15",
-  "image": "rssnews/web:6a93970-ci-1",
+  "round": "R16",
+  "image": "rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32",
+  "generated_at_utc": "2026-12-14T07:20:00Z",
   "flows": [
     {
-      "flow": "reader_open_article_mobile",
+      "flow_id": "R16-FLOW-01",
+      "name": "Reader feed -> article -> back",
       "status": "COMPLETED",
-      "viewport": "390x844",
-      "evidence": "mobile-feed-zh-390 -> mobile-article-zh-390",
-      "notes": "tap 35:402917"
+      "steps": [
+        "open /",
+        "select story",
+        "read detail",
+        "return to list"
+      ],
+      "evidence": "reader-article-zh-1440.png; mobile-article-zh-390.png",
+      "notes": "One title, body and tools; back returns to list."
     },
     {
-      "flow": "reader_translate_mobile",
+      "flow_id": "R16-FLOW-02",
+      "name": "Mobile 320/360/390 article",
       "status": "COMPLETED",
-      "viewport": "390x844",
-      "evidence": "mobile-translation-zh-390",
-      "notes": "one job, Chinese title/body"
+      "steps": [
+        "open feed",
+        "tap story",
+        "scroll body",
+        "back"
+      ],
+      "evidence": "comparison/article-widths.png",
+      "notes": "All three widths show real body; no horizontal overflow."
     },
     {
-      "flow": "reader_bilingual_mobile",
+      "flow_id": "R16-FLOW-03",
+      "name": "1024 reading with list drawer",
       "status": "COMPLETED",
-      "viewport": "390x844",
-      "evidence": "mobile-bilingual-zh-390",
-      "notes": "paragraph original+translation"
+      "steps": [
+        "open story at 1024",
+        "toggle list",
+        "measure content"
+      ],
+      "evidence": "reader-feed-zh-1024.png",
+      "notes": "Text 523px; drawer overlay."
     },
     {
-      "flow": "reader_200_percent",
+      "flow_id": "R16-FLOW-04",
+      "name": "AI summary preview (zero call)",
       "status": "COMPLETED",
-      "viewport": "720x450",
-      "evidence": "reader-feed-zh-720, reader-article-zh-720",
-      "notes": "single pane, full-width article"
+      "steps": [
+        "open /digest",
+        "select 2 feeds",
+        "set 72h/zh-Hans",
+        "preview"
+      ],
+      "evidence": "digest-preview-zh-1440.png",
+      "notes": "206 readable/335 picked; no provider call."
     },
     {
-      "flow": "digest_configure_preview_generate",
+      "flow_id": "R16-FLOW-05",
+      "name": "AI summary generation and history",
       "status": "COMPLETED",
-      "viewport": "1440x900",
-      "evidence": "digest-workspace + digests 100-106",
-      "notes": "source languages and windows"
+      "steps": [
+        "select 10+35",
+        "generate",
+        "read result",
+        "open history"
+      ],
+      "evidence": "digest-zh-1440.png",
+      "notes": "Digest 117 done; history local time."
     },
     {
-      "flow": "briefs_latest_history_schedules",
+      "flow_id": "R16-FLOW-06",
+      "name": "Brief content-first reading",
       "status": "COMPLETED",
-      "viewport": "1440x900",
-      "evidence": "briefs-*-zh-1440 + brief-99..108",
-      "notes": "tabs and detail"
+      "steps": [
+        "open brief 117 at 1440/1024/390",
+        "read themes",
+        "open analysis details"
+      ],
+      "evidence": "comparison/brief-1440-1024.png",
+      "notes": "Themes first; details closed."
     },
     {
-      "flow": "schedule_natural_beat",
-      "status": "COMPLETED",
-      "viewport": "backend",
-      "evidence": "runs 20/21 -> 107/108; notifications 14/15",
-      "notes": "FOLLOW_UI and FIXED"
-    },
-    {
-      "flow": "ask_five_scopes",
-      "status": "COMPLETED",
-      "viewport": "1440x900",
-      "evidence": "ask-all/folder/topic/event-zh-1440",
-      "notes": "fixtures needed for topic/event"
-    },
-    {
-      "flow": "notifications_to_brief",
-      "status": "COMPLETED",
-      "viewport": "1440x900",
-      "evidence": "notifications-zh-1440 -> /reader/ai/brief/108",
-      "notes": "no second model call"
-    },
-    {
-      "flow": "mobile_more_sheet",
+      "flow_id": "R16-FLOW-07",
+      "name": "Briefs sections and schedule edit",
       "status": "PARTIAL",
-      "viewport": "390x844",
-      "evidence": "mobile-more-zh-390",
-      "notes": "visual only; close/focus not instrumented"
+      "steps": [
+        "open /reader/briefs/",
+        "scroll latest/history/schedules",
+        "open editor"
+      ],
+      "evidence": "briefs-history-zh-1440.png; schedule-editor-zh-1440.png",
+      "notes": "Sections captured after scrolling; tab state not re-instrumented."
     },
     {
-      "flow": "citation_claim_to_source",
+      "flow_id": "R16-FLOW-08",
+      "name": "Natural Beat -> notification -> brief",
+      "status": "COMPLETED",
+      "steps": [
+        "wait for schedules 15/16",
+        "observe runs 22/23",
+        "open notification",
+        "read brief 122/123"
+      ],
+      "evidence": "briefs-schedules-zh-1440.png",
+      "notes": "No second model call."
+    },
+    {
+      "flow_id": "R16-FLOW-09",
+      "name": "Ask event scope answer",
+      "status": "COMPLETED",
+      "steps": [
+        "open Ask",
+        "choose event",
+        "ask MH370 question",
+        "read cited answer"
+      ],
+      "evidence": "ask-event-answer-zh-1440.png",
+      "notes": "1 source, [1] link."
+    },
+    {
+      "flow_id": "R16-FLOW-10",
+      "name": "Mobile translation and bilingual",
       "status": "PARTIAL",
-      "viewport": "1440x900",
-      "evidence": "brief-99-zh-1440",
-      "notes": "citation map empty; entity markers only"
+      "steps": [
+        "open article",
+        "tap 文A",
+        "wait",
+        "switch 双语"
+      ],
+      "evidence": "mobile-translation-zh-390.png; mobile-bilingual-zh-390.png",
+      "notes": "Rendered and one request; mobile sample was Chinese->Chinese."
+    },
+    {
+      "flow_id": "R16-FLOW-11",
+      "name": "More sheet and notifications",
+      "status": "PARTIAL",
+      "steps": [
+        "open More",
+        "choose workspace",
+        "open notifications"
+      ],
+      "evidence": "mobile-more-zh-390.png; mobile-notifications-zh-390.png",
+      "notes": "Visual close verified; focus/scroll-lock not instrumented."
+    },
+    {
+      "flow_id": "R16-FLOW-12",
+      "name": "Korean brief font",
+      "status": "FAILED",
+      "steps": [
+        "open brief 120",
+        "inspect Hangul"
+      ],
+      "evidence": "brief-120-ko-1280.png",
+      "notes": "Boxes remain; font scoping defect."
     }
-  ]
+  ],
+  "summary": {
+    "COMPLETED": 8,
+    "PARTIAL": 3,
+    "FAILED": 1
+  }
 }

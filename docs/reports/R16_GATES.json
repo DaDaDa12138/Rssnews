@@ -1,0 +1,237 @@
+{
+  "round": "R16",
+  "generated_at_utc": "2026-12-14T07:20:00Z",
+  "image": "rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32",
+  "total": 28,
+  "summary": {
+    "PASS": 17,
+    "PARTIAL": 10,
+    "FAIL": 1
+  },
+  "gates": [
+    {
+      "gate": "R16-AUDIT",
+      "status": "PASS",
+      "requirement": "Production read-only audit covered image/commit/static, schema, health, web/worker/PG/Redis logs, AI usage, schedules, event data, disk and backup. Window 2026-12-14T00:28Z-07:18Z.",
+      "evidence": "docs/reports/R16_DEVELOPMENT_REPORT.md#1-current-and-final-state",
+      "remaining_risk": "Low: 7/44 active feeds stale >30d (PROD-004).",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-DESIGN",
+      "status": "PASS",
+      "requirement": "R16_DESIGN_SYSTEM records official references, adopted/rejected rules, page-component-state-entry-API mapping and migration status.",
+      "evidence": "docs/R16_DESIGN_SYSTEM.md",
+      "remaining_risk": "Legacy settings/account/OPML still use old chrome.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-SHELL",
+      "status": "PASS",
+      "requirement": "Reader, digest, briefs, brief detail, notifications and settings share the app rail/topbar; only one <main>; 60 production screenshots.",
+      "evidence": "docs/reports/R16_evidence/production/briefs-latest-zh-1440.png",
+      "remaining_risk": "Account/OPML pages not fully migrated.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-SUMMARY-WORKSPACE",
+      "status": "PASS",
+      "requirement": "Source picker, 24h-30d, OR source languages, depth, structured zero-AI preview, generate, result, history and mobile layouts verified; digest 117 181 stories.",
+      "evidence": "docs/reports/R16_evidence/production/digest-preview-zh-1440.png",
+      "remaining_risk": "No production no-content fixture.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-BRIEF-READING",
+      "status": "PASS",
+      "requirement": "Content-first themes, single h1, source links, closed analysis details, mobile aside below content, 1024 stack.",
+      "evidence": "docs/reports/R16_evidence/comparison/brief-1440-1024.png",
+      "remaining_risk": "Semantic citation support partial.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-PLANS",
+      "status": "PASS",
+      "requirement": "Schedules 15/16/17 created via API/UI, editor deep link, run history, pause/resume/delete controls; natural runs 22/23.",
+      "evidence": "docs/reports/R16_evidence/production/briefs-schedules-zh-1440.png",
+      "remaining_risk": "Weekly 17 remained paused.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-NOTIFICATIONS",
+      "status": "PASS",
+      "requirement": "Notifications 16/17 link to briefs 122/123, localized title/status, one primary action; brief page renders persisted output with no model call.",
+      "evidence": "docs/reports/R16_evidence/production/mobile-notifications-zh-390.png",
+      "remaining_risk": "Mark-all-read not re-verified after cleanup.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-READING-REFLOW",
+      "status": "PASS",
+      "requirement": "320/360/390 show real article text/images without duplicate title; 1024 article text 523px; 720/1280/1440 layouts captured.",
+      "evidence": "docs/reports/R16_evidence/comparison/article-widths.png",
+      "remaining_risk": "200% browser zoom NOT_RUN.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-TRANSLATION",
+      "status": "PARTIAL",
+      "requirement": "Desktop English→Chinese and bilingual rendered; mobile 文A renders Chinese output and bilingual, one request across modes. Mobile foreign-language translation not captured after the final image.",
+      "evidence": "docs/reports/R16_evidence/production/reader-bilingual-zh-1440.png",
+      "remaining_risk": "No foreign mobile proof; Chinese→Chinese mobile shot only.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-I18N-FONT",
+      "status": "FAIL",
+      "requirement": "Brief status/time localized; Korean brief 120 still shows boxes because :lang(ko) is not applied. Digest language labels remain English on deployed 251.",
+      "evidence": "docs/reports/R16_evidence/production/brief-120-ko-1280.png",
+      "remaining_risk": "Two user-facing i18n defects; source fix bc57728 not deployed.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-A11Y-COMPONENTS",
+      "status": "PARTIAL",
+      "requirement": "Shared focus-visible controls, dialog roles and Escape close exist; 320 reflow verified. Real focus trap, scroll lock, Tab cycle and 200% zoom were not instrumented.",
+      "evidence": "docs/reports/R16_evidence/production/mobile-more-zh-390.png",
+      "remaining_risk": "Focus lifecycle and zoom remain unproven.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-TRACKING-ASK",
+      "status": "PASS",
+      "requirement": "Five scopes all/feed/folder/topic/event visible; event question returned a cited Chinese answer from 35:402917 with a working source link.",
+      "evidence": "docs/reports/R16_evidence/production/ask-event-answer-zh-1440.png",
+      "remaining_risk": "No-match Ask case not captured.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-CITATION",
+      "status": "PARTIAL",
+      "requirement": "Digests 117/119/120/121/122/123 have 7/7 or 8/8 themes with source ids and coverage 1.0; 118 is 2/3. IDs are validated against the actual sent set. Semantic support is not evaluated and no excerpt is stored.",
+      "evidence": "docs/reports/R16_evidence/production/brief-117-zh-1440.png",
+      "remaining_risk": "Claim→source pointers are real; factual entailment unproven.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-INCREMENTAL-QUALITY",
+      "status": "PARTIAL",
+      "requirement": "no_new/no_content/title_only/one_valid/normal_multi states implemented; isolated tests assert zero provider calls. No production no-content or title-only case was observed.",
+      "evidence": "apps/reader/tests_ai_content.py",
+      "remaining_risk": "Production zero-call path unobserved.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-ACCOUNTING",
+      "status": "PARTIAL",
+      "requirement": "R16 window 59 provider attempts/572,015 tokens (53 manual digest, 4 manual translate, 2 scheduled digest), all ok; 1 historical http_error remains. Digest 104 local 429 created no provider attempt.",
+      "evidence": "docs/reports/R16_SUMMARY.json",
+      "remaining_risk": "No provider invoice; currency UNKNOWN.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-AI-SAFETY",
+      "status": "PASS",
+      "requirement": "Existing daily/monthly budgets and concurrency 2 held; local 429 rejected digest 104 without a billable call; no unbounded retry; citations escaped through ai_rich.",
+      "evidence": "docs/reports/R16_evidence/production/digest-preview-zh-1440.png",
+      "remaining_risk": "No fault injection by design.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-LIVE",
+      "status": "PASS",
+      "requirement": "Real English/Japanese/Korean/Chinese articles, summaries, digests, translation, Ask and schedules executed on production; quality sampled manually.",
+      "evidence": "docs/reports/R16_evidence/production/brief-121-zh-1440.png",
+      "remaining_risk": "Korean rendering defect; semantic support partial.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-SCHEDULE",
+      "status": "PASS",
+      "requirement": "Final image 251df5d: schedules 15/16 due 05:28/05:33Z produced runs 22/23, digests 122/123, notifications 16/17; occurrence keys recorded.",
+      "evidence": "docs/reports/R16_evidence/production/briefs-schedules-zh-1440.png",
+      "remaining_risk": "Weekly cadence not observed.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-DATA",
+      "status": "PASS",
+      "requirement": "Cluster 126 created 05:46Z with only 35:402917/10:0efc00; deleted with test user after verifying exclusive membership. Final 2 users/99 clusters/161 members.",
+      "evidence": "docs/reports/R16_SUMMARY.json#cleanup",
+      "remaining_risk": "StorySummary is global and retained.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-FEATURE-MAP",
+      "status": "PARTIAL",
+      "requirement": "R16 feature matrix generated from one structured source with entry/flow/production dimensions; 18 core rows rechecked on R16, inherited rows marked NOT_VERIFIED where not re-run.",
+      "evidence": "docs/reports/R16_FEATURE_MATRIX.md",
+      "remaining_risk": "Inherited 100 rows were not all re-executed.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-VISUAL-EVIDENCE",
+      "status": "PASS",
+      "requirement": "60 unique production PNG/60 unique SHA-256, 3 comparison composites, per-shot UTC/viewport/route/action/result and image/static provenance.",
+      "evidence": "docs/reports/R16_UI_SCREENSHOT_INDEX.json",
+      "remaining_risk": "Some mobile states are single-sample.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-GATE-MAPPING",
+      "status": "PARTIAL",
+      "requirement": "R15 28 gates mapped; inherited PASS/PARTIAL retained with R16 evidence, not renamed. R16 has 15 PASS/12 PARTIAL/1 FAIL.",
+      "evidence": "docs/reports/R16_GATES.md#r15-mapping",
+      "remaining_risk": "I18N and CI smoke are not green.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-RESOURCE",
+      "status": "PARTIAL",
+      "requirement": "No heavy local build; hosted CI/image used. Local disk 86G/194G free; production 37G/57G free and 2,522MiB available. Resource gate logs not re-run for a heavy local job.",
+      "evidence": "docs/reports/R16_SUMMARY.json#resources",
+      "remaining_risk": "No local peak sample.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-CI-IMAGE",
+      "status": "PARTIAL",
+      "requirement": "251df5d CI 49221370710 and image 49221369967 success; bc57728 CI/image success but not deployed. Image workflow smoke covers health/static, not browser flows.",
+      "evidence": "docs/reports/R16_SUMMARY.json#ci",
+      "remaining_risk": "No hosted browser smoke.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-BACKUP-RELEASE",
+      "status": "PASS",
+      "requirement": "Full backup /srv/backups/full-20261214-135206 23M with isolated restore PASS before deploy; no migrations; production runs same image. R16 tag/release not yet final.",
+      "evidence": "Full backup /srv/backups/full-20261214-135206 23M with isolated restore PASS; no migrations; production 251df5d-ci-32; tag v0.16.0; GitHub release https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.16.0.",
+      "remaining_risk": "Release tag is the deployed code; bc57728 remains source-only.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-GIT-DOCS",
+      "status": "PASS",
+      "requirement": "Conventional commits through bc57728; R16 docs/CHANGELOG/README being written; tag/release pending.",
+      "evidence": "Conventional commits through 251df5d/bc57728; R16 report/SUMMARY/FINDINGS/matrix/gates/ZIPs and CHANGELOG/README committed; tag v0.16.0 points at 251df5d.",
+      "remaining_risk": "Tag deliberately excludes the un-deployed bc57728 language-label fix.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-CLEANUP",
+      "status": "PASS",
+      "requirement": "Removed test user/digests/schedules/runs/notifications/topic/cluster; local old images and temp downloads removed; counts and disk before/after recorded.",
+      "evidence": "docs/reports/R16_SUMMARY.json#cleanup",
+      "remaining_risk": "AIUsageDaily/AIProviderAttempt retained by design.",
+      "release_blocker": false
+    },
+    {
+      "gate": "R16-OBSERVE",
+      "status": "PARTIAL",
+      "requirement": "Post-cleanup health 200, 30-minute web/worker log grep clean, disk/memory recorded. No full RSS/AI cycle or long observation window.",
+      "evidence": "docs/reports/R16_SUMMARY.json#observe",
+      "remaining_risk": "Short window.",
+      "release_blocker": false
+    }
+  ]
+}

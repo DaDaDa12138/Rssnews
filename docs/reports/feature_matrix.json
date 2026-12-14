@@ -1,828 +1,998 @@
 {
-  "round": "R15",
-  "generated_at_utc": "2026-12-13T17:40:23.791332+00:00",
-  "image": "rssnews/web:6a93970-ci-1",
-  "total": 100,
+  "round": "R16",
+  "generated_at_utc": "2026-12-14T07:20:00Z",
+  "image": "rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32",
+  "total": 118,
+  "summary": {
+    "NOT_VERIFIED": 83,
+    "PASS": 27,
+    "PARTIAL": 6,
+    "FAIL": 2
+  },
   "rows": [
     {
       "feature_id": "R13-001",
       "area": "Language contract",
       "feature": "UI locale is the default AI output language",
-      "status": "PASS",
-      "evidence": "Digests 79/85 `FOLLOW_UI` -> zh-Hans; brief 85 Chinese; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-002",
       "area": "Language contract",
       "feature": "Explicit output-language override",
-      "status": "PASS",
-      "evidence": "Digest 82 English, 81 Traditional Chinese, 84 Japanese; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-003",
       "area": "Language contract",
       "feature": "Article/source language never silently becomes output language",
-      "status": "PASS",
-      "evidence": "English BBC source summarized/translated into Chinese by default; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-004",
       "area": "Language contract",
       "feature": "Normalized target carried through prompts, cache, manifest",
-      "status": "PASS",
-      "evidence": "`ai_language`, `PROMPT_VERSION=3`, language in `cache_identity`; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-005",
       "area": "Language contract",
       "feature": "Unknown/auto language resolution",
-      "status": "PASS",
-      "evidence": "`auto` schedules resolve from account locale; 85 zh-Hans; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-006",
       "area": "Translation",
       "feature": "Article-level AI translation endpoint",
-      "status": "PASS",
-      "evidence": "20 real successes via `POST /reader/translate/article`; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-007",
       "area": "Translation",
       "feature": "Current-article UI entry, not whole-feed batch",
-      "status": "PASS",
-      "evidence": "`translation-zh-1440`, `translation-original-zh-1440`; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-008",
       "area": "Translation",
       "feature": "Original/translation toggle without losing AI-summary handlers",
-      "status": "PASS",
-      "evidence": "`.NB-feed-story-content` selector fix; `显示原文` restored article; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-009",
       "area": "Translation",
       "feature": "Paragraph/order/number preservation",
-      "status": "PASS",
-      "evidence": "Chinese body keeps 27 paragraphs; numbers and links preserved; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-010",
       "area": "Translation",
       "feature": "Cached translation reuse",
-      "status": "PASS",
-      "evidence": "Earlier hashes returned from `TranslationCache`; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-011",
       "area": "Translation",
       "feature": "Partial/failed state and no HTTP 500",
-      "status": "PASS",
-      "evidence": "3 invalid-JSON and 1 upstream 504 returned JSON `code=-1`; no retry UI beyond error text; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-012",
       "area": "Translation",
       "feature": "Legacy DeepLX/Bing provider retired",
-      "status": "PASS",
-      "evidence": "`newsblur_deeplx` removed from all compose files; `TRANSLATE_ENABLED=false`; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-013",
       "area": "Multi-source",
       "feature": "2-4 feed digest",
-      "status": "PASS",
-      "evidence": "79/80/82/83/84 real multi-feed digests; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-014",
       "area": "Multi-source",
       "feature": "Folder/topic scope",
-      "status": "PASS",
-      "evidence": "Folder and topic paths preserved; scope digest API; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-015",
       "area": "Multi-source",
       "feature": "Independent source-language filter",
-      "status": "PASS",
-      "evidence": "83 selected `source_language=en`, 17 English stories; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-016",
       "area": "Multi-source",
       "feature": "24h/72h/7d/14d/30d windows",
-      "status": "PASS",
-      "evidence": "24h preview, 72h/7d/14d digests; 30d bounded; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-017",
       "area": "Multi-source",
       "feature": "Depth/length control",
-      "status": "PASS",
-      "evidence": "`depth` option and length selector; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-018",
       "area": "Multi-source",
       "feature": "Zero-AI preview",
-      "status": "PASS",
-      "evidence": "`/reader/ai/digest/preview` returned counts/by_language/estimate; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-019",
       "area": "Multi-source",
       "feature": "Real manifest and history",
-      "status": "PASS",
-      "evidence": "`input_manifest` hashes; `/digest` history dialog; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-020",
       "area": "Multi-source",
       "feature": "Scheduled multi-source brief",
-      "status": "PASS",
-      "evidence": "85/86 via schedule 6/7; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-021",
       "area": "Briefs workspace",
       "feature": "Dedicated desktop `/reader/briefs/`",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-022",
       "area": "Briefs workspace",
       "feature": "Latest brief, history, schedules, alerts",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-023",
       "area": "Briefs workspace",
       "feature": "Mobile AI entry reuses existing surface",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-024",
       "area": "Briefs workspace",
       "feature": "Old `/reader/ai/brief/<id>` remains compatible",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-025",
       "area": "Schedules",
       "feature": "Follow-UI scheduled brief",
-      "status": "PASS",
-      "evidence": "Schedule 6 auto -> digest 85 zh-Hans; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-026",
       "area": "Schedules",
       "feature": "Fixed-language scheduled brief",
-      "status": "PASS",
-      "evidence": "Schedule 7 en -> digest 86 English; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-027",
       "area": "Schedules",
       "feature": "Real Beat dispatch",
-      "status": "PASS",
-      "evidence": "Runs 12/13 occurred without manual run-now; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-028",
       "area": "Schedules",
       "feature": "Notification links to brief",
-      "status": "PASS",
-      "evidence": "Notifications 10/11; `/reader/ai/brief/85; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-029",
       "area": "Ask",
       "feature": "First-load scopes available immediately",
-      "status": "PASS",
-      "evidence": "All/feed/folder rendered before hydration; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-030",
       "area": "Ask",
       "feature": "Topic scope hydration",
-      "status": "PASS",
-      "evidence": "`主题：AI 观察` appears after saved-search load; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-031",
       "area": "Ask",
       "feature": "Event scope hydration",
-      "status": "PARTIAL",
-      "evidence": "Cluster 115 existed but event scope did not appear in feed 35 Ask; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "PARTIAL",
-      "production_status": "PARTIAL"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-032",
       "area": "Ask",
       "feature": "Long scope option clipping fixed",
-      "status": "PASS",
-      "evidence": "624x276 dialog, submit inside; `ask-zh-720`; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-033",
       "area": "Mobile UI",
       "feature": "More sheet above dialogs",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-034",
       "area": "Mobile UI",
       "feature": "360px feed header no longer clipped",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-035",
       "area": "Mobile UI",
       "feature": "390px article width",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-036",
       "area": "Accessibility",
       "feature": "200% zoom / 720 CSS px reflow",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-037",
       "area": "i18n",
       "feature": "English plural `1 feed`",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-038",
       "area": "i18n",
       "feature": "Chinese brief count",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-039",
       "area": "i18n",
       "feature": "Topic placeholder text",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-040",
       "area": "AI output",
       "feature": "Brief `[[entity]]` markers rendered, not raw",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-041",
       "area": "AI output",
       "feature": "`[[#hash]]` citations mapped server-side",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-042",
       "area": "AI output",
       "feature": "Notification body has no raw markers",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-043",
       "area": "AI summary",
       "feature": "Single-story summary",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-044",
       "area": "AI summary",
       "feature": "Empty/image-only preflight",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-045",
       "area": "AI summary",
       "feature": "No billing for unusable content",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-046",
       "area": "AI summary",
       "feature": "Multi-language output",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-047",
       "area": "Accounting",
       "feature": "Per-day anonymized usage ledger",
-      "status": "PASS",
-      "evidence": "`AIUsageDaily` 5 rows, 796,966 tokens; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-048",
       "area": "Accounting",
       "feature": "Usage survives account cleanup",
-      "status": "PASS",
-      "evidence": "After user delete: 104 attempts, usage rows intact; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-049",
       "area": "Accounting",
       "feature": "Provider/estimated/unknown usage counts",
-      "status": "PASS",
-      "evidence": "Model records provider/estimated/unknown and may-have-billed; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-050",
       "area": "Safety",
       "feature": "AI budget and concurrency enforced",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-051",
       "area": "Safety",
       "feature": "Cache/lease ownership",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-052",
       "area": "Safety",
       "feature": "Retry and terminal states",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-053",
       "area": "UI",
       "feature": "English UI",
-      "status": "PASS",
-      "evidence": "`feed-en-1440`, `briefs-en-1440`; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-054",
       "area": "UI",
       "feature": "Dark theme",
-      "status": "PASS",
-      "evidence": "`feed-dark-zh-1440`, `briefs-dark-zh-1440`; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-055",
       "area": "UI",
       "feature": "English + dark",
-      "status": "PASS",
-      "evidence": "`feed-en-dark-1440`, `ask-en-dark-1440`; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-056",
       "area": "UI",
       "feature": "Mobile 320/360/390",
-      "status": "PASS",
-      "evidence": "Three widths; document width equals viewport; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-057",
       "area": "Privacy",
       "feature": "Non-staff storage row hidden",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-058",
       "area": "Operations",
       "feature": "Health live/ready/worker/AI",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-059",
       "area": "Operations",
       "feature": "Web/PG logs after deploy",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-060",
       "area": "Operations",
       "feature": "Full backup gate before deploy",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-061",
       "area": "CI",
       "feature": "Hosted tests and image build",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-062",
       "area": "Release",
       "feature": "Immutable image deploy",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-063",
       "area": "Evidence",
       "feature": "60-100 unique production screenshots with provenance",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R13-064",
       "area": "Cleanup",
       "feature": "Test account/data removed, usage retained",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-065",
       "area": "Translation pipeline",
       "feature": "Structured block extraction preserves headings/lists/quotes/code/tables/links/images",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-066",
       "area": "Translation pipeline",
       "feature": "Background job with progress, cancel, retry, lease and partial persistence",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-067",
       "area": "Translation pipeline",
       "feature": "Partial coverage is explicit, never padded with source text",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-068",
       "area": "Translation pipeline",
       "feature": "Bilingual paragraph reading on desktop and mobile",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-069",
       "area": "Multi-source",
       "feature": "True multi-select source languages with OR filter",
-      "status": "PASS",
-      "evidence": "digests 94 [ja,en] 31 stories, 95 [zh,ja] 22, 96 [zh,en] 60; schedule 9 [ja,en] 10; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-070",
       "area": "Schedules",
       "feature": "Scheduled source-language filter persisted and dispatched",
-      "status": "PASS",
-      "evidence": "migration 0033; digest 98 source_languages [ja,en], 10 stories; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-071",
       "area": "Preview",
       "feature": "Preview counts exclude unreadable/image-only stories",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-072",
       "area": "Citations",
       "feature": "Claim-to-source citations validated against read stories",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-073",
       "area": "Reading",
       "feature": "Mobile article detail at 390/360/320 full width",
-      "status": "PARTIAL",
-      "evidence": "390 full body `mobile-article-full-zh-390`; 360/320 list/detail partial; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "PARTIAL",
-      "production_status": "PARTIAL"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-074",
       "area": "Translation UI",
       "feature": "Translation binds to the visible article, not a stale selection",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-075",
       "area": "Auth",
       "feature": "Landing prefixed login form authenticates",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-076",
       "area": "Mobile navigation",
       "feature": "More sheet closes when another workspace opens",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-077",
       "area": "Briefs workspace",
       "feature": "Desktop/mobile entry, latest, history, schedules, notification deep links",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-078",
       "area": "Ask",
       "feature": "Event scope with real two-source cluster",
-      "status": "PARTIAL",
-      "evidence": "cluster 33 two sources; Ask dialog shows event scope; no answer submitted; R15 screenshots",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "PARTIAL",
-      "production_status": "PARTIAL"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-079",
       "area": "Accounting",
       "feature": "Per-attempt and daily usage survive business-row cleanup",
-      "status": "PASS",
-      "evidence": "210 attempts/1,429,096 tokens; 6 daily rows; R14 window 102/605,676 all provider; rechecked on R15 6a93970 where applicable",
+      "status": "NOT_VERIFIED",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED"
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-080",
       "area": "CI/image",
       "feature": "Hosted full suite, frontend build, candidate image and smoke",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-081",
       "area": "Brief rendering",
       "feature": "Legacy brief rows without citations remain renderable",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R14-082",
       "area": "Cleanup",
       "feature": "R14 test account/data removed, usage retained",
       "status": "NOT_VERIFIED",
-      "evidence": "Not re-exercised in R15; preserved by full suite/route inventory",
+      "evidence": "Inherited capability from R15; not re-executed in R16. See R15 evidence and R16_GATES mapping.",
       "entry_status": "REACHABLE",
       "flow_status": "NOT_RUN",
-      "production_status": "NOT_RUN"
+      "production_status": "NOT_VERIFIED",
+      "round": "R16",
+      "fix_state": "INHERITED"
     },
     {
       "feature_id": "R15-001",
@@ -832,7 +1002,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "briefs-latest-zh-1440, brief-99-zh-1440, mobile-briefs-zh-390; tests_app_shell"
+      "evidence": "AppShell rail/topbar/one main re-observed on 60 screenshots. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-002",
@@ -842,7 +1014,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "briefs-latest/history/schedules/alerts-zh-1440; 8 digests, 3 schedules, 2 notifications"
+      "evidence": "Latest/history/schedules sections captured after scrolling to their actual IDs. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-003",
@@ -852,7 +1026,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "brief-99/100/101/102/103/105/106/107/108; 65 screenshots"
+      "evidence": "Brief detail content-first with themes and analysis details. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-004",
@@ -862,7 +1038,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "mobile-article-zh-320/360/390, full width, no horizontal scroll"
+      "evidence": "320/360/390 article text/images visible; no duplicate title. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-005",
@@ -872,7 +1050,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "mobile-translation-zh-390; job request fired; Chinese title/body"
+      "evidence": "Mobile 文A started a job and rendered translation on 251. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-006",
@@ -882,17 +1062,21 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "mobile-bilingual-zh-390; .NB-ai-translation-original block per paragraph"
+      "evidence": "Mobile bilingual pairs rendered. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-007",
       "area": "Responsive",
       "feature": "720 CSS px / 200% zoom single-pane reader",
-      "status": "PASS",
+      "status": "PARTIAL",
       "entry_status": "REACHABLE",
-      "flow_status": "COMPLETED",
-      "production_status": "VERIFIED",
-      "evidence": "reader-feed-zh-720, reader-article-zh-720; right pane width 720 at 720"
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL",
+      "evidence": "720 CSS viewport single-pane; real 200% zoom NOT_RUN. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-008",
@@ -902,7 +1086,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "#story_titles z-index auto; tests_app_shell regression; tap opens 35:402917"
+      "evidence": "Story rows remained hit-testable after R15 fix; taps opened detail. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-009",
@@ -912,7 +1098,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": ".NB-feedbar z-index 20; elementsFromPoint starts with toggle; drawer opens"
+      "evidence": "Feedbar toggle worked at 390 after z-index fix. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-010",
@@ -922,7 +1110,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "ask-all/folder/topic/event-zh-1440; event fixture two sources"
+      "evidence": "Five Ask scopes captured. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-011",
@@ -932,7 +1122,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "PARTIAL",
       "production_status": "PARTIAL",
-      "evidence": "ai_rich only renders valid [[#hash]]; current model emitted entity markers, map empty"
+      "evidence": "Citation IDs and coverage persisted; semantic support not evaluated. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-012",
@@ -942,7 +1134,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "runs 20/21 -> digests 107/108; notifications 14/15 -> /reader/ai/brief/107|108"
+      "evidence": "Runs 22/23 -> digests 122/123 -> notifications 16/17. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-013",
@@ -952,7 +1146,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "?open=scheduled-briefs&schedule id opens Edit brief form; schedule-edit-zh-1440"
+      "evidence": "Schedule editor screenshot and deep link retained. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-014",
@@ -962,17 +1158,21 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "notifications-zh-1440, mobile-notifications-zh-390; title and /reader/ai/brief/108"
+      "evidence": "Notification panel and brief targets captured. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-015",
       "area": "i18n",
       "feature": "Model/status labels localized in Chinese UI",
-      "status": "PARTIAL",
+      "status": "FAIL",
       "entry_status": "REACHABLE",
       "flow_status": "PARTIAL",
       "production_status": "PARTIAL",
-      "evidence": "brief detail shows Done and prompt version —; status choice label not lazy-translated"
+      "evidence": "Status/time localized, but Korean glyphs box and digest labels remain English. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-016",
@@ -982,7 +1182,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "PARTIAL",
       "production_status": "PARTIAL",
-      "evidence": "mobile-more-zh-390 renders sheet; close/focus not re-measured in final image"
+      "evidence": "More sheet opens/closes visually; focus trap and scroll lock not instrumented. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-017",
@@ -992,7 +1194,9 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "mobile-feed-zh-360; All Site Stories fully visible; comparison/mobile-header-360"
+      "evidence": "360 feed header fits. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
     },
     {
       "feature_id": "R15-018",
@@ -1002,7 +1206,243 @@
       "entry_status": "REACHABLE",
       "flow_status": "COMPLETED",
       "production_status": "VERIFIED",
-      "evidence": "digests 100/101/105/106 source_languages lists; preview by_language; 2 sources"
+      "evidence": "Multi-select OR source languages visible and used in preview. R16 production 251df5d-ci-32.",
+      "round": "R16",
+      "fix_state": "RECHECKED"
+    },
+    {
+      "feature_id": "R16-001",
+      "area": "AI summary workspace",
+      "feature": "Source picker with selected count, search, all/clear and overlap de-duplication",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Picker rendered 4 feeds and selected 2 sources; preview count matched selection.",
+      "evidence_image": "production/digest-preview-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-002",
+      "area": "AI summary workspace",
+      "feature": "24h/72h/168h/336h/720h window and depth controls",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Window and depth controls visible; preview returned 72h/zh-Hans.",
+      "evidence_image": "production/digest-preview-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-003",
+      "area": "AI summary workspace",
+      "feature": "OR source-language multi-select",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "zh/en selection yielded zh-Hans/en/unknown distribution.",
+      "evidence_image": "production/digest-preview-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-004",
+      "area": "AI summary workspace",
+      "feature": "Structured zero-AI preview with candidate/readable/truncated counts and sample",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "206 readable/335 picked/2 sources/1,928 tokens and 5 samples; no AI call.",
+      "evidence_image": "production/digest-preview-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-005",
+      "area": "AI summary workspace",
+      "feature": "No-content and title-only states with zero provider call",
+      "status": "PARTIAL",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "CI_ONLY",
+      "fix_state": "NEW",
+      "evidence": "Isolated tests cover no_new/no_content/title_only; no production fixture.",
+      "evidence_image": "production/R16_GATES.md",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-006",
+      "area": "AI summary workspace",
+      "feature": "Generate/result/history with localized time and persisted options",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Digest 117 done; history row local 13:47; options sent/prompt/citation_audit persisted.",
+      "evidence_image": "production/digest-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-007",
+      "area": "Brief detail",
+      "feature": "Content-first themes with single h1 and closed analysis details",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Themes precede aside; one h1; details closed.",
+      "evidence_image": "production/brief-117-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-008",
+      "area": "Brief detail",
+      "feature": "Numbered claim citations link to actually sent stories",
+      "status": "PARTIAL",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "PARTIAL",
+      "fix_state": "NEW",
+      "evidence": "7/7 themes cite source ids; semantic support not evaluated.",
+      "evidence_image": "production/brief-117-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-009",
+      "area": "Brief detail",
+      "feature": "Mobile 390 content before metadata and no horizontal overflow",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Main top 293, aside 1146; scrollWidth 390.",
+      "evidence_image": "production/mobile-brief-117-zh-360.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-010",
+      "area": "Briefs workspace",
+      "feature": "Tabs latest/history/schedules and compact schedule rows",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Sections scrolled to real IDs and captured separately.",
+      "evidence_image": "production/briefs-schedules-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-011",
+      "area": "Plans",
+      "feature": "Natural Beat run, digest and notification chain on final image",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Runs 22/23, digests 122/123, notifications 16/17.",
+      "evidence_image": "production/briefs-schedules-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-012",
+      "area": "Reader",
+      "feature": "1024px list drawer and wider article column",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Grid 300/5/643; text 523px.",
+      "evidence_image": "production/reader-feed-zh-1024.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-013",
+      "area": "Reader",
+      "feature": "320/360/390 true article body without duplicate title",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Real paragraphs/images visible at all three widths.",
+      "evidence_image": "production/comparison/article-widths.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-014",
+      "area": "Ask",
+      "feature": "Event scope answer with a real source link",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "Chinese cited answer from 35:402917.",
+      "evidence_image": "production/ask-event-answer-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-015",
+      "area": "i18n/font",
+      "feature": "Korean glyphs readable in brief output",
+      "status": "FAIL",
+      "entry_status": "REACHABLE",
+      "flow_status": "FAILED",
+      "production_status": "FAILED",
+      "fix_state": "NEW",
+      "evidence": "Font served but boxes remain; :lang(ko) not applied.",
+      "evidence_image": "production/brief-120-ko-1280.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-016",
+      "area": "i18n",
+      "feature": "Localized brief status and timestamps",
+      "status": "PASS",
+      "entry_status": "REACHABLE",
+      "flow_status": "COMPLETED",
+      "production_status": "VERIFIED",
+      "fix_state": "NEW",
+      "evidence": "完成 and 2026-12-14 13:47.",
+      "evidence_image": "production/briefs-history-zh-1440.png",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-017",
+      "area": "Accessibility",
+      "feature": "Real 200% browser zoom",
+      "status": "NOT_VERIFIED",
+      "entry_status": "REACHABLE",
+      "flow_status": "NOT_RUN",
+      "production_status": "NOT_RUN",
+      "fix_state": "NEW",
+      "evidence": "Not exercised; 720 viewport is not zoom.",
+      "evidence_image": "production/R16_GATES.md",
+      "round": "R16"
+    },
+    {
+      "feature_id": "R16-018",
+      "area": "Release",
+      "feature": "Final image matches deployed source and evidence",
+      "status": "PARTIAL",
+      "entry_status": "REACHABLE",
+      "flow_status": "PARTIAL",
+      "production_status": "PARTIAL",
+      "fix_state": "NEW",
+      "evidence": "Production 251df5d-ci-32; source HEAD bc57728 not deployed due artifact transfer.",
+      "evidence_image": "production/R16_GATES.md",
+      "round": "R16"
     }
   ]
 }

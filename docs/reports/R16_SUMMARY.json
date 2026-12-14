@@ -1,0 +1,784 @@
+{
+  "schema_version": "r16-1",
+  "round": "R16",
+  "generated_at_utc": "2026-12-14T07:25:00Z",
+  "status": "released",
+  "baseline": {
+    "r15_tag": "v0.15.0",
+    "r15_code": "6a93970",
+    "production_before": "rssnews/web:6a93970-ci-1",
+    "repo_head": "bc57728"
+  },
+  "final": {
+    "production_image": "rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32",
+    "image_id": "sha256:d8e54a15e56588a6e53f72e2e20842fcc37de90a73f73e2709ab162c46a124f0",
+    "static_manifest_sha256": "7bdc9339673127b8d7e03ffc9ef75ec048bf6fd221a8a9d83c1d99aa0b06e086",
+    "image_built_at": "2026-12-14T05:43:17Z",
+    "source_head": "bc57728",
+    "deployed_source": "251df5d",
+    "mismatch": "bc57728 language-label fix is source-only; artifact transfer stalled. Production and all screenshots are 251df5d-ci-32.",
+    "release_tag": "v0.16.0",
+    "release_target": "251df5d86f02bb9bbb7aad321ded73c2e58541c5"
+  },
+  "design_references": [
+    "NetNewsWire macOS/iOS screenshots",
+    "Readwise Reader appearance/navigation/filtered views",
+    "Inoreader 2026 top bar",
+    "Linear redesign notes",
+    "Feedly reading experience",
+    "W3C APG dialog, WCAG 2.2 reflow/quickref",
+    "Playwright locators/assertions"
+  ],
+  "ui_design_system": "docs/R16_DESIGN_SYSTEM.md",
+  "page_migration": {
+    "app_shell": [
+      "reader",
+      "digest",
+      "briefs",
+      "brief-detail",
+      "notifications"
+    ],
+    "legacy": [
+      "account",
+      "preferences",
+      "OPML",
+      "feed management",
+      "tracking dialogs",
+      "Ask dialog"
+    ],
+    "single_main": true,
+    "primary_mobile_entries": 5
+  },
+  "component_inventory": [
+    "Button",
+    "IconButton",
+    "FormField",
+    "Select",
+    "Menu",
+    "Popover",
+    "Drawer",
+    "Dialog",
+    "Tabs",
+    "ListRow",
+    "Status",
+    "Empty",
+    "Error",
+    "Loading",
+    "ReaderContent",
+    "SourceCitation"
+  ],
+  "app_shell": {
+    "template": "templates/reader/app_shell.xhtml",
+    "rail": "templates/reader/_app_rail.xhtml",
+    "js": "media/js/newsblur/views/app_shell.js",
+    "screenshots": 60
+  },
+  "navigation_map": {
+    "rail": [
+      "home",
+      "all",
+      "AI summary",
+      "AI briefs",
+      "add"
+    ],
+    "rail_footer": [
+      "theme",
+      "filters",
+      "preferences",
+      "account"
+    ],
+    "topbar": [
+      "breadcrumb",
+      "theme",
+      "notifications",
+      "avatar"
+    ],
+    "mobile_more": [
+      "translate",
+      "style",
+      "topics",
+      "events",
+      "digest",
+      "briefs",
+      "notifications",
+      "settings"
+    ]
+  },
+  "summary_workspace": {
+    "route": "/digest",
+    "intro": true,
+    "source_picker": true,
+    "windows_hours": [
+      24,
+      72,
+      168,
+      336,
+      720
+    ],
+    "source_languages_or": true,
+    "depth": [
+      "brief",
+      "detailed"
+    ],
+    "preview": true,
+    "result": true,
+    "history": true,
+    "mobile_columns": 1
+  },
+  "summary_preview": {
+    "zero_ai_call": true,
+    "production_example": {
+      "readable": 206,
+      "picked": 335,
+      "sources": 2,
+      "estimated_tokens": 1928,
+      "output_language": "zh-Hans",
+      "state": "normal_multi"
+    },
+    "sample_count": 5,
+    "note": "Preview does not call the AI provider."
+  },
+  "summary_coverage": {
+    "digests": {
+      "117": 181,
+      "118": 2,
+      "119": 406,
+      "120": 88,
+      "121": 371,
+      "122": 18,
+      "123": 16
+    },
+    "multi_source": 6,
+    "languages": [
+      "zh-Hans",
+      "zh-Hant",
+      "en",
+      "ja",
+      "ko"
+    ],
+    "windows": [
+      24,
+      72,
+      168
+    ]
+  },
+  "brief_reading_layout": {
+    "content_first": true,
+    "single_h1": true,
+    "analysis_details": "closed <details>",
+    "mobile_aside_order": "after content",
+    "1024_layout": "one column",
+    "themes_with_citations": true
+  },
+  "brief_workspace": {
+    "route": "/reader/briefs/",
+    "sections": [
+      "latest",
+      "history",
+      "schedules"
+    ],
+    "alerts": "shared notifications; no duplicate full history",
+    "empty_states": true
+  },
+  "schedule_editor_validation": {
+    "schedules": 3,
+    "active": 2,
+    "paused": 1,
+    "editor_deep_link": true,
+    "payload_fields": [
+      "name",
+      "cadence",
+      "local_time",
+      "timezone",
+      "weekday",
+      "scope_kind",
+      "feed_ids",
+      "folder",
+      "topic_id",
+      "window_hours",
+      "max_stories",
+      "language",
+      "source_languages",
+      "style",
+      "incremental",
+      "active"
+    ],
+    "run_history": true
+  },
+  "notification_flow": {
+    "notifications": 2,
+    "targets": [
+      "/reader/ai/brief/122",
+      "/reader/ai/brief/123"
+    ],
+    "model_calls_on_open": 0,
+    "read_state": "owner scoped"
+  },
+  "reading_reflow": {
+    "320": {
+      "body_visible": true,
+      "scroll_width": 320,
+      "duplicate_title": false
+    },
+    "360": {
+      "body_visible": true,
+      "scroll_width": 360,
+      "duplicate_title": false
+    },
+    "390": {
+      "body_visible": true,
+      "scroll_width": 390,
+      "duplicate_title": false
+    },
+    "720": {
+      "layout": "single pane"
+    },
+    "1024": {
+      "grid": "300px 5px 643px",
+      "text_width": 523
+    },
+    "1280": {
+      "layout": "three pane"
+    },
+    "1440": {
+      "layout": "three pane"
+    },
+    "real_200_percent_zoom": "NOT_RUN"
+  },
+  "ui_font_validation": {
+    "korean_asset": "apps/reader/static/fonts/NotoSansKR-Regular.ttf",
+    "asset_bytes": 5900000,
+    "served": true,
+    "korean_glyphs": "FAILED boxes on brief 120",
+    "cause": "@font-face scoped to :lang(ko); output language not emitted"
+  },
+  "ui_accessibility_validation": {
+    "reflow_320": "PASS",
+    "focus_visible": "partial",
+    "dialog_escape": "PASS",
+    "focus_trap": "NOT_RUN",
+    "scroll_lock": "NOT_RUN",
+    "real_zoom": "NOT_RUN",
+    "contrast_sample": "not measured programmatically",
+    "wcag_certification": false
+  },
+  "ui_performance": {
+    "measurement": "not benchmarked; no controlled before baseline",
+    "css_budget": {
+      "max_important": 123,
+      "distinct_hex": 646
+    },
+    "new_requests": 0
+  },
+  "ui_before_after": {
+    "digest": "empty right pane -> intro/preview/result/history",
+    "brief": "metadata first + 4 titles -> content first + one h1",
+    "1024": "403px text -> 523px text",
+    "mobile": "duplicate title -> single title",
+    "font": "asset added, glyph application failed"
+  },
+  "translation_live_cases": [
+    {
+      "job": 1,
+      "story": "35:402917",
+      "source": "en",
+      "target": "zh-Hans",
+      "blocks": 34,
+      "done": 34,
+      "status": "done"
+    },
+    {
+      "job": 2,
+      "story": "35:6e853b",
+      "target": "zh-Hans",
+      "status": "done"
+    },
+    {
+      "job": 3,
+      "story": "35:2a23e6",
+      "target": "ja",
+      "status": "done"
+    },
+    {
+      "job": 4,
+      "story": "35:6ed573",
+      "target": "ko",
+      "status": "done"
+    }
+  ],
+  "bilingual_reading": {
+    "desktop": true,
+    "mobile": true,
+    "extra_calls_on_toggle": 0,
+    "paragraph_original": "NB-ai-translation-original"
+  },
+  "citation_claims_validation": {
+    "contract": "[[#story_hash]] validated against the actual sent set",
+    "digests": {
+      "116": {
+        "themes": 3,
+        "with_sources": 3,
+        "coverage": 1.0
+      },
+      "117": {
+        "themes": 7,
+        "with_sources": 7,
+        "coverage": 1.0,
+        "source_ids": 21
+      },
+      "118": {
+        "themes": 3,
+        "with_sources": 2,
+        "coverage": 0.667
+      },
+      "119": {
+        "themes": 8,
+        "with_sources": 8,
+        "coverage": 1.0,
+        "source_ids": 22
+      },
+      "120": {
+        "themes": 8,
+        "with_sources": 8,
+        "coverage": 1.0
+      },
+      "121": {
+        "themes": 8,
+        "with_sources": 8,
+        "coverage": 1.0,
+        "source_ids": 19
+      },
+      "122": {
+        "themes": 6,
+        "with_sources": 6,
+        "coverage": 1.0
+      },
+      "123": {
+        "themes": 8,
+        "with_sources": 8,
+        "coverage": 1.0
+      }
+    },
+    "invalid_ids_dropped": true,
+    "historical_no_map": "rendered without claim links",
+    "prompt_version": "r16-2026-12-14"
+  },
+  "citation_support_review": {
+    "semantic_support": "not_evaluated",
+    "method": "ID membership only",
+    "sample_count": 0,
+    "original_excerpt_stored": false,
+    "claim": "citations are pointers, not proof"
+  },
+  "incremental_no_content": {
+    "states": [
+      "no_new",
+      "no_content",
+      "title_only",
+      "one_valid_story",
+      "normal_multi"
+    ],
+    "zero_call_tested": true,
+    "zero_call_production_observed": false,
+    "one_valid_story_production": [
+      116,
+      118
+    ],
+    "normal_multi_production": [
+      117,
+      119,
+      120,
+      121
+    ]
+  },
+  "provider_attempts": {
+    "total_all_time": 393,
+    "ok": 392,
+    "http_error": 1,
+    "r16_window": 59,
+    "r16_ok": 59,
+    "r16_http_error": 0,
+    "window_utc": [
+      "2026-12-14T01:38:45Z",
+      "2026-12-14T06:41:51Z"
+    ]
+  },
+  "local_gate_rejections": {
+    "digest_104": "HTTP 429 too many AI requests in flight; no provider attempt; may_have_billed=false"
+  },
+  "ai_usage_by_feature": {
+    "manual_digest": {
+      "attempts": 53,
+      "tokens": 536498
+    },
+    "manual_translate": {
+      "attempts": 4,
+      "tokens": 19293
+    },
+    "scheduled_digest": {
+      "attempts": 2,
+      "tokens": 16224
+    }
+  },
+  "usage_delta_reconciliation": {
+    "r15_tokens": 2319668,
+    "r16_tokens": 2891683,
+    "delta": 572015,
+    "r16_attempts": 59,
+    "note": "R16 window begins 2026-12-14T00:00Z; 59 attempts x actual tokens."
+  },
+  "usage_retention_reconciliation": {
+    "ai_usage_daily_rows": 6,
+    "attempts_retained": 393,
+    "test_account_deleted": true,
+    "tokens_retained": 2891683
+  },
+  "automatic_budget": {
+    "daily_tokens": 2000000,
+    "monthly_tokens": 10000000,
+    "auto_daily": 600000,
+    "auto_monthly": 3000000,
+    "concurrency": 2,
+    "status": "held; digest 104 rejected locally"
+  },
+  "ai_cost": {
+    "currency": "UNKNOWN",
+    "reason": "no reconciled provider invoice",
+    "zero_claimed": false
+  },
+  "ai_quality_evaluation": {
+    "sample": "117 English multi-source, 120 Korean, 121 Japanese, 122/123 scheduled, Ask event",
+    "manual_readability": "good for zh/en/ja; Korean unreadable glyphs",
+    "semantic_support": "not scored",
+    "user_feedback": "none collected"
+  },
+  "schedule_live_timeline": [
+    {
+      "schedule": 15,
+      "timezone": "Asia/Shanghai",
+      "local": "13:28",
+      "occurrence": "15:20261214T052800Z",
+      "run": 22,
+      "digest": 122,
+      "notification": 16,
+      "status": "done"
+    },
+    {
+      "schedule": 16,
+      "timezone": "Asia/Shanghai",
+      "local": "13:33",
+      "occurrence": "16:20261214T053300Z",
+      "run": 23,
+      "digest": 123,
+      "notification": 17,
+      "status": "done"
+    }
+  ],
+  "event_membership_race": {
+    "cluster": 126,
+    "members": [
+      "35:402917",
+      "10:0efc00"
+    ],
+    "created_at": "2026-12-14T05:46:11Z",
+    "ownership": "exclusive fixture; deleted with test user",
+    "unique_constraint": "R14 savepoint+re-read regression retained"
+  },
+  "test_data_ownership": {
+    "user": "r16_probe_prod",
+    "pk": 20,
+    "deleted": true,
+    "owned_digests": 17,
+    "schedules": 3,
+    "runs": 2,
+    "notifications": 2,
+    "topics": 1,
+    "translation_jobs": 3
+  },
+  "production_audit_coverage": {
+    "window_utc": [
+      "2026-12-14T00:28:00Z",
+      "2026-12-14T07:18:00Z"
+    ],
+    "web_logs": "2h clean; post-cleanup 30m clean",
+    "worker_logs": "30m clean",
+    "pg_logs": "2h clean except 3 audit query errors",
+    "redis": "PING/keyspace checked",
+    "health": "live/ready/worker/ai 200",
+    "disk": "37G used/57G free",
+    "memory": "2,522MiB available",
+    "stale_feeds": "7/44 >30d (PROD-004 OPEN)",
+    "stories": 5393,
+    "feeds": 44
+  },
+  "production_log_windows": [
+    {
+      "from": "2026-12-14T05:15:00Z",
+      "to": "2026-12-14T07:18:00Z",
+      "source": "web/worker/PG",
+      "result": "no app ERROR/Traceback/500"
+    }
+  ],
+  "production_findings": {
+    "total": 127,
+    "r16_new": 14,
+    "open": 19,
+    "r15_inherited": 113
+  },
+  "findings_history": {
+    "r15": 113,
+    "r16": 14,
+    "preserved_ids": true
+  },
+  "feature_entry_matrix": {
+    "total": 118,
+    "PASS": 27,
+    "PARTIAL": 6,
+    "FAIL": 2,
+    "NOT_VERIFIED": 83,
+    "source": "feature_matrix.json"
+  },
+  "ui_flow_validation": {
+    "total": 12,
+    "COMPLETED": 8,
+    "PARTIAL": 3,
+    "FAILED": 1,
+    "source": "ui_flow_results.json"
+  },
+  "ui_screenshot_validation": {
+    "production": 60,
+    "unique_sha256": 60,
+    "comparison": 3,
+    "supplementary": 0,
+    "index": "R16_UI_SCREENSHOT_INDEX.json",
+    "all_final_image": true
+  },
+  "ui_version_provenance": {
+    "image_tag": "251df5d-ci-32",
+    "image_id": "sha256:d8e54a15e56588a6e53f72e2e20842fcc37de90a73f73e2709ab162c46a124f0",
+    "static_manifest_sha256": "7bdc9339673127b8d7e03ffc9ef75ec048bf6fd221a8a9d83c1d99aa0b06e086",
+    "capture_time_source": "file mtime UTC",
+    "mismatch": "bc57728 source ahead"
+  },
+  "ui_production_coverage": {
+    "desktop_widths": [
+      720,
+      1024,
+      1280,
+      1440
+    ],
+    "mobile_widths": [
+      320,
+      360,
+      390
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "locales": [
+      "zh-Hans"
+    ],
+    "flows": [
+      "reader",
+      "digest",
+      "briefs",
+      "brief",
+      "ask",
+      "notifications",
+      "translation"
+    ]
+  },
+  "original_gate_mapping": {
+    "r15_total": 28,
+    "r15_pass": 24,
+    "r15_partial": 4,
+    "mapping": "R16_GATES.md#r15-mapping",
+    "renamed_to_green": false
+  },
+  "ci_test_jobs": [
+    {
+      "run": 49221370710,
+      "sha": "251df5d",
+      "workflow": "CI",
+      "conclusion": "success",
+      "jobs": [
+        "Django checks and tests",
+        "Deploy script scenarios",
+        "Compose config renders"
+      ]
+    },
+    {
+      "run": 49229782970,
+      "sha": "bc57728",
+      "workflow": "CI",
+      "conclusion": "success"
+    }
+  ],
+  "frontend_build": {
+    "collectstatic": true,
+    "esbuild": true,
+    "css_budget": "tests_css 10 OK; MAX_IMPORTANT=123",
+    "js_bundle": "common manifest hash changed; staticfiles manifest hash 7bdc9339..."
+  },
+  "image_smoke": {
+    "image": "251df5d-ci-32",
+    "health": [
+      "live",
+      "ready"
+    ],
+    "static": "served",
+    "browser_smoke": "NOT_RUN in CI"
+  },
+  "image_provenance": {
+    "archive_sha256": "a94e01b1fffcbf1c176b3e486c74c08f71ccd80336c4fa0f5eb79cc0d1fbce2c",
+    "image_id": "sha256:d8e54a15e56588a6e53f72e2e20842fcc37de90a73f73e2709ab162c46a124f0",
+    "inspect_id": "sha256:d8e54a15e56588a6e53f72e2e20842fcc37de90a73f73e2709ab162c46a124f0",
+    "tree": "f6cab77b938c404f93ce7f09cda6e4580c71b90e",
+    "workflow": 49221369967
+  },
+  "backup_gate": {
+    "path": "/srv/backups/full-20261214-135206",
+    "size": "23M",
+    "isolated_restore": "PASS",
+    "tables": 60,
+    "redis_keys": 3160,
+    "media_entries": 6645
+  },
+  "backup_verification": {
+    "checksums": "OK",
+    "restore": "isolated restore PASS",
+    "r15_gap": "R15 isolated restore was NOT_RUN; R16 ran it"
+  },
+  "release_history": {
+    "r15": "v0.15.0",
+    "r16": "v0.16.0"
+  },
+  "git_conventions": {
+    "conventional_commits": true,
+    "commits": [
+      "c43aa13",
+      "f711393",
+      "2a9abfb",
+      "7943664",
+      "5167c17",
+      "251df5d",
+      "bc57728"
+    ],
+    "force_push": false,
+    "docs_commit": "docs: record the R16 Design 2.0 release",
+    "tag": "v0.16.0"
+  },
+  "readme_review": {
+    "r16_updated": true
+  },
+  "resource_gate_attempts": {
+    "local_heavy": "not run; hosted CI used",
+    "production_memory_mib": 2522,
+    "production_disk": "37G/57G"
+  },
+  "resource_samples": {
+    "local_disk": "86G used/194G free",
+    "production_disk": "37G used/57G free",
+    "production_mem_available_mib": 2522
+  },
+  "build_count": {
+    "ci_runs": 2,
+    "image_builds": 2,
+    "deployed": 1
+  },
+  "cleanup_local": {
+    "removed_images": [
+      "402fc29-ci-1",
+      "3629991-ci-1"
+    ],
+    "removed_temp": [
+      "/tmp/r16-image",
+      "/tmp/art33b.zip"
+    ],
+    "kept_images": [
+      "251df5d-ci-32",
+      "5167c17-ci-31",
+      "7943664-ci-30",
+      "2a9abfb-ci-29"
+    ],
+    "disk_after": "86G used/194G free"
+  },
+  "cleanup_production": {
+    "removed_user": "r16_probe_prod",
+    "removed_digests": 17,
+    "removed_schedules": 3,
+    "removed_runs": 2,
+    "removed_notifications": 2,
+    "removed_topics": 1,
+    "removed_jobs": 3,
+    "removed_clusters": 1,
+    "removed_members": 2,
+    "before": {
+      "users": 3,
+      "digests": 45,
+      "schedules": 3,
+      "runs": 2,
+      "notifications": 2,
+      "topics": 1,
+      "clusters": 100,
+      "members": 163
+    },
+    "after": {
+      "users": 2,
+      "digests": 28,
+      "schedules": 0,
+      "runs": 0,
+      "notifications": 0,
+      "topics": 0,
+      "clusters": 99,
+      "members": 161
+    },
+    "retained": [
+      "AIUsageDaily",
+      "AIProviderAttempt",
+      "StorySummary"
+    ]
+  },
+  "backup_retention": {
+    "current": "full-20261214-135206",
+    "previous": "full-20261214-010714",
+    "policy": "keep current and one verified recovery point; no bulk deletion"
+  },
+  "protected_recovery_targets": [
+    "full-20261214-135206",
+    "full-20261214-010714",
+    "rssnews/web:251df5d-ci-32",
+    "rssnews/web:5167c17-ci-31"
+  ],
+  "disk_before_after": {
+    "local_before": "87G used/193G free",
+    "local_after": "86G used/194G free",
+    "production_before": "37G used/57G free",
+    "production_after": "37G used/57G free"
+  },
+  "evidence_package_validation": {
+    "general_zip": "R16_EVIDENCE.zip, 14 entries, 0 PNG, testzip OK",
+    "ui_zip": "R16_UI_EVIDENCE.zip, 68 entries, 63 PNG (60 production + 3 comparison), testzip OK",
+    "png_count": 60,
+    "ui_png_count": 63
+  },
+  "gates": {
+    "PASS": 17,
+    "PARTIAL": 10,
+    "FAIL": 1,
+    "NOT_RUN": 0,
+    "total": 28
+  },
+  "next_round_recommendations": [
+    "Deploy bc57728 or successor from a healthy artifact path",
+    "Emit lang=ko on brief output and re-capture Korean",
+    "Score semantic support on a bounded citation sample",
+    "Run real 200% browser zoom and focus/scroll-lock instrumentation",
+    "Add hosted browser smoke to image workflow",
+    "Observe a weekly schedule and no-new scheduled window"
+  ],
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.16.0",
+  "tag": "v0.16.0",
+  "tag_target": "251df5d86f02bb9bbb7aad321ded73c2e58541c5"
+}

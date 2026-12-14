@@ -1,5 +1,53 @@
 # Changelog
 
+## v0.16.0 — Design 2.0：完整 AI 摘要工作区、正文优先简报与可验证引用（生产发布，2026-12-14）
+
+状态：**已开发、840 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、真实生产摘要/简报/翻译/自然调度复验**。28 个 gate 中 17 PASS / 10 PARTIAL / 1 FAIL；韩文字体、digest 语言标签、200% 缩放、语义引用支撑仍未全绿。
+
+### Design 2.0 与壳层
+
+- 新增 `docs/R16_DESIGN_SYSTEM.md`：记录 NetNewsWire、Readwise、Inoreader、Linear、Feedly、W3C APG/WCAG 2.2、Playwright 的参考与取舍；统一 token、组件、页面→状态→入口→API 映射。
+- 阅读器、AI 摘要、AI 简报、简报详情、通知共用 AppShell；移动端五个主入口，Saved 收进 More，不新增第六个图标。
+- 1024px 新增 769–1100px 列表抽屉：列表 300px，正文列 643px，正文宽度 523px（此前 403px）；`is_narrow()` 仍为 768px，手机搜索不受影响。
+
+### AI 摘要工作区
+
+- `/digest` 从“空右栏 + 一行状态”改为 介绍 → 结构化预览 → 生成结果 → 历史。
+- 源选择支持搜索、全选/清空、去重和已选数量；窗口 24h/72h/168h/336h/720h；输出语言、来源语言多选 OR、深度 brief/detailed。
+- 预览显示候选/可读/截断、来源数、估算 token、语言分布、5 条样本，并明确“不调用 AI”。生产示例：206 可读/335 候选/2 来源/1,928 token。
+- 生成结果持久化实际发送清单 `sent`、`prompt_version`、`citation_audit`；历史使用用户时区。后台 worker 的 stale `.pyc` 导致 extras 丢失，已用 post-finish merge + entrypoint pycache 清理修复。
+- 新增 no_new/no_content/title_only/one_valid_story/normal_multi 状态；无正文和 title-only 在调用 provider 前返回，隔离测试断言零调用。
+
+### 简报与引用
+
+- 简报详情改为正文优先：一个 h1、主题卡、编号来源链接；指标/模型/状态/prompt/时区/引用覆盖率收进默认折叠的“分析详情”；≤1100px 侧栏移到正文后。
+- 引用只使用实际发送集合中的 story hash；无效 id 丢弃；遗留无 map 的 brief 仍可渲染。生产 117 为 7/7 主题、21 个来源、覆盖率 1.0；118 为 2/3、0.667。
+- `citation_audit.semantic_support=not_evaluated`：ID 是真实来源指针，不等于文章语义支持 claim；未保存原文摘录，也未做人工语义评分。
+- 简报状态与时间本地化（`完成`、`2026-12-14 13:47`）；`created_at_local` 供历史使用。
+
+### 阅读、移动与字体
+
+- 320/360/390 真实正文与图片可见，无重复标题、无横向滚动；移动 `文A` 启动翻译并渲染中文/双语。
+- 320 文章证据首次只截到首屏，已在 `scrollIntoView` 后重拍，索引记录动作。
+- 打包 `apps/reader/static/fonts/NotoSansKR-Regular.ttf`（5.9MB）并由 collectstatic 提供；但 `@font-face` 限定 `:lang(ko)`，brief 未输出该语言，生产韩文仍显示方框（FAIL）。
+- digest 来源语言标签仍显示 `English`/`zh-Hans`；源码修复 `bc57728` 已通过 CI/镜像，但 artifact 下载停滞未部署，生产仍是 `251df5d-ci-32`。
+
+### 真实生产验证
+
+- 摘要 115–124：117 英文多源 181 篇、119 406 篇、120 韩文 88 篇、121 日文 371 篇；116/118 为单篇/双篇；122/123 为自然调度；124 为 Ask 事件回答。
+- 自然 Beat：计划 15/16 在 05:28/05:33Z 生成 run 22/23、digest 122/123、通知 16/17，链接到 `/reader/ai/brief/122|123`，打开不二次调用模型。
+- Ask 五范围（全部/feed/folder/topic/event）可用；事件问题返回中文引用回答并链接 BBC 原文。
+- 翻译 4 个真实任务全部 done；桌面英→中与双语渲染，移动 `文A` 渲染中文/双语；移动样本为中文→中文，不能证明外语移动翻译。
+- R16 增量 59 次 provider 调用 / 572,015 tokens（53 手动 digest、4 手动 translate、2 调度 digest），全部 ok；累计 393 次 / 2,891,683 tokens；货币成本 UNKNOWN。digest 104 的 429 是本地并发门禁，未产生 provider 调用。
+
+### 证据与发布
+
+- 60 张唯一生产 PNG（60 个唯一 SHA-256）+ 3 张对比图；`R16_UI_SCREENSHOT_INDEX.json` 记录 UTC、视口、路由、动作、结果与镜像/静态 manifest。
+- 127 条 findings（保留 R15 113 个 ID + 14 条 R16），19 OPEN；118 行功能矩阵（27 PASS/6 PARTIAL/2 FAIL/83 NOT_VERIFIED）；12 条 UI flow（8 COMPLETED/3 PARTIAL/1 FAILED）。
+- 最终生产镜像 `rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32`，image_id `sha256:d8e54a15…`，static manifest `7bdc9339…`，CI `49221370710`、镜像 `49221369967` 成功；全量备份 `/srv/backups/full-20261214-135206`（23M，隔离恢复 PASS）。
+- 清理测试账号 `r16_probe_prod`、17 digests、3 jobs、3 schedules、2 runs、2 notifications、1 topic、事件簇 126；用户 3→2，digests 45→28，clusters 100→99，members 163→161；`AIUsageDaily`/`AIProviderAttempt` 保留。
+- 已知未全绿：韩文字体 FAIL、digest 语言标签 OPEN、200% 真实缩放/焦点陷阱/滚动锁 NOT_RUN、语义引用支撑 PARTIAL、hosted browser smoke 缺失、源码 `bc57728` 未部署。
+
 ## v0.15.0 — 统一阅读壳、真实移动正文、AI 简报工作区与可验证的移动翻译（生产发布，2026-12-14）
 
 状态：**已开发、830 项 Django 测试、GitHub 托管 CI/镜像、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。28 个 gate 中 24 PASS / 4 PARTIAL；引用 claim→source、i18n 元数据、移动 More 焦点审计与隔离恢复演练仍未全绿。

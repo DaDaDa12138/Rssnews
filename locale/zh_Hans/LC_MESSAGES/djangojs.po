@@ -8342,3 +8342,12 @@ msgstr "估算 tokens"
 
 msgid "Depth"
 msgstr "深度"
+
+msgid "Russian"
+msgstr "俄语"
+
+msgid "Arabic"
+msgstr "阿拉伯语"
+
+msgid "Simplified Chinese"
+msgstr "简体中文"

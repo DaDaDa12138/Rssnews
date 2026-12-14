@@ -66,7 +66,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         this.$language = $('<select class="NB-digest-language" aria-label="' + gettext('Output language') + '"></select>');
         _.each([
-            ['', gettext('Follow UI')], ['en', 'English'], ['zh-Hans', '简体中文'],
+            ['', gettext('Follow UI')], ['en', gettext('English')], ['zh-Hans', gettext('Simplified Chinese')],
             ['zh-Hant', '繁體中文'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'],
             ['de', 'Deutsch'], ['es', 'Español']
         ], function (item) {
@@ -659,12 +659,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         ]);
 
         var content = payload.content || {};
+        var language_names = {zh: gettext('Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([
             [gettext('Stories'), payload.total || 0],
             [gettext('Sources'), payload.feed_count || 0],
             [gettext('Est. tokens'), payload.estimated_tokens || 0],
-            [gettext('Output'), payload.output_language || gettext('Follow UI')]
+            [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
         ], function (item) {
             $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
                 $.make('span', { className: 'NB-app-meta' }, item[0]),
@@ -684,7 +685,6 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
 
         var languages = payload.by_language || {};
-        var language_names = {zh: '中文', en: 'English', ja: '日本語', ko: '한국어', ru: 'Русский', ar: 'العربية', unknown: gettext('Unknown')};
         var $langs = $.make('div', { className: 'NB-digest-preview-langs' });
         _.each(_.keys(languages).sort(function (a, b) { return languages[b] - languages[a]; }), function (code) {
             $langs.append($.make('span', { className: 'NB-digest-chip' }, (language_names[code] || code) + ' ' + languages[code]));

@@ -959,7 +959,8 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
                 $(dialog.data[0]).show();
                 self.bind(dialog);
                 self.load(dialog, function () {
-                    if (schedule) self.edit(dialog, schedule.id || schedule);
+                    if (schedule === 'new') self.new(dialog);
+                    else if (schedule) self.edit(dialog, schedule.id || schedule);
                 });
                 _.defer(function () { $.modal.resize(); });
             }

@@ -113,6 +113,9 @@
                 if (event.key === 'Escape') self.closePanel(true);
             });
             $(document).on('click.app-shell', function (event) {
+                if (!$(event.target).closest('.NB-schedule-menu').length) {
+                    $('.NB-schedule-menu[open]').removeAttr('open');
+                }
                 if ($(event.target).closest('.NB-app-topbar').length) return;
                 self.closePanel();
             });

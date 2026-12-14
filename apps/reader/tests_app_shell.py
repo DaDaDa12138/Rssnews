@@ -38,6 +38,11 @@ class AppShellTests(TestCase):
         self.assertIn('class="NB-app-shell"', html)
         self.assertIn('class="NB-brief-page"', html)
 
+    def test_reader_without_a_trailing_slash_renders_instead_of_404(self):
+        response = self.client.get("/reader", HTTP_USER_AGENT="Mozilla/5.0")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "NB-layout")
+
     def test_notification_panel_is_labelled_and_connected(self):
         response = self.client.get(reverse("briefs-workspace"), HTTP_USER_AGENT="Mozilla/5.0")
         html = response.content.decode()

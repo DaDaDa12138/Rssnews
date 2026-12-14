@@ -491,7 +491,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.refresh_counts();
         this.$picker_foot_text.text(interpolate(
             gettext('%(feeds)s selected · %(stories)s stories'), { feeds: ids.length, stories: total }, true));
-        this.$picker_hint.text(ids.length ? gettext('every story in the window is analysed') : '');
+        this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
         this.$meta.text(ids.length ? interpolate(
             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
         this.$generate.prop('disabled', ids.length === 0 || this.loading);
@@ -660,9 +660,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         var content = payload.content || {};
         var language_names = {zh: gettext('Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
+        var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([
-            [gettext('Stories'), payload.total || 0],
+            [gettext('Picked'), content.picked || payload.total || 0],
+            [gettext('Readable'), content.readable || payload.total || 0],
+            [gettext('Skipped'), skipped],
             [gettext('Sources'), payload.feed_count || 0],
             [gettext('Est. tokens'), payload.estimated_tokens || 0],
             [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
@@ -701,7 +704,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $sample.append($.make('li', {}, story.title || ''));
             });
             $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
-                $.make('h3', {}, gettext('Sample headlines')), $sample
+                $.make('h3', {}, gettext('Sample headlines from readable stories')), $sample
             ]));
         }
 

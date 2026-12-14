@@ -143,6 +143,8 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
             NEWSBLUR.Views.EventBrowser.open();
         } else if (action == 'digest') {
             window.location.href = '/digest';
+        } else if (action == 'saved') {
+            window.location.href = '/saved/';
         } else if (action == 'briefs') {
             window.location.href = NEWSBLUR.URLs['briefs-workspace'];
         } else if (action == 'notifications') {

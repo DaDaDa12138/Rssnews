@@ -486,12 +486,19 @@ def ai_brief_page(request, digest_id):
         "error": _("Failed"),
         "cancelled": _("Cancelled"),
     }.get(digest.status, digest.status)
+    options = digest.options or {}
+    brief_language = (
+        ai_language.normalize(options.get("output_language"))
+        or ai_language.normalize(options.get("language"))
+        or "en"
+    )
     return render(request, "reader/ai_brief.xhtml", {
         "digest": digest,
         "sections": sections,
         "themes": themes,
         "status_label": status_label,
-        "citation_audit": (digest.options or {}).get("citation_audit") or {},
-        "prompt_version": (digest.options or {}).get("prompt_version") or "",
-        "schedule_name": (digest.options or {}).get("schedule_name") or "",
+        "citation_audit": options.get("citation_audit") or {},
+        "prompt_version": options.get("prompt_version") or "",
+        "schedule_name": options.get("schedule_name") or "",
+        "brief_language": brief_language,
     })

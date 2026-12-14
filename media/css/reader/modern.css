@@ -9421,3 +9421,42 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
         grid-row: auto;
     }
 }
+
+/* R17: compact briefs workspace and real tab bodies. */
+.NB-briefs-head-compact { align-items: center; margin-bottom: 12px; }
+.NB-briefs-head-compact h1 { font-size: clamp(24px, 3vw, 32px); }
+.NB-briefs-head-compact .NB-app-lede { margin: 4px 0 0; max-width: 58ch; }
+.NB-briefs-tabs { margin-bottom: 22px; }
+.NB-schedule-list { display: grid; gap: 0; border-top: 1px solid var(--nb-border); }
+.NB-schedule-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px;
+    align-items: center; padding: 16px 4px; border-bottom: 1px solid var(--nb-border);
+}
+.NB-schedule-row.NB-paused { opacity: .76; }
+.NB-schedule-row-main { min-width: 0; }
+.NB-schedule-row h3 { margin: 0 0 4px; font-size: 15px; }
+.NB-schedule-row p { margin: 0 0 3px; }
+.NB-schedule-row-actions { display: flex; align-items: center; gap: 6px; }
+.NB-schedule-menu { position: relative; }
+.NB-schedule-menu > summary { list-style: none; cursor: pointer; }
+.NB-schedule-menu > summary::-webkit-details-marker { display: none; }
+.NB-schedule-menu-panel {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+    min-width: 150px; padding: 6px; display: grid; gap: 2px;
+    background: var(--nb-surface); border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-8); box-shadow: var(--nb-shadow-md, var(--nb-shadow-sm));
+}
+.NB-schedule-menu-panel button {
+    border: 0; background: transparent; color: var(--nb-text); text-align: left;
+    padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.NB-schedule-menu-panel button:hover { background: var(--nb-surface-2); }
+.NB-schedule-menu-panel .NB-danger-text { color: var(--nb-danger); }
+.NB-schedule-row .NB-schedule-runs { grid-column: 1 / -1; margin-top: 4px; padding-top: 10px; }
+@media (max-width: 620px) {
+    .NB-schedule-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    .NB-schedule-row > .NB-status { grid-column: 2; grid-row: 1; justify-self: end; }
+    .NB-schedule-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .NB-schedule-row .NB-schedule-runs { grid-column: 1 / -1; }
+}
+.NB-sheet-row-link { color: var(--nb-text); text-decoration: none; }

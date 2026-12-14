@@ -55,11 +55,39 @@ def ai_rich(value, citations=None):
     return render_ai_text(value, citations)
 
 
+LANGUAGE_LABELS = {
+    "en": _("English"),
+    "zh-Hans": _("Simplified Chinese"),
+    "zh-Hant": _("Traditional Chinese"),
+    "ja": _("Japanese"),
+    "ko": _("Korean"),
+    "fr": _("French"),
+    "de": _("German"),
+    "es": _("Spanish"),
+    "pt-BR": _("Brazilian Portuguese"),
+    "ru": _("Russian"),
+    "ar": _("Arabic"),
+    "it": _("Italian"),
+    "nl": _("Dutch"),
+    "tr": _("Turkish"),
+    "pl": _("Polish"),
+    "vi": _("Vietnamese"),
+    "th": _("Thai"),
+    "id": _("Indonesian"),
+    "unknown": _("Unknown"),
+    "auto": _("Follow interface"),
+}
+
+
 STATUS_LABELS = {
     "done": _("Done"),
     "running": _("Running"),
     "pending": _("Queued"),
     "queued": _("Queued"),
+    "dispatched": _("Dispatched"),
+    "no_new_content": _("No new stories"),
+    "budget_blocked": _("Budget blocked"),
+    "worker_blocked": _("Worker unavailable"),
     "failed": _("Failed"),
     "error": _("Failed"),
     "cancelled": _("Cancelled"),
@@ -72,3 +100,10 @@ STATUS_LABELS = {
 def ai_status(value):
     """Translate persisted status codes instead of leaking model choices."""
     return STATUS_LABELS.get(str(value or "").lower(), value)
+
+
+@register.filter
+def ai_language_label(value):
+    """Localized name for a stored language code; keep unknown codes explicit."""
+    code = str(value or "")
+    return LANGUAGE_LABELS.get(code, code)

@@ -9,12 +9,12 @@
   <nav class="NB-app-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
     <a href="{% url 'briefs-workspace' %}">{% trans "AI briefs" %}</a>
     <span aria-hidden="true">/</span>
-    <span>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "Brief" %}{% endif %}</span>
+    <span>{% if schedule_name %}{{ schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</span>
   </nav>
 
   <header class="NB-brief-hero">
     <div>
-      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "This issue" %}{% endif %}</h1>
+      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</h1>
       <p class="NB-app-lede">
         {{ digest.since|timezone:user.profile.timezone|date:"Y-m-d H:i" }} – {{ digest.until|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}
       </p>
@@ -27,7 +27,7 @@
   <div class="NB-brief-layout">
     <div class="NB-brief-main">
       {% if themes %}
-      <section class="NB-brief-themes" aria-labelledby="NB-brief-themes-title">
+      <section class="NB-brief-themes" lang="{{ brief_language }}" aria-labelledby="NB-brief-themes-title">
         <h2 id="NB-brief-themes-title">{% trans "What changed" %}</h2>
         <ol class="NB-brief-theme-list">
           {% for theme in themes %}
@@ -50,7 +50,7 @@
         </ol>
       </section>
       {% elif digest.overview %}
-      <section class="NB-brief-overview-card">
+      <section class="NB-brief-overview-card" lang="{{ brief_language }}">
         <h2>{% trans "Overview" %}</h2>
         <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
       </section>

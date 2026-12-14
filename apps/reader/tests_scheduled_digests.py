@@ -532,6 +532,21 @@ class ScheduleApiTests(TestCase):
         html = response.content.decode()
         self.assertLess(html.index("NB-brief-theme"), html.index("NB-brief-aside"))
 
+    def test_brief_page_marks_the_content_language_for_font_fallback(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[],
+            input_kind="scheduled",
+            status="done",
+            overview="한국어 요약",
+            story_count=1,
+            options={"output_language": "ko"},
+        )
+        response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="NB-brief-overview-card" lang="ko"')
+
     def test_brief_page_falls_back_to_the_input_manifest(self):
         feed = Feed.objects.create(
             feed_address="http://manifest.example/feed", feed_title="Manifest"

@@ -31,6 +31,12 @@ def briefs_workspace(request):
         ReaderNotification.objects.filter(user=request.user).order_by("-created_at")[:8]
     )
     latest = next((digest for digest in digests if digest.status == "done"), None)
+    tabs = ["latest", "history", "schedules"]
+    if notifications:
+        tabs.append("alerts")
+    active_tab = request.GET.get("tab") or "latest"
+    if active_tab not in tabs:
+        active_tab = "latest"
     return render(
         request,
         "reader/briefs.xhtml",
@@ -39,5 +45,6 @@ def briefs_workspace(request):
             "digests": digests,
             "schedules": schedules,
             "notifications": notifications,
+            "active_tab": active_tab,
         },
     )

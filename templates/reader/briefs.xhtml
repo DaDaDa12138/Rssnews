@@ -7,25 +7,26 @@
 {% block app_content %}
 {% trans "AI brief" as ai_brief_label %}
 <div class="NB-briefs-workspace" role="region" aria-label="{% trans 'AI briefs' %}">
-  <header class="NB-briefs-head">
+  <header class="NB-briefs-head NB-briefs-head-compact">
     <div class="NB-briefs-heading">
       <p class="NB-app-kicker">{% trans "AI briefs" %}</p>
-      <h1>{% trans "Your reading, distilled" %}</h1>
-      <p class="NB-app-lede">{% trans "The latest brief, every past issue, and the schedules that produce them — in one place." %}</p>
+      <h1>{% trans "AI briefs" %}</h1>
+      <p class="NB-app-lede">{% trans "Read the latest issue, reopen past briefs, and manage the schedules that produce them." %}</p>
     </div>
     <div class="NB-briefs-actions">
-      <a class="NB-button" href="{% url 'index' %}?open=digest">{% trans "New AI summary" %}</a>
-      <a class="NB-button NB-button-quiet" href="{% url 'index' %}?open=scheduled-briefs">{% trans "Manage schedules" %}</a>
+      <a class="NB-button NB-button-primary" href="{% url 'index' %}?open=scheduled-briefs&new=1">{% trans "New schedule" %}</a>
+      <a class="NB-button NB-button-quiet" href="{% url 'index' %}?open=digest">{% trans "New AI summary" %}</a>
     </div>
   </header>
 
   <nav class="NB-app-tabs NB-briefs-tabs" aria-label="{% trans 'Briefs sections' %}">
-    <a href="#NB-briefs-latest" class="NB-active">{% trans "Latest" %}</a>
-    <a href="#NB-briefs-history">{% trans "History" %} <span class="NB-count">{{ digests|length }}</span></a>
-    <a href="#NB-briefs-schedules">{% trans "Schedules" %} <span class="NB-count">{{ schedules|length }}</span></a>
-    {% if notifications %}<a href="#NB-briefs-notifications">{% trans "Alerts" %} <span class="NB-count">{{ notifications|length }}</span></a>{% endif %}
+    <a href="?tab=latest" class="{% if active_tab == 'latest' %}NB-active{% endif %}" {% if active_tab == 'latest' %}aria-current="page"{% endif %}>{% trans "Latest" %}</a>
+    <a href="?tab=history" class="{% if active_tab == 'history' %}NB-active{% endif %}" {% if active_tab == 'history' %}aria-current="page"{% endif %}>{% trans "History" %} <span class="NB-count">{{ digests|length }}</span></a>
+    <a href="?tab=schedules" class="{% if active_tab == 'schedules' %}NB-active{% endif %}" {% if active_tab == 'schedules' %}aria-current="page"{% endif %}>{% trans "Schedules" %} <span class="NB-count">{{ schedules|length }}</span></a>
+    {% if notifications %}<a href="?tab=alerts" class="{% if active_tab == 'alerts' %}NB-active{% endif %}" {% if active_tab == 'alerts' %}aria-current="page"{% endif %}>{% trans "Alerts" %} <span class="NB-count">{{ notifications|length }}</span></a>{% endif %}
   </nav>
 
+  {% if active_tab == 'latest' %}
   <section class="NB-briefs-latest" id="NB-briefs-latest" aria-labelledby="NB-briefs-latest-title">
     <div class="NB-briefs-section-head">
       <h2 id="NB-briefs-latest-title">{% trans "Latest brief" %}</h2>
@@ -35,7 +36,7 @@
     <article class="NB-briefs-hero">
       <div class="NB-briefs-hero-main">
         <p class="NB-brief-kicker">{% trans "Latest issue" %}</p>
-        <h3><a href="{% url 'ai-brief-page' latest.pk %}">{{ latest.options.schedule_name|default:ai_brief_label }}</a></h3>
+        <h3><a href="{% url 'ai-brief-page' latest.pk %}">{% if latest.options.schedule_name %}{{ latest.options.schedule_name }}{% else %}{{ latest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ latest.window_hours }}h{% endif %}</a></h3>
         {% if latest.overview %}<div class="NB-brief-overview">{{ latest.overview|ai_rich }}</div>{% endif %}
         <a class="NB-button NB-button-quiet" href="{% url 'ai-brief-page' latest.pk %}">{% trans "Read the brief" %} <span aria-hidden="true">→</span></a>
       </div>
@@ -43,7 +44,7 @@
         <div><dt>{% trans "Stories" %}</dt><dd>{{ latest.story_count }}</dd></div>
         <div><dt>{% trans "Sources" %}</dt><dd>{{ latest.feed_ids|length }}</dd></div>
         <div><dt>{% trans "Window" %}</dt><dd>{{ latest.window_hours }}h</dd></div>
-        <div><dt>{% trans "Language" %}</dt><dd>{% firstof latest.options.output_language latest.options.language "—" %}</dd></div>
+        <div><dt>{% trans "Language" %}</dt><dd>{{ latest.options.output_language|default:latest.options.language|ai_language_label|default:"—" }}</dd></div>
       </dl>
     </article>
     {% else %}
@@ -53,7 +54,9 @@
     </div>
     {% endif %}
   </section>
+  {% endif %}
 
+  {% if active_tab == 'history' %}
   <section class="NB-briefs-history" id="NB-briefs-history" aria-labelledby="NB-briefs-history-title">
     <div class="NB-briefs-section-head">
       <h2 id="NB-briefs-history-title">{% trans "History" %}</h2>
@@ -69,8 +72,8 @@
         <a class="NB-briefs-row" href="{% url 'ai-brief-page' digest.pk %}">
           <span class="NB-briefs-row-icon" aria-hidden="true">{% if digest.status == 'done' %}✦{% else %}•{% endif %}</span>
           <span class="NB-briefs-row-main">
-            <span class="NB-briefs-list-title">{{ digest.options.schedule_name|default:ai_brief_label }}</span>
-            <span class="NB-app-meta">{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h</span>
+            <span class="NB-briefs-list-title">{% if digest.options.schedule_name %}{{ digest.options.schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</span>
+            <span class="NB-app-meta">{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h · {{ digest.options.output_language|default:digest.options.language|ai_language_label }}</span>
           </span>
           <span class="NB-status NB-status-{{ digest.status }}">{{ digest.status|ai_status }}</span>
           <span class="NB-briefs-row-arrow" aria-hidden="true">→</span>
@@ -83,35 +86,41 @@
     <p class="NB-app-empty">{% trans "No history yet." %}</p>
     {% endif %}
   </section>
+  {% endif %}
 
+  {% if active_tab == 'schedules' %}
   <section class="NB-briefs-schedules" id="NB-briefs-schedules" aria-labelledby="NB-briefs-schedules-title">
     <div class="NB-briefs-section-head">
       <h2 id="NB-briefs-schedules-title">{% trans "Scheduled briefs" %}</h2>
       <a class="NB-app-link" href="{% url 'index' %}?open=scheduled-briefs">{% trans "Create schedule" %}</a>
     </div>
     {% if schedules %}
-    <div class="NB-schedule-grid">
+    <div class="NB-schedule-list">
       {% for schedule in schedules %}
-      <article class="NB-schedule-card {% if not schedule.active %}NB-paused{% endif %}" data-schedule="{{ schedule.pk }}">
-        <header>
-          <div>
-            <h3>{{ schedule.name }}</h3>
-            <p class="NB-app-meta">
-              {{ schedule.get_cadence_display }} · {{ schedule.local_time|time:"H:i" }} {{ schedule.timezone }}
-              · {% if schedule.language == "auto" %}{% trans "Follow interface" %}{% else %}{{ schedule.language }}{% endif %}
-            </p>
-          </div>
-          <span class="NB-status {% if schedule.active %}NB-status-done{% else %}NB-status-paused{% endif %}">{% if schedule.active %}{% trans "Active" %}{% else %}{% trans "Paused" %}{% endif %}</span>
-        </header>
-        <p class="NB-app-meta">
-          {% if schedule.source_languages %}{% trans "Sources" %}: {{ schedule.source_languages|join:", " }}{% else %}{% trans "All source languages" %}{% endif %}
-          {% if schedule.next_run_at %} · {% trans "Next" %} {{ schedule.next_run_at|date:"Y-m-d H:i" }}{% endif %}
-        </p>
-        <div class="NB-schedule-actions">
-          <button type="button" class="NB-button NB-button-small" data-schedule-run="{{ schedule.pk }}">{% trans "Run now" %}</button>
-          <button type="button" class="NB-button NB-button-small NB-button-quiet" data-schedule-toggle="{{ schedule.pk }}" data-active="{% if schedule.active %}1{% else %}0{% endif %}">{% if schedule.active %}{% trans "Pause" %}{% else %}{% trans "Resume" %}{% endif %}</button>
-          <button type="button" class="NB-button NB-button-small NB-button-quiet" data-schedule-edit="{{ schedule.pk }}">{% trans "Edit" %}</button>
-          <button type="button" class="NB-button NB-button-small NB-button-danger" data-schedule-delete="{{ schedule.pk }}">{% trans "Delete" %}</button>
+      <article class="NB-schedule-row {% if not schedule.active %}NB-paused{% endif %}" data-schedule="{{ schedule.pk }}">
+        <div class="NB-schedule-row-main">
+          <h3>{{ schedule.name }}</h3>
+          <p class="NB-app-meta">
+            {% if schedule.cadence == "weekly" %}{% trans "Weekly" %}{% else %}{% trans "Daily" %}{% endif %}
+            · {{ schedule.local_time|time:"H:i" }} {{ schedule.timezone }}
+            · {% if schedule.language == "auto" %}{% trans "Follow interface" %}{% else %}{{ schedule.language|ai_language_label }}{% endif %}
+          </p>
+          <p class="NB-app-meta">
+            {% if schedule.source_languages %}{% trans "Sources" %}: {% for code in schedule.source_languages %}{{ code|ai_language_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% trans "All source languages" %}{% endif %}
+            {% if schedule.next_run_at %} · {% trans "Next" %} {{ schedule.next_run_at|timezone:schedule.timezone|date:"Y-m-d H:i T" }}{% endif %}
+          </p>
+        </div>
+        <span class="NB-status {% if schedule.active %}NB-status-done{% else %}NB-status-paused{% endif %}">{% if schedule.active %}{% trans "Active" %}{% else %}{% trans "Paused" %}{% endif %}</span>
+        <div class="NB-schedule-row-actions">
+          <button type="button" class="NB-button NB-button-small" data-schedule-edit="{{ schedule.pk }}">{% trans "Edit" %}</button>
+          <details class="NB-schedule-menu">
+            <summary class="NB-button NB-button-small NB-button-quiet">{% trans "More" %}</summary>
+            <div class="NB-schedule-menu-panel">
+              <button type="button" data-schedule-run="{{ schedule.pk }}">{% trans "Run now" %}</button>
+              <button type="button" data-schedule-toggle="{{ schedule.pk }}" data-active="{% if schedule.active %}1{% else %}0{% endif %}">{% if schedule.active %}{% trans "Pause" %}{% else %}{% trans "Resume" %}{% endif %}</button>
+              <button type="button" class="NB-danger-text" data-schedule-delete="{{ schedule.pk }}">{% trans "Delete" %}</button>
+            </div>
+          </details>
         </div>
         {% if schedule.recent_runs %}
         <ul class="NB-schedule-runs">
@@ -130,8 +139,9 @@
     </div>
     {% endif %}
   </section>
+  {% endif %}
 
-  {% if notifications %}
+  {% if active_tab == 'alerts' and notifications %}
   <section class="NB-briefs-notifications" id="NB-briefs-notifications" aria-labelledby="NB-briefs-notifications-title">
     <div class="NB-briefs-section-head"><h2 id="NB-briefs-notifications-title">{% trans "Recent alerts" %}</h2></div>
     <ul class="NB-briefs-list">

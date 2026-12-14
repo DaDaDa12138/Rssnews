@@ -24,7 +24,15 @@ class BriefsWorkspaceTests(TestCase):
         response = self.client.get(reverse("briefs-workspace"), HTTP_USER_AGENT="Mozilla/5.0")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "A summary")
+        self.assertNotContains(response, "Morning")
+
+        response = self.client.get(
+            reverse("briefs-workspace") + "?tab=schedules", HTTP_USER_AGENT="Mozilla/5.0"
+        )
+        self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Morning")
+        self.assertNotContains(response, "A summary")
+        self.assertContains(response, 'aria-current="page"')
 
     def test_workspace_requires_login(self):
         self.client.logout()

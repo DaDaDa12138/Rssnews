@@ -687,10 +687,15 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         if getattr(story, "story_hash", "")
     }
     audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
+    sent = result.get("sent") or {
+        "sent_count": len(allowed_hashes),
+        "sent_story_hashes": sorted(allowed_hashes),
+        "truncated": False,
+    }
     _persist_digest(
         digest, overview, result.get("bullets") or [], sections, story_count, owner=owner,
         options_extra={
-            "sent": result.get("sent") or {},
+            "sent": sent,
             "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
             "citation_audit": audit,
         },
@@ -709,6 +714,9 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         window_hours=digest.window_hours,
         model=digest.model_name,
         batches=result.get("batches", 1),
+        sent=sent,
+        prompt_version=ai_summary.DIGEST_PROMPT_VERSION,
+        citation_audit=audit,
     )
 
 

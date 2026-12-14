@@ -3,6 +3,11 @@
 # gunicorn and the Celery worker share this container; newsblur_web/supervisor.py
 # starts both, forwards signals and restarts celery if it dies.
 
+# Drop bytecode compiled into an older image layer. Python only validates a .pyc
+# against source mtime and size; a stale pyc can therefore survive a rebuild and
+# make a new release execute the previous function body. Never touch vendor/.
+find apps newsblur_web -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+
 # New front-end code is written as ES modules (media/js/modules) and bundled to
 # media/js/build/modules.js, which assets.yml loads as window.NEWSBLUR_MODULES.
 # Rebuild it before collectstatic when a module is newer than the bundle.

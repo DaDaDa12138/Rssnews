@@ -111,6 +111,39 @@ def _start_lease_thread(digest_id, owner, cancelled):
     return stop
 
 
+def _persist_run_extras(digest, groups):
+    """Persist the audit after the result write.
+
+    The request path and the worker both call ``finish_digest``. Keeping this
+    merge in the runner means a background execution still records exactly
+    which stories were sent even if a stale worker imported an older result
+    writer. The merge is intentionally a separate atomic update: it must not
+    overwrite status, lease, or content written by ``finish_digest``.
+    """
+    from apps.reader import ai_summary
+    from apps.reader.models import AIDigest
+
+    hashes = []
+    for group in groups or []:
+        for story in group.get("stories") or []:
+            story_hash = getattr(story, "story_hash", "")
+            if story_hash:
+                hashes.append(story_hash)
+    hashes = sorted(set(hashes))
+    options = dict(digest.options or {})
+    options.setdefault("prompt_version", ai_summary.DIGEST_PROMPT_VERSION)
+    if not options.get("sent"):
+        options["sent"] = {
+            "sent_count": len(hashes),
+            "sent_story_hashes": hashes,
+            "truncated": False,
+        }
+    options["citation_audit"] = ai_summary.citation_audit(
+        digest.bullets or [], set(hashes)
+    )
+    AIDigest.objects.filter(pk=digest.pk).update(options=options)
+
+
 def run_digest(digest_id):
     from apps.reader import ai_budget, ai_inputs, ai_language, ai_summary
     from apps.reader.models import AIDigest
@@ -233,6 +266,8 @@ def run_digest(digest_id):
                 progress=progress,
                 owner=owner,
             )
+            digest.refresh_from_db()
+            _persist_run_extras(digest, groups)
         AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
             lease_owner="", lease_expires_at=None
         )

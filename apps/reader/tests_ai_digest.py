@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from apps.reader import ai_summary
 from apps.reader.views.ai_digest import SYNC_STORY_LIMIT
+from apps.reader.digest_runner import _persist_run_extras
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStory
 
@@ -225,6 +226,24 @@ class GenerateTests(DigestBase):
         self.assertEqual(digest.options["citation_audit"]["themes_with_sources"], 1)
         self.assertEqual(digest.options["citation_audit"]["source_ids"], 1)
         self.assertEqual(digest.sections[0]["citations"][story.story_hash]["title"], "Rates hold")
+
+    def test_background_runner_merges_sent_and_citation_audit(self):
+        story = self.story(self.feed_a, "Rates hold")
+        digest = AIDigest.objects.create(
+            user=self.user,
+            feed_ids=[self.feed_a.pk],
+            window_hours=24,
+            options={"output_language": "en"},
+            status="done",
+            bullets=[{"label": "", "text": "Rates held", "sources": [story.story_hash]}],
+        )
+        _persist_run_extras(digest, [{"feed_id": self.feed_a.pk, "stories": [story]}])
+        digest.refresh_from_db()
+        self.assertEqual(digest.options["sent"]["sent_count"], 1)
+        self.assertEqual(digest.options["sent"]["sent_story_hashes"], [story.story_hash])
+        self.assertEqual(digest.options["prompt_version"], ai_summary.DIGEST_PROMPT_VERSION)
+        self.assertEqual(digest.options["citation_audit"]["themes_with_sources"], 1)
+        self.assertEqual(digest.options["citation_audit"]["source_ids"], 1)
 
     def test_second_call_is_served_from_cache(self):
         self.story(self.feed_a, "Rates hold")

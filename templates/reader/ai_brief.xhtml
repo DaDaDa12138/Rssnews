@@ -14,8 +14,7 @@
 
   <header class="NB-brief-hero">
     <div>
-      <p class="NB-app-kicker">{% trans "AI brief" %}</p>
-      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
+      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "This issue" %}{% endif %}</h1>
       <p class="NB-app-lede">
         {{ digest.since|timezone:user.profile.timezone|date:"Y-m-d H:i" }} – {{ digest.until|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}
       </p>
@@ -103,8 +102,8 @@
       </div>
       {% endif %}
 
-      <div class="NB-brief-aside-card">
-        <h3>{% trans "This issue" %}</h3>
+      <details class="NB-brief-aside-card NB-brief-details">
+        <summary>{% trans "Analysis details" %}</summary>
         <dl>
           <div><dt>{% trans "Generated" %}</dt><dd>{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}</dd></div>
           <div><dt>{% trans "Model" %}</dt><dd>{{ digest.model_name|default:"—" }}</dd></div>
@@ -112,7 +111,7 @@
           <div><dt>{% trans "Prompt" %}</dt><dd>{{ prompt_version|default:"—" }}</dd></div>
           <div><dt>{% trans "Timezone" %}</dt><dd>{{ user.profile.timezone|default:"UTC" }}</dd></div>
         </dl>
-      </div>
+      </details>
       {% if sections %}
       <nav class="NB-brief-aside-nav" aria-label="{% trans 'Sections' %}">
         <h3>{% trans "Sections" %}</h3>

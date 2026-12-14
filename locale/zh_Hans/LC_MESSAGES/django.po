@@ -7234,3 +7234,6 @@ msgstr "结论来源"
 
 msgid "The model returned no source ids for this issue, so no claim can be linked."
 msgstr "模型这次没有返回来源编号，因此无法把结论链接到文章。"
+
+msgid "Analysis details"
+msgstr "分析详情"

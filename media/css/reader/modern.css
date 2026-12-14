@@ -9032,6 +9032,9 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 .NB-brief-aside { position: sticky; top: calc(var(--nb-toolbar-h) + 20px); display: grid; gap: 14px; }
 .NB-brief-aside-card, .NB-brief-aside-nav { padding: 16px; background: var(--nb-surface); border: 1px solid var(--nb-border); border-radius: var(--nb-radius-12); }
 .NB-brief-aside h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--nb-meta); }
+.NB-brief-details > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--nb-meta); font-weight: 600; list-style-position: inside; }
+.NB-brief-details[open] > summary { margin-bottom: 10px; }
+.NB-brief-details > summary:focus-visible { outline: 2px solid var(--nb-accent); outline-offset: 3px; border-radius: 3px; }
 .NB-brief-aside dl { margin: 0; display: grid; gap: 8px; }
 .NB-brief-aside dl div { display: grid; gap: 1px; }
 .NB-brief-aside dt { color: var(--nb-meta); font-size: 11px; }

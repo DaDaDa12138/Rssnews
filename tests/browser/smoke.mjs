@@ -13,6 +13,7 @@
 // Usage:
 //   make smoke
 //   SMOKE_BASE_URL=https://newsblur.example.com SMOKE_USER=reader node tests/browser/smoke.mjs
+//   SMOKE_AUTOLOGIN_PATH='/reader/autologin/reader/TOKEN/?next=/reader/' ...
 //
 // The reader must be reachable and DEBUG must be on so /reader/dev/autologin/
 // can sign the user in; see apps/reader/views/pages.py.
@@ -35,7 +36,10 @@ const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
 
-const READER_URL = `${BASE_URL}/reader/dev/autologin/${USER}/?next=/reader/`;
+const AUTOLOGIN_PATH = process.env.SMOKE_AUTOLOGIN_PATH || '';
+const READER_URL = AUTOLOGIN_PATH
+  ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH}`
+  : `${BASE_URL}/reader/dev/autologin/${USER}/?next=/reader/`;
 const VIEWPORT = { width: 1440, height: 900 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

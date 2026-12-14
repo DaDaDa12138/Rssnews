@@ -8683,6 +8683,7 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 /* R13: digest language and preview controls. */
 .NB-digest-controls { flex-wrap: wrap; }
 .NB-digest-language,
+.NB-digest-depth,
 .NB-digest-source-language {
     max-width: 150px;
     height: 30px;
@@ -8747,7 +8748,8 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 }
 .NB-digest-lang-option input { width: auto; height: auto; max-width: none; margin: 0; }
 @media (max-width: 620px) {
-    .NB-digest-language { max-width: 120px; }
+    .NB-digest-language,
+    .NB-digest-depth { max-width: 120px; }
     .NB-digest-lang-summary { max-width: 132px; }
     .NB-digest-controls { width: 100%; }
     .NB-digest-controls .NB-digest-windows { max-width: 100%; overflow-x: auto; }

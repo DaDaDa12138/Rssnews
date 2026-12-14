@@ -8339,3 +8339,6 @@ msgstr "已取消"
 
 msgid "Est. tokens"
 msgstr "估算 tokens"
+
+msgid "Depth"
+msgstr "深度"

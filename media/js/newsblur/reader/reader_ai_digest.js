@@ -17,12 +17,14 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.result = null;
     this.digest_id = null;
     this.language = '';
+    this.depth = 'brief';
     this.source_languages = [];
     this.$el = null;
     this.loading = false;
 
     this.restore_selection();
     this.render();
+    this.$depth.val(this.depth);
     this.fetch_feeds();
 };
 
@@ -70,6 +72,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         ], function (item) {
             self.$language.append($('<option></option>').attr('value', item[0]).text(item[1]));
         });
+        this.$depth = $('<select class="NB-digest-depth" aria-label="' + gettext('Depth') + '"></select>');
+        _.each([
+            ['brief', pgettext('summary length', 'Brief')], ['detailed', pgettext('summary length', 'Detailed')]
+        ], function (item) {
+            self.$depth.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
         this.$source_languages = $('<details class="NB-digest-lang-menu"></details>');
         this.$source_languages_summary = $('<summary class="NB-digest-lang-summary"></summary>')
             .text(gettext('Any source language'));
@@ -102,6 +110,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $.make('div', { className: 'NB-digest-controls' }, [
                     this.$windows,
                     this.$language,
+                    this.$depth,
                     this.$source_languages,
                     this.$preview,
                     this.$history_button,
@@ -149,6 +158,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
         this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
         this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); });
+        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); });
         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
@@ -553,6 +563,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             options: {
                 unread_only: false, per_feed: 0, max_stories: 0,
                 language: this.language || '',
+                depth: this.depth || 'brief',
                 source_languages: this.source_languages || []
             },
             refresh: !!refresh
@@ -599,7 +610,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 window_hours: this.hours,
                 options: {
                     unread_only: false, per_feed: 0, max_stories: 0,
-                    language: this.language || '', source_languages: this.source_languages || []
+                    language: this.language || '', depth: this.depth || 'brief',
+                    source_languages: this.source_languages || []
                 }
             }),
             success: function (payload) {

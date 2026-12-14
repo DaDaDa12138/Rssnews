@@ -26,7 +26,8 @@ urlpatterns = [
     re_path(JAVASCRIPT_CATALOG_PATTERN, javascript_catalog, name="javascript-catalog"),
     re_path(FLIPPED_STYLESHEET_PATTERN, flipped_stylesheet, name="flipped-stylesheet"),
     re_path(r"^$", reader_views.index, name="index"),
-    re_path(r"^reader/?", include("apps.reader.urls")),
+    re_path(r"^reader$", reader_views.index),
+    re_path(r"^reader/", include("apps.reader.urls")),
     re_path(r"^welcome/?$", reader_views.welcome_req, name="welcome-page"),
     re_path(r"^add(?:/.*)?$", reader_views.index),
     # The reader pushes /site/<id>/<slug> for readable URLs, so the slug has to be

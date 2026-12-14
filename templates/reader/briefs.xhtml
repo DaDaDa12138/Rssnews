@@ -44,7 +44,7 @@
         <div><dt>{% trans "Stories" %}</dt><dd>{{ latest.story_count }}</dd></div>
         <div><dt>{% trans "Sources" %}</dt><dd>{{ latest.feed_ids|length }}</dd></div>
         <div><dt>{% trans "Window" %}</dt><dd>{{ latest.window_hours }}h</dd></div>
-        <div><dt>{% trans "Language" %}</dt><dd>{{ latest.options.output_language|default:latest.options.language|ai_language_label|default:"—" }}</dd></div>
+        <div><dt>{% trans "Language" %}</dt><dd>{% if latest.options.output_language %}{{ latest.options.output_language|ai_language_label }}{% elif latest.options.language %}{{ latest.options.language|ai_language_label }}{% else %}—{% endif %}</dd></div>
       </dl>
     </article>
     {% else %}
@@ -73,7 +73,7 @@
           <span class="NB-briefs-row-icon" aria-hidden="true">{% if digest.status == 'done' %}✦{% else %}•{% endif %}</span>
           <span class="NB-briefs-row-main">
             <span class="NB-briefs-list-title">{% if digest.options.schedule_name %}{{ digest.options.schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</span>
-            <span class="NB-app-meta">{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h · {{ digest.options.output_language|default:digest.options.language|ai_language_label }}</span>
+            <span class="NB-app-meta">{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h · {% if digest.options.output_language %}{{ digest.options.output_language|ai_language_label }}{% elif digest.options.language %}{{ digest.options.language|ai_language_label }}{% else %}—{% endif %}</span>
           </span>
           <span class="NB-status NB-status-{{ digest.status }}">{{ digest.status|ai_status }}</span>
           <span class="NB-briefs-row-arrow" aria-hidden="true">→</span>

@@ -36,7 +36,12 @@ REPLACEMENT_RE = re.compile("\ufffd")
 
 NO_CONTENT = "no_content"
 INSUFFICIENT = "insufficient_text"
+TITLE_ONLY = "title_only"
 OK = "ok"
+
+NO_NEW = "no_new"
+ONE_VALID_STORY = "one_valid_story"
+NORMAL_MULTI = "normal_multi"
 
 
 def decode_body(story):
@@ -95,20 +100,72 @@ def story_quality(story):
     return readable_body(story)[1]
 
 
-def filter_groups(groups):
-    """Drop stories with no usable body; keep source groups that still have one."""
+def is_title_only(story):
+    """A body that merely repeats the headline is not article prose.
+
+    Some feeds copy the title into ``story_content`` and nothing else. The text is
+    long enough to pass a character check, so compare it to the title explicitly.
+    """
+    body = normalize_text(decode_body(story))
+    title = normalize_text(getattr(story, "story_title", "") or "")
+    if not body or not title:
+        return False
+    if body == title:
+        return True
+    # Feed exports sometimes append the source or a separator to the copied title.
+    return len(body) <= len(title) + 24 and title in body
+
+
+def classify_selection(groups):
+    """Return (kept_groups, counts, state) without calling a provider.
+
+    ``counts`` separates an empty window from a window whose stories exist but
+    carry no usable body. The distinction reaches the UI so a reader is not told
+    "no stories" when the feeds did publish, just not anything summarisable.
+    """
+    counts = {"picked": 0, "readable": 0, OK: 0, NO_CONTENT: 0, INSUFFICIENT: 0, TITLE_ONLY: 0}
     kept = []
-    skipped = 0
     for group in groups:
         stories = []
         for story in group.get("stories") or []:
-            if story_quality(story) == OK:
+            counts["picked"] += 1
+            quality = story_quality(story)
+            if quality == OK and is_title_only(story):
+                quality = TITLE_ONLY
+            counts[quality] = counts.get(quality, 0) + 1
+            if quality == OK:
                 stories.append(story)
-            else:
-                skipped += 1
         if stories:
             kept.append({**group, "stories": stories})
-    return kept, skipped
+    counts["readable"] = sum(len(group["stories"]) for group in kept)
+    if counts["picked"] == 0:
+        state = NO_NEW
+    elif counts["readable"] == 0:
+        state = TITLE_ONLY if counts[TITLE_ONLY] == counts["picked"] else NO_CONTENT
+    elif counts["readable"] == 1:
+        state = ONE_VALID_STORY
+    else:
+        state = NORMAL_MULTI
+    return kept, counts, state
+
+
+def filter_groups(groups):
+    """Drop stories with no usable body; keep source groups that still have one."""
+    kept, counts, _state = classify_selection(groups)
+    return kept, counts[NO_CONTENT] + counts[INSUFFICIENT] + counts[TITLE_ONLY]
+
+
+def availability_message(state, counts=None):
+    counts = counts or {}
+    if state == NO_NEW:
+        return _("No new stories were published in this window.")
+    if state == TITLE_ONLY:
+        return _("The stories in this window only have titles, with no readable article text.")
+    if state == NO_CONTENT:
+        return _("The stories in this window have no readable article text.")
+    if state == ONE_VALID_STORY:
+        return _("Only one story has enough readable text; the brief will be thin.")
+    return ""
 
 
 def no_content_message(status):

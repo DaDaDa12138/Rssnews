@@ -8223,21 +8223,6 @@ msgstr "%(stories)s 篇文章"
 msgid "Source languages"
 msgstr "来源语言"
 
-msgid "English sources"
-msgstr "英文来源"
-
-msgid "Japanese sources"
-msgstr "日文来源"
-
-msgid "Korean sources"
-msgstr "韩文来源"
-
-msgid "Russian sources"
-msgstr "俄文来源"
-
-msgid "Arabic sources"
-msgstr "阿拉伯文来源"
-
 msgid "Nothing yet."
 msgstr "暂时没有内容。"
 
@@ -8249,9 +8234,6 @@ msgstr "双语"
 
 msgid "Show translation"
 msgstr "显示译文"
-
-msgid "Translation failed. Try again."
-msgstr "翻译失败，请重试。"
 
 msgid "Translation cancelled."
 msgstr "翻译已取消。"
@@ -8276,3 +8258,84 @@ msgstr "无法更新这个定时计划。"
 
 msgid "Delete this schedule?"
 msgstr "删除这个定时计划？"
+
+msgid "AI digest workspace"
+msgstr "AI 摘要工作区"
+
+msgid "Build a brief from your subscriptions"
+msgstr "用你的订阅生成简报"
+
+msgid "Pick sources on the left, choose a window, then preview what the model would read before you spend a request."
+msgstr "在左侧选择来源和时间范围，先预览模型会读到什么，再决定是否生成。"
+
+msgid "Select sources and a time window."
+msgstr "选择来源和时间范围。"
+
+msgid "Preview counts, languages and sample headlines."
+msgstr "预览数量、语言和标题样例。"
+
+msgid "Generate the brief and open any source it cites."
+msgstr "生成简报，并打开它引用的来源。"
+
+msgid "Preview first"
+msgstr "先预览"
+
+msgid "Preview only — no AI request was made."
+msgstr "仅预览，未调用 AI。"
+
+msgid "This is what the model would read"
+msgstr "模型将读取这些内容"
+
+msgid "This selection cannot make a brief"
+msgstr "当前选择无法生成简报"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Thin"
+msgstr "内容偏少"
+
+msgid "No new stories"
+msgstr "没有新文章"
+
+msgid "No readable text"
+msgstr "没有可读正文"
+
+msgid "Titles only"
+msgstr "只有标题"
+
+msgid "Output"
+msgstr "输出"
+
+msgid "Sample headlines"
+msgstr "标题样例"
+
+msgid "Generate this brief"
+msgstr "生成这份简报"
+
+msgid "Change the selection"
+msgstr "更改选择"
+
+msgid "Preview does not call the AI provider."
+msgstr "预览不会调用 AI 服务。"
+
+msgid "Nothing to summarise."
+msgstr "没有可总结的内容。"
+
+msgid "%(picked)s stories picked · %(readable)s with readable text · %(skipped)s skipped"
+msgstr "已选 %(picked)s 篇 · %(readable)s 篇有可读正文 · 跳过 %(skipped)s 篇"
+
+msgid "Running"
+msgstr "生成中"
+
+msgid "Queued"
+msgstr "排队中"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Est. tokens"
+msgstr "估算 tokens"

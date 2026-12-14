@@ -206,6 +206,25 @@ class GenerateTests(DigestBase):
             set(digest.options["sent"]["sent_story_hashes"]),
             {story_a.story_hash, story_b.story_hash},
         )
+        self.assertEqual(digest.options["prompt_version"], ai_summary.DIGEST_PROMPT_VERSION)
+        self.assertEqual(digest.options["citation_audit"]["themes"], 3)
+        self.assertEqual(digest.options["citation_audit"]["themes_with_sources"], 0)
+        self.assertEqual(digest.options["citation_audit"]["allowed_ids"], 2)
+
+    def test_digest_persists_a_real_claim_to_source_link(self):
+        story = self.story(self.feed_a, "Rates hold")
+        answer = "• Central banks held rates [[#%s]]\nAlpha: rates unchanged" % story.story_hash
+        with patch.object(ai_summary, "call_model", return_value=answer):
+            payload = self.post("/reader/ai/digest", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False},
+            })
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["bullets"][0]["sources"], [story.story_hash])
+        digest = AIDigest.objects.get()
+        self.assertEqual(digest.options["citation_audit"]["themes_with_sources"], 1)
+        self.assertEqual(digest.options["citation_audit"]["source_ids"], 1)
+        self.assertEqual(digest.sections[0]["citations"][story.story_hash]["title"], "Rates hold")
 
     def test_second_call_is_served_from_cache(self):
         self.story(self.feed_a, "Rates hold")
@@ -411,7 +430,48 @@ class GenerateTests(DigestBase):
             "feed_ids": [self.feed_a.pk], "options": {"unread_only": False},
         })
         self.assertEqual(payload["code"], -1)
-        self.assertIn("no readable stories", payload["message"])
+        self.assertEqual(payload["state"], "no_new")
+        self.assertTrue(payload["message"])
+
+    def test_preview_reports_content_without_calling_the_provider(self):
+        self.story(self.feed_a, "Rates hold")
+        with patch.object(ai_summary, "call_model") as call:
+            payload = self.post("/reader/ai/digest/preview", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False, "source_languages": ["en"]},
+            })
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["total"], 1)
+        self.assertEqual(payload["state"], "one_valid_story")
+        self.assertEqual(payload["content"]["picked"], 1)
+        self.assertEqual(payload["content"]["readable"], 1)
+        call.assert_not_called()
+
+    def test_preview_reports_title_only_without_calling_the_provider(self):
+        self.story(self.feed_a, "A copied headline that is long enough to pass a naive length check",
+                   content="A copied headline that is long enough to pass a naive length check")
+        with patch.object(ai_summary, "call_model") as call:
+            payload = self.post("/reader/ai/digest/preview", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False},
+            })
+        self.assertEqual(payload["code"], -1)
+        self.assertEqual(payload["state"], "title_only")
+        call.assert_not_called()
+
+    def test_title_only_selection_never_calls_the_provider(self):
+        title = "A copied headline that is long enough to pass a naive length check"
+        self.story(self.feed_a, title, content=title)
+        with patch.object(ai_summary, "call_model") as call:
+            payload = self.post("/reader/ai/digest", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False},
+            })
+        self.assertEqual(payload["code"], -1)
+        self.assertEqual(payload["state"], "title_only")
+        self.assertTrue(payload["message"])
+        self.assertEqual(AIDigest.objects.count(), 0)
+        call.assert_not_called()
 
     def test_unparseable_answer_falls_back_to_raw_text(self):
         self.story(self.feed_a, "Rates hold")

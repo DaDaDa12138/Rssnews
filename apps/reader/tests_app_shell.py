@@ -59,3 +59,14 @@ class AppShellTests(TestCase):
     def test_feedbar_paints_above_dashboard_modules(self):
         css = open("media/css/reader/modern.css", encoding="utf-8").read()
         self.assertIn(".NB-feedbar { position: relative; z-index: 20; }", css)
+
+    def test_tablet_reader_uses_the_sidebar_drawer(self):
+        # At 1024 the three panes left the article a strip; the shell switches to
+        # a two-pane reading layout and keeps the feed list behind a drawer.
+        css = open("media/css/reader/modern.css", encoding="utf-8").read()
+        js = open("media/js/newsblur/views/toolbar_view.js", encoding="utf-8").read()
+        self.assertIn("@media (min-width: 769px) and (max-width: 1100px)", css)
+        self.assertIn(".left-pane {", css)
+        self.assertIn("transform: translateX(-104%);", css)
+        self.assertIn("is_sidebar_drawer", js)
+        self.assertIn("max-width: 1100px", js)

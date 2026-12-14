@@ -53,7 +53,38 @@ class ReadableBodyTests(SimpleTestCase):
         with self.assertRaises(ai_summary.AISummaryError) as caught:
             ai_summary.build_prompt(self.story(body="\u00ad"), style="brief")
         self.assertEqual(caught.exception.code, -1)
-        self.assertIn("readable", caught.exception.message)
+        self.assertTrue(caught.exception.message)
+
+    def test_selection_distinguishes_empty_no_content_and_title_only(self):
+        empty, counts, state = ai_content.classify_selection([])
+        self.assertEqual(empty, [])
+        self.assertEqual(state, ai_content.NO_NEW)
+        self.assertEqual(counts["picked"], 0)
+
+        image, counts, state = ai_content.classify_selection([
+            {"feed_id": 1, "title": "A", "stories": [self.story(body="[image]")]},
+        ])
+        self.assertEqual(image, [])
+        self.assertEqual(state, ai_content.NO_CONTENT)
+        self.assertEqual(counts["no_content"], 1)
+
+        copied, counts, state = ai_content.classify_selection([
+            {"feed_id": 1, "title": "A", "stories": [
+                self.story(title="A long headline that was copied into the body field", body="A long headline that was copied into the body field"),
+            ]},
+        ])
+        self.assertEqual(copied, [])
+        self.assertEqual(state, ai_content.TITLE_ONLY)
+        self.assertEqual(counts["title_only"], 1)
+
+    def test_one_readable_story_is_reported_as_thin(self):
+        kept, counts, state = ai_content.classify_selection([
+            {"feed_id": 1, "title": "A", "stories": [self.story(body="A real article body with enough words to summarize.")]},
+        ])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(counts["readable"], 1)
+        self.assertEqual(state, ai_content.ONE_VALID_STORY)
+        self.assertTrue(ai_content.availability_message(state, counts))
 
     def test_filter_groups_drops_empty_stories_and_keeps_good_sources(self):
         good = self.story(body="A real article body with enough words to summarize.")

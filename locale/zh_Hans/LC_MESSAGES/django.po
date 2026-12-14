@@ -7195,3 +7195,42 @@ msgstr "最新一期"
 
 msgid "Next"
 msgstr "下次"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Running"
+msgstr "生成中"
+
+msgid "Queued"
+msgstr "排队中"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "No new stories were published in this window."
+msgstr "这个时间范围内没有新文章。"
+
+msgid "The stories in this window only have titles, with no readable article text."
+msgstr "这个时间范围内的文章只有标题，没有可读正文。"
+
+msgid "The stories in this window have no readable article text."
+msgstr "这个时间范围内的文章没有可读正文。"
+
+msgid "Only one story has enough readable text; the brief will be thin."
+msgstr "只有一篇文章有足够的可读正文，简报会偏薄。"
+
+msgid "What changed"
+msgstr "变化要点"
+
+msgid "Sources for this claim"
+msgstr "这条结论的来源"
+
+msgid "Claim sources"
+msgstr "结论来源"
+
+msgid "The model returned no source ids for this issue, so no claim can be linked."
+msgstr "模型这次没有返回来源编号，因此无法把结论链接到文章。"

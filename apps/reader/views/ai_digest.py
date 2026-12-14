@@ -368,9 +368,17 @@ def _prepare_digest(request, payload, preview=False):
             ), None
 
     groups = collect_groups(request.user.pk, feed_ids, since, until, options)
-    groups, no_content = ai_content.filter_groups(groups)
+    groups, content_counts, state = ai_content.classify_selection(groups)
     if not groups:
-        return dict(code=-1, message="no readable stories in that window"), None
+        return dict(
+            code=-1,
+            message=ai_content.availability_message(state, content_counts),
+            state=state,
+            content=content_counts,
+            total=0,
+            feed_count=0,
+            no_content_count=content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
+        ), None
 
     # The manifest is part of the cache identity: the same feeds and window with a
     # different article set must not reuse an answer built from the old set.
@@ -396,7 +404,9 @@ def _prepare_digest(request, payload, preview=False):
         "key": user_key,
         "groups": groups,
         "manifest": manifest,
-        "no_content": no_content,
+        "no_content": content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
+        "content": content_counts,
+        "state": state,
         "total": sum(len(group["stories"]) for group in groups),
     }
 
@@ -436,6 +446,9 @@ def ai_digest_preview(request):
         source_language=ctx["options"].get("source_language") or "all",
         by_language=by_language,
         no_content_count=ctx.get("no_content", 0),
+        content=ctx.get("content") or {},
+        state=ctx.get("state") or ai_content.NORMAL_MULTI,
+        state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
         estimated_tokens=max(1, chars // 4),
         sample=sample,
         manifest_key=ai_inputs.manifest_key(ctx["manifest"]),
@@ -522,11 +535,10 @@ def build_sections(groups, result):
             if getattr(story, "story_hash", "")
         }
         line = result["lines"].get(group["title"], "")
-        cited = {
-            match.group(1): story_map[match.group(1)]
-            for match in ai_summary.CITATION_RE.finditer(line or "")
-            if match.group(1) in story_map
-        }
+        # Keep the full map of stories the section actually read. The renderer
+        # resolves [[#id]] against it, and the brief page uses the same map to link
+        # theme-level citations without trusting anything outside the sent set.
+        cited = dict(story_map)
         sections.append({
             "feed_id": group["feed_id"],
             "title": group["title"],
@@ -642,7 +654,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         story_count = sum(len(group["stories"]) for group in groups)
         _persist_digest(
             digest, result["overview"], [], sections, story_count, owner=owner,
-            options_extra={"sent": result.get("sent") or {}},
+            options_extra={
+                "sent": result.get("sent") or {},
+                "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+            },
         )
         return dict(
             code=1,
@@ -665,9 +680,20 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
     # would print raw markup and imply a source the server never validated.
     overview = ai_summary.CITATION_RE.sub("", result["overview"] or "").strip()
     story_count = sum(len(group["stories"]) for group in groups)
+    allowed_hashes = {
+        getattr(story, "story_hash", "")
+        for group in groups
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
+    audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
     _persist_digest(
         digest, overview, result.get("bullets") or [], sections, story_count, owner=owner,
-        options_extra={"sent": result.get("sent") or {}},
+        options_extra={
+            "sent": result.get("sent") or {},
+            "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+            "citation_audit": audit,
+        },
     )
 
     return dict(

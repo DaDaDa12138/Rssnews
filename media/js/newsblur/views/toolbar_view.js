@@ -39,10 +39,16 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
         }
 
         this.narrow_query = window.matchMedia('(max-width: 768px)');
+        this.sidebar_query = window.matchMedia('(max-width: 1100px)');
         if (this.narrow_query.addEventListener) {
             this.narrow_query.addEventListener('change', this.sync_sidebar_mode);
         } else if (this.narrow_query.addListener) {
             this.narrow_query.addListener(this.sync_sidebar_mode);
+        }
+        if (this.sidebar_query.addEventListener) {
+            this.sidebar_query.addEventListener('change', this.sync_sidebar_mode);
+        } else if (this.sidebar_query.addListener) {
+            this.sidebar_query.addListener(this.sync_sidebar_mode);
         }
 
         this.phone_query = window.matchMedia('(max-width: 620px)');
@@ -87,6 +93,13 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
         return window.matchMedia('(max-width: 768px)').matches;
     },
 
+    // At 1024 the three-pane reader leaves the article a narrow strip. Below
+    // 1100px the feed list becomes the same overlay drawer the phone uses, while
+    // search and the phone layout keep their own 768px breakpoint.
+    is_sidebar_drawer: function () {
+        return window.matchMedia('(max-width: 1100px)').matches;
+    },
+
     // The dashboard splash is offset from the sidebar edge, so it needs the
     // rendered pane width rather than the stored preference. A ResizeObserver
     // keeps --nb-feed-pane-w correct while the pane is dragged or toggled.
@@ -128,7 +141,7 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
         // toolbar itself, so closing the pane during init would throw.
         if (!NEWSBLUR.app || !NEWSBLUR.app.taskbar_info) return;
 
-        if (this.is_narrow()) {
+        if (this.is_sidebar_drawer()) {
             if (!state[sidebar_edge].isHidden && !reader.flags.sidebar_closed) {
                 reader.close_sidebar();
             }
@@ -421,8 +434,12 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
     handle_sidebar_toggle: function (e) {
         e.preventDefault();
 
-        if (this.is_narrow()) {
-            $('body').toggleClass('NB-sidebar-open');
+        if (this.is_sidebar_drawer()) {
+            var open = !$('body').hasClass('NB-sidebar-open');
+            $('body').toggleClass('NB-sidebar-open', open);
+            // jLayout hides the closed pane with NB-pane-hidden. The drawer still
+            // needs the pane in the layout, so reveal it while the drawer is open.
+            $('.left-pane').toggleClass('NB-pane-hidden', !open);
             return;
         }
 
@@ -433,16 +450,18 @@ NEWSBLUR.Views.Toolbar = Backbone.View.extend({
     // dashboard link inside it, since the reader is about to replace the story
     // list anyway.
     handle_document_click: function (e) {
-        if (!this.is_narrow() || !$('body').hasClass('NB-sidebar-open')) return;
+        if (!this.is_sidebar_drawer() || !$('body').hasClass('NB-sidebar-open')) return;
 
         var $target = $(e.target);
         if (!$target.closest('.left-pane, .NB-toolbar-sidebar-toggle').length) {
             $('body').removeClass('NB-sidebar-open');
+            $('.left-pane').addClass('NB-pane-hidden');
             return;
         }
 
         if ($target.closest('.NB-feedlist .feed, .NB-feedlist .folder_title, .NB-feeds-header, .NB-splash-link, a').length) {
             $('body').removeClass('NB-sidebar-open');
+            $('.left-pane').addClass('NB-pane-hidden');
         }
     }
 

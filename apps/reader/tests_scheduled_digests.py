@@ -501,6 +501,37 @@ class ScheduleApiTests(TestCase):
         self.assertContains(response, "Legacy brief")
         self.assertContains(response, "A claim")
 
+    def test_brief_page_links_theme_sources_from_the_persisted_map(self):
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=24,
+            feed_ids=[],
+            input_kind="scheduled",
+            status="done",
+            overview="",
+            story_count=1,
+            bullets=[{"label": "Markets", "text": "Rates held.", "sources": ["6:abc123"]}],
+            sections=[{
+                "title": "BBC",
+                "line": "",
+                "stories": [{"title": "Rates", "permalink": "https://example.com/rates"}],
+                "citations": {
+                    "6:abc123": {"title": "Rates", "permalink": "https://example.com/rates"}
+                },
+            }],
+            options={"prompt_version": "r16-test", "citation_audit": {
+                "themes": 1, "themes_with_sources": 1, "source_ids": 1,
+                "coverage": 1.0, "allowed_ids": 1,
+            }},
+        )
+        response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Rates held.")
+        self.assertContains(response, 'href="https://example.com/rates"')
+        self.assertContains(response, "r16-test")
+        html = response.content.decode()
+        self.assertLess(html.index("NB-brief-theme"), html.index("NB-brief-aside"))
+
     def test_brief_page_falls_back_to_the_input_manifest(self):
         feed = Feed.objects.create(
             feed_address="http://manifest.example/feed", feed_title="Manifest"

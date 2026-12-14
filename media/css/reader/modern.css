@@ -9041,7 +9041,7 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 
 @media (max-width: 1000px) {
     .NB-brief-layout { grid-template-columns: minmax(0, 1fr); }
-    .NB-brief-aside { position: static; grid-row: 1; grid-template-columns: 1fr 1fr; }
+    .NB-brief-aside { position: static; grid-row: auto; grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 768px) {
     .NB-app-shell { margin-inline-start: 0; padding-bottom: 56px; }
@@ -9125,4 +9125,294 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     background: var(--nb-surface-2);
     color: var(--nb-text-2);
     font: 600 12px/1.4 var(--nb-font);
+}
+
+/* R16: a brief opens on its claims, not on a wall of metadata. The aside holds
+   counts and provenance; the reading column starts with what changed. */
+.NB-brief-main { min-width: 0; }
+.NB-brief-aside .NB-brief-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nb-space-3);
+    margin: 0;
+    padding: var(--nb-space-3);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-12);
+    background: var(--nb-surface);
+}
+.NB-brief-aside .NB-brief-metrics div { min-width: 0; }
+.NB-brief-aside .NB-brief-metrics strong { font-size: var(--nb-fs-5); }
+.NB-brief-themes { margin: 0 0 36px; }
+.NB-brief-themes > h2 {
+    margin: 0 0 14px;
+    font-size: var(--nb-fs-2);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--nb-meta);
+}
+.NB-brief-theme-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--nb-space-3);
+}
+.NB-brief-theme {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--nb-space-2);
+    padding: var(--nb-space-3);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-lg);
+    background: var(--nb-surface);
+    line-height: 1.65;
+}
+.NB-brief-theme-label {
+    font-weight: var(--nb-fw-semibold);
+    color: var(--nb-accent);
+    white-space: nowrap;
+}
+.NB-brief-theme-text { min-width: 0; }
+.NB-brief-citations { white-space: nowrap; }
+.NB-brief-citation {
+    display: inline-block;
+    margin-inline-start: 2px;
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-1);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+.NB-brief-citation:hover { text-decoration: underline; }
+.NB-brief-citation-missing { color: var(--nb-meta); }
+.NB-brief-citation-summary { margin: 0; font-size: var(--nb-fs-2); line-height: 1.55; }
+.NB-brief-citation-card .NB-app-meta { margin: var(--nb-space-2) 0 0; }
+@media (max-width: 900px) {
+    .NB-brief-layout { grid-template-columns: minmax(0, 1fr); }
+    .NB-brief-aside { position: static; grid-row: auto; grid-template-columns: 1fr; }
+    .NB-brief-aside .NB-brief-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+    .NB-brief-theme { grid-template-columns: 1fr; gap: 4px; }
+    .NB-brief-theme-label { font-size: var(--nb-fs-1); }
+    .NB-brief-aside .NB-brief-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* R16: the digest page is a workspace even before a result exists. A blank
+   right pane made Preview look broken; the intro states the three steps and the
+   preview is a structured, explicitly free-to-run card. */
+.NB-digest-intro {
+    max-width: 54rem;
+    padding: var(--nb-space-6) var(--nb-space-2);
+}
+.NB-digest-intro h2 {
+    margin: var(--nb-space-2) 0 var(--nb-space-3);
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    letter-spacing: -.02em;
+}
+.NB-digest-intro-lede {
+    max-width: 44rem;
+    margin: 0 0 var(--nb-space-5);
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-3);
+    line-height: 1.65;
+}
+.NB-digest-steps {
+    display: grid;
+    gap: var(--nb-space-2);
+    margin: 0 0 var(--nb-space-5);
+    padding-inline-start: 1.25rem;
+    color: var(--nb-text-2);
+    line-height: 1.6;
+}
+.NB-digest-intro > .NB-button { min-height: 40px; }
+.NB-digest-preview-card {
+    max-width: 60rem;
+    padding: var(--nb-space-5);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-12);
+    background: var(--nb-surface);
+}
+.NB-digest-preview-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--nb-space-3);
+    margin-bottom: var(--nb-space-4);
+}
+.NB-digest-preview-head h2 { margin: var(--nb-space-1) 0 0; font-size: var(--nb-fs-5); }
+.NB-digest-state {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--nb-accent-soft);
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-1);
+    font-weight: var(--nb-fw-semibold);
+}
+.NB-digest-state-no_new,
+.NB-digest-state-no_content,
+.NB-digest-state-title_only {
+    background: var(--nb-warning-soft, var(--nb-hover));
+    color: var(--nb-warning, var(--nb-text));
+}
+.NB-digest-preview-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--nb-space-3);
+    margin-bottom: var(--nb-space-4);
+    padding: var(--nb-space-3) 0;
+    border-block: 1px solid var(--nb-border);
+}
+.NB-digest-preview-stat { display: grid; gap: 2px; min-width: 0; }
+.NB-digest-preview-stat strong { font-size: var(--nb-fs-6); font-variant-numeric: tabular-nums; }
+.NB-digest-preview-body { display: grid; gap: var(--nb-space-4); }
+.NB-digest-preview-note { margin: 0; color: var(--nb-text-2); line-height: 1.6; }
+.NB-digest-preview-block h3 {
+    margin: 0 0 var(--nb-space-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.NB-digest-preview-langs { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); }
+.NB-digest-chip {
+    padding: 3px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: 999px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+}
+.NB-digest-preview-sample {
+    margin: 0;
+    padding-inline-start: 1.15rem;
+    color: var(--nb-text-2);
+    line-height: 1.55;
+}
+.NB-digest-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nb-space-3);
+    margin-top: var(--nb-space-5);
+    padding-top: var(--nb-space-4);
+    border-top: 1px solid var(--nb-border);
+}
+.NB-digest-preview-actions .NB-app-meta { margin: 0; }
+.NB-button-primary {
+    border: 1px solid var(--nb-accent);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+    padding: 8px 14px;
+    font: inherit;
+    font-size: var(--nb-fs-2);
+    cursor: pointer;
+}
+@media (max-width: 620px) {
+    .NB-digest-intro { padding: var(--nb-space-4) 0; }
+    .NB-digest-preview-card { padding: var(--nb-space-3); }
+    .NB-digest-preview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* R16: between 769px and 1100px the third pane squeezed the article into a
+   strip. The feed list becomes an overlay drawer (same body class as the phone),
+   the content pane spans the window, and search keeps its desktop behaviour. */
+@media (min-width: 769px) and (max-width: 1100px) {
+    .left-pane {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        height: auto !important;
+        width: min(360px, 48vw) !important;
+        z-index: 90 !important;
+        overflow: hidden;
+        transform: translateX(-104%);
+        transition: transform var(--nb-dur) var(--nb-ease);
+    }
+    [dir='rtl'] .left-pane {
+        left: auto !important;
+        right: 0 !important;
+        transform: translateX(104%);
+    }
+    body.NB-sidebar-open .left-pane {
+        transform: none;
+        box-shadow: 0 12px 40px rgba(16, 24, 40, .28);
+    }
+    body.NB-sidebar-open::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 85;
+        background-color: rgba(16, 24, 40, .36);
+    }
+    .content-pane {
+        inset-inline-start: 0 !important;
+        width: 100% !important;
+    }
+    .NB-toolbar-sidebar-toggle {
+        display: flex;
+        order: -1;
+    }
+    .NB-story-titles-expand-sidebar {
+        display: none !important;
+    }
+    /* The digest picker is also a wide fixed column before this breakpoint; turn
+       it into a strip above the workspace so the result keeps the width. */
+    .NB-digest-body {
+        flex-direction: column;
+    }
+    /* Keep a usable reading measure: the story list gives up 60px and the
+       article takes the rest, with tighter gutters than the desktop layout. */
+    .content-pane {
+        grid-template-columns: 300px 5px minmax(0, 1fr) !important;
+    }
+    .NB-story-content-container,
+    .NB-story-content-wrapper {
+        padding-inline: var(--nb-space-4) !important;
+    }
+    .NB-digest-picker {
+        width: auto;
+        flex: 0 0 34%;
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--nb-border);
+    }
+}
+
+/* R16: the phone bar already names the feed. Repeating it in the article header
+   pushed the headline down and read as a duplicate title. */
+@media (max-width: 620px) {
+    .NB-story-mobile-bar ~ .NB-feed-story-header-feed {
+        display: none;
+    }
+    .NB-story-mobile-bar + .NB-feed-story-header .NB-feed-story-title-container {
+        margin-top: 0;
+    }
+}
+
+/* R16: the base image has no Korean face, so Hangul rendered as tofu. This is
+   the regular Noto Sans KR face, scoped to Hangul codepoints so browsers only
+   fetch it when Korean text is actually on the page. */
+@font-face {
+    font-family: "NB Noto Sans KR";
+    src: url("/static/fonts/NotoSansKR-Regular.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+}
+:lang(ko) {
+    font-family: "NB Noto Sans KR", var(--nb-font), sans-serif;
+}
+
+/* R16: below 1100 the brief's sidebar metadata moves under the issue instead of
+   squeezing the reading column. Content stays first in both DOM and paint order. */
+@media (max-width: 1100px) {
+    .NB-brief-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .NB-brief-aside {
+        grid-row: auto;
+    }
 }

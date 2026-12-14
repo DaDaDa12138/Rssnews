@@ -139,11 +139,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$picker_foot.append(this.$picker_foot_text, this.$picker_hint);
 
         this.$status = $.make('div', { className: 'NB-digest-status' });
+        this.$intro = this.render_intro();
         this.$result = $.make('div', { className: 'NB-digest-result' });
         this.$history = $.make('div', { className: 'NB-digest-history NB-hidden' });
-        this.$main.append(this.$status, this.$result, this.$history);
+        this.$main.append(this.$status, this.$intro, this.$result, this.$history);
 
         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
+        this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
         this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
         this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); });
@@ -540,6 +542,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (!ids.length || this.loading) return;
 
         this.loading = true;
+        if (this.$intro) this.$intro.addClass('NB-hidden');
         this.$generate.prop('disabled', true).text(gettext('Generating…'));
         this.$status.removeClass('NB-error').text(gettext('Summarising… this can take a few seconds.'));
         this.$result.empty().append($.make('div', { className: 'NB-loading' }));
@@ -556,10 +559,34 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
     },
 
+    render_intro: function () {
+        return $.make('section', { className: 'NB-digest-intro' }, [
+            $.make('p', { className: 'NB-app-kicker' }, gettext('AI digest workspace')),
+            $.make('h2', {}, gettext('Build a brief from your subscriptions')),
+            $.make('p', { className: 'NB-digest-intro-lede' },
+                gettext('Pick sources on the left, choose a window, then preview what the model would read before you spend a request.')),
+            $.make('ol', { className: 'NB-digest-steps' }, [
+                $.make('li', {}, gettext('Select sources and a time window.')),
+                $.make('li', {}, gettext('Preview counts, languages and sample headlines.')),
+                $.make('li', {}, gettext('Generate the brief and open any source it cites.'))
+            ]),
+            $.make('button', {
+                type: 'button', className: 'NB-button NB-button-primary NB-digest-intro-generate'
+            }, gettext('Preview first'))
+        ]);
+    },
+
+    show_intro: function () {
+        if (this.$intro) this.$intro.removeClass('NB-hidden');
+        if (this.$result) this.$result.empty();
+    },
+
     preview: function () {
         var self = this;
         var ids = this.selected_ids();
         if (!ids.length || this.loading) return;
+        this.$intro.addClass('NB-hidden');
+        this.$result.empty();
         this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
         $.ajax({
             url: NEWSBLUR.URLs['ai-digest-preview'],
@@ -577,16 +604,107 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }),
             success: function (payload) {
                 if (!payload || payload.code !== 1) {
+                    if (payload && payload.state) {
+                        self.$status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
+                        self.render_preview({
+                            state: payload.state,
+                            state_message: payload.message,
+                            total: 0,
+                            feed_count: 0,
+                            content: payload.content || {},
+                            by_language: {},
+                            sample: []
+                        });
+                        return;
+                    }
                     self.show_error(payload && payload.message);
                     return;
                 }
-                self.$status.text(interpolate(
-                    gettext('%(stories)s stories · %(feeds)s sources · about %(tokens)s tokens · %(language)s'),
-                    {stories: payload.total, feeds: payload.feed_count, tokens: payload.estimated_tokens, language: payload.output_language}, true
-                ));
+                self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
+                self.render_preview(payload);
             },
             error: function () { self.show_error(gettext('Preview failed.')); }
         });
+    },
+
+    render_preview: function (payload) {
+        var self = this;
+        var state = payload.state || 'normal_multi';
+        var $head = $.make('div', { className: 'NB-digest-preview-head' }, [
+            $.make('div', {}, [
+                $.make('p', { className: 'NB-app-kicker' }, gettext('Preview')),
+                $.make('h2', {}, state === 'normal_multi'
+                    ? gettext('This is what the model would read')
+                    : gettext('This selection cannot make a brief'))
+            ]),
+            $.make('span', { className: 'NB-digest-state NB-digest-state-' + state }, {
+                normal_multi: gettext('Ready'),
+                one_valid_story: gettext('Thin'),
+                no_new: gettext('No new stories'),
+                no_content: gettext('No readable text'),
+                title_only: gettext('Titles only')
+            }[state] || state)
+        ]);
+
+        var content = payload.content || {};
+        var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
+        _.each([
+            [gettext('Stories'), payload.total || 0],
+            [gettext('Sources'), payload.feed_count || 0],
+            [gettext('Est. tokens'), payload.estimated_tokens || 0],
+            [gettext('Output'), payload.output_language || gettext('Follow UI')]
+        ], function (item) {
+            $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
+                $.make('span', { className: 'NB-app-meta' }, item[0]),
+                $.make('strong', {}, item[1])
+            ]));
+        });
+
+        var $body = $.make('div', { className: 'NB-digest-preview-body' });
+        if (payload.state_message) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note' }, payload.state_message));
+        }
+        if (content.picked) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note' },
+                interpolate(gettext('%(picked)s stories picked · %(readable)s with readable text · %(skipped)s skipped'),
+                    {picked: content.picked, readable: content.readable || 0,
+                     skipped: (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0)}, true)));
+        }
+
+        var languages = payload.by_language || {};
+        var language_names = {zh: '中文', en: 'English', ja: '日本語', ko: '한국어', ru: 'Русский', ar: 'العربية', unknown: gettext('Unknown')};
+        var $langs = $.make('div', { className: 'NB-digest-preview-langs' });
+        _.each(_.keys(languages).sort(function (a, b) { return languages[b] - languages[a]; }), function (code) {
+            $langs.append($.make('span', { className: 'NB-digest-chip' }, (language_names[code] || code) + ' ' + languages[code]));
+        });
+        if ($langs.children().length) {
+            $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
+                $.make('h3', {}, gettext('Source languages')), $langs
+            ]));
+        }
+
+        if ((payload.sample || []).length) {
+            var $sample = $.make('ul', { className: 'NB-digest-preview-sample' });
+            _.each(payload.sample, function (story) {
+                $sample.append($.make('li', {}, story.title || ''));
+            });
+            $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
+                $.make('h3', {}, gettext('Sample headlines')), $sample
+            ]));
+        }
+
+        var $actions = $.make('div', { className: 'NB-digest-preview-actions' }, [
+            $.make('button', {
+                type: 'button',
+                className: 'NB-button NB-button-primary ' + (state === 'normal_multi' || state === 'one_valid_story' ? 'NB-digest-generate' : 'NB-digest-preview')
+            }, state === 'normal_multi' || state === 'one_valid_story' ? gettext('Generate this brief') : gettext('Change the selection')),
+            $.make('span', { className: 'NB-app-meta' }, gettext('Preview does not call the AI provider.'))
+        ]);
+
+        this.$result.empty().append($.make('section', {
+            className: 'NB-digest-preview-card',
+            'aria-live': 'polite'
+        }, [$head, $stats, $body, $actions]));
     },
 
     // The model writes the digest token by token; showing that as it arrives is the
@@ -800,6 +918,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     render_result: function (payload) {
         var self = this;
+        if (this.$intro) this.$intro.addClass('NB-hidden');
         // Export reads from here, so every path that paints a digest — generation
         // and history alike — must record it.
         this.result = payload;
@@ -1143,7 +1262,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         'data-id': row.id
                     }, [
                         $.make('span', { className: 'NB-digest-history-date' },
-                            row.created_at.slice(0, 16).replace('T', ' ')),
+                            self.format_history_time(row.created_at)),
                         $.make('span', { className: 'NB-digest-history-status' }, label),
                         $.make('span', { className: 'NB-digest-history-meta' },
                             (row.question ? row.question.slice(0, 48) + ' · ' : '') +
@@ -1165,6 +1284,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     gettext('History is not available.')));
             }
         });
+    },
+
+    format_history_time: function (value) {
+        if (!value) return '';
+        var date = new Date(value);
+        if (isNaN(date.getTime())) return String(value).slice(0, 16).replace('T', ' ');
+        try {
+            return date.toLocaleString([], {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+        } catch (e) {
+            return date.toISOString().slice(0, 16).replace('T', ' ');
+        }
     },
 
     open_history_item: function (id) {

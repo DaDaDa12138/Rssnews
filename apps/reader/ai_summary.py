@@ -957,9 +957,10 @@ DIGEST_SYSTEM_PROMPT = (
     "'Source name: one sentence of at most 60 characters'. Mark entities with double "
     "square brackets: only specific people, organisations or companies, and amounts "
     "containing a digit — like [[日本央行]] or [[503亿美元]]; never durations, jargon or "
-    "generic nouns. No preamble, no headings, no markdown. End every theme line "
-    "with a citation block of the form [[#id1,#id2]] listing only the bracketed "
-    "item ids you actually used; never invent an id and never cite a whole source."
+    "generic nouns. No preamble, no headings, no markdown. End EVERY theme line "
+    "with a citation block of the form [[#id1,#id2]] listing the bracketed item ids "
+    "that support that exact line. Copy the ids from the input; never invent an id, "
+    "never cite a whole source, and omit a theme you cannot tie to an item."
 )
 
 QUESTION_SYSTEM_PROMPT = (
@@ -995,9 +996,11 @@ DIGEST_CHUNK_SYSTEM_PROMPT = (
     "You compress a batch of stories from ONE source so that a later pass can brief a "
     "reader on the whole window. Write 3 to 6 "
     "plain lines, no bullets, no headings: the facts, the numbers, the names that "
-    "recur. Drop anything that only repeats another line. Mark entities with double "
-    "square brackets: only specific people, organisations or companies, and amounts "
-    "containing a digit. No preamble, no markdown."
+    "recur. Drop anything that only repeats another line. Keep the [[#id]] marker "
+    "next to every fact so the merge can cite the exact story, copying ids only "
+    "from the input. Mark entities with double square brackets: only specific "
+    "people, organisations or companies, and amounts containing a digit. No "
+    "preamble, no markdown."
 )
 
 DIGEST_MERGE_SYSTEM_PROMPT = (
@@ -1008,8 +1011,9 @@ DIGEST_MERGE_SYSTEM_PROMPT = (
     "carries a concrete fact with a name or a number. Write as many theme lines as the "
     "notes support. Then one line per source, in the form 'Source name: one sentence of "
     "at most 60 characters'. Mark entities with double square brackets: only specific "
-    "people, organisations or companies, and amounts containing a digit. No preamble, "
-    "no headings, no markdown."
+    "people, organisations or companies, and amounts containing a digit. End EVERY "
+    "theme line with [[#id]] citations copied from the notes that support it; never "
+    "invent an id. No preamble, no headings, no markdown."
 )
 
 # How many stories one model call reads, and how many run at once. A window can hold
@@ -1032,7 +1036,7 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r13-2026-12-12"
+DIGEST_PROMPT_VERSION = "r16-2026-12-14"
 
 
 def cache_identity(config=None):
@@ -1162,6 +1166,31 @@ def _strip_citations(line, allowed):
                 if story_id not in used:
                     used.append(story_id)
     return CITATION_RE.sub("", line or "").strip(), used
+
+
+def citation_audit(bullets, allowed_hashes):
+    """Count themes that carry a server-validated source link.
+
+    A citation is only "real" when its id was in the exact set sent to the model.
+    The parser has already removed unknown ids, so this numbers what survived.
+    """
+    allowed = set(allowed_hashes or [])
+    themes = 0
+    cited = 0
+    ids = set()
+    for bullet in bullets or []:
+        themes += 1
+        sources = [story_hash for story_hash in (bullet.get("sources") or []) if story_hash in allowed]
+        if sources:
+            cited += 1
+            ids.update(sources)
+    return {
+        "themes": themes,
+        "themes_with_sources": cited,
+        "source_ids": len(ids),
+        "coverage": round(cited / themes, 3) if themes else 0,
+        "allowed_ids": len(allowed),
+    }
 
 
 def parse_digest(text, titles, allowed_hashes=None):

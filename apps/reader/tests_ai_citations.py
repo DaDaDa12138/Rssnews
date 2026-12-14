@@ -2,7 +2,7 @@
 
 from django.test import SimpleTestCase
 
-from apps.reader.ai_summary import _digest_item_line, parse_digest
+from apps.reader.ai_summary import _digest_item_line, citation_audit, parse_digest
 
 
 class FakeStory:
@@ -27,6 +27,19 @@ class CitationTests(SimpleTestCase):
         text = "• 政策：央行维持利率 [[#abc123,#notmine]]"
         bullets, _lines = parse_digest(text, [], {"abc123"})
         self.assertEqual(bullets[0]["sources"], ["abc123"])
+
+    def test_audit_counts_only_surviving_theme_sources(self):
+        bullets = [
+            {"text": "One", "sources": ["abc123"]},
+            {"text": "Two", "sources": ["invented"]},
+            {"text": "Three"},
+        ]
+        audit = citation_audit(bullets, {"abc123"})
+        self.assertEqual(audit["themes"], 3)
+        self.assertEqual(audit["themes_with_sources"], 1)
+        self.assertEqual(audit["source_ids"], 1)
+        self.assertEqual(audit["coverage"], 0.333)
+        self.assertEqual(audit["allowed_ids"], 1)
 
     def test_citation_block_is_removed_when_nothing_matches(self):
         text = "• 政策：央行维持利率 [[#invented]]"

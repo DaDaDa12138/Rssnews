@@ -1,5 +1,5 @@
 {% extends "reader/app_shell.xhtml" %}
-{% load i18n ai_rich %}
+{% load i18n ai_rich tz %}
 
 {% block title %}{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %} · NewsBlur{% endblock %}
 {% block app_section %}{% trans "AI briefs" %}{% endblock %}
@@ -16,23 +16,41 @@
     <div>
       <p class="NB-app-kicker">{% trans "AI brief" %}</p>
       <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %}</h1>
-      <p class="NB-app-lede">{{ digest.since|date:"Y-m-d H:i" }} – {{ digest.until|date:"Y-m-d H:i" }}</p>
+      <p class="NB-app-lede">
+        {{ digest.since|timezone:user.profile.timezone|date:"Y-m-d H:i" }} – {{ digest.until|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}
+      </p>
     </div>
     <div class="NB-brief-hero-actions">
       <a class="NB-button NB-button-quiet" href="{% url 'briefs-workspace' %}">{% trans "Back to briefs" %}</a>
     </div>
   </header>
 
-  <div class="NB-brief-metrics" role="list">
-    <div role="listitem"><span class="NB-app-meta">{% trans "Stories" %}</span><strong>{{ digest.story_count }}</strong></div>
-    <div role="listitem"><span class="NB-app-meta">{% trans "Sources" %}</span><strong>{{ digest.feed_ids|length }}</strong></div>
-    <div role="listitem"><span class="NB-app-meta">{% trans "Window" %}</span><strong>{{ digest.window_hours }}h</strong></div>
-    <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% firstof digest.options.output_language digest.options.language "—" %}</strong></div>
-  </div>
-
   <div class="NB-brief-layout">
     <div class="NB-brief-main">
-      {% if digest.overview %}
+      {% if themes %}
+      <section class="NB-brief-themes" aria-labelledby="NB-brief-themes-title">
+        <h2 id="NB-brief-themes-title">{% trans "What changed" %}</h2>
+        <ol class="NB-brief-theme-list">
+          {% for theme in themes %}
+          <li class="NB-brief-theme">
+            {% if theme.label %}<span class="NB-brief-theme-label">{{ theme.label }}</span>{% endif %}
+            <span class="NB-brief-theme-text">{{ theme.text|ai_rich }}</span>
+            {% if theme.sources %}
+            <span class="NB-brief-citations" aria-label="{% trans 'Sources for this claim' %}">
+              {% for source in theme.sources %}
+              {% if source.permalink %}
+              <a class="NB-brief-citation" href="{{ source.permalink }}" target="_blank" rel="noopener noreferrer" title="{{ source.title }}">[{{ source.label }}]</a>
+              {% else %}
+              <span class="NB-brief-citation NB-brief-citation-missing" title="{% trans 'This story is no longer available.' %}">[{{ source.label }}]</span>
+              {% endif %}
+              {% endfor %}
+            </span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% elif digest.overview %}
       <section class="NB-brief-overview-card">
         <h2>{% trans "Overview" %}</h2>
         <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
@@ -66,13 +84,33 @@
     </div>
 
     <aside class="NB-brief-aside" aria-label="{% trans 'Brief details' %}">
+      <div class="NB-brief-metrics" role="list">
+        <div role="listitem"><span class="NB-app-meta">{% trans "Stories" %}</span><strong>{{ digest.story_count }}</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Sources" %}</span><strong>{{ digest.feed_ids|length }}</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Window" %}</span><strong>{{ digest.window_hours }}h</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% firstof digest.options.output_language digest.options.language "—" %}</strong></div>
+      </div>
+
+      {% if citation_audit.themes %}
+      <div class="NB-brief-aside-card NB-brief-citation-card">
+        <h3>{% trans "Claim sources" %}</h3>
+        <p class="NB-brief-citation-summary">
+          {% blocktrans with cited=citation_audit.themes_with_sources themes=citation_audit.themes %}{{ cited }} of {{ themes }} themes cite a story that was actually read.{% endblocktrans %}
+        </p>
+        {% if not citation_audit.themes_with_sources %}
+        <p class="NB-app-meta">{% trans "The model returned no source ids for this issue, so no claim can be linked." %}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
       <div class="NB-brief-aside-card">
         <h3>{% trans "This issue" %}</h3>
         <dl>
-          <div><dt>{% trans "Generated" %}</dt><dd>{{ digest.created_at|date:"Y-m-d H:i" }}</dd></div>
+          <div><dt>{% trans "Generated" %}</dt><dd>{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}</dd></div>
           <div><dt>{% trans "Model" %}</dt><dd>{{ digest.model_name|default:"—" }}</dd></div>
-          <div><dt>{% trans "Status" %}</dt><dd><span class="NB-status NB-status-{{ digest.status }}">{{ digest.get_status_display|default:digest.status|title }}</span></dd></div>
-          <div><dt>{% trans "Prompt" %}</dt><dd>{{ digest.options.prompt_version|default:"—" }}</dd></div>
+          <div><dt>{% trans "Status" %}</dt><dd><span class="NB-status NB-status-{{ digest.status }}">{{ status_label }}</span></dd></div>
+          <div><dt>{% trans "Prompt" %}</dt><dd>{{ prompt_version|default:"—" }}</dd></div>
+          <div><dt>{% trans "Timezone" %}</dt><dd>{{ user.profile.timezone|default:"UTC" }}</dd></div>
         </dl>
       </div>
       {% if sections %}

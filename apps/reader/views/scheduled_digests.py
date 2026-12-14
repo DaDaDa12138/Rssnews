@@ -423,6 +423,38 @@ def ai_brief_page(request, digest_id):
             # [[#hash]] markers from failing template argument resolution.
             "citations": section.get("citations") or {},
         })
+    story_index = {}
+    for section in sections:
+        for story_hash, cited in (section.get("citations") or {}).items():
+            permalink = (cited.get("permalink") or "").strip()
+            if not permalink.startswith(("http://", "https://")):
+                permalink = ""
+            story_index[story_hash] = {
+                "title": cited.get("title") or "",
+                "permalink": permalink,
+            }
+    # Persisted bullets are the theme claims. Resolve only ids the server kept when
+    # the digest was written; never infer a source from entity text.
+    themes = []
+    for bullet in digest.bullets or []:
+        if isinstance(bullet, str):
+            themes.append({"label": "", "text": bullet, "sources": []})
+            continue
+        sources = []
+        for index, story_hash in enumerate(bullet.get("sources") or []):
+            story = story_index.get(story_hash)
+            if not story:
+                continue
+            sources.append({
+                "label": index + 1,
+                "title": story.get("title") or "",
+                "permalink": story.get("permalink") or "",
+            })
+        themes.append({
+            "label": bullet.get("label") or "",
+            "text": bullet.get("text") or "",
+            "sources": sources,
+        })
     if not sections:
         # A compact/legacy digest may persist only the input manifest. Render the
         # exact stories it was submitted with instead of an empty brief page.
@@ -447,8 +479,19 @@ def ai_brief_page(request, digest_id):
             })
         if stories:
             sections.append({"title": _("Stories"), "line": "", "stories": stories, "citations": {}})
+    status_label = {
+        "done": _("Done"),
+        "running": _("Running"),
+        "pending": _("Queued"),
+        "error": _("Failed"),
+        "cancelled": _("Cancelled"),
+    }.get(digest.status, digest.status)
     return render(request, "reader/ai_brief.xhtml", {
         "digest": digest,
         "sections": sections,
+        "themes": themes,
+        "status_label": status_label,
+        "citation_audit": (digest.options or {}).get("citation_audit") or {},
+        "prompt_version": (digest.options or {}).get("prompt_version") or "",
         "schedule_name": (digest.options or {}).get("schedule_name") or "",
     })

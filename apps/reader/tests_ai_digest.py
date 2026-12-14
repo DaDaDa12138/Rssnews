@@ -554,6 +554,7 @@ class SourceAndHistoryTests(DigestBase):
         payload = json.loads(self.client.get("/reader/ai/digest/history").content)
         self.assertEqual(payload["code"], 1)
         self.assertEqual(len(payload["digests"]), 1)
+        self.assertRegex(payload["digests"][0]["created_at_local"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
 
     def test_retry_refuses_to_clobber_a_live_lease(self):
         digest = AIDigest.objects.create(

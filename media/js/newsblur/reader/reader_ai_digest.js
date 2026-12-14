@@ -1274,7 +1274,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         'data-id': row.id
                     }, [
                         $.make('span', { className: 'NB-digest-history-date' },
-                            self.format_history_time(row.created_at)),
+                            self.format_history_time(row.created_at_local || row.created_at)),
                         $.make('span', { className: 'NB-digest-history-status' }, label),
                         $.make('span', { className: 'NB-digest-history-meta' },
                             (row.question ? row.question.slice(0, 48) + ' · ' : '') +
@@ -1300,16 +1300,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     format_history_time: function (value) {
         if (!value) return '';
+        if (String(value).indexOf('T') === -1) return String(value);
         var date = new Date(value);
         if (isNaN(date.getTime())) return String(value).slice(0, 16).replace('T', ' ');
-        try {
-            return date.toLocaleString([], {
-                year: 'numeric', month: '2-digit', day: '2-digit',
-                hour: '2-digit', minute: '2-digit'
-            });
-        } catch (e) {
-            return date.toISOString().slice(0, 16).replace('T', ' ');
-        }
+        return date.toISOString().slice(0, 16).replace('T', ' ');
     },
 
     open_history_item: function (id) {

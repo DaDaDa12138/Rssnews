@@ -822,6 +822,24 @@ def ai_digest_source(request):
     return dict(code=1, feed_id=feed_id, title=title, text=text, count=len(stories))
 
 
+def _local_digest_time(user, value):
+    """Return a stable display time in the reader's profile timezone."""
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone as django_timezone
+    zone = "UTC"
+    try:
+        zone = str(user.profile.timezone or "UTC") if getattr(user, "profile", None) else "UTC"
+    except Exception:
+        zone = "UTC"
+    if django_timezone.is_naive(value):
+        from datetime import timezone as datetime_timezone
+        value = django_timezone.make_aware(value, datetime_timezone.utc)
+    try:
+        return django_timezone.localtime(value, ZoneInfo(zone)).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return django_timezone.localtime(value).strftime("%Y-%m-%d %H:%M")
+
+
 @ajax_login_required
 @json.json_view
 def ai_digest_history(request):
@@ -835,6 +853,7 @@ def ai_digest_history(request):
         {
             "id": row.pk,
             "created_at": row.created_at.isoformat(),
+            "created_at_local": _local_digest_time(request.user, row.created_at),
             "window_hours": row.window_hours,
             "feed_count": len(row.feed_ids or []),
             "story_count": row.story_count,

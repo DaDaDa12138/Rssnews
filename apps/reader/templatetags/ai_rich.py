@@ -5,6 +5,7 @@ import re
 
 from django import template
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -52,3 +53,22 @@ def render_ai_text(value, citations=None):
 @register.filter(name="ai_rich")
 def ai_rich(value, citations=None):
     return render_ai_text(value, citations)
+
+
+STATUS_LABELS = {
+    "done": _("Done"),
+    "running": _("Running"),
+    "pending": _("Queued"),
+    "queued": _("Queued"),
+    "failed": _("Failed"),
+    "error": _("Failed"),
+    "cancelled": _("Cancelled"),
+    "active": _("Active"),
+    "paused": _("Paused"),
+}
+
+
+@register.filter
+def ai_status(value):
+    """Translate persisted status codes instead of leaking model choices."""
+    return STATUS_LABELS.get(str(value or "").lower(), value)

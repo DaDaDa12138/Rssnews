@@ -1,5 +1,5 @@
 {% extends "reader/app_shell.xhtml" %}
-{% load i18n ai_rich %}
+{% load i18n ai_rich tz %}
 
 {% block title %}{% trans "AI briefs" %} · NewsBlur{% endblock %}
 {% block app_section %}{% trans "AI briefs" %}{% endblock %}
@@ -29,7 +29,7 @@
   <section class="NB-briefs-latest" id="NB-briefs-latest" aria-labelledby="NB-briefs-latest-title">
     <div class="NB-briefs-section-head">
       <h2 id="NB-briefs-latest-title">{% trans "Latest brief" %}</h2>
-      {% if latest %}<span class="NB-app-meta">{{ latest.created_at|date:"Y-m-d H:i" }} · {% blocktrans count count=latest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %}</span>{% endif %}
+      {% if latest %}<span class="NB-app-meta">{{ latest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=latest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %}</span>{% endif %}
     </div>
     {% if latest %}
     <article class="NB-briefs-hero">
@@ -70,9 +70,9 @@
           <span class="NB-briefs-row-icon" aria-hidden="true">{% if digest.status == 'done' %}✦{% else %}•{% endif %}</span>
           <span class="NB-briefs-row-main">
             <span class="NB-briefs-list-title">{{ digest.options.schedule_name|default:ai_brief_label }}</span>
-            <span class="NB-app-meta">{{ digest.created_at|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h</span>
+            <span class="NB-app-meta">{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }} · {% blocktrans count count=digest.story_count %}{{ count }} story{% plural %}{{ count }} stories{% endblocktrans %} · {{ digest.window_hours }}h</span>
           </span>
-          <span class="NB-status NB-status-{{ digest.status }}">{{ digest.get_status_display|default:digest.status|title }}</span>
+          <span class="NB-status NB-status-{{ digest.status }}">{{ digest.status|ai_status }}</span>
           <span class="NB-briefs-row-arrow" aria-hidden="true">→</span>
         </a>
       </li>
@@ -116,7 +116,7 @@
         {% if schedule.recent_runs %}
         <ul class="NB-schedule-runs">
           {% for run in schedule.recent_runs %}
-          <li><span class="NB-status NB-status-{{ run.status }}">{{ run.get_status_display }}</span> <span class="NB-app-meta">{{ run.scheduled_for|date:"m-d H:i" }} · {{ run.input_count }} {% trans "read" %}</span>{% if run.digest_id %} <a href="{% url 'ai-brief-page' run.digest_id %}">{% trans "Open" %}</a>{% endif %}</li>
+          <li><span class="NB-status NB-status-{{ run.status }}">{{ run.status|ai_status }}</span> <span class="NB-app-meta">{{ run.scheduled_for|timezone:user.profile.timezone|date:"m-d H:i" }} · {{ run.input_count }} {% trans "read" %}</span>{% if run.digest_id %} <a href="{% url 'ai-brief-page' run.digest_id %}">{% trans "Open" %}</a>{% endif %}</li>
           {% endfor %}
         </ul>
         {% endif %}
@@ -136,7 +136,7 @@
     <div class="NB-briefs-section-head"><h2 id="NB-briefs-notifications-title">{% trans "Recent alerts" %}</h2></div>
     <ul class="NB-briefs-list">
       {% for note in notifications %}
-      <li><a class="NB-briefs-row" href="{{ note.url|default:'/reader/' }}"><span class="NB-briefs-row-main"><span class="NB-briefs-list-title">{{ note.title }}</span><span class="NB-app-meta">{{ note.created_at|date:"Y-m-d H:i" }}</span></span><span class="NB-briefs-row-arrow" aria-hidden="true">→</span></a></li>
+      <li><a class="NB-briefs-row" href="{{ note.url|default:'/reader/' }}"><span class="NB-briefs-row-main"><span class="NB-briefs-list-title">{{ note.title }}</span><span class="NB-app-meta">{{ note.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i" }}</span></span><span class="NB-briefs-row-arrow" aria-hidden="true">→</span></a></li>
       {% endfor %}
     </ul>
   </section>

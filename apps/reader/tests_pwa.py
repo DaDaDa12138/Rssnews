@@ -48,7 +48,7 @@ class PwaTests(TestCase):
 
         shortcuts = {shortcut["name"]: shortcut["url"] for shortcut in manifest["shortcuts"]}
         self.assertEqual(shortcuts["All Stories"], "/reader/")
-        self.assertEqual(shortcuts["Saved Stories"], "/saved/")
+        self.assertEqual(shortcuts["Saved Stories"], "/saved")
 
     def test_service_worker_is_served_from_the_root_with_no_store(self):
         response = self.client.get("/service-worker.js", **self.client_kwargs())

@@ -81,7 +81,7 @@ def manifest(request):
             {
                 "name": "Saved Stories",
                 "short_name": "Saved",
-                "url": reverse("index") + "saved/",
+                "url": reverse("index") + "saved",
                 "icons": [{"src": icon_192, "sizes": "192x192"}],
             },
         ],

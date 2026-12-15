@@ -50,6 +50,12 @@ class AppShellTests(TestCase):
         self.assertIn('id="NB-app-notifications"', html)
         self.assertIn('role="dialog"', html)
 
+    def test_mobile_sheet_links_saved_without_a_trailing_slash(self):
+        # The reader only recognises /saved; /saved/ bounces to the home view.
+        html = open("templates/reader/feeds_skeleton.xhtml", encoding="utf-8").read()
+        self.assertIn('href="/saved" data-sheet-action="saved"', html)
+        self.assertNotIn('href="/saved/" data-sheet-action="saved"', html)
+
     def test_mobile_rail_keeps_saved_out_of_the_five_slots(self):
         css = open("media/css/reader/modern.css", encoding="utf-8").read()
         self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)

@@ -95,6 +95,6 @@ The ledger is the sum of `AIUsageDaily`; no ledger row was edited for reporting.
 
 ## 10. Release and rollback
 
-- Release `v0.19.0` at `5fa8dd1a6100cb084d22000e6e941a10847aef4f` (tag and GitHub Release).
+- Release `v0.19.0` at `5fa8dd1a6100cb084d22000e6e941a10847aef4f`: https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.19.0
 - Rollback image: `rssnews/web:ab04db111c27d7050460235eb4a8c14ead263338-ci-44` (already ran the same object highlights/workspace data).
 - Backup: `/srv/backups/full-20261215-172410` (isolated restore PASS).

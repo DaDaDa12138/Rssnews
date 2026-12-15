@@ -1,0 +1,40 @@
+{
+  "screenshots": [
+    {
+      "name": "digest-mobile-open",
+      "path": "/tmp/r19_prod/digest-mobile-open.png"
+    },
+    {
+      "name": "digest-mobile-preview",
+      "path": "/tmp/r19_prod/digest-mobile-preview.png"
+    },
+    {
+      "name": "digest-mobile-history",
+      "path": "/tmp/r19_prod/digest-mobile-history.png"
+    },
+    {
+      "name": "digest-mobile-result",
+      "path": "/tmp/r19_prod/digest-mobile-result.png"
+    }
+  ],
+  "steps": [
+    {
+      "step": "open",
+      "overflow": false,
+      "w": 390,
+      "sw": 390
+    },
+    {
+      "step": "preview",
+      "overflow": false,
+      "preview": "PREVIEW\n\nThis is what the model would read\nReady\nPicked\n350\nReadable\n228\nEstimated to send\n228\nSkipped\n122\nSources\n1\nEst. content tokens\n1764\nOutput\nEnglish\n\n350 stories picked · 228 with readable text · 122 skipped\n\nPreview snapshot: 12/15/2026, 9:05:20 AM — live picker counts may differ as feeds update.\n\nWhy stories were skipped\nCoverage details\nSOURCE LANGUAGES\nChinese 191\nUnknown 19\nEnglish 18\nSAMPLE HEADLINES FROM READABLE STORIES\n男子私接高压线，为200多台比特币“挖矿机”供电\n如果因为儿子趋势就不去压力小女儿，那不是白当中国式家长了吗\nAstro"
+    },
+    {
+      "step": "result",
+      "overflow": false,
+      "state": "Completed",
+      "status": "8 themes · 1 sources · 172 stories · 24 h"
+    }
+  ],
+  "errors": []
+}

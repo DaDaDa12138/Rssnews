@@ -1,0 +1,238 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:20:00Z",
+  "source": "production https://newsblur.uhi.site; real provider",
+  "captured_image": "rssnews/web:ab04db111c27d7050460235eb4a8c14ead263338-ci-44",
+  "cases": [
+    {
+      "case": "digest-multi",
+      "digest_id": 142,
+      "feeds": [
+        6,
+        10,
+        35
+      ],
+      "hours": 168,
+      "depth": "brief",
+      "mode": "normal",
+      "status": "done",
+      "partial": true,
+      "finish_reason": "length",
+      "story_count": 467,
+      "themes": 6,
+      "browser_events": 33,
+      "event_types": {
+        "accepted": 1,
+        "completed": 1,
+        "content_delta": 16,
+        "finalizing": 1,
+        "preparing": 1,
+        "progress": 13
+      },
+      "first_two_nonempty_deltas": [
+        {
+          "seq": 17,
+          "at": "2026-12-15T08:55:29.923000Z",
+          "delta_len": 122,
+          "cumulative_text_len": 123
+        },
+        {
+          "seq": 18,
+          "at": "2026-12-15T08:55:30.080000Z",
+          "delta_len": 90,
+          "cumulative_text_len": 213
+        }
+      ],
+      "last_delta": {
+        "seq": 31,
+        "at": "2026-12-15T08:55:32.181000Z",
+        "delta_len": 46,
+        "cumulative_text_len": 1489
+      },
+      "final_label": "6 themes · 3 sources · 467 stories · 168 h",
+      "final_state": "Partial"
+    },
+    {
+      "case": "digest-resume",
+      "digest_id": 143,
+      "feeds": [
+        10
+      ],
+      "hours": 24,
+      "depth": "detailed",
+      "mode": "reload_mid_stream",
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "story_count": 172,
+      "themes": 8,
+      "reloaded": true,
+      "resume_before": {
+        "t_ms": 23789,
+        "digest_id": 143,
+        "seq": 9,
+        "text_len": 1
+      },
+      "resume_after": {
+        "t_ms": 25707,
+        "digest_id": 143,
+        "seq": 23,
+        "text_len": 1187,
+        "status": "Checking citations and saving the result…"
+      },
+      "final_label": "8 themes · 1 sources · 172 stories · 24 h",
+      "final_state": "Completed",
+      "provider_calls_after_reload": 0
+    },
+    {
+      "case": "digest-cancel",
+      "digest_id": 144,
+      "feeds": [
+        10
+      ],
+      "hours": 24,
+      "depth": "detailed",
+      "mode": "cancel",
+      "status": "cancelled",
+      "story_count": 172,
+      "browser_events": 31,
+      "event_types": {
+        "accepted": 1,
+        "canceled": 1,
+        "content_delta": 21,
+        "finalizing": 1,
+        "preparing": 1,
+        "progress": 6
+      },
+      "first_two_nonempty_deltas": [
+        {
+          "seq": 10,
+          "at": "2026-12-15T08:53:55.977000Z",
+          "delta_len": 58,
+          "cumulative_text_len": 59
+        },
+        {
+          "seq": 11,
+          "at": "2026-12-15T08:53:56.132000Z",
+          "delta_len": 125,
+          "cumulative_text_len": 184
+        }
+      ],
+      "last_delta": {
+        "seq": 29,
+        "at": "2026-12-15T08:53:58.630000Z",
+        "delta_len": 47,
+        "cumulative_text_len": 1949
+      },
+      "final_label": "Generation cancelled."
+    },
+    {
+      "case": "digest-mobile-cancel",
+      "digest_id": 145,
+      "feeds": [
+        10
+      ],
+      "hours": 168,
+      "depth": "brief",
+      "mode": "mobile_cancel",
+      "status": "cancelled",
+      "story_count": 228,
+      "first_text_at": "2026-12-15T09:07:47.576Z",
+      "second_text_at": "2026-12-15T09:07:48.346Z",
+      "first_text_len": 125,
+      "second_text_len": 452,
+      "events": [
+        {
+          "at": "2026-12-15T09:07:47.576Z",
+          "kind": "first_text",
+          "text_len": 125,
+          "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+          "status": "Generating — live text is arriving…",
+          "progress": null,
+          "primary": "Stop generating",
+          "digestId": null
+        },
+        {
+          "at": "2026-12-15T09:07:48.346Z",
+          "kind": "second_text",
+          "text_len": 452,
+          "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+          "status": "Generating — live text is arriving…",
+          "progress": null,
+          "primary": "Stop generating",
+          "digestId": null
+        },
+        {
+          "at": "2026-12-15T09:07:50.247Z",
+          "kind": "canceled",
+          "text_len": 1810,
+          "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+          "status": "Generating — live text is arriving…",
+          "progress": null,
+          "primary": "Cancelling…",
+          "digestId": null,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "case": "final-stream",
+      "digest_id": 146,
+      "feeds": [
+        10
+      ],
+      "hours": 24,
+      "depth": "detailed",
+      "mode": "normal",
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "story_count": 167,
+      "themes": 8,
+      "browser_events": 22,
+      "event_types": {
+        "accepted": 1,
+        "completed": 1,
+        "content_delta": 12,
+        "finalizing": 1,
+        "preparing": 1,
+        "progress": 6
+      },
+      "first_two_nonempty_deltas": [
+        {
+          "seq": 9,
+          "at": "2026-12-15T09:29:39.665000Z",
+          "delta_len": 13,
+          "cumulative_text_len": 13
+        },
+        {
+          "seq": 10,
+          "at": "2026-12-15T09:29:39.665000Z",
+          "delta_len": 327,
+          "cumulative_text_len": 340
+        }
+      ],
+      "last_delta": {
+        "seq": 20,
+        "at": "2026-12-15T09:29:43.009000Z",
+        "delta_len": 121,
+        "cumulative_text_len": 2041
+      },
+      "visible_text_first": 62274,
+      "visible_text_second": 65064,
+      "completed_ms": 65932,
+      "final_label": "8 themes · 1 sources · 167 stories · 24 h",
+      "final_state": "Completed",
+      "captured_on_final_image": true
+    }
+  ],
+  "notes": [
+    "Browser event times are page-clock epoch milliseconds.",
+    "content_delta delta_len is the length of that delta; cumulative_text_len sums deltas in order.",
+    "Digest 143 resume: reload between seq 9 and seq 23 without a second provider call.",
+    "Digest 142 ended Partial because finish_reason=length; it still persisted 6 themes and citation_audit coverage 1.0.",
+    "Digest 146 was captured after the final image ci-45 deploy; it showed 568 chars at 62.3s, 1678 chars at 65.1s, and completed at 65.9s with 12 content deltas and 6 progress events."
+  ],
+  "final_image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
+  "final_digest": 146
+}

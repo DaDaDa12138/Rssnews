@@ -1,0 +1,11 @@
+checked_at_utc=2026-12-15T09:31:33Z
+total 22904
+drwx------  2 root root     4096 Dec 15 17:24 .
+drwxr-xr-x 34 root root    12288 Dec 15 17:24 ..
+-rw-------  1 root root      432 Dec 15 17:24 manifest.json
+-rw-------  1 root root  5845603 Dec 15 17:24 media.tar.gz
+-rw-------  1 root root 16437312 Dec 15 17:24 postgres.dump
+-rw-------  1 root root      113 Dec 15 17:24 redis-dbs.txt
+-rw-------  1 root root  1134001 Dec 15 17:24 redis.rdb
+-rw-------  1 root root      395 Dec 15 17:24 SHA256SUMS
+23M	/srv/backups/full-20261215-172410

@@ -1,0 +1,53 @@
+{
+  "round": "R19",
+  "version": "v0.19.0",
+  "generated_at_utc": "2026-12-15T09:43:00Z",
+  "changes": [
+    {
+      "area": "AI digest",
+      "change": "The digest is now a durable background job that streams live text into the page, with real stage/progress updates and a reconnect that resumes the same job after a reload.",
+      "user_value": "Users see the brief being written instead of waiting on a spinner, and a dropped connection no longer restarts generation."
+    },
+    {
+      "area": "AI digest",
+      "change": "Preview and generation now use one primary action and honest labels: Estimated to send, not Sent.",
+      "user_value": "The next action is unambiguous and preview counts are not mistaken for delivered stories."
+    },
+    {
+      "area": "AI digest",
+      "change": "Partial results are labelled Partial; cancelled and failed history entries show their real state and a banner.",
+      "user_value": "Users can trust what finished and what did not."
+    },
+    {
+      "area": "AI digest",
+      "change": "The result is a single reading column with sources collapsed under details; a Stop generating action cancels the running job.",
+      "user_value": "The brief is easier to read on desktop and mobile, and cancellation is visible."
+    },
+    {
+      "area": "Saved knowledge",
+      "change": "New /saved/knowledge workspace lists highlighted stories with notes and tags, supports search, tag filter, article note editing, highlight note editing/deletion and single-story Markdown export.",
+      "user_value": "Saved highlights become a usable personal library instead of a flat saved list."
+    },
+    {
+      "area": "Saved knowledge",
+      "change": "A highlight locate link returns to the article and focuses the mark.",
+      "user_value": "Users can jump from a note back to the exact source passage."
+    },
+    {
+      "area": "Navigation",
+      "change": "Digest rail state and aria-current now follow /digest; saved knowledge is linked from the sidebar and mobile More sheet.",
+      "user_value": "Navigation reflects where the user is."
+    }
+  ],
+  "entry_points": [
+    "https://newsblur.uhi.site/digest",
+    "https://newsblur.uhi.site/saved/knowledge",
+    "https://newsblur.uhi.site/saved"
+  ],
+  "before_after": [
+    "R19_evidence/comparison/r18-digest-preview.png",
+    "R19_evidence/comparison/r19-digest-preview.png",
+    "R19_evidence/comparison/r18-digest-result.png",
+    "R19_evidence/comparison/r19-digest-result.png"
+  ]
+}

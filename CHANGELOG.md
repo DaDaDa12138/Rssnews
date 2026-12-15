@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.19.0 — 可见的流式 AI 摘要与 Saved 知识工作区（生产发布，2026-12-15）
+
+状态：**已开发、859 项 Django + 28 项 deploy 测试、候选镜像 12/12 浏览器 E2E、本地真实慢流 13/13、生产真实供应商流式摘要 142–146、知识工作区完整闭环、全量备份/隔离恢复、部署 `5fa8dd1-ci-45`、测试账号清理**。R19 23 个产品门禁 **20 PASS / 3 PARTIAL**（知识分页、锚点失效/译文隔离、200% zoom/完整 a11y）；无活跃发布阻断项。
+
+### 主要变更
+
+- `/digest` 生成改为持久化后台任务：POST 创建 pending `AIDigest` 并返回 SSE，worker 将 accepted/preparing/progress/content_delta/finalizing/completed/canceled/failed 写入 Redis 事件列表；GET `/reader/ai/digest/<id>/events?after=<seq>` 支持重连与刷新续跑，`client_job_id` 幂等避免重复供应商调用。
+- 生成中真实文本增量可见：最终镜像摘要 146 在 62.3s 显示 568 字符、65.1s 显示 1678 字符，65.9s 完成；共 12 个 content_delta、6 个 progress、22 个浏览器事件。摘要 143 刷新续跑同一 job，无第二次供应商调用；摘要 144/145 取消；摘要 142 因 `finish_reason=length` 标记 Partial。
+- 预览/生成语义修正：预览显示 **Estimated to send** 而非 Sent；单一主操作（Preview selection → Generate this brief → Stop generating）；结果改为单栏，来源折叠，Partial/Cancelled/Failed 有徽标与横幅；历史取消不再显示 Completed。
+- SSE 绕过 GZipMiddleware 缓冲（`Content-Encoding: identity`、`X-Accel-Buffering: no`）；生产 nginx 与候选 workflow 增加 stream/events 非缓冲 location；`AI_DIGEST_COOLDOWN_SECONDS` 接入设置；mock AI 支持 chunked `slow_stream`。
+- 新增 `/saved/knowledge` 知识工作区：列出带划线/笔记/标签的收藏文章，支持搜索、标签筛选、文章笔记编辑（乐观并发）、段落笔记编辑/删除、定位回原文高亮、单篇 Markdown 导出；复用 `MStarredStory`/`StoryTag`，旧字符串划线兼容。
+- 侧栏与移动 More 加入 Saved 知识入口；`/digest` rail 的 `aria-current` 跟随当前页。
+
+### 验证与限制
+
+- 代码 `5fa8dd1`；CI `49505363190`（859+28 成功）；镜像 workflow `49505920454`（12/12）；生产镜像 `rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45`，image_id `sha256:89f1709ae329d4ee47a479ac8258ad78750a7e8ba1c382d48beeb60bbeae6750`。
+- 备份 `/srv/backups/full-20261215-172410`；部署后 live/ready/worker/ai 200，restart 0、OOM false，30 分钟日志错误 0；清理后 2 users / 29 digests / 56 summaries，账本 3,756,996 tokens / 484 attempts 保留；共享用户摘要 138（14,599 tokens/2 attempts）保留。
+- R19 窗口增量 650,707 tokens / 64 attempts；其中测试账号 139–146 为 636,108 tokens / 62 attempts，共享摘要 138 为 14,599 / 2。
+- 限制：候选 E2E 不含实时流式流程（本地 13/13 与生产覆盖）；知识列表分页第二页未验证；锚点变化/多义/译文隔离未验证；200% zoom 与完整 axe/对比度审计未跑；语义引用审计未重跑；legacy 调度/翻译/Ask/通知回归未重跑；生产观察 30 分钟而非 24 小时。
+- R18 44 个门禁已逐项映射到 R19 门禁或维护队列（30 / 14），无重命名消失；R18 153 条发现保留，新增 11 条 R19 发现。
+
 ## v0.18.0 — 预览快照、流式引用审计、候选镜像 CI E2E 与划线笔记 MVP（生产发布，2026-12-15）
 
 状态：**已开发、852 项 Django + 28 项 deploy 测试、GitHub 托管候选镜像 11/11 浏览器 E2E、生产 9/9 冒烟、全量备份/隔离恢复、部署 `efadf8e-ci-43` 与测试账号清理**。R18 44 个规范门禁中 **20 PASS / 21 PARTIAL / 3 NOT_RUN**；B 知识 MVP 只完成一部分，未宣称全绿。13 项 R17 审计勘误见 `docs/reports/R18_AUDIT.json`。

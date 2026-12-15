@@ -1,0 +1,144 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:42:00Z",
+  "provider": "production configured AI provider (real network, real usage)",
+  "preview_contract": "POST /reader/ai/digest/preview creates token snapshot; generation requires token; changes return preview_changed without provider call",
+  "stream_contract": "POST /reader/ai/digest/stream creates pending job and enqueues worker; GET /reader/ai/digest/<id>/events?after=<seq> replays; worker publishes accepted/preparing/progress/content_delta/finalizing/completed|canceled|failed",
+  "cases": [
+    {
+      "case": "digest-142",
+      "digest_id": 142,
+      "mode": "multi-feed partial",
+      "feeds": [
+        6,
+        10,
+        35
+      ],
+      "window_hours": 168,
+      "depth": "brief",
+      "image": "ab04db1-ci-44",
+      "status": "done",
+      "partial": true,
+      "finish_reason": "length",
+      "stories": 467,
+      "themes": 6,
+      "events": 33,
+      "content_deltas": 16,
+      "progress_events": 13,
+      "evidence": [
+        "digest-multi-preview.png",
+        "digest-multi-streaming-1.png",
+        "digest-multi-streaming-2.png",
+        "digest-multi-completed.png"
+      ]
+    },
+    {
+      "case": "digest-143",
+      "digest_id": 143,
+      "mode": "reload and resume",
+      "feeds": [
+        10
+      ],
+      "window_hours": 24,
+      "depth": "detailed",
+      "image": "ab04db1-ci-44",
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "stories": 172,
+      "themes": 8,
+      "resume_before": {
+        "seq": 9,
+        "text_len": 1
+      },
+      "resume_after": {
+        "seq": 23,
+        "text_len": 1187
+      },
+      "provider_calls_after_reload": 0,
+      "evidence": [
+        "digest-resume-streaming-1.png",
+        "digest-resume-streaming-2.png",
+        "digest-resume-resumed.png",
+        "digest-resume-completed.png"
+      ]
+    },
+    {
+      "case": "digest-144",
+      "digest_id": 144,
+      "mode": "cancel desktop",
+      "feeds": [
+        10
+      ],
+      "window_hours": 24,
+      "depth": "detailed",
+      "image": "ab04db1-ci-44",
+      "status": "cancelled",
+      "stories": 172,
+      "events": 31,
+      "content_deltas": 21,
+      "progress_events": 6,
+      "evidence": [
+        "digest-cancel-streaming-1.png",
+        "digest-cancel-streaming-2.png",
+        "digest-cancel-canceled.png"
+      ]
+    },
+    {
+      "case": "digest-145",
+      "digest_id": 145,
+      "mode": "cancel mobile",
+      "feeds": [
+        10
+      ],
+      "window_hours": 168,
+      "depth": "brief",
+      "image": "ab04db1-ci-44",
+      "status": "cancelled",
+      "stories": 228,
+      "evidence": [
+        "digest-mobile-streaming-1.png",
+        "digest-mobile-streaming-2.png",
+        "digest-mobile-canceled.png",
+        "digest-mobile-history-cancelled.png"
+      ]
+    },
+    {
+      "case": "digest-146",
+      "digest_id": 146,
+      "mode": "final image stream",
+      "feeds": [
+        10
+      ],
+      "window_hours": 24,
+      "depth": "detailed",
+      "image": "5fa8dd1-ci-45",
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "stories": 167,
+      "themes": 8,
+      "events": 22,
+      "content_deltas": 12,
+      "progress_events": 6,
+      "visible_growth": [
+        {
+          "at_ms": 62274,
+          "chars": 568
+        },
+        {
+          "at_ms": 65064,
+          "chars": 1678
+        }
+      ],
+      "completed_ms": 65932,
+      "evidence": [
+        "final-stream-preview.png",
+        "final-stream-starting.png",
+        "final-stream-streaming-1.png",
+        "final-stream-streaming-2.png",
+        "final-stream-completed.png"
+      ]
+    }
+  ]
+}

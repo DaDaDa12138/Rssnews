@@ -1,0 +1,116 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:40:00Z",
+  "count": 13,
+  "items": [
+    {
+      "id": "R18-AUD-01",
+      "r18_issue": "R17 ledger baseline used R15 value",
+      "r18_status": "RESOLVED",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 reconciliation uses R18 final ledger 3,106,289/420 as baseline; window delta 650,707/64, test-only 636,108/62 and shared digest 138 14,599/2 separated.",
+      "evidence": "R19_AI_RECONCILIATION.json"
+    },
+    {
+      "id": "R18-AUD-02",
+      "r18_issue": "R17 citation audit covered 5 digests, not 6",
+      "r18_status": "PARTIAL",
+      "r19_status": "PARTIAL",
+      "resolution": "R19 structural citation audit persisted coverage 1.0 for digests 142/143/146; semantic review of new digests not rerun.",
+      "evidence": "R19_CITATION_AUDIT.json"
+    },
+    {
+      "id": "R18-AUD-03",
+      "r18_issue": "Claim #17 unsupported inference; atomic review missing",
+      "r18_status": "PARTIAL",
+      "r19_status": "PARTIAL",
+      "resolution": "Claim #17 remains the R18 partial item; R19 did not rerun claim-level semantic review.",
+      "evidence": "R18_CITATION_QUALITY.json"
+    },
+    {
+      "id": "R18-AUD-04",
+      "r18_issue": "Natural schedules were on ci-34, not final ci-39",
+      "r18_status": "ACCEPTED_LIMITATION",
+      "r19_status": "MAINTENANCE",
+      "resolution": "R19 does not rerun natural schedules; 30-minute production observation only.",
+      "evidence": "R19_GATE_MAPPING.json"
+    },
+    {
+      "id": "R18-AUD-05",
+      "r18_issue": "30-minute observation was not substantiated",
+      "r18_status": "ACCEPTED_LIMITATION",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 observation window is recorded as 30 minutes from 09:25:25Z deployment to the 09:55Z recheck, not 24h.",
+      "evidence": "R19_DEPLOY_OBSERVATION.json"
+    },
+    {
+      "id": "R18-AUD-06",
+      "r18_issue": "UI evidence ZIP paths missing",
+      "r18_status": "PARTIAL",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 evidence ZIP includes report/JSON paths and SHA256SUMS; UI ZIP includes screenshot index and hashes.",
+      "evidence": "R19_EVIDENCE_README.md"
+    },
+    {
+      "id": "R18-AUD-07",
+      "r18_issue": "Saved/schedule screenshot state mismatch",
+      "r18_status": "PARTIAL",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 saved/knowledge production loop captured from the deployed image, including highlight id and export bytes.",
+      "evidence": "R19_KNOWLEDGE_EVIDENCE.json"
+    },
+    {
+      "id": "R18-AUD-08",
+      "r18_issue": "Digest nav active state and Ask overlay",
+      "r18_status": "PARTIAL",
+      "r19_status": "PARTIAL",
+      "resolution": "R19 fixed /digest rail aria-current and verified digest/mobile; Ask overlay not rerun.",
+      "evidence": "R19_UI_FLOW_RESULTS.json"
+    },
+    {
+      "id": "R18-AUD-09",
+      "r18_issue": "Feature matrix entry_status semantics",
+      "r18_status": "PARTIAL",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 feature rows record status separately; entry_status is not used to infer verification.",
+      "evidence": "feature_matrix.json"
+    },
+    {
+      "id": "R18-AUD-10",
+      "r18_issue": "Stale feed audit active/zero-subscriber ambiguity",
+      "r18_status": "ACCEPTED_LIMITATION",
+      "r19_status": "MAINTENANCE",
+      "resolution": "Stale feed audit not rerun in R19; PROD-004 remains open from R17.",
+      "evidence": "R19_GATE_MAPPING.json"
+    },
+    {
+      "id": "R18-AUD-11",
+      "r18_issue": "Hash identities and recovery logs",
+      "r18_status": "PARTIAL",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 reports image archive SHA-256, image ID, static manifest SHA-256, screenshot SHA-256 and ZIP CRC.",
+      "evidence": "R19_SUMMARY.json"
+    },
+    {
+      "id": "R18-AUD-12",
+      "r18_issue": "Smoke scope and autologin safety",
+      "r18_status": "RESOLVED",
+      "r19_status": "PARTIAL",
+      "resolution": "R19 candidate E2E 12/12 covers knowledge, not live streaming; production checks use the test account, which is revoked after cleanup.",
+      "evidence": "R19_BROWSER_RESULTS.json"
+    },
+    {
+      "id": "R18-AUD-13",
+      "r18_issue": "Generated vs reopened evidence by image version",
+      "r18_status": "PARTIAL",
+      "r19_status": "RESOLVED",
+      "resolution": "R19 cleanup JSON records before/after rows and preserved AI ledger/shared digest 138; no fake retained test data.",
+      "evidence": "R19_CLEANUP.json"
+    }
+  ],
+  "summary": {
+    "RESOLVED": 7,
+    "PARTIAL": 4,
+    "MAINTENANCE": 2
+  }
+}

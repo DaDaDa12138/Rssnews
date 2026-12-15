@@ -1,0 +1,60 @@
+# R19 production screenshot index
+
+Production PNG: 49 (41 unique SHA-256); comparison composites: 5
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| digest-320.png | 42542 | 9e1546050c154650 |
+| digest-cancel-canceled.png | 172882 | f791f8b636bd2136 |
+| digest-cancel-preview.png | 127985 | 990a83922ef3be09 |
+| digest-cancel-starting.png | 45727 | fa400cb5a9be17ae |
+| digest-cancel-streaming-1.png | 48506 | 1c74bcd1400866e2 |
+| digest-cancel-streaming-2.png | 54919 | 5a67c614e6d31ca8 |
+| digest-cancelled-history-1440.png | 47896 | a91f0376b384fb2e |
+| digest-dark-1440.png | 136980 | bcb6da00be0b3132 |
+| digest-mobile-canceled.png | 38745 | d15c83bcd296deb8 |
+| digest-mobile-history-cancelled.png | 54717 | 36c552979b86b567 |
+| digest-mobile-history.png | 48550 | 0d517c2b35f39fca |
+| digest-mobile-open.png | 53571 | bde6032f677cedd8 |
+| digest-mobile-preview.png | 48550 | 0d517c2b35f39fca |
+| digest-mobile-result.png | 63120 | 31085fdea83be23d |
+| digest-mobile-streaming-1.png | 48601 | e0a4c7700c1a118d |
+| digest-mobile-streaming-2.png | 67960 | dd9113f795d11b16 |
+| digest-multi-completed.png | 148559 | a4156a5d2d21b56c |
+| digest-multi-preview.png | 121914 | cd6cfde291724c84 |
+| digest-multi-starting.png | 46404 | 1e35b846e8b24bf1 |
+| digest-multi-streaming-1.png | 49224 | 7015ecdb45b10cbe |
+| digest-multi-streaming-2.png | 57368 | 8fce49d3195b1bf9 |
+| digest-open-cancel.png | 65280 | 6d5e87562a6a8696 |
+| digest-open.png | 65280 | 6d5e87562a6a8696 |
+| digest-resume-completed.png | 140016 | 0ad0ee8e8d7ec9cc |
+| digest-resume-preview.png | 127854 | 97b2755a8da5aa2b |
+| digest-resume-resumed.png | 130318 | 77d0468dfde0a249 |
+| digest-resume-starting.png | 45727 | fa400cb5a9be17ae |
+| digest-resume-streaming-1.png | 48506 | 1c74bcd1400866e2 |
+| digest-resume-streaming-2.png | 140016 | 0ad0ee8e8d7ec9cc |
+| final-stream-completed.png | 164040 | 4eeeea32c6922355 |
+| final-stream-preview.png | 128571 | 38355d0c3ac8bbf0 |
+| final-stream-starting.png | 45786 | 9e54b6642f3ce600 |
+| final-stream-streaming-1.png | 87023 | 94672dc1be2c5c42 |
+| final-stream-streaming-2.png | 157022 | 6254a7b2270a4bc6 |
+| knowledge-320.png | 45078 | 4b0466574858a448 |
+| knowledge-after-delete.png | 71690 | 95a4c58735b9c248 |
+| knowledge-article-before.png | 217559 | fd2320d2484fa2f3 |
+| knowledge-dark-1440.png | 71030 | e40de062050cf680 |
+| knowledge-highlighted.png | 220902 | 34c24ca0e6479ab1 |
+| knowledge-locate-focus.png | 202220 | 65f66609122f5281 |
+| knowledge-locate.png | 552896 | d08c765a70a54e9c |
+| knowledge-mobile.png | 56643 | cd1717e4a98a83f1 |
+| knowledge-open.png | 71203 | 5e6b37386af8ad85 |
+| knowledge-search.png | 70700 | 8300b2c21b51aff4 |
+| knowledge-selection-menu.png | 221548 | 33a57bafef2ceccb |
+| knowledge-tag-filter.png | 71690 | 95a4c58735b9c248 |
+| knowledge-workspace-1440.png | 71203 | 5e6b37386af8ad85 |
+| knowledge-workspace-edit.png | 71669 | 5ead5d4d104a65e7 |
+| knowledge-workspace-reloaded.png | 71203 | 5e6b37386af8ad85 |
+| r18-digest-preview.png | 114097 | f176569640e869ec |
+| r18-digest-result.png | 173000 | abad3ccd1d95b6c8 |
+| r19-digest-preview.png | 121914 | cd6cfde291724c84 |
+| r19-digest-result.png | 164040 | 4eeeea32c6922355 |
+| r19-knowledge-empty.png | 71203 | 5e6b37386af8ad85 |

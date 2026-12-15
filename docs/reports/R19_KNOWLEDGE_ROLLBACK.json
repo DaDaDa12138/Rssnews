@@ -1,0 +1,13 @@
+{
+  "round": "R19",
+  "status": "PASS",
+  "backup": "/srv/backups/full-20261215-163812",
+  "backup_isolated_restore": "PASS",
+  "migrations": "none",
+  "rollback_target": "rssnews/web:ab04db111c27d7050460235eb4a8c14ead263338-ci-44",
+  "rollback_target_evidence": "ci-44 is the R19 capture image and rendered the same object highlight/workspace data before the canceled-history CSS/JS fix.",
+  "legacy_data": "legacy string highlight test OK; object highlight test OK",
+  "limitations": [
+    "A destructive rollback drill was not repeated after the final deploy; backup isolated restore and previous-image compatibility were verified."
+  ]
+}

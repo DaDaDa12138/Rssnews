@@ -1,0 +1,87 @@
+{
+  "started_at": "2026-12-15T09:26:55.800Z",
+  "shots": [
+    {
+      "name": "digest-cancelled-history-1440",
+      "path": "/tmp/r19_prod/digest-cancelled-history-1440.png",
+      "captured_at": "2026-12-15T09:27:04.854Z"
+    },
+    {
+      "name": "digest-dark-1440",
+      "path": "/tmp/r19_prod/digest-dark-1440.png",
+      "captured_at": "2026-12-15T09:27:23.564Z"
+    },
+    {
+      "name": "knowledge-dark-1440",
+      "path": "/tmp/r19_prod/knowledge-dark-1440.png",
+      "captured_at": "2026-12-15T09:27:25.757Z"
+    },
+    {
+      "name": "knowledge-workspace-1440",
+      "path": "/tmp/r19_prod/knowledge-workspace-1440.png",
+      "captured_at": "2026-12-15T09:27:30.995Z"
+    },
+    {
+      "name": "digest-320",
+      "path": "/tmp/r19_prod/digest-320.png",
+      "captured_at": "2026-12-15T09:27:38.260Z"
+    },
+    {
+      "name": "knowledge-320",
+      "path": "/tmp/r19_prod/knowledge-320.png",
+      "captured_at": "2026-12-15T09:27:40.128Z"
+    },
+    {
+      "name": "digest-mobile-history-cancelled",
+      "path": "/tmp/r19_prod/digest-mobile-history-cancelled.png",
+      "captured_at": "2026-12-15T09:27:43.914Z"
+    },
+    {
+      "name": "digest-mobile-canceled",
+      "path": "/tmp/r19_prod/digest-mobile-canceled.png",
+      "captured_at": "2026-12-15T09:27:44.894Z"
+    }
+  ],
+  "checks": [
+    {
+      "step": "cancelled_history_1440",
+      "state": "Cancelled",
+      "banner": "Generation cancelled. No summary was saved.",
+      "status": "0 themes · 1 sources · 228 stories · 168 h"
+    },
+    {
+      "step": "dark_digest_1440",
+      "dark": true,
+      "state": "Completed",
+      "bg": "rgb(18, 20, 23)",
+      "overflow": false
+    },
+    {
+      "step": "dark_knowledge_1440",
+      "dark": true,
+      "bg": "rgb(25, 27, 28)",
+      "count": 1,
+      "overflow": false
+    },
+    {
+      "step": "digest_320",
+      "overflow": false,
+      "w": 320,
+      "sw": 320
+    },
+    {
+      "step": "knowledge_320",
+      "overflow": false,
+      "w": 320,
+      "sw": 320
+    },
+    {
+      "step": "cancelled_history_390",
+      "state": "Cancelled",
+      "banner": "Generation cancelled. No summary was saved.",
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "finished_at": "2026-12-15T09:27:44.894Z"
+}

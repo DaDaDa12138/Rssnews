@@ -1,0 +1,32 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:25:00Z",
+  "ledger_table": "AIUsageDaily",
+  "baseline_r18_final_tokens": 3106289,
+  "baseline_r18_final_attempts": 420,
+  "r19_final_tokens": 3756996,
+  "r19_final_attempts": 484,
+  "delta_tokens": 650707,
+  "delta_attempts": 64,
+  "r17_erratum": {
+    "original_report_delta_tokens": 727421,
+    "corrected_delta_tokens": 155406,
+    "corrected_delta_attempts": 21,
+    "reason": "R17 report used the R15 end baseline 2,319,668; R16 end was 2,891,683."
+  },
+  "status": "PASS",
+  "limitations": [
+    "Attempts count includes provider calls for batch summaries; not one per digest.",
+    "R19 window includes 7 digests (139-145); final production evidence cases are 142-145.",
+    "Final digest 146 added 61,640 tokens/6 attempts on ci-45.",
+    "Window delta includes shared-user digest 138 (14,599 tokens/2 attempts); test-only delta for 139-146 is 636,108/62."
+  ],
+  "shared_user_digest_138": {
+    "tokens": 14599,
+    "attempts": 2
+  },
+  "r19_test_delta": {
+    "tokens": 636108,
+    "attempts": 62
+  }
+}

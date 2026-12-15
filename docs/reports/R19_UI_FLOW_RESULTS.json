@@ -1,0 +1,72 @@
+{
+  "round": "R19",
+  "image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
+  "generated_at_utc": "2026-12-15T09:40:00Z",
+  "flows": [
+    {
+      "name": "digest_open_preview_generate",
+      "flow": "Open /digest, preview multi-feed selection, generate a durable brief",
+      "status": "COMPLETED",
+      "evidence": "Digest 142: preview 589 picked/467 readable/467 to send/122 skipped; streamed 33 events; Partial result."
+    },
+    {
+      "name": "digest_stream_desktop",
+      "flow": "Observe two non-empty text growth points before completion",
+      "status": "COMPLETED",
+      "evidence": "Digest 146 on ci-45: 568 chars at 62.3s, 1678 chars at 65.1s, completed 65.9s."
+    },
+    {
+      "name": "digest_resume",
+      "flow": "Reload mid-stream and resume the same job",
+      "status": "COMPLETED",
+      "evidence": "Digest 143: seq 9/text 1 -> seq 23/text 1187; no second provider call."
+    },
+    {
+      "name": "digest_cancel",
+      "flow": "Cancel a running digest and verify terminal state",
+      "status": "COMPLETED",
+      "evidence": "Digest 144 desktop and 145 mobile: cancelled; no citation audit; history state Cancelled after ci-45 fix."
+    },
+    {
+      "name": "digest_mobile_stream",
+      "flow": "Stream and cancel at 390px",
+      "status": "COMPLETED",
+      "evidence": "Digest 145: 125 chars then 452 chars before cancel; no overflow."
+    },
+    {
+      "name": "digest_history_states",
+      "flow": "Open completed, partial and cancelled history entries",
+      "status": "COMPLETED",
+      "evidence": "Digest 142 Partial; 143/146 Completed; 145 Cancelled with banner at 1440 and 390."
+    },
+    {
+      "name": "knowledge_loop",
+      "flow": "Highlight, notes, tag, search, filter, export and delete in production",
+      "status": "COMPLETED",
+      "evidence": "Story 35:b22ade; highlight hl-mxoh1mg6-4qfo59; tag r19-review; export 448 bytes; delete preserved note/tag and older highlight."
+    },
+    {
+      "name": "knowledge_locate",
+      "flow": "Open article from a highlight locate link",
+      "status": "COMPLETED",
+      "evidence": "?highlight=hl-mxogzos5-fvnvf5 focused the mark; focus ring visible."
+    },
+    {
+      "name": "responsive_dark",
+      "flow": "320/390/1440 reflow and dark digest/knowledge",
+      "status": "COMPLETED",
+      "evidence": "No horizontal overflow at 320/390; dark backgrounds verified at 1440."
+    },
+    {
+      "name": "candidate_e2e",
+      "flow": "Candidate ci-45 hosted browser smoke",
+      "status": "COMPLETED",
+      "evidence": "12/12 flows passed, including knowledge workspace."
+    }
+  ],
+  "summary": {
+    "COMPLETED": 10,
+    "PARTIAL": 0,
+    "NOT_RUN": 0
+  }
+}

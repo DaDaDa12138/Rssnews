@@ -1,0 +1,147 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:25:00Z",
+  "baseline_r18_final": {
+    "tokens": 3106289,
+    "attempts": 420
+  },
+  "r19_final": {
+    "tokens": 3756996,
+    "attempts": 484
+  },
+  "r19_delta": {
+    "tokens": 650707,
+    "attempts": 64
+  },
+  "today_2026_12_15": {
+    "tokens": 765786,
+    "attempts": 80,
+    "r18_end_of_day_tokens": 115079,
+    "r18_end_of_day_attempts": 16
+  },
+  "daily_rows": [
+    [
+      "2026-12-11",
+      "manual",
+      8,
+      59958
+    ],
+    [
+      "2026-12-11",
+      "scheduled",
+      3,
+      17326
+    ],
+    [
+      "2026-12-12",
+      "manual",
+      75,
+      622674
+    ],
+    [
+      "2026-12-12",
+      "scheduled",
+      3,
+      19614
+    ],
+    [
+      "2026-12-13",
+      "manual",
+      240,
+      1563538
+    ],
+    [
+      "2026-12-13",
+      "scheduled",
+      5,
+      36558
+    ],
+    [
+      "2026-12-14",
+      "manual",
+      65,
+      628685
+    ],
+    [
+      "2026-12-14",
+      "scheduled",
+      5,
+      42857
+    ],
+    [
+      "2026-12-15",
+      "manual",
+      74,
+      704146
+    ]
+  ],
+  "digests_139_145": [
+    {
+      "id": 139,
+      "status": "done",
+      "partial": true,
+      "finish_reason": "length",
+      "story_count": 469
+    },
+    {
+      "id": 140,
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "story_count": 170
+    },
+    {
+      "id": 141,
+      "status": "cancelled",
+      "story_count": 172
+    },
+    {
+      "id": 142,
+      "status": "done",
+      "partial": true,
+      "finish_reason": "length",
+      "story_count": 467
+    },
+    {
+      "id": 143,
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "story_count": 172
+    },
+    {
+      "id": 144,
+      "status": "cancelled",
+      "story_count": 172
+    },
+    {
+      "id": 145,
+      "status": "cancelled",
+      "story_count": 228
+    },
+    {
+      "id": 146,
+      "status": "done",
+      "partial": false,
+      "finish_reason": "stop",
+      "story_count": 167
+    }
+  ],
+  "notes": [
+    "Ledger is the sum of AIUsageDaily; no rows were altered for reporting.",
+    "Per-digest token split is not authoritative because batch attempts leave job_id blank; use the ledger delta for the R19 window.",
+    "Digest 146 on final ci-45 added 61,640 tokens and 6 attempts; total R19 delta is 650,707 tokens/64 attempts.",
+    "The R19 ledger window includes shared-user digest 138 (14,599 tokens/2 attempts); test-only delta for digests 139-146 is 636,108 tokens/62 attempts."
+  ],
+  "shared_user_digest_138": {
+    "user_id": 3,
+    "tokens": 14599,
+    "attempts": 2,
+    "note": "Created after the R18 baseline by the shared production user; preserved."
+  },
+  "r19_test_delta": {
+    "tokens": 636108,
+    "attempts": 62,
+    "digests": "139-146"
+  }
+}

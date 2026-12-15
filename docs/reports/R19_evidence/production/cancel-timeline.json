@@ -1,0 +1,517 @@
+{
+  "base": "https://newsblur.uhi.site",
+  "started_at": "2026-12-15T08:53:21.729Z",
+  "screenshots": [
+    {
+      "name": "digest-open-cancel",
+      "path": "/tmp/r19_prod/digest-open-cancel.png",
+      "captured_at": "2026-12-15T08:53:27.220Z",
+      "case": "initial"
+    },
+    {
+      "name": "digest-cancel-preview",
+      "path": "/tmp/r19_prod/digest-cancel-preview.png",
+      "captured_at": "2026-12-15T08:53:29.512Z",
+      "case": "digest-cancel"
+    },
+    {
+      "name": "digest-cancel-starting",
+      "path": "/tmp/r19_prod/digest-cancel-starting.png",
+      "captured_at": "2026-12-15T08:53:29.799Z",
+      "case": "digest-cancel",
+      "t_ms": 251
+    },
+    {
+      "name": "digest-cancel-streaming-1",
+      "path": "/tmp/r19_prod/digest-cancel-streaming-1.png",
+      "captured_at": "2026-12-15T08:53:55.899Z",
+      "case": "digest-cancel",
+      "t_ms": 26358
+    },
+    {
+      "name": "digest-cancel-streaming-2",
+      "path": "/tmp/r19_prod/digest-cancel-streaming-2.png",
+      "captured_at": "2026-12-15T08:53:56.234Z",
+      "case": "digest-cancel",
+      "t_ms": 26691
+    },
+    {
+      "name": "digest-cancel-canceled",
+      "path": "/tmp/r19_prod/digest-cancel-canceled.png",
+      "captured_at": "2026-12-15T08:53:58.734Z",
+      "case": "digest-cancel",
+      "t_ms": 29151
+    }
+  ],
+  "cases": [
+    {
+      "case_name": "digest-cancel",
+      "feeds": [
+        10
+      ],
+      "hours": 24,
+      "depth": "detailed",
+      "mode": "cancel",
+      "events": [
+        {
+          "t": 1797324810029,
+          "type": "accepted",
+          "seq": 1,
+          "stage": null,
+          "status": "pending",
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": 141
+        },
+        {
+          "t": 1797324810242,
+          "type": "preparing",
+          "seq": 2,
+          "stage": "preparing",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324810242,
+          "type": "progress",
+          "seq": 3,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324814913,
+          "type": "progress",
+          "seq": 4,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 1,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324816200,
+          "type": "progress",
+          "seq": 5,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 2,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324819106,
+          "type": "progress",
+          "seq": 6,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 3,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324822829,
+          "type": "progress",
+          "seq": 7,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 4,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324825926,
+          "type": "progress",
+          "seq": 8,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 5,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324835824,
+          "type": "content_delta",
+          "seq": 9,
+          "stage": null,
+          "status": null,
+          "text_len": 1,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324835977,
+          "type": "content_delta",
+          "seq": 10,
+          "stage": null,
+          "status": null,
+          "text_len": 58,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836132,
+          "type": "content_delta",
+          "seq": 11,
+          "stage": null,
+          "status": null,
+          "text_len": 125,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836290,
+          "type": "content_delta",
+          "seq": 12,
+          "stage": null,
+          "status": null,
+          "text_len": 93,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836290,
+          "type": "content_delta",
+          "seq": 13,
+          "stage": null,
+          "status": null,
+          "text_len": 95,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836441,
+          "type": "content_delta",
+          "seq": 14,
+          "stage": null,
+          "status": null,
+          "text_len": 111,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836598,
+          "type": "content_delta",
+          "seq": 15,
+          "stage": null,
+          "status": null,
+          "text_len": 63,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836753,
+          "type": "content_delta",
+          "seq": 16,
+          "stage": null,
+          "status": null,
+          "text_len": 114,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324836910,
+          "type": "content_delta",
+          "seq": 17,
+          "stage": null,
+          "status": null,
+          "text_len": 119,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837067,
+          "type": "content_delta",
+          "seq": 18,
+          "stage": null,
+          "status": null,
+          "text_len": 104,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837067,
+          "type": "content_delta",
+          "seq": 19,
+          "stage": null,
+          "status": null,
+          "text_len": 120,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837226,
+          "type": "content_delta",
+          "seq": 20,
+          "stage": null,
+          "status": null,
+          "text_len": 101,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837380,
+          "type": "content_delta",
+          "seq": 21,
+          "stage": null,
+          "status": null,
+          "text_len": 111,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837534,
+          "type": "content_delta",
+          "seq": 22,
+          "stage": null,
+          "status": null,
+          "text_len": 99,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837688,
+          "type": "content_delta",
+          "seq": 23,
+          "stage": null,
+          "status": null,
+          "text_len": 84,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837843,
+          "type": "content_delta",
+          "seq": 24,
+          "stage": null,
+          "status": null,
+          "text_len": 61,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837843,
+          "type": "content_delta",
+          "seq": 25,
+          "stage": null,
+          "status": null,
+          "text_len": 128,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324837997,
+          "type": "content_delta",
+          "seq": 26,
+          "stage": null,
+          "status": null,
+          "text_len": 109,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324838153,
+          "type": "content_delta",
+          "seq": 27,
+          "stage": null,
+          "status": null,
+          "text_len": 121,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324838306,
+          "type": "content_delta",
+          "seq": 28,
+          "stage": null,
+          "status": null,
+          "text_len": 85,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324838630,
+          "type": "content_delta",
+          "seq": 29,
+          "stage": null,
+          "status": null,
+          "text_len": 47,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324838630,
+          "type": "finalizing",
+          "seq": 30,
+          "stage": "finalizing",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797324838630,
+          "type": "canceled",
+          "seq": 31,
+          "stage": null,
+          "status": "cancelled",
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": 141
+        }
+      ],
+      "snapshots": [
+        {
+          "phase": "starting",
+          "t_ms": 251,
+          "digest_id": null,
+          "seq": 0,
+          "loading": true,
+          "preview_ready": true,
+          "text": "",
+          "status": "Starting the background digest…",
+          "progress": "",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Stop generating",
+          "has_result": false,
+          "state": "",
+          "events": 0
+        },
+        {
+          "phase": "first_text",
+          "t_ms": 26358,
+          "digest_id": 141,
+          "seq": 9,
+          "loading": true,
+          "preview_ready": true,
+          "text": "•",
+          "status": "Generating — live text is arriving…",
+          "progress": "Receiving text from the model",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Stop generating",
+          "has_result": false,
+          "state": "",
+          "events": 9
+        },
+        {
+          "phase": "second_text",
+          "t_ms": 26691,
+          "digest_id": 141,
+          "seq": 11,
+          "loading": true,
+          "preview_ready": true,
+          "text": "• Patch and exploit rush：[[NemesIIS]], tracked as CVE-2026-142748, let attackers take over dozens of US government sites within hours of the December 8 patch without credentials, while",
+          "status": "Generating — live text is arriving…",
+          "progress": "Receiving text from the model",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Cancelling…",
+          "has_result": false,
+          "state": "",
+          "events": 11
+        },
+        {
+          "phase": "canceled",
+          "t_ms": 29151,
+          "digest_id": 141,
+          "seq": 31,
+          "loading": false,
+          "preview_ready": true,
+          "text": "• Patch and exploit rush：[[NemesIIS]], tracked as CVE-2026-142748, let attackers take over dozens of US government sites within hours of the December 8 patch without credentials, while a [[Microsoft 365]] flaw could spoof more than 100 brand identities [[#10:106a81]] [[#10:f00b4d]]\n• China AI model releases：[[DeepSeek]] open-sourced V4.1-Flash-1214, trained with [[英伟达]] and [[昇腾 950DT]] and peaking at 500 TPS, while [[MiniMax]] M4 Highspeed runs above 200 tokens per second at [[$1.60]] per million input tokens [[#10:3c7e98]] [[#10:179355]]\n• Apple Intelligence in China：iOS 27.3 shipped [[Apple 智能]] with [[Siri]] running on [[阿里巴巴]] Qwen, but only 22 of the 50 catalogued capabilities are open in Simplified Chinese and Siri AI stays out of the EU and mainland China [[#10:1d890f]] [[#10:bb92b4]]\n• VirtualBox collapse：[[甲骨文]] is reported to have cut the entire [[VirtualBox]] development team, with monthly commits falling from about 265 to 18 in October and just 4 in November [[#10:32fd6b]] [[#10:98968b]]\n• Chip export halt：[[英伟达]] paused deliveries of compliant AI chips including the L20, RTX Pro 5000 and RTX Pro 6000D to China and cancelled the December small-batch RTX Pro 5500 shipment [[#10:410ede]] [[#10:42f5d5]]\n• Phone assistant shutdown：[[豆包手机助手]] went offline at 22:00 on December 14 on the [[努比亚]] M153 and NaviX Ultra, with compensation of a [[559 元]] WiFi device or an [[828 元]] one-year subscription [[#10:92b8c0]] [[#10:2e0539]]\n• Retail data breach：[[友都八喜]] admitted unauthorized access to its management system exposed [[10,432,119 个顾客邮箱]] between November 18 and December 6 [[#10:d315dc]]\n• Agentic attack and stolen sessions：[[Group-IB]] logs showed an autonomous AI agent lurking 54 hours in a financial firm and taking 15.6 million records, while [[SOCRadar]] found 238 valid [[FortiGate]] admin session cookies from 27 countries [[#10:aa5470]] [[#10:d67a1f]]\nAllen2: 172 stories on AI releases, breaches and chips",
+          "status": "Generation cancelled.",
+          "progress": "Finalizing",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Generate this brief",
+          "has_result": false,
+          "state": "",
+          "events": 31
+        }
+      ],
+      "started_at": "2026-12-15T08:53:27.221Z",
+      "preview": "PREVIEW\n\nThis is what the model would read\nReady\nPicked\n263\nReadable\n172\nEstimated to send\n172\nSkipped\n91\nSources\n1\nEst. content tokens\n1459\nOutput\nEnglish\n\n263 stories picked · 172 with readable text · 91 skipped\n\nPreview snapshot: 12/15/2026, 8:53:28 AM — live picker counts may differ as feeds update.\n\nWhy stories were skipped\nCoverage details\nSOURCE LANGUAGES\nChinese 141\nEnglish 17\nUnknown 14\nSAMPLE HEADLINES FROM READABLE STORIES\n男子私接高压线，为200多台比特币“挖矿机”供电\n如果因为儿子趋势就不去压力小女儿，那不是白当中国式家长了吗\nAstro Labs 背后的独立开发者Repulsive_Shake417在圣诞前送了10 个应用程序共计 2w 次免费 Pro 解锁——每个应用程序 2k 次\nMicrosoft 365 的漏洞让攻击者可伪造 100 多个品牌身份并绕过邮件身份验证\n正常 甲骨文自己都不用\nPreview does not call the AI provider.",
+      "preview_status": "Preview only — no AI request was made.",
+      "generate_clicked_at": "2026-12-15T08:53:29.515Z",
+      "finished_at": "2026-12-15T08:53:58.734Z",
+      "final_status": "Generation cancelled.",
+      "final_text": "• Patch and exploit rush：[[NemesIIS]], tracked as CVE-2026-142748, let attackers take over dozens of US government sites within hours of the December 8 patch without credentials, while a [[Microsoft 365]] flaw could spoof more than 100 brand identities [[#10:106a81]] [[#10:f00b4d]]\n• China AI model releases：[[DeepSeek]] open-sourced V4.1-Flash-1214, trained with [[英伟达]] and [[昇腾 950DT]] and peaking at 500 TPS, while [[MiniMax]] M4 Highspeed runs above 200 tokens per second at [[$1.60]] per million input tokens [[#10:3c7e98]] [[#10:179355]]\n• Apple Intelligence in China：iOS 27.3 shipped [[Apple 智能]] with [[Siri]] running on [[阿里巴巴]] Qwen, but only 22 of the 50 catalogued capabilities are open in Simplified Chinese and Siri AI stays out of the EU and mainland China [[#10:1d890f]] [[#10:bb92b4]]\n• VirtualBox collapse：[[甲骨文]] is reported to have cut the entire [[VirtualBox]] development team, with monthly commits falling from about 265 to 18 in October and just 4 in November [[#10:32fd6b]] [[#10:98968b]]\n• Chip export halt：[[英伟达]] paused deliveries of compliant AI chips including the L20, RTX Pro 5000 and RTX Pro 6000D to China and cancelled the December small-batch RTX Pro 5500 shipment [[#10:410ede]] [[#10:42f5d5]]\n• Phone assistant shutdown：[[豆包手机助手]] went offline at 22:00 on December 14 on the [[努比亚]] M153 and NaviX Ultra, with compensation of a [[559 元]] WiFi device or an [[828 元]] one-year subscription [[#10:92b8c0]] [[#10:2e0539]]\n• Retail data breach：[[友都八喜]] admitted unauthorized access to its management system exposed [[10,432,119 个顾客邮箱]] between November 18 and December 6 [[#10:d315dc]]\n• Agentic attack and stolen sessions：[[Group-IB]] logs showed an autonomous AI agent lurking 54 hours in a financial firm and taking 15.6 million records, while [[SOCRadar]] found 238 valid [[FortiGate]] admin session cookies from 27 countries [[#10:aa5470]] [[#10:d67a1f]]\nAllen2: 172 stories on AI releases, breaches and chips",
+      "provider_attempts_note": "server-side count must be checked before/after"
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "cases": [
+      {
+        "name": "digest-cancel",
+        "final_status": "Generation cancelled.",
+        "events": 31,
+        "text_len": 1949
+      }
+    ]
+  },
+  "finished_at": "2026-12-15T08:53:58.735Z"
+}

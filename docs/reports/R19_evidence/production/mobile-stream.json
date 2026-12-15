@@ -1,0 +1,61 @@
+{
+  "started_at": "2026-12-15T09:06:45.250Z",
+  "screenshots": [
+    {
+      "name": "digest-mobile-streaming-1",
+      "path": "/tmp/r19_prod/digest-mobile-streaming-1.png",
+      "captured_at": "2026-12-15T09:07:47.576Z",
+      "text_len": 125,
+      "status": "Generating — live text is arriving…",
+      "progress": null
+    },
+    {
+      "name": "digest-mobile-streaming-2",
+      "path": "/tmp/r19_prod/digest-mobile-streaming-2.png",
+      "captured_at": "2026-12-15T09:07:48.346Z",
+      "text_len": 452,
+      "status": "Generating — live text is arriving…",
+      "progress": null
+    },
+    {
+      "name": "digest-mobile-canceled",
+      "path": "/tmp/r19_prod/digest-mobile-canceled.png",
+      "captured_at": "2026-12-15T09:07:50.247Z"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-15T09:07:47.576Z",
+      "kind": "first_text",
+      "text_len": 125,
+      "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+      "status": "Generating — live text is arriving…",
+      "progress": null,
+      "primary": "Stop generating",
+      "digestId": null
+    },
+    {
+      "at": "2026-12-15T09:07:48.346Z",
+      "kind": "second_text",
+      "text_len": 452,
+      "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+      "status": "Generating — live text is arriving…",
+      "progress": null,
+      "primary": "Stop generating",
+      "digestId": null
+    },
+    {
+      "at": "2026-12-15T09:07:50.247Z",
+      "kind": "canceled",
+      "text_len": 1810,
+      "text": "• 模型发布：[[DeepSeek]] released V4.1-Flash-1214 on Dec 14, open-sourced and trained on [[Nvidia]] plus [[Ascend 950DT]], ra",
+      "status": "Generating — live text is arriving…",
+      "progress": null,
+      "primary": "Cancelling…",
+      "digestId": null,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "finished_at": "2026-12-15T09:07:50.248Z"
+}

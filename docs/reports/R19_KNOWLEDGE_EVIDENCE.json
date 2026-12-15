@@ -1,0 +1,78 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:25:00Z",
+  "environment": "production https://newsblur.uhi.site",
+  "captured_image": "rssnews/web:ab04db111c27d7050460235eb4a8c14ead263338-ci-44",
+  "user": "r19_probe_prod (pk23, removed after evidence)",
+  "story": {
+    "hash": "35:b22ade",
+    "title": "Hope and anguish as Indian miners remain trapped since Sunday"
+  },
+  "loop": [
+    {
+      "step": "open workspace",
+      "result": "1 item with notes/tags/highlights; empty state also captured earlier",
+      "evidence": "knowledge-open.png, knowledge-empty.png"
+    },
+    {
+      "step": "create highlight",
+      "result": "new highlight hl-mxoh1mg6-4qfo59",
+      "quote": "Preliminary investigations suggest that a blast could have occurred",
+      "evidence": "knowledge-highlighted.png"
+    },
+    {
+      "step": "existing highlight",
+      "result": "hl-mxogzos5-fvnvf5",
+      "quote": "Families of more than 50 miners"
+    },
+    {
+      "step": "article note",
+      "result": "saved and visible in workspace",
+      "evidence": "knowledge-workspace-edit.png"
+    },
+    {
+      "step": "highlight note",
+      "result": "saved and visible in workspace",
+      "evidence": "knowledge-workspace-edit.png"
+    },
+    {
+      "step": "tag",
+      "result": "r19-review added; tag filter returns 1 item",
+      "evidence": "knowledge-tag-filter.png"
+    },
+    {
+      "step": "search",
+      "result": "query miners returns 1 item",
+      "evidence": "knowledge-search.png"
+    },
+    {
+      "step": "reload",
+      "result": "notes, tags, both highlights persist",
+      "evidence": "knowledge-workspace-reloaded.png"
+    },
+    {
+      "step": "export",
+      "result": "GET /reader/knowledge/export?story_hash=35%3Ab22ade -> 448 bytes Markdown with Notes/Tags/Highlights",
+      "evidence": "knowledge-export.md"
+    },
+    {
+      "step": "locate",
+      "result": "?highlight=hl-mxogzos5-fvnvf5 opens article, .NB-highlight-focus visible; focus removed after 2.2s",
+      "evidence": "knowledge-locate-focus.png"
+    },
+    {
+      "step": "delete highlight",
+      "result": "new highlight removed; story note, tag, and the older highlight remain",
+      "evidence": "knowledge-after-delete.png"
+    },
+    {
+      "step": "mobile",
+      "result": "390px workspace has no horizontal overflow",
+      "evidence": "knowledge-mobile.png"
+    }
+  ],
+  "status": "PASS",
+  "limitations": [
+    "Only one saved story was available in the test account; list pagination beyond the first page was not exercised."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:32:00Z",
+  "candidate": {
+    "image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
+    "workflow_run": 49505920454,
+    "flows": "12/12 browser flows passed",
+    "log": "R19_evidence/raw/image-49505920454.log"
+  },
+  "local": {
+    "image": "ci-44",
+    "flows": "13/13 passed with real slow-stream, reload/resume, cancel, knowledge workspace",
+    "note": "Streaming flow requires mock AI slow_stream; candidate workflow does not enable it."
+  },
+  "production": {
+    "final_image": "ci-45",
+    "custom_checks": [
+      "cancelled history 145 at 1440/390: state Cancelled + banner",
+      "dark digest 143 and dark knowledge workspace: no overflow",
+      "320 digest and knowledge: no horizontal overflow",
+      "final stream digest 146: 12 content deltas, 2 visible growth points, completed 8 themes"
+    ],
+    "final_check": "R19_evidence/production/final-check.json",
+    "final_stream": "R19_evidence/production/final-stream-timeline.json"
+  },
+  "status": "PASS",
+  "limitations": [
+    "Candidate workflow E2E covers 12 flows including the knowledge workspace but not the live streaming flow; streaming was verified in the local stack (13/13) and production (digests 142-146).",
+    "200% browser zoom and a full axe/contrast audit were not run."
+  ]
+}

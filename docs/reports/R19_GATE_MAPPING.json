@@ -1,0 +1,316 @@
+{
+  "generated_at_utc": "2026-12-15T09:35:00Z",
+  "r18_gate_count": 44,
+  "r19_gate_count": 23,
+  "rows": [
+    {
+      "r18_gate": "R18-BASELINE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-HISTORY",
+      "note": "R19 baseline is recorded in R19_SUMMARY; R18 artifacts preserved."
+    },
+    {
+      "r18_gate": "R18-ACCOUNTING-BASE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-ACCOUNTING",
+      "note": "R18 ledger baseline carried into R19 reconciliation."
+    },
+    {
+      "r18_gate": "R18-ACCOUNTING",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-ACCOUNTING",
+      "note": "R19 ledger delta reconciled and test-only delta separated."
+    },
+    {
+      "r18_gate": "R18-PREVIEW",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-STREAM-FINAL",
+      "note": "Preview snapshot contract now feeds durable generation; R19 evidence."
+    },
+    {
+      "r18_gate": "R18-COVERAGE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-STREAM-FINAL",
+      "note": "Coverage counts remain in preview; R19 stream evidence."
+    },
+    {
+      "r18_gate": "R18-CITATION-ID",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-STREAM-FINAL",
+      "note": "Citation IDs persisted for digest 142/143/146."
+    },
+    {
+      "r18_gate": "R18-CITATION-QUALITY",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Semantic citation audit not rerun; R19 structural audit only."
+    },
+    {
+      "r18_gate": "R18-INCREMENTAL",
+      "r18_status": "NOT_RUN",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Incremental scheduling not in R19 scope."
+    },
+    {
+      "r18_gate": "R18-ROUTING",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-DIGEST-DESIGN",
+      "note": "Digest rail route/active state remains; R19 design evidence."
+    },
+    {
+      "r18_gate": "R18-DIGEST-FLOW",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-STREAM-UI",
+      "note": "Digest flow redesigned around durable streaming."
+    },
+    {
+      "r18_gate": "R18-BRIEFS",
+      "r18_status": "PASS",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Briefs tab UI unchanged; R19 candidate smoke covers briefs reachability."
+    },
+    {
+      "r18_gate": "R18-PLAN-EDITOR",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Schedule editor timezone preservation remains R18 evidence."
+    },
+    {
+      "r18_gate": "R18-READING",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Reading layout unchanged; R19 result typography verified only in digest."
+    },
+    {
+      "r18_gate": "R18-SAVED",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-LIBRARY",
+      "note": "Saved knowledge workspace added."
+    },
+    {
+      "r18_gate": "R18-TRANSLATION",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Translation anchor isolation not in R19 scope."
+    },
+    {
+      "r18_gate": "R18-LANGUAGE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Language contract unchanged."
+    },
+    {
+      "r18_gate": "R18-LEGACY",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Legacy account regression not rerun."
+    },
+    {
+      "r18_gate": "R18-ASK-NOTIFY",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Ask/notify regression not rerun."
+    },
+    {
+      "r18_gate": "R18-A11Y",
+      "r18_status": "NOT_RUN",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "200% zoom/full a11y not run; R19-RESPONSIVE records PARTIAL."
+    },
+    {
+      "r18_gate": "R18-THEME-PERF",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-RESPONSIVE",
+      "note": "Dark digest/knowledge and 320/390/1440 overflow checked; performance budget not rerun."
+    },
+    {
+      "r18_gate": "R18-AI-SAFETY",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-STREAM-SEC",
+      "note": "Streaming adds durable jobs; owner/cache/budget tests extended."
+    },
+    {
+      "r18_gate": "R18-SCHEDULE",
+      "r18_status": "NOT_RUN",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Natural schedules not rerun."
+    },
+    {
+      "r18_gate": "R18-KNOWLEDGE-DESIGN",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-LIBRARY",
+      "note": "Workspace design implemented."
+    },
+    {
+      "r18_gate": "R18-KNOWLEDGE-DATA",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-EDIT",
+      "note": "Object highlights and notes persisted in production."
+    },
+    {
+      "r18_gate": "R18-ANCHOR",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-ANCHOR",
+      "note": "Anchor original-text locate verified; limitations remain."
+    },
+    {
+      "r18_gate": "R18-HIGHLIGHT",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-EDIT",
+      "note": "Highlight create/delete verified in production."
+    },
+    {
+      "r18_gate": "R18-NOTE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-EDIT",
+      "note": "Article and highlight notes verified."
+    },
+    {
+      "r18_gate": "R18-TAGS",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-TAGS-EXPORT",
+      "note": "Tag add/filter verified; export includes tags."
+    },
+    {
+      "r18_gate": "R18-LIBRARY",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-LIBRARY",
+      "note": "Workspace list/search/tag/locate; pagination not exercised."
+    },
+    {
+      "r18_gate": "R18-EXPORT",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-TAGS-EXPORT",
+      "note": "Single-story Markdown export verified."
+    },
+    {
+      "r18_gate": "R18-KNOWLEDGE-SEC",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-SEC",
+      "note": "Owner/conflict/idempotency tests extended."
+    },
+    {
+      "r18_gate": "R18-KNOWLEDGE-MIGRATE",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-KNOWLEDGE-ROLLBACK",
+      "note": "Backup restore and legacy/object compatibility verified."
+    },
+    {
+      "r18_gate": "R18-CI-BROWSER",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-BROWSER",
+      "note": "Candidate 12/12, local 13/13, production custom checks."
+    },
+    {
+      "r18_gate": "R18-CI-IMAGE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-DEPLOY",
+      "note": "ci-45 built and verified."
+    },
+    {
+      "r18_gate": "R18-AUTH-SMOKE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Autologin smoke reused for evidence; test account revoked after cleanup."
+    },
+    {
+      "r18_gate": "R18-ARTIFACT",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-DEPLOY",
+      "note": "Artifact checksum verified."
+    },
+    {
+      "r18_gate": "R18-BACKUP-DEPLOY",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-DEPLOY",
+      "note": "Backup isolated restore PASS."
+    },
+    {
+      "r18_gate": "R18-DATA-CLEANUP",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-CLEANUP",
+      "note": "Test user removed; ledger/shared data preserved."
+    },
+    {
+      "r18_gate": "R18-RESOURCE",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Resource budget not rerun beyond disk/memory health snapshot."
+    },
+    {
+      "r18_gate": "R18-OBSERVE",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAINTENANCE",
+      "r19_gate": null,
+      "note": "Only post-deploy observation (~7 min to 09:32Z); 24h not run."
+    },
+    {
+      "r18_gate": "R18-FEATURE-MAP",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-HISTORY",
+      "note": "Feature matrix updated with R19 rows."
+    },
+    {
+      "r18_gate": "R18-HISTORY-GATES",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-HISTORY",
+      "note": "R18 44 gates mapped here, none dropped."
+    },
+    {
+      "r18_gate": "R18-UI-EVIDENCE",
+      "r18_status": "PARTIAL",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-EVIDENCE",
+      "note": "57 production screenshots + final checks."
+    },
+    {
+      "r18_gate": "R18-GIT-RELEASE",
+      "r18_status": "PASS",
+      "r19_disposition": "MAPPED",
+      "r19_gate": "R19-RELEASE",
+      "note": "R19 release/tag."
+    }
+  ],
+  "audit_items": "R18 audit 13 items remain in R18_AUDIT.json; R19 addresses visible streaming, preview semantics, candidate E2E, screenshots and evidence limitations."
+}

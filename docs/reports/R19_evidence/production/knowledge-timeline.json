@@ -1,0 +1,150 @@
+{
+  "base": "https://newsblur.uhi.site",
+  "started_at": "2026-12-15T09:01:23.420Z",
+  "steps": [
+    {
+      "step": "open",
+      "count": 1,
+      "count_text": "1 saved items"
+    },
+    {
+      "step": "highlight_existing",
+      "phrase": "Preliminary investigations suggest that a blast could have occurred"
+    },
+    {
+      "step": "workspace",
+      "item_index": 0,
+      "item_text": "Hope and anguish as Indian miners remain trapped since Sunday\n\nBBC News world-asia · 2026-12-15\n\nExport Markdown\nOriginal position saved\nr19-review\n×\nAdd\nStory note\nSave note\nFamilies of more than 50 miners\nSave note\nDelete highlight\nOpen at passage\nPreliminary investigations suggest that a blast could have occurred\nSave note\nDelete highlight\nOpen at passage"
+    },
+    {
+      "step": "story_note",
+      "feedback": "Note saved."
+    },
+    {
+      "step": "highlight_note",
+      "feedback": "Highlight note saved."
+    },
+    {
+      "step": "tag",
+      "tags": [
+        "r19-review\n×"
+      ]
+    },
+    {
+      "step": "reload_persisted",
+      "note": "R19 production story note: read for the India mine rescue and note the uncertainty about the cause.",
+      "hnotes": [
+        "",
+        "R19 production highlight note: methane build-up is preliminary, not confirmed."
+      ],
+      "tags": [
+        "r19-review\n×"
+      ],
+      "feedback": ""
+    },
+    {
+      "step": "search",
+      "count_text": "1 saved items",
+      "titles": [
+        "Hope and anguish as Indian miners remain trapped since Sunday"
+      ]
+    },
+    {
+      "step": "tag_filter",
+      "count_text": "1 saved items",
+      "count": 1
+    },
+    {
+      "step": "locate",
+      "locate_url": "https://newsblur.uhi.site/site/35/?story=35%3Ab22ade&highlight=hl-mxogzos5-fvnvf5",
+      "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3Ab22ade&highlight=hl-mxogzos5-fvnvf5",
+      "marks": [
+        {
+          "id": "hl-mxogzos5-fvnvf5",
+          "text": "Families of more than 50 miners",
+          "cls": "NB-highlight"
+        },
+        {
+          "id": "hl-mxoh1mg6-4qfo59",
+          "text": "Preliminary investigations suggest that a blast could have occurred",
+          "cls": "NB-highlight"
+        }
+      ],
+      "focus": false
+    },
+    {
+      "step": "export",
+      "url": "https://newsblur.uhi.site/reader/knowledge/export?story_hash=35%3Ab22ade",
+      "bytes": 448,
+      "head": "# Hope and anguish as Indian miners remain trapped since Sunday\n\nhttps://www.bbc.co.uk/news/articles/cm2klej1zw49o\n\n## Notes\n\nR19 production story note: read for the India mine rescue and note the uncertainty about the cause.\n\n## Tags\n\nr19-review\n\n## Highlights\n\n> Families of more than 50 miners\n\n> Preliminary investigations suggest that a blast could have occurred\n\nR19 production highlight note: methane build-up is preliminary, not confirmed.\n"
+    },
+    {
+      "step": "delete_highlight",
+      "note": "R19 production story note: read for the India mine rescue and note the uncertainty about the cause.",
+      "tags": [
+        "r19-review\n×"
+      ],
+      "quotes": [
+        "Families of more than 50 miners"
+      ]
+    },
+    {
+      "step": "mobile",
+      "overflow": false,
+      "width": 390,
+      "scrollWidth": 390
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "knowledge-open",
+      "path": "/tmp/r19_prod/knowledge-open.png",
+      "captured_at": "2026-12-15T09:01:28.555Z",
+      "step": "open"
+    },
+    {
+      "name": "knowledge-workspace-edit",
+      "path": "/tmp/r19_prod/knowledge-workspace-edit.png",
+      "captured_at": "2026-12-15T09:01:31.153Z",
+      "step": "workspace-edit"
+    },
+    {
+      "name": "knowledge-workspace-reloaded",
+      "path": "/tmp/r19_prod/knowledge-workspace-reloaded.png",
+      "captured_at": "2026-12-15T09:01:33.436Z",
+      "step": "reloaded"
+    },
+    {
+      "name": "knowledge-search",
+      "path": "/tmp/r19_prod/knowledge-search.png",
+      "captured_at": "2026-12-15T09:01:34.671Z",
+      "step": "search"
+    },
+    {
+      "name": "knowledge-tag-filter",
+      "path": "/tmp/r19_prod/knowledge-tag-filter.png",
+      "captured_at": "2026-12-15T09:01:36.702Z",
+      "step": "tag-filter"
+    },
+    {
+      "name": "knowledge-locate",
+      "path": "/tmp/r19_prod/knowledge-locate.png",
+      "captured_at": "2026-12-15T09:02:03.225Z",
+      "step": "locate"
+    },
+    {
+      "name": "knowledge-after-delete",
+      "path": "/tmp/r19_prod/knowledge-after-delete.png",
+      "captured_at": "2026-12-15T09:02:07.218Z",
+      "step": "after-delete"
+    },
+    {
+      "name": "knowledge-mobile",
+      "path": "/tmp/r19_prod/knowledge-mobile.png",
+      "captured_at": "2026-12-15T09:02:08.891Z",
+      "step": "mobile"
+    }
+  ],
+  "errors": [],
+  "finished_at": "2026-12-15T09:02:08.893Z"
+}

@@ -1,0 +1,42 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:32:00Z",
+  "removed": {
+    "user": "r19_probe_prod (pk23)",
+    "owned_digests": 8,
+    "owned_starred": 1,
+    "owned_story_tags": 1,
+    "owned_subscriptions": 3,
+    "owned_subscription_folders": 1
+  },
+  "before": {
+    "users": 3,
+    "digests": 37,
+    "starred": 10,
+    "tags": 1,
+    "subscriptions": 40,
+    "ledger_tokens": 3756996,
+    "ledger_attempts": 484
+  },
+  "after": {
+    "users": 2,
+    "digests": 29,
+    "starred": 9,
+    "tags": 0,
+    "subscriptions": 37,
+    "ledger_tokens": 3756996,
+    "ledger_attempts": 484
+  },
+  "preserved": [
+    "AIUsageDaily 9 rows / 3,756,996 tokens",
+    "AIProviderAttempt 484 rows",
+    "shared user digest 138",
+    "56 story summaries",
+    "all shared stories/feeds"
+  ],
+  "auth_revoked": {
+    "autologin_http": 403
+  },
+  "status": "PASS",
+  "note": "Digest 138 belongs to shared user id 3 and was preserved; it is not part of the R19 test account."
+}

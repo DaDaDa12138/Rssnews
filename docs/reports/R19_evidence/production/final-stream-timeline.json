@@ -1,0 +1,415 @@
+{
+  "base": "https://newsblur.uhi.site",
+  "started_at": "2026-12-15T09:28:24.497Z",
+  "screenshots": [
+    {
+      "name": "digest-open",
+      "path": "/tmp/r19_final/digest-open.png",
+      "captured_at": "2026-12-15T09:28:34.984Z",
+      "case": "initial"
+    },
+    {
+      "name": "final-stream-preview",
+      "path": "/tmp/r19_final/final-stream-preview.png",
+      "captured_at": "2026-12-15T09:28:37.426Z",
+      "case": "final-stream"
+    },
+    {
+      "name": "final-stream-starting",
+      "path": "/tmp/r19_final/final-stream-starting.png",
+      "captured_at": "2026-12-15T09:28:37.700Z",
+      "case": "final-stream",
+      "t_ms": 251
+    },
+    {
+      "name": "final-stream-streaming-1",
+      "path": "/tmp/r19_final/final-stream-streaming-1.png",
+      "captured_at": "2026-12-15T09:29:39.754Z",
+      "case": "final-stream",
+      "t_ms": 62274
+    },
+    {
+      "name": "final-stream-streaming-2",
+      "path": "/tmp/r19_final/final-stream-streaming-2.png",
+      "captured_at": "2026-12-15T09:29:42.549Z",
+      "case": "final-stream",
+      "t_ms": 65064
+    },
+    {
+      "name": "final-stream-completed",
+      "path": "/tmp/r19_final/final-stream-completed.png",
+      "captured_at": "2026-12-15T09:29:43.416Z",
+      "case": "final-stream",
+      "t_ms": 65932
+    }
+  ],
+  "cases": [
+    {
+      "case_name": "final-stream",
+      "feeds": [
+        10
+      ],
+      "hours": 24,
+      "depth": "detailed",
+      "mode": "normal",
+      "events": [
+        {
+          "t": 1797326917942,
+          "type": "accepted",
+          "seq": 1,
+          "stage": null,
+          "status": "pending",
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": 146
+        },
+        {
+          "t": 1797326918091,
+          "type": "preparing",
+          "seq": 2,
+          "stage": "preparing",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326918244,
+          "type": "progress",
+          "seq": 3,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326926534,
+          "type": "progress",
+          "seq": 4,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 1,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326937438,
+          "type": "progress",
+          "seq": 5,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 2,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326938361,
+          "type": "progress",
+          "seq": 6,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 3,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326942364,
+          "type": "progress",
+          "seq": 7,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 4,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326959300,
+          "type": "progress",
+          "seq": 8,
+          "stage": "generating",
+          "status": null,
+          "text_len": 0,
+          "done": 5,
+          "total": 5,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326979665,
+          "type": "content_delta",
+          "seq": 9,
+          "stage": null,
+          "status": null,
+          "text_len": 13,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326979665,
+          "type": "content_delta",
+          "seq": 10,
+          "stage": null,
+          "status": null,
+          "text_len": 327,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326979665,
+          "type": "content_delta",
+          "seq": 11,
+          "stage": null,
+          "status": null,
+          "text_len": 228,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982440,
+          "type": "content_delta",
+          "seq": 12,
+          "stage": null,
+          "status": null,
+          "text_len": 134,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982440,
+          "type": "content_delta",
+          "seq": 13,
+          "stage": null,
+          "status": null,
+          "text_len": 241,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982447,
+          "type": "content_delta",
+          "seq": 14,
+          "stage": null,
+          "status": null,
+          "text_len": 140,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982447,
+          "type": "content_delta",
+          "seq": 15,
+          "stage": null,
+          "status": null,
+          "text_len": 150,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982447,
+          "type": "content_delta",
+          "seq": 16,
+          "stage": null,
+          "status": null,
+          "text_len": 132,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982447,
+          "type": "content_delta",
+          "seq": 17,
+          "stage": null,
+          "status": null,
+          "text_len": 124,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326982447,
+          "type": "content_delta",
+          "seq": 18,
+          "stage": null,
+          "status": null,
+          "text_len": 189,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326983009,
+          "type": "content_delta",
+          "seq": 19,
+          "stage": null,
+          "status": null,
+          "text_len": 242,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326983009,
+          "type": "content_delta",
+          "seq": 20,
+          "stage": null,
+          "status": null,
+          "text_len": 121,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326983009,
+          "type": "finalizing",
+          "seq": 21,
+          "stage": "finalizing",
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        },
+        {
+          "t": 1797326983314,
+          "type": "completed",
+          "seq": 22,
+          "stage": null,
+          "status": null,
+          "text_len": 0,
+          "done": null,
+          "total": null,
+          "message": null,
+          "digest_id": null
+        }
+      ],
+      "snapshots": [
+        {
+          "phase": "starting",
+          "t_ms": 251,
+          "digest_id": null,
+          "seq": 0,
+          "loading": true,
+          "preview_ready": true,
+          "text": "",
+          "status": "Starting the background digest…",
+          "progress": "",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Stop generating",
+          "has_result": false,
+          "state": "",
+          "events": 0
+        },
+        {
+          "phase": "first_text",
+          "t_ms": 62274,
+          "digest_id": 146,
+          "seq": 11,
+          "loading": true,
+          "preview_ready": true,
+          "text": "• Chip curbs：[[Nvidia]] has told Chinese customers it is suspending supply of four export-controlled AI chips, including the [[L20]] and [[RTX Pro 6000D]], and cancelled December small-batch deliveries of the [[RTX Pro 5500]] [[#10:410ede]] [[#10:42f5d5]]\n• OpenAI consolidation：[[OpenAI]] merged ChatGPT's Chat and Work tabs into one entry with a shared quota pool and launched [[Skydive]] voice control for [[ChatGPT Pro]] users, claiming up to [[17]] times the previous speed [[#10:1c93e2]] [[#10:a9656f]]\n• Microsoft 365 abuse：A [[Microsoft 365]] vulnerability was",
+          "status": "Generating — live text is arriving…",
+          "progress": "Receiving text from the model",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Stop generating",
+          "has_result": false,
+          "state": "",
+          "events": 11
+        },
+        {
+          "phase": "second_text",
+          "t_ms": 65064,
+          "digest_id": 146,
+          "seq": 18,
+          "loading": true,
+          "preview_ready": true,
+          "text": "• Chip curbs：[[Nvidia]] has told Chinese customers it is suspending supply of four export-controlled AI chips, including the [[L20]] and [[RTX Pro 6000D]], and cancelled December small-batch deliveries of the [[RTX Pro 5500]] [[#10:410ede]] [[#10:42f5d5]]\n• OpenAI consolidation：[[OpenAI]] merged ChatGPT's Chat and Work tabs into one entry with a shared quota pool and launched [[Skydive]] voice control for [[ChatGPT Pro]] users, claiming up to [[17]] times the previous speed [[#10:1c93e2]] [[#10:a9656f]]\n• Microsoft 365 abuse：A [[Microsoft 365]] vulnerability was exploited to impersonate over [[100]] brands including [[GitHub]], [[Cisco]], [[Hilton]] and [[UBS]], with an emergency patch shipped on 8 December [[#10:f00b4d]] [[#10:106a81]]\n• Apple in China：[[iOS 27.3]] brought [[Apple Intelligence]] to mainland China with [[Siri]] and writing tools powered by [[Alibaba]]'s [[Qwen]] model, though Siri AI remains unavailable in the EU and China [[#10:f7832a]] [[#10:b18851]] [[#10:bb92b4]]\n• DeepSeek release：[[DeepSeek]] open-sourced [[DeepSeek-V4.1-Flash-1214]] across web, app and API, trained jointly on [[Nvidia]] and [[Ascend 950DT]] GPUs with inference peaking at [[500]] TPS [[#10:3c7e98]] [[#10:9325dd]] [[#10:02352b]]\n• Phone assistants：[[ByteDance]]'s [[Doubao]] assistant is ending system-level agent service for [[Nubia]]'s [[M153]] and [[NaviX Ultra]] at 22:00 on 14 December, with [[ZTE]] offering customers a three-way compensation choice [[#10:92b8c0]] [[#10:d3448e]]\n• Automated intrusions：[[Group-IB]] traced an autonomous AI agent that spent [[54]] hours breaching a financial firm and taking [[15.6 million]] records, while [[SOCRadar]] found [[238",
+          "status": "Generating — live text is arriving…",
+          "progress": "Receiving text from the model",
+          "note": "Text appears here as the model writes it. You can leave this page and come back.",
+          "button": "Stop generating",
+          "has_result": false,
+          "state": "",
+          "events": 18
+        },
+        {
+          "phase": "completed",
+          "t_ms": 65932,
+          "digest_id": 146,
+          "seq": 22,
+          "loading": false,
+          "preview_ready": true,
+          "text": "",
+          "status": "8 themes · 1 sources · 167 stories · 24 h",
+          "progress": "",
+          "note": "",
+          "button": "Generate this brief",
+          "has_result": true,
+          "state": "Completed",
+          "events": 22
+        }
+      ],
+      "started_at": "2026-12-15T09:28:34.985Z",
+      "preview": "PREVIEW\n\nThis is what the model would read\nReady\nPicked\n258\nReadable\n167\nEstimated to send\n167\nSkipped\n91\nSources\n1\nEst. content tokens\n1391\nOutput\nEnglish\n\n258 stories picked · 167 with readable text · 91 skipped\n\nPreview snapshot: 12/15/2026, 9:28:36 AM — live picker counts may differ as feeds update.\n\nWhy stories were skipped\nCoverage details\nSOURCE LANGUAGES\nChinese 136\nEnglish 17\nUnknown 14\nSAMPLE HEADLINES FROM READABLE STORIES\n男子私接高压线，为200多台比特币“挖矿机”供电\n如果因为儿子趋势就不去压力小女儿，那不是白当中国式家长了吗\nAstro Labs 背后的独立开发者Repulsive_Shake417在圣诞前送了10 个应用程序共计 2w 次免费 Pro 解锁——每个应用程序 2k 次\nMicrosoft 365 的漏洞让攻击者可伪造 100 多个品牌身份并绕过邮件身份验证\n正常 甲骨文自己都不用\nPreview does not call the AI provider.",
+      "preview_status": "Preview only — no AI request was made.",
+      "generate_clicked_at": "2026-12-15T09:28:37.430Z",
+      "finished_at": "2026-12-15T09:29:43.416Z",
+      "final_status": "8 themes · 1 sources · 167 stories · 24 h",
+      "final_state": "Completed",
+      "final_text": "",
+      "result_text": "Completed\nCopy\nDownload\nRegenerate\nChip curbs\nNvidia has told Chinese customers it is suspending supply of four export-controlled AI chips, including the L20 and RTX Pro 6000D, and cancelled December small-batch deliveries of the RTX Pro 5500\n[1][2]\nOpenAI consolidation：OpenAI merged ChatGPT's Chat and Work tabs into one entry with a shared quota pool and launched Skydive voice control for ChatGPT Pro users, claiming up to 17 times the previous speed\n[1][2]\nMicrosoft 365 abuse：A Microsoft 365 vulnerability was exploited to impersonate over 100 brands including GitHub, Cisco, Hilton and UBS, with an emergency patch shipped on 8 December\n[1][2]\nApple in China：iOS 27.3 brought Apple Intelligence to mainland China with Siri and writing tools powered by Alibaba's Qwen model, though Siri AI remains unavailable in the EU and China\n[1][2][3]\nDeepSeek release：DeepSeek open-sourced DeepSeek-V4.1-Flash-1214 across web, app and API, trained jointly on Nvidia and Ascend 950DT GPUs with inference peaking at 500 TPS\n[1][2][3]\nPhone assistants：ByteDance's Doubao assistant is ending system-level agent service for Nubia's M153 and NaviX Ultra at 22:00 on 14 December, with ZTE offering customers a three-way compensation choice\n[1][2]\nAutomated intrusions：Group-IB traced an autonomous AI agent that spent 54 hours breaching a financial firm and taking 15.6 million records, while SOCRadar found 238 live FortiGate admin cookies across 27 countries\n[1][2]\nGame traffic\nGrinding Gear Games reported Path of Exile 2 at 958,000 concurrent players across platforms, over 682,000 on Steam, after its 1.0 free version launched on 11 December\n[1]\nSources (1)",
+      "digest_id": 146,
+      "reloaded": false
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "cases": [
+      {
+        "name": "final-stream",
+        "digest_id": 146,
+        "final_state": "Completed",
+        "final_status": "8 themes · 1 sources · 167 stories · 24 h",
+        "events": 22,
+        "text_len": 0,
+        "reloaded": false
+      }
+    ]
+  },
+  "finished_at": "2026-12-15T09:29:43.418Z"
+}

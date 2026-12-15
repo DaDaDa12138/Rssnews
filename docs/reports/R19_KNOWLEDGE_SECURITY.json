@@ -1,0 +1,21 @@
+{
+  "round": "R19",
+  "status": "PASS",
+  "tests": [
+    "apps.reader.tests_knowledge: 10 tests OK",
+    "owner-scoped page/library/export",
+    "article note update keeps highlights and tags",
+    "expected_updated_at conflict and owner scope",
+    "idempotent highlight create",
+    "delete keeps the saved story",
+    "legacy string highlights survive"
+  ],
+  "code_review": [
+    "knowledge endpoints use @ajax_login_required and owner filters",
+    "highlight/note HTML is rendered with text nodes in knowledge_view.js",
+    "no AI call in knowledge paths"
+  ],
+  "limitations": [
+    "No dedicated CSRF-negative browser test; Django middleware and existing AJAX endpoints are reused."
+  ]
+}

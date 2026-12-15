@@ -1,0 +1,337 @@
+{
+  "round": "R19",
+  "image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
+  "generated_at_utc": "2026-12-15T09:40:00Z",
+  "count": 49,
+  "unique": 41,
+  "screenshots": [
+    {
+      "name": "digest-320.png",
+      "path": "docs/reports/R19_evidence/production/digest-320.png",
+      "sha256": "9e1546050c1546506c4cf386945dcce676bb51d3eed4da832baa575565a5452f",
+      "bytes": 42542
+    },
+    {
+      "name": "digest-cancel-canceled.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancel-canceled.png",
+      "sha256": "f791f8b636bd2136c60235a7419b868c87253edf4428362867adf0ee98286a64",
+      "bytes": 172882
+    },
+    {
+      "name": "digest-cancel-preview.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancel-preview.png",
+      "sha256": "990a83922ef3be098ec746f57cebe52b2de6c7b91764ba977d664bb63f4e2f6f",
+      "bytes": 127985
+    },
+    {
+      "name": "digest-cancel-starting.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancel-starting.png",
+      "sha256": "fa400cb5a9be17aed803e69628d689bb86e72694ed5b5793840f97424f2ece24",
+      "bytes": 45727
+    },
+    {
+      "name": "digest-cancel-streaming-1.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancel-streaming-1.png",
+      "sha256": "1c74bcd1400866e2277cc852b3cbf899925b9c3902d97b6330c1c9f63adc29b0",
+      "bytes": 48506
+    },
+    {
+      "name": "digest-cancel-streaming-2.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancel-streaming-2.png",
+      "sha256": "5a67c614e6d31ca8f70240e51fd3d3d67a30fd2816512397db7dc8c3ca8d39be",
+      "bytes": 54919
+    },
+    {
+      "name": "digest-cancelled-history-1440.png",
+      "path": "docs/reports/R19_evidence/production/digest-cancelled-history-1440.png",
+      "sha256": "a91f0376b384fb2ea3c989ed23acb43f4e492a14ac87e088024ffe472f8b091d",
+      "bytes": 47896
+    },
+    {
+      "name": "digest-dark-1440.png",
+      "path": "docs/reports/R19_evidence/production/digest-dark-1440.png",
+      "sha256": "bcb6da00be0b3132b8e4e7c05606ebd139da93c177d0ee12059e3a0450041225",
+      "bytes": 136980
+    },
+    {
+      "name": "digest-mobile-canceled.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-canceled.png",
+      "sha256": "d15c83bcd296deb8a39885c941e8696e09f52772f6d2fc678d86ef7c6a665134",
+      "bytes": 38745
+    },
+    {
+      "name": "digest-mobile-history-cancelled.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-history-cancelled.png",
+      "sha256": "36c552979b86b5671c1e1bf3d90fb6f055138f5390bb36ad840f4b8255e0fc93",
+      "bytes": 54717
+    },
+    {
+      "name": "digest-mobile-history.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-history.png",
+      "sha256": "0d517c2b35f39fca243c75e24d951ed212d450e5cdb3bce4c6c7b41174e112d8",
+      "bytes": 48550
+    },
+    {
+      "name": "digest-mobile-open.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-open.png",
+      "sha256": "bde6032f677cedd834fe8b7dc3caba7b98505b070be1d55d355d0c84213b4c74",
+      "bytes": 53571
+    },
+    {
+      "name": "digest-mobile-preview.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-preview.png",
+      "sha256": "0d517c2b35f39fca243c75e24d951ed212d450e5cdb3bce4c6c7b41174e112d8",
+      "bytes": 48550
+    },
+    {
+      "name": "digest-mobile-result.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-result.png",
+      "sha256": "31085fdea83be23dfc090fe28f20e803d7ad083e49b95f1e7a087355bbfa7d29",
+      "bytes": 63120
+    },
+    {
+      "name": "digest-mobile-streaming-1.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-streaming-1.png",
+      "sha256": "e0a4c7700c1a118d9da656d2dd14efdebc9cd234ceb7dab765396acb4eaf8bcb",
+      "bytes": 48601
+    },
+    {
+      "name": "digest-mobile-streaming-2.png",
+      "path": "docs/reports/R19_evidence/production/digest-mobile-streaming-2.png",
+      "sha256": "dd9113f795d11b160a7a3448d3eb29d94aa0bd2429579316f87f4d61bd11a5ae",
+      "bytes": 67960
+    },
+    {
+      "name": "digest-multi-completed.png",
+      "path": "docs/reports/R19_evidence/production/digest-multi-completed.png",
+      "sha256": "a4156a5d2d21b56c3433de8f3117a0a6690384c6e06f6d5e168e5147b0da55f6",
+      "bytes": 148559
+    },
+    {
+      "name": "digest-multi-preview.png",
+      "path": "docs/reports/R19_evidence/production/digest-multi-preview.png",
+      "sha256": "cd6cfde291724c848752d5a2640f5ad6f91b54eba7d44dc0a65d4ae2702084fe",
+      "bytes": 121914
+    },
+    {
+      "name": "digest-multi-starting.png",
+      "path": "docs/reports/R19_evidence/production/digest-multi-starting.png",
+      "sha256": "1e35b846e8b24bf1af62ac293e5b259baf788b69606b3814f0794eac55ff212e",
+      "bytes": 46404
+    },
+    {
+      "name": "digest-multi-streaming-1.png",
+      "path": "docs/reports/R19_evidence/production/digest-multi-streaming-1.png",
+      "sha256": "7015ecdb45b10cbe2228e5b27cf666138652c4da63a2de64108a301b0cb4e916",
+      "bytes": 49224
+    },
+    {
+      "name": "digest-multi-streaming-2.png",
+      "path": "docs/reports/R19_evidence/production/digest-multi-streaming-2.png",
+      "sha256": "8fce49d3195b1bf9af0601b9759362f41596b90733d0c4ef83c74f60cb1cba3c",
+      "bytes": 57368
+    },
+    {
+      "name": "digest-open-cancel.png",
+      "path": "docs/reports/R19_evidence/production/digest-open-cancel.png",
+      "sha256": "6d5e87562a6a86960323f6d4e5d0d7e493705edc47452f18116017b392d89188",
+      "bytes": 65280
+    },
+    {
+      "name": "digest-open.png",
+      "path": "docs/reports/R19_evidence/production/digest-open.png",
+      "sha256": "6d5e87562a6a86960323f6d4e5d0d7e493705edc47452f18116017b392d89188",
+      "bytes": 65280
+    },
+    {
+      "name": "digest-resume-completed.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-completed.png",
+      "sha256": "0ad0ee8e8d7ec9cc221d08cfb3e442a2f992196d0bb2ce3dd6793e06224d336f",
+      "bytes": 140016
+    },
+    {
+      "name": "digest-resume-preview.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-preview.png",
+      "sha256": "97b2755a8da5aa2bba93620bdd6825ae1b251460c80fdffacc02b9a4eef967f7",
+      "bytes": 127854
+    },
+    {
+      "name": "digest-resume-resumed.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-resumed.png",
+      "sha256": "77d0468dfde0a249e68b7e864743ba8ccf6fd720dbda99a05806f796474ffdc5",
+      "bytes": 130318
+    },
+    {
+      "name": "digest-resume-starting.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-starting.png",
+      "sha256": "fa400cb5a9be17aed803e69628d689bb86e72694ed5b5793840f97424f2ece24",
+      "bytes": 45727
+    },
+    {
+      "name": "digest-resume-streaming-1.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-streaming-1.png",
+      "sha256": "1c74bcd1400866e2277cc852b3cbf899925b9c3902d97b6330c1c9f63adc29b0",
+      "bytes": 48506
+    },
+    {
+      "name": "digest-resume-streaming-2.png",
+      "path": "docs/reports/R19_evidence/production/digest-resume-streaming-2.png",
+      "sha256": "0ad0ee8e8d7ec9cc221d08cfb3e442a2f992196d0bb2ce3dd6793e06224d336f",
+      "bytes": 140016
+    },
+    {
+      "name": "final-stream-completed.png",
+      "path": "docs/reports/R19_evidence/production/final-stream-completed.png",
+      "sha256": "4eeeea32c692235537a1d5619192c09d1d52d6c3a90cab8df90e5939391c8135",
+      "bytes": 164040
+    },
+    {
+      "name": "final-stream-preview.png",
+      "path": "docs/reports/R19_evidence/production/final-stream-preview.png",
+      "sha256": "38355d0c3ac8bbf00dc1c17d25cc5358b0d5839600b68677f2e688e577f72b3b",
+      "bytes": 128571
+    },
+    {
+      "name": "final-stream-starting.png",
+      "path": "docs/reports/R19_evidence/production/final-stream-starting.png",
+      "sha256": "9e54b6642f3ce60047d5cd0242bda45184ac6ea1baf3bb4f4e069f7067596920",
+      "bytes": 45786
+    },
+    {
+      "name": "final-stream-streaming-1.png",
+      "path": "docs/reports/R19_evidence/production/final-stream-streaming-1.png",
+      "sha256": "94672dc1be2c5c42b5f44134f87426d3c90d7c76e826ebfc2cf202e032abfb57",
+      "bytes": 87023
+    },
+    {
+      "name": "final-stream-streaming-2.png",
+      "path": "docs/reports/R19_evidence/production/final-stream-streaming-2.png",
+      "sha256": "6254a7b2270a4bc624bc5435dba89b7ff44a1f667b34b43087eb9e38b4cd59de",
+      "bytes": 157022
+    },
+    {
+      "name": "knowledge-320.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-320.png",
+      "sha256": "4b0466574858a44847a20174c7560bf2584aa82d123d30d4fa85aa862e5c7330",
+      "bytes": 45078
+    },
+    {
+      "name": "knowledge-after-delete.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-after-delete.png",
+      "sha256": "95a4c58735b9c24879d6711e08b0730b1551efafd4e4740eac77d17c4f074436",
+      "bytes": 71690
+    },
+    {
+      "name": "knowledge-article-before.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-article-before.png",
+      "sha256": "fd2320d2484fa2f3074f6d92dbc0e5237f2949ab12ec7c95270fbb6d9a399109",
+      "bytes": 217559
+    },
+    {
+      "name": "knowledge-dark-1440.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-dark-1440.png",
+      "sha256": "e40de062050cf680aa0232574f06babe747fa3493498f0b3677ea482adbada4d",
+      "bytes": 71030
+    },
+    {
+      "name": "knowledge-highlighted.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-highlighted.png",
+      "sha256": "34c24ca0e6479ab10e0049353e18d52eb87776d16a9204ba003e1caef728a5dd",
+      "bytes": 220902
+    },
+    {
+      "name": "knowledge-locate-focus.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-locate-focus.png",
+      "sha256": "65f66609122f5281d2e70a4c1027dddc73bc7150309bfbe8f85bc92fc334e376",
+      "bytes": 202220
+    },
+    {
+      "name": "knowledge-locate.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-locate.png",
+      "sha256": "d08c765a70a54e9c32310e606110e4037272bf7a6f50dfe6738acee04f85b949",
+      "bytes": 552896
+    },
+    {
+      "name": "knowledge-mobile.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-mobile.png",
+      "sha256": "cd1717e4a98a83f18123f6b0a1ba17c441b06eac4f408067feeffacdd508d059",
+      "bytes": 56643
+    },
+    {
+      "name": "knowledge-open.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-open.png",
+      "sha256": "5e6b37386af8ad85a7bb5ab7a733918be13c97b35822f6cc055a85a61cf4a967",
+      "bytes": 71203
+    },
+    {
+      "name": "knowledge-search.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-search.png",
+      "sha256": "8300b2c21b51aff442aee89a62d020f6d4cad7828b17366e6c55628917075893",
+      "bytes": 70700
+    },
+    {
+      "name": "knowledge-selection-menu.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-selection-menu.png",
+      "sha256": "33a57bafef2ceccbe331aedea99c947bff3efdc8770b9f20d8943cec3130b3f8",
+      "bytes": 221548
+    },
+    {
+      "name": "knowledge-tag-filter.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-tag-filter.png",
+      "sha256": "95a4c58735b9c24879d6711e08b0730b1551efafd4e4740eac77d17c4f074436",
+      "bytes": 71690
+    },
+    {
+      "name": "knowledge-workspace-1440.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-workspace-1440.png",
+      "sha256": "5e6b37386af8ad85a7bb5ab7a733918be13c97b35822f6cc055a85a61cf4a967",
+      "bytes": 71203
+    },
+    {
+      "name": "knowledge-workspace-edit.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-workspace-edit.png",
+      "sha256": "5ead5d4d104a65e7473139fe47a3290196be1d1ebda66fac038041874013c815",
+      "bytes": 71669
+    },
+    {
+      "name": "knowledge-workspace-reloaded.png",
+      "path": "docs/reports/R19_evidence/production/knowledge-workspace-reloaded.png",
+      "sha256": "5e6b37386af8ad85a7bb5ab7a733918be13c97b35822f6cc055a85a61cf4a967",
+      "bytes": 71203
+    }
+  ],
+  "comparison": [
+    {
+      "name": "r18-digest-preview.png",
+      "path": "docs/reports/R19_evidence/comparison/r18-digest-preview.png",
+      "sha256": "f176569640e869ec20b7a3f00feaea2a2dbdc3332680ef16db1289d8dc4cefd0",
+      "bytes": 114097
+    },
+    {
+      "name": "r18-digest-result.png",
+      "path": "docs/reports/R19_evidence/comparison/r18-digest-result.png",
+      "sha256": "abad3ccd1d95b6c8c4d477c7defebf2f031a2894cd39095eca29c74a68bf97a6",
+      "bytes": 173000
+    },
+    {
+      "name": "r19-digest-preview.png",
+      "path": "docs/reports/R19_evidence/comparison/r19-digest-preview.png",
+      "sha256": "cd6cfde291724c848752d5a2640f5ad6f91b54eba7d44dc0a65d4ae2702084fe",
+      "bytes": 121914
+    },
+    {
+      "name": "r19-digest-result.png",
+      "path": "docs/reports/R19_evidence/comparison/r19-digest-result.png",
+      "sha256": "4eeeea32c692235537a1d5619192c09d1d52d6c3a90cab8df90e5939391c8135",
+      "bytes": 164040
+    },
+    {
+      "name": "r19-knowledge-empty.png",
+      "path": "docs/reports/R19_evidence/comparison/r19-knowledge-empty.png",
+      "sha256": "5e6b37386af8ad85a7bb5ab7a733918be13c97b35822f6cc055a85a61cf4a967",
+      "bytes": 71203
+    }
+  ],
+  "comparison_count": 5,
+  "comparison_unique": 5
+}

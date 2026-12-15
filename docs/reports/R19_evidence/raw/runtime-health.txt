@@ -1,0 +1,9 @@
+checked_at_utc=2026-12-15T09:31:32Z
+image=rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45 id=sha256:89f1709ae329d4ee47a479ac8258ad78750a7e8ba1c382d48beeb60bbeae6750 started=2026-12-15T09:25:25.067066597Z health=healthy restarts=0 oom=false
+live 200
+ready 200
+worker 200
+ai 200
+log_errors_30m=0
+/dev/sda1        98G   42G   51G  46% /
+Mem:            5931        3807         314         722        2822        2124

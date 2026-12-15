@@ -1,0 +1,16 @@
+IMAGE
+rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45
+STATE
+health=healthy restarts=0 oom=false started=2026-12-15T09:25:25.067066597Z
+HEALTH
+live=200
+ready=200
+worker=200
+ai=200
+LOGS
+0
+RESOURCES
+mem_used_MiB=3742 mem_available_MiB=2188
+disk_used=42G disk_avail=52G disk_use=46%
+AUTOLOGIN
+403

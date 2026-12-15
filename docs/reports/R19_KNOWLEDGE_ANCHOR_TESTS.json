@@ -1,0 +1,16 @@
+{
+  "round": "R19",
+  "status": "PARTIAL",
+  "verified": [
+    "legacy string highlights still load",
+    "object anchors store quote/prefix/suffix/start/end/content_hash/language/representation",
+    "original-text locate works in production",
+    "anchor survives reload and workspace listing"
+  ],
+  "not_verified": [
+    "content-change/multi-meaning invalidation in production",
+    "translated-text anchor isolation",
+    "all legacy accounts with mixed string/object arrays"
+  ],
+  "note": "R19 only claims reliable original-text anchors."
+}

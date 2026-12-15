@@ -1,0 +1,3 @@
+archive_sha256=45b2e7f93b8a42d0d34e4ac5012971694b5e811a4c283f16cbfa1cc9961c4282
+image_id=sha256:89f1709ae329d4ee47a479ac8258ad78750a7e8ba1c382d48beeb60bbeae6750
+docker_load=Loaded image: rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45

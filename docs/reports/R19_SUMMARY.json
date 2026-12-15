@@ -1,0 +1,180 @@
+{
+  "round": "R19",
+  "version": "v0.19.0",
+  "status": "verified_pending_release",
+  "generated_at_utc": "2026-12-15T09:50:00Z",
+  "baseline": {
+    "version": "v0.18.0",
+    "code": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
+    "image": "rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43",
+    "users": 2,
+    "digests": 28,
+    "summaries": 56,
+    "tokens": 3106289,
+    "attempts": 420
+  },
+  "head": {
+    "code": "5fa8dd1a6100cb084d22000e6e941a10847aef4f",
+    "branch": "main",
+    "docs_commit": null
+  },
+  "deployed": {
+    "image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
+    "image_id": "sha256:89f1709ae329d4ee47a479ac8258ad78750a7e8ba1c382d48beeb60bbeae6750",
+    "docker_inspect_id": "sha256:d5d4dc1332cc682e487595b3285fb18ccc986908d60776406d155a22a9a61bac",
+    "archive_sha256": "45b2e7f93b8a42d0d34e4ac5012971694b5e811a4c283f16cbfa1cc9961c4282",
+    "static_manifest_sha256": "5ece19f1b9780d2b071ff04dcc58b17e03e9dcd3689809c8b37bd22c6d17cf00",
+    "tree": "134df9dc47200c9e071363ec046d3bc71786da3c",
+    "built_at_utc": "2026-12-15T09:19:20Z",
+    "workflow_run": 49505920454
+  },
+  "ci": {
+    "run": 49505363190,
+    "django_tests": 859,
+    "deploy_tests": 28,
+    "status": "success"
+  },
+  "deploy": {
+    "backup": "/srv/backups/full-20261215-172410",
+    "backup_isolated_restore": "PASS",
+    "migrations": "none",
+    "previous_image": "rssnews/web:ab04db111c27d7050460235eb4a8c14ead263338-ci-44",
+    "started_at": "2026-12-15T09:25:25.067066597Z"
+  },
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors_30m": 0
+  },
+  "ai_usage": {
+    "baseline_tokens": 3106289,
+    "baseline_attempts": 420,
+    "final_tokens": 3756996,
+    "final_attempts": 484,
+    "window_delta_tokens": 650707,
+    "window_delta_attempts": 64,
+    "test_only_delta_tokens": 636108,
+    "test_only_delta_attempts": 62,
+    "shared_user_digest_138": {
+      "tokens": 14599,
+      "attempts": 2
+    },
+    "final_digest_146": {
+      "tokens": 61640,
+      "attempts": 6
+    }
+  },
+  "stream": {
+    "final_digest": 146,
+    "stories": 167,
+    "themes": 8,
+    "status": "done",
+    "partial": false,
+    "finish_reason": "stop",
+    "events": 22,
+    "content_deltas": 12,
+    "progress_events": 6,
+    "visible_growth": [
+      {
+        "at_ms": 62274,
+        "chars": 568
+      },
+      {
+        "at_ms": 65064,
+        "chars": 1678
+      }
+    ],
+    "completed_ms": 65932,
+    "resume_digest": 143,
+    "resume_provider_calls_after_reload": 0,
+    "cancelled_digests": [
+      144,
+      145
+    ],
+    "partial_digest": 142
+  },
+  "knowledge": {
+    "story": "35:b22ade",
+    "highlight": "hl-mxoh1mg6-4qfo59",
+    "tag": "r19-review",
+    "export_bytes": 448,
+    "locate_focus": true,
+    "delete_preserves_note_tag": true,
+    "workspace": "/saved/knowledge"
+  },
+  "gates": {
+    "total": 23,
+    "PASS": 20,
+    "PARTIAL": 3,
+    "NOT_RUN": 0,
+    "partial": [
+      "R19-KNOWLEDGE-LIBRARY",
+      "R19-KNOWLEDGE-ANCHOR",
+      "R19-RESPONSIVE"
+    ],
+    "release_blockers": 0
+  },
+  "findings": {
+    "total": 164,
+    "summary": {
+      "FIXED_VERIFIED": 76,
+      "FIXED": 26,
+      "PARTIAL": 31,
+      "VERIFIED_CLOSED": 13,
+      "OPEN": 13,
+      "NOT_RUN": 2,
+      "EXTERNAL": 1,
+      "CLOSED": 1,
+      "FIXED_CI_ONLY": 1
+    }
+  },
+  "features": {
+    "total": 156,
+    "PASS": 58,
+    "PARTIAL": 12,
+    "NOT_VERIFIED": 86
+  },
+  "ui_flows": {
+    "total": 10,
+    "COMPLETED": 10,
+    "PARTIAL": 0,
+    "NOT_RUN": 0
+  },
+  "evidence": {
+    "production_png": 49,
+    "production_png_unique": 41,
+    "comparison_png": 5,
+    "screenshots_index": "R19_UI_SCREENSHOT_INDEX.json",
+    "evidence_zip": "R19_EVIDENCE.zip",
+    "ui_zip": "R19_UI_EVIDENCE.zip"
+  },
+  "cleanup": {
+    "users": 2,
+    "digests": 29,
+    "starred": 9,
+    "tags": 0,
+    "subscriptions": 37,
+    "autologin_http": 403,
+    "ledger_preserved": true
+  },
+  "release": {
+    "tag": "v0.19.0",
+    "commit": "5fa8dd1a6100cb084d22000e6e941a10847aef4f",
+    "url": null,
+    "published": false,
+    "docs_commit": null
+  },
+  "limits": [
+    "Candidate E2E lacks live stream flow; local 13/13 and production cover it.",
+    "Knowledge pagination beyond page one not exercised.",
+    "Anchor change/ambiguity/translated isolation not tested.",
+    "200% zoom and full a11y not run.",
+    "Citation semantic audit not rerun.",
+    "Legacy schedule/translation/Ask/notification regressions not rerun.",
+    "Production observation 30 minutes, not 24 hours."
+  ]
+}

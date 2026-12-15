@@ -1,0 +1,27 @@
+{
+  "round": "R19",
+  "generated_at_utc": "2026-12-15T09:25:00Z",
+  "scope": "digests 142 and 143",
+  "structural": {
+    "digest_142": {
+      "coverage": 1.0,
+      "sent": 467,
+      "allowed": 467,
+      "partial": true,
+      "finish_reason": "length"
+    },
+    "digest_143": {
+      "coverage": 1.0,
+      "sent": 172,
+      "allowed": 172,
+      "partial": false,
+      "finish_reason": "stop"
+    }
+  },
+  "manual_semantic_review": "NOT_RUN in R19",
+  "status": "PARTIAL",
+  "limitations": [
+    "No manual claim-to-excerpt review was rerun; R18 semantic audit remains 30 claims/5 digests with 29 supported and 1 partial.",
+    "R19 citation audit confirms persistence and coverage only."
+  ]
+}

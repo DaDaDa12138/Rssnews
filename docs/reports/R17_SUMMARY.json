@@ -14,7 +14,7 @@
  "head": {
   "code": "c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96",
   "branch": "main",
-  "docs_commit": null
+  "docs_commit": "4c242192ae4561f1bb9c9310f90ccb71e7f6fb01"
  },
  "deployed": {
   "image": "rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39",
@@ -390,8 +390,9 @@
  "release": {
   "tag": "v0.17.0",
   "commit": "c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96",
-  "url": null,
-  "published": false
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.17.0",
+  "published": true,
+  "docs_commit": "4c242192ae4561f1bb9c9310f90ccb71e7f6fb01"
  },
  "evidence": {
   "report": "docs/reports/R17_DEVELOPMENT_REPORT.md",

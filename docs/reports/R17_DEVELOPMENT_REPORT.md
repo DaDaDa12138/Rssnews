@@ -108,7 +108,7 @@ AFTER  {'users': 2, 'digests': 28, 'jobs': 0, 'schedules': 0, 'runs': 0, 'notes'
 
 ## 11. 发布结论与回滚
 
-- **结论**：发布 v0.17.0（tag 指向 `c7267c2`，Release 见仓库）。没有已知阻断问题；14 项 PARTIAL 已公开，不阻碍核心阅读、摘要、简报、翻译引用路径。对严格 200% a11y、周计划、候选镜像 E2E、24 小时观察，后续轮次继续。
+- **结论**：发布 v0.17.0（tag 指向 `c7267c2`，Release https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.17.0）。没有已知阻断问题；14 项 PARTIAL 已公开，不阻碍核心阅读、摘要、简报、翻译引用路径。对严格 200% a11y、周计划、候选镜像 E2E、24 小时观察，后续轮次继续。
 - **回滚**：`./deploy/release.sh rollback` 默认回到 ci-38；备份 `full-20261215-103308` 可用于数据恢复。当前容器健康；回滚前不要清空 `.previous-good-tag`。
 - **运行一致性**：部署镜像的 commit 与 GitHub Release tag 指向同一 `c7267c2`；docs commit 不改变运行镜像。
 

@@ -289,6 +289,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             story_hash: story.get('story_hash'),
             user_tags: story.get('user_tags'),
             highlights: story.get('highlights'),
+            highlights_json: JSON.stringify(story.get('highlights') || []),
             user_notes: story.get('user_notes')
         }, pre_callback);
     },

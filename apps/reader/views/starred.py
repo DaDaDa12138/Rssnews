@@ -3,7 +3,10 @@
 Split from apps/reader/views.py; see apps/reader/views/__init__.py.
 """
 
-from django.views.decorators.http import require_POST
+import json as pyjson
+import uuid
+
+from django.views.decorators.http import require_GET, require_POST
 
 from ._base import *  # noqa: F401,F403
 
@@ -270,6 +273,183 @@ def mark_story_as_starred(request):
 
 
 
+def _highlight_key(item):
+    if isinstance(item, dict):
+        return item.get("id") or ("quote:%s" % (item.get("quote") or ""))
+    return item
+
+
+def _normalize_highlight(item):
+    if isinstance(item, dict):
+        return dict(item)
+    return {
+        "id": "legacy-%s" % hashlib.sha1(str(item).encode("utf-8")).hexdigest()[:16],
+        "quote": str(item),
+        "legacy": True,
+    }
+
+
+
+MAX_HIGHLIGHT_QUOTE = 2000
+MAX_HIGHLIGHT_NOTE = 5000
+MAX_HIGHLIGHT_CONTEXT = 300
+
+
+def _ensure_starred_story(user, story_hash):
+    story, _ = MStory.find_story(story_hash=story_hash)
+    if not story:
+        return None, None
+    starred = MStarredStory.objects(user_id=user.pk, story_guid=story.story_guid).limit(1)
+    if starred:
+        return starred[0], story
+    story_db = {
+        field.name: getattr(story, field.name)
+        for field in story._meta.concrete_fields
+        if not field.auto_created and getattr(story, field.name, None) is not None
+    }
+    for field in ("user_id", "starred_date", "id", "user_tags", "highlights", "user_notes", "story_guid"):
+        story_db.pop(field, None)
+    story_db.pop("story_latest_content_z", None)
+    created = MStarredStory.objects.create(
+        story_guid=story.story_guid,
+        user_id=user.pk,
+        starred_date=datetime.datetime.now(),
+        user_tags=[],
+        highlights=[],
+        user_notes="",
+        **story_db,
+    )
+    MStarredStoryCounts.adjust_count(user.pk, feed_id=story.story_feed_id, amount=1)
+    return created, story
+
+
+def _highlight_payload(request):
+    if request.content_type == "application/json":
+        try:
+            return pyjson.loads(request.body.decode("utf-8") or "{}")
+        except (TypeError, ValueError):
+            return {}
+    return request.POST.dict()
+
+
+def _clean_highlight_fields(data):
+    quote = (data.get("quote") or "").strip()
+    note = (data.get("note") or "").strip()
+    prefix = (data.get("prefix") or "")[-MAX_HIGHLIGHT_CONTEXT:]
+    suffix = (data.get("suffix") or "")[:MAX_HIGHLIGHT_CONTEXT]
+    if len(quote) > MAX_HIGHLIGHT_QUOTE:
+        return None, gettext("Highlight is too long.")
+    if len(note) > MAX_HIGHLIGHT_NOTE:
+        return None, gettext("Note is too long.")
+    representation = data.get("representation") or "original"
+    if representation not in ("original", "translated"):
+        representation = "original"
+    language = (data.get("language") or "")[:32]
+    content_hash = (data.get("content_hash") or "")[:64]
+    fields = {
+        "quote": quote,
+        "prefix": prefix,
+        "suffix": suffix,
+        "start": data.get("start"),
+        "end": data.get("end"),
+        "content_hash": content_hash,
+        "language": language,
+        "representation": representation,
+        "note": note,
+    }
+    for key in ("start", "end"):
+        if fields[key] is not None:
+            try:
+                fields[key] = max(0, int(fields[key]))
+            except (TypeError, ValueError):
+                fields[key] = None
+    return fields, None
+
+
+@ratelimit(minutes=5, requests=180, use_path=True)
+@json.json_view
+@ajax_login_required
+def knowledge_highlights(request):
+    user = get_user(request)
+    if request.method == "GET":
+        story_hash = request.GET.get("story_hash", "").strip()
+        if not story_hash:
+            return {"code": -1, "message": gettext("A story is required.")}
+        starred = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).limit(1)
+        items = []
+        if starred:
+            items = [_normalize_highlight(item) for item in (starred[0].highlights or [])]
+        return {"code": 1, "story_hash": story_hash, "highlights": items}
+
+    data = _highlight_payload(request)
+    action = data.get("action") or "create"
+    story_hash = (data.get("story_hash") or "").strip()
+    if not story_hash:
+        return {"code": -1, "message": gettext("A story is required.")}
+
+    starred, story = _ensure_starred_story(user, story_hash)
+    if not starred:
+        return {"code": -1, "message": gettext("Could not find story to save.")}
+    items = [_normalize_highlight(item) for item in (starred.highlights or [])]
+
+    if action == "delete":
+        highlight_id = data.get("id")
+        kept = [item for item in items if item.get("id") != highlight_id]
+        if len(kept) == len(items):
+            return {"code": -1, "message": gettext("Highlight not found.")}
+        starred.highlights = kept
+        starred.save()
+        if not kept:
+            MStarredStoryCounts.adjust_count(user.pk, highlights=True, amount=-1)
+        return {"code": 1, "highlights": kept}
+
+    if action == "update":
+        highlight_id = data.get("id")
+        current = next((item for item in items if item.get("id") == highlight_id), None)
+        if not current:
+            return {"code": -1, "message": gettext("Highlight not found.")}
+        expected = data.get("expected_updated_at")
+        if expected and current.get("updated_at") and expected != current.get("updated_at"):
+            return {"code": -1, "conflict": True, "message": gettext("Highlight changed elsewhere. Reload and try again.")}
+        fields, error = _clean_highlight_fields(data)
+        if error:
+            return {"code": -1, "message": error}
+        for key, value in fields.items():
+            if key in data:
+                current[key] = value
+        if "quote" in data and not current.get("quote"):
+            return {"code": -1, "message": gettext("A highlight needs a quote.")}
+        current["updated_at"] = datetime.datetime.now().replace(microsecond=0).isoformat()
+        starred.highlights = items
+        starred.save()
+        return {"code": 1, "highlights": items}
+
+    fields, error = _clean_highlight_fields(data)
+    if error:
+        return {"code": -1, "message": error}
+    if not fields["quote"]:
+        return {"code": -1, "message": gettext("A highlight needs a quote.")}
+    idempotency_key = (data.get("idempotency_key") or "")[:128]
+    if idempotency_key:
+        existing = next((item for item in items if item.get("idempotency_key") == idempotency_key), None)
+        if existing:
+            return {"code": 1, "highlights": items, "highlight": existing, "replayed": True}
+    now = datetime.datetime.now().replace(microsecond=0).isoformat()
+    highlight = dict(fields)
+    highlight.update({
+        "id": uuid.uuid4().hex,
+        "idempotency_key": idempotency_key,
+        "created_at": now,
+        "updated_at": now,
+    })
+    items.append(highlight)
+    starred.highlights = items
+    starred.save()
+    if len(items) == 1:
+        MStarredStoryCounts.adjust_count(user.pk, highlights=True, amount=1)
+    return {"code": 1, "highlights": items, "highlight": highlight}
+
+
 @required_params("story_hash")
 @ajax_login_required
 @json.json_view
@@ -284,7 +464,16 @@ def _mark_story_as_starred(request):
     story_id = request.POST.get("story_id", None)
     user_tags = request.POST.getlist("user_tags") or request.POST.getlist("user_tags[]")
     user_notes = request.POST.get("user_notes", None)
-    highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
+    highlights_json = request.POST.get("highlights_json")
+    if highlights_json:
+        try:
+            highlights = pyjson.loads(highlights_json)
+            if not isinstance(highlights, list):
+                highlights = []
+        except (TypeError, ValueError):
+            return {"code": -1, "message": gettext("Could not read highlights.")}
+    else:
+        highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
     message = ""
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     datas = []
@@ -356,8 +545,10 @@ def _mark_story_as_starred(request):
             starred_story = starred_story[0]
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
-            new_highlights = list(set(highlights) - set(starred_story.highlights or []))
-            removed_highlights = list(set(starred_story.highlights or []) - set(highlights))
+            current_keys = {_highlight_key(item) for item in (starred_story.highlights or [])}
+            incoming_keys = {_highlight_key(item) for item in highlights}
+            new_highlights = list(incoming_keys - current_keys)
+            removed_highlights = list(current_keys - incoming_keys)
             changed_user_notes = bool(user_notes != starred_story.user_notes)
             starred_story.user_tags = user_tags
             starred_story.highlights = highlights
@@ -512,3 +703,31 @@ def _mark_story_as_unstarred(request):
         datas.append(dict(code=-1, message=f"Failed to find {story_hashes}"))
 
     return {"code": code, "starred_counts": starred_counts, "messages": datas}
+
+
+@require_GET
+@ajax_login_required
+def knowledge_export(request):
+    user = get_user(request)
+    story_hash = request.GET.get("story_hash", "").strip()
+    if not story_hash:
+        return HttpResponse("story_hash is required", status=400)
+    starred = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).limit(1)
+    if not starred:
+        return HttpResponse("Story not found", status=404)
+    saved = starred[0]
+    lines = ["# %s" % (saved.story_title or gettext("Saved story")), ""]
+    if saved.story_permalink:
+        lines += [saved.story_permalink, ""]
+    if saved.user_notes:
+        lines += ["## %s" % gettext("Notes"), "", saved.user_notes, ""]
+    highlights = [_normalize_highlight(item) for item in (saved.highlights or [])]
+    if highlights:
+        lines += ["## %s" % gettext("Highlights"), ""]
+        for item in highlights:
+            lines += ["> %s" % (item.get("quote") or ""), ""]
+            if item.get("note"):
+                lines += [item["note"], ""]
+    response = HttpResponse("\n".join(lines).strip() + "\n", content_type="text/markdown; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="saved-%s.md"' % story_hash.replace(":", "-")
+    return response

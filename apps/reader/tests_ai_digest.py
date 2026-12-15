@@ -58,7 +58,25 @@ class DigestBase(TestCase):
         )
 
     def post(self, path, payload):
+        # Generation now requires the bounded preview snapshot. Most tests predate
+        # that contract, so make the same two-step request a reader makes.
+        if path in ("/reader/ai/digest", "/reader/ai/digest/stream") and isinstance(payload, dict) and "preview_token" not in payload:
+            preview_payload = {
+                key: payload[key]
+                for key in ("feed_ids", "window_hours", "options", "language")
+                if key in payload
+            }
+            preview = json.loads(self.client.post(
+                "/reader/ai/digest/preview", data=json.dumps(preview_payload),
+                content_type="application/json",
+            ).content)
+            if preview.get("preview_token"):
+                payload = dict(payload, preview_token=preview["preview_token"])
         return json.loads(self.client.post(path, data=json.dumps(payload), content_type="application/json").content)
+
+    def preview_token(self, payload):
+        preview = self.post("/reader/ai/digest/preview", payload)
+        return preview.get("preview_token")
 
 
 @override_settings(
@@ -464,6 +482,10 @@ class GenerateTests(DigestBase):
         self.assertEqual(payload["state"], "one_valid_story")
         self.assertEqual(payload["content"]["picked"], 1)
         self.assertEqual(payload["content"]["readable"], 1)
+        self.assertEqual(payload["content"]["sent"], 1)
+        self.assertEqual(payload["content"]["selected_feeds"], 1)
+        self.assertEqual(payload["content"]["window_matched"], 1)
+        self.assertEqual(payload["content"]["scanned"], 1)
         call.assert_not_called()
 
     def test_preview_reports_title_only_without_calling_the_provider(self):
@@ -476,6 +498,47 @@ class GenerateTests(DigestBase):
             })
         self.assertEqual(payload["code"], -1)
         self.assertEqual(payload["state"], "title_only")
+        call.assert_not_called()
+
+    def test_preview_token_is_required_and_snapshots_do_not_call_the_provider(self):
+        self.story(self.feed_a, "Rates hold")
+        with patch.object(ai_summary, "call_model") as call:
+            missing = json.loads(self.client.post(
+                "/reader/ai/digest",
+                data=json.dumps({
+                    "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                    "options": {"unread_only": False},
+                }),
+                content_type="application/json",
+            ).content)
+            preview = self.post("/reader/ai/digest/preview", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False},
+            })
+            self.assertTrue(preview["preview_token"])
+            self.assertEqual(preview["preview_version"], 1)
+            self.assertIn("preview_expires_at", preview)
+            self.assertTrue(preview["preview_cutoff"])
+        self.assertEqual(missing["error_code"], "preview_required")
+        call.assert_not_called()
+
+    def test_changed_stories_invalidate_a_preview_snapshot(self):
+        self.story(self.feed_a, "Rates hold")
+        preview = self.post("/reader/ai/digest/preview", {
+            "feed_ids": [self.feed_a.pk], "window_hours": 24,
+            "options": {"unread_only": False},
+        })
+        self.story(self.feed_a, "A new story arrived")
+        with patch.object(ai_summary, "call_model") as call:
+            payload = self.post("/reader/ai/digest", {
+                "feed_ids": [self.feed_a.pk], "window_hours": 24,
+                "options": {"unread_only": False},
+                "preview_token": preview["preview_token"],
+            })
+        self.assertEqual(payload["error_code"], "preview_changed")
+        self.assertTrue(payload["preview_changed"])
+        self.assertGreaterEqual(payload["delta"]["added_picked"], 1)
+        self.assertEqual(AIDigest.objects.count(), 0)
         call.assert_not_called()
 
     def test_title_only_selection_never_calls_the_provider(self):
@@ -656,10 +719,12 @@ class StreamTests(DigestBase):
     def test_digest_streams_deltas_then_persists(self):
         self.story(self.feed_a, "Rates hold")
         pieces = ["• 政策：利率保持不变\n", "Alpha: 一句话来源摘要"]
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
         with patch.object(ai_summary, "stream_model", self.stream_model(pieces)):
             response = self.client.post(
                 "/reader/ai/digest/stream",
-                data=json.dumps({"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}),
+                data=json.dumps(dict(payload, preview_token=token)),
                 content_type="application/json",
             )
             events = sse_events(response)
@@ -685,10 +750,12 @@ class StreamTests(DigestBase):
             raise ai_summary.AISummaryError(-1, "the model said no")
             yield  # pragma: no cover
 
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
         with patch.object(ai_summary, "stream_model", boom):
             response = self.client.post(
                 "/reader/ai/digest/stream",
-                data=json.dumps({"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}),
+                data=json.dumps(dict(payload, preview_token=token)),
                 content_type="application/json",
             )
             events = sse_events(response)

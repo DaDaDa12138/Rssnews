@@ -28,6 +28,9 @@ class TaskRoutingTests(TestCase):
 
 class AIHealthTests(TestCase):
     def setUp(self):
+        from apps.reader import ai_summary
+
+        ai_summary.forget_config()
         self.client = redis.Redis(connection_pool=settings.REDIS_POOL)
         self.client.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
@@ -84,7 +87,7 @@ class AIHealthTests(TestCase):
     def test_disabled_worker_reports_disabled(self):
         from django.test import Client, override_settings
 
-        with override_settings(AI_WORKER_ENABLED=False):
+        with override_settings(AI_ENABLED=False, AI_WORKER_ENABLED=False):
             response = Client(HTTP_USER_AGENT="r02-test").get("/_health/ai")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "disabled")

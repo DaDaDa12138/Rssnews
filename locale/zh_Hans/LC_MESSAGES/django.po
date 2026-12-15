@@ -7321,3 +7321,33 @@ msgstr "Worker 不可用"
 
 msgid "%(cited)s of %(themes)s themes cite a story that was actually read."
 msgstr "%(themes)s 个主题中有 %(cited)s 个引用了实际读取的文章。"
+
+msgid "Could not read highlights."
+msgstr "无法读取划线内容。"
+
+msgid "Highlight is too long."
+msgstr "划线内容过长。"
+
+msgid "Note is too long."
+msgstr "笔记过长。"
+
+msgid "A story is required."
+msgstr "需要指定文章。"
+
+msgid "Highlight not found."
+msgstr "未找到划线。"
+
+msgid "Highlight changed elsewhere. Reload and try again."
+msgstr "划线已在别处修改，请重新加载后再试。"
+
+msgid "A highlight needs a quote."
+msgstr "划线需要引用文本。"
+
+msgid "Saved story"
+msgstr "已保存的文章"
+
+msgid "Notes"
+msgstr "笔记"
+
+msgid "Highlights"
+msgstr "划线"

@@ -21,6 +21,9 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.source_languages = [];
     this.$el = null;
     this.loading = false;
+    this.preview_token = null;
+    this.preview_expires_at = null;
+    this.preview_manifest_key = null;
 
     this.restore_selection();
     this.render();
@@ -157,8 +160,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
         this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
-        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); });
-        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); });
+        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.invalidate_preview(); });
+        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
@@ -494,7 +497,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
         this.$meta.text(ids.length ? interpolate(
             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
-        this.$generate.prop('disabled', ids.length === 0 || this.loading);
+        this.$generate.prop('disabled', ids.length === 0 || this.loading || !this.preview_token);
+    },
+
+    invalidate_preview: function () {
+        this.preview_token = null;
+        this.preview_expires_at = null;
+        this.preview_manifest_key = null;
+        if (this.$generate) this.$generate.prop('disabled', true);
     },
 
     change_window: function ($button) {
@@ -517,6 +527,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     save_selection: function () {
+        this.invalidate_preview();
         try {
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
                 feeds: this.selected_ids(),
@@ -550,6 +561,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var self = this;
         var ids = this.selected_ids();
         if (!ids.length || this.loading) return;
+        if (!this.preview_token) {
+            this.preview();
+            return;
+        }
 
         this.loading = true;
         if (this.$intro) this.$intro.addClass('NB-hidden');
@@ -566,7 +581,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 depth: this.depth || 'brief',
                 source_languages: this.source_languages || []
             },
-            refresh: !!refresh
+            refresh: !!refresh,
+            preview_token: this.preview_token
         });
     },
 
@@ -596,6 +612,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var self = this;
         var ids = this.selected_ids();
         if (!ids.length || this.loading) return;
+        this.invalidate_preview();
         this.$intro.addClass('NB-hidden');
         this.$result.empty();
         this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
@@ -632,6 +649,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     self.show_error(payload && payload.message);
                     return;
                 }
+                self.preview_token = payload.preview_token || null;
+                self.preview_expires_at = payload.preview_expires_at || null;
+                self.preview_manifest_key = payload.preview_manifest_key || null;
                 self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
                 self.render_preview(payload);
             },
@@ -665,9 +685,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         _.each([
             [gettext('Picked'), content.picked || payload.total || 0],
             [gettext('Readable'), content.readable || payload.total || 0],
+            [gettext('Sent'), content.sent || content.readable || payload.total || 0],
             [gettext('Skipped'), skipped],
             [gettext('Sources'), payload.feed_count || 0],
-            [gettext('Est. tokens'), payload.estimated_tokens || 0],
+            [gettext('Est. content tokens'), payload.estimated_tokens || 0],
             [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
         ], function (item) {
             $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
@@ -685,6 +706,38 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 interpolate(gettext('%(picked)s stories picked · %(readable)s with readable text · %(skipped)s skipped'),
                     {picked: content.picked, readable: content.readable || 0,
                      skipped: (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0)}, true)));
+        }
+        if (payload.preview_created_at) {
+            var snapshot_at = new Date(payload.preview_created_at);
+            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-snapshot-note' },
+                gettext('Preview snapshot') + ': ' + (isNaN(snapshot_at.getTime()) ? payload.preview_created_at : snapshot_at.toLocaleString()) +
+                ' — ' + gettext('live picker counts may differ as feeds update.')));
+        }
+        if (skipped) {
+            var $reasons = $.make('details', { className: 'NB-digest-skip-reasons' }, [
+                $.make('summary', {}, gettext('Why stories were skipped')),
+                $.make('ul', {}, [
+                    $.make('li', {}, gettext('No article text') + ': ' + (content.no_content || 0)),
+                    $.make('li', {}, gettext('Insufficient text') + ': ' + (content.insufficient_text || 0)),
+                    $.make('li', {}, gettext('Title only') + ': ' + (content.title_only || 0))
+                ])
+            ]);
+            $body.append($reasons);
+        }
+        if (content.window_matched !== undefined) {
+            var $coverage = $.make('details', { className: 'NB-digest-skip-reasons NB-digest-coverage' }, [
+                $.make('summary', {}, gettext('Coverage details')),
+                $.make('ul', {}, [
+                    $.make('li', {}, gettext('Selected feeds') + ': ' + (content.selected_feeds || payload.feed_count || 0)),
+                    $.make('li', {}, gettext('Stories in window') + ': ' + (content.window_matched || 0)),
+                    $.make('li', {}, gettext('Scanned') + ': ' + (content.scanned || 0)),
+                    $.make('li', {}, gettext('Excluded by language') + ': ' + (content.language_excluded || 0)),
+                    $.make('li', {}, gettext('Excluded as read') + ': ' + (content.unread_excluded || 0)),
+                    $.make('li', {}, gettext('Readable / sent to the model') + ': ' + (content.sent || 0)),
+                    $.make('li', {}, gettext('Estimated tokens cover story content only; they are not billed usage.'))
+                ])
+            ]);
+            $body.append($coverage);
         }
 
         var languages = payload.by_language || {};
@@ -708,13 +761,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             ]));
         }
 
+        var can_generate = (state === 'normal_multi' || state === 'one_valid_story') && !!this.preview_token;
         var $actions = $.make('div', { className: 'NB-digest-preview-actions' }, [
             $.make('button', {
                 type: 'button',
-                className: 'NB-button NB-button-primary ' + (state === 'normal_multi' || state === 'one_valid_story' ? 'NB-digest-generate' : 'NB-digest-preview')
-            }, state === 'normal_multi' || state === 'one_valid_story' ? gettext('Generate this brief') : gettext('Change the selection')),
+                className: 'NB-button NB-button-primary ' + (can_generate ? 'NB-digest-generate' : 'NB-digest-preview')
+            }, can_generate ? gettext('Generate this brief') : gettext('Preview again')),
             $.make('span', { className: 'NB-app-meta' }, gettext('Preview does not call the AI provider.'))
         ]);
+        this.update_foot();
 
         this.$result.empty().append($.make('section', {
             className: 'NB-digest-preview-card',
@@ -814,7 +869,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (event.stage === 'error') {
             this.$stream_text = null;
             this.finish_generate();
-            this.show_error(event.message, event.retry_after);
+            this.show_error(event.message, event.retry_after, event);
         }
     },
 
@@ -834,7 +889,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     self.digest_id = payload.digest_id;
                     self.render_result(payload);
                 } else {
-                    self.show_error(payload && payload.message, payload && payload.retry_after);
+                    self.show_error(payload && payload.message, payload && payload.retry_after, payload);
                 }
             },
             error: function () {
@@ -921,7 +976,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.update_foot();
     },
 
-    show_error: function (message, retry_after) {
+    show_error: function (message, retry_after, payload) {
+        if (payload && payload.preview_changed) {
+            this.invalidate_preview();
+            this.$result.empty();
+            this.$status.addClass('NB-error').text(message || gettext('Preview again before generating.'));
+            return;
+        }
         var text = message || gettext('Something went wrong.');
         if (retry_after) {
             text = interpolate(gettext('%(message)s (%(seconds)s s)'),

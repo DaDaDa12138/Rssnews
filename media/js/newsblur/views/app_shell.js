@@ -89,17 +89,23 @@
 
         markActive: function () {
             var path = window.location.pathname;
-            var section = 'digest';
-            if (path.indexOf('/briefs') !== -1 || path.indexOf('/ai/brief/') !== -1) {
+            var section = null;
+            if (path === '/' || path === '') {
+                section = 'dashboard';
+            } else if (path.indexOf('/briefs') !== -1 || path.indexOf('/ai/brief/') !== -1) {
                 section = 'briefs';
             } else if (path.indexOf('/saved') !== -1) {
                 section = 'saved';
-            } else if (path.indexOf('/all') !== -1) {
+            } else if (path.indexOf('/all') !== -1 || path.indexOf('/folder/everything') !== -1) {
                 section = 'all';
+            } else if (path.indexOf('/digest') !== -1) {
+                section = 'digest';
             }
             $('#NB-rail .NB-rail-item').removeClass('NB-active').removeAttr('aria-current');
-            $('#NB-rail .NB-rail-item[data-rail-action="' + section + '"]')
-                .addClass('NB-active').attr('aria-current', 'page');
+            if (section) {
+                $('#NB-rail .NB-rail-item[data-rail-action="' + section + '"]')
+                    .addClass('NB-active').attr('aria-current', 'page');
+            }
         },
 
         bind: function () {

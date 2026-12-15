@@ -8,7 +8,8 @@ prompt and cache helpers live in apps.reader.ai_summary.
 
 import functools
 import json as jsonlib
-from datetime import timedelta
+import secrets
+from datetime import datetime as dt_datetime, timedelta, timezone as dt_timezone
 # _base does a wildcard import that brings a module named `logging` into scope, so the
 # logger has to be built from an explicitly imported symbol.
 from logging import getLogger
@@ -41,6 +42,98 @@ SECTION_STORY_LIMIT = 400
 
 def _now():
     return timezone.localtime() if django_settings.USE_TZ else timezone.now()
+
+
+PREVIEW_VERSION = 1
+PREVIEW_TTL = getattr(django_settings, "AI_DIGEST_PREVIEW_SECONDS", 900)
+
+
+def _preview_cache_key(token):
+    return "ai-digest-preview:%s" % token
+
+
+def _story_hashes(groups):
+    return sorted(
+        story.story_hash
+        for group in groups
+        for story in group.get("stories", [])
+        if getattr(story, "story_hash", None)
+    )
+
+
+def _snapshot_summary(snapshot):
+    """A bounded, safe-to-send view of a stored preview snapshot."""
+    return {
+        "preview_token": snapshot["token"],
+        "preview_version": snapshot["version"],
+        "preview_created_at": snapshot["created_at"],
+        "preview_expires_at": snapshot["expires_at"],
+        "preview_cutoff": snapshot["cutoff"],
+        "preview_manifest_key": snapshot["manifest_key"],
+    }
+
+
+def _validate_preview_token(request, payload, ctx, manifest_key):
+    """Refuse to silently generate from a different selection than the preview."""
+    from django.core.cache import cache
+
+    token = payload.get("preview_token")
+    if not token:
+        return dict(
+            code=-1,
+            error_code="preview_required",
+            preview_required=True,
+            message=_("Preview this selection before generating."),
+        )
+    snapshot = cache.get(_preview_cache_key(token))
+    if not snapshot or snapshot.get("user_id") != request.user.pk:
+        return dict(
+            code=-1,
+            error_code="preview_expired",
+            preview_changed=True,
+            message=_("That preview expired. Preview the selection again."),
+        )
+    try:
+        expires = dt_datetime.fromisoformat(snapshot["expires_at"])
+        current = timezone.now()
+        if timezone.is_naive(expires) != timezone.is_naive(current):
+            if timezone.is_naive(current):
+                expires = expires.replace(tzinfo=None)
+            else:
+                expires = expires.replace(tzinfo=dt_timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        expires = None
+    if not expires or timezone.now() >= expires:
+        return dict(
+            code=-1,
+            error_code="preview_expired",
+            preview_changed=True,
+            message=_("That preview expired. Preview the selection again."),
+        )
+    picked = _story_hashes(ctx.get("raw_groups") or [])
+    readable = _story_hashes(ctx["groups"])
+    changed = (
+        snapshot.get("manifest_key") != manifest_key
+        or snapshot.get("picked") != picked
+        or snapshot.get("readable") != readable
+    )
+    if changed:
+        old_picked = set(snapshot.get("picked") or [])
+        old_readable = set(snapshot.get("readable") or [])
+        delta = {
+            "added_picked": len(set(picked) - old_picked),
+            "removed_picked": len(old_picked - set(picked)),
+            "added_readable": len(set(readable) - old_readable),
+            "removed_readable": len(old_readable - set(readable)),
+        }
+        return dict(
+            code=-1,
+            error_code="preview_changed",
+            preview_changed=True,
+            delta=delta,
+            message=_("Stories changed since that preview. Preview the selection again."),
+        )
+    return None
 
 
 def _ai_worker_enabled():
@@ -219,7 +312,7 @@ def _read_flags(reader, read_key, stories):
 
 
 def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0,
-                  source_language=None, source_languages=None):
+                  source_language=None, source_languages=None, stats=None):
     """Every story a feed published in the window, which is what the digest reads.
 
     This is the single source of truth for both the picker counts and the prompt, so
@@ -240,12 +333,22 @@ def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False
         if max_stories:
             limit = min(limit, max(1, max_stories - taken))
         rows = list(query[:limit])
+        if stats is not None:
+            stats["scanned"] = stats.get("scanned", 0) + len(rows)
+            if len(rows) >= limit:
+                stats["scan_truncated"] = True
         wanted = ai_language.normalize_languages(source_languages or source_language)
         if wanted:
+            before = len(rows)
             rows = [story for story in rows if ai_language.matches_source_languages(story, wanted)]
+            if stats is not None:
+                stats["language_excluded"] = stats.get("language_excluded", 0) + before - len(rows)
         if reader is not None:
             read_flags = _read_flags(reader, read_key, rows)
+            before = len(rows)
             rows = [story for story, is_read in zip(rows, read_flags) if not is_read]
+            if stats is not None:
+                stats["unread_excluded"] = stats.get("unread_excluded", 0) + before - len(rows)
         picks[feed_id] = rows
         taken += len(rows)
         if max_stories and taken >= max_stories:
@@ -294,7 +397,7 @@ def ai_digest_feeds(request):
     )
 
 
-def collect_groups(user_id, feed_ids, since, until, options):
+def collect_groups(user_id, feed_ids, since, until, options, stats=None):
     """Everything the digest will read, grouped per source."""
     from apps.rss_feeds.models import Feed
 
@@ -307,6 +410,7 @@ def collect_groups(user_id, feed_ids, since, until, options):
         options.get("unread_only", False),
         options.get("max_stories") or 0,
         options.get("source_languages") or options.get("source_language"),
+        stats=stats,
     )
     titles = dict(Feed.objects.filter(pk__in=list(buckets.keys())).values_list("pk", "feed_title"))
     groups = []
@@ -352,23 +456,20 @@ def _prepare_digest(request, payload, preview=False):
     key = ai_summary.digest_key(feed_ids, hours, None, None, options)
     user_key = "%s:%s" % (request.user.pk, key)
 
-    # The cooldown exists to stop a reader from paying for the same call twice in a
-    # row. A cached answer costs nothing, so it is not held to it.
-    from django.core.cache import cache
-
-    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
-    if not preview and cooldown and (refresh or not ai_summary.digest_overview_cached(user_key)):
-        cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
-        if not cache.add(cooldown_key, 1, cooldown):
-            ttl = cache.ttl(cooldown_key) if hasattr(cache, "ttl") else 20
-            return dict(
-                code=-1,
-                message="one digest at a time, try again shortly",
-                retry_after=ttl or 20,
-            ), None
-
-    groups = collect_groups(request.user.pk, feed_ids, since, until, options)
-    groups, content_counts, state = ai_content.classify_selection(groups)
+    scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
+    raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
+    groups, content_counts, state = ai_content.classify_selection(raw_groups)
+    window_counts = _counts_in_window(feed_ids, since)
+    content_counts = dict(content_counts)
+    content_counts.update({
+        "selected_feeds": len(feed_ids),
+        "window_matched": sum(window_counts.values()),
+        "scanned": scan_stats.get("scanned", 0),
+        "language_excluded": scan_stats.get("language_excluded", 0),
+        "unread_excluded": scan_stats.get("unread_excluded", 0),
+        "scan_truncated": bool(scan_stats.get("scan_truncated")),
+        "sent": content_counts["readable"],
+    })
     if not groups:
         return dict(
             code=-1,
@@ -393,6 +494,26 @@ def _prepare_digest(request, payload, preview=False):
     key = ai_summary.digest_key(feed_ids, hours, None, None, key_options)
     user_key = "%s:%s" % (request.user.pk, key)
 
+    if not preview:
+        error = _validate_preview_token(request, payload, {
+            "groups": groups, "raw_groups": raw_groups,
+        }, ai_inputs.manifest_key(manifest))
+        if error:
+            return error, None
+
+        from django.core.cache import cache
+
+        cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+        if cooldown and (refresh or not ai_summary.digest_overview_cached(user_key)):
+            cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
+            if not cache.add(cooldown_key, 1, cooldown):
+                ttl = cache.ttl(cooldown_key) if hasattr(cache, "ttl") else 20
+                return dict(
+                    code=-1,
+                    message="one digest at a time, try again shortly",
+                    retry_after=ttl or 20,
+                ), None
+
     return None, {
         "feed_ids": feed_ids,
         "since": since,
@@ -403,6 +524,7 @@ def _prepare_digest(request, payload, preview=False):
         "refresh": refresh,
         "key": user_key,
         "groups": groups,
+        "raw_groups": raw_groups,
         "manifest": manifest,
         "no_content": content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
         "content": content_counts,
@@ -435,6 +557,28 @@ def ai_digest_preview(request):
             if len(sample) < 5:
                 sample.append({"hash": story.story_hash, "title": story.story_title})
     chars = sum(len(story.story_title or "") + len(story.story_content or "") for group in ctx["groups"] for story in group["stories"])
+    manifest_key = ai_inputs.manifest_key(ctx["manifest"])
+    now = timezone.now()
+    expires = now + timedelta(seconds=PREVIEW_TTL)
+    token = secrets.token_urlsafe(24)
+    snapshot = {
+        "token": token,
+        "version": PREVIEW_VERSION,
+        "user_id": request.user.pk,
+        "created_at": now.isoformat(),
+        "expires_at": expires.isoformat(),
+        "cutoff": ctx["until"].isoformat() if hasattr(ctx["until"], "isoformat") else str(ctx["until"]),
+        "manifest_key": manifest_key,
+        "picked": _story_hashes(ctx.get("raw_groups") or []),
+        "readable": _story_hashes(ctx["groups"]),
+        "counts": ctx.get("content") or {},
+        "total": ctx["total"],
+        "feed_count": len(ctx["groups"]),
+        "options": ctx["options"],
+        "state": ctx.get("state") or ai_content.NORMAL_MULTI,
+    }
+    from django.core.cache import cache
+    cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
     return dict(
         code=1,
         preview=True,
@@ -451,7 +595,8 @@ def ai_digest_preview(request):
         state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
         estimated_tokens=max(1, chars // 4),
         sample=sample,
-        manifest_key=ai_inputs.manifest_key(ctx["manifest"]),
+        manifest_key=manifest_key,
+        **_snapshot_summary(snapshot),
     )
 
 

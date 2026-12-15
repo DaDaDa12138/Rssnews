@@ -44,6 +44,7 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
             <div class="NB-sideoption-save-message"><%- gettext("Saved") %></div>\
             <div class="NB-sideoption-save-title"><%- gettext("Private notes:") %></div>\
             <textarea class="NB-sideoption-save-notes"><%= story.get("user_notes") %></textarea>\
+            <a class="NB-sideoption-export" target="_blank" href="<%- NEWSBLUR.URLs["knowledge-export"] %>?story_hash=<%- encodeURIComponent(story.get("story_hash") || "") %>"><%- gettext("Export Markdown") %></a>\
         </div>\
     </div>\
     '),
@@ -70,6 +71,7 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         var $save_wrapper = this.$('.NB-sideoption-save-wrapper');
         var $tag_input = this.$('.NB-sideoption-save-tag');
 
+        this.$('.NB-sideoption-export').toggle(!!this.model.get('starred'));
         if (options.close || !this.model.get('starred')) {
             // Close
             this.is_open = false;

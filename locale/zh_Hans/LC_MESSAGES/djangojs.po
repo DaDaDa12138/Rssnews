@@ -8366,3 +8366,45 @@ msgstr "生成前会检查文章是否有可读正文"
 
 msgid "Sample headlines from readable stories"
 msgstr "可读文章标题示例"
+
+msgid "Sent"
+msgstr "已发送"
+
+msgid "Est. content tokens"
+msgstr "内容估算 token"
+
+msgid "Coverage details"
+msgstr "覆盖详情"
+
+msgid "Stories in window"
+msgstr "时间窗内文章"
+
+msgid "Scanned"
+msgstr "已扫描"
+
+msgid "Excluded by language"
+msgstr "因语言排除"
+
+msgid "Excluded as read"
+msgstr "因已读排除"
+
+msgid "Readable / sent to the model"
+msgstr "可读并发送给模型"
+
+msgid "Estimated tokens cover story content only; they are not billed usage."
+msgstr "估算 token 只覆盖文章内容，并非实际计费用量。"
+
+msgid "Note"
+msgstr "笔记"
+
+msgid "Note for this highlight"
+msgstr "这条划线的笔记"
+
+msgid "Export Markdown"
+msgstr "导出 Markdown"
+
+msgid "Preview snapshot"
+msgstr "预览快照"
+
+msgid "live picker counts may differ as feeds update."
+msgstr "实时选择器的计数可能随订阅源更新而变化。"

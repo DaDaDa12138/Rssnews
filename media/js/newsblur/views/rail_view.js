@@ -93,7 +93,7 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
         if (action) {
             this.set_active(action);
         } else {
-            this.$('.NB-rail-item').removeClass('NB-active');
+            this.$('.NB-rail-item').removeClass('NB-active').removeAttr('aria-current');
         }
     },
 
@@ -148,8 +148,8 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
     },
 
     set_active: function (action) {
-        this.$('.NB-rail-item').removeClass('NB-active');
-        this.$('.NB-rail-item[data-rail-action="' + action + '"]').addClass('NB-active');
+        this.$('.NB-rail-item').removeClass('NB-active').removeAttr('aria-current');
+        this.$('.NB-rail-item[data-rail-action="' + action + '"]').addClass('NB-active').attr('aria-current', 'page');
     },
 
     update_counts: function () {

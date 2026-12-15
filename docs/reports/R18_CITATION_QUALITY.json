@@ -1,0 +1,39 @@
+{
+  "generated_at_utc": "2026-12-15T03:36:00Z",
+  "source_audit": "docs/reports/R17_CITATION_AUDIT.json",
+  "source_image": "c7267c2-ci-39",
+  "review_scope": "R17 saved audit only; not a fresh independent sample",
+  "claims_total": 30,
+  "claims_reviewed": 30,
+  "digests_reviewed": [
+    128,
+    129,
+    130,
+    131,
+    132
+  ],
+  "digest_count": 5,
+  "semantic_support": {
+    "supported": 29,
+    "partial": 1
+  },
+  "atomic_fact_split": false,
+  "requirement": {
+    "claims": 30,
+    "digests": 6,
+    "independent_reviewers": 2
+  },
+  "requirement_met": {
+    "claims": true,
+    "digests": false,
+    "independent_reviewers": false
+  },
+  "status": "PARTIAL",
+  "limitations": [
+    "Only 5 digests are represented; digest 133 has no reviewed claim.",
+    "Claim #17 is a partial inference, not fully supported by its excerpt.",
+    "One reviewer; no second independent reviewer.",
+    "Claims were not split into independently checkable atomic facts."
+  ],
+  "verdict": "Do not claim 30/30 supported across six digests; R17 audit is 29 supported + 1 partial over five digests."
+}

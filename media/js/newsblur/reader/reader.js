@@ -7075,6 +7075,9 @@
             if (!options.router) {
                 NEWSBLUR.router.navigate('/digest');
             }
+            if (NEWSBLUR.app && NEWSBLUR.app.rail) {
+                NEWSBLUR.app.rail.set_active('digest');
+            }
         },
 
         open_rules: function () {

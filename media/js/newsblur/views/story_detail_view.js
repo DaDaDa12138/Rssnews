@@ -48,6 +48,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-story-content-expander": "expand_story",
         "click .NB-highlight-selection": "highlight_selected_text",
         "click .NB-unhighlight-selection": "unhighlight_selected_text",
+        "click .NB-note-selection": "edit_highlight_note",
         "click .NB-train-selection": "train_selected_text",
         "click .NB-classifier-highlight-positive": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-negative": "show_classifier_highlight_menu",
@@ -58,7 +59,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     initialize: function () {
-        _.bindAll(this, 'mouseleave', 'mouseenter', 'mouseup_check_selection', 'highlight_selected_text', 'unhighlight_selected_text', 'search_selected_text_site', 'search_selected_text_folder');
+        _.bindAll(this, 'mouseleave', 'mouseenter', 'mouseup_check_selection', 'highlight_selected_text', 'unhighlight_selected_text', 'edit_highlight_note', 'search_selected_text_site', 'search_selected_text_folder');
         // Round 4 perf: image load events land one per image (dozens per story).
         // Coalesce the sticky-sideoptions layout work into one pass instead of
         // recalculating the layout after every single image.
@@ -1398,7 +1399,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var first_item = is_highlighted ?
             menu_item('NB-unhighlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM213.67,103,160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z'/></svg>", gettext("Unhighlight")) :
             menu_item('NB-highlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h9l3-3'/><path d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/></svg>", gettext("Highlight"));
-        return first_item +
+        var note_item = is_highlighted ? menu_item('NB-note-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'/></svg>", gettext("Note")) : "";
+        var note_html = "";
+        if (is_highlighted && this.current_highlight_note) {
+            note_html = "<div class='NB-highlight-note'>" + _.escape(this.current_highlight_note) + "</div>";
+        }
+        return first_item + note_item + note_html +
             menu_item('NB-train-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 150 150' fill='white'><path d='M59.1 60.5V121.2c3.6 2.7 6 4.9 11.2 4.9h42.9c8.5 0 14.2-6.8 12-13.7 4.2-4.4 5.3-9.4 2.7-14.7 3.9-5.5 4.4-11.3.2-16.8 6.3-10.1.5-21.9-13.5-21.9h-17.1c0-7.2-.4-18.9-3.4-25.5-5.9-13.5-24.6-11.9-24 .4-.5 9.7-3.3 19.3-11.1 26.6M17.6 59.2V126h34.7V59.2H17.6z'/></svg>", gettext("Train")) +
             "<br>" +
             menu_item('NB-search-site-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/></svg>", gettext("Search site")) +
@@ -1407,6 +1413,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     show_unhighlight_tooltip: function ($highlight) {
         this.$highlight = $highlight;
+        var index = parseInt($highlight.attr('data-highlight-index'), 10);
+        var highlights = this.model.get('highlights') || [];
+        var item = highlights[index];
+        this.current_highlight_note = item && item.note ? item.note : "";
         this.serialized_highlight = _.string.trim($highlight.text());
         $highlight.attr('title', this.selection_menu_html(true));
         var $t = tippy($highlight.get(0), {
@@ -1469,10 +1479,45 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         });
     },
 
+    highlight_anchor: function () {
+        var quote = this.serialized_highlight || "";
+        var $doc = this.$(".NB-feed-story-content");
+        var full = $doc.text() || "";
+        var start = full.indexOf(quote);
+        var end = start >= 0 ? start + quote.length : null;
+        if (start < 0) start = null;
+        var selection = window.getSelection && window.getSelection();
+        if (selection && selection.rangeCount && $doc[0]) {
+            try {
+                var range = selection.getRangeAt(0);
+                var before = document.createRange();
+                before.selectNodeContents($doc[0]);
+                before.setEnd(range.startContainer, range.startOffset);
+                start = before.toString().length;
+                end = start + quote.length;
+            } catch (e) {}
+        }
+        return {
+            quote: quote,
+            prefix: start === null ? "" : full.slice(Math.max(0, start - 80), start),
+            suffix: end === null ? "" : full.slice(end, end + 80),
+            start: start,
+            end: end,
+            content_hash: this.model.get("story_hash") || "",
+            language: this.model.get("story_language") || document.documentElement.lang || "",
+            representation: "original"
+        };
+    },
+
     highlight_selected_text: function () {
         var highlights = this.model.get('highlights');
         if (!highlights || !$.isArray(highlights)) highlights = [];
-        highlights.push(this.serialized_highlight);
+        var anchor = this.highlight_anchor();
+        anchor.id = "hl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        anchor.note = "";
+        anchor.created_at = new Date().toISOString();
+        anchor.updated_at = anchor.created_at;
+        highlights.push(anchor);
         this.model.set('highlights', highlights, { silent: true });
         this.model.trigger('change:highlights');
         console.log(['highlight_selected_text', this.serialized_highlight, highlights]);
@@ -1483,6 +1528,29 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         this.apply_starred_story_selections();
 
+        return true;
+    },
+
+    edit_highlight_note: function (el) {
+        var highlight_index = this.$highlight ? this.$highlight.attr('data-highlight-index') : undefined;
+        var highlights = this.model.get('highlights');
+        if (!highlights || !$.isArray(highlights) || highlight_index === undefined) return false;
+        var index = parseInt(highlight_index, 10);
+        var highlight = highlights[index];
+        if (highlight === undefined) return false;
+        if (typeof highlight === 'string') {
+            highlight = { id: "legacy-" + index, quote: highlight, note: "" };
+        }
+        var note = window.prompt(gettext("Note for this highlight"), highlight.note || "");
+        if (note === null) return false;
+        highlight.note = note.trim();
+        highlight.updated_at = new Date().toISOString();
+        highlights[index] = highlight;
+        this.model.set('highlights', highlights, { silent: true });
+        this.model.trigger('change:highlights');
+        if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {
+            this.tooltip.tooltips[0].hide();
+        }
         return true;
     },
 
@@ -1499,7 +1567,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         } else {
             // Fallback to old method if no index found
             var remove_highlight = this.$highlight.text();
-            highlights = _.filter(highlights, function (value) { return !_.string.contains(value, remove_highlight); });
+            highlights = _.filter(highlights, function (value) {
+                var text = (value && value.quote) || value;
+                return !_.string.contains(text, remove_highlight);
+            });
             console.log(['Unhighlighting by text', remove_highlight, highlights]);
         }
 
@@ -1677,12 +1748,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         // Apply user saved highlights
         _.each(highlights, _.bind(function (highlight, index) {
-            $doc.mark(highlight, {
+            $doc.mark((highlight && highlight.quote) || highlight, {
                 "className": "NB-highlight",
                 "separateWordSearch": false,
                 "acrossElements": true,
                 "each": function (element) {
                     $(element).attr('data-highlight-index', index);
+                    if (highlight && highlight.note) $(element).attr('title', highlight.note);
                 }
             });
         }, this));

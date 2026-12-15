@@ -1,0 +1,74 @@
+{
+  "generated_at_utc": "2026-12-15T03:36:00Z",
+  "source": "AIUsageDaily, read-only; no ledger row was modified",
+  "daily_rows": [
+    {
+      "day": "2026-12-11",
+      "tokens": 17326
+    },
+    {
+      "day": "2026-12-11",
+      "tokens": 59958
+    },
+    {
+      "day": "2026-12-12",
+      "tokens": 19614
+    },
+    {
+      "day": "2026-12-12",
+      "tokens": 622674
+    },
+    {
+      "day": "2026-12-13",
+      "tokens": 1563538
+    },
+    {
+      "day": "2026-12-13",
+      "tokens": 36558
+    },
+    {
+      "day": "2026-12-14",
+      "tokens": 42857
+    },
+    {
+      "day": "2026-12-14",
+      "tokens": 628685
+    },
+    {
+      "day": "2026-12-15",
+      "tokens": 55879
+    }
+  ],
+  "totals": {
+    "sum_daily_tokens": 3047089,
+    "through_2026-12-13": 2319668,
+    "through_2026-12-14": 2991210
+  },
+  "milestones": {
+    "r15_end": {
+      "tokens": 2319668,
+      "note": "through 2026-12-13"
+    },
+    "r16_end": {
+      "tokens": 2891683,
+      "note": "R16 release 2026-12-14 13:52 local"
+    },
+    "r17_end": {
+      "tokens": 3047089,
+      "note": "R17 release 2026-12-15 10:33 local"
+    }
+  },
+  "deltas": {
+    "r16": 572015,
+    "r17": 155406,
+    "r17_attempts": 21,
+    "r17_report_claimed": 727421,
+    "explanation": "727421 = 572015 (R16) + 155406 (R17); R17 report subtracted the R15 baseline 2319668 instead of the R16 end 2891683."
+  },
+  "attempts": {
+    "r16_end": 393,
+    "r17_end": 414,
+    "r17_delta": 21
+  },
+  "verdict": "R17 report baseline corrected in R18; AIUsageDaily remains the source of truth."
+}

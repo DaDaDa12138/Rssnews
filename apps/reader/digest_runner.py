@@ -245,7 +245,74 @@ def run_digest(digest_id):
             digest.user_id,
             ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, key_options),
         )
-        if digest.input_kind == "question":
+        if options.get("stream") and digest.input_kind != "question":
+            from apps.reader import digest_stream
+
+            label = _window_label(digest.window_hours)
+            result = None
+            pending = []
+            last_flush = time.monotonic()
+            sent_count = sum(len(group.get("stories") or []) for group in groups)
+
+            def flush_delta():
+                nonlocal last_flush
+                if pending:
+                    digest_stream.publish(digest.pk, {
+                        "type": "content_delta", "text": "".join(pending),
+                        "story_count": sent_count,
+                    })
+                    pending.clear()
+                last_flush = time.monotonic()
+
+            digest_stream.publish(digest.pk, {
+                "type": "preparing", "stage": "preparing",
+                "story_count": sent_count,
+                "feed_count": len(groups),
+                "window_hours": digest.window_hours,
+            })
+            for event in ai_summary.summarize_overview_stream(
+                groups, label, key, refresh=bool(options.get("refresh"))
+            ):
+                if cancelled.is_set():
+                    flush_delta()
+                    raise DigestCancelled()
+                stage = event.get("stage")
+                if stage == "progress":
+                    progress(event.get("done", 0), event.get("total", 0))
+                    flush_delta()
+                    digest_stream.publish(digest.pk, {
+                        "type": "progress", "stage": "generating",
+                        "done": event.get("done", 0), "total": event.get("total", 0),
+                        "story_count": sent_count,
+                    })
+                elif stage == "delta":
+                    pending.append(event.get("text") or "")
+                    if sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
+                        flush_delta()
+                elif stage == "result":
+                    result = event.get("result")
+                    flush_delta()
+            flush_delta()
+            if result is None:
+                raise ai_summary.AISummaryError(-1, "the AI endpoint returned nothing")
+            digest_stream.publish(digest.pk, {
+                "type": "finalizing", "stage": "finalizing",
+                "story_count": sent_count,
+            })
+            finish_digest(
+                digest, groups, label, key,
+                refresh=bool(options.get("refresh")),
+                progress=progress, owner=owner, result=result,
+            )
+            digest.refresh_from_db()
+            _persist_run_extras(digest, groups)
+            digest.refresh_from_db()
+            digest_stream.publish(digest.pk, {
+                "type": "completed",
+                "digest": digest.summary_dict(),
+                "partial": bool(result.get("partial")),
+            })
+        elif digest.input_kind == "question":
             finish_question(
                 digest,
                 groups,
@@ -284,6 +351,12 @@ def run_digest(digest_id):
         from apps.reader import scheduling
 
         scheduling.on_digest_terminal(digest, "cancelled")
+        if options.get("stream"):
+            from apps.reader import digest_stream
+
+            digest_stream.publish(digest.pk, {
+                "type": "canceled", "digest_id": digest.pk, "status": "cancelled",
+            })
         return "cancelled"
     except LeaseLost:
         # Another worker took the expired lease; this run must not write its result.
@@ -300,6 +373,13 @@ def run_digest(digest_id):
         from apps.reader import scheduling
 
         scheduling.on_digest_terminal(digest, "error")
+        if options.get("stream"):
+            from apps.reader import digest_stream
+
+            digest_stream.publish(digest.pk, {
+                "type": "failed", "digest_id": digest.pk, "status": "error",
+                "message": error.message[:250],
+            })
         return "error: %s" % error.message
     except Exception as error:  # noqa: BLE001 - the page must see a reason, not a 500
         logger.exception("digest %s failed", digest_id)
@@ -314,6 +394,13 @@ def run_digest(digest_id):
         from apps.reader import scheduling
 
         scheduling.on_digest_terminal(digest, "error")
+        if options.get("stream"):
+            from apps.reader import digest_stream
+
+            digest_stream.publish(digest.pk, {
+                "type": "failed", "digest_id": digest.pk, "status": "error",
+                "message": "the digest failed",
+            })
         return "error: %s" % error
     finally:
         ai_language.reset_output_language(language_token)

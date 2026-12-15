@@ -3,7 +3,7 @@
 import json
 import time
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import redis
 from django.conf import settings
@@ -695,8 +695,9 @@ def sse_events(response):
     body = b"".join(response.streaming_content).decode("utf-8")
     events = []
     for block in body.split("\n\n"):
-        if block.startswith("data: "):
-            events.append(json.loads(block[len("data: "):]))
+        for line in block.split("\n"):
+            if line.startswith("data: "):
+                events.append(json.loads(line[len("data: "):]))
     return events
 
 
@@ -727,14 +728,16 @@ class StreamTests(DigestBase):
                 data=json.dumps(dict(payload, preview_token=token)),
                 content_type="application/json",
             )
+            self.assertEqual(response["Content-Encoding"], "identity")
+            self.assertEqual(response["X-Accel-Buffering"], "no")
             events = sse_events(response)
 
-        stages = [event["stage"] for event in events]
-        self.assertEqual(stages[0], "start")
-        self.assertIn("delta", stages)
-        self.assertEqual(stages[-1], "done")
+        stages = [event.get("type") or event.get("stage") for event in events]
+        self.assertEqual(stages[0], "accepted")
+        self.assertIn("content_delta", stages)
+        self.assertEqual(stages[-1], "completed")
 
-        streamed = "".join(event.get("text", "") for event in events if event["stage"] == "delta")
+        streamed = "".join(event.get("text", "") for event in events if (event.get("type") or event.get("stage")) in ("content_delta", "delta"))
         self.assertIn("政策", streamed)
 
         digest = events[-1]["digest"]
@@ -764,9 +767,66 @@ class StreamTests(DigestBase):
             )
             events = sse_events(response)
 
-        self.assertEqual(events[-1]["stage"], "error")
-        self.assertEqual(events[-1]["code"], -1)
+        self.assertEqual(events[-1]["type"], "failed")
+        self.assertIn("model said no", events[-1]["message"])
         self.assertTrue(AIDigest.objects.filter(status="error").exists())
+
+    def test_reconnect_replays_without_calling_the_provider_again(self):
+        self.story(self.feed_a, "Rates hold")
+        pieces = ["• 政策：利率保持不变\n", "Alpha: 一句话来源摘要"]
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
+        model = MagicMock(side_effect=self.stream_model(pieces))
+        with patch.object(ai_summary, "stream_model", model):
+            response = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token, client_job_id="job-abc")),
+                content_type="application/json",
+            )
+            events = sse_events(response)
+            digest_id = events[-1]["digest"]["id"]
+            self.assertEqual(model.call_count, 1)
+
+            replay = self.client.get(
+                "/reader/ai/digest/%s/events?after=0" % digest_id,
+                HTTP_ACCEPT="text/event-stream",
+            )
+            replayed = sse_events(replay)
+            self.assertEqual(replayed[-1]["type"], "completed")
+            self.assertEqual(
+                [e.get("seq") for e in replayed], [e.get("seq") for e in events]
+            )
+            self.assertEqual(model.call_count, 1)
+
+            duplicate = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token, client_job_id="job-abc")),
+                content_type="application/json",
+            )
+            again = sse_events(duplicate)
+            self.assertEqual(again[-1]["digest"]["id"], digest_id)
+            self.assertEqual(model.call_count, 1)
+
+    def test_events_endpoint_is_owner_scoped(self):
+        self.story(self.feed_a, "Rates hold")
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
+        with patch.object(ai_summary, "stream_model", self.stream_model(["• 政策：利率保持不变\n"])):
+            response = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token)),
+                content_type="application/json",
+            )
+            digest_id = sse_events(response)[-1]["digest"]["id"]
+
+        other = User.objects.create_user("other-owner", "other@example.com", "x")
+        self.client.force_login(other)
+        denied = self.client.get(
+            "/reader/ai/digest/%s/events" % digest_id, HTTP_ACCEPT="text/event-stream"
+        )
+        denied_events = sse_events(denied)
+        self.assertEqual(denied_events[0]["type"], "failed")
+        self.assertIn("not available", denied_events[0]["message"])
 
     def test_source_streams_and_returns_the_final_text(self):
         self.story(self.feed_a, "Rates hold")

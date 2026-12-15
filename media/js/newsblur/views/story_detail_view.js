@@ -1754,10 +1754,27 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 "acrossElements": true,
                 "each": function (element) {
                     $(element).attr('data-highlight-index', index);
+                    if (highlight && highlight.id) $(element).attr('data-highlight-id', highlight.id);
                     if (highlight && highlight.note) $(element).attr('title', highlight.note);
                 }
             });
         }, this));
+
+        var highlight_id = $.getQueryString('highlight');
+        var story_hash = this.model.get('story_hash');
+        if (highlight_id && this._highlight_scrolled_for !== story_hash) {
+            this._highlight_scrolled_for = story_hash;
+            setTimeout(function () {
+                var $target = $doc.find('.NB-highlight').filter(function () {
+                    return $(this).attr('data-highlight-id') === highlight_id;
+                }).first();
+                if ($target.length) {
+                    $target[0].scrollIntoView({ block: 'center' });
+                    $target.addClass('NB-highlight-focus');
+                    setTimeout(function () { $target.removeClass('NB-highlight-focus'); }, 2200);
+                }
+            }, 120);
+        }
 
         // Apply text classifier highlights
         var self = this;

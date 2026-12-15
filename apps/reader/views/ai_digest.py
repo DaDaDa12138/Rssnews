@@ -9,6 +9,7 @@ prompt and cache helpers live in apps.reader.ai_summary.
 import functools
 import json as jsonlib
 import secrets
+import time
 from datetime import datetime as dt_datetime, timedelta, timezone as dt_timezone
 # _base does a wildcard import that brings a module named `logging` into scope, so the
 # logger has to be built from an explicitly imported symbol.
@@ -21,7 +22,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_content, ai_inputs, ai_language, ai_summary
+from apps.reader import ai_content, ai_inputs, ai_language, ai_summary, digest_stream
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 
 logger = getLogger(__name__)
@@ -780,7 +781,7 @@ def with_digest_language(fn):
 
 
 @with_digest_language
-def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None):
+def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None, result=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
     groups, _no_content_count = ai_content.filter_groups(groups)
     if not groups:
@@ -817,7 +818,8 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             model=digest.model_name,
             fallback=result["fallback"],
         )
-    result = ai_summary.summarize_overview(groups, label, key, refresh=refresh, progress=progress)
+    if result is None:
+        result = ai_summary.summarize_overview(groups, label, key, refresh=refresh, progress=progress)
     sections = build_sections(groups, result)
 
     # Citations belong on the theme lines, where the source list can resolve
@@ -843,6 +845,8 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "sent": sent,
             "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
             "citation_audit": audit,
+            "partial": bool(result.get("partial")),
+            "finish_reason": result.get("finish_reason"),
         },
     )
 
@@ -862,6 +866,8 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         sent=sent,
         prompt_version=ai_summary.DIGEST_PROMPT_VERSION,
         citation_audit=audit,
+        partial=bool(result.get("partial")),
+        finish_reason=result.get("finish_reason"),
     )
 
 
@@ -1087,6 +1093,14 @@ def ai_digest_retry(request, digest_id):
     if not updated:
         digest.refresh_from_db()
         return dict(code=-1, message="that digest changed state; refresh and retry", status=digest.status)
+    if (digest.options or {}).get("stream"):
+        digest_stream.clear(digest.pk)
+        digest_stream.publish(digest.pk, {
+            "type": "accepted", "digest_id": digest.pk, "status": "pending",
+            "story_count": digest.story_count,
+            "feed_count": len(digest.feed_ids or []),
+            "window_hours": digest.window_hours,
+        })
     from apps.reader.tasks import TaskAIDigest
 
     TaskAIDigest.delay(digest.pk)
@@ -1115,13 +1129,20 @@ def ai_digest_detail(request, digest_id):
 # see the text arrive instead of a spinner.
 
 
-def _sse(payload):
-    return "data: " + jsonlib.dumps(payload, ensure_ascii=False) + "\n\n"
+def _sse(payload, seq=None):
+    lines = []
+    if seq is not None:
+        lines.append("id: %s" % seq)
+    lines.append("data: " + jsonlib.dumps(payload, ensure_ascii=False))
+    return "\n".join(lines) + "\n\n"
 
 
 def _stream(events):
     response = StreamingHttpResponse(events, content_type="text/event-stream")
     response["Cache-Control"] = "no-cache, no-store"
+    # GZipMiddleware compresses text/event-stream and can hold the first chunks
+    # until its buffer fills. SSE must stay uncompressed end to end.
+    response["Content-Encoding"] = "identity"
     # openresty sits in front of the app; without this it buffers the whole stream
     # and the page sees one chunk at the end.
     response["X-Accel-Buffering"] = "no"
@@ -1130,7 +1151,12 @@ def _stream(events):
 
 @ajax_login_required
 def ai_digest_stream(request):
-    """Same digest as ai_digest, delivered as server-sent events."""
+    """Create a durable digest job and subscribe to its real event stream.
+
+    The provider call belongs to the Celery worker.  This request only creates
+    the job and follows its Redis event log, so closing the tab does not cancel
+    the generation or duplicate a provider call.
+    """
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
@@ -1139,114 +1165,135 @@ def ai_digest_stream(request):
     except (UnicodeDecodeError, ValueError):
         payload = {}
 
+    client_job_id = str(payload.get("client_job_id") or "")[:80] if isinstance(payload, dict) else ""
+    if client_job_id:
+        from django.core.cache import cache
+
+        existing_id = cache.get("ai-digest-client:%s:%s" % (request.user.pk, client_job_id))
+        if existing_id:
+            existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
+            if existing is not None:
+                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+
     error, ctx = _prepare_digest(request, payload)
     if error:
         def failed():
-            yield _sse(dict(error, stage="error"))
+            yield _sse(dict(error, stage="error", type="failed"))
         return _stream(failed())
 
+    if not _ai_worker_enabled():
+        def disabled():
+            yield _sse({
+                "type": "failed", "stage": "error", "code": -1,
+                "message": _("the AI worker is not running; a streaming digest needs it"),
+            })
+        return _stream(disabled())
+
     config = ai_summary.get_config()
+    options = dict(ctx["options"])
+    options.update({
+        "stream": True,
+        "client_job_id": client_job_id,
+        "coverage": ctx.get("content") or {},
+    })
     digest = AIDigest.objects.create(
         user=request.user,
         window_hours=ctx["hours"],
         since=ctx["since"],
         until=ctx["until"],
         feed_ids=[group["feed_id"] for group in ctx["groups"]],
-        options=ctx["options"],
+        options=options,
         input_kind="feed",
         input_manifest=ctx["manifest"],
         story_count=ctx["total"],
         model_name=config.model or "",
-        status="running",
+        status="pending",
     )
+    if client_job_id:
+        from django.core.cache import cache
 
-    def events():
-        yield _sse({
-            "stage": "start",
-            "digest_id": digest.pk,
-            "story_count": ctx["total"],
-            "feed_count": len(ctx["groups"]),
-            "window_hours": ctx["hours"],
+        cache.set("ai-digest-client:%s:%s" % (request.user.pk, client_job_id), digest.pk, 60 * 60)
+    digest_stream.clear(digest.pk)
+    digest_stream.publish(digest.pk, {
+        "type": "accepted",
+        "digest_id": digest.pk,
+        "status": "pending",
+        "story_count": ctx["total"],
+        "feed_count": len(ctx["groups"]),
+        "window_hours": ctx["hours"],
+    })
+    try:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+    except Exception:
+        logger.exception("could not enqueue streamed digest %s", digest.pk)
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error="could not start the background worker"
+        )
+        digest_stream.publish(digest.pk, {
+            "type": "failed", "digest_id": digest.pk, "status": "error",
+            "message": _("the digest could not start"),
         })
-        result = None
-        try:
-            for event in ai_summary.summarize_overview_stream(
-                ctx["groups"], ctx["label"], ctx["key"], refresh=ctx["refresh"]
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+
+
+def _digest_event_generator(digest_id, user_id, after=0):
+    """Replay events after a cursor, then follow the worker to a terminal state.
+
+    Heartbeats are SSE comments, not progress.  A trimmed buffer produces one
+    authoritative snapshot with reset=True; a normal reconnect replays only
+    events newer than the cursor and never calls the provider.
+    """
+    cursor = max(0, int(after or 0))
+    last_heartbeat = time.monotonic()
+    while True:
+        digest = AIDigest.objects.filter(pk=digest_id, user_id=user_id).first()
+        if digest is None:
+            yield _sse({"type": "failed", "stage": "error", "code": -1,
+                        "message": _("that digest is not available")})
+            return
+        events, first_seq, last_seq = digest_stream.read_after(digest_id, cursor)
+        if cursor and first_seq and cursor < first_seq - 1:
+            snapshot = dict(digest_stream.snapshot(digest), reset=True)
+            snapshot["seq"] = max(cursor, last_seq, first_seq - 1)
+            yield _sse(snapshot, seq=snapshot["seq"] or None)
+            cursor = max(cursor, last_seq, first_seq - 1)
+            continue
+        for event in events:
+            cursor = max(cursor, int(event.get("seq") or 0))
+            yield _sse(event, seq=event.get("seq"))
+        if digest.status in ("done", "error", "cancelled"):
+            terminal = digest_stream.terminal_event(digest)
+            if terminal is not None and not any(
+                event.get("type") == terminal["type"] for event in events
             ):
-                if event.get("stage") == "result":
-                    result = event["result"]
-                    continue
-                yield _sse(event)
-            if result is None:
-                raise ai_summary.AISummaryError(-1, "the AI endpoint returned nothing")
+                yield _sse(terminal, seq=cursor or None)
+            return
+        if not events:
+            now = time.monotonic()
+            if now - last_heartbeat >= 10:
+                yield ": keep-alive\n\n"
+                last_heartbeat = now
+        time.sleep(0.15)
 
-            allowed_hashes = {
-                getattr(story, "story_hash", "")
-                for group in ctx["groups"]
-                for story in group["stories"]
-                if getattr(story, "story_hash", "")
-            }
-            audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
-            sent = result.get("sent") or {
-                "sent_count": len(allowed_hashes),
-                "sent_story_hashes": sorted(allowed_hashes),
-                "truncated": False,
-            }
-            options = dict(digest.options or {})
-            options.update({
-                "sent": sent,
-                "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
-                "citation_audit": audit,
-            })
-            updated = AIDigest.objects.filter(
-                pk=digest.pk, status="running", cancel_requested=False
-            ).update(
-                overview=result["overview"],
-                bullets=result.get("bullets") or [],
-                sections=build_sections(ctx["groups"], result),
-                story_count=ctx["total"],
-                model_name=config.model or "",
-                options=options,
-                status="done",
-                error="",
-            )
-            if not updated:
-                digest.refresh_from_db()
-                yield _sse({
-                    "stage": "error",
-                    "code": -1,
-                    "message": _("that digest was cancelled"),
-                    "status": digest.status,
-                })
-                return
-            digest.refresh_from_db()
-            yield _sse({
-                "stage": "done",
-                "digest": digest.summary_dict(),
-                "fallback": result["fallback"],
-                "batches": result.get("batches", 1),
-            })
-        except ai_summary.AISummaryError as err:
-            AIDigest.objects.filter(pk=digest.pk, status="running").update(
-                status="error", error=(err.message or "")[:250]
-            )
-            yield _sse({"stage": "error", "code": err.code, "message": _(err.message)})
-        except Exception:
-            logger.exception("digest stream failed for digest %s", digest.pk)
-            AIDigest.objects.filter(pk=digest.pk, status="running").update(
-                status="error", error="unexpected error"
-            )
-            yield _sse({"stage": "error", "code": -1, "message": _("the digest failed")})
-        finally:
-            # GeneratorExit is not an Exception, so a browser that closes the tab
-            # mid-stream used to leave the row at status="running" forever. The
-            # worker thread may still finish its current batch; this only makes the
-            # stored job state honest.
-            AIDigest.objects.filter(pk=digest.pk, status="running").update(
-                status="error", error="client disconnected"
-            )
 
-    return _stream(events())
+@ajax_login_required
+def ai_digest_events(request, digest_id):
+    """Owner-scoped reconnect/subscribe endpoint for a durable digest job."""
+    if request.method != "GET":
+        return HttpResponseNotAllowed(["GET"])
+    digest = AIDigest.objects.filter(pk=digest_id, user=request.user).first()
+    if digest is None:
+        def missing():
+            yield _sse({"type": "failed", "stage": "error", "code": -1,
+                        "message": _("that digest is not available")})
+        return _stream(missing())
+    try:
+        after = int(request.GET.get("after") or request.headers.get("Last-Event-ID") or 0)
+    except (TypeError, ValueError):
+        after = 0
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, after))
 
 
 @ajax_login_required

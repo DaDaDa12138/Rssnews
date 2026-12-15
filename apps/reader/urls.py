@@ -59,6 +59,8 @@ urlpatterns = [
     re_path(r"^mark_story_hash_as_starred", views.mark_story_hash_as_starred, name="mark-story-hash-as-starred"),
     re_path(r"^knowledge/highlights/?$", views.knowledge_highlights, name="knowledge-highlights"),
     re_path(r"^knowledge/export/?$", views.knowledge_export, name="knowledge-export"),
+    re_path(r"^knowledge/library/?$", views.knowledge_library, name="knowledge-library"),
+    re_path(r"^knowledge/story/?$", views.knowledge_story, name="knowledge-story"),
     re_path(r"^mark_story_as_unstarred", views.mark_story_as_unstarred, name="mark-story-as-unstarred"),
     re_path(
         r"^mark_story_hash_as_unstarred",
@@ -120,6 +122,7 @@ urlpatterns = [
             name="ai-digest-source-stream"),
     re_path(r"^ai/digest/source/?$", views.ai_digest_source, name="ai-digest-source"),
     re_path(r"^ai/digest/history/?$", views.ai_digest_history, name="ai-digest-history"),
+    re_path(r"^ai/digest/(?P<digest_id>\d+)/events/?$", views.ai_digest_events, name="ai-digest-events"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/cancel/?$", views.ai_digest_cancel, name="ai-digest-cancel"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/retry/?$", views.ai_digest_retry, name="ai-digest-retry"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/?$", views.ai_digest_detail, name="ai-digest-detail"),

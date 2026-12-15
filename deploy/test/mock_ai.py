@@ -90,7 +90,8 @@ class Handler(BaseHTTPRequestHandler):
 
         mode = self.headers.get("X-Mock-Mode") or os.environ.get("MOCK_AI_MODE", "ok")
         if payload.get("stream"):
-            mode = "stream"
+            if mode != "slow_stream":
+                mode = "stream"
         if mode.startswith("slow:"):
             delay = float(mode.split(":", 1)[1] or 0)
             time.sleep(min(delay, 600))
@@ -100,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
             STATE["requests"] += 1
             STATE["bytes"] += len(raw)
             STATE["modes"][mode] = STATE["modes"].get(mode, 0) + 1
-            if mode == "stream":
+            if mode in ("stream", "slow_stream"):
                 STATE["streams"] += 1
 
         _log({"mode": mode, "model": payload.get("model"), "bytes": len(raw)})
@@ -116,22 +117,28 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         model = payload.get("model") or "mock-model"
-        if mode == "stream":
+        if mode in ("stream", "slow_stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
+            self.send_header("Transfer-Encoding", "chunked")
             self.send_header("Connection", "close")
             self.end_headers()
+
+            def write_chunk(raw):
+                self.wfile.write(("%x\r\n" % len(raw)).encode() + raw + b"\r\n")
+                self.wfile.flush()
+
             for piece in ("Mock ", "digest ", "line."):
                 chunk = {
                     "id": "chatcmpl-mock",
                     "object": "chat.completion.chunk",
                     "choices": [{"index": 0, "delta": {"content": piece}}],
                 }
-                self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
-                self.wfile.flush()
-                time.sleep(0.05)
-            self.wfile.write(b"data: [DONE]\n\n")
+                write_chunk(("data: " + json.dumps(chunk) + "\n\n").encode())
+                time.sleep(1.5 if mode == "slow_stream" else 0.05)
+            write_chunk(b"data: [DONE]\n\n")
+            self.wfile.write(b"0\r\n\r\n")
             self.wfile.flush()
             self.close_connection = True
             return

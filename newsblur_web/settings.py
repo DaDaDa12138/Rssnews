@@ -99,6 +99,7 @@ AUTH_RATE_LIMIT_ENABLED = env_bool("AUTH_RATE_LIMIT_ENABLED", True)
 AUTH_RATE_LIMIT_ATTEMPTS = env_int("AUTH_RATE_LIMIT_ATTEMPTS", 10)
 AUTH_RATE_LIMIT_WINDOW = env_int("AUTH_RATE_LIMIT_WINDOW", 300)
 AI_SUMMARIZE_COOLDOWN_SECONDS = env_int("AI_SUMMARIZE_COOLDOWN_SECONDS", 2)
+AI_DIGEST_COOLDOWN_SECONDS = env_int("AI_DIGEST_COOLDOWN_SECONDS", 20)
 # Running production on the repository default would make session cookies and
 # password reset tokens forgeable, so refuse to boot instead of logging a warning.
 if not DEBUG and SECRET_KEY == "personal-edition-secret-key-change-me":

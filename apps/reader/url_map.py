@@ -25,6 +25,7 @@ PARAMETERIZED_ROUTES = {
     "favicon": "/rss_feeds/icon/{id}",
     "folder_rss": "/reader/folder_rss/{user_id}/{secret_token}/{unread_filter}/{folder_title}",
     "ai-digest-detail": "/reader/ai/digest/{digest_id}",
+    "ai-digest-events": "/reader/ai/digest/{digest_id}/events",
     "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",
     "ai-digest-retry": "/reader/ai/digest/{digest_id}/retry",
     "ai-brief-page": "/reader/ai/brief/{digest_id}",

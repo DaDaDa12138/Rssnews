@@ -675,10 +675,10 @@ if (process.env.SMOKE_R18 === '1') {
       describe: 'a digest feed row',
     });
     await browser.evaluate('document.querySelector(".NB-digest-feed").click()');
-    await browser.waitFor('document.querySelector(".NB-digest-intro-generate")', {
+    await browser.waitFor('document.querySelector(".NB-digest-generate")', {
       describe: 'the preview button',
     });
-    await browser.evaluate('document.querySelector(".NB-digest-intro-generate").click()');
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
     await browser.waitFor('document.querySelector(".NB-digest-preview-stats")', {
       describe: 'the structured preview',
     });
@@ -721,6 +721,164 @@ if (process.env.SMOKE_R18 === '1') {
     assert(STORY_HASH, 'SMOKE_STORY_HASH is required for the R18 knowledge flow');
     const knowledge = await browser.evaluate(`fetch('/reader/knowledge/highlights?story_hash=' + encodeURIComponent(${JSON.stringify(STORY_HASH)})).then((r) => r.json())`);
     assert(knowledge.code === 1 && knowledge.highlights.some((item) => item.note === 'Check the substation count later.'), 'saved highlight note is not exposed by the knowledge API');
+  });
+}
+
+async function startDigestGeneration(browser, hours) {
+  await browser.navigate(`${BASE_URL}/digest`);
+  await browser.waitFor('document.querySelector(".NB-digest-picker")', {
+    describe: 'the digest picker',
+  });
+  if (hours) {
+    await browser.evaluate(`document.querySelector('.NB-digest-window[data-hours="${hours}"]').click()`);
+    await browser.waitFor('document.querySelector(".NB-digest-feed")', {
+      describe: 'a digest feed row',
+    });
+  }
+  await browser.waitFor('document.querySelector(".NB-digest-feed")', {
+    describe: 'a digest feed row',
+  });
+  await browser.evaluate(`(() => {
+    const row = document.querySelector('.NB-digest-feed');
+    if (row && !row.classList.contains('NB-selected')) row.click();
+  })()`);
+  await browser.waitFor('document.querySelector(".NB-digest-generate")', {
+    describe: 'the preview button',
+  });
+  await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+  await browser.waitFor('document.querySelector(".NB-digest-preview-stats")', {
+    describe: 'the digest preview stats',
+  });
+  await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+}
+
+if (process.env.SMOKE_R19_STREAM === '1') {
+  flow('digest streams live text, resumes after reload and cancels', async (browser) => {
+    await startDigestGeneration(browser);
+    await browser.evaluate(`(() => {
+      const p = NEWSBLUR.ReaderAIDigest.prototype;
+      if (p.__smokePatched) return;
+      p.__smokePatched = true;
+      const original = p.set_stream_text;
+      p.set_stream_text = function (text) {
+        if (text) window.__r19SawStreamText = true;
+        return original.apply(this, arguments);
+      };
+    })()`);
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-state")', {
+      describe: 'the completed digest',
+      timeout: 25000,
+    });
+    const completed = await browser.evaluate(`(() => {
+      const view = NEWSBLUR.app.ai_digest;
+      const result = view && view.result;
+      return {
+        streamed: Boolean(window.__r19SawStreamText),
+        state: document.querySelector('.NB-digest-state').innerText,
+        digestId: result && result.id,
+        sent: result && result.options && result.options.sent,
+        audit: result && result.options && result.options.citation_audit,
+        active: localStorage.getItem('nb-digest-active-job'),
+        status: document.querySelector('.NB-digest-status').innerText,
+      };
+    })()`);
+    assert(completed.streamed, 'live stream text was never rendered');
+    assert(/Completed/.test(completed.state), 'the digest did not finish: ' + completed.state);
+    assert(completed.digestId, 'the digest id is missing');
+    assert(completed.sent && completed.sent.sent_count > 0, 'streamed digest did not persist sent stories');
+    assert(completed.audit, 'streamed digest did not persist citation audit');
+    assert(completed.active === null, 'the active job was not cleared');
+
+    // Reload in the middle of a slow stream: the page must reconnect to the
+    // background task instead of starting another provider request.
+    await startDigestGeneration(browser, 24);
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-stream-text") && document.querySelector(".NB-digest-stream-text").innerText.length > 0', {
+      describe: 'live text before reload',
+    });
+    await browser.navigate(`${BASE_URL}/digest`);
+    await browser.waitFor('document.querySelector(".NB-digest-state")', {
+      describe: 'the resumed digest',
+      timeout: 25000,
+    });
+    const resumed = await browser.evaluate(`(() => ({
+      status: document.querySelector('.NB-digest-status').innerText,
+      state: document.querySelector('.NB-digest-state').innerText,
+      active: localStorage.getItem('nb-digest-active-job'),
+    }))()`);
+    assert(/Completed/.test(resumed.state), 'the resumed digest did not finish: ' + resumed.state);
+    assert(resumed.active === null, 'the resumed job left active state behind');
+
+    await startDigestGeneration(browser, 72);
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-stream-text") && document.querySelector(".NB-digest-stream-text").innerText.length > 0', {
+      describe: 'the streaming digest before cancel',
+    });
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled/i.test(document.querySelector(".NB-digest-status").innerText)', {
+      describe: 'the cancelled digest status',
+      timeout: 15000,
+    });
+    const cancelled = await browser.evaluate(`(() => ({
+      status: document.querySelector('.NB-digest-status').innerText,
+      active: localStorage.getItem('nb-digest-active-job'),
+    }))()`);
+    assert(/cancelled/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);
+    assert(cancelled.active === null, 'cancel left the active job behind');
+  });
+}
+
+if (process.env.SMOKE_R19 === '1') {
+  flow('knowledge workspace searches, saves a note and adds a tag', async (browser) => {
+    await browser.navigate(`${BASE_URL}/saved/knowledge`);
+    await browser.waitFor('document.querySelector(".NB-knowledge-item")', {
+      describe: 'the knowledge workspace item',
+    });
+    const initial = await browser.evaluate(`(() => ({
+      text: document.querySelector('.NB-knowledge-item').innerText,
+      anchored: document.querySelector('.NB-knowledge-anchor-state').innerText,
+      count: document.querySelector('#NB-knowledge-count').innerText,
+    }))()`);
+    assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
+    assert(/Original position saved/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
+    assert(/1 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
+
+    await browser.evaluate(`(() => {
+      const input = document.querySelector('#NB-knowledge-search');
+      input.value = 'substation';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await browser.waitFor('document.querySelector(".NB-knowledge-item")', {
+      describe: 'the filtered knowledge item',
+    });
+    await browser.evaluate(`(() => {
+      const input = document.querySelector('#NB-knowledge-search');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await browser.waitFor('document.querySelector(".NB-knowledge-note")', {
+      describe: 'the article note field',
+    });
+    await browser.evaluate(`(() => {
+      const note = document.querySelector('.NB-knowledge-note');
+      note.value = 'Smoke note from the knowledge workspace.';
+      document.querySelector('.NB-knowledge-note-save').click();
+    })()`);
+    await browser.waitFor('document.querySelector(".NB-knowledge-feedback")', {
+      describe: 'the saved note feedback',
+    });
+    await browser.evaluate(`(() => {
+      const tag = document.querySelector('.NB-knowledge-tag-input');
+      tag.value = 'smoke-tag';
+      document.querySelector('.NB-knowledge-tag-add').click();
+    })()`);
+    await browser.waitFor('document.body.innerText.includes("smoke-tag")', {
+      describe: 'the new tag in the workspace',
+    });
+    const saved = await browser.evaluate(`fetch('/reader/knowledge/library').then((r) => r.json())`);
+    assert(saved.code === 1 && saved.items[0].note === 'Smoke note from the knowledge workspace.', 'saved article note is missing from the library API');
+    assert(saved.items[0].tags.includes('smoke-tag'), 'saved tag is missing from the library API');
   });
 }
 

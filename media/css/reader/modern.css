@@ -7357,7 +7357,7 @@ body.NB-density-comfortable {
    the width empty. */
 .NB-digest-bullets {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     column-gap: var(--nb-space-5);
     margin: 0 0 var(--nb-space-4);
     padding: 0;
@@ -7387,13 +7387,55 @@ body.NB-density-comfortable {
 
 .NB-digest-bullet-text {
     flex: 1 1 auto;
+    max-width: 72ch;
     color: var(--nb-text);
     font-size: var(--nb-fs-5);
     line-height: 1.7;
 }
 
+.NB-digest-streaming {
+    max-width: 72ch;
+    padding: var(--nb-space-4);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-12);
+    background: var(--nb-surface);
+}
+.NB-digest-stream-note {
+    margin: 0 0 var(--nb-space-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    line-height: 1.5;
+}
+.NB-digest-latest {
+    margin-top: var(--nb-space-3);
+    padding: 5px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-pill);
+    background: var(--nb-surface);
+    color: var(--nb-accent);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+.NB-digest-stream-progress {
+    margin-bottom: var(--nb-space-3);
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-2);
+    font-weight: var(--nb-fw-semibold);
+}
 .NB-digest-stream {
     max-width: none;
+}
+.NB-digest-partial-warning {
+    max-width: 72ch;
+    margin: 0 0 var(--nb-space-3);
+    padding: var(--nb-space-2) var(--nb-space-3);
+    border: 1px solid var(--nb-warning, var(--nb-border));
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-warning-soft, var(--nb-hover));
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+    line-height: 1.5;
 }
 
 .NB-digest-grid-wide {
@@ -9460,3 +9502,101 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     .NB-schedule-row .NB-schedule-runs { grid-column: 1 / -1; }
 }
 .NB-sheet-row-link { color: var(--nb-text); text-decoration: none; }
+
+/* A highlight opened from the knowledge workspace gets a brief focus ring. */
+.NB-feed-story-content .NB-highlight-focus {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* Saved knowledge workspace */
+.NB-knowledge {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: var(--nb-space-5);
+}
+.NB-knowledge-head h1 { margin: 4px 0 6px; font-size: var(--nb-fs-7); }
+.NB-knowledge-head .NB-app-lede { max-width: 68ch; }
+.NB-knowledge-tabs { margin-bottom: var(--nb-space-4); }
+.NB-knowledge-toolbar {
+    display: flex;
+    align-items: end;
+    gap: var(--nb-space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--nb-space-4);
+}
+.NB-knowledge-toolbar label { display: grid; gap: 4px; font-size: var(--nb-fs-1); color: var(--nb-meta); }
+.NB-knowledge-search { flex: 1 1 260px; }
+.NB-knowledge-search input,
+.NB-knowledge-tag-filter select,
+.NB-knowledge-tag-input,
+.NB-knowledge-note,
+.NB-knowledge-highlight-note {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+}
+.NB-knowledge-tag-filter { flex: 0 1 200px; }
+.NB-knowledge-count { margin: 0 0 8px auto; color: var(--nb-meta); font-size: var(--nb-fs-1); }
+.NB-knowledge-list { display: grid; gap: var(--nb-space-4); }
+.NB-knowledge-item {
+    padding: var(--nb-space-4);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-12);
+    background: var(--nb-surface);
+}
+.NB-knowledge-item-head h2 { margin: 0 0 4px; font-size: var(--nb-fs-5); line-height: 1.35; }
+.NB-knowledge-title { color: var(--nb-text); text-decoration: none; }
+.NB-knowledge-title:hover { text-decoration: underline; }
+.NB-knowledge-item-tools { display: flex; gap: var(--nb-space-3); align-items: center; flex-wrap: wrap; margin: var(--nb-space-2) 0; }
+.NB-knowledge-anchor-state { color: var(--nb-meta); font-size: var(--nb-fs-1); }
+.NB-knowledge-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: var(--nb-space-2) 0; }
+.NB-knowledge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-pill);
+    font-size: var(--nb-fs-1);
+}
+.NB-knowledge-tag-remove { border: 0; background: transparent; color: var(--nb-meta); cursor: pointer; padding: 0 2px; }
+.NB-knowledge-tag-input { width: 130px; padding: 4px 8px; }
+.NB-knowledge-tag-add,
+.NB-knowledge-highlight-delete {
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    padding: 5px 9px;
+    cursor: pointer;
+    font: inherit;
+}
+.NB-knowledge-note-row { display: grid; gap: 6px; margin: var(--nb-space-3) 0; }
+.NB-knowledge-note-row label { display: grid; gap: 4px; font-size: var(--nb-fs-1); color: var(--nb-meta); }
+.NB-knowledge-note-row .NB-button { justify-self: start; }
+.NB-knowledge-highlights { display: grid; gap: var(--nb-space-3); margin-top: var(--nb-space-4); }
+.NB-knowledge-highlight { padding: var(--nb-space-3); border-left: 3px solid var(--nb-accent); background: var(--nb-bg); border-radius: 0 var(--nb-radius-md) var(--nb-radius-md) 0; }
+.NB-knowledge-highlight blockquote { margin: 0 0 var(--nb-space-2); font-size: var(--nb-fs-4); line-height: 1.65; max-width: 72ch; }
+.NB-knowledge-highlight-actions { display: flex; align-items: center; gap: var(--nb-space-2); flex-wrap: wrap; margin-top: 8px; }
+.NB-knowledge-feedback { margin: 8px 0 0; color: var(--nb-accent); font-size: var(--nb-fs-1); }
+.NB-knowledge-feedback.NB-error { color: var(--nb-danger); }
+.NB-knowledge-more-wrap { display: flex; justify-content: center; margin-top: var(--nb-space-4); }
+@media (max-width: 640px) {
+    .NB-knowledge { padding: var(--nb-space-3); }
+    .NB-knowledge-count { margin-left: 0; }
+    .NB-knowledge-item { padding: var(--nb-space-3); }
+}
+.NB-knowledge-entry {
+    display: block;
+    margin: 4px 12px 10px 40px;
+    color: var(--nb-accent);
+    font-size: var(--nb-fs-1);
+    text-decoration: none;
+}
+.NB-knowledge-entry:hover { text-decoration: underline; }

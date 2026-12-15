@@ -40,6 +40,11 @@ logger = logging.getLogger(__name__)
 # call_model/stream_model unchanged and still settles real usage when it exists.
 _usage_state = threading.local()
 _ATTEMPT_JOB = contextvars.ContextVar("ai_attempt_job", default="")
+_LAST_FINISH_REASON = contextvars.ContextVar("ai_finish_reason", default=None)
+
+
+def last_finish_reason():
+    return _LAST_FINISH_REASON.get()
 
 
 def set_attempt_job(job_id):
@@ -794,6 +799,7 @@ def _stream_model_impl(prompt, system=None, config=None, style="brief"):
         _record_usage(style, prompt, "", error=True)
         raise AISummaryError(-1, "the AI endpoint did not answer")
 
+    _LAST_FINISH_REASON.set(finish_reason)
     text = "".join(chunks).strip()
     if not text:
         record_attempt("ok", error="empty response", may_have_billed=True)
@@ -1632,7 +1638,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
     return text
 
 
-def _digest_payload(text, titles, batches):
+def _digest_payload(text, titles, batches, finish_reason=None):
     bullets, lines = parse_digest(text, titles)
     return {
         "overview": text,
@@ -1640,6 +1646,8 @@ def _digest_payload(text, titles, batches):
         "lines": lines,
         "fallback": not bullets and not lines,
         "batches": batches,
+        "finish_reason": finish_reason,
+        "partial": finish_reason == "length",
     }
 
 
@@ -1710,7 +1718,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
         text += delta
         yield {"stage": "delta", "text": delta}
 
-    result = _digest_payload(text, titles, 1 if single_call else total_batches)
+    result = _digest_payload(text, titles, 1 if single_call else total_batches, last_finish_reason())
     cache.set(cache_key, result, 60 * 30)
     yield {"stage": "result", "result": result}
 

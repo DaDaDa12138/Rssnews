@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from apps.reader.tests_greader import make_feed, make_story
+from apps.reader.models import StoryTag
 from apps.rss_feeds.models import MStarredStory
 
 
@@ -128,3 +129,88 @@ class KnowledgeHighlightTests(TestCase):
         self.client.force_login(self.other)
         response = self.client.get("/reader/knowledge/export", {"story_hash": self.story.story_hash})
         self.assertEqual(response.status_code, 404)
+
+
+class KnowledgeWorkspaceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("know3", "know3@example.com", "know-pass-123")
+        self.other = User.objects.create_user("know4", "know4@example.com", "know-pass-123")
+        self.feed = make_feed(address="http://example.com/knowledge-workspace.xml")
+        self.story = make_story(self.feed, suffix="know222", title="Knowledge workspace story", body="<p>A useful passage for notes.</p>")
+        self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
+        self.client.force_login(self.user)
+        self.post({
+            "story_hash": self.story.story_hash,
+            "action": "create",
+            "quote": "useful passage",
+            "note": "workspace quote note",
+            "prefix": "A ",
+            "suffix": " for notes.",
+            "start": 2,
+            "end": 16,
+            "content_hash": "hash-1",
+        })
+        self.client.post("/reader/add_story_tag", {
+            "story_hash": self.story.story_hash,
+            "tag": "research",
+        })
+
+    def post(self, data):
+        response = self.client.post("/reader/knowledge/highlights", data)
+        self.assertEqual(response.status_code, 200, response.content[:300])
+        return json.loads(response.content)
+
+    def library(self, **params):
+        response = self.client.get("/reader/knowledge/library", params)
+        self.assertEqual(response.status_code, 200)
+        return json.loads(response.content)
+
+    def test_page_and_library_are_owner_scoped(self):
+        page = self.client.get("/saved/knowledge")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "NB-knowledge")
+        data = self.library()
+        self.assertEqual(data["code"], 1)
+        self.assertEqual(data["total"], 1)
+        item = data["items"][0]
+        self.assertEqual(item["story_hash"], self.story.story_hash)
+        self.assertEqual(item["tags"], ["research"])
+        self.assertTrue(item["anchored"])
+        self.assertEqual(item["highlights"][0]["quote"], "useful passage")
+        self.client.force_login(self.other)
+        self.assertEqual(self.library()["total"], 0)
+
+    def test_search_and_tag_filter(self):
+        self.assertEqual(self.library(q="workspace quote")["total"], 1)
+        self.assertEqual(self.library(q="nothing-here")["total"], 0)
+        self.assertEqual(self.library(tag="research")["total"], 1)
+        self.assertEqual(self.library(tag="other")["total"], 0)
+
+    def test_article_note_update_keeps_highlights_and_tags(self):
+        before = MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        response = self.client.post("/reader/knowledge/story", json.dumps({
+            "story_hash": self.story.story_hash,
+            "note": "my article note",
+            "expected_updated_at": before.starred_updated.isoformat(),
+        }), content_type="application/json")
+        data = json.loads(response.content)
+        self.assertEqual(data["code"], 1)
+        after = MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        self.assertEqual(after.user_notes, "my article note")
+        self.assertEqual(len(after.highlights), 1)
+        self.assertEqual(StoryTag.for_story(self.user.pk, self.story.story_hash), ["research"])
+
+    def test_article_note_conflict_and_owner_scope(self):
+        before = MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        response = self.client.post("/reader/knowledge/story", json.dumps({
+            "story_hash": self.story.story_hash,
+            "note": "stale",
+            "expected_updated_at": "2000-01-01T00:00:00",
+        }), content_type="application/json")
+        self.assertEqual(json.loads(response.content)["conflict"], True)
+        self.client.force_login(self.other)
+        response = self.client.post("/reader/knowledge/story", json.dumps({
+            "story_hash": self.story.story_hash,
+            "note": "not mine",
+        }), content_type="application/json")
+        self.assertEqual(json.loads(response.content)["code"], -1)

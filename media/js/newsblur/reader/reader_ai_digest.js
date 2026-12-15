@@ -24,6 +24,12 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.preview_token = null;
     this.preview_expires_at = null;
     this.preview_manifest_key = null;
+    this.preview_ready = false;
+    this.last_seq = 0;
+    this.client_job_id = null;
+    this.stream_controller = null;
+    this.reconnect_timer = null;
+    this.finished = false;
 
     this.restore_selection();
     this.render();
@@ -62,7 +68,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         this.$generate = $.make('button', {
             type: 'button', className: 'NB-digest-generate NB-modal-submit-button'
-        }, gettext('Generate'));
+        }, gettext('Preview selection'));
         this.$history_button = $.make('button', {
             type: 'button', className: 'NB-digest-history-button'
         }, gettext('History'));
@@ -158,7 +164,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
         this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
-        this.$el.on('click', '.NB-digest-generate', function () { self.generate(false); });
+        this.$el.on('click', '.NB-digest-generate', function () { self.primary_action(); });
         this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
         this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.invalidate_preview(); });
         this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
@@ -178,6 +184,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown(); });
         this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
         this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
+        this.$el.on('click', '.NB-digest-latest', function () {
+            self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
+            self.$latest.addClass('NB-hidden');
+        });
+        this.$main.on('scroll', function () {
+            if (!self.loading || !self.$latest) return;
+            var distance = self.$main[0].scrollHeight - self.$main.scrollTop() - self.$main.height();
+            self.$latest.toggleClass('NB-hidden', distance < 160);
+        });
+        this.restore_active_job();
         this.apply_source_languages();
         this.$el.on('click', '.NB-digest-history-row', function (e) {
             if ($(e.target).closest('button').length) return;
@@ -208,6 +224,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     close: function () {
         this.stop_polling();
+        this.stop_stream();
         this.$el.remove();
     },
 
@@ -497,14 +514,39 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
         this.$meta.text(ids.length ? interpolate(
             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
-        this.$generate.prop('disabled', ids.length === 0 || this.loading || !this.preview_token);
+        this.update_primary();
+    },
+
+    update_primary: function () {
+        if (!this.$generate) return;
+        var ids = this.selected_ids();
+        if (this.loading) {
+            this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
+        } else if (this.preview_token && this.preview_ready) {
+            this.$generate.prop('disabled', !ids.length).text(gettext('Generate this brief'));
+        } else {
+            this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
+        }
+    },
+
+    primary_action: function () {
+        if (this.loading) {
+            this.cancel_generate();
+            return;
+        }
+        if (this.preview_token && this.preview_ready) {
+            this.generate(false);
+        } else {
+            this.preview();
+        }
     },
 
     invalidate_preview: function () {
         this.preview_token = null;
         this.preview_expires_at = null;
         this.preview_manifest_key = null;
-        if (this.$generate) this.$generate.prop('disabled', true);
+        this.preview_ready = false;
+        this.update_primary();
     },
 
     change_window: function ($button) {
@@ -558,19 +600,25 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     // ============
 
     generate: function (refresh) {
-        var self = this;
         var ids = this.selected_ids();
         if (!ids.length || this.loading) return;
-        if (!this.preview_token) {
+        if (!this.preview_token || !this.preview_ready) {
             this.preview();
             return;
         }
 
         this.loading = true;
+        this.cancelling = false;
+        this.finished = false;
+        this.last_seq = 0;
+        this.stream_buffer = '';
+        this.client_job_id = this.new_client_job_id();
+        this.save_active_job();
         if (this.$intro) this.$intro.addClass('NB-hidden');
-        this.$generate.prop('disabled', true).text(gettext('Generating…'));
-        this.$status.removeClass('NB-error').text(gettext('Summarising… this can take a few seconds.'));
-        this.$result.empty().append($.make('div', { className: 'NB-loading' }));
+        this.update_primary();
+        this.$status.removeClass('NB-error').text(gettext('Starting the background digest…'));
+        this.$result.empty();
+        this.render_stream_shell();
 
         this.stream_digest({
             feed_ids: ids,
@@ -582,7 +630,76 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 source_languages: this.source_languages || []
             },
             refresh: !!refresh,
-            preview_token: this.preview_token
+            preview_token: this.preview_token,
+            client_job_id: this.client_job_id
+        });
+    },
+
+    new_client_job_id: function () {
+        if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+        return 'digest-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+    },
+
+    ACTIVE_JOB_KEY: 'nb-digest-active-job',
+
+    save_active_job: function () {
+        try {
+            localStorage.setItem(this.ACTIVE_JOB_KEY, JSON.stringify({
+                digest_id: this.digest_id,
+                client_job_id: this.client_job_id,
+                last_seq: this.last_seq
+            }));
+        } catch (e) { /* private mode */ }
+    },
+
+    clear_active_job: function () {
+        try { localStorage.removeItem(this.ACTIVE_JOB_KEY); } catch (e) { /* private mode */ }
+    },
+
+    restore_active_job: function () {
+        var raw = null;
+        try { raw = localStorage.getItem(this.ACTIVE_JOB_KEY); } catch (e) { raw = null; }
+        if (!raw) return;
+        try {
+            var saved = JSON.parse(raw);
+            if (!saved || (!saved.digest_id && !saved.client_job_id)) return;
+            var self = this;
+            this.loading = true;
+            this.client_job_id = saved.client_job_id || null;
+            this.digest_id = saved.digest_id || null;
+            this.last_seq = saved.last_seq || 0;
+            this.finished = false;
+            this.update_primary();
+            this.$status.removeClass('NB-error').text(gettext('Resuming the background digest…'));
+            this.$result.empty();
+            this.render_stream_shell();
+            if (this.digest_id) {
+                this.connect_events();
+            } else {
+                this.reconnect_timer = setTimeout(function () { self.resume_by_client_id(); }, 300);
+            }
+        } catch (e) { /* ignore corrupt state */ }
+    },
+
+    resume_by_client_id: function () {
+        var self = this;
+        if (!this.loading || !this.client_job_id) return;
+        fetch(NEWSBLUR.URLs['ai-digest-stream'], {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': NEWSBLUR.csrf_token()
+            },
+            body: JSON.stringify({ client_job_id: this.client_job_id })
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) { self.handle_stream_event(event); });
+        }).catch(function () {
+            if (self.loading) {
+                self.$status.removeClass('NB-error').text(gettext('Connection lost — retrying…'));
+                self.reconnect_timer = setTimeout(function () { self.resume_by_client_id(); }, 1500);
+            }
         });
     },
 
@@ -596,10 +713,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $.make('li', {}, gettext('Select sources and a time window.')),
                 $.make('li', {}, gettext('Preview counts, languages and sample headlines.')),
                 $.make('li', {}, gettext('Generate the brief and open any source it cites.'))
-            ]),
-            $.make('button', {
-                type: 'button', className: 'NB-button NB-button-primary NB-digest-intro-generate'
-            }, gettext('Preview first'))
+            ])
         ]);
     },
 
@@ -652,6 +766,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 self.preview_token = payload.preview_token || null;
                 self.preview_expires_at = payload.preview_expires_at || null;
                 self.preview_manifest_key = payload.preview_manifest_key || null;
+                self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story';
                 self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
                 self.render_preview(payload);
             },
@@ -685,7 +800,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         _.each([
             [gettext('Picked'), content.picked || payload.total || 0],
             [gettext('Readable'), content.readable || payload.total || 0],
-            [gettext('Sent'), content.sent || content.readable || payload.total || 0],
+            [gettext('Estimated to send'), content.sent || content.readable || payload.total || 0],
             [gettext('Skipped'), skipped],
             [gettext('Sources'), payload.feed_count || 0],
             [gettext('Est. content tokens'), payload.estimated_tokens || 0],
@@ -761,12 +876,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             ]));
         }
 
-        var can_generate = (state === 'normal_multi' || state === 'one_valid_story') && !!this.preview_token;
         var $actions = $.make('div', { className: 'NB-digest-preview-actions' }, [
-            $.make('button', {
-                type: 'button',
-                className: 'NB-button NB-button-primary ' + (can_generate ? 'NB-digest-generate' : 'NB-digest-preview')
-            }, can_generate ? gettext('Generate this brief') : gettext('Preview again')),
             $.make('span', { className: 'NB-app-meta' }, gettext('Preview does not call the AI provider.'))
         ]);
         this.update_foot();
@@ -779,12 +889,42 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     // The model writes the digest token by token; showing that as it arrives is the
     // difference between a 40 second wait and a 40 second wall.
+    render_stream_shell: function () {
+        this.$stream_text = $.make('div', { className: 'NB-digest-stream-text', 'aria-live': 'polite' });
+        this.$stream_progress = $.make('div', { className: 'NB-digest-stream-progress' });
+        this.$stream_note = $.make('div', { className: 'NB-digest-stream-note' },
+            gettext('Text appears here as the model writes it. You can leave this page and come back.'));
+        this.$latest = $.make('button', {
+            type: 'button', className: 'NB-digest-latest NB-hidden'
+        }, gettext('Jump to latest'));
+        this.$result.empty().append($.make('section', { className: 'NB-digest-streaming' }, [
+            this.$stream_note,
+            this.$stream_progress,
+            $.make('div', { className: 'NB-digest-stream' }, [this.$stream_text]),
+            this.$latest
+        ]));
+    },
+
+    stop_stream: function () {
+        if (this.stream_controller) {
+            try { this.stream_controller.abort(); } catch (e) { /* already closed */ }
+            this.stream_controller = null;
+        }
+        if (this.reconnect_timer) {
+            clearTimeout(this.reconnect_timer);
+            this.reconnect_timer = null;
+        }
+    },
+
     stream_digest: function (body) {
         var self = this;
         if (!window.fetch || !window.ReadableStream) {
-            this.generate_blocking(body);
+            this.show_error(gettext('This browser cannot show live text. Use a current browser to generate a digest.'));
+            this.finish_generate();
             return;
         }
+        this.stop_stream();
+        this.stream_controller = window.AbortController ? new AbortController() : null;
         fetch(NEWSBLUR.URLs['ai-digest-stream'], {
             method: 'POST',
             credentials: 'same-origin',
@@ -792,16 +932,56 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': NEWSBLUR.csrf_token()
             },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: this.stream_controller ? this.stream_controller.signal : undefined
         }).then(function (response) {
             if (!response.ok || !response.body) throw new Error('stream unavailable');
             return self.read_stream(response, function (event) {
                 self.handle_stream_event(event);
             });
-        }).catch(function () {
-            // A proxy that swallows the stream must not cost the reader the digest.
-            self.generate_blocking(body);
+        }).then(function () {
+            self.on_stream_lost();
+        }).catch(function (error) {
+            if (error && error.name === 'AbortError') return;
+            self.on_stream_lost();
         });
+    },
+
+    connect_events: function () {
+        var self = this;
+        if (!this.digest_id || this.finished || !this.loading) return;
+        this.stop_stream();
+        this.stream_controller = window.AbortController ? new AbortController() : null;
+        var url = NEWSBLUR.URLs['ai-digest-events'].replace('{digest_id}', this.digest_id);
+        fetch(url + '?after=' + encodeURIComponent(this.last_seq || 0), {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'text/event-stream' },
+            signal: this.stream_controller ? this.stream_controller.signal : undefined
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) {
+                self.handle_stream_event(event);
+            });
+        }).then(function () {
+            self.on_stream_lost();
+        }).catch(function (error) {
+            if (error && error.name === 'AbortError') return;
+            self.on_stream_lost();
+        });
+    },
+
+    on_stream_lost: function () {
+        var self = this;
+        if (!this.loading || this.finished) return;
+        this.$status.removeClass('NB-error').text(gettext('Connection lost — reconnecting…'));
+        if (this.reconnect_timer) return;
+        this.reconnect_timer = setTimeout(function () {
+            self.reconnect_timer = null;
+            if (!self.loading || self.finished) return;
+            if (self.digest_id) self.connect_events();
+            else self.resume_by_client_id();
+        }, 1000);
     },
 
     read_stream: function (response, on_event) {
@@ -810,7 +990,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var buffer = '';
         var pump = function () {
             return reader.read().then(function (chunk) {
-                if (chunk.done) return;
+                if (chunk.done) {
+                    buffer += decoder.decode();
+                    if (buffer.trim()) {
+                        _.each(buffer.split('\n\n'), function (block) {
+                            _.each(block.split('\n'), function (line) {
+                                if (line.indexOf('data: ') !== 0) return;
+                                try { on_event(JSON.parse(line.slice(6))); } catch (e) { /* ignore */ }
+                            });
+                        });
+                    }
+                    return;
+                }
                 buffer += decoder.decode(chunk.value, { stream: true });
                 var index;
                 while ((index = buffer.indexOf('\n\n')) >= 0) {
@@ -829,48 +1020,145 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return pump();
     },
 
+    set_stream_text: function (text) {
+        var main = this.$main && this.$main[0];
+        var near_bottom = true;
+        if (main) {
+            near_bottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120;
+        }
+        this.stream_buffer = text || '';
+        if (!this.$stream_text) this.render_stream_shell();
+        if (this.$stream_text) this.$stream_text.text(this.stream_buffer);
+        if (this.$stream_text && this.$stream_text[0]) {
+            this.$stream_text.toggleClass('NB-streaming', this.loading);
+        }
+        if (main && near_bottom) {
+            this.$main.scrollTop(main.scrollHeight);
+            if (this.$latest) this.$latest.addClass('NB-hidden');
+        } else if (this.$latest) {
+            this.$latest.removeClass('NB-hidden');
+        }
+    },
+
+    set_stream_progress: function (text) {
+        if (this.$stream_progress) this.$stream_progress.text(text || '');
+    },
+
     handle_stream_event: function (event) {
-        if (!event || !event.stage) return;
+        if (!event) return;
+        if (event.seq) {
+            this.last_seq = Math.max(this.last_seq || 0, event.seq);
+            this.save_active_job();
+        }
+        var type = event.type || event.stage;
 
-        if (event.stage === 'start') {
-            this.digest_id = event.digest_id;
-            this.stream_buffer = '';
-            this.$result.empty();
-            this.$stream_text = $.make('div', { className: 'NB-digest-stream-text' });
-            this.$result.append($.make('div', { className: 'NB-digest-stream' }, [this.$stream_text]));
+        if (event.digest_id) this.digest_id = event.digest_id;
+
+        if (type === 'accepted' || type === 'start') {
             this.$status.removeClass('NB-error').text(interpolate(
-                gettext('Reading %(stories)s stories from %(feeds)s sources…'),
-                { stories: event.story_count, feeds: event.feed_count }, true));
+                gettext('Queued: %(stories)s stories from %(feeds)s sources'),
+                { stories: event.story_count || 0, feeds: event.feed_count || 0 }, true));
             return;
         }
-
-        if (event.stage === 'progress') {
-            if ((event.total || 0) > 1) {
-                this.$status.text(interpolate(
-                    gettext('Analysing batch %(done)s of %(total)s…'),
-                    { done: event.done || 0, total: event.total }, true));
+        if (type === 'preparing') {
+            this.$status.removeClass('NB-error').text(interpolate(
+                gettext('Preparing %(stories)s stories from %(feeds)s sources…'),
+                { stories: event.story_count || 0, feeds: event.feed_count || 0 }, true));
+            return;
+        }
+        if (type === 'progress') {
+            var done = event.done || 0;
+            var total = event.total || 0;
+            this.$status.removeClass('NB-error').text(total > 1
+                ? interpolate(gettext('Analysing batch %(done)s of %(total)s…'), { done: done, total: total }, true)
+                : gettext('Generating the digest…'));
+            this.set_stream_progress(total > 1
+                ? interpolate(gettext('Batch %(done)s of %(total)s'), { done: done, total: total }, true)
+                : gettext('Preparing the response'));
+            return;
+        }
+        if (type === 'content_delta' || type === 'delta') {
+            this.set_stream_text((this.stream_buffer || '') + (event.text || ''));
+            this.$status.removeClass('NB-error').text(gettext('Generating — live text is arriving…'));
+            this.set_stream_progress(gettext('Receiving text from the model'));
+            return;
+        }
+        if (type === 'finalizing') {
+            this.$status.removeClass('NB-error').text(gettext('Checking citations and saving the result…'));
+            this.set_stream_progress(gettext('Finalizing'));
+            return;
+        }
+        if (type === 'snapshot') {
+            if (event.overview) this.set_stream_text(event.overview);
+            if (event.digest) {
+                this.finished = true;
+                this.finish_generate();
+                this.clear_active_job();
+                this.render_result(event.digest);
+                return;
             }
+            var status_text = {
+                pending: gettext('Queued for the background worker…'),
+                running: gettext('Generating — the task is still running…'),
+                cancelled: gettext('Generation was cancelled.'),
+                error: event.error || gettext('The digest failed.')
+            }[event.status] || gettext('Reconnected to the digest task.');
+            this.$status.toggleClass('NB-error', event.status === 'error').text(status_text);
             return;
         }
-
-        if (event.stage === 'delta') {
-            this.stream_buffer += event.text || '';
-            if (this.$stream_text) this.$stream_text.text(this.stream_buffer);
-            return;
-        }
-
-        if (event.stage === 'done') {
-            this.$stream_text = null;
+        if (type === 'completed' || type === 'done') {
+            this.finished = true;
             this.finish_generate();
-            this.render_result(event.digest);
+            this.clear_active_job();
+            var digest = event.digest || event;
+            this.digest_id = digest.id || this.digest_id;
+            this.render_result(digest);
             return;
         }
-
-        if (event.stage === 'error') {
-            this.$stream_text = null;
+        if (type === 'canceled') {
+            this.finished = true;
             this.finish_generate();
+            this.clear_active_job();
+            this.$status.removeClass('NB-error').text(gettext('Generation cancelled.'));
+            this.$result.prepend($.make('div', { className: 'NB-digest-partial-warning' },
+                gettext('Cancelled — this partial text is not a complete digest.')));
+            return;
+        }
+        if (type === 'failed' || type === 'error') {
+            this.finished = true;
+            this.finish_generate();
+            this.clear_active_job();
             this.show_error(event.message, event.retry_after, event);
+            return;
         }
+    },
+
+    cancel_generate: function () {
+        var self = this;
+        if (!this.digest_id || this.cancelling) return;
+        this.cancelling = true;
+        this.update_primary();
+        this.$status.removeClass('NB-error').text(gettext('Asking the worker to stop…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', this.digest_id),
+            type: 'POST',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.cancelling = false;
+                    self.update_primary();
+                    NEWSBLUR.utils.show_message((payload && payload.message) || gettext('Could not cancel that digest.'));
+                    return;
+                }
+                self.$status.text(gettext('Cancelling — waiting for the worker to stop…'));
+            },
+            error: function () {
+                self.cancelling = false;
+                self.update_primary();
+                NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+            }
+        });
     },
 
     generate_blocking: function (body) {
@@ -972,7 +1260,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     finish_generate: function () {
         this.loading = false;
-        this.$generate.prop('disabled', false).text(gettext('Generate'));
+        this.cancelling = false;
+        this.stop_stream();
         this.update_foot();
     },
 
@@ -1008,7 +1297,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 hours: payload.window_hours
             }, true));
 
+        var partial_state = !!(payload.partial || (payload.options && payload.options.partial));
         var $tools = $.make('div', { className: 'NB-digest-tools' }, [
+            $.make('span', { className: 'NB-digest-state' }, partial_state ? gettext('Partial') : gettext('Completed')),
             $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
             $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download')),
             $.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate'))
@@ -1032,13 +1323,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $sources.append(self.render_source_row(section));
         });
 
-        // Two columns on a wide screen: the themes stay put on the left while the
-        // per-source detail scrolls on the right. A single 48rem column left a third
-        // of the pane empty.
         var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
-        var grid_class = payload.fallback ? 'NB-digest-grid NB-digest-grid-wide' : 'NB-digest-grid';
-        var $grid = $.make('div', { className: grid_class }, [$summary, $sources]);
-        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools, $grid]);
+        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools, $summary]);
+        var partial = !!(payload.partial || (payload.options && payload.options.partial));
+        if (partial) {
+            $doc.prepend($.make('div', { className: 'NB-digest-partial-warning' },
+                gettext('Partial result — the model reached its output limit. The summary is readable but not complete.')));
+        }
+        var $source_details = $.make('details', { className: 'NB-digest-source-disclosure' }, [
+            $.make('summary', {}, interpolate(gettext('Sources (%(count)s)'), {
+                count: (payload.sections || []).length
+            }, true)),
+            $sources
+        ]);
+        $doc.append($source_details);
         this.$result.empty().append($doc);
     },
 
@@ -1381,13 +1679,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 self.$history.addClass('NB-hidden');
                 var bullets = payload.digest.bullets || [];
                 self.render_result({
+                    id: payload.digest.id,
                     bullets: bullets,
                     overview: payload.digest.overview,
                     fallback: !bullets.length,
                     sections: payload.digest.sections,
                     feed_count: payload.digest.feed_count,
                     story_count: payload.digest.story_count,
-                    window_hours: payload.digest.window_hours
+                    window_hours: payload.digest.window_hours,
+                    options: payload.digest.options || {},
+                    partial: !!(payload.digest.options && payload.digest.options.partial)
                 });
             }
         });

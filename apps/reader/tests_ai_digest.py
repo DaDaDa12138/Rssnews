@@ -741,7 +741,11 @@ class StreamTests(DigestBase):
         self.assertEqual(digest["status"], "done")
         self.assertEqual(digest["bullets"][0]["label"], "政策")
         self.assertEqual(digest["bullets"][0]["text"], "利率保持不变")
-        self.assertEqual(AIDigest.objects.get(pk=digest["id"]).story_count, 1)
+        stored = AIDigest.objects.get(pk=digest["id"])
+        self.assertEqual(stored.story_count, 1)
+        self.assertIn("sent", stored.options)
+        self.assertEqual(stored.options["prompt_version"], ai_summary.DIGEST_PROMPT_VERSION)
+        self.assertIn("citation_audit", stored.options)
 
     def test_digest_stream_reports_a_model_failure(self):
         self.story(self.feed_a, "Rates hold")

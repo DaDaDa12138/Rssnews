@@ -1180,6 +1180,24 @@ def ai_digest_stream(request):
             if result is None:
                 raise ai_summary.AISummaryError(-1, "the AI endpoint returned nothing")
 
+            allowed_hashes = {
+                getattr(story, "story_hash", "")
+                for group in ctx["groups"]
+                for story in group["stories"]
+                if getattr(story, "story_hash", "")
+            }
+            audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
+            sent = result.get("sent") or {
+                "sent_count": len(allowed_hashes),
+                "sent_story_hashes": sorted(allowed_hashes),
+                "truncated": False,
+            }
+            options = dict(digest.options or {})
+            options.update({
+                "sent": sent,
+                "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+                "citation_audit": audit,
+            })
             updated = AIDigest.objects.filter(
                 pk=digest.pk, status="running", cancel_requested=False
             ).update(
@@ -1188,6 +1206,7 @@ def ai_digest_stream(request):
                 sections=build_sections(ctx["groups"], result),
                 story_count=ctx["total"],
                 model_name=config.model or "",
+                options=options,
                 status="done",
                 error="",
             )

@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           NET=rssnews-smoke
           cleanup() {
-            docker rm -f smoke-web smoke-pg smoke-redis >/dev/null 2>&1 || true
+            docker rm -f smoke-nginx smoke-web smoke-pg smoke-redis >/dev/null 2>&1 || true
             docker network rm "$NET" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
@@ -96,7 +96,7 @@ jobs:
             -e SECRET_KEY=smoke-only-secret-key-not-for-production
             -e ALLOWED_HOSTS=127.0.0.1,localhost
             -e NEWSBLUR_URL=http://127.0.0.1:18080
-            -e CSRF_TRUSTED_ORIGINS=http://127.0.0.1:18080
+            -e CSRF_TRUSTED_ORIGINS=http://127.0.0.1:18080,http://127.0.0.1:18081
             -e POSTGRES_HOST=smoke-pg -e POSTGRES_PORT=5432
             -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only
             -e REDIS_HOST=smoke-redis -e REDIS_PORT=6379
@@ -115,7 +115,40 @@ jobs:
           STATIC_PATH="$(docker run --rm "$IMAGE_REPO:$IMAGE_TAG" python -c \
             "import json; d=json.load(open('/srv/newsblur/static/staticfiles.json')); print(next(iter(d['paths'])))")"
           curl -fsS "http://127.0.0.1:18080/static/$STATIC_PATH" >/dev/null
-          echo "image smoke PASS: live, ready, static/$STATIC_PATH"
+
+          # Browser E2E runs against the immutable candidate image, not a
+          # post-deploy production URL. Nginx fronts gunicorn and the image's
+          # collected static directory so the real JS/CSS/fonts are exercised.
+          docker exec -d smoke-web python -m http.server 18082 --directory /srv/newsblur/static
+          cat > /tmp/r18-nginx.conf <<'NGINX'
+          events {}
+          http {
+            server {
+              listen 80;
+              location /static/ { proxy_pass http://smoke-web:18082/; }
+              location / {
+                proxy_pass http://smoke-web:8000;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+              }
+            }
+          }
+          NGINX
+          docker run -d --name smoke-nginx --network "$NET" -p 18081:80 \
+            -v /tmp/r18-nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.27
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18081/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18081/_health/live
+          TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
+          STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
+          SMOKE_R18=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+            SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
+            SMOKE_STORY_HASH="$STORY_HASH" \
+            node tests/browser/smoke.mjs
+          echo "image smoke PASS: live, ready, static/$STATIC_PATH, browser E2E"
 
       - name: Save compressed candidate archive
         run: |

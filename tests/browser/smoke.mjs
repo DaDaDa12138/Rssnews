@@ -37,6 +37,7 @@ const CHROME_CANDIDATES = [
 ].filter(Boolean);
 
 const AUTOLOGIN_PATH = process.env.SMOKE_AUTOLOGIN_PATH || '';
+const STORY_HASH = process.env.SMOKE_STORY_HASH || '';
 const AUTOLOGIN_ENDPOINT = AUTOLOGIN_PATH
   ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH.split('?')[0]}`
   : `${BASE_URL}/reader/dev/autologin/${USER}/`;
@@ -663,6 +664,65 @@ flow('preferences modal opens and closes', async (browser) => {
   assert(closed.focusRestored, 'focus did not return to the control that opened the dialog');
   assert(closed.readerInert === false, 'the page behind the dialog is still inert');
 });
+
+if (process.env.SMOKE_R18 === '1') {
+  flow('digest preview snapshots a selection and marks the rail', async (browser) => {
+    await browser.navigate(`${BASE_URL}/digest`);
+    await browser.waitFor('document.querySelector(".NB-digest-picker")', {
+      describe: 'the digest picker',
+    });
+    await browser.waitFor('document.querySelector(".NB-digest-feed")', {
+      describe: 'a digest feed row',
+    });
+    await browser.evaluate('document.querySelector(".NB-digest-feed").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-intro-generate")', {
+      describe: 'the preview button',
+    });
+    await browser.evaluate('document.querySelector(".NB-digest-intro-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-preview-stats")', {
+      describe: 'the structured preview',
+    });
+    const state = await browser.evaluate(`(() => {
+      const active = document.querySelector('#NB-rail .NB-rail-item.NB-active');
+      const view = NEWSBLUR.app && NEWSBLUR.app.ai_digest;
+      return {
+        rail: active && active.getAttribute('data-rail-action'),
+        aria: active && active.getAttribute('aria-current'),
+        token: Boolean(view && view.preview_token),
+        stats: document.querySelector('.NB-digest-preview-stats').innerText,
+        snapshot: document.querySelector('.NB-digest-snapshot-note') && document.querySelector('.NB-digest-snapshot-note').innerText,
+      };
+    })()`);
+    assert(state.rail === 'digest', `digest rail is not active: ${state.rail}`);
+    assert(state.aria === 'page', 'digest rail lacks aria-current=page');
+    assert(state.token, 'preview did not return a bounded snapshot token');
+    assert(/Picked/.test(state.stats), 'preview stats are missing');
+    assert(/Preview snapshot/.test(state.snapshot || ''), 'preview snapshot note is missing');
+  });
+
+  flow('briefs history tab and saved knowledge are reachable', async (browser) => {
+    await browser.navigate(`${BASE_URL}/reader/briefs/?tab=history`);
+    await browser.waitFor('document.querySelector("#NB-briefs-history")', {
+      describe: 'the history tab panel',
+    });
+    const briefs = await browser.evaluate(`(() => ({
+      panel: Boolean(document.querySelector('#NB-briefs-history')),
+      current: document.querySelector('#NB-rail .NB-rail-item.NB-active')?.getAttribute('data-rail-action'),
+      tab: document.querySelector('.NB-briefs-tabs a[aria-current="page"]')?.getAttribute('href'),
+    }))()`);
+    assert(briefs.panel, 'history panel is missing');
+    assert(briefs.current === 'briefs', `briefs rail is not active: ${briefs.current}`);
+    assert(/tab=history/.test(briefs.tab || ''), `history tab is not selected: ${briefs.tab}`);
+
+    await browser.navigate(`${BASE_URL}/saved`);
+    await browser.waitFor('document.body.innerText.includes("Grid stable after the storm")', {
+      describe: 'the seeded saved story',
+    });
+    assert(STORY_HASH, 'SMOKE_STORY_HASH is required for the R18 knowledge flow');
+    const knowledge = await browser.evaluate(`fetch('/reader/knowledge/highlights?story_hash=' + encodeURIComponent(${JSON.stringify(STORY_HASH)})).then((r) => r.json())`);
+    assert(knowledge.code === 1 && knowledge.highlights.some((item) => item.note === 'Check the substation count later.'), 'saved highlight note is not exposed by the knowledge API');
+  });
+}
 
 async function main() {
   const browser = await openBrowser();

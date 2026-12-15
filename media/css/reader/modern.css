@@ -9600,3 +9600,14 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     text-decoration: none;
 }
 .NB-knowledge-entry:hover { text-decoration: underline; }
+
+.NB-digest-cancelled-warning {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--NB-border, #d9d5cc);
+  border-radius: 7px;
+  background: var(--NB-surface-2, #f4f2ec);
+  color: var(--NB-text, #2f2c26);
+  font-size: 13px;
+  line-height: 1.5;
+}

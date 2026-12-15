@@ -1298,8 +1298,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }, true));
 
         var partial_state = !!(payload.partial || (payload.options && payload.options.partial));
+        var digest_status = payload.status || '';
+        var cancelled_state = digest_status === 'cancelled';
+        var failed_state = digest_status === 'error' || digest_status === 'failed';
+        var state_label = cancelled_state ? gettext('Cancelled')
+            : (failed_state ? gettext('Failed')
+            : (partial_state ? gettext('Partial') : gettext('Completed')));
         var $tools = $.make('div', { className: 'NB-digest-tools' }, [
-            $.make('span', { className: 'NB-digest-state' }, partial_state ? gettext('Partial') : gettext('Completed')),
+            $.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label),
             $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
             $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download')),
             $.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate'))
@@ -1326,7 +1332,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
         var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools, $summary]);
         var partial = !!(payload.partial || (payload.options && payload.options.partial));
-        if (partial) {
+        if (cancelled_state) {
+            $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
+                bullets.length || payload.overview
+                    ? gettext('Generation cancelled. This is the text saved before cancellation; it is not a complete digest.')
+                    : gettext('Generation cancelled. No summary was saved.')));
+        } else if (failed_state) {
+            $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
+                payload.error ? interpolate(gettext('Generation failed: %(error)s'), { error: payload.error }, true)
+                    : gettext('Generation failed. No summary was saved.')));
+        } else if (partial) {
             $doc.prepend($.make('div', { className: 'NB-digest-partial-warning' },
                 gettext('Partial result — the model reached its output limit. The summary is readable but not complete.')));
         }
@@ -1688,6 +1703,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     story_count: payload.digest.story_count,
                     window_hours: payload.digest.window_hours,
                     options: payload.digest.options || {},
+                    status: payload.digest.status,
+                    error: payload.digest.error,
                     partial: !!(payload.digest.options && payload.digest.options.partial)
                 });
             }

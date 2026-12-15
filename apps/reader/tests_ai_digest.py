@@ -2,6 +2,7 @@
 
 import json
 import time
+from pathlib import Path
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
@@ -9,7 +10,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from apps.reader import ai_summary
@@ -847,3 +848,11 @@ class StreamTests(DigestBase):
         self.assertEqual(events[0]["count"], 1)
         self.assertEqual([event["stage"] for event in events][-1], "result")
         self.assertEqual(events[-1]["text"], "监管是这半个月最硬的一条线。")
+
+
+class HistoryStatusJsTests(SimpleTestCase):
+    def test_cancelled_history_is_rendered_as_cancelled_not_completed(self):
+        js = (Path(settings.BASE_DIR) / "media/js/newsblur/reader/reader_ai_digest.js").read_text()
+        self.assertIn("status: payload.digest.status", js)
+        self.assertIn("Generation cancelled. No summary was saved.", js)
+        self.assertIn("NB-digest-state-' + digest_status", js)

@@ -557,7 +557,10 @@ class ScheduleApiTests(TestCase):
             "citations": {},
         }]
         digest.save(update_fields=["sections"])
-        response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
+        response = self.client.get(
+            "/reader/ai/brief/%s/" % digest.pk,
+            HTTP_ACCEPT_LANGUAGE="zh-hans",
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'class="NB-brief-page" lang="ko"')
         self.assertContains(response, 'class="NB-brief-source-line" lang="ko"')

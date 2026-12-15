@@ -1504,7 +1504,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             start: start,
             end: end,
             content_hash: this.model.get("story_hash") || "",
-            language: this.model.get("story_language") || document.documentElement.lang || "",
+            language: this.model.get("story_language") || this.model.get("language") || "",
             representation: "original"
         };
     },

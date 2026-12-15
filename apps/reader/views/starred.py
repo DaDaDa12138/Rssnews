@@ -9,6 +9,7 @@ import uuid
 from django.views.decorators.http import require_GET, require_POST
 
 from ._base import *  # noqa: F401,F403
+from apps.reader.models import StoryTag
 
 
 
@@ -344,7 +345,7 @@ def _clean_highlight_fields(data):
     representation = data.get("representation") or "original"
     if representation not in ("original", "translated"):
         representation = "original"
-    language = (data.get("language") or "")[:32]
+    language = (data.get("language") or "und")[:32]
     content_hash = (data.get("content_hash") or "")[:64]
     fields = {
         "quote": quote,
@@ -721,6 +722,9 @@ def knowledge_export(request):
         lines += [saved.story_permalink, ""]
     if saved.user_notes:
         lines += ["## %s" % gettext("Notes"), "", saved.user_notes, ""]
+    tags = list(StoryTag.for_story(user.pk, story_hash) or [])
+    if tags:
+        lines += ["## %s" % gettext("Tags"), "", ", ".join(tags), ""]
     highlights = [_normalize_highlight(item) for item in (saved.highlights or [])]
     if highlights:
         lines += ["## %s" % gettext("Highlights"), ""]

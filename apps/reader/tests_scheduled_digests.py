@@ -543,9 +543,22 @@ class ScheduleApiTests(TestCase):
             story_count=1,
             options={"output_language": "ko"},
         )
+        digest.sections = [{
+            "title": "BBC News",
+            "line": "한국어 섹션 요약",
+            "stories": [{
+                "title": "한국어 기사 제목",
+                "permalink": "https://example.com/ko",
+                "lang": "ko",
+            }],
+            "citations": {},
+        }]
+        digest.save(update_fields=["sections"])
         response = self.client.get("/reader/ai/brief/%s/" % digest.pk)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="NB-brief-overview-card" lang="ko"')
+        self.assertContains(response, 'class="NB-brief-page" lang="ko"')
+        self.assertContains(response, 'class="NB-brief-source-line" lang="ko"')
+        self.assertContains(response, 'lang="ko">한국어 기사 제목</a>')
 
     def test_brief_page_falls_back_to_the_input_manifest(self):
         feed = Feed.objects.create(

@@ -5,7 +5,7 @@
 {% block app_section %}{% trans "AI briefs" %}{% endblock %}
 
 {% block app_content %}
-<article class="NB-brief-page">
+<article class="NB-brief-page" lang="{{ brief_language }}">
   <nav class="NB-app-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
     <a href="{% url 'briefs-workspace' %}">{% trans "AI briefs" %}</a>
     <span aria-hidden="true">/</span>
@@ -64,15 +64,15 @@
           <span class="NB-brief-source-index">{{ forloop.counter|stringformat:"02d" }}</span>
           <h2>{{ section.title }}</h2>
         </div>
-        {% if section.line %}<p class="NB-brief-source-line">{{ section.line|ai_rich:section.citations }}</p>{% endif %}
+        {% if section.line %}<p class="NB-brief-source-line" lang="{{ brief_language }}">{{ section.line|ai_rich:section.citations }}</p>{% endif %}
         {% if section.stories %}
         <ul class="NB-brief-story-list">
           {% for story in section.stories %}
           <li>
             <span class="NB-brief-story-dot" aria-hidden="true"></span>
             {% if story.permalink %}
-            <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer">{{ story.title }}</a>
-            {% else %}{{ story.title }}{% endif %}
+            <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer"{% if story.lang %} lang="{{ story.lang }}"{% endif %}>{{ story.title }}</a>
+            {% else %}{% if story.lang %}<span lang="{{ story.lang }}">{{ story.title }}</span>{% else %}{{ story.title }}{% endif %}{% endif %}
             {% if story.feed_title %}<span class="NB-app-meta">{{ story.feed_title }}</span>{% endif %}
           </li>
           {% endfor %}

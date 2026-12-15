@@ -411,9 +411,11 @@ def ai_brief_page(request, digest_id):
             ).strip()
             if not permalink.startswith(("http://", "https://")):
                 permalink = ""
+            title = story.get("title") or story.get("story_title") or ""
             stories.append({
-                "title": story.get("title") or story.get("story_title") or "",
+                "title": title,
                 "permalink": permalink,
+                "lang": ai_language.guess_language(title) or "",
             })
         sections.append({
             "title": section.get("title") or "",
@@ -473,9 +475,11 @@ def ai_brief_page(request, digest_id):
             permalink = (row.get("story_permalink") or "").strip()
             if not permalink.startswith(("http://", "https://")):
                 permalink = ""
+            title = row.get("story_title") or ""
             stories.append({
-                "title": row.get("story_title") or "",
+                "title": title,
                 "permalink": permalink,
+                "lang": ai_language.guess_language(title) or "",
             })
         if stories:
             sections.append({"title": _("Stories"), "line": "", "stories": stories, "citations": {}})

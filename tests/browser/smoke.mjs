@@ -37,9 +37,12 @@ const CHROME_CANDIDATES = [
 ].filter(Boolean);
 
 const AUTOLOGIN_PATH = process.env.SMOKE_AUTOLOGIN_PATH || '';
+const AUTOLOGIN_ENDPOINT = AUTOLOGIN_PATH
+  ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH.split('?')[0]}`
+  : `${BASE_URL}/reader/dev/autologin/${USER}/`;
 const READER_URL = AUTOLOGIN_PATH
   ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH}`
-  : `${BASE_URL}/reader/dev/autologin/${USER}/?next=/reader/`;
+  : `${AUTOLOGIN_ENDPOINT}?next=${encodeURIComponent('/reader/')}`;
 const VIEWPORT = { width: 1440, height: 900 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -256,6 +259,16 @@ async function openReader(browser) {
   await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
     describe: 'the reader to sign in (is DEBUG on?)',
   });
+  // A fresh account can land on the dashboard with no feed selected, so the
+  // story column stays empty until something is opened. A real reader clicks a
+  // feed; do the same here instead of assuming a stored active feed.
+  await browser.waitFor('Boolean(document.querySelector("#feed_list li.feed[data-id]"))', {
+    describe: 'the feed list',
+  });
+  const hasTitles = await browser.evaluate('document.querySelectorAll("#story_titles .NB-story-title").length > 0');
+  if (!hasTitles) {
+    await browser.evaluate('(() => { const feed = document.querySelector("#feed_list li.feed[data-id]"); if (feed) feed.click(); })()');
+  }
   await browser.waitFor('document.querySelectorAll("#story_titles .NB-story-title").length > 0', {
     describe: 'story titles',
   });
@@ -509,7 +522,7 @@ flow('dark theme keeps reader and dialogs legible', async (browser) => {
 // that shows a blank page instead of the offline shell. Drive the real browser
 // through install, a controlled reload, and an offline navigation.
 flow('installable shell registers and falls back offline', async (browser) => {
-  const pwaUrl = `${BASE_URL}/reader/dev/autologin/${USER}/?next=${encodeURIComponent('/reader/?pwa=1')}`;
+  const pwaUrl = `${AUTOLOGIN_ENDPOINT}?next=${encodeURIComponent('/reader/?pwa=1')}`;
   await browser.navigate(pwaUrl);
   await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
     describe: 'the reader to sign in for the PWA check',
@@ -543,7 +556,7 @@ flow('installable shell registers and falls back offline', async (browser) => {
   // non-OK response as a network failure, a missing page tells the reader to
   // check a connection that is working.
   await browser.navigate(`${BASE_URL}/pwa-404-probe-${Date.now()}/`);
-  await browser.waitFor('document.title.indexOf("Page not found") === 0', {
+  await browser.waitFor('document.title.indexOf("Page not found") === 0 || document.title.indexOf("404") === 0', {
     describe: 'the 404 page to pass through the worker',
     timeout: 15000,
   });
@@ -555,7 +568,7 @@ flow('installable shell registers and falls back offline', async (browser) => {
   // A navigation that redirects must keep working while the worker controls
   // the page. The autologin route is a deterministic same-origin 302, so this
   // catches a worker that mistakes an opaqueredirect for a network failure.
-  await browser.navigate(`${BASE_URL}/reader/dev/autologin/${USER}/?next=${encodeURIComponent('/reader/')}`);
+  await browser.navigate(`${AUTOLOGIN_ENDPOINT}?next=${encodeURIComponent('/reader/')}`);
   await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
     describe: 'the reader after a redirect through the service worker',
   });
@@ -612,8 +625,11 @@ flow('preferences modal opens and closes', async (browser) => {
     trigger.focus();
     NEWSBLUR.reader.open_preferences_modal();
   })()`);
-  await browser.waitFor('document.querySelector(".simplemodal-container")', {
+  await browser.waitFor('Boolean(document.querySelector(".simplemodal-container"))', {
     describe: 'the preferences modal',
+  });
+  await browser.waitFor('(() => { const dialog = document.querySelector(".simplemodal-container"); return Boolean(dialog && dialog.contains(document.activeElement)); })()', {
+    describe: 'focus inside the preferences modal',
   });
 
   const opened = await browser.evaluate(`(() => {

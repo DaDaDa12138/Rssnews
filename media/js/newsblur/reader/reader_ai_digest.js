@@ -659,7 +659,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         ]);
 
         var content = payload.content || {};
-        var language_names = {zh: gettext('Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
+        var language_names = {zh: gettext('Chinese'), 'zh-Hans': gettext('Simplified Chinese'), 'zh-Hant': gettext('Traditional Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
         var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([

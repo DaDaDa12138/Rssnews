@@ -1,8 +1,8 @@
 {
   "round": "R18",
   "version": "v0.18.0",
-  "status": "candidate_released",
-  "generated_at_utc": "2026-12-15T06:59:58.014896+00:00",
+  "status": "released",
+  "generated_at_utc": "2026-12-15T07:12:00Z",
   "baseline": {
     "version": "v0.17.0",
     "code": "c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96",
@@ -16,7 +16,7 @@
   "head": {
     "code": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
     "branch": "main",
-    "docs_commit": null
+    "docs_commit": "1d8667947fc6bb6c15e4f3ae5795a8603bacb31c"
   },
   "deployed": {
     "image": "rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43",
@@ -211,9 +211,9 @@
   "release": {
     "tag": "v0.18.0",
     "commit": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
-    "url": null,
-    "published": false,
-    "docs_commit": null
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.18.0",
+    "published": true,
+    "docs_commit": "1d8667947fc6bb6c15e4f3ae5795a8603bacb31c"
   },
   "evidence": {
     "report": "docs/reports/R18_DEVELOPMENT_REPORT.md",

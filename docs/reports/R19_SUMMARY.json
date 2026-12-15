@@ -1,8 +1,8 @@
 {
   "round": "R19",
   "version": "v0.19.0",
-  "status": "verified_pending_release",
-  "generated_at_utc": "2026-12-15T09:50:00Z",
+  "status": "released",
+  "generated_at_utc": "2026-12-15T09:56:30Z",
   "baseline": {
     "version": "v0.18.0",
     "code": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
@@ -16,7 +16,7 @@
   "head": {
     "code": "5fa8dd1a6100cb084d22000e6e941a10847aef4f",
     "branch": "main",
-    "docs_commit": null
+    "docs_commit": "e23a6f9bfeca8d0fb8e704afad1240fcdd4be47d"
   },
   "deployed": {
     "image": "rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45",
@@ -164,9 +164,9 @@
   "release": {
     "tag": "v0.19.0",
     "commit": "5fa8dd1a6100cb084d22000e6e941a10847aef4f",
-    "url": null,
-    "published": false,
-    "docs_commit": null
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.19.0",
+    "published": true,
+    "docs_commit": "e23a6f9bfeca8d0fb8e704afad1240fcdd4be47d"
   },
   "limits": [
     "Candidate E2E lacks live stream flow; local 13/13 and production cover it.",
@@ -176,5 +176,11 @@
     "Citation semantic audit not rerun.",
     "Legacy schedule/translation/Ask/notification regressions not rerun.",
     "Production observation 30 minutes, not 24 hours."
-  ]
+  ],
+  "audit": {
+    "total": 13,
+    "RESOLVED": 7,
+    "PARTIAL": 4,
+    "MAINTENANCE": 2
+  }
 }

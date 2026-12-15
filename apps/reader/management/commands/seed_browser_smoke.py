@@ -63,7 +63,10 @@ class Command(BaseCommand):
                 "story_date": now - datetime.timedelta(hours=1),
             },
         )
-        UserSubscription.objects.get_or_create(user=user, feed=feed, defaults={"active": True})
+        UserSubscription.objects.update_or_create(
+            user=user, feed=feed,
+            defaults={"active": True, "unread_count_positive": 1, "oldest_unread_story_date": story.story_date},
+        )
         MStarredStory.objects.update_or_create(
             user_id=user.pk,
             story_guid=story.story_guid,

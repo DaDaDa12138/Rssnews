@@ -55,6 +55,9 @@ class AppShellTests(TestCase):
         html = open("templates/reader/feeds_skeleton.xhtml", encoding="utf-8").read()
         self.assertIn('href="/saved" data-sheet-action="saved"', html)
         self.assertNotIn('href="/saved/" data-sheet-action="saved"', html)
+        js = open("media/js/newsblur/views/mobile_sheet.js", encoding="utf-8").read()
+        self.assertIn("window.location.href = '/saved';", js)
+        self.assertNotIn("window.location.href = '/saved/';", js)
 
     def test_mobile_rail_keeps_saved_out_of_the_five_slots(self):
         css = open("media/css/reader/modern.css", encoding="utf-8").read()

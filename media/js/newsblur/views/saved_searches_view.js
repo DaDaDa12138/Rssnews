@@ -927,7 +927,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
             '<label>' + gettext('Cadence') + '<select name="cadence"><option value="daily">' + gettext('Daily') + '</option><option value="weekly">' + gettext('Weekly') + '</option></select></label>',
             '<label>' + gettext('Local time') + '<input type="time" name="local_time" value="09:00" required></label>',
             '<label class="NB-brief-weekday">' + gettext('Weekday') + '<select name="weekday"><option value="0">' + gettext('Monday') + '</option><option value="1">' + gettext('Tuesday') + '</option><option value="2">' + gettext('Wednesday') + '</option><option value="3">' + gettext('Thursday') + '</option><option value="4">' + gettext('Friday') + '</option><option value="5">' + gettext('Saturday') + '</option><option value="6">' + gettext('Sunday') + '</option></select></label>',
-            '<label>' + gettext('Timezone') + '<select name="timezone"><option>Asia/Shanghai</option><option>UTC</option><option>America/New_York</option><option>America/Los_Angeles</option><option>Europe/London</option></select></label>',
+            '<label>' + gettext('Timezone') + '<select name="timezone"><option>Asia/Shanghai</option><option>Asia/Tokyo</option><option>Asia/Seoul</option><option>Asia/Taipei</option><option>Asia/Hong_Kong</option><option>Asia/Singapore</option><option>UTC</option><option>Europe/London</option><option>Europe/Berlin</option><option>Europe/Paris</option><option>America/New_York</option><option>America/Chicago</option><option>America/Los_Angeles</option><option>America/Toronto</option><option>Australia/Sydney</option></select></label>',
             '<label>' + gettext('Window (hours)') + '<input type="number" name="window_hours" min="1" max="168" value="24"></label>',
             '</div>',
             '<label>' + gettext('Source') + '<select name="scope_kind"><option value="all">' + gettext('All subscriptions') + '</option><option value="feeds">' + gettext('Selected feeds') + '</option><option value="folder">' + gettext('A folder') + '</option><option value="topic">' + gettext('A topic') + '</option></select></label>',
@@ -1077,7 +1077,11 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.find('select[name=cadence]').val(item.cadence);
         $dialog.find('input[name=local_time]').val(item.local_time);
         $dialog.find('select[name=weekday]').val(String(item.weekday == null ? 0 : item.weekday));
-        $dialog.find('select[name=timezone]').val(item.timezone);
+        var $timezone = $dialog.find('select[name=timezone]');
+        if (item.timezone && !$timezone.find('option').filter(function () { return this.value === item.timezone; }).length) {
+            $timezone.append($('<option>').val(item.timezone).text(item.timezone));
+        }
+        $timezone.val(item.timezone);
         $dialog.find('select[name=scope_kind]').val(item.scope_kind);
         $dialog.find('input[name=feed_ids]').val((item.feed_ids || []).join(', '));
         $dialog.find('select[name=folder]').val(item.folder || '');

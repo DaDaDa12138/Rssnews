@@ -71,6 +71,11 @@ class AppShellTests(TestCase):
         css = open("media/css/reader/modern.css", encoding="utf-8").read()
         self.assertIn(".NB-feedbar { position: relative; z-index: 20; }", css)
 
+    def test_schedule_editor_preserves_an_unlisted_timezone(self):
+        js = open("media/js/newsblur/views/saved_searches_view.js", encoding="utf-8").read()
+        self.assertIn("<option>Asia/Tokyo</option>", js)
+        self.assertIn("$timezone.append($('<option>').val(item.timezone).text(item.timezone));", js)
+
     def test_tablet_reader_uses_the_sidebar_drawer(self):
         # At 1024 the three panes left the article a strip; the shell switches to
         # a two-pane reading layout and keeps the feed list behind a drawer.

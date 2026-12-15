@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.reader.models import UserSubscription
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 
 
@@ -51,47 +51,47 @@ class Command(BaseCommand):
             "Engineers restored two substations before dawn.</p>"
             "<p>Residents were asked to report downed lines and avoid damaged equipment.</p>"
         )
-        story_hash = "%s:r18smoke" % feed.pk
-        story, _ = MStory.objects.update_or_create(
-            story_hash=story_hash,
-            defaults={
-                "story_feed_id": feed.pk,
-                "story_guid": "r18-smoke-guid",
-                "story_title": "Grid stable after the storm, operator says",
-                "story_permalink": "https://example.invalid/r18-smoke",
-                "story_content_z": zlib.compress(body.encode("utf-8")),
-                "story_date": now - datetime.timedelta(hours=1),
-            },
-        )
+        story = MStory.objects.filter(story_guid="r18-smoke-guid").first()
+        if story is None:
+            story = MStory()
+        story.story_feed_id = feed.pk
+        story.story_guid = "r18-smoke-guid"
+        story.story_title = "Grid stable after the storm, operator says"
+        story.story_permalink = "https://example.invalid/r18-smoke"
+        story.story_content_z = zlib.compress(body.encode("utf-8"))
+        story.story_date = now - datetime.timedelta(hours=1)
+        story.save()
+        story_hash = story.story_hash
         UserSubscription.objects.update_or_create(
             user=user, feed=feed,
             defaults={"active": True, "unread_count_positive": 1, "oldest_unread_story_date": story.story_date},
         )
-        MStarredStory.objects.update_or_create(
-            user_id=user.pk,
-            story_guid=story.story_guid,
-            defaults={
-                "starred_date": now,
-                "starred_updated": now,
-                "story_feed_id": feed.pk,
-                "story_date": story.story_date,
-                "story_title": story.story_title,
-                "story_permalink": story.story_permalink,
-                "story_hash": story_hash,
-                "highlights": [{
-                    "id": "r18-smoke-highlight",
-                    "quote": "Engineers restored two substations before dawn.",
-                    "prefix": " ",
-                    "suffix": " Residents were asked",
-                    "start": 87,
-                    "end": 138,
-                    "content_hash": "r18-smoke",
-                    "language": "en",
-                    "representation": "original",
-                    "note": "Check the substation count later.",
-                    "created_at": now.isoformat(),
-                    "updated_at": now.isoformat(),
-                }],
-            },
+        UserSubscriptionFolders.objects.update_or_create(
+            user=user, defaults={"folders": json.dumps([feed.pk])}
         )
+        starred = MStarredStory.objects.filter(user_id=user.pk, story_guid=story.story_guid).first()
+        if starred is None:
+            starred = MStarredStory(user_id=user.pk, story_guid=story.story_guid)
+        starred.starred_date = now
+        starred.starred_updated = now
+        starred.story_feed_id = feed.pk
+        starred.story_date = story.story_date
+        starred.story_title = story.story_title
+        starred.story_permalink = story.story_permalink
+        starred.story_hash = story_hash
+        starred.highlights = [{
+            "id": "r18-smoke-highlight",
+            "quote": "Engineers restored two substations before dawn.",
+            "prefix": " ",
+            "suffix": " Residents were asked",
+            "start": 87,
+            "end": 138,
+            "content_hash": "r18-smoke",
+            "language": "en",
+            "representation": "original",
+            "note": "Check the substation count later.",
+            "created_at": now.isoformat(),
+            "updated_at": now.isoformat(),
+        }]
+        starred.save()
         self.stdout.write("seeded %s with feed %s and story %s" % (username, feed.pk, story_hash))

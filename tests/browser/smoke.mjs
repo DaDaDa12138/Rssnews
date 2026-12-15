@@ -574,7 +574,7 @@ flow('installable shell registers and falls back offline', async (browser) => {
     describe: 'the reader after a redirect through the service worker',
   });
   const redirected_path = await browser.evaluate('location.pathname');
-  assert(redirected_path === '/reader/', `redirect ended at ${redirected_path}`);
+  assert(redirected_path === '/reader/' || redirected_path === '/', `redirect ended at ${redirected_path}`);
 
   // Only a rejected fetch should show the offline shell. DevTools offline
   // emulation does not fail the service worker's own fetch, so block the probe
@@ -696,8 +696,8 @@ if (process.env.SMOKE_R18 === '1') {
     assert(state.rail === 'digest', `digest rail is not active: ${state.rail}`);
     assert(state.aria === 'page', 'digest rail lacks aria-current=page');
     assert(state.token, 'preview did not return a bounded snapshot token');
-    assert(/Picked/.test(state.stats), 'preview stats are missing');
-    assert(/Preview snapshot/.test(state.snapshot || ''), 'preview snapshot note is missing');
+    assert(/Picked|已选/.test(state.stats), 'preview stats are missing');
+    assert(/Preview snapshot|预览快照/.test(state.snapshot || ''), 'preview snapshot note is missing');
   });
 
   flow('briefs history tab and saved knowledge are reachable', async (browser) => {

@@ -120,12 +120,14 @@ jobs:
           # post-deploy production URL. Nginx fronts gunicorn and the image's
           # collected static directory so the real JS/CSS/fonts are exercised.
           docker exec -d smoke-web python -m http.server 18082 --directory /srv/newsblur/static
+          docker exec -d smoke-web python -m http.server 18083 --directory /srv/newsblur/media
           cat > /tmp/r18-nginx.conf <<'NGINX'
           events {}
           http {
             server {
               listen 80;
               location /static/ { proxy_pass http://smoke-web:18082/; }
+              location /media/ { proxy_pass http://smoke-web:18083/; }
               location / {
                 proxy_pass http://smoke-web:8000;
                 proxy_set_header Host $http_host;

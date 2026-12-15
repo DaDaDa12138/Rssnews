@@ -541,7 +541,10 @@ class ScheduleApiTests(TestCase):
             status="done",
             overview="한국어 요약",
             story_count=1,
-            options={"output_language": "ko"},
+            options={
+                "output_language": "ko",
+                "citation_audit": {"themes": 1, "themes_with_sources": 1},
+            },
         )
         digest.sections = [{
             "title": "BBC News",

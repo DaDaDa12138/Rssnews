@@ -87,7 +87,7 @@
         <div role="listitem"><span class="NB-app-meta">{% trans "Stories" %}</span><strong>{{ digest.story_count }}</strong></div>
         <div role="listitem"><span class="NB-app-meta">{% trans "Sources" %}</span><strong>{{ digest.feed_ids|length }}</strong></div>
         <div role="listitem"><span class="NB-app-meta">{% trans "Window" %}</span><strong>{{ digest.window_hours }}h</strong></div>
-        <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% firstof digest.options.output_language digest.options.language "—" %}</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% if digest.options.output_language %}{{ digest.options.output_language|ai_language_label }}{% elif digest.options.language %}{{ digest.options.language|ai_language_label }}{% else %}—{% endif %}</strong></div>
       </div>
 
       {% if citation_audit.themes %}

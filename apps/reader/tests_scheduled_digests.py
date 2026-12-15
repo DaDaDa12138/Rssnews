@@ -559,6 +559,8 @@ class ScheduleApiTests(TestCase):
         self.assertContains(response, 'class="NB-brief-page" lang="ko"')
         self.assertContains(response, 'class="NB-brief-source-line" lang="ko"')
         self.assertContains(response, 'lang="ko">한국어 기사 제목</a>')
+        self.assertContains(response, "韩语")
+        self.assertContains(response, "个主题中有")
 
     def test_brief_page_falls_back_to_the_input_manifest(self):
         feed = Feed.objects.create(

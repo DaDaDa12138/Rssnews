@@ -7318,3 +7318,6 @@ msgstr "预算已阻止"
 
 msgid "Worker unavailable"
 msgstr "Worker 不可用"
+
+msgid "%(cited)s of %(themes)s themes cite a story that was actually read."
+msgstr "%(themes)s 个主题中有 %(cited)s 个引用了实际读取的文章。"

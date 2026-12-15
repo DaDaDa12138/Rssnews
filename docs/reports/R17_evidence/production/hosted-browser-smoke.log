@@ -1,0 +1,15 @@
+# Hosted browser smoke, 2026-12-15
+# image: rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39
+# base: https://newsblur.uhi.site
+# user: r17_probe_prod
+ok   static login page loads without the reader bundle
+ok   reader shell loads
+ok   feed list takes the click
+ok   layout switch keeps both panes on screen
+ok   theme survives a reload
+ok   dark theme keeps reader and dialogs legible
+ok   installable shell registers and falls back offline
+ok   add feed popover opens without the removed chosen plugin
+ok   preferences modal opens and closes
+
+9/9 browser flows passed against https://newsblur.uhi.site

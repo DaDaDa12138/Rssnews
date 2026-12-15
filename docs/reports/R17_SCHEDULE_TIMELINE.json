@@ -1,0 +1,64 @@
+{
+ "round": "R17",
+ "image": "c7267c2-ci-39",
+ "schedules": [
+  {
+   "schedule_id": 18,
+   "name": "R17 自然调度 中文",
+   "cadence": "daily",
+   "timezone": "Asia/Shanghai",
+   "local_time": "16:44",
+   "feeds": [
+    10,
+    35
+   ],
+   "window_hours": 72,
+   "language": "zh-Hans",
+   "active_at_capture": true,
+   "scheduled_for_utc": "2026-12-14T08:44:45Z",
+   "run_id": 24,
+   "run_status": "done",
+   "digest_id": 134,
+   "notification_id": 18,
+   "notification_title": "定时简报已就绪：R17 自然调度 中文",
+   "brief_url": "/reader/ai/brief/134"
+  },
+  {
+   "schedule_id": 19,
+   "name": "R17 自然调度 英文",
+   "cadence": "daily",
+   "timezone": "Asia/Shanghai",
+   "local_time": "16:47",
+   "feeds": [
+    6,
+    10
+   ],
+   "window_hours": 168,
+   "language": "en",
+   "active_at_capture": true,
+   "scheduled_for_utc": "2026-12-14T08:47:45Z",
+   "run_id": 25,
+   "run_status": "done",
+   "digest_id": 135,
+   "notification_id": 19,
+   "notification_title": "Scheduled brief ready: R17 natural schedule English",
+   "brief_url": "/reader/ai/brief/135"
+  },
+  {
+   "schedule_id": 20,
+   "name": "R17 周报 暂停",
+   "cadence": "weekly",
+   "weekday": "Monday",
+   "timezone": "Asia/Tokyo",
+   "local_time": "09:00",
+   "active_at_capture": false,
+   "run_id": null,
+   "digest_id": null,
+   "observed": false
+  }
+ ],
+ "observed_on": "2026-12-14",
+ "note": "Runs 24/25 fired on ci-34 before the final ci-39 deploy. Weekly schedule stayed paused. Test-user rows were removed during cleanup on 2026-12-15; the timeline is retained from pre-cleanup observation.",
+ "final_image_worker_healthy": true,
+ "final_image_next_period_waited": false
+}

@@ -1,0 +1,20 @@
+{
+ "round": "R17",
+ "measured_at_utc": "2026-12-15T02:47:52.412579Z",
+ "source": "Production AIUsageDaily and AIProviderAttempt via manage.py shell after cleanup",
+ "baseline_r16": {
+  "tokens": 2319668,
+  "attempts": 393
+ },
+ "final": {
+  "tokens": 3047089,
+  "attempts": 414,
+  "usage_rows": 9
+ },
+ "delta": {
+  "tokens": 727421,
+  "attempts": 21
+ },
+ "preserved_after_cleanup": true,
+ "note": "Aggregate delta only; per-feature/batch attribution is PARTIAL and is not claimed."
+}

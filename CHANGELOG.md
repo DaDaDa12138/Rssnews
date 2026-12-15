@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.17.0 — Design 2.0 P1 收尾、韩文与本地化闭环、引用质量验证（生产发布，2026-12-15）
+
+状态：**已开发、844 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、部署到生产、9/9 托管浏览器冒烟、真实摘要/简报/翻译/调度/Ask 复验，并发布 v0.17.0**。34 个 R17 gate 中 20 PASS / 14 PARTIAL / 0 FAIL；没有发布阻断项。最终镜像 `rssnews/web:c7267c2-ci-39`，备份 `full-20261215-103308`。
+
+### P1 收尾
+
+- `/reader` 无尾斜杠不再 404；显式入口保留 `reverse()` 前缀；生产 302/200。
+- 简报工作区改为真实服务端 tabs `?tab=latest|history|schedules|alerts`；计划行压缩，Edit 与 Run/Pause/Delete 分开；`New schedule` 直接打开创建表单；编辑保留任意 IANA 时区（实测 `Asia/Tokyo`）。
+- 移动 More 的 Saved 入口与 `mobile_sheet.js`、PWA shortcut、模板统一指向 canonical `/saved`；从文章收藏/取消并持久化。
+- 摘要预览改为 Picked / Readable / Skipped / Sources / Est. tokens / Output，并明示“先检查可读正文”；移除“窗口中每篇都被分析”的绝对说法。
+- 简报正文/来源行/标题设置 `lang`；打包的 Noto Sans KR 真正覆盖韩文来源，最终截图 0 方框；状态、时区、语言标签与引用总结中文化。
+- 真实生产 6 个多源摘要 128–133、44 个主题全部带来源；30 条 claim 人工对照原文 30/30 支持，44/44 source id 可解析，14 个唯一链接均 HTTP 200。
+
+### 验证
+
+- CI `49445453958` success（844 Django + 28 deploy 测试）；镜像 workflow `49446141282` success。
+- 生产最终 2 users / 44 feeds / 5,425 stories / 28 digests / 56 summaries；414 attempts / 3,047,089 tokens；R17 增量 727,421 tokens / 21 attempts。
+- 72 张唯一生产 PNG + 4 张对比图；72 张均带逐图镜像归属，其中 9 张在最终 ci-39 重拍。
+- R17_FINDINGS 143 条（11 OPEN），feature matrix 136 行（46 PASS / 5 PARTIAL / 85 NOT_VERIFIED）。
+
+### 已知限制
+
+- 预览 picker 338 与 picked 335 的 delta 尚无 fingerprint 解释。
+- 真实 200% zoom、Tab 顺序、focus 恢复与 scroll lock 未测；候选镜像 CI E2E + trace 尚未实现。
+- 周/增量自然调度、最终镜像 no_content、Ask no-match/通知已读/重开零调用未重跑；仅 30 分钟观察。
+- 7 个长期未更新的 active feed 仍为 PROD-004 OPEN。
+
 ## v0.16.0 — Design 2.0：完整 AI 摘要工作区、正文优先简报与可验证引用（生产发布，2026-12-14）
 
 状态：**已开发、840 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、真实生产摘要/简报/翻译/自然调度复验**。28 个 gate 中 17 PASS / 10 PARTIAL / 1 FAIL；韩文字体、digest 语言标签、200% 缩放、语义引用支撑仍未全绿。

@@ -1,0 +1,113 @@
+{
+ "round": "R17",
+ "image": "rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39",
+ "note": "Rows 128–135 were deleted with the R17 test user after measurement; story/theme counts marked null were not retained.",
+ "cases": [
+  {
+   "digest": 128,
+   "feeds": [
+    6,
+    10,
+    35
+   ],
+   "window_hours": 168,
+   "language": "zh-Hant",
+   "depth": "brief",
+   "stories": 28,
+   "themes": 8,
+   "source_ids": 9,
+   "allowed_ids": 30
+  },
+  {
+   "digest": 129,
+   "feeds": [
+    10,
+    35
+   ],
+   "window_hours": 72,
+   "language": "zh-Hans",
+   "depth": "detailed",
+   "stories": 18,
+   "themes": 7,
+   "source_ids": 8,
+   "allowed_ids": 20
+  },
+  {
+   "digest": 130,
+   "feeds": [
+    10,
+    35
+   ],
+   "window_hours": 24,
+   "language": "ko",
+   "depth": "brief",
+   "stories": 4,
+   "themes": 5,
+   "source_ids": 4,
+   "allowed_ids": 6
+  },
+  {
+   "digest": 131,
+   "feeds": [
+    6,
+    10
+   ],
+   "window_hours": 168,
+   "language": "ja",
+   "depth": "brief",
+   "stories": 20,
+   "themes": 8,
+   "source_ids": 8,
+   "allowed_ids": 20
+  },
+  {
+   "digest": 132,
+   "feeds": [
+    6,
+    10,
+    35
+   ],
+   "window_hours": 336,
+   "language": "en",
+   "depth": "brief",
+   "stories": 30,
+   "themes": 8,
+   "source_ids": 9,
+   "allowed_ids": 30
+  },
+  {
+   "digest": 133,
+   "feeds": [
+    10,
+    35
+   ],
+   "window_hours": 720,
+   "language": "zh-Hans",
+   "depth": "brief",
+   "stories": 20,
+   "themes": 8,
+   "source_ids": 10,
+   "allowed_ids": 20
+  },
+  {
+   "digest": 134,
+   "schedule": 18,
+   "run": 24,
+   "delivery": "natural Beat",
+   "stories": null,
+   "themes": null,
+   "source_ids": null,
+   "allowed_ids": null
+  },
+  {
+   "digest": 135,
+   "schedule": 19,
+   "run": 25,
+   "delivery": "natural Beat",
+   "stories": null,
+   "themes": null,
+   "source_ids": null,
+   "allowed_ids": null
+  }
+ ]
+}

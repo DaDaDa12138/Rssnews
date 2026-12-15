@@ -1,0 +1,23 @@
+# R17 artifact transfer and deploy timeline (from command outputs)
+# artifact: rssnews-web-c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39
+artifact_id=16835761831
+artifact_bytes=332103624
+artifact_zip_sha256=bc302185716ec5d7a79176b804684b86bdfbfbd5ccf3f31a2f2787585f363f0f
+archive_filename=rssnews-web-c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39.tar.gz
+archive_size=317M
+archive_sha256=a723e442aeef93d666335b1d419da347a98a6663acc4e89351af79522281cdd6
+download_seconds=115
+download_note=tar.gz contained OCI layout; extracting inner tar and docker load succeeded
+transfer_command=docker save ci-39 | gzip -1 | ssh rssnews gunzip | docker load
+transfer_seconds=188
+deploy_command=./deploy/release.sh deploy c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39
+backup=/srv/backups/full-20261215-103308
+backup_created_at=2026-12-15T02:33:20Z
+postgres_sha256=f452d108571aa46ca5a9002de02c804e6fe86ae7ab66956f9bddec9bc0aeefd3
+media_sha256=5421833c946a5517f00b9f27a6902957b1ce5e3870aa0379a1d25ee833a29884
+redis_sha256=81c3ba1985c64c0bf5be5315f66456c0b26844bfa4765503cb13eeae367e8c33
+isolated_restore=PASS
+migrations=0
+previous_tag=76b76b234e1521f947557240b86163b049a62d86-ci-38
+final_tag=c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39
+health_after_deploy=live 200 ready 200 worker 200 ai 200

@@ -1,0 +1,21 @@
+# R17 production cleanup, 2026-12-15 (UTC)
+# Executed inside newsblur_web via manage.py shell; user pk21 = r17_probe_prod
+BEFORE {'users': 3, 'feeds': 44, 'digests': 36, 'jobs': 1, 'summaries': 56, 'schedules': 3, 'runs': 2, 'notes': 2, 'subs': 41, 'usage': 3047089, 'attempts': 414}
+AFTER  {'users': 2, 'digests': 28, 'jobs': 0, 'schedules': 0, 'runs': 0, 'notes': 0, 'summary_rows': 56, 'usage': 3047089, 'attempts': 414}
+# Post-cleanup full counts
+users 2
+feeds 44
+subs 37
+stories 5425
+digests 28
+summaries 56
+schedules 0
+runs 0
+notes 0
+jobs 0
+clusters 108
+members 187
+usage 3047089
+usage_rows 9
+attempts 414
+# Local images deleted: ci-29, ci-30, ci-31, ci-32, ci-34. Kept ci-39 and ci-38.

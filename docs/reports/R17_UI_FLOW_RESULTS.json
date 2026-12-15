@@ -1,0 +1,160 @@
+{
+ "round": "R17",
+ "image": "rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39",
+ "generated_at_utc": "2026-12-15T02:44:18.542047Z",
+ "flows": [
+  {
+   "flow_id": "R17-FLOW-01",
+   "status": "COMPLETED",
+   "name": "/reader without slash and reader home",
+   "steps": [
+    "open /reader",
+    "follow redirect",
+    "open feed and detail"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/reader-reader-1440.png",
+   "notes": "301/302 to / and 200 reader; story detail opens."
+  },
+  {
+   "flow_id": "R17-FLOW-02",
+   "status": "COMPLETED",
+   "name": "Digest workspace configuration and zero-AI preview",
+   "steps": [
+    "open /digest",
+    "select 日本経済新聞 + BBC",
+    "7d, preview"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/digest-preview-1440.png",
+   "notes": "335 picked / 94 readable / 241 skipped; no AI call; picker said 338 due live feed change."
+  },
+  {
+   "flow_id": "R17-FLOW-03",
+   "status": "COMPLETED",
+   "name": "Digest generate, result, history and languages",
+   "steps": [
+    "generate 5 language cases",
+    "open result",
+    "open history"
+   ],
+   "evidence": "digests 128–133; docs/reports/R17_evidence/production/digest-history-1440.png",
+   "notes": "Six multi-source digests done; localized history rows."
+  },
+  {
+   "flow_id": "R17-FLOW-04",
+   "status": "COMPLETED",
+   "name": "Briefs real tabs and return",
+   "steps": [
+    "open latest",
+    "click history",
+    "click schedules",
+    "click alerts",
+    "return"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/briefs-history-1440.png",
+   "notes": "Each tab is a server-side view with aria-current."
+  },
+  {
+   "flow_id": "R17-FLOW-05",
+   "status": "COMPLETED",
+   "name": "Korean brief content-first and source reading",
+   "steps": [
+    "open brief 130",
+    "read theme",
+    "scroll to source"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/brief-130-ko-1440.png",
+   "notes": "lang=ko, Noto Sans KR loaded, 0 boxes; citation summary Chinese."
+  },
+  {
+   "flow_id": "R17-FLOW-06",
+   "status": "COMPLETED",
+   "name": "New schedule form and timezone-preserving edit",
+   "steps": [
+    "?open=scheduled-briefs&new=1",
+    "open create form",
+    "edit schedule 20",
+    "save",
+    "refresh"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/briefs-schedule-edit-1440.png",
+   "notes": "Asia/Tokyo retained as 每周 09:00 Asia/Tokyo."
+  },
+  {
+   "flow_id": "R17-FLOW-07",
+   "status": "COMPLETED",
+   "name": "Mobile More → Saved and persistence",
+   "steps": [
+    "open More at 390",
+    "tap 收藏文章",
+    "save/unsave story"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/mobile-saved-390.png",
+   "notes": "Lands on /saved; 5 saved rows after unsave."
+  },
+  {
+   "flow_id": "R17-FLOW-08",
+   "status": "PARTIAL",
+   "name": "Mobile English article translation and bilingual reading",
+   "steps": [
+    "open English article",
+    "start translation",
+    "observe progress",
+    "read Chinese/bilingual"
+   ],
+   "evidence": "docs/reports/R17_evidence/comparison/translation.png",
+   "notes": "Progress 16/74 observed then Chinese/bilingual; partial/cancel/cache not isolated."
+  },
+  {
+   "flow_id": "R17-FLOW-09",
+   "status": "COMPLETED",
+   "name": "Ask five scopes and cited event answer",
+   "steps": [
+    "open Ask",
+    "check all/feed/folder/topic/event",
+    "ask event question"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/ask-event-answer-zh-1440.png",
+   "notes": "Chinese cited answer from one event source; no-match not rerun."
+  },
+  {
+   "flow_id": "R17-FLOW-10",
+   "status": "COMPLETED",
+   "name": "Natural daily Beat → digest → notification → brief",
+   "steps": [
+    "wait for due time",
+    "inspect run",
+    "open digest",
+    "open notification link"
+   ],
+   "evidence": "runs 24/25; digests 134/135; notifications 18/19",
+   "notes": "Schedules 18/19 fired naturally; links correct."
+  },
+  {
+   "flow_id": "R17-FLOW-11",
+   "status": "COMPLETED",
+   "name": "Hosted browser smoke on production",
+   "steps": [
+    "run CDP smoke with non-debug autologin"
+   ],
+   "evidence": "docs/reports/R17_evidence/production/hosted-browser-smoke.log",
+   "notes": "9/9 flows passed against https://newsblur.uhi.site."
+  },
+  {
+   "flow_id": "R17-FLOW-12",
+   "status": "NOT_RUN",
+   "name": "Real 200% browser zoom and keyboard accessibility",
+   "steps": [
+    "zoom browser to 200%",
+    "Tab through dialogs",
+    "measure scroll lock/focus restore"
+   ],
+   "evidence": "no screenshot",
+   "notes": "Not measured in R17; 320 reflow is not 200% zoom."
+  }
+ ],
+ "summary": {
+  "COMPLETED": 10,
+  "PARTIAL": 1,
+  "NOT_RUN": 1
+ }
+}

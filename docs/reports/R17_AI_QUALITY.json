@@ -1,0 +1,40 @@
+{
+ "round": "R17",
+ "cases": [
+  128,
+  129,
+  130,
+  131,
+  132,
+  133,
+  134,
+  135
+ ],
+ "multi_source_generated_cases": 6,
+ "total_themes": 44,
+ "themes_with_source_ids": 44,
+ "manual_claims_total": 44,
+ "manual_claims_reviewed": 30,
+ "semantic_support": {
+  "supported": 30,
+  "partial": 0,
+  "unsupported": 0
+ },
+ "source_resolution": "44/44",
+ "source_readability": "44/44",
+ "url_check": {
+  "unique": 14,
+  "http_200": 14
+ },
+ "review_method": "one reviewer compared each claim with the exact source excerpt",
+ "not_evaluated": [
+  "semantic entailment by a second reviewer",
+  "claims outside the 30 reviewed",
+  "per-claim multi-source agreement"
+ ],
+ "quality_risks": [
+  "preview picker 338 vs picked 335 not explained",
+  "citation summary not a substitute for reading the source",
+  "tests and evidence mix earlier R17 images"
+ ]
+}

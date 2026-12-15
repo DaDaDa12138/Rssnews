@@ -1,0 +1,15 @@
+## runtime
+image=rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39 container=202471c9d9ee1285c25482f91d18411e2094c3b4d1fa7109f89b0530e683729c health=healthy restarts=0 oom=false started=2026-12-15T02:34:16.575547685Z
+## tags
+c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39
+76b76b234e1521f947557240b86163b049a62d86-ci-38
+## health
+live 200
+ready 200
+worker 200
+ai 200
+## resources
+/dev/sda1        98G   39G   55G  42% /
+Mem:            5931        3534         351         448        2793        2397
+## logs
+0

@@ -1,0 +1,549 @@
+{
+ "generated_at_utc": "2026-12-15T02:43:10.293555Z",
+ "r15_count": 28,
+ "r16_count": 28,
+ "r16_to_current": [
+  {
+   "old_gate": "R16-AUDIT",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-AUDIT"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-DESIGN",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-DESIGN-SHELL"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-SHELL",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-DESIGN-SHELL"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-SUMMARY-WORKSPACE",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-DIGEST-FLOW",
+    "R17-COVERAGE"
+   ],
+   "current_statuses": [
+    "PASS",
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-BRIEF-READING",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-BRIEF-TABS"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-PLANS",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-PLAN-EDITOR"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-NOTIFICATIONS",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-ASK-NOTIFY"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-READING-REFLOW",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-READING"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-TRANSLATION",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-TRANSLATION"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-I18N-FONT",
+   "old_status": "FAIL",
+   "current_gates": [
+    "R17-FONT",
+    "R17-LANGUAGE"
+   ],
+   "current_statuses": [
+    "PASS",
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-A11Y-COMPONENTS",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-A11Y"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-TRACKING-ASK",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-ASK-NOTIFY"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-CITATION",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-CITATION-ID",
+    "R17-CITATION-QUALITY"
+   ],
+   "current_statuses": [
+    "PASS",
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-INCREMENTAL-QUALITY",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-INCREMENTAL"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-ACCOUNTING",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-ACCOUNTING"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-AI-SAFETY",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-AI-SAFETY"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-LIVE",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-LANGUAGE",
+    "R17-FONT"
+   ],
+   "current_statuses": [
+    "PASS",
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-SCHEDULE",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-SCHEDULE"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-DATA",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-DATA"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-FEATURE-MAP",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-FEATURE-MAP"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-VISUAL-EVIDENCE",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-UI-EVIDENCE"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-GATE-MAPPING",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-HISTORY-GATES"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-RESOURCE",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-RESOURCE"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-CI-IMAGE",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-CI-BROWSER"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-BACKUP-RELEASE",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-BACKUP-RELEASE"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-GIT-DOCS",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-GIT-DOCS"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-CLEANUP",
+   "old_status": "PASS",
+   "current_gates": [
+    "R17-CLEANUP"
+   ],
+   "current_statuses": [
+    "PASS"
+   ],
+   "mapped_status": "PASS",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  },
+  {
+   "old_gate": "R16-OBSERVE",
+   "old_status": "PARTIAL",
+   "current_gates": [
+    "R17-OBSERVE"
+   ],
+   "current_statuses": [
+    "PARTIAL"
+   ],
+   "mapped_status": "PARTIAL",
+   "note": "R17 revalidated or explicitly inherited via the mapped current gate."
+  }
+ ],
+ "r15_to_r16": [
+  {
+   "old_gate": "R15-AUDIT",
+   "old_status": "PASS",
+   "r16_gate": "R16-AUDIT",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-RESOURCE",
+   "old_status": "PARTIAL",
+   "r16_gate": "R16-RESOURCE",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-EVENT-DATA",
+   "old_status": "PASS",
+   "r16_gate": "R16-DATA",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-TRANSLATION-COMPLETE",
+   "old_status": "PASS",
+   "r16_gate": "R16-TRANSLATION",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-TRANSLATION-TASK",
+   "old_status": "PASS",
+   "r16_gate": "R16-TRANSLATION",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-TRANSLATION-CACHE",
+   "old_status": "PASS",
+   "r16_gate": "R16-TRANSLATION",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-BILINGUAL",
+   "old_status": "PASS",
+   "r16_gate": "R16-TRANSLATION",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-LEGACY",
+   "old_status": "PASS",
+   "r16_gate": "R16-SHELL",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-LANGUAGE",
+   "old_status": "PASS",
+   "r16_gate": "R16-I18N-FONT",
+   "r16_status": "FAIL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-MULTI-LANGUAGE",
+   "old_status": "PASS",
+   "r16_gate": "R16-LIVE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-SUMMARY-MOBILE",
+   "old_status": "PASS",
+   "r16_gate": "R16-SUMMARY-WORKSPACE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-COVERAGE",
+   "old_status": "PASS",
+   "r16_gate": "R16-SUMMARY-WORKSPACE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-BRIEF-ENTRY",
+   "old_status": "PASS",
+   "r16_gate": "R16-SHELL",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-BRIEF-WORKSPACE",
+   "old_status": "PASS",
+   "r16_gate": "R16-BRIEF-READING",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-READING",
+   "old_status": "PASS",
+   "r16_gate": "R16-READING-REFLOW",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-ASK-EVENT",
+   "old_status": "PASS",
+   "r16_gate": "R16-TRACKING-ASK",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-I18N-A11Y",
+   "old_status": "PARTIAL",
+   "r16_gate": "R16-A11Y-COMPONENTS",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-AI-SAFETY",
+   "old_status": "PASS",
+   "r16_gate": "R16-AI-SAFETY",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-ACCOUNTING",
+   "old_status": "PASS",
+   "r16_gate": "R16-ACCOUNTING",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-SCHEDULE",
+   "old_status": "PASS",
+   "r16_gate": "R16-SCHEDULE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-LIVE-QUALITY",
+   "old_status": "PARTIAL",
+   "r16_gate": "R16-LIVE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-UI-EVIDENCE",
+   "old_status": "PASS",
+   "r16_gate": "R16-VISUAL-EVIDENCE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-FEATURE-MAP",
+   "old_status": "PASS",
+   "r16_gate": "R16-FEATURE-MAP",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-CI-IMAGE",
+   "old_status": "PASS",
+   "r16_gate": "R16-CI-IMAGE",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-BACKUP-RELEASE",
+   "old_status": "PARTIAL",
+   "r16_gate": "R16-BACKUP-RELEASE",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-GIT-DOCS",
+   "old_status": "PASS",
+   "r16_gate": "R16-GIT-DOCS",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-CLEANUP",
+   "old_status": "PASS",
+   "r16_gate": "R16-CLEANUP",
+   "r16_status": "PASS",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  },
+  {
+   "old_gate": "R15-OBSERVE",
+   "old_status": "PASS",
+   "r16_gate": "R16-OBSERVE",
+   "r16_status": "PARTIAL",
+   "note": "Historical mapping through R16; not independently re-executed in R17."
+  }
+ ]
+}

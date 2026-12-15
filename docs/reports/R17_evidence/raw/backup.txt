@@ -1,0 +1,18 @@
+## backup
+{
+  "created_at": "2026-12-15T02:33:20Z",
+  "postgres": {"database": "newsblur", "tables": 60},
+  "redis": {"keys_total": 3253, "rs_keys": 45, "databases": "redis-dbs.txt"},
+  "media": {"path": "/srv/newsblur/media", "entries": 6645},
+  "content": {
+    "starred_digest": "151b90f67dab325eaf47a0bbea4a8811",
+    "subscription_digest": "f58d1d173345406e8c364ac685708b6f",
+    "story_digest": "c6647a139f101bf3ceac402ea3b98360"
+  }
+}
+## checksums
+f452d108571aa46ca5a9002de02c804e6fe86ae7ab66956f9bddec9bc0aeefd3  postgres.dump
+81c3ba1985c64c0bf5be5315f66456c0b26844bfa4765503cb13eeae367e8c33  redis.rdb
+5421833c946a5517f00b9f27a6902957b1ce5e3870aa0379a1d25ee833a29884  media.tar.gz
+60b72f6df62c7dcdbc414d4763a60fdf910933294e0fc70b9d4a32ab7ec18db5  manifest.json
+92eb23a9f9fd9920a9680f56716799e5e8eeb4eaa9eb3c79ba8d8cd57b823cd9  redis-dbs.txt

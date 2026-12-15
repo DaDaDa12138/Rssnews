@@ -1,0 +1,7 @@
+R18 cleanup on efadf8e-ci-43, 2026-12-15T06:58Z
+before: users=3 digests=30 starred=10 tags=1 subscriptions=40 folders=3
+test rows: digests=2 starred=1 tags=1 subscriptions=3 folders=1
+after: users=2 digests=28 starred=9 tags=0 subscriptions=37 folders=2
+ledger preserved: 3,106,289 tokens / 420 attempts; summaries 56
+autologin URL after deleting r18_probe_prod: HTTP 403
+health: live/ready/worker/ai 200; container healthy, restarts 0, OOM false

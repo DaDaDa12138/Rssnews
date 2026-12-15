@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.18.0 — 预览快照、流式引用审计、候选镜像 CI E2E 与划线笔记 MVP（生产发布，2026-12-15）
+
+状态：**已开发、852 项 Django + 28 项 deploy 测试、GitHub 托管候选镜像 11/11 浏览器 E2E、生产 9/9 冒烟、全量备份/隔离恢复、部署 `efadf8e-ci-43` 与测试账号清理**。R18 44 个规范门禁中 **20 PASS / 21 PARTIAL / 3 NOT_RUN**；B 知识 MVP 只完成一部分，未宣称全绿。13 项 R17 审计勘误见 `docs/reports/R18_AUDIT.json`。
+
+### 主要变更
+
+- AI 摘要预览现在生成服务端快照（token、picked/readable hash、cutoff、过期与 manifest）；生成必须带 token，内容变化返回 delta 且不调用供应商。
+- 预览/摘要显示选中/可读/已发送/跳过、窗口匹配、扫描、语言与未读排除、扫描截断及原因。
+- 引用审计在后端阻塞与流式路径都持久化 `sent`、`prompt_version`、`citation_audit`；最终生产摘要 137 记录 200 条、7 个主题、coverage 0.857。
+- 候选镜像工作流在 GitHub-hosted runner 上用同一不可变镜像跑 11 个浏览器流程，最终 11/11；生产非 DEBUG 冒烟 9/9。
+- 划线升级为带 quote/prefix/suffix/offset/content_hash/representation/note 的对象；旧字符串划线兼容；新增笔记编辑、幂等 key、乐观并发冲突、owner 作用域 API 与 Markdown 导出（含标签）。
+- 复用 `MStarredStory`、`StoryTag`、已有收藏/笔记入口，不新增收藏/标签表或全局 tab；生产真实创建、刷新、导出与移动 Saved 页面通过。
+
+### 验证与限制
+
+- 代码 `efadf8e`；CI `49480615750`（852+28 成功）；镜像 workflow `49481057471`；生产镜像 `rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43`。
+- 备份 `/srv/backups/full-20261215-144801`；部署后 live/ready/worker/ai 200，restart 0、OOM false；清理后 2 users / 28 digests / 56 summaries，账本 3,106,289 tokens / 420 attempts 保留。
+- 限制：语义引用审计仍为 30 claims / 5 digests（29 支持 + 1 部分）；锚点重定位/ORPHANED、译文层锚点、统一知识库、批量导出未完成；200% zoom、legacy、schedule、translation 未在最终镜像重跑；无 24h 观察。
+- 勘误：R17 报告与 changelog 的 727,421 tokens 误用了 R15 基线；正确 R17 增量是 **155,406 tokens / 21 attempts**（R16 末 2,891,683 → R17 末 3,047,089）。账本未修改。
+
 ## v0.17.0 — Design 2.0 P1 收尾、韩文与本地化闭环、引用质量验证（生产发布，2026-12-15）
 
 状态：**已开发、844 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、部署到生产、9/9 托管浏览器冒烟、真实摘要/简报/翻译/调度/Ask 复验，并发布 v0.17.0**。34 个 R17 gate 中 20 PASS / 14 PARTIAL / 0 FAIL；没有发布阻断项。最终镜像 `rssnews/web:c7267c2-ci-39`，备份 `full-20261215-103308`。
@@ -16,7 +36,7 @@
 ### 验证
 
 - CI `49445453958` success（844 Django + 28 deploy 测试）；镜像 workflow `49446141282` success。
-- 生产最终 2 users / 44 feeds / 5,425 stories / 28 digests / 56 summaries；414 attempts / 3,047,089 tokens；R17 增量 727,421 tokens / 21 attempts。
+- 生产最终 2 users / 44 feeds / 5,425 stories / 28 digests / 56 summaries；414 attempts / 3,047,089 tokens；R17 增量 727,421 tokens / 21 attempts（R18 勘误：正确为 155,406 tokens / 21 attempts）。
 - 72 张唯一生产 PNG + 4 张对比图；72 张均带逐图镜像归属，其中 9 张在最终 ci-39 重拍。
 - R17_FINDINGS 143 条（11 OPEN），feature matrix 136 行（46 PASS / 5 PARTIAL / 85 NOT_VERIFIED）。
 

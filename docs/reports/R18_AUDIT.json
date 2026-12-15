@@ -1,0 +1,98 @@
+{
+  "round": "R18",
+  "generated_at_utc": "2026-12-15T06:41:00Z",
+  "count": 13,
+  "items": [
+    {
+      "id": "R18-AUD-01",
+      "issue": "R17 ledger baseline used R15 value",
+      "status": "RESOLVED",
+      "resolution": "R16 end 2,891,683; R17 delta 155,406 tokens/21 attempts; R17 report erratum; ledger untouched.",
+      "evidence": "R18_AI_RECONCILIATION.json"
+    },
+    {
+      "id": "R18-AUD-02",
+      "issue": "R17 citation audit covered 5 digests, not 6",
+      "status": "PARTIAL",
+      "resolution": "30 claims/5 digests, 29 supported+1 partial; not expanded to six; recorded PARTIAL.",
+      "evidence": "R18_CITATION_QUALITY.json"
+    },
+    {
+      "id": "R18-AUD-03",
+      "issue": "Claim #17 unsupported inference; atomic review missing",
+      "status": "PARTIAL",
+      "resolution": "Claim #17 counted partial; no atomic split or second reviewer.",
+      "evidence": "R18_CITATION_QUALITY.json"
+    },
+    {
+      "id": "R18-AUD-04",
+      "issue": "Natural schedules were on ci-34, not final ci-39",
+      "status": "ACCEPTED_LIMITATION",
+      "resolution": "R17 natural run evidence labels ci-34; no final-image natural schedule claimed; R18 had no schedules.",
+      "evidence": "R18_FINDINGS.json"
+    },
+    {
+      "id": "R18-AUD-05",
+      "issue": "30-minute observation was not substantiated",
+      "status": "ACCEPTED_LIMITATION",
+      "resolution": "R17 observation only ~13 minutes; R18 documents actual window, 24h gap explicit.",
+      "evidence": "R18_GATES.json"
+    },
+    {
+      "id": "R18-AUD-06",
+      "issue": "UI evidence ZIP paths missing",
+      "status": "PARTIAL",
+      "resolution": "R17 evidence ZIP built with path index; R18 UI evidence ZIP/checksum path validation pending.",
+      "evidence": "R18_UI_EVIDENCE.zip"
+    },
+    {
+      "id": "R18-AUD-07",
+      "issue": "Saved/schedule screenshot state mismatch",
+      "status": "PARTIAL",
+      "resolution": "R18 saved page verified non-empty on production; no final mobile before/after same-id persistence proof; schedule editor not rerun on R18.",
+      "evidence": "R18-UI-EVIDENCE / R18_GATES.json"
+    },
+    {
+      "id": "R18-AUD-08",
+      "issue": "Digest nav active state and Ask overlay",
+      "status": "PARTIAL",
+      "resolution": "Rail active/aria-current fixed and verified; Ask overlay/phone and selectors 338-vs-335 not fully rerun.",
+      "evidence": "R18-ROUTING finding R18-006"
+    },
+    {
+      "id": "R18-AUD-09",
+      "issue": "Feature matrix entry_status semantics",
+      "status": "PARTIAL",
+      "resolution": "R17 matrix preserved; R18 gate rows separate entry/flow/production; not all 85 rows re-audited.",
+      "evidence": "docs/reports/feature_matrix.json"
+    },
+    {
+      "id": "R18-AUD-10",
+      "issue": "Stale feed audit active/zero-subscriber ambiguity",
+      "status": "ACCEPTED_LIMITATION",
+      "resolution": "R17 audit recorded 7 stale feeds; R18 did not archive/delete real feeds; PROD-004 remains OPEN.",
+      "evidence": "R17_AUDIT / R18_FINDINGS.json"
+    },
+    {
+      "id": "R18-AUD-11",
+      "issue": "Hash identities and recovery logs",
+      "status": "PARTIAL",
+      "resolution": "Distinct image_id/archive/static hashes recorded; isolated restore PASS; no independent re-run of restore logs in R18.",
+      "evidence": "R18_DEVELOPMENT_REPORT.md"
+    },
+    {
+      "id": "R18-AUD-12",
+      "issue": "Smoke scope and autologin safety",
+      "status": "RESOLVED",
+      "resolution": "Candidate E2E 11/11; autologin only per-user secret, test user/token deleted after cleanup; production smoke 9/9 does not claim full UI.",
+      "evidence": "R18_AUTH-SMOKE gate"
+    },
+    {
+      "id": "R18-AUD-13",
+      "issue": "Generated vs reopened evidence by image version",
+      "status": "PARTIAL",
+      "resolution": "R17 evidence labels image versions; R18 final-image captures tagged efadf8e; deleted test data not claimed re-queryable.",
+      "evidence": "R18_UI_SCREENSHOT_INDEX.json"
+    }
+  ]
+}

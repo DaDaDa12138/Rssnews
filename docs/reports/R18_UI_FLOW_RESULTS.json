@@ -1,0 +1,108 @@
+{
+  "round": "R18",
+  "image": "rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43",
+  "generated_at_utc": "2026-12-15T06:40:58.175239+00:00",
+  "flows": [
+    {
+      "flow_id": "R18-FLOW-01",
+      "status": "COMPLETED",
+      "name": "Digest workspace on final image",
+      "steps": [
+        "open /digest",
+        "select feed",
+        "preview",
+        "check token and coverage"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-digest-preview.png",
+      "notes": "Preview shows snapshot token/expiry, coverage, skipped reasons, disabled generate until preview."
+    },
+    {
+      "flow_id": "R18-FLOW-02",
+      "status": "COMPLETED",
+      "name": "Final production digest generation and citations",
+      "steps": [
+        "preview",
+        "generate",
+        "wait",
+        "open history"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-digest-result.png",
+      "notes": "Digest completes via streaming path; options.sent/citation_audit checked in DB."
+    },
+    {
+      "flow_id": "R18-FLOW-03",
+      "status": "COMPLETED",
+      "name": "Rail active state and aria-current",
+      "steps": [
+        "open /digest",
+        "inspect rail",
+        "reload"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-digest-preview.png",
+      "notes": "Digest selected; aria-current=page; Home not selected."
+    },
+    {
+      "flow_id": "R18-FLOW-04",
+      "status": "COMPLETED",
+      "name": "Highlight with anchor, note, persisted reload",
+      "steps": [
+        "open story",
+        "select sentence",
+        "highlight",
+        "add note",
+        "reload",
+        "/saved"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-highlight.png",
+      "notes": "Two highlights persisted; second stores language empty (no UI-language leak), quote/prefix/suffix/start/end/content_hash/representation original; language is und only for knowledge API updates."
+    },
+    {
+      "flow_id": "R18-FLOW-05",
+      "status": "COMPLETED",
+      "name": "Knowledge export with tags",
+      "steps": [
+        "add tag",
+        "open saved",
+        "fetch export"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-export.md",
+      "notes": "Markdown includes quote, note and ## Tags."
+    },
+    {
+      "flow_id": "R18-FLOW-06",
+      "status": "PARTIAL",
+      "name": "Mobile saved and library",
+      "steps": [
+        "open /saved at 390",
+        "inspect rows and empty state"
+      ],
+      "evidence": "docs/reports/R18_evidence/production/r18-saved-mobile.png",
+      "notes": "Non-empty page and existing entry verified; unified library and empty state not completed."
+    },
+    {
+      "flow_id": "R18-FLOW-07",
+      "status": "COMPLETED",
+      "name": "Candidate browser E2E",
+      "steps": [
+        "GitHub-hosted candidate image E2E"
+      ],
+      "evidence": "docs/reports/R18_evidence/raw/candidate-browser-smoke.log",
+      "notes": "Candidate smoke 11/11 in image workflow."
+    },
+    {
+      "flow_id": "R18-FLOW-08",
+      "status": "NOT_RUN",
+      "name": "A11y/legacy/schedule regression",
+      "steps": [
+        "200% zoom, legacy account/OPML, weekly/incremental schedule"
+      ],
+      "evidence": "none",
+      "notes": "Not rerun in R18; inherited R17 evidence only."
+    }
+  ],
+  "summary": {
+    "COMPLETED": 5,
+    "PARTIAL": 1,
+    "NOT_RUN": 2
+  }
+}

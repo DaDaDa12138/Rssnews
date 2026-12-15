@@ -1,0 +1,11 @@
+live 404
+ready 404
+worker 404
+ai 404
+image=rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43 status=running started=2026-12-15T06:49:06.859730425Z health=healthy restarts=0 oom=false
+total 23M
+-rw------- 1 root root  432 Dec 15 14:48 manifest.json
+-rw------- 1 root root 5.6M Dec 15 14:48 media.tar.gz
+/dev/sda1        98G   41G   53G  44% /
+               total        used        free      shared  buff/cache   available
+Mem:            5931        3450         255         407        2932        2481

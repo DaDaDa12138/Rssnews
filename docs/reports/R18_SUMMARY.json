@@ -1,0 +1,230 @@
+{
+  "round": "R18",
+  "version": "v0.18.0",
+  "status": "candidate_released",
+  "generated_at_utc": "2026-12-15T06:59:58.014896+00:00",
+  "baseline": {
+    "version": "v0.17.0",
+    "code": "c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96",
+    "image": "rssnews/web:c7267c2f8c0af4e5485ff5ec7cb6eb428b62fd96-ci-39",
+    "tokens": 3047089,
+    "attempts": 414,
+    "users": 2,
+    "digests": 28,
+    "summaries": 56
+  },
+  "head": {
+    "code": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
+    "branch": "main",
+    "docs_commit": null
+  },
+  "deployed": {
+    "image": "rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43",
+    "image_id": "sha256:c51236b16bf02b54bdc013445ce47a72d8bb00723eab75fda99cb5d99048d649",
+    "docker_inspect_id": "sha256:6caad09f01bb7e65acb8fd587c657afaa762ecb39558b6abe3888e0d0bb9bde8",
+    "archive_sha256": "5cc1ad116949a20b4055a4fb54b2f42ca7fe0a99e801c7f36e7cc362f856efb8",
+    "static_manifest_sha256": "e85e5158bc420a7a077595dcc4a87cb8b9d84da8f964e9dd8c12a7bdb75c0124",
+    "built_at_utc": "2026-12-15T06:41:24Z",
+    "workflow_run": 49481057471,
+    "container_started_at_utc": "2026-12-15T06:49:06.859730425Z",
+    "health": "healthy",
+    "restarts": 0,
+    "oom": false
+  },
+  "ci": {
+    "tests_run_id": 49480615750,
+    "tests_conclusion": "success",
+    "django_tests": 852,
+    "deploy_script_tests": 28,
+    "image_workflow_run": 49481057471,
+    "candidate_browser_flows": "11/11",
+    "production_smoke": "9/9"
+  },
+  "timeline": {
+    "code_commits": "8efcf38..efadf8e",
+    "ci_success_utc": "2026-12-15T06:38:44Z",
+    "image_built_utc": "2026-12-15T06:41:24Z",
+    "deployed_utc": "2026-12-15T06:49:06Z",
+    "cleanup_utc": "2026-12-15T06:58:00Z",
+    "observed_end_utc": "2026-12-15T06:59:58.014915+00:00"
+  },
+  "deploy": {
+    "backup": "/srv/backups/full-20261215-144801",
+    "backup_size": "23M directory",
+    "isolated_restore": "PASS (release script)",
+    "migrations": 0,
+    "previous_image": "rssnews/web:9c5780e54a8d3ff370cb9fd0ea88a47ee84595c5-ci-42",
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200
+  },
+  "ai_usage": {
+    "baseline_tokens": 3047089,
+    "final_tokens": 3106289,
+    "delta_tokens": 59200,
+    "baseline_attempts": 414,
+    "final_attempts": 420,
+    "delta_attempts": 6,
+    "usage_rows": 9,
+    "r17_delta_corrected": 155406,
+    "r17_attempts_corrected": 21,
+    "note": "R17 report 727421 was the sum of R16+R17; ledger untouched."
+  },
+  "preview_final": {
+    "feeds": [
+      6
+    ],
+    "window_hours": 168,
+    "picked": 200,
+    "readable": 200,
+    "sent": 200,
+    "skipped": 0,
+    "sources": 1,
+    "estimated_tokens": 1167,
+    "output_language": "zh-Hans",
+    "preview_token": true,
+    "note": "Final efadf8e-ci-43; test user deleted after capture."
+  },
+  "citation_final": {
+    "digest_id_before_cleanup": 137,
+    "bullets": 7,
+    "story_count": 200,
+    "options_sent": true,
+    "prompt_version": "r16-2026-12-14",
+    "themes": 7,
+    "coverage": 0.857,
+    "source_ids": 15,
+    "allowed_ids": 200,
+    "themes_with_sources": 6
+  },
+  "semantic_audit": {
+    "claims": 30,
+    "digests": 5,
+    "supported": 29,
+    "partial": 1,
+    "status": "PARTIAL",
+    "limitation": "not expanded to six digests; one reviewer; not atomic-split"
+  },
+  "knowledge": {
+    "api": "/reader/knowledge/highlights, /reader/knowledge/export",
+    "story": "35:4714de",
+    "highlights": 2,
+    "note": "R18 production note",
+    "tag": "r18-review",
+    "saved_rows_at_390": 6,
+    "mobile_width": 390,
+    "language": "empty for English story on legacy save; no UI-language leak",
+    "representation": "original",
+    "relocation": "not implemented",
+    "translation_anchor": "not implemented"
+  },
+  "screenshots": {
+    "production_png": 4,
+    "unique_sha256": 4,
+    "comparison_composites": 0,
+    "index": "docs/reports/R18_UI_SCREENSHOT_INDEX.json"
+  },
+  "hosted_browser_smoke": {
+    "passed": 9,
+    "total": 9,
+    "target": "https://newsblur.uhi.site",
+    "mode": "post-deploy production, non-debug autologin, token revoked after cleanup",
+    "log": "docs/reports/R18_evidence/production/hosted-browser-smoke.log"
+  },
+  "production_cleanup": {
+    "before": {
+      "users": 3,
+      "digests": 30,
+      "starred": 10,
+      "tags": 1,
+      "subscriptions": 40,
+      "folders": 3
+    },
+    "after": {
+      "users": 2,
+      "digests": 28,
+      "starred": 9,
+      "tags": 0,
+      "subscriptions": 37,
+      "folders": 2
+    },
+    "preserved": {
+      "tokens": 3106289,
+      "attempts": 420,
+      "summaries": 56
+    },
+    "autologin_after": 403
+  },
+  "resources": {
+    "production_disk_free": "53G / 98G",
+    "production_available_mib": 2481,
+    "local_tmp_tmpfs": "2.9G; old artifacts cleaned; extraction moved to /var/tmp",
+    "note": "ci-42 download needed parallel range reassembly; ci-43 direct download succeeded."
+  },
+  "gates": {
+    "total": 44,
+    "summary": {
+      "PASS": 20,
+      "PARTIAL": 21,
+      "NOT_RUN": 3
+    },
+    "release_blockers": 0,
+    "note": "44 normative rows; B gates mostly PARTIAL; B not fully enabled."
+  },
+  "audit": {
+    "total": 13,
+    "file": "docs/reports/R18_AUDIT.json"
+  },
+  "features": {
+    "total": 148,
+    "summary": {
+      "NOT_VERIFIED": 86,
+      "PASS": 53,
+      "PARTIAL": 9
+    }
+  },
+  "findings": {
+    "total": 153,
+    "summary": {
+      "VERIFIED_CLOSED": 13,
+      "FIXED_VERIFIED": 71,
+      "OPEN": 13,
+      "PARTIAL": 25,
+      "EXTERNAL": 1,
+      "FIXED": 26,
+      "CLOSED": 1,
+      "FIXED_CI_ONLY": 1,
+      "NOT_RUN": 2
+    },
+    "open": 13,
+    "release_blockers": 0
+  },
+  "ui_flows": {
+    "total": 8,
+    "summary": {
+      "COMPLETED": 5,
+      "PARTIAL": 1,
+      "NOT_RUN": 2
+    }
+  },
+  "release": {
+    "tag": "v0.18.0",
+    "commit": "efadf8e7599ddcdde627c6f3631c7dcac3ba559f",
+    "url": null,
+    "published": false,
+    "docs_commit": null
+  },
+  "evidence": {
+    "report": "docs/reports/R18_DEVELOPMENT_REPORT.md",
+    "evidence_zip": "docs/reports/R18_EVIDENCE.zip",
+    "ui_zip": "docs/reports/R18_UI_EVIDENCE.zip"
+  },
+  "next_steps": [
+    "implement anchor relocation with ORPHANED/STALE states and translated-layer anchors",
+    "collect six-digest atomic citation sample with two reviewers",
+    "test 200% zoom, legacy, weekly/incremental, translation cancel/bilingual on final",
+    "unified knowledge library and batch export",
+    "run 24h observation and production cross-owner test"
+  ]
+}

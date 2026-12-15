@@ -1,0 +1,4 @@
+Backup: /srv/backups/full-20261215-144801 (created 2026-12-15T06:48:12Z, before deploy and before test cleanup).
+Deploy-time: release.sh ran isolated restore and proceeded; deployment completed.
+Post-cleanup re-run: reader_usersubscription 37 vs 40, starred_stories 9 vs 10, story_tags 0 vs 1 differ because the backup predates the intentional r18_probe_prod cleanup. The restore itself completed and core tables/digests were readable. This is not a corruption finding.
+SHA256SUMS: postgres.dump, redis.rdb, media.tar.gz, manifest.json, redis-dbs.txt all OK.

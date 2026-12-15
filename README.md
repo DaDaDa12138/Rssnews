@@ -467,6 +467,10 @@ curl -s -H "Authorization:GoogleLogin auth=$TOKEN" \
 
 版本从 `v0.3.1` 起使用语义化版本，部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。每次部署前脚本会把数据库 dump 到 `/srv/backups/` 并用 `pg_restore --list` 验证，当前 tag 记进 `.last-good-tag`、上一版记进 `.previous-good-tag`；回滚用 `./deploy/release.sh rollback`，默认回到 `.previous-good-tag`。
 
+### v0.18.0（2026-12-15，预览快照、流式引用审计与划线笔记 MVP）
+- 交付：预览快照/覆盖与流式引用审计、候选镜像 11/11 CI E2E、对象划线/笔记/导出；`efadf8e-ci-43` 已部署。
+- 限制：R18 20 PASS / 21 PARTIAL / 3 NOT_RUN；锚点重定位、译文锚点、统一知识库、a11y 与 24h 观察未完成。
+
 ### v0.17.0（2026-12-15，Design 2.0 P1 收尾、韩文/本地化与引用审计）
 
 - `/reader` 入口修复；briefs 真实 tabs、直接新建与保留任意时区；移动 Saved 统一 `/saved`；预览统计与语言标签清晰化。

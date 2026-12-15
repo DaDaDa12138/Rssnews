@@ -1,0 +1,289 @@
+{
+  "generated_at_utc": "2026-12-15T06:40:51.368326+00:00",
+  "r17_count": 34,
+  "r18_gate_count": 44,
+  "rows": [
+    {
+      "legacy_gate": "R17-AUDIT",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-BASELINE",
+        "R18-ACCOUNTING-BASE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-SOURCE-ALIGN",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-BASELINE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-ROUTING",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-ROUTING"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-DESIGN-SHELL",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-ROUTING",
+        "R18-KNOWLEDGE-DESIGN"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-DIGEST-FLOW",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-DIGEST-FLOW"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-COVERAGE",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-PREVIEW",
+        "R18-COVERAGE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-BRIEF-TABS",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-BRIEFS"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-PLAN-EDITOR",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-PLAN-EDITOR"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-NAV-SAVED",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-ROUTING",
+        "R18-SAVED"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-LEGACY-UI",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-LEGACY"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-READING",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-READING"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-TRANSLATION",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-TRANSLATION"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-LANGUAGE",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-LANGUAGE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-FONT",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-LANGUAGE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-A11Y",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-A11Y"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-THEME-PERF",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-THEME-PERF"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-CITATION-ID",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-CITATION-ID"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-CITATION-QUALITY",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-CITATION-QUALITY"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-INCREMENTAL",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-INCREMENTAL"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-ASK-NOTIFY",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-ASK-NOTIFY"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-ACCOUNTING",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-ACCOUNTING-BASE",
+        "R18-ACCOUNTING"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-AI-SAFETY",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-AI-SAFETY"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-SCHEDULE",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-SCHEDULE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-DATA",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-DATA-CLEANUP",
+        "R18-KNOWLEDGE-DATA"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-FEATURE-MAP",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-FEATURE-MAP"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-UI-EVIDENCE",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-UI-EVIDENCE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-HISTORY-GATES",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-HISTORY-GATES"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-RESOURCE",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-RESOURCE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-CI-BROWSER",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-CI-BROWSER"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-ARTIFACT",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-ARTIFACT"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-BACKUP-RELEASE",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-BACKUP-DEPLOY"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-GIT-DOCS",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-GIT-RELEASE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-CLEANUP",
+      "legacy_status": "PASS",
+      "r18_gates": [
+        "R18-DATA-CLEANUP"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    },
+    {
+      "legacy_gate": "R17-OBSERVE",
+      "legacy_status": "PARTIAL",
+      "r18_gates": [
+        "R18-OBSERVE"
+      ],
+      "note": "mapped; current status is in R18_GATES.json"
+    }
+  ],
+  "audit_items": {
+    "count": 13,
+    "file": "docs/reports/R18_AUDIT.json"
+  }
+}

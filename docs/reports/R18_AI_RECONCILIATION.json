@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-15T03:36:00Z",
+  "generated_at_utc": "2026-12-15T07:02:00Z",
   "source": "AIUsageDaily, read-only; no ledger row was modified",
   "daily_rows": [
     {
@@ -56,6 +56,11 @@
     "r17_end": {
       "tokens": 3047089,
       "note": "R17 release 2026-12-15 10:33 local"
+    },
+    "r18_end": {
+      "tokens": 3106289,
+      "attempts": 420,
+      "note": "R18 release 2026-12-15; two streaming digests 136+137 used 59,200 tokens/6 attempts; test digests deleted, ledger preserved."
     }
   },
   "deltas": {
@@ -63,12 +68,17 @@
     "r17": 155406,
     "r17_attempts": 21,
     "r17_report_claimed": 727421,
-    "explanation": "727421 = 572015 (R16) + 155406 (R17); R17 report subtracted the R15 baseline 2319668 instead of the R16 end 2891683."
+    "explanation": "727421 = 572015 (R16) + 155406 (R17); R17 report subtracted the R15 baseline 2319668 instead of the R16 end 2891683.",
+    "r18": 59200,
+    "r18_attempts": 6,
+    "r18_baseline": "r17_end 3,047,089 / 414 attempts"
   },
   "attempts": {
     "r16_end": 393,
     "r17_end": 414,
-    "r17_delta": 21
+    "r17_delta": 21,
+    "r18_end": 420,
+    "r18_delta": 6
   },
   "verdict": "R17 report baseline corrected in R18; AIUsageDaily remains the source of truth."
 }

@@ -1,0 +1,22 @@
+{
+  "observed_on": "efadf8e-ci-43",
+  "observed_at_utc": "2026-12-15T06:52:30Z",
+  "test_user": "r18_probe_prod (deleted after evidence capture)",
+  "digest_id_before_cleanup": 137,
+  "status": "done",
+  "feed": "LINUX DO - Latest topics",
+  "feed_count": 1,
+  "selected_stories": 200,
+  "readable_stories": 200,
+  "bullets": 7,
+  "options_keys": ["depth", "language", "language_policy", "length", "max_stories", "output_language", "per_feed", "source_language", "source_languages", "unread_only", "sent", "prompt_version", "citation_audit"],
+  "prompt_version": "r16-2026-12-14",
+  "citation_audit": {
+    "themes": 7,
+    "coverage": 0.857,
+    "source_ids": 15,
+    "allowed_ids": 200,
+    "themes_with_sources": 6
+  },
+  "note": "Digest and test user deleted in cleanup; this record is a sanitized audit artifact, not a live DB row."
+}

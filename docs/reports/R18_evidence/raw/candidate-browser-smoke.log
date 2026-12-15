@@ -1,0 +1,5 @@
+# Candidate browser E2E evidence (workflow 49481057471, efadf8e-ci-43)
+Build and verify candidate image	Smoke-test the final image with isolated PostgreSQL and Redis	2026-12-15T06:40:20.0364293Z [36;1m# Browser E2E runs against the immutable candidate image, not a[0m
+Build and verify candidate image	Smoke-test the final image with isolated PostgreSQL and Redis	2026-12-15T06:40:20.0376351Z [36;1mecho "image smoke PASS: live, ready, static/$STATIC_PATH, browser E2E"[0m
+Build and verify candidate image	Smoke-test the final image with isolated PostgreSQL and Redis	2026-12-15T06:40:53.5068143Z 11/11 browser flows passed against http://127.0.0.1:18081
+Build and verify candidate image	Smoke-test the final image with isolated PostgreSQL and Redis	2026-12-15T06:41:13.2356152Z image smoke PASS: live, ready, static/admin/js/vendor/select2/i18n/hi.js, browser E2E

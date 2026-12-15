@@ -1,0 +1,4 @@
+/_health/live 200
+/_health/ready 200
+/_health/worker 200
+/_health/ai 200

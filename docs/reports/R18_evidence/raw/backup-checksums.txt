@@ -1,0 +1,5 @@
+postgres.dump: OK
+redis.rdb: OK
+media.tar.gz: OK
+manifest.json: OK
+redis-dbs.txt: OK

@@ -1,0 +1,33 @@
+{
+  "round": "R18",
+  "image": "rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43",
+  "generated_at_utc": "2026-12-15T06:59:32.412061+00:00",
+  "count": 4,
+  "unique": 4,
+  "screenshots": [
+    {
+      "file": "docs/reports/docs/reports/R18_evidence/production/r18-digest-preview.png",
+      "bytes": 114097,
+      "sha256": "f176569640e869ec20b7a3f00feaea2a2dbdc3332680ef16db1289d8dc4cefd0",
+      "image": "efadf8e-ci-43"
+    },
+    {
+      "file": "docs/reports/docs/reports/R18_evidence/production/r18-digest-result.png",
+      "bytes": 173000,
+      "sha256": "abad3ccd1d95b6c8c4d477c7defebf2f031a2894cd39095eca29c74a68bf97a6",
+      "image": "efadf8e-ci-43"
+    },
+    {
+      "file": "docs/reports/docs/reports/R18_evidence/production/r18-highlight.png",
+      "bytes": 244282,
+      "sha256": "962099ef9b026c39898da0ec6ac2b47bf7c0a6d5f993e997fdc764af6fc60424",
+      "image": "efadf8e-ci-43"
+    },
+    {
+      "file": "docs/reports/docs/reports/R18_evidence/production/r18-saved-mobile.png",
+      "bytes": 26932,
+      "sha256": "7417de7967e52c61a0eee1c2f69d01d01795f7cdca3a10ba215393f453bdab1c",
+      "image": "efadf8e-ci-43"
+    }
+  ]
+}

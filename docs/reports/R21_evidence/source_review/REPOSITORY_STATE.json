@@ -1,0 +1,32 @@
+{
+  "queried_at_utc": "2026-12-16T16:51:02Z",
+  "source": "https://api.github.com/repos/DaDaDa12138/Rssnews",
+  "origin_main": "ae5bc5c8410413c7a98d4207627e7ddc5c756958",
+  "local_head": "ae5bc5c8410413c7a98d4207627e7ddc5c756958",
+  "runtime_sha": "d129228781c465848a726196dee3014b1901bdd9",
+  "runtime_tree": "96cc98993f84cc9b90f8a84572246027357d3023",
+  "baseline_sha": "8c5a9a77192eca62f344cbaaa171baea333043f0",
+  "release": {
+    "tag": "v0.21.0",
+    "tag_object": "d129228781c465848a726196dee3014b1901bdd9",
+    "target_sha": "d129228781c465848a726196dee3014b1901bdd9",
+    "published_at": "2026-12-16T16:37:43Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.21.0",
+    "draft": false,
+    "prerelease": false
+  },
+  "docs_sha": "ae5bc5c8410413c7a98d4207627e7ddc5c756958",
+  "docs_ahead_of_runtime": true,
+  "docs_scope": [
+    "README.md",
+    "CHANGELOG.md",
+    "docs/reports/R21_*",
+    "docs/reports/R21_evidence/"
+  ],
+  "github_query_status": {
+    "main": 200,
+    "tag_ref": 200,
+    "release": 200
+  },
+  "notes": "Runtime is final ci-58 at d129228. The source review is generated after the first R21 docs commit; a follow-up metadata commit adds this directory. Query origin/main again after the final docs commit for the final docs SHA."
+}

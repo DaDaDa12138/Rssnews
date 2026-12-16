@@ -1,0 +1,1863 @@
+// reader_ai_digest.js: the AI digest page.
+//
+// A full-page workspace in the rail: pick subscriptions on the left, pick a window
+// on top, and read one overview plus one line per source on the right. Expanding a
+// source asks the server for that source alone, so the first answer stays cheap.
+
+NEWSBLUR.ReaderAIDigest = function (options) {
+    this.options = $.extend({}, options);
+    this.selected = {};
+    this.hours = 168;
+    this.folders = [];
+    this.top = [];
+    this.loose = [];
+    this.counts = {};
+    this.totals = {};
+    this.by_id = {};
+    this.result = null;
+    this.digest_id = null;
+    this.language = '';
+    this.depth = 'standard';
+    this.source_languages = [];
+    this.$el = null;
+    this.loading = false;
+    this.preview_token = null;
+    this.preview_expires_at = null;
+    this.preview_manifest_key = null;
+    this.preview_ready = false;
+    this.last_seq = 0;
+    this.client_job_id = null;
+    this.stream_controller = null;
+    this.reconnect_timer = null;
+    this.finished = false;
+
+    this.restore_selection();
+    this.render();
+    this.$depth.val(this.depth);
+    this.fetch_feeds();
+};
+
+_.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+
+    WINDOWS: [
+        { hours: 24, label: gettext('24h') },
+        { hours: 72, label: gettext('3d') },
+        { hours: 168, label: gettext('7d') },
+        { hours: 336, label: gettext('14d') },
+        { hours: 720, label: gettext('30d') }
+    ],
+
+    STORAGE_KEY: 'nb-digest-selection',
+
+    // ==========
+    // = Layout =
+    // ==========
+
+    render: function () {
+        var self = this;
+
+        this.$windows = $.make('div', { className: 'NB-digest-windows' });
+        _.each(this.WINDOWS, function (window) {
+            var $button = $.make('button', {
+                type: 'button',
+                className: 'NB-digest-window' + (window.hours === self.hours ? ' NB-active' : ''),
+                'data-hours': window.hours
+            }, window.label);
+            self.$windows.append($button);
+        });
+
+        this.$generate = $.make('button', {
+            type: 'button', className: 'NB-digest-generate NB-modal-submit-button'
+        }, gettext('Preview selection'));
+        this.$history_button = $.make('button', {
+            type: 'button', className: 'NB-digest-history-button'
+        }, gettext('History'));
+
+        this.$language = $('<select class="NB-digest-language" aria-label="' + gettext('Output language') + '"></select>');
+        _.each([
+            ['', gettext('Follow UI')], ['en', gettext('English')], ['zh-Hans', gettext('Simplified Chinese')],
+            ['zh-Hant', '繁體中文'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'],
+            ['de', 'Deutsch'], ['es', 'Español']
+        ], function (item) {
+            self.$language.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
+        this.$depth = $('<select class="NB-digest-depth" aria-label="' + gettext('Summary mode') + '"></select>');
+        _.each([
+            ['fast', pgettext('summary mode', 'Fast overview')],
+            ['standard', pgettext('summary mode', 'Standard')],
+            ['detailed', pgettext('summary mode', 'Detailed')]
+        ], function (item) {
+            self.$depth.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
+        this.$source_languages = $('<details class="NB-digest-lang-menu"></details>');
+        this.$source_languages_summary = $('<summary class="NB-digest-lang-summary"></summary>')
+            .text(gettext('Any source language'));
+        this.$source_languages.append(this.$source_languages_summary);
+        var $lang_menu = $('<div class="NB-digest-lang-options" role="group"></div>')
+            .attr('aria-label', gettext('Source languages'));
+        _.each([
+            ['zh', gettext('Chinese sources')], ['en', gettext('English sources')],
+            ['ja', gettext('Japanese sources')], ['ko', gettext('Korean sources')],
+            ['ru', gettext('Russian sources')], ['ar', gettext('Arabic sources')]
+        ], function (item) {
+            var $label = $('<label class="NB-digest-lang-option"></label>');
+            $label.append($('<input type="checkbox" class="NB-digest-source-language">')
+                .attr('value', item[0]));
+            $label.append($('<span></span>').text(item[1]));
+            $lang_menu.append($label);
+        });
+        this.$source_languages.append($lang_menu);
+        this.$preview = $.make('button', {
+            type: 'button', className: 'NB-digest-preview'
+        }, gettext('Preview'));
+        this.$meta = $.make('span', { className: 'NB-digest-meta' });
+        this.$run_meta = $.make('span', { className: 'NB-digest-run-meta NB-hidden' });
+        this.$config_toggle = $.make('button', {
+            type: 'button', className: 'NB-digest-config-toggle',
+            'aria-expanded': 'false'
+        }, gettext('View settings'));
+
+        this.$el = $.make('div', { className: 'NB-digest-page' }, [
+            $.make('header', { className: 'NB-digest-header' }, [
+                $.make('div', { className: 'NB-digest-heading' }, [
+                    $.make('h1', { className: 'NB-digest-title' }, gettext('AI digest')),
+                    this.$meta,
+                    this.$run_meta
+                ]),
+                $.make('div', { className: 'NB-digest-controls' }, [
+                    this.$windows,
+                    this.$language,
+                    this.$depth,
+                    this.$source_languages,
+                    this.$preview,
+                    this.$history_button,
+                    this.$config_toggle,
+                    this.$generate
+                ])
+            ]),
+            $.make('div', { className: 'NB-digest-body' }, [
+                this.$picker = $.make('aside', { className: 'NB-digest-picker' }),
+                this.$main = $.make('main', { className: 'NB-digest-main' })
+            ])
+        ]);
+
+        this.$search = $.make('input', {
+            type: 'search',
+            className: 'NB-digest-search',
+            placeholder: gettext('Search subscriptions')
+        });
+        this.$tree = $.make('div', { className: 'NB-digest-tree' });
+        this.$picker_foot = $.make('div', { className: 'NB-digest-picker-foot' });
+        // The count line and the budget hint are separate nodes: setting .text() on
+        // the footer would wipe the hint along with it.
+        this.$picker_foot_text = $.make('div', { className: 'NB-digest-picker-foot-text' });
+        this.$picker_hint = $.make('div', { className: 'NB-digest-picker-hint' });
+        this.$picker.append(
+            $.make('div', { className: 'NB-digest-picker-head' }, [
+                this.$search,
+                $.make('div', { className: 'NB-digest-picker-actions' }, [
+                    $.make('button', { type: 'button', className: 'NB-digest-select-all' }, gettext('All')),
+                    $.make('button', { type: 'button', className: 'NB-digest-select-none' }, gettext('None'))
+                ])
+            ]),
+            this.$tree,
+            this.$picker_foot
+        );
+        this.$picker_foot.append(this.$picker_foot_text, this.$picker_hint);
+
+        this.$status = $.make('div', { className: 'NB-digest-status' });
+        this.$intro = this.render_intro();
+        this.$result = $.make('div', { className: 'NB-digest-result' });
+        this.$history = $.make('div', { className: 'NB-digest-history NB-hidden' });
+        this.$main.append(this.$status, this.$intro, this.$result, this.$history);
+
+        this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
+        this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
+        this.$el.on('click', '.NB-digest-generate', function () { self.primary_action(); });
+        this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
+        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.invalidate_preview(); });
+        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
+        this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
+        this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
+        this.$el.on('click', '.NB-digest-config-toggle', function () { self.toggle_running_settings(); });
+        this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
+        this.$el.on('click', '.NB-digest-select-none', function () { self.select_all(false); });
+        this.$el.on('click', '.NB-digest-feed', function (e) { self.toggle_feed_click(e); });
+        this.$el.on('click', '.NB-digest-folder-label', function (e) { self.toggle_folder_click(e); });
+        this.$el.on('click', '.NB-digest-folder-caret', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).closest('.NB-digest-folder').toggleClass('NB-open');
+        });
+        this.$el.on('input', '.NB-digest-search', function () { self.filter_tree($(this).val()); });
+        this.$el.on('click', '.NB-digest-source-head', function () { self.expand_source($(this)); });
+        this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown(); });
+        this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
+        this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
+        this.$el.on('click', '.NB-digest-latest', function () {
+            self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
+            self.$latest.addClass('NB-hidden');
+        });
+        this.$main.on('scroll', function () {
+            if (!self.loading || !self.$latest) return;
+            var distance = self.$main[0].scrollHeight - self.$main.scrollTop() - self.$main.height();
+            self.$latest.toggleClass('NB-hidden', distance < 160);
+        });
+        this.restore_active_job();
+        this.apply_source_languages();
+        this.$el.on('click', '.NB-digest-history-row', function (e) {
+            if ($(e.target).closest('button').length) return;
+            self.open_history_item($(this).data('id'));
+        });
+        this.$el.on('click', '.NB-digest-history-cancel', function (e) {
+            e.stopPropagation();
+            self.cancel_history_item($(this).closest('.NB-digest-history-row'));
+        });
+        this.$el.on('click', '.NB-digest-history-retry', function (e) {
+            e.stopPropagation();
+            self.retry_history_item($(this).closest('.NB-digest-history-row'));
+        });
+        this.$el.on('click', '.NB-digest-history-delete', function (e) {
+            e.stopPropagation();
+            self.delete_history_item($(this).closest('.NB-digest-history-row'));
+        });
+
+        this.$el.on('keydown', '.NB-digest-feed', function (e) {
+            if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                self.toggle_feed_click(e);
+            }
+        });
+
+        this.update_foot();
+    },
+
+    close: function () {
+        this.stop_polling();
+        this.stop_stream();
+        this.$el.remove();
+    },
+
+    // ===============
+    // = Feed picker =
+    // ===============
+
+    fetch_feeds: function () {
+        var self = this;
+        this.$tree.empty().append($.make('div', { className: 'NB-loading' }));
+
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-feeds'],
+            data: { hours: this.hours },
+            dataType: 'json',
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.$tree.empty().append($.make('div', { className: 'NB-digest-empty' },
+                        gettext('No subscriptions yet.')));
+                    return;
+                }
+                self.folders = payload.folders || [];
+                self.top = payload.feeds || [];
+                self.loose = payload.loose || [];
+                self.counts = {};
+                self.totals = {};
+                self.by_id = {};
+                self.collect_counts(self.folders, self.top.concat(self.loose));
+                self.render_tree();
+                self.update_foot();
+            },
+            error: function () {
+                self.$tree.empty().append($.make('div', { className: 'NB-digest-empty' },
+                    gettext('Could not load your subscriptions.')));
+            }
+        });
+    },
+
+    render_tree: function () {
+        var self = this;
+        this.$tree.empty();
+
+        if (!this.folders.length && !this.top.length && !this.loose.length) {
+            this.$tree.append($.make('div', { className: 'NB-digest-empty' },
+                gettext('No subscriptions yet.')));
+            return;
+        }
+
+        _.each(this.folders, function (folder) {
+            self.$tree.append(self.render_folder(folder, 0));
+        });
+        // Subscriptions that live at the top level of the reader, not in a folder.
+        _.each(this.top, function (feed) {
+            self.$tree.append(self.render_feed(feed, 0));
+        });
+        _.each(this.loose, function (feed) {
+            self.$tree.append(self.render_feed(feed, 0));
+        });
+    },
+
+    render_folder: function (folder, depth) {
+        var self = this;
+        var $children = $.make('div', { className: 'NB-digest-children' });
+        var count = 0;
+
+        _.each(folder.folders || [], function (child) {
+            $children.append(self.render_folder(child, depth + 1));
+        });
+        _.each(folder.feeds || [], function (feed) {
+            count += self.count_for(feed);
+            $children.append(self.render_feed(feed, depth + 1));
+        });
+
+        var $folder = $.make('div', {
+            className: 'NB-digest-folder' + (depth === 0 ? ' NB-open' : ''),
+            'data-folder': folder.title
+        }, [
+            $.make('div', { className: 'NB-digest-folder-label' }, [
+                $.make('span', { className: 'NB-digest-folder-caret' }, '▸'),
+                $.make('input', { type: 'checkbox', className: 'NB-digest-folder-check' }),
+                $.make('span', { className: 'NB-digest-folder-title' }, folder.title),
+                $.make('span', { className: 'NB-digest-count' }, count || '')
+            ]),
+            $children
+        ]);
+        $folder.data('feeds', this.feed_ids_in(folder));
+        return $folder;
+    },
+
+    render_feed: function (feed, depth) {
+        var checked = !!this.selected[feed.id];
+        var $row = $.make('div', {
+            className: 'NB-digest-feed' + (checked ? ' NB-selected' : ''),
+            'data-feed': feed.id,
+            tabindex: 0
+        }, [
+            $.make('input', { type: 'checkbox', className: 'NB-digest-feed-check', checked: checked }),
+            $.make('span', { className: 'NB-digest-feed-title' }, feed.title),
+            $.make('span', { className: 'NB-digest-count' }, this.count_label(feed))
+        ]);
+        $row.attr('data-title', (feed.title || '').toLowerCase());
+        this.describe_feed($row, feed);
+        return $row;
+    },
+
+    describe_feed: function ($row, feed) {
+        var count = this.count_for(feed);
+        $row.attr('title', interpolate(gettext('all %(total)s stories in this window will be summarised'), {
+            total: count
+        }, true));
+    },
+
+    collect_counts: function (folders, loose) {
+        var self = this;
+        _.each(loose || [], function (feed) { self.remember(feed); });
+        _.each(folders || [], function (folder) {
+            _.each(folder.feeds || [], function (feed) { self.remember(feed); });
+            self.collect_counts(folder.folders, []);
+        });
+    },
+
+    remember: function (feed) {
+        if (!feed || !feed.id) return;
+        this.counts[feed.id] = feed.count || 0;
+        this.totals[feed.id] = feed.total || feed.count || 0;
+        this.by_id[feed.id] = feed;
+    },
+
+    feed_by_id: function (feed_id) {
+        return this.by_id[feed_id] || { id: feed_id, count: this.counts[feed_id] || 0, total: this.totals[feed_id] || 0 };
+    },
+
+    selected_count: function () {
+        return _.keys(this.selected).length;
+    },
+
+    feed_ids_in: function (folder) {
+        var ids = [];
+        var self = this;
+        _.each(folder.feeds || [], function (feed) { ids.push(feed.id); });
+        _.each(folder.folders || [], function (child) {
+            ids = ids.concat(self.feed_ids_in(child));
+        });
+        return ids;
+    },
+
+    // The window is the only limit: every story a feed published in it is read, so
+    // the number in the picker is the number that reaches the model.
+    count_for: function (feed) {
+        if (!feed) return 0;
+        return feed.count || feed.total || 0;
+    },
+
+    count_label: function (feed) {
+        var count = this.count_for(feed);
+        return count ? String(count) : '';
+    },
+
+    refresh_counts: function () {
+        var self = this;
+        this.$tree.find('.NB-digest-feed').each(function () {
+            var $row = $(this);
+            var feed = self.feed_by_id($row.data('feed'));
+            $row.find('.NB-digest-count').text(self.count_label(feed));
+            self.describe_feed($row, feed);
+        });
+        this.$tree.find('.NB-digest-folder').each(function () {
+            var $folder = $(this);
+            var sum = 0;
+            _.each($folder.data('feeds') || [], function (id) {
+                sum += self.count_for(self.feed_by_id(id));
+            });
+            $folder.find('.NB-digest-folder-label > .NB-digest-count').first().text(sum || '');
+        });
+    },
+
+    toggle_feed_click: function (e) {
+        // The checkbox toggles itself: calling preventDefault() here makes Chrome
+        // restore the old checked state after the handler, which is why clicking a
+        // checkbox used to do nothing. Read the native state instead of fighting it.
+        var $row = $(e.currentTarget);
+        var feed_id = $row.data('feed');
+        if (!feed_id) return;
+        var $check = $row.find('.NB-digest-feed-check');
+        var on;
+        if ($(e.target).is('.NB-digest-feed-check')) {
+            on = e.target.checked;
+        } else {
+            on = !this.selected[feed_id];
+            $check.prop('checked', on);
+        }
+        if (on) this.selected[feed_id] = true;
+        else delete this.selected[feed_id];
+        $row.toggleClass('NB-selected', on);
+        this.sync_folders();
+        this.update_foot();
+        this.save_selection();
+    },
+
+    toggle_folder_click: function (e) {
+        e.preventDefault();
+        var $folder = $(e.currentTarget).closest('.NB-digest-folder');
+        var ids = $folder.data('feeds') || [];
+        var on = !_.every(ids, function (id) { return NEWSBLUR.app.ai_digest.selected[id]; });
+        var self = this;
+        _.each(ids, function (id) {
+            if (on) self.selected[id] = true;
+            else delete self.selected[id];
+        });
+        this.apply_selection_to_dom();
+        this.update_foot();
+        this.save_selection();
+    },
+
+    apply_source_languages: function () {
+        var self = this;
+        this.$el.find('.NB-digest-source-language').each(function () {
+            $(this).prop('checked', self.source_languages.indexOf($(this).val()) !== -1);
+        });
+        this.$source_languages_summary.text(this.source_languages.length
+            ? this.source_languages.length + ' ' + gettext('Source languages')
+            : gettext('Any source language'));
+    },
+
+    apply_selection_to_dom: function () {
+        var self = this;
+        this.$el.find('.NB-digest-feed').each(function () {
+            var $row = $(this);
+            var on = !!self.selected[$row.data('feed')];
+            $row.toggleClass('NB-selected', on);
+            $row.find('.NB-digest-feed-check').prop('checked', on);
+        });
+        this.sync_folders();
+    },
+
+    sync_folders: function () {
+        var self = this;
+        this.$el.find('.NB-digest-folder').each(function () {
+            var $folder = $(this);
+            var ids = $folder.data('feeds') || [];
+            var picked = _.filter(ids, function (id) { return self.selected[id]; }).length;
+            var $check = $folder.children('.NB-digest-folder-label').find('.NB-digest-folder-check');
+            $check.prop('checked', ids.length > 0 && picked === ids.length);
+            $check.prop('indeterminate', picked > 0 && picked < ids.length);
+        });
+    },
+
+    select_all: function (on) {
+        var self = this;
+        this.$el.find('.NB-digest-feed:visible').each(function () {
+            var id = $(this).data('feed');
+            if (on) self.selected[id] = true;
+            else delete self.selected[id];
+        });
+        this.apply_selection_to_dom();
+        this.update_foot();
+        this.save_selection();
+    },
+
+    filter_tree: function (needle) {
+        needle = (needle || '').trim().toLowerCase();
+        this.$el.find('.NB-digest-feed').each(function () {
+            var $row = $(this);
+            var hit = !needle || ($row.attr('data-title') || '').indexOf(needle) !== -1;
+            $row.toggleClass('NB-hidden', !hit);
+        });
+        this.$el.find('.NB-digest-folder').each(function () {
+            var $folder = $(this);
+            var visible = $folder.find('.NB-digest-feed:not(.NB-hidden)').length;
+            $folder.toggleClass('NB-hidden', !visible);
+            if (needle) $folder.addClass('NB-open');
+        });
+    },
+
+    selected_ids: function () {
+        return _.map(_.keys(this.selected), function (id) { return parseInt(id, 10); });
+    },
+
+    update_foot: function () {
+        var ids = this.selected_ids();
+        var total = 0;
+        var self = this;
+        _.each(ids, function (id) { total += self.count_for(self.feed_by_id(id)); });
+        this.refresh_counts();
+        this.$picker_foot_text.text(interpolate(
+            gettext('%(feeds)s selected · %(stories)s stories'), { feeds: ids.length, stories: total }, true));
+        this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
+        this.$meta.text(ids.length ? interpolate(
+            gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
+        this.update_primary();
+    },
+
+    mode_label_for: function (depth) {
+        return {
+            fast: pgettext('summary mode', 'Fast overview'),
+            standard: pgettext('summary mode', 'Standard'),
+            detailed: pgettext('summary mode', 'Detailed')
+        }[depth] || pgettext('summary mode', 'Standard');
+    },
+
+    depth_label: function () {
+        return this.mode_label_for(this.depth);
+    },
+
+    update_run_meta: function () {
+        if (!this.$run_meta) return;
+        var ids = this.selected_ids();
+        this.$run_meta.text(interpolate(
+            gettext('%(hours)s h · %(mode)s · %(feeds)s sources'),
+            { hours: this.hours, mode: this.depth_label(), feeds: ids.length }, true));
+        this.$run_meta.toggleClass('NB-hidden', !this.loading);
+    },
+
+    toggle_running_settings: function () {
+        if (!this.loading) return;
+        var open = this.$el.toggleClass('NB-digest-config-open').hasClass('NB-digest-config-open');
+        this.$config_toggle.attr('aria-expanded', open ? 'true' : 'false')
+            .text(open ? gettext('Hide settings') : gettext('View settings'));
+        if (!open) this.$generate.focus();
+    },
+
+    update_primary: function () {
+        if (!this.$generate) return;
+        var ids = this.selected_ids();
+        if (this.loading) {
+            this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
+        } else if (this.preview_token && this.preview_ready) {
+            this.$generate.prop('disabled', !ids.length).text(gettext('Generate this brief'));
+        } else {
+            this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
+        }
+    },
+
+    primary_action: function () {
+        if (this.loading) {
+            this.cancel_generate();
+            return;
+        }
+        if (this.preview_token && this.preview_ready) {
+            this.generate(false);
+        } else {
+            this.preview();
+        }
+    },
+
+    invalidate_preview: function () {
+        this.preview_token = null;
+        this.preview_expires_at = null;
+        this.preview_manifest_key = null;
+        this.preview_ready = false;
+        this.update_primary();
+    },
+
+    change_window: function ($button) {
+        this.hours = parseInt($button.data('hours'), 10);
+        this.$el.find('.NB-digest-window').removeClass('NB-active');
+        $button.addClass('NB-active');
+        this.save_selection();
+        this.fetch_feeds();
+        if (this.result) this.$status.text(gettext('Window changed — generate again.'));
+    },
+
+    read_source_languages: function () {
+        this.source_languages = this.$el.find('.NB-digest-source-language:checked').map(function () {
+            return $(this).val();
+        }).get();
+        this.$source_languages_summary.text(this.source_languages.length
+            ? this.source_languages.length + ' ' + gettext('Source languages')
+            : gettext('Any source language'));
+        this.save_selection();
+    },
+
+    save_selection: function () {
+        this.invalidate_preview();
+        try {
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
+                feeds: this.selected_ids(),
+                hours: this.hours,
+                source_languages: this.source_languages
+            }));
+        } catch (e) { /* private mode */ }
+    },
+
+    restore_selection: function () {
+        var raw;
+        try { raw = localStorage.getItem(this.STORAGE_KEY); } catch (e) { raw = null; }
+        if (!raw) return;
+        try {
+            var saved = JSON.parse(raw);
+            if (saved && _.isArray(saved.feeds)) {
+                var self = this;
+                _.each(saved.feeds, function (id) { self.selected[id] = true; });
+            }
+            if (saved && saved.hours) this.hours = saved.hours;
+            if (saved && _.isArray(saved.source_languages)) this.source_languages = saved.source_languages;
+            else if (saved && saved.source_language && saved.source_language !== 'all') this.source_languages = [saved.source_language];
+        } catch (e) { /* ignore a corrupt entry */ }
+    },
+
+    // ============
+    // = Generate =
+    // ============
+
+    generate: function (refresh) {
+        var ids = this.selected_ids();
+        if (!ids.length || this.loading) return;
+        if (!this.preview_token || !this.preview_ready) {
+            this.preview();
+            return;
+        }
+
+        this.loading = true;
+        this.cancelling = false;
+        this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
+        this.update_run_meta();
+        this.finished = false;
+        this.last_seq = 0;
+        this.stream_buffer = '';
+        this.client_job_id = this.new_client_job_id();
+        this.save_active_job();
+        if (this.$intro) this.$intro.addClass('NB-hidden');
+        this.update_primary();
+        this.$status.removeClass('NB-error').text(gettext('Accepted — waiting for the worker…'));
+        this.$result.empty();
+        this.render_stream_shell();
+
+        this.stream_digest({
+            feed_ids: ids,
+            window_hours: this.hours,
+            options: {
+                unread_only: false, per_feed: 0, max_stories: 0,
+                language: this.language || '',
+                depth: this.depth || 'standard',
+                source_languages: this.source_languages || []
+            },
+            refresh: !!refresh,
+            preview_token: this.preview_token,
+            client_job_id: this.client_job_id
+        });
+    },
+
+    new_client_job_id: function () {
+        if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+        return 'digest-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+    },
+
+    ACTIVE_JOB_KEY: 'nb-digest-active-job',
+
+    save_active_job: function () {
+        try {
+            localStorage.setItem(this.ACTIVE_JOB_KEY, JSON.stringify({
+                digest_id: this.digest_id,
+                client_job_id: this.client_job_id,
+                last_seq: this.last_seq
+            }));
+        } catch (e) { /* private mode */ }
+    },
+
+    clear_active_job: function () {
+        try { localStorage.removeItem(this.ACTIVE_JOB_KEY); } catch (e) { /* private mode */ }
+    },
+
+    restore_active_job: function () {
+        var raw = null;
+        try { raw = localStorage.getItem(this.ACTIVE_JOB_KEY); } catch (e) { raw = null; }
+        if (!raw) return;
+        try {
+            var saved = JSON.parse(raw);
+            if (!saved || (!saved.digest_id && !saved.client_job_id)) return;
+            var self = this;
+            this.loading = true;
+            this.client_job_id = saved.client_job_id || null;
+            this.digest_id = saved.digest_id || null;
+            this.last_seq = saved.last_seq || 0;
+            this.finished = false;
+            this.update_primary();
+            this.$status.removeClass('NB-error').text(gettext('Resuming the background digest…'));
+            this.$result.empty();
+            this.render_stream_shell();
+            if (this.digest_id) {
+                this.connect_events();
+            } else {
+                this.reconnect_timer = setTimeout(function () { self.resume_by_client_id(); }, 300);
+            }
+        } catch (e) { /* ignore corrupt state */ }
+    },
+
+    resume_by_client_id: function () {
+        var self = this;
+        if (!this.loading || !this.client_job_id) return;
+        fetch(NEWSBLUR.URLs['ai-digest-stream'], {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': NEWSBLUR.csrf_token()
+            },
+            body: JSON.stringify({ client_job_id: this.client_job_id })
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) { self.handle_stream_event(event); });
+        }).catch(function () {
+            if (self.loading) {
+                self.$status.removeClass('NB-error').text(gettext('Connection lost — retrying…'));
+                self.reconnect_timer = setTimeout(function () { self.resume_by_client_id(); }, 1500);
+            }
+        });
+    },
+
+    render_intro: function () {
+        return $.make('section', { className: 'NB-digest-intro' }, [
+            $.make('p', { className: 'NB-app-kicker' }, gettext('AI digest workspace')),
+            $.make('h2', {}, gettext('Build a brief from your subscriptions')),
+            $.make('p', { className: 'NB-digest-intro-lede' },
+                gettext('Pick sources on the left, choose a window, then preview what the model would read before you spend a request.')),
+            $.make('ol', { className: 'NB-digest-steps' }, [
+                $.make('li', {}, gettext('Select sources and a time window.')),
+                $.make('li', {}, gettext('Preview counts, languages and sample headlines.')),
+                $.make('li', {}, gettext('Generate the brief and open any source it cites.'))
+            ])
+        ]);
+    },
+
+    show_intro: function () {
+        if (this.$intro) this.$intro.removeClass('NB-hidden');
+        if (this.$result) this.$result.empty();
+    },
+
+    preview: function () {
+        var self = this;
+        var ids = this.selected_ids();
+        if (!ids.length || this.loading) return;
+        this.invalidate_preview();
+        this.$intro.addClass('NB-hidden');
+        this.$result.empty();
+        this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-preview'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({
+                feed_ids: ids,
+                window_hours: this.hours,
+                options: {
+                    unread_only: false, per_feed: 0, max_stories: 0,
+                    language: this.language || '', depth: this.depth || 'standard',
+                    source_languages: this.source_languages || []
+                }
+            }),
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    if (payload && payload.state) {
+                        self.$status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
+                        self.render_preview({
+                            state: payload.state,
+                            state_message: payload.message,
+                            total: 0,
+                            feed_count: 0,
+                            content: payload.content || {},
+                            by_language: {},
+                            sample: []
+                        });
+                        return;
+                    }
+                    self.show_error(payload && payload.message);
+                    return;
+                }
+                self.preview_token = payload.preview_token || null;
+                self.preview_expires_at = payload.preview_expires_at || null;
+                self.preview_manifest_key = payload.preview_manifest_key || null;
+                self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story';
+                self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
+                self.render_preview(payload);
+            },
+            error: function () { self.show_error(gettext('Preview failed.')); }
+        });
+    },
+
+    render_preview: function (payload) {
+        var self = this;
+        var state = payload.state || 'normal_multi';
+        var $head = $.make('div', { className: 'NB-digest-preview-head' }, [
+            $.make('div', {}, [
+                $.make('p', { className: 'NB-app-kicker' }, gettext('Preview')),
+                $.make('h2', {}, state === 'normal_multi'
+                    ? gettext('This is what the model would read')
+                    : gettext('This selection cannot make a brief'))
+            ]),
+            $.make('span', { className: 'NB-digest-state NB-digest-state-' + state }, {
+                normal_multi: gettext('Ready'),
+                one_valid_story: gettext('Thin'),
+                no_new: gettext('No new stories'),
+                no_content: gettext('No readable text'),
+                title_only: gettext('Titles only')
+            }[state] || state)
+        ]);
+
+        var content = payload.content || {};
+        var language_names = {zh: gettext('Chinese'), 'zh-Hans': gettext('Simplified Chinese'), 'zh-Hant': gettext('Traditional Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
+        var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
+        var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
+        _.each([
+            [gettext('Mode'), this.depth_label()],
+            [gettext('Picked'), content.picked || payload.total || 0],
+            [gettext('Readable'), content.readable || payload.total || 0],
+            [gettext('Estimated to send'), content.sent || content.readable || payload.total || 0],
+            [gettext('Skipped'), skipped],
+            [gettext('Sources'), payload.feed_count || 0],
+            [gettext('Est. content tokens'), payload.estimated_tokens || 0],
+            [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
+        ], function (item) {
+            $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
+                $.make('span', { className: 'NB-app-meta' }, item[0]),
+                $.make('strong', {}, item[1])
+            ]));
+        });
+
+        var $body = $.make('div', { className: 'NB-digest-preview-body' });
+        if (payload.state_message) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note' }, payload.state_message));
+        }
+        if (content.picked) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note' },
+                interpolate(gettext('%(picked)s stories picked · %(readable)s with readable text · %(skipped)s skipped'),
+                    {picked: content.picked, readable: content.readable || 0,
+                     skipped: (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0)}, true)));
+        }
+        var fast_limit = payload.fast_limit || content.fast_limit;
+        if (fast_limit) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-fast-note' },
+                interpolate(gettext('Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model.'),
+                    { selected: fast_limit.selected_stories || 0, candidate: fast_limit.candidate_stories || 0 }, true)));
+        }
+        if (payload.budget_hint) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-budget-hint' }, payload.budget_hint));
+        }
+        if (payload.preview_created_at) {
+            var snapshot_at = new Date(payload.preview_created_at);
+            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-snapshot-note' },
+                gettext('Preview snapshot') + ': ' + (isNaN(snapshot_at.getTime()) ? payload.preview_created_at : snapshot_at.toLocaleString()) +
+                ' — ' + gettext('live picker counts may differ as feeds update.')));
+        }
+        if (skipped) {
+            var $reasons = $.make('details', { className: 'NB-digest-skip-reasons' }, [
+                $.make('summary', {}, gettext('Why stories were skipped')),
+                $.make('ul', {}, [
+                    $.make('li', {}, gettext('No article text') + ': ' + (content.no_content || 0)),
+                    $.make('li', {}, gettext('Insufficient text') + ': ' + (content.insufficient_text || 0)),
+                    $.make('li', {}, gettext('Title only') + ': ' + (content.title_only || 0))
+                ])
+            ]);
+            $body.append($reasons);
+        }
+        if (content.window_matched !== undefined) {
+            var $coverage = $.make('details', { className: 'NB-digest-skip-reasons NB-digest-coverage' }, [
+                $.make('summary', {}, gettext('Coverage details')),
+                $.make('ul', {}, [
+                    $.make('li', {}, gettext('Selected feeds') + ': ' + (content.selected_feeds || payload.feed_count || 0)),
+                    $.make('li', {}, gettext('Stories in window') + ': ' + (content.window_matched || 0)),
+                    $.make('li', {}, gettext('Scanned') + ': ' + (content.scanned || 0)),
+                    $.make('li', {}, gettext('Excluded by language') + ': ' + (content.language_excluded || 0)),
+                    $.make('li', {}, gettext('Excluded as read') + ': ' + (content.unread_excluded || 0)),
+                    $.make('li', {}, gettext('Readable / sent to the model') + ': ' + (content.sent || 0)),
+                    $.make('li', {}, gettext('Estimated tokens cover story content only; they are not billed usage.'))
+                ])
+            ]);
+            $body.append($coverage);
+        }
+
+        var languages = payload.by_language || {};
+        var $langs = $.make('div', { className: 'NB-digest-preview-langs' });
+        _.each(_.keys(languages).sort(function (a, b) { return languages[b] - languages[a]; }), function (code) {
+            $langs.append($.make('span', { className: 'NB-digest-chip' }, (language_names[code] || code) + ' ' + languages[code]));
+        });
+        if ($langs.children().length) {
+            $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
+                $.make('h3', {}, gettext('Source languages')), $langs
+            ]));
+        }
+
+        if ((payload.sample || []).length) {
+            var $sample = $.make('ul', { className: 'NB-digest-preview-sample' });
+            _.each(payload.sample, function (story) {
+                $sample.append($.make('li', {}, story.title || ''));
+            });
+            $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
+                $.make('h3', {}, gettext('Sample headlines from readable stories')), $sample
+            ]));
+        }
+
+        var $actions = $.make('div', { className: 'NB-digest-preview-actions' }, [
+            $.make('span', { className: 'NB-app-meta' }, gettext('Preview does not call the AI provider.'))
+        ]);
+        this.update_foot();
+
+        this.$result.empty().append($.make('section', {
+            className: 'NB-digest-preview-card',
+            'aria-live': 'polite'
+        }, [$head, $stats, $body, $actions]));
+    },
+
+    // The model writes the digest token by token; showing that as it arrives is the
+    // difference between a 40 second wait and a 40 second wall.
+    render_stream_shell: function () {
+        this.$stream_text = $.make('div', { className: 'NB-digest-stream-text', 'aria-live': 'polite' });
+        this.$stream_progress = $.make('div', { className: 'NB-digest-stream-progress' });
+        this.$stream_note = $.make('div', { className: 'NB-digest-stream-note' },
+            gettext('Text appears here as the model writes it. You can leave this page and come back.'));
+        this.$latest = $.make('button', {
+            type: 'button', className: 'NB-digest-latest NB-hidden'
+        }, gettext('Jump to latest'));
+        this.$result.empty().append($.make('section', { className: 'NB-digest-streaming' }, [
+            this.$stream_note,
+            this.$stream_progress,
+            $.make('div', { className: 'NB-digest-stream' }, [this.$stream_text]),
+            this.$latest
+        ]));
+    },
+
+    stop_stream: function () {
+        if (this.stream_controller) {
+            try { this.stream_controller.abort(); } catch (e) { /* already closed */ }
+            this.stream_controller = null;
+        }
+        if (this.reconnect_timer) {
+            clearTimeout(this.reconnect_timer);
+            this.reconnect_timer = null;
+        }
+    },
+
+    stream_digest: function (body) {
+        var self = this;
+        if (!window.fetch || !window.ReadableStream) {
+            this.show_error(gettext('This browser cannot show live text. Use a current browser to generate a digest.'));
+            this.finish_generate();
+            return;
+        }
+        this.stop_stream();
+        this.stream_controller = window.AbortController ? new AbortController() : null;
+        fetch(NEWSBLUR.URLs['ai-digest-stream'], {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': NEWSBLUR.csrf_token()
+            },
+            body: JSON.stringify(body),
+            signal: this.stream_controller ? this.stream_controller.signal : undefined
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) {
+                self.handle_stream_event(event);
+            });
+        }).then(function () {
+            self.on_stream_lost();
+        }).catch(function (error) {
+            if (error && error.name === 'AbortError') return;
+            self.on_stream_lost();
+        });
+    },
+
+    connect_events: function () {
+        var self = this;
+        if (!this.digest_id || this.finished || !this.loading) return;
+        this.stop_stream();
+        this.stream_controller = window.AbortController ? new AbortController() : null;
+        var url = NEWSBLUR.URLs['ai-digest-events'].replace('{digest_id}', this.digest_id);
+        fetch(url + '?after=' + encodeURIComponent(this.last_seq || 0), {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'text/event-stream' },
+            signal: this.stream_controller ? this.stream_controller.signal : undefined
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) {
+                self.handle_stream_event(event);
+            });
+        }).then(function () {
+            self.on_stream_lost();
+        }).catch(function (error) {
+            if (error && error.name === 'AbortError') return;
+            self.on_stream_lost();
+        });
+    },
+
+    on_stream_lost: function () {
+        var self = this;
+        if (!this.loading || this.finished) return;
+        this.$status.removeClass('NB-error').text(gettext('Connection lost — reconnecting…'));
+        if (this.reconnect_timer) return;
+        this.reconnect_timer = setTimeout(function () {
+            self.reconnect_timer = null;
+            if (!self.loading || self.finished) return;
+            if (self.digest_id) self.connect_events();
+            else self.resume_by_client_id();
+        }, 1000);
+    },
+
+    read_stream: function (response, on_event) {
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buffer = '';
+        var pump = function () {
+            return reader.read().then(function (chunk) {
+                if (chunk.done) {
+                    buffer += decoder.decode();
+                    if (buffer.trim()) {
+                        _.each(buffer.split('\n\n'), function (block) {
+                            _.each(block.split('\n'), function (line) {
+                                if (line.indexOf('data: ') !== 0) return;
+                                try { on_event(JSON.parse(line.slice(6))); } catch (e) { /* ignore */ }
+                            });
+                        });
+                    }
+                    return;
+                }
+                buffer += decoder.decode(chunk.value, { stream: true });
+                var index;
+                while ((index = buffer.indexOf('\n\n')) >= 0) {
+                    var block = buffer.slice(0, index);
+                    buffer = buffer.slice(index + 2);
+                    _.each(block.split('\n'), function (line) {
+                        if (line.indexOf('data: ') !== 0) return;
+                        var event;
+                        try { event = JSON.parse(line.slice(6)); } catch (e) { return; }
+                        on_event(event);
+                    });
+                }
+                return pump();
+            });
+        };
+        return pump();
+    },
+
+    stream_display: function (text) {
+        var value = String(text || '');
+        // Hide citation ids until the final, server-validated result is rendered.
+        value = value.replace(/\[\[#([^\]]*)\]\]/g, '');
+        // Entity marks become ordinary text; a half-written token waits in the buffer.
+        value = value.replace(/\[\[([^\[\]]{1,60})\]\]/g, function (mark, inner) {
+            return inner.charAt(0) === '#' ? '' : inner;
+        });
+        var cut = value.lastIndexOf('[[');
+        if (cut !== -1 && value.indexOf(']]', cut) === -1) {
+            var tail = value.slice(cut);
+            if (tail.length <= 80) value = value.slice(0, cut);
+        }
+        value = value.replace(/^\s*#{1,6}\s*/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1');
+        return value;
+    },
+
+    set_stream_text: function (text) {
+        var main = this.$main && this.$main[0];
+        var near_bottom = true;
+        if (main) {
+            near_bottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120;
+        }
+        this.stream_buffer = text || '';
+        if (!this.$stream_text) this.render_stream_shell();
+        if (this.$stream_text) this.$stream_text.text(this.stream_display(this.stream_buffer));
+        if (this.$stream_text && this.$stream_text[0]) {
+            this.$stream_text.toggleClass('NB-streaming', this.loading);
+        }
+        if (main && near_bottom) {
+            this.$main.scrollTop(main.scrollHeight);
+            if (this.$latest) this.$latest.addClass('NB-hidden');
+        } else if (this.$latest) {
+            this.$latest.removeClass('NB-hidden');
+        }
+    },
+
+    set_stream_progress: function (text) {
+        if (this.$stream_progress) this.$stream_progress.text(text || '');
+    },
+
+    handle_stream_event: function (event) {
+        if (!event) return;
+        if (event.seq) {
+            this.last_seq = Math.max(this.last_seq || 0, event.seq);
+            this.save_active_job();
+        }
+        var type = event.type || event.stage;
+
+        if (event.digest_id) this.digest_id = event.digest_id;
+
+        if (type === 'accepted' || type === 'start') {
+            this.$status.removeClass('NB-error').text(interpolate(
+                gettext('Queued: %(stories)s stories from %(feeds)s sources'),
+                { stories: event.story_count || 0, feeds: event.feed_count || 0 }, true));
+            return;
+        }
+        if (type === 'preparing') {
+            this.$status.removeClass('NB-error').text(interpolate(
+                gettext('Preparing %(stories)s stories from %(feeds)s sources…'),
+                { stories: event.story_count || 0, feeds: event.feed_count || 0 }, true));
+            return;
+        }
+        if (type === 'progress') {
+            var done = event.done || 0;
+            var total = event.total || 0;
+            var phase = event.phase || event.stage || '';
+            var status_text;
+            var progress_text;
+            if (total <= 1) {
+                status_text = gettext('Generating the digest…');
+                progress_text = gettext('Writing the response');
+            } else if (phase === 'synthesis' || done >= total) {
+                status_text = interpolate(gettext('Synthesising themes from %(total)s batches…'), { total: total }, true);
+                progress_text = gettext('Synthesis');
+            } else if (done === 0) {
+                status_text = interpolate(gettext('Analysing the first of %(total)s batches…'), { total: total }, true);
+                progress_text = interpolate(gettext('Batch 0 of %(total)s'), { total: total }, true);
+            } else {
+                status_text = interpolate(gettext('Analysed %(done)s of %(total)s batches…'), { done: done, total: total }, true);
+                progress_text = interpolate(gettext('Batch %(done)s of %(total)s'), { done: done, total: total }, true);
+            }
+            this.$status.removeClass('NB-error').text(status_text);
+            this.set_stream_progress(progress_text);
+            return;
+        }
+        if (type === 'content_delta' || type === 'delta') {
+            this.set_stream_text((this.stream_buffer || '') + (event.text || ''));
+            this.$status.removeClass('NB-error').text(gettext('Generating — live text is arriving…'));
+            this.set_stream_progress(gettext('Receiving text from the model'));
+            return;
+        }
+        if (type === 'finalizing') {
+            this.$status.removeClass('NB-error').text(gettext('Checking citations and saving the result…'));
+            this.set_stream_progress(gettext('Finalizing'));
+            return;
+        }
+        if (type === 'snapshot') {
+            if (event.overview) this.set_stream_text(event.overview);
+            if (event.digest) {
+                this.finished = true;
+                this.finish_generate();
+                this.clear_active_job();
+                this.render_result(event.digest);
+                return;
+            }
+            var status_text = {
+                pending: gettext('Queued for the background worker…'),
+                running: gettext('Generating — the task is still running…'),
+                cancelled: gettext('Generation was cancelled.'),
+                error: event.error || gettext('The digest failed.')
+            }[event.status] || gettext('Reconnected to the digest task.');
+            this.$status.toggleClass('NB-error', event.status === 'error').text(status_text);
+            return;
+        }
+        if (type === 'completed' || type === 'done') {
+            this.finished = true;
+            this.finish_generate();
+            this.clear_active_job();
+            var digest = event.digest || event;
+            this.digest_id = digest.id || this.digest_id;
+            this.render_result(digest);
+            return;
+        }
+        if (type === 'canceled') {
+            this.finished = true;
+            this.finish_generate();
+            this.clear_active_job();
+            this.$status.removeClass('NB-error').text(gettext('Generation cancelled.'));
+            this.$result.prepend($.make('div', { className: 'NB-digest-partial-warning' },
+                gettext('Cancelled — this partial text is not a complete digest.')));
+            return;
+        }
+        if (type === 'failed' || type === 'error') {
+            this.finished = true;
+            this.finish_generate();
+            this.clear_active_job();
+            this.show_error(event.message, event.retry_after, event);
+            return;
+        }
+    },
+
+    cancel_generate: function () {
+        var self = this;
+        if (!this.digest_id || this.cancelling) return;
+        this.cancelling = true;
+        this.update_primary();
+        this.$status.removeClass('NB-error').text(gettext('Asking the worker to stop…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', this.digest_id),
+            type: 'POST',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.cancelling = false;
+                    self.update_primary();
+                    NEWSBLUR.utils.show_message((payload && payload.message) || gettext('Could not cancel that digest.'));
+                    return;
+                }
+                self.$status.text(gettext('Cancelling — waiting for the worker to stop…'));
+            },
+            error: function () {
+                self.cancelling = false;
+                self.update_primary();
+                NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+            }
+        });
+    },
+
+    generate_blocking: function (body) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest'],
+            type: 'POST',
+            dataType: 'json',
+            contentType: 'application/json',
+            data: JSON.stringify(body),
+            success: function (payload) {
+                self.finish_generate();
+                if (payload && payload.code === 1 && payload.status === 'pending') {
+                    self.poll_digest(payload.digest_id);
+                } else if (payload && payload.code === 1) {
+                    self.digest_id = payload.digest_id;
+                    self.render_result(payload);
+                } else {
+                    self.show_error(payload && payload.message, payload && payload.retry_after, payload);
+                }
+            },
+            error: function () {
+                self.finish_generate();
+                self.show_error(gettext('The digest could not be generated.'));
+            }
+        });
+    },
+
+    // A window with thousands of stories is built by a background worker, so the page
+    // polls the digest row instead of holding one long request open.
+    poll_digest: function (digest_id) {
+        var self = this;
+        this.stop_polling();
+        this.polling = digest_id;
+        this.$result.empty().append($.make('div', { className: 'NB-loading' }));
+        this.show_progress({ progress_done: 0, progress_total: 0 });
+
+        var tick = function () {
+            if (self.polling !== digest_id) return;
+            $.ajax({
+                url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', digest_id),
+                type: 'GET',
+                dataType: 'json',
+                success: function (payload) {
+                    if (self.polling !== digest_id) return;
+                    var digest = payload && payload.digest;
+                    if (!digest) {
+                        self.stop_polling();
+                        self.finish_generate();
+                        self.show_error(payload && payload.message);
+                        return;
+                    }
+                    if (digest.status === 'error') {
+                        self.stop_polling();
+                        self.finish_generate();
+                        self.show_error(digest.error || gettext('The digest could not be generated.'));
+                        return;
+                    }
+                    if (digest.status !== 'done') {
+                        self.show_progress(digest);
+                        self.poll_timer = setTimeout(tick, 2500);
+                        return;
+                    }
+                    self.stop_polling();
+                    self.finish_generate();
+                    self.digest_id = digest.id;
+                    self.render_result(digest);
+                },
+                error: function () {
+                    self.stop_polling();
+                    self.finish_generate();
+                    self.show_error(gettext('The digest could not be generated.'));
+                }
+            });
+        };
+        this.poll_timer = setTimeout(tick, 1500);
+    },
+
+    show_progress: function (digest) {
+        var done = digest.progress_done || 0;
+        var total = digest.progress_total || 0;
+        var text = total
+            ? interpolate(gettext('Analysing %(done)s of %(total)s batches…'), { done: done, total: total }, true)
+            : gettext('Collecting every story in this window…');
+        this.$status.removeClass('NB-error').text(text);
+        this.$result.empty().append(
+            $.make('div', { className: 'NB-loading' }),
+            $.make('div', { className: 'NB-digest-progress' }, text)
+        );
+    },
+
+    stop_polling: function () {
+        this.polling = null;
+        if (this.poll_timer) {
+            clearTimeout(this.poll_timer);
+            this.poll_timer = null;
+        }
+    },
+
+    finish_generate: function () {
+        this.loading = false;
+        this.cancelling = false;
+        this.stop_stream();
+        this.$el.removeClass('NB-digest-running NB-digest-config-open');
+        if (this.$config_toggle) this.$config_toggle.attr('aria-expanded', 'false').text(gettext('View settings'));
+        if (this.$run_meta) this.$run_meta.addClass('NB-hidden');
+        this.update_foot();
+        this.update_primary();
+    },
+
+    show_error: function (message, retry_after, payload) {
+        if (payload && payload.preview_changed) {
+            this.invalidate_preview();
+            this.$result.empty();
+            this.$status.addClass('NB-error').text(message || gettext('Preview again before generating.'));
+            return;
+        }
+        var text = message || gettext('Something went wrong.');
+        if (retry_after) {
+            text = interpolate(gettext('%(message)s (%(seconds)s s)'),
+                { message: text, seconds: retry_after }, true);
+        }
+        this.$result.empty();
+        this.$status.addClass('NB-error').text(text);
+    },
+
+    render_result: function (payload) {
+        var self = this;
+        if (this.$intro) this.$intro.addClass('NB-hidden');
+        // Export reads from here, so every path that paints a digest — generation
+        // and history alike — must record it.
+        this.result = payload;
+        var bullets = _.filter(payload.bullets || [], function (bullet) {
+            var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
+            var label = typeof bullet === 'string' ? '' : (bullet.label || '');
+            return text.trim() && (label || text.trim().split(/\s+/).length > 1);
+        });
+        this.$status.removeClass('NB-error').text(interpolate(
+            gettext('%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h'),
+            {
+                themes: bullets.length,
+                feeds: payload.feed_count,
+                stories: payload.story_count,
+                hours: payload.window_hours
+            }, true));
+
+        var partial_state = !!(payload.partial || (payload.options && payload.options.partial));
+        var digest_status = payload.status || '';
+        var cancelled_state = digest_status === 'cancelled';
+        var failed_state = digest_status === 'error' || digest_status === 'failed';
+        var state_label = cancelled_state ? gettext('Cancelled')
+            : (failed_state ? gettext('Failed')
+            : (partial_state ? gettext('Partial') : gettext('Completed')));
+        var result_mode = (payload.options && (payload.options.depth || payload.options.length)) || '';
+        var $tool_children = [
+            $.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label)
+        ];
+        if (result_mode) {
+            $tool_children.push($.make('span', { className: 'NB-digest-mode-chip' },
+                this.mode_label_for(result_mode === 'brief' ? 'standard' : result_mode)));
+        }
+        $tool_children.push(
+            $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
+            $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download')),
+            $.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate'))
+        );
+        var $tools = $.make('div', { className: 'NB-digest-tools' }, $tool_children);
+
+        var $bullets = $.make('ul', { className: 'NB-digest-bullets' });
+        _.each(bullets, function (bullet) {
+            $bullets.append(self.render_bullet(bullet));
+        });
+
+        var $overview;
+        if (payload.fallback) {
+            $overview = $.make('div', { className: 'NB-digest-overview NB-digest-fallback' });
+            NEWSBLUR.ai_summary.render_into($overview, payload.overview);
+        } else {
+            $overview = $bullets;
+        }
+
+        var $sources = $.make('div', { className: 'NB-digest-sources' });
+        _.each(payload.sections || [], function (section) {
+            $sources.append(self.render_source_row(section));
+        });
+
+        var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
+        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools]);
+        var coverage = payload.options && payload.options.coverage;
+        if (coverage) {
+            var sent = coverage.sent || 0;
+            var picked = coverage.picked || 0;
+            var skipped = Math.max(0, picked - sent);
+            var run_parts = [interpolate(gettext('Sent %(sent)s of %(picked)s picked stories'), {
+                sent: sent, picked: picked
+            }, true)];
+            if (skipped) {
+                run_parts.push(interpolate(gettext('%(skipped)s skipped'), { skipped: skipped }, true));
+            }
+            if (payload.model) {
+                run_parts.push(payload.model);
+            }
+            $doc.append($.make('div', { className: 'NB-digest-run-meta' }, run_parts.join(' · ')));
+        }
+        $doc.append($summary);
+        var partial = !!(payload.partial || (payload.options && payload.options.partial));
+        if (cancelled_state) {
+            $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
+                bullets.length || payload.overview
+                    ? gettext('Generation cancelled. This is the text saved before cancellation; it is not a complete digest.')
+                    : gettext('Generation cancelled. No summary was saved.')));
+        } else if (failed_state) {
+            $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
+                payload.error ? interpolate(gettext('Generation failed: %(error)s'), { error: payload.error }, true)
+                    : gettext('Generation failed. No summary was saved.')));
+        } else if (partial) {
+            $doc.prepend($.make('div', { className: 'NB-digest-partial-warning' },
+                gettext('Partial result — the model reached its output limit. The summary is readable but not complete.')));
+        }
+        var $source_details = $.make('details', { className: 'NB-digest-source-disclosure' }, [
+            $.make('summary', {}, interpolate(gettext('Sources (%(count)s)'), {
+                count: (payload.sections || []).length
+            }, true)),
+            $sources
+        ]);
+        $doc.append($source_details);
+        this.$result.empty().append($doc);
+    },
+
+    render_bullet: function (bullet) {
+        var self = this;
+        // Older digests stored plain strings; new ones carry a topic label.
+        var label = typeof bullet === 'string' ? '' : (bullet.label || '');
+        var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
+        var $li = $.make('li', { className: 'NB-digest-bullet' });
+        if (label) {
+            $li.append($.make('span', { className: 'NB-digest-bullet-label' }, label));
+        }
+        var $text = $.make('span', { className: 'NB-digest-bullet-text' });
+        NEWSBLUR.ai_summary.render_into($text, text);
+        $li.append($text);
+        var sources = (typeof bullet === 'object' && bullet.sources) || [];
+        if (sources.length) {
+            var $cites = $.make('span', { className: 'NB-digest-citations' });
+            _.each(sources, function (hash, index) {
+                var story = self.find_section_story(hash);
+                var cite_label = '[' + (index + 1) + ']';
+                if (story && story.permalink) {
+                    $cites.append($.make('a', {
+                        className: 'NB-digest-citation',
+                        href: story.permalink,
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                        title: story.title || hash
+                    }, cite_label));
+                } else {
+                    $cites.append($.make('span', {
+                        className: 'NB-digest-citation NB-digest-citation-missing',
+                        title: gettext('This story is no longer available.')
+                    }, cite_label));
+                }
+            });
+            $li.append($cites);
+        }
+        return $li;
+    },
+
+    find_section_story: function (hash) {
+        var found = null;
+        _.each((this.result && this.result.sections) || [], function (section) {
+            if (found) return;
+            _.each(section.stories || [], function (story) {
+                if (!found && story.hash === hash) found = story;
+            });
+        });
+        return found;
+    },
+
+    render_source_row: function (section) {
+        var $head = $.make('div', { className: 'NB-digest-source-head', tabindex: 0 }, [
+            $.make('span', { className: 'NB-digest-source-caret' }, '▸'),
+            $.make('span', { className: 'NB-digest-source-title' }, section.title),
+            $.make('span', { className: 'NB-digest-count' }, section.count)
+        ]);
+        // A source the model did not write a line for simply has no line: an
+        // apologetic placeholder in every row reads like a bug.
+        if (section.line) {
+            var $line = $.make('span', { className: 'NB-digest-source-line' });
+            NEWSBLUR.ai_summary.render_into($line, section.line);
+            $head.append($line);
+        }
+
+        var $row = $.make('div', {
+            className: 'NB-digest-source',
+            'data-feed': section.feed_id
+        });
+        $row.data('section', section);
+        $row.append($head).append($.make('div', { className: 'NB-digest-source-detail NB-hidden' }));
+        return $row;
+    },
+
+    expand_source: function ($head) {
+        var self = this;
+        var $row = $head.closest('.NB-digest-source');
+        var $detail = $row.find('.NB-digest-source-detail');
+        var feed_id = $row.data('feed');
+
+        if ($row.hasClass('NB-open')) {
+            $row.removeClass('NB-open');
+            $detail.addClass('NB-hidden');
+            return;
+        }
+        $row.addClass('NB-open');
+        $detail.removeClass('NB-hidden');
+
+        if ($detail.data('loaded')) return;
+        $detail.empty().append($.make('div', { className: 'NB-loading' }));
+        this.stream_source(feed_id, $detail, $row);
+    },
+
+    stream_source: function (feed_id, $detail, $row) {
+        var self = this;
+        var body = { digest_id: this.digest_id, feed_id: feed_id };
+        if (!window.fetch || !window.ReadableStream) {
+            this.load_source(body, $detail, $row);
+            return;
+        }
+
+        var buffer = '';
+        var $text = $.make('div', { className: 'NB-digest-source-text' });
+        fetch(NEWSBLUR.URLs['ai-digest-source-stream'], {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': NEWSBLUR.csrf_token()
+            },
+            body: JSON.stringify(body)
+        }).then(function (response) {
+            if (!response.ok || !response.body) throw new Error('stream unavailable');
+            return self.read_stream(response, function (event) {
+                if (!event || !event.stage) return;
+                if (event.stage === 'start') {
+                    $detail.empty().append(
+                        $.make('div', { className: 'NB-digest-stream' }, [$text]));
+                    return;
+                }
+                if (event.stage === 'delta') {
+                    buffer += event.text || '';
+                    $text.text(buffer);
+                    return;
+                }
+                if (event.stage === 'result') {
+                    $detail.empty().data('loaded', true);
+                    self.render_source_detail($detail, event.text, $row.data('section'));
+                    return;
+                }
+                if (event.stage === 'error') {
+                    $detail.empty().append($.make('div', { className: 'NB-digest-empty' },
+                        event.message || gettext('That source is not available.')));
+                }
+            });
+        }).catch(function () {
+            self.load_source(body, $detail, $row);
+        });
+    },
+
+    load_source: function (body, $detail, $row) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-source'],
+            type: 'POST',
+            dataType: 'json',
+            contentType: 'application/json',
+            data: JSON.stringify(body),
+            success: function (payload) {
+                $detail.empty();
+                if (payload && payload.code === 1) {
+                    $detail.data('loaded', true);
+                    self.render_source_detail($detail, payload.text, $row.data('section'));
+                } else {
+                    $detail.append($.make('div', { className: 'NB-digest-empty' },
+                        (payload && payload.message) || gettext('That source is not available.')));
+                }
+            },
+            error: function () {
+                $detail.empty().append($.make('div', { className: 'NB-digest-empty' },
+                    gettext('That source is not available.')));
+            }
+        });
+    },
+
+    render_source_detail: function ($detail, text, section) {
+        // The model writes 3 to 5 paragraphs; keeping them apart is what makes the
+        // detail readable instead of one long line.
+        var paragraphs = String(text || '').split(/\n\s*\n/);
+        var $text = $.make('div', { className: 'NB-digest-source-text' });
+        _.each(paragraphs, function (paragraph) {
+            paragraph = $.trim(paragraph);
+            if (!paragraph) return;
+            NEWSBLUR.ai_summary.render_into(
+                $.make('p', { className: 'NB-digest-paragraph' }).appendTo($text),
+                paragraph.replace(/\n/g, ' ')
+            );
+        });
+        var stories = (section && section.stories) || [];
+        if (!stories.length) {
+            $detail.append($text);
+            return;
+        }
+
+        var $list = $.make('div', { className: 'NB-digest-stories' }, [
+            $.make('div', { className: 'NB-digest-stories-title' }, interpolate(
+                gettext('%(count)s stories read for this source'), { count: stories.length }, true))
+        ]);
+        var $ul = $.make('ul', { className: 'NB-digest-story-list' });
+        _.each(stories, function (story) {
+            $ul.append($.make('li', { className: 'NB-digest-story' }, story.title || '—'));
+        });
+        $list.append($ul);
+
+        // The story list is tall and narrow; the prose is wide. Side by side they use
+        // the pane instead of stacking into two half-empty blocks.
+        $detail.append($.make('div', { className: 'NB-digest-source-cols' }, [$text, $list]));
+    },
+
+    // ====================
+    // = Export & history =
+    // ====================
+
+    markdown: function () {
+        if (!this.result) return '';
+        var lines = ['# ' + gettext('AI digest'), ''];
+        _.each(this.result.bullets || [], function (bullet) {
+            if (typeof bullet === 'string') {
+                lines.push('• ' + bullet);
+                return;
+            }
+            lines.push('• ' + (bullet.label ? bullet.label + '：' : '') + (bullet.text || ''));
+        });
+        lines.push('');
+        _.each(this.result.sections || [], function (section) {
+            lines.push('## ' + section.title);
+            if (section.line) lines.push(section.line);
+            lines.push('');
+        });
+        return lines.join('\n').replace(/\[\[(.+?)\]\]/g, '$1');
+    },
+
+    copy_markdown: function () {
+        var text = this.markdown();
+        if (!text) return;
+        var done = function () {
+            NEWSBLUR.utils.show_message(gettext('Digest copied as Markdown'));
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, done);
+        } else {
+            $('<textarea>').val(text).appendTo('body').select();
+            document.execCommand('copy');
+            $('textarea').remove();
+            done();
+        }
+    },
+
+    download_markdown: function () {
+        var text = this.markdown();
+        if (!text) return;
+        var blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'digest.md';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    },
+
+    toggle_history: function () {
+        var self = this;
+        if (!this.$history.hasClass('NB-hidden')) {
+            this.$history.addClass('NB-hidden');
+            return;
+        }
+        this.$history.removeClass('NB-hidden').empty().append($.make('div', { className: 'NB-loading' }));
+
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-history'],
+            dataType: 'json',
+            success: function (payload) {
+                self.$history.empty();
+                if (!payload || payload.code !== 1 || !payload.digests.length) {
+                    self.$history.append($.make('div', { className: 'NB-digest-empty' },
+                        gettext('No digests yet.')));
+                    return;
+                }
+                _.each(payload.digests, function (row) {
+                    var status = row.status || 'done';
+                    if (status === 'running' && row.cancel_requested) {
+                        status = 'cancelling';
+                    }
+                    var label = {
+                        pending: gettext('Queued'),
+                        running: gettext('Running'),
+                        cancelling: gettext('Cancelling'),
+                        done: gettext('Done'),
+                        error: gettext('Failed'),
+                        cancelled: gettext('Cancelled')
+                    }[status] || status;
+                    var $actions = $.make('span', { className: 'NB-digest-history-actions' });
+                    if (status === 'pending' || status === 'running' || status === 'cancelling') {
+                        $actions.append($.make('button', {
+                            type: 'button', className: 'NB-digest-history-cancel'
+                        }, gettext('Cancel')));
+                    }
+                    if (status === 'error' || status === 'cancelled') {
+                        $actions.append($.make('button', {
+                            type: 'button', className: 'NB-digest-history-retry'
+                        }, gettext('Retry')));
+                    }
+                    self.$history.append($.make('div', {
+                        className: 'NB-digest-history-row NB-digest-status-' + status,
+                        'data-id': row.id
+                    }, [
+                        $.make('span', { className: 'NB-digest-history-date' },
+                            self.format_history_time(row.created_at_local || row.created_at)),
+                        $.make('span', { className: 'NB-digest-history-status' }, label),
+                        $.make('span', { className: 'NB-digest-history-meta' },
+                            (row.question ? row.question.slice(0, 48) + ' · ' : '') +
+                            (row.feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(feeds)s feeds'), { feeds: row.feed_count }, true)) +
+                            ' · ' +
+                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true))),
+                        $actions,
+                        $.make('button', { type: 'button', className: 'NB-digest-history-delete' }, '×')
+                    ]));
+                    if (row.error && (status === 'error' || status === 'cancelled')) {
+                        self.$history.append($.make('div', {
+                            className: 'NB-digest-history-error'
+                        }, row.error));
+                    }
+                });
+            },
+            error: function () {
+                self.$history.empty().append($.make('div', { className: 'NB-digest-empty' },
+                    gettext('History is not available.')));
+            }
+        });
+    },
+
+    format_history_time: function (value) {
+        if (!value) return '';
+        if (String(value).indexOf('T') === -1) return String(value);
+        var date = new Date(value);
+        if (isNaN(date.getTime())) return String(value).slice(0, 16).replace('T', ' ');
+        return date.toISOString().slice(0, 16).replace('T', ' ');
+    },
+
+    open_history_item: function (id) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', id),
+            dataType: 'json',
+            success: function (payload) {
+                if (!payload || payload.code !== 1) return;
+                self.digest_id = payload.digest.id;
+                self.$history.addClass('NB-hidden');
+                var bullets = payload.digest.bullets || [];
+                self.render_result({
+                    id: payload.digest.id,
+                    bullets: bullets,
+                    overview: payload.digest.overview,
+                    fallback: !bullets.length,
+                    sections: payload.digest.sections,
+                    feed_count: payload.digest.feed_count,
+                    story_count: payload.digest.story_count,
+                    window_hours: payload.digest.window_hours,
+                    options: payload.digest.options || {},
+                    status: payload.digest.status,
+                    error: payload.digest.error,
+                    partial: !!(payload.digest.options && payload.digest.options.partial)
+                });
+            }
+        });
+    },
+
+    cancel_history_item: function ($row) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', $row.data('id')),
+            type: 'POST',
+            dataType: 'json',
+            success: function () { self.toggle_history(); self.toggle_history(); },
+            error: function () {
+                NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+            }
+        });
+    },
+
+    retry_history_item: function ($row) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-retry'].replace('{digest_id}', $row.data('id')),
+            type: 'POST',
+            dataType: 'json',
+            success: function () { self.toggle_history(); self.toggle_history(); },
+            error: function () {
+                NEWSBLUR.utils.show_message(gettext('Could not retry that digest.'));
+            }
+        });
+    },
+
+    delete_history_item: function ($row) {
+        var self = this;
+        var id = $row.data('id');
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', id),
+            type: 'DELETE',
+            dataType: 'json',
+            success: function () { $row.remove(); }
+        });
+    }
+});

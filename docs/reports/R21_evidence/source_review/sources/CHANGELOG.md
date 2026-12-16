@@ -1,0 +1,884 @@
+# Changelog
+
+## v0.21.0 — 所选资料 AI 研究问答与旧收藏检索修复（生产发布，2026-12-17）
+
+状态：**已开发、886 项 Django 测试、候选镜像 17/17 浏览器 E2E（含 R21 研究流程）、生产真实流式研究问答 167/168、旧收藏 205 条检索、全量备份与隔离恢复、部署 `d129228-ci-58`、测试账号清理**。R21 14 个门禁 **12 PASS / 2 PARTIAL**（提示注入未做生产对抗；研究失败/重试未单独生产演练）；无活跃发布阻断项。
+
+### 主要变更
+
+- `/search/` 收藏搜索移除“最新 200 条”预截断，标题/正文/笔记/划线/标签全部进入数据库侧过滤；纯收藏范围精确计数与分页，混合 `all` 范围在过滤后保留 200 条候选窗口并明确提示范围。
+- 多词收藏搜索统一为 AND 语义，与文章搜索一致；收藏相关度排序改为数据库 `Case/When` 注解，分页不重排。
+- 新增基于所选资料的 AI 研究问答：勾选最多 20 篇资料，明确授权是否发送笔记/划线，后台任务流式输出答案；引用只解析本次实际发送的资料，未知引用移除。
+- 研究问答支持同一冻结资料范围的追问、历史列表/重开、刷新恢复、取消与删除；追问不越权，其他账号看不到详情/事件/追问。
+- 研究提示词将文档与笔记标记为不可信数据；笔记默认不发送；标签不再随笔记授权进入 prompt；来源显示 `saved/in_library/notes`。
+- 研究请求显示实际发送数量、笔记状态、字符预算省略数与输出上限提示；provider attempt 归属到 research job，刷新/重开不重复调用。
+- 修复追问切换笔记授权时冻结文档指纹失效；修复移动端所选资料列表撑宽布局（390px 下 566px → 390px）。
+- 修复研究初始范围被标成“追问”、中文“研究历史”未翻译；修复低预算测试依赖 CI 环境 `AI_MAX_TOKENS`。
+- P2：详细摘要 `max_tokens<6000` 与标准 `<3000` 显示预算提示；知识/划线引用黑条改为透明背景；删除用户时清理其 `MStarredStory`/`MStarredStoryCounts` 孤儿行。
+
+### 验证与限制
+
+- 代码 `d129228781c465848a726196dee3014b1901bdd9`；基线 `8c5a9a7`；CI `49844893105` 成功；镜像 workflow `49844906027` 成功（候选 17/17）；生产镜像 `rssnews/web:d129228-ci-58`，artifact `17020843424`。
+- 镜像 ID `sha256:a8593f095dbab5d8daf4fc9fcce508caf274b1700fdce0ef1368c7cf45993081`；docker inspect ID `sha256:cd6442b82887f98fcd3061dcc970e485078895613e60c274057dd58020226f2b`；归档 SHA256 `fe574b0a537f59f82128be187c329df436e4ef7b55962012164dc547d461a253`。
+- 备份 `/srv/backups/full-20261217-003434`；60 表、3489 Redis key、6647 媒体项；隔离恢复通过；无迁移；部署后健康 live/ready/worker 200。
+- 生产研究 167：3 篇资料/3 来源、含 1 条笔记来源、2946 字符、15.392s、引用 [1][2][3]；168 追问：同一 3 篇、笔记不发送、3104 字符、10.117s；刷新/历史重开零额外调用，删除可用。
+- 生产旧收藏：208 条收藏中旧 needle 命中 1 条；205 条归档候选分 11 页；来源+标签筛选 3 条；空态 0 条；定位 `35:0d17a5`；另一账号私有搜索 0 条。
+- 清理后 2 users / 29 digests / 9 starred / 0 tags / 37 subscriptions；测试账号 autologin 403；账本保留 4,104,872 tokens / 521 attempts；R21 增量 65,722 tokens / 10 attempts。
+- 限制：混合 `all` 范围的收藏候选仍为 200 条窗口；未做生产级提示注入对抗；研究失败/重试未单独生产演练；200% zoom、完整 a11y、语义引用长期审计与旧版调度/翻译/Ask/通知回归未重跑；无 24 小时观察。
+
+## v0.20.0 — 统一跨文章检索与 AI 快速阅读 2.0（生产发布，2026-12-16）
+
+状态：**已开发、874 项 Django 测试、候选镜像 16/16 浏览器 E2E（含 slow_stream）、生产统一搜索/知识/三种摘要模式、全量备份与隔离恢复、部署 `f486ee0-ci-51`、测试账号清理**。R20 18 个门禁 **13 PASS / 5 PARTIAL**（搜索过滤/分页、引用语义抽查、200% zoom/完整 a11y、部分历史回归）；无活跃发布阻断项。
+
+### 主要变更
+
+- 新增 `/search/` 统一搜索工作区：一次搜索自己可访问的文章、收藏、划线和笔记；范围（全部/文章/收藏/划线笔记）、来源、日期、标签、排序筛选；结果带命中证据、收藏/已读状态、语言与标签；支持加载更多、空态、错误态、手机布局和返回位置恢复。
+- 收藏/划线结果可跳回原文并定位；文章变化、歧义或译文划线不强行标记，保留摘录和说明；已取消订阅来源的收藏跳转 `/saved?story=`。
+- 搜索 API 使用登录用户范围、有界候选（文章 120、收藏 200）、ORM 参数化查询、`textContent` 渲染、限流；不调用 AI，`ai_calls: 0`；生产验证其他账号 0 结果。
+- Saved 知识工作区 `/saved/knowledge` 改为紧凑摘要列表，编辑区按需展开；保留笔记、标签、划线备注、删除、定位和 Markdown 导出。
+- `/digest` 三档真实模式：快速概览（最多 24 条/9000 字符，来源均衡取最新）、标准摘要（完整批次综合）、详细分析（5–8 个主题、每主题两句、最多 220 词）；预览显示快速范围/选中/可读/发送/跳过。
+- 生成中配置自动收起，可展开查看；真实阶段区分批次分析与主题综合；流式正文安全渲染引用/实体，不完整引用不显示；完成结果与最终摘要一致。
+- 修复批次 provider attempt 的 `job_id` 归属（线程池传播），生产 154/157/158 的每次 attempt 均带对应 digest id。
+- 修复阅读器 `?story=` 被默认未读选择覆盖，以及 `/saved?story=` 未选择指定收藏的问题；补充对应冒烟流程。
+- 快速/详细模式提示词分离，详细分析需要 AI 设置 `max_tokens` 至少 8000；生产已设为 8000。
+
+### 验证与限制
+
+- 代码 `f486ee0a18f452f3d03a2d7dc193d2841b7fb115`；CI `49714267301` 成功；镜像 workflow `49714770513` 成功（候选 16/16）；生产镜像 `rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51`，image_id `sha256:5b63fc1279a1233165741600bef6f5d92fe3cb048a6df71dc76534808e181de6`，docker id `sha256:079b4be38ccf9075612418eb32e9010d03cd343cc1c7f0d86c091d39825eca90`。
+- 备份 `/srv/backups/full-20261216-120651`；部署后 live/ready/worker/ai 200，restart 0、OOM false，无迁移；回滚目标 `8905778-ci-50`。
+- 最终生产摘要：快速 158（24 条、4 主题、Completed、11 事件、9.068s、7,787 tokens/1 attempt）；标准 157（114 条、8 主题、Completed、27 事件、70.207s、44,378/4）；详细 154（111 条、6 主题、Completed、25 事件、46.664s、49,650/4）；154/157/158 的 attempt 全部带正确 job_id。
+- 搜索：保存 3 条后收藏范围 3 条、来源+标签筛选 2 条、分页 20→40 条（120 候选窗口）、划线定位、知识列表 3 条、手机 390 无横向溢出、Markdown 导出 348 字节；其他账号 0 结果/0 候选。
+- 清理后 2 users / 29 digests / 9 starred / 0 tags / 37 subscriptions；测试账号 autologin 均 403；AI 账本保留。R20 测试账本增量 282,154 tokens / 27 attempts（含一次失败的详细分析 153 与两次重复快速调用），最终账本 4,039,150 / 511。
+- 限制：200% 页面缩放与完整 a11y 未跑；引用语义准确率沿用历史 PARTIAL，本轮只做结构与关键事实抽查；旧版定时摘要/翻译/Ask/通知未全量回归；生产观察为部署后窗口而非 24 小时。
+
+## v0.19.0 — 可见的流式 AI 摘要与 Saved 知识工作区（生产发布，2026-12-15）
+
+状态：**已开发、859 项 Django + 28 项 deploy 测试、候选镜像 12/12 浏览器 E2E、本地真实慢流 13/13、生产真实供应商流式摘要 142–146、知识工作区完整闭环、全量备份/隔离恢复、部署 `5fa8dd1-ci-45`、测试账号清理**。R19 23 个产品门禁 **20 PASS / 3 PARTIAL**（知识分页、锚点失效/译文隔离、200% zoom/完整 a11y）；无活跃发布阻断项。
+
+### 主要变更
+
+- `/digest` 生成改为持久化后台任务：POST 创建 pending `AIDigest` 并返回 SSE，worker 将 accepted/preparing/progress/content_delta/finalizing/completed/canceled/failed 写入 Redis 事件列表；GET `/reader/ai/digest/<id>/events?after=<seq>` 支持重连与刷新续跑，`client_job_id` 幂等避免重复供应商调用。
+- 生成中真实文本增量可见：最终镜像摘要 146 在 62.3s 显示 568 字符、65.1s 显示 1678 字符，65.9s 完成；共 12 个 content_delta、6 个 progress、22 个浏览器事件。摘要 143 刷新续跑同一 job，无第二次供应商调用；摘要 144/145 取消；摘要 142 因 `finish_reason=length` 标记 Partial。
+- 预览/生成语义修正：预览显示 **Estimated to send** 而非 Sent；单一主操作（Preview selection → Generate this brief → Stop generating）；结果改为单栏，来源折叠，Partial/Cancelled/Failed 有徽标与横幅；历史取消不再显示 Completed。
+- SSE 绕过 GZipMiddleware 缓冲（`Content-Encoding: identity`、`X-Accel-Buffering: no`）；生产 nginx 与候选 workflow 增加 stream/events 非缓冲 location；`AI_DIGEST_COOLDOWN_SECONDS` 接入设置；mock AI 支持 chunked `slow_stream`。
+- 新增 `/saved/knowledge` 知识工作区：列出带划线/笔记/标签的收藏文章，支持搜索、标签筛选、文章笔记编辑（乐观并发）、段落笔记编辑/删除、定位回原文高亮、单篇 Markdown 导出；复用 `MStarredStory`/`StoryTag`，旧字符串划线兼容。
+- 侧栏与移动 More 加入 Saved 知识入口；`/digest` rail 的 `aria-current` 跟随当前页。
+
+### 验证与限制
+
+- 代码 `5fa8dd1`；CI `49505363190`（859+28 成功）；镜像 workflow `49505920454`（12/12）；生产镜像 `rssnews/web:5fa8dd1a6100cb084d22000e6e941a10847aef4f-ci-45`，image_id `sha256:89f1709ae329d4ee47a479ac8258ad78750a7e8ba1c382d48beeb60bbeae6750`。
+- 备份 `/srv/backups/full-20261215-172410`；部署后 live/ready/worker/ai 200，restart 0、OOM false，30 分钟日志错误 0；清理后 2 users / 29 digests / 56 summaries，账本 3,756,996 tokens / 484 attempts 保留；共享用户摘要 138（14,599 tokens/2 attempts）保留。
+- R19 窗口增量 650,707 tokens / 64 attempts；其中测试账号 139–146 为 636,108 tokens / 62 attempts，共享摘要 138 为 14,599 / 2。
+- 限制：候选 E2E 不含实时流式流程（本地 13/13 与生产覆盖）；知识列表分页第二页未验证；锚点变化/多义/译文隔离未验证；200% zoom 与完整 axe/对比度审计未跑；语义引用审计未重跑；legacy 调度/翻译/Ask/通知回归未重跑；生产观察 30 分钟而非 24 小时。
+- R18 44 个门禁已逐项映射到 R19 门禁或维护队列（30 / 14），无重命名消失；R18 153 条发现保留，新增 11 条 R19 发现。
+
+## v0.18.0 — 预览快照、流式引用审计、候选镜像 CI E2E 与划线笔记 MVP（生产发布，2026-12-15）
+
+状态：**已开发、852 项 Django + 28 项 deploy 测试、GitHub 托管候选镜像 11/11 浏览器 E2E、生产 9/9 冒烟、全量备份/隔离恢复、部署 `efadf8e-ci-43` 与测试账号清理**。R18 44 个规范门禁中 **20 PASS / 21 PARTIAL / 3 NOT_RUN**；B 知识 MVP 只完成一部分，未宣称全绿。13 项 R17 审计勘误见 `docs/reports/R18_AUDIT.json`。
+
+### 主要变更
+
+- AI 摘要预览现在生成服务端快照（token、picked/readable hash、cutoff、过期与 manifest）；生成必须带 token，内容变化返回 delta 且不调用供应商。
+- 预览/摘要显示选中/可读/已发送/跳过、窗口匹配、扫描、语言与未读排除、扫描截断及原因。
+- 引用审计在后端阻塞与流式路径都持久化 `sent`、`prompt_version`、`citation_audit`；最终生产摘要 137 记录 200 条、7 个主题、coverage 0.857。
+- 候选镜像工作流在 GitHub-hosted runner 上用同一不可变镜像跑 11 个浏览器流程，最终 11/11；生产非 DEBUG 冒烟 9/9。
+- 划线升级为带 quote/prefix/suffix/offset/content_hash/representation/note 的对象；旧字符串划线兼容；新增笔记编辑、幂等 key、乐观并发冲突、owner 作用域 API 与 Markdown 导出（含标签）。
+- 复用 `MStarredStory`、`StoryTag`、已有收藏/笔记入口，不新增收藏/标签表或全局 tab；生产真实创建、刷新、导出与移动 Saved 页面通过。
+
+### 验证与限制
+
+- 代码 `efadf8e`；CI `49480615750`（852+28 成功）；镜像 workflow `49481057471`；生产镜像 `rssnews/web:efadf8e7599ddcdde627c6f3631c7dcac3ba559f-ci-43`。
+- 备份 `/srv/backups/full-20261215-144801`；部署后 live/ready/worker/ai 200，restart 0、OOM false；清理后 2 users / 28 digests / 56 summaries，账本 3,106,289 tokens / 420 attempts 保留。
+- 限制：语义引用审计仍为 30 claims / 5 digests（29 支持 + 1 部分）；锚点重定位/ORPHANED、译文层锚点、统一知识库、批量导出未完成；200% zoom、legacy、schedule、translation 未在最终镜像重跑；无 24h 观察。
+- 勘误：R17 报告与 changelog 的 727,421 tokens 误用了 R15 基线；正确 R17 增量是 **155,406 tokens / 21 attempts**（R16 末 2,891,683 → R17 末 3,047,089）。账本未修改。
+
+## v0.17.0 — Design 2.0 P1 收尾、韩文与本地化闭环、引用质量验证（生产发布，2026-12-15）
+
+状态：**已开发、844 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、部署到生产、9/9 托管浏览器冒烟、真实摘要/简报/翻译/调度/Ask 复验，并发布 v0.17.0**。34 个 R17 gate 中 20 PASS / 14 PARTIAL / 0 FAIL；没有发布阻断项。最终镜像 `rssnews/web:c7267c2-ci-39`，备份 `full-20261215-103308`。
+
+### P1 收尾
+
+- `/reader` 无尾斜杠不再 404；显式入口保留 `reverse()` 前缀；生产 302/200。
+- 简报工作区改为真实服务端 tabs `?tab=latest|history|schedules|alerts`；计划行压缩，Edit 与 Run/Pause/Delete 分开；`New schedule` 直接打开创建表单；编辑保留任意 IANA 时区（实测 `Asia/Tokyo`）。
+- 移动 More 的 Saved 入口与 `mobile_sheet.js`、PWA shortcut、模板统一指向 canonical `/saved`；从文章收藏/取消并持久化。
+- 摘要预览改为 Picked / Readable / Skipped / Sources / Est. tokens / Output，并明示“先检查可读正文”；移除“窗口中每篇都被分析”的绝对说法。
+- 简报正文/来源行/标题设置 `lang`；打包的 Noto Sans KR 真正覆盖韩文来源，最终截图 0 方框；状态、时区、语言标签与引用总结中文化。
+- 真实生产 6 个多源摘要 128–133、44 个主题全部带来源；30 条 claim 人工对照原文 30/30 支持，44/44 source id 可解析，14 个唯一链接均 HTTP 200。
+
+### 验证
+
+- CI `49445453958` success（844 Django + 28 deploy 测试）；镜像 workflow `49446141282` success。
+- 生产最终 2 users / 44 feeds / 5,425 stories / 28 digests / 56 summaries；414 attempts / 3,047,089 tokens；R17 增量 727,421 tokens / 21 attempts（R18 勘误：正确为 155,406 tokens / 21 attempts）。
+- 72 张唯一生产 PNG + 4 张对比图；72 张均带逐图镜像归属，其中 9 张在最终 ci-39 重拍。
+- R17_FINDINGS 143 条（11 OPEN），feature matrix 136 行（46 PASS / 5 PARTIAL / 85 NOT_VERIFIED）。
+
+### 已知限制
+
+- 预览 picker 338 与 picked 335 的 delta 尚无 fingerprint 解释。
+- 真实 200% zoom、Tab 顺序、focus 恢复与 scroll lock 未测；候选镜像 CI E2E + trace 尚未实现。
+- 周/增量自然调度、最终镜像 no_content、Ask no-match/通知已读/重开零调用未重跑；仅 30 分钟观察。
+- 7 个长期未更新的 active feed 仍为 PROD-004 OPEN。
+
+## v0.16.0 — Design 2.0：完整 AI 摘要工作区、正文优先简报与可验证引用（生产发布，2026-12-14）
+
+状态：**已开发、840 项 Django 测试、GitHub 托管 CI/镜像、全量备份与隔离恢复、真实生产摘要/简报/翻译/自然调度复验**。28 个 gate 中 17 PASS / 10 PARTIAL / 1 FAIL；韩文字体、digest 语言标签、200% 缩放、语义引用支撑仍未全绿。
+
+### Design 2.0 与壳层
+
+- 新增 `docs/R16_DESIGN_SYSTEM.md`：记录 NetNewsWire、Readwise、Inoreader、Linear、Feedly、W3C APG/WCAG 2.2、Playwright 的参考与取舍；统一 token、组件、页面→状态→入口→API 映射。
+- 阅读器、AI 摘要、AI 简报、简报详情、通知共用 AppShell；移动端五个主入口，Saved 收进 More，不新增第六个图标。
+- 1024px 新增 769–1100px 列表抽屉：列表 300px，正文列 643px，正文宽度 523px（此前 403px）；`is_narrow()` 仍为 768px，手机搜索不受影响。
+
+### AI 摘要工作区
+
+- `/digest` 从“空右栏 + 一行状态”改为 介绍 → 结构化预览 → 生成结果 → 历史。
+- 源选择支持搜索、全选/清空、去重和已选数量；窗口 24h/72h/168h/336h/720h；输出语言、来源语言多选 OR、深度 brief/detailed。
+- 预览显示候选/可读/截断、来源数、估算 token、语言分布、5 条样本，并明确“不调用 AI”。生产示例：206 可读/335 候选/2 来源/1,928 token。
+- 生成结果持久化实际发送清单 `sent`、`prompt_version`、`citation_audit`；历史使用用户时区。后台 worker 的 stale `.pyc` 导致 extras 丢失，已用 post-finish merge + entrypoint pycache 清理修复。
+- 新增 no_new/no_content/title_only/one_valid_story/normal_multi 状态；无正文和 title-only 在调用 provider 前返回，隔离测试断言零调用。
+
+### 简报与引用
+
+- 简报详情改为正文优先：一个 h1、主题卡、编号来源链接；指标/模型/状态/prompt/时区/引用覆盖率收进默认折叠的“分析详情”；≤1100px 侧栏移到正文后。
+- 引用只使用实际发送集合中的 story hash；无效 id 丢弃；遗留无 map 的 brief 仍可渲染。生产 117 为 7/7 主题、21 个来源、覆盖率 1.0；118 为 2/3、0.667。
+- `citation_audit.semantic_support=not_evaluated`：ID 是真实来源指针，不等于文章语义支持 claim；未保存原文摘录，也未做人工语义评分。
+- 简报状态与时间本地化（`完成`、`2026-12-14 13:47`）；`created_at_local` 供历史使用。
+
+### 阅读、移动与字体
+
+- 320/360/390 真实正文与图片可见，无重复标题、无横向滚动；移动 `文A` 启动翻译并渲染中文/双语。
+- 320 文章证据首次只截到首屏，已在 `scrollIntoView` 后重拍，索引记录动作。
+- 打包 `apps/reader/static/fonts/NotoSansKR-Regular.ttf`（5.9MB）并由 collectstatic 提供；但 `@font-face` 限定 `:lang(ko)`，brief 未输出该语言，生产韩文仍显示方框（FAIL）。
+- digest 来源语言标签仍显示 `English`/`zh-Hans`；源码修复 `bc57728` 已通过 CI/镜像，但 artifact 下载停滞未部署，生产仍是 `251df5d-ci-32`。
+
+### 真实生产验证
+
+- 摘要 115–124：117 英文多源 181 篇、119 406 篇、120 韩文 88 篇、121 日文 371 篇；116/118 为单篇/双篇；122/123 为自然调度；124 为 Ask 事件回答。
+- 自然 Beat：计划 15/16 在 05:28/05:33Z 生成 run 22/23、digest 122/123、通知 16/17，链接到 `/reader/ai/brief/122|123`，打开不二次调用模型。
+- Ask 五范围（全部/feed/folder/topic/event）可用；事件问题返回中文引用回答并链接 BBC 原文。
+- 翻译 4 个真实任务全部 done；桌面英→中与双语渲染，移动 `文A` 渲染中文/双语；移动样本为中文→中文，不能证明外语移动翻译。
+- R16 增量 59 次 provider 调用 / 572,015 tokens（53 手动 digest、4 手动 translate、2 调度 digest），全部 ok；累计 393 次 / 2,891,683 tokens；货币成本 UNKNOWN。digest 104 的 429 是本地并发门禁，未产生 provider 调用。
+
+### 证据与发布
+
+- 60 张唯一生产 PNG（60 个唯一 SHA-256）+ 3 张对比图；`R16_UI_SCREENSHOT_INDEX.json` 记录 UTC、视口、路由、动作、结果与镜像/静态 manifest。
+- 127 条 findings（保留 R15 113 个 ID + 14 条 R16），19 OPEN；118 行功能矩阵（27 PASS/6 PARTIAL/2 FAIL/83 NOT_VERIFIED）；12 条 UI flow（8 COMPLETED/3 PARTIAL/1 FAILED）。
+- 最终生产镜像 `rssnews/web:251df5d86f02bb9bbb7aad321ded73c2e58541c5-ci-32`，image_id `sha256:d8e54a15…`，static manifest `7bdc9339…`，CI `49221370710`、镜像 `49221369967` 成功；全量备份 `/srv/backups/full-20261214-135206`（23M，隔离恢复 PASS）。
+- 清理测试账号 `r16_probe_prod`、17 digests、3 jobs、3 schedules、2 runs、2 notifications、1 topic、事件簇 126；用户 3→2，digests 45→28，clusters 100→99，members 163→161；`AIUsageDaily`/`AIProviderAttempt` 保留。
+- 已知未全绿：韩文字体 FAIL、digest 语言标签 OPEN、200% 真实缩放/焦点陷阱/滚动锁 NOT_RUN、语义引用支撑 PARTIAL、hosted browser smoke 缺失、源码 `bc57728` 未部署。
+
+## v0.15.0 — 统一阅读壳、真实移动正文、AI 简报工作区与可验证的移动翻译（生产发布，2026-12-14）
+
+状态：**已开发、830 项 Django 测试、GitHub 托管 CI/镜像、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。28 个 gate 中 24 PASS / 4 PARTIAL；引用 claim→source、i18n 元数据、移动 More 焦点审计与隔离恢复演练仍未全绿。
+
+### 统一 AppShell
+
+- 新增 `templates/reader/app_shell.xhtml` 与 `_app_rail.xhtml`：阅读器、AI 简报、简报详情、偏好、账号共用一条 76px 侧栏和一个 sticky 顶栏，页面只有一个 `<main>`。
+- `/reader/briefs/` 改为 Latest / History / Schedules / Alerts 四区；计划卡支持编辑、立即运行、暂停/恢复、删除和最近运行；`?open=scheduled-briefs&schedule=<id>` 直接打开编辑器。
+- `/reader/ai/brief/<id>` 使用同一壳，面包屑、指标、目录和正文分区；旧 brief 的 citations 缺失安全降级。
+- 新增 `media/js/newsblur/views/app_shell.js`：通知面板、全部已读、计划操作、tab 状态和错误提示；桌面侧栏与移动 AI 菜单均可进入简报。
+
+### 移动阅读与翻译
+
+- 修复 `#story_titles` 的 `z-index:10` 把标题行压在自己 pane 下面，移动端点击无反应；回归测试锁定。
+- 修复 `.NB-splash-modules` 盖住 `.NB-feedbar` 左上角菜单；`.NB-feedbar` 提升到 z-index 20。
+- 手机切换 feed 不再自动选中最新文章并滚过列表；列表优先，点击标题进入正文。
+- 修复翻译绑定旧 `active_story`：`current_story()` 先读可见 `.NB-feed-story-content`，轮询比较 `job.story_hash`，不会把 A 的译文贴到 B。
+- 移动底栏新增 `文A`，真实启动 `/reader/translate/article`；译文/双语共享同一个 `TranslationJob`，切换不重复调用模型。
+- 720 CSS px（约 200% 缩放）走单栏布局，正文全宽；320/360/390 正文可见，320 顶栏只省略 feed 名称，不裁控件。
+
+### 真实生产验证
+
+- 翻译 22 个任务全部 done，518/518 块，0 失败；R13 的四个失败样本（`35:e8428e`、`35:e5e5cd`、`35:b74a3f`、`6:8dccfd`）全部完成。
+- 12 条中文单篇摘要；多源简报 99–108，覆盖 zh-Hans/zh-Hant/en/ja/ko、24h/72h/168h/336h/720h 和 `[zh,en]`/`[en]`/`[zh]` 来源过滤；104 被并发门禁 429 拒绝，未计费、未重试。
+- 自然 Beat：计划 12/13 生成 run 20/21、digest 107/108、通知 14/15，链接 `/reader/ai/brief/107|108` 可直接打开且不二次调用模型。
+- Ask 五范围在测试账号具备 topic/event 后全部出现：全部、当前 feed、文件夹科技、主题 R15 AI 观察、事件 MH370。
+- 生产证据 65 张唯一 PNG + 4 张 R14/R15 对比图；100 行功能矩阵（52 PASS/6 PARTIAL/42 NOT_VERIFIED）；113 条 findings（15 OPEN）。
+
+### 安全、预算与清理
+
+- 预算/并发未改：日 2,000,000、月 10,000,000、自动日 600,000、自动月 3,000,000、并发 2；每次 HTTP 尝试仍走 gate 并写 `AIProviderAttempt`。
+- R15 增量 124 attempts / 890,572 tokens；累计 334 attempts / 2,319,668 tokens，货币成本 UNKNOWN。
+- 测试账号 `r15_probe_prod` 与其 10 digests、22 jobs、3 schedules、2 runs、2 notifications、1 topic、事件簇 120 全部删除；`AIUsageDaily`、`AIProviderAttempt` 保留。用户 3→2，digests 38→28，clusters 98→97，members 157→155。
+- 最终生产：2 用户、44 feeds、5,264 stories、28 digests、0 jobs/schedules/notifications；health 全 200，restarts 0，OOM false，磁盘 35G/59G。
+
+### 发布
+
+- 最终代码 `6a93970`；CI `49137524913`、镜像 `49137531835` 成功。
+- 镜像 `rssnews/web:6a93970-ci-1`，image_id `sha256:09d28df6…`，archive sha256 `7417d82d…`，static manifest `efa140f7…`，tree `bb25db5d…`。
+- 全量备份 `/srv/backups/full-20261214-010714`（22M，60 表、3,037 Redis keys、6,645 media entries，SHA256 与 pg_restore list PASS；隔离恢复未重跑）。
+- 已知 PARTIAL：citations claim→source、brief `Done`/`—` i18n、digest 104 并发拒绝、移动 More 焦点/滚动锁未在最终镜像上重新测量、最终备份未做隔离恢复演练。
+
+## v0.14.0 — 块级 AI 翻译、可恢复任务、多语言简报与真实简报工作区（生产发布，2026-12-13）
+
+状态：**已开发、824 项 Django 测试、GitHub 托管构建、全量备份门禁部署、真实生产翻译/摘要/多源简报/自然调度复验**。仍有 9 个 gate 与 10 个用户功能为 PARTIAL，未宣称全绿。
+
+### 翻译
+
+- 新增 `apps/reader/ai_blocks.py`：按真实文章 HTML 提取稳定块 `b1..bN`（标题、段落、列表、引用、代码、表格行、链接、图片），脚本/样式/表单跳过，代码不送翻译。
+- 新增 `TranslationJob`（迁移 `0032_translationjob`）与 `ai-translation-run` worker：进度、取消、重试、租约、逐批持久化；短文章同步，长文章后台。
+- 批次 4500 字符/8 块，同步 3200/8，输出上限 8000；JSON 只接受同 id/同顺序块，缺失块直接丢弃，不用原文填充冒充成功。
+- 缓存键包含源版本、目标语言、模型、prompt、块 id/文本；原文/译文/双语切换只重渲染已存任务，不重复调用模型。
+- 修复翻译替换 `.NB-story-content-container` 导致 AI 摘要事件丢失；修复 `current_story()` 信任旧选中文章导致把 A 的译文贴到 B。
+- 生产 23 个任务、402 块、394 块成功（98.0%），22 done/1 partial（`6:639b19` ja 5/13）。
+
+### 多语言与简报
+
+- `source_languages` 多选（OR），兼容旧单值；与权限、范围、主题、时间 AND。真实 digest 94/95/96 与自然调度 digest 98 覆盖 `[ja,en]`、`[zh,ja]`、`[zh,en]`。
+- 预览排除不可读/纯图片文章并返回 `no_content_count`；真实 72h `[en,ja]` 预览 total 31、no_content 99、零 AI。
+- 新增 `ScheduledDigest.source_languages`（迁移 `0033`），计划派发/预览/UI 全部贯通。
+- `/reader/briefs/` 最新/历史/计划/提醒；桌面侧栏与移动 AI 入口；brief 87/97/98 HTTP 200；自然 Beat run 14/15 生成 digest 97/98，通知 12/13 链接正确。
+- 修复 brief 页缺少 `citations` 导致的 500；旧行无引用映射时安全降级。
+
+### 其它修复
+
+- 修复 `EventClusterMember.story_hash` 并发唯一键竞态（savepoint + IntegrityError 回收）。
+- 修复落地页 `login-username` 前缀表单无法登录。
+- 修复移动端 `translate_story is not a function` 导致正文空白。
+- 翻译按钮中文化；仍有两个英文字符串（来源语言 `English`、移动简报 `Back to reader`）。
+
+### 发布与生产
+
+- CI `49120232743` 成功（824 Django tests、28 deploy tests、compose、JS、前端构建、迁移审计）；镜像 `49120557724` 成功；artifact `rssnews-web-00646d96db4b5c2bb544cdf95400d2f431bad8f6-ci-22` 258,229,451 bytes，archive sha256 `353d861a…`，image_id `sha256:86184c40…`，inspect `sha256:05c957b0…`，staticfiles `c28c845d…`。
+- 部署 `00646d9-ci-22`（上一版 `27cdb46-ci-21`）；备份 `full-20261213-222618`（22M，60 表、Redis 2,964 keys、media 6,644 entries，SHA256 + 隔离恢复 PASS）；无迁移；health 全 200，restarts 0，OOM false。
+- 生产清理：3→2 用户、40→28 digests、23→0 jobs、4→0 schedules、2→0 notifications、1→0 topics；保留 210 attempts/6 usage rows。
+- 证据：72 张唯一生产截图、82 行功能矩阵、28 个 gate、103 条历史/本轮 findings。
+
+## v0.13.0 — AI 语言契约、AI 翻译、简报工作区与生产复验（生产发布，2026-12-13）
+
+状态：**已开发、CI 测试、GitHub 托管构建、全量备份门禁部署、真实生产 AI/翻译/自然调度复验**。仍有 5 个 PARTIAL（翻译非 JSON、Ask 事件范围、200% 缩放、390 正文宽度、主题占位文案），未宣称全绿。
+
+### AI 输出语言
+
+- 新增 `apps/reader/ai_language.py`：`ui_locale` 默认、显式覆盖、`FOLLOW_UI`/`FIXED` 策略、contextvar 贯穿请求与 Celery worker；文章语言不再默认为答案语言。
+- `ai_summary.PROMPT_VERSION=3`、`DIGEST_PROMPT_VERSION="r13-2026-12-12"`；所有 system prompt 删除“按文章语言回答”，由统一 `with_instruction` 追加目标语言。
+- 语言进入 `cache_identity`、摘要指纹、brief 缓存键、digest options、manifest 与 `ScheduledDigest` dispatch；`auto` 在派发时解析为账户界面语言。
+- 真实 digest 覆盖 zh-Hans、zh-Hant、en、ja；自然调度 digest 85（FOLLOW_UI→zh-Hans）与 86（FIXED→en）。
+
+### AI 翻译与旧 provider 退役
+
+- 新增 `apps/reader/ai_translate.py` 与 `POST /reader/translate/article`：按当前文章翻译标题/段落，复用 AI provider、预算、并发、attempt、缓存与用量账本；保留段落、数字、链接与原文/译文切换。
+- 动态输出预算（最多 8,000 tokens）、12,000 输入字符、JSON 围栏/说明剥离、空响应/非法 JSON/504 均返回本地化错误；修复初版替换整块 story container 导致 AI 摘要事件丢失。
+- 从所有 compose 文件删除 `newsblur_deeplx`，`TRANSLATE_ENABLED` 默认 False，生产移除遗留容器；旧 `/reader/translate` 保留但默认关闭。
+- 真实翻译 20 篇成功、4 篇失败（3 非 JSON、1 个 504），失败均 JSON `code=-1`，无 500。
+
+### 多源简报与 `/briefs/`
+
+- 多源 digest 支持 feed/folder/topic、独立来源语言筛选、24h/72h/7d/14d/30d、深度选项、零 AI 预览（total/feed_count/by_language/estimated_tokens/sample/manifest_key）与真实 manifest/历史。
+- 新增 `/reader/briefs/` 工作区（最新、历史、定时计划、提醒）；桌面侧栏 `AI 简报` 进入，移动端复用 AI 入口；旧 `/reader/ai/brief/<id>` 保持兼容。
+- 修复硬编码 briefs URL、sticky folder 覆盖首行、英文 `1 feeds`、Ask 长范围裁切、More 面板层级、360/390 顶栏裁切；200% 缩放与 390 正文宽度仍 PARTIAL。
+
+### 发布与生产
+
+- CI `48995622842` 成功（808 Django tests、compose、deploy）；镜像 `48996053919` 成功；artifact `rssnews-web-402fc29-ci-1` 217,878,676 bytes，archive sha256 `86676402679ef594763785d6af160889113dfc9cf65248d8d93b0febeb683b3b`；image_id `sha256:59484111…`，inspect `sha256:f302bc9f…`，manifest digest `N/A`。
+- 部署 `402fc29-ci-1`（上一版 `3629991-ci-1`）；全量备份 `full-20261213-001821`（22M，PostgreSQL/Redis/media，SHA256 + 隔离恢复 PASS）；无迁移；health 全 200，restarts 0，OOM false。
+- 真实生产：20 翻译、12 单篇摘要、8 个多源 digest（79–86）、2 个自然 Beat run；清理测试账号与生成行，`AIUsageDaily` 保留（总 796,966 tokens，UNKNOWN 0）。
+- 73 张唯一生产截图、64 行矩阵（59 PASS/5 PARTIAL/0 BROKEN）、85 条发现；通用证据 ZIP 不含全量图片，UI ZIP 独立。
+
+---
+## v0.12.0 — R12 生产审计、内容预检、用量留存与真实 UI 复验（生产发布，2026-12-12）
+
+状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 AI/自然调度复验**。发布时仍有 3 个移动布局 OPEN、2 个 i18n PARTIAL，未宣称全绿。
+
+### AI 输入与输出
+
+- 新增 `ai_content`：解码/规范化正文，去除 script/style、HTML、软连字符、零宽/控制字符和图片占位符；纯图片/空正文在 reserve/provider 前返回 `no_content`，不产生 `AIProviderAttempt` 或 `AIUsageDaily`。
+- `ai_summary`/`ai_inputs`/`ai_digest` 的 overview、source、question、event、stream 路径统一过滤，结果记录 `no_content_count`。
+- 新增 `ai_rich.render_ai_text`：HTML 转义，`[[实体]]` → `<mark>`，`[[#hash]]` 删除；简报页与通知正文不再显示原始模型标记。
+- 生产纯图片故事返回“这篇文章没有可读正文，无法生成摘要。”，attempts 与 usage 均不增加。
+
+### 用量与预算
+
+- 新增 `AIUsageDaily`（`reader_aiusagedaily`，迁移 `0031`），按天/类别/模型聚合 attempts/ok/error、prompt/completion/total、provider/estimated/unknown、may-have-billed；原始 attempt 保留 30 天。
+- 聚合账本在测试账号删除后仍保留：manual 8 次/59,958 tokens，scheduled 4 次/22,635 tokens；UNKNOWN 0。
+- 自动子配额继续只由 scheduled 消耗，manual 使用全局余量；真实自动日 22,635/600,000。
+
+### Ask 与界面
+
+- Ask 首屏先渲染 all/feed/folder，异步补齐 topic/event 后恢复选择与提交；失败显示 Retry。
+- Ask 范围行改 grid + `min-width:0`，长事件名不再把提交按钮挤出弹窗；1440 对话框 624px、360 提交 292×44。
+- 通知弹窗补 `var self = this`，异步行追加后 resize/recenter；容器 294px、动作可见。
+- 简报 `details > summary` 统一 resize；高级选项容器 691px。
+- 非管理员偏好设置不再返回磁盘/数据库/媒体容量；`storage_usage` 返回 403，前端隐藏整行。
+
+### 发布与备份
+
+- `release.sh` 接入 `BACKUP_MODE=full|db`；full 检查 512MB、上传 backup-all/verify-backup、校验 SHA256、隔离恢复，失败不切容器。
+- 修复空 `ROLLBACK_REASON` 经 SSH 丢参导致远端目录错位。
+- 全量备份 `full-20261212-003419`：22M，PostgreSQL 15M、Redis 2,658 keys、media 6,644 entries，隔离恢复 PASS。
+- 生产部署 `6d7d99c-ci-1`，上一版 `7542b87-ci-1`；config ID `sha256:a94f1d74…`，CI `48824745748`、镜像 `48824778066` 通过。
+
+### 真实生产验证
+
+- Ask digest 70–74 覆盖 topic/event/feed/folder/all；event 回答明确说明合成事件三篇报道无关；无匹配返回 `no_match` 且不创建 digest。
+- 自然 Beat run 9/10：digest 76（3 篇）与 77（2 篇），通知 7/8，brief page 直接读持久化结果，scheduled attempts 5,665/5,587 tokens。
+- 50 张生产截图（唯一 SHA-256）、56 行矩阵（46 PASS/10 PARTIAL/0 BROKEN）、62 条发现（R12 新增 12 条）。
+
+### 已知
+
+- R12-UI-007 移动 More sheet 留在通知/简报弹窗后面；R12-UI-008 360/390 顶部 feedbar 裁切；R12-UI-009 390 文章栏约 250px。
+- R12-I18N-010 中文主题弹窗占位符仍英文；R12-I18N-011 英文 `1 feeds`；200% 缩放横向裁切。
+- 本地 heavy 构建被资源门禁拒绝（1,926 MiB < 2,048），改用 GitHub-hosted 构建，未绕过门禁。
+
+## v0.11.0 — R11 托管构建、不可变镜像发布与生产复验（生产发布，2026-12-11）
+
+状态：**已开发、CI 测试、GitHub 托管构建、不可变镜像部署、真实生产 UI/AI/自然调度复验**。
+
+### 发布链
+
+- 新增 `.github/workflows/release-image.yml`：`workflow_dispatch` 在 `ubuntu-latest` 构建 base + app，校验 `/srv/newsblur/static/staticfiles.json`、`manage.py check`、`makemigrations --check`，导出压缩镜像归档、`SHA256SUMS`、`build-manifest.json`，保留 14 天 artifact。
+- OCI 标签记录 source/revision/version；`build-manifest.json` 同时记录 config image ID 与 BuildKit manifest digest，修复原先把 manifest digest 误标为 `image_id` 的问题。
+- 生产 `deploy/release.sh` 从下载的候选归档加载并部署 `44d50d9-ci`，上一版 `2f8abfb-ci`；备份 `/srv/backups/newsblur-20261211-193242.dump`。
+
+### 界面修复
+
+- 提醒弹窗异步加载后 `self.recenter` 丢失接收者，导致容器高度 150px、底部动作被裁；补 `var self = this` 后容器 294px、动作可见。
+- 简报高级选项展开不触发 simplemodal resize，保存/预览/删除被裁；所有 `details > summary` 统一 defer `$.modal.resize()`，生产容器 691px。
+- 中文来源数改为 `%(count)s 个订阅源`；英文仍为 `1 feeds`（OPEN）。
+
+### 真实生产验证
+
+- 自然 Beat：计划 4 `R11 自然调度验证` 于 `2026-12-11T11:15:17Z` 到期，run 7 `4:20261211T111517Z` done，digest 68 3 篇/1 section/566 字符，提醒 `/reader/ai/brief/68`；scheduled attempt 5,421 tokens。
+- Ask：digest 63/65/66/67/69 覆盖 all/feed/topic/event；folder 返回合法 no_match。真实 provider 中文回答并带来源。
+- 8 次 provider 尝试 50,886 tokens（7 manual / 1 scheduled），UNKNOWN 0，`may_have_billed` 8；自动日配额 5,421/600,000，全局日 100,758/2,000,000。
+- 50 张生产截图、75 行功能矩阵、50 条发现；详见 `docs/reports/R11_*`。
+- 778 项 Django + 27 项部署测试由 CI `48773282296` 通过；镜像构建 `48773295045` 通过；本机测试被 1,024 MiB 门禁拒绝，未绕过。
+- 全量备份 `r11-full-20261211-120143` PASS（PostgreSQL 15M、Redis 760K、媒体 5.6M）；清理 50 个旧镜像标签，镜像 124→69、磁盘 40G→33G。
+- 验证临时账号 `r11_probe_prod` 及其 digest/计划/通知/主题/attempt 已删除；生产恢复 2 账号/37 订阅/28 digest/0 计划。
+
+### 已知
+
+- 英文 `1 feeds`、简报输出 `[[ChatGPT Pro]]` 括号、200% 缩放横向裁切、移动提醒顶部锚定、图片/空正文故事仍会触发无意义摘要调用；PROD-004/006/007/010/017/022 仍 OPEN/PARTIAL。
+
+## R10 — 全局界面收敛、移动 Ask、AI 自动子配额（已并入 v0.11.0，2026-12-11）
+
+状态：**已开发、已测试，随 v0.11.0 部署到生产**。R10 本地 heavy 构建曾被 1,024/2,048 MiB 资源门禁拒绝，R11 改由 GitHub Actions 构建，未绕过门禁。
+
+### 界面与入口
+
+- 桌面头部收敛为“追踪”菜单 + “提问”；移动端底部 5 个目的地，低频设置进入 More sheet 折叠分组。
+- 文章工具收进“更多操作”；AI 摘要默认只有一个入口，展开后显示样式与重新生成。
+- 简报列表/编辑器拆分，活动简报保存不误暂停；日频隐藏星期；高级选项折叠；运行历史展开；删除收进编辑器。
+- 提醒动作中文化，成功→简报、失败/预算→计划；移动 Ask 在 390/360 宽度下提交按钮完整可见，支持全部/当前源/文件夹/主题/事件 5 类范围。
+- 新增 56 张有效截图（含机器可读索引与 SHA-256）和 75 行功能矩阵；删除 404/重复截图。
+
+### AI 与可靠性
+
+- 自动任务独立日/月子配额（默认全局 30%），manual 保留全局余量；5 键原子预留/6 键结算，Redis 错误 fail-closed。
+- 新表 `reader_aiproviderattempt`（迁移 0030）逐次记录 provider HTTP 尝试的元数据，不记录 prompt/输出/密钥；30 天保留。
+- PostgreSQL 新故事插入使用 advisory-xact-lock，保留唯一约束；并发 fixture `[True, False]`、count=1。
+- 通知保留默认 dry-run；物理删除需 `NOTIFICATION_RETENTION_ENABLED=True`。
+
+### 测试与发布
+
+- 776 Django + 27 deploy 测试通过；`manage.py check`、`makemigrations --check`、`node --check` 通过。
+- 生产只读审计：2 用户/44 feeds/5,038 stories/75 clusters/0 orphan；web 24h 0 ERROR；PG 3 条 duplicate-key 待部署修复。
+- R10 代码最终由 R11 的 CI 镜像 `44d50d9-ci` 部署；R10 文档保留当时的未发布记录。
+
+## v0.10.0 — R09 导航重组、简报/提醒体验与可靠性收口（生产发布，2026-12-11）
+
+状态：**已开发、已测试、已部署生产、真实自然 Beat 调度与 AI 通知已验证**。
+
+### 导航与阅读界面
+
+- 保存搜索头部从 `Topic/Events/Ask/Briefs/Alerts/Save` 六个同级按钮改为 `追踪` 菜单 + 主 `提问`；主题/事件/简报/提醒进入菜单，不再挤占阅读区。
+- 文章工具收进 `更多操作`，朗读/复制 Markdown/下载列表 JSON 默认隐藏；`story_tools.js` 统一管理重挂载后的展开状态。
+- 移动端底部面板补齐主题、事件、AI 摘要、定时简报、提醒；390x844 面板 669 px，取消按钮 bottom 828 px，行高至少 44 px。
+- 深色/浅色、中文/英文、桌面/移动共 67 张截图（9 基线 + 58 改动后），索引 `docs/reports/R09_SCREENSHOT_INDEX.md`；64 项功能入口矩阵 37 PASS / 16 PARTIAL / 11 FIXED / 0 BROKEN。
+
+### 定时简报与提醒
+
+- 简报改为列表优先、编辑器独立：状态、周期、时区、范围、下次运行、运行历史；每日不显示星期；高级选项折叠；Feed 复选、文件夹/主题下拉；保存/预览按钮 sticky 可见。
+- 提醒操作中文化（`标为已读` / `全部标为已读`），增加未读数、游标分页（`limit`/`before`/`has_more`）和长标题换行。
+- `ReapReaderNotifications` 每日清理已读超过 90 天的通知，已读历史最多 500 条，未读永不删除；使用有界 `Subquery`，不把全部已读 ID 载入内存。
+- 通知/简报页继续 owner-scoped，来源链接只允许 http/https，不重新调用模型。
+
+### AI 与可靠性
+
+- 修复 JSON `ai-brief` 端点被 HTML 页面视图遮蔽的路由冲突；页面路由独立为 `ai-brief-page`，并纳入 URL 参数化测试。
+- `TaskAIDigest` 显式 `queue="ai"`，scope/ask 的后台任务不再落到 core worker。
+- scope digest 只在显式 `refresh` 时跳过缓存；中文问题先剥离“有什么变化/如何/最近”等疑问脚手架，再检索。
+- 普通 digest 也持久化 `options.sent`（实际发送 hash、sent_count、omitted_count、截断原因）；自然运行 digest 61 记录 5 个 hash、omitted 0。
+- 通知保留、分页、路由、缓存和发送清单均有回归测试；全量 762 Django + 27 deploy 测试通过，CI 两次 3/3。
+
+### 真实验证与发布
+
+- 临时生产用户 `r09_probe_prod`：计划 `R09 自然调度验证` 于 `04:00:52Z` 到期，Beat 04:01:24Z 创建 run 4，04:01:35Z done，digest 59（5 篇/376 字符），通知中文并指向 `/reader/ai/brief/59`。
+- 第二个计划 `R09 发送清单验证` 于 `04:10:38Z` 到期，run 6 于 04:11:38Z done，digest 61（5 篇/465 字符），`options.sent` 5 个 hash，通知指向 `/reader/ai/brief/61`。
+- R09 真实 AI 增量 20,089 tokens（日用量 11,669→31,758，月 227,788）；货币费用 UNKNOWN。临时用户/计划/run/通知已删除，生产恢复 2 用户/44 feeds/5,034 stories/27 AI digests。
+- 生产镜像 `rssnews/web:b12586c-20261211-1204`（ID `sha256:42668ec...c1641`），68 个迁移，两次备份各 15M，部署后 health 全 200、web/PG/Redis 0 error、队列 0。
+- 已知开放：PROD-003 duplicate-key、PROD-004 7 个零订阅 stale feed、PROD-006 备份/镜像增长、PROD-017 费用 UNKNOWN、PROD-018 历史 orphan、PROD-028 自动任务无独立子额度；360px/200% 缩放、屏幕阅读器和首次生产保留清理未跑。
+
+## v0.9.0 — R08 定时 AI 简报、增量追踪与站内通知（生产发布，2026-12-11）
+
+状态：**已开发、已测试、已部署生产、真实调度与通知已验证**。
+
+### 定时简报
+
+- 新增 `ScheduledDigest`、`ScheduledDigestRun`、`ScheduledDigestRunEvent`，迁移 `reader.0029`；生产 68 个迁移。
+- daily/weekly、IANA timezone、DST 不存在/重复时间处理；bounded 每分钟 dispatcher，不补跑停机期间所有 occurrence。
+- 增量选择按当前订阅/folder/topic、时间窗、排除项、上一成功 manifest 的 hash/指纹去重，最多 `max_stories`；生成 `input_kind=scheduled` 的 AIDigest，交给现有 `-Q ai` worker。
+- 手动运行可绕过 paused；worker/budget 不可用显式记录 `worker_blocked`/`budget_blocked`；无新增记 `no_new_content`。
+- `on_digest_terminal` 行锁 + 终态幂等；`reconcile_runs` 修复丢失的 terminal hook；`ReapAIDigests` 同步兜底。
+
+### 站内通知与页面
+
+- 新增 `ReaderNotification`：去重键、已读时间、60 秒 badge 轮询、移动端布局。
+- 通知链接指向 owner-scoped `/reader/ai/brief/<id>/`；页面不调用模型，只渲染持久化结果和 http/https 来源链接。
+- 修复 brief 页不识别 `story_title`/`story_permalink` 的问题；生产简报页 200。
+- 通知标题改用 gettext；`c72edab` 起 zh-Hans 显示“定时简报已就绪”。
+
+### 生产巡检
+
+- 新增 `audit_diagnostics`：ORM-only、只读事务、10 秒 statement timeout、固定 sections、JSON；生产 59.6 ms、0 errors。
+- R08 生产审计：2 用户/44 feeds/5,035 stories/37 订阅/67 clusters/111 members/1 orphan/19 unclustered/7 stale；27 AI digests done；队列 0/0。
+- 部署后 20 分钟 web 145 行 0 error，PostgreSQL/Redis 0 error；宿主 2.66 GiB available、55 GiB free。
+
+### 真实验证与发布
+
+- 临时生产用户：preview 15 候选/5 新增（不调用模型）；手动 run → digest 57（5 篇）；自动 dispatcher → digest 58（1 篇）；通知 2 条、brief 页 200。
+- 2 次真实 digest 调用，9,435 prompt + 2,234 completion = 11,669 tokens；货币费用 UNKNOWN。
+- 757 项 Django + 27 项部署测试通过；CI 3/3。
+- 生产镜像 `rssnews/web:c72edab-20261211-0950`，备份 15M，`phase=succeeded`；临时用户/计划/run/通知已删除，数据恢复基线。
+
+### 已知限制
+
+- PROD-018 orphan event member、PROD-021 通知 action 英文、PROD-022 通知无保留策略。
+- PROD-003 duplicate-key、7 个零订阅 stale feed、备份/镜像增长、货币费用不可观测仍未解决。
+- 仅 20 分钟部署后日志窗口；未做 SIGKILL/Redis/迁移失败演练。
+
+## v0.8.0 — R07 生产 AI 启用、真实业务验证与质量基线（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、真实 AI 已启用并完成有界真实调用**。
+
+### 生产 AI 正式启用
+
+- 生产 `AI_ENABLED=true`，独立 `celery -Q ai` worker 实际消费任务；`/_health/ai` 返回 200 `ok`。
+- DB 与部署配置统一：日预算 2,000,000 tokens、月预算 10,000,000、并发 2、`AI_ALLOW_UNBOUNDED_BUDGET=false`。
+- 真实供应商 `auto/deepseek-v4.1-flash` 验证成功；完成摘要、简报、主题、事件、问答和后台长任务。
+- 30 次真实供应商调用，170,416 prompt + 29,785 completion = 200,201 tokens；货币费用 UNKNOWN，未购买新套餐或充值。
+
+### 预算、并发与检索
+
+- 预算预留保存原始日/月周期与唯一 id；结算幂等，跨日/跨月不串账；超时/未知用量不无条件退款。
+- 并发槽位带 owner token；旧请求不能释放新槽位；正限制下 Redis 异常 fail-closed。
+- 问答所有 scope 先应用订阅、范围、时间、文章存在性、纠正和主题条件；未知 scope 拒绝。
+- 无命中返回 `retrieval=no_match` 且不调用模型，不再回退最新文章；relaxed 结果显式标注。
+
+### 引用、缓存与任务
+
+- Prompt 截断同步产生实际发送文章清单、字符数、未发送数和截断原因；引用只允许实际发送集合。
+- digest/topic/event/question/source 缓存键包含 provider/model/参数/prompt 版本/实际文章指纹。
+- 租约 owner 每次 claim 唯一；最终写入、进度、错误、取消均按 owner/status 条件过滤。
+- 问答、主题、事件优先走现有 AI worker；不新增 AI 微服务，不转投 Core worker。
+
+### 真实测试暴露并修复
+
+- PROD-013：首次真实摘要 500（`MStory.feed_id`）→ `story_feed_id`，10 次真实摘要通过。
+- PROD-014：重复问答无条件 `refresh=True`，绕过缓存并重复计费 → 只有显式 refresh 才重算。
+- PROD-015：390x844 下长答案 1714px、无内部滚动；移动端 Ask 入口在侧栏外 → 视口高度上限 + 浮动入口。
+- PROD-016：事件输出原始 `##`、问答 `**bold**`、`report` 泛词误命中 → 文本清理与停用词。
+- 中文 Ask 标签、移动端换行和 CSS token 同步修复。
+
+### 验证与发布
+
+- 733 项 Django、27 项部署测试通过；CI 全部 3/3。
+- 生产镜像 `rssnews/web:a851cf4-20261210-1926`，67 个迁移，完整备份验证 PASS。
+- 上线后真实 AI、缓存、无命中、后台任务和移动端浏览器复验；最终 12 个采样点见 R07 证据。
+- **兼容性**：无新迁移；AI 默认仍需部署开关、有限预算和 provider 配置三者同时满足。
+
+## v0.7.0 — R06 生产审计、AI 能力闭环与可追溯订阅问答（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已观察**。
+
+### 生产主动审计
+
+- 新增 `docs/AUDIT_FINDINGS.md` 与 `docs/reports/R06_FINDINGS.json`，固定 `PROD-NNN` 编号；
+  本轮登记 12 项，覆盖 AI 配置、预算、重复键、feed 健康、事件积压、备份/镜像、代理噪声、
+  worker 漂移、问答检索和入口可用性。
+- 审计只读、有限窗口；不读取文章正文、不导出生产日志、不执行故障注入。
+
+### AI 有效状态
+
+- `ai_worker.status()` 统一“数据库启用 / 部署开关 / 供应商配置 / 预算 / 心跳”：
+  `configuration_mismatch`、`budget_required`、`sync_only`、`starting`、`unavailable`、
+  `ok/busy`；健康端点、同步调用和后台任务使用同一契约。
+- 生产 `AISettings` 已启用但 `AI_ENABLED=False` 时返回 503 `configuration_mismatch`，
+  不再提示“重启即可”；预算/并发为 0 时返回 `budget_required`，除非显式
+  `AI_ALLOW_UNBOUNDED_BUDGET=true`。真实供应商仍未启用，未产生费用。
+
+### 输入清单、缓存、引用与租约
+
+- `ai_inputs` 增加逐篇内容指纹、选择上限/截断原因、`manifest_key`；执行时内容变化会跳过并计数。
+- digest/source/SSE/主题/事件/问答缓存键包含输入类型、manifest 指纹、provider/model、prompt 版本、
+  语言/风格；未知引用不进入输出，overview 残留引用标记被清除。
+- `finish_digest`/`finish_question` 使用带 `lease_owner + status + cancel_requested` 条件的原子更新；
+  进度、错误和取消也遵守执行所有权。
+
+### 主题、事件与问答
+
+- 主题 AI 明确显示选中篇数、扫描上限与截断；事件 AI 使用独立契约：事件概要、共同事实、
+  各来源新增、差异、未确认信息、引用。
+- 新增单轮订阅问答 MVP：范围 all/feed/folder/topic/event，最多 20 篇候选，24k 字符上下文，
+  带来源链接、发布时间和覆盖范围；不引入向量库/独立检索服务。
+- 问答入口不再依赖“已有 SavedSearch”；无保存搜索的读者也能打开；检索词停用词与
+  3/2/1 词回退避免静默使用无关最新文章。
+
+### 验证
+
+- Django 719 项、部署脚本 27 项、迁移审计通过；CI run `48507305182` 3/3 green。
+- 生产 67 个迁移，无新迁移；完整备份 PG+Redis+媒体并恢复校验；16 分钟观察。
+- 合成数据浏览器截图：`docs/reports/R06_evidence/qa-light.png`、`qa-mobile.png`、`qa-dark.png`。
+- 真实 AI 供应商 `AI_LIVE_PROVIDER_VERIFIED=false`，只做 mock 验证；生产 AI 继续关闭。
+
+## v0.6.0 — R05 主题 AI、事件时间线与发布加固（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产**。
+
+### 事件可见性与纠正
+
+- 事件浏览真正应用 24/72 小时窗口，按用户可见报道的 `story_date` 过滤；先过滤再分页，
+  `has_more` 不再基于过滤前结果。
+- 新增 `apps/reader/event_visibility.py`，统一订阅权限、文章存在性、用户排除、代表选择、
+  时间窗、可见数/来源数；文章列表计数、事件详情、事件浏览、主题结果和 AI 输入共用。
+- `EventClusterCorrection.cluster` 改为可空，唯一键改为 `(user, story_hash, action)`；
+  聚类重建/删除后纠正仍保留，且只影响本人。
+
+### 主题分享
+
+- 暂停主题立即停止公开结果（HTTP 404）；新增撤销分享，旧 token 返回不可用；
+  重新分享生成新 token；新主题默认私有，不自动发 token。
+
+### 发布脚本与资源
+
+- 修复未加引号 heredoc 导致的本地反引号命令替换；远程程序拆到
+  `deploy/remote-release.sh`，用位置参数传递。
+- pending 迁移审计严格解析 `pending_count`/`unacknowledged_count`，非法 JSON 在 migrate
+  前中止；恢复同时校验运行 image 与 image ID。
+- 新增 `deploy/ops/heavy-lock.sh`，用 `flock` 串行化 build/deploy/test-env；
+  资源门禁仍是启动前检查，不冒充 cgroup 配额。
+
+### AI 能力与输入
+
+- 新增 `apps/reader/ai_worker.py` 状态机：未启用、配置不完整、需要重启、启动中、
+  不可用、空闲/忙碌；无可用 worker 时不留下永久 pending 任务。
+- 新增 `apps/reader/ai_inputs.py` 输入清单：固定 story_hash、时间窗、来源、纠正版本、
+  截断统计；执行/重试重新校验订阅、排除、存在性和时间窗，不扩大范围。
+- `AIDigest` 增加 `input_kind`/`input_manifest`（迁移 `reader.0028`）。
+
+### 主题与事件 AI
+
+- 主题结果可生成 AI 简报；事件详情可生成跨来源分析，均复用现有摘要、预算、租约、
+  任务中心和引用体系。
+- 事件详情新增非 AI 报道时间线，按发布时间排序，应用人工纠正。
+- 引用只允许 manifest 内文章；未知引用不渲染；overview 残留 `[[#...]]` 被清除。
+- 缓存键包含输入类型、manifest、时间窗、查询/纠正、provider/model/参数/prompt 版本、
+  语言和风格。
+
+### 验证
+
+- Django 713 项、部署脚本 27 项通过；CI run `48490796016`、`48493125667` 3/3 green。
+- 生产 65→67 迁移，备份/恢复校验、临时 smoke、16 分钟观察；AI 真实供应商未启用。
+
+版本号从 v0.3.1 起使用语义化版本；部署 tag 仍记录源码提交（`<commit>-<yyyymmdd>-<hhmm>`）。
+每条记录注明 **已测试**、**已部署** 两个状态；未部署的改动不会写成已上线。
+
+## v0.5.0 — R04 事件智能与主题追踪（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产**。
+
+### 事件聚类 V2
+
+- `ALGORITHM_VERSION=v2`：在标题相似度之外增加版本/型号、完整日期、数字、实体、地点、
+  事件类型与状态冲突检查；冲突时拒绝合并，并把 `conflict` 与左右值写入匹配依据。
+- 数字只在 token 相似度低于 0.5 时作为硬冲突，允许同一事件后续更新伤亡/价格数字；
+  完整日期不同（如 2026-01-01 与 2026-01-02）直接拒绝。
+- 传递性检查：加入候选前与代表文章及最多 8 个成员比较，避免 A-B、B-C 合并后 A-C 冲突。
+- 生命周期：文章改标题会解除旧关联并重新排队；删除文章会修复代表/空组；批处理会清理
+  指向已删除文章的孤儿成员，统计返回 `orphans_removed`。
+- 候选查询仍限定 72 小时、最多 200 篇、`pg_trgm` ≥0.2，排除同源与空 feed；EXPLAIN 证据
+  见 `docs/reports/R04_evidence/clustering-explain.txt`。
+
+### 人工纠正与事件浏览
+
+- 新增 `EventClusterCorrection`：登录用户可把成员标为“不是同一事件”或设为代表报道，
+  也可恢复；纠正只影响该用户，不修改全局聚类，不删除原文。
+- 新增只读事件浏览 API `/reader/event_clusters/`，按订阅过滤，只返回至少 2 篇可见报道、
+  至少 2 个来源的事件；支持 24/72 小时和分页。
+- 文章列表由服务端批量附加 `event_count`，只在可见成员 ≥2 时显示 `Event N`；不再为每篇
+  文章发请求，也不暴露未订阅来源的数量。
+
+### 主题追踪
+
+- `SavedSearch` 增加 `kind=topic`、`scope=all|feeds|folder`、`feed_ids`、`folder`、`active`；
+  主题是保存的查询 + 订阅范围，不复制正文、不创建每主题定时任务。
+- 主题结果按需计算，有界 30 条（最多 50），返回事件报道数/来源数；暂停的主题不返回结果。
+- 主题默认私有、不自动生成分享 token；显式分享时仍按主题范围过滤，不扩大到全部订阅。
+- 侧栏新增“主题 / 事件”入口、主题编辑器、结果弹窗和暂停/恢复；支持中英文、明暗主题、
+  390 px 移动端。
+
+### 发布安全与资源
+
+- `release.sh` 统一校验 canonical schema JSON；无法读取、空输出、重复项、非法类型都拒绝。
+- 自动恢复仍拒绝任何 schema 变化；未知 schema 的手动覆盖也要先通过认证边界检查；
+  恢复后必须验证运行镜像和健康门禁，不能只凭 `compose up` 成功。
+- 有待执行迁移时先停 web 进入维护模式，再迁移；迁移失败且 schema 已变化时保持停止，
+  不用旧进程继续服务。
+- 新增 `deploy/ops/resource-gate.sh`，`make test`/`make build`/测试栈启动前执行；
+  低于阈值直接拒绝，不通过降阈值或停其他项目绕过。
+
+### 验证
+
+- Django 697 项测试、部署脚本 25 项、`manage.py check`、`makemigrations --check` 全部通过；
+  CI run `48468306009` 三个 job 全绿。
+- 生产从 63 个迁移升到 65 个（`reader.0025`、`reader.0026`），镜像
+  `rssnews/web:1f6b2a7-20261210-1201`；完整备份 PostgreSQL 15 MB + Redis 695 KB + 媒体
+  5.5 MB 并校验。
+- 上线后四个健康端点 200，AI 返回 `disabled`；临时 smoke 账号验证事件浏览
+  “2 reports · 2 sources”，随后删除，未改动真实用户数据。
+
+## v0.4.0 — R03 事件聚类（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已完成 15 分钟运行验证**。
+
+### 事件聚类
+
+- 新增 `EventCluster` / `EventClusterMember`：代表文章唯一、成员文章唯一，算法版本、
+  置信度、匹配依据和首次/最近报道时间都可追溯。
+- `apps/reader/event_clustering.py`：标题规范化（HTML 反转义、去标签、NFKC、来源后缀、
+  中英文同义词）、Latin 词项 + CJK bigram、Jaccard/SequenceMatcher/containment 组合；
+  只比较最近 72 小时、最多 200 篇 `pg_trgm` 候选，不做 O(N²) 全库比较。
+- 增量任务 `cluster-recent-stories` 每 10 分钟运行，另有 `cluster_events` 命令做有界回填、
+  单篇重算、`--reset` 和 `--stats`；失败或误聚合可取消/重算，不删除原文、不改已读/收藏/订阅。
+- 新增只读 API `/reader/event_cluster/<story_hash>/`，成员按当前用户订阅过滤；未登录 403，
+  非订阅文章不会出现在结果里。
+- 文章列表新增 Event 按钮和关联报道面板：代表标题、报道数、来源数、最新时间、原文链接，
+  支持简体中文/英文、明暗主题和 390 px 移动端；新增 `djangojs` 中文翻译。
+- 生产 63 个迁移；首次 200 篇回填得到 2 个事件/5 篇成员，10 分钟定时任务再处理 300 篇后
+  累计 41 个事件/87 篇成员；多数是跨源同标题镜像/发布版本重复，跨源样例为 115 网盘和
+  OpenAI 耗水报道。
+
+### 发布安全（v0.3.2）
+
+- 自动失败恢复与手动 rollback 共用 `rollback_is_compatible()`；迁移状态不可读、schema
+  已变化、或已跨过 `profile.0005_rotate_secret_tokens` 时，自动路径拒绝重启旧镜像，并写入
+  `*_rollback_refused` 而不是伪装成 `rolled_back`。
+- `migration_audit --schema --json` 同时接受 `migrations` 与真实输出 `applied` 键；空输出、
+  非 JSON 或读取失败不再被哈希成“有效状态”。
+- `AI_ENABLED=False` 时 supervisor 不启动 AI worker；`/_health/ai` 返回
+  `{"status":"disabled"}`，不会因为残留心跳误报 `ok`。
+
+### 验证
+
+- Django 675 项测试、部署脚本 19 项、`migration_audit --check` 全部通过；CI run
+  `48456833434` 三个 job 全绿。
+- 生产备份 `newsblur-r03c-20261210-102928.dump`（15 MB）+ Redis（689 KB）+ 媒体（5.6 MB）
+  均校验；部署应用 `reader.0023`、`reader.0024`、`rss_feeds.0008`。
+- 上线后四个健康端点 200，Web 日志 121 行/12 分钟 0 ERROR/Traceback；临时 smoke 账号
+  验证 12 条故事、12 个 Event 按钮、面板 “3 reports from 2 sources”，随后删除。
+
+### 资源治理
+
+- `AGENTS.md` / `docs/RELEASE_POLICY.md` 增加本地资源预算：CPU 50%、临时环境 ≤2 GiB、
+  磁盘增量 ≤10 GiB、同时一套测试 Compose、只保留一个主工作区。
+- 本轮清理 8 个已被替代的候选镜像和失败备份，未执行全局 prune，未影响 `fund-ana`。
+
+## v0.3.1 — R02.2（生产发布，2026-12-10）
+
+状态：**已开发、已测试、已部署生产、已完成 19 分钟运行验证**。
+
+### 发布与部署
+
+- 建立 R01–R02.1 检查点 `1ecfbd3`，随后 11 个提交推送到 `release/r02.2`，PR #1。
+- 最终镜像 `rssnews/web:bb386e4-20261210-0930`，生产从 `8010bcf` 升级到 60 个迁移。
+- 首次部署真实触发健康门禁：`/_health/ready` 被 HTTPS 重定向为 301，`release.sh`
+  自动回滚旧镜像且不回滚数据库；修复后重新部署成功。
+- 发布策略、状态词和回滚规则写入 `docs/RELEASE_POLICY.md`。
+
+### 安全与内容
+
+- `sanitize_story_html` 覆盖历史正文，`MStory.format_story` 统一清洗；真实浏览器验证
+  脚本、事件属性、`javascript:` 均被移除。
+- autologin secret 路由接受 `token_urlsafe` 的 `-`/`_`，修复 OPML 导入邮件链接。
+- 健康探针豁免 HTTPS 重定向，容器与发布门禁可用 loopback HTTP 探活。
+
+### AI 可靠性
+
+- `AI_WORKER_ENABLED=False` 时拒绝创建 digest；`ReapAIDigests` 清理超时 pending。
+- AI 空闲心跳改为 45 秒 daemon 线程，`/_health/ai` 不再三分钟变红。
+- 缓存指纹加入 `base_url`、模型参数和温度；50 路预算竞争测试通过。
+
+### 验证
+
+- Django 661 项测试、部署脚本 15 项、`migration_audit --check` 全部通过；CI run
+  `48446019286` 三个 job 全绿。
+- 生产 19 分钟观察：四个健康端点 200、队列 0、无 traceback、Web 内存约 307–322 MiB。
+- 组合恢复（PG+Redis+媒体）后登录可见 37 个源、21 个文件夹、2 个收藏、river 1 篇。
+
+### 兼容性
+
+- `profile.0005` 轮换 `secret_token`：旧 gReader 密码、私有 RSS URL、分享扩展需要重新认证。
+- 生产未启用 AI；启用前需配置供应商与预算。
+
+## Unreleased — R02.1（验收收尾、AI 前端闭环、候选版本演练）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 独立测试环境
+
+- `deploy/docker-compose.test.yml` + `deploy/ops/test-env.sh`：独立 Compose project
+  `rssnews_test`、独立 PostgreSQL/Redis/broker/媒体卷、mock AI 与 mock 推送接收器。
+- 身份校验不依赖库名：比较开发与测试 PostgreSQL `system_identifier`、Redis `run_id`，
+  并在数据库、Redis、媒体目录写入同一枚一次性 token；`test_env_verify` 三项全对才继续。
+- `settings_test.py` 改为读取 `POSTGRES_DB`/`R02_TEST_DB_NAME`，测试媒体根目录独立。
+
+### SSRF 剩余路径
+
+- `allowed_networks`/`max_bytes` 改为逐请求参数，图片代理的 fake-IP 放行不再扩大全局策略。
+- 无法钉扎的传输默认拒绝（`SSRF_ALLOW_UNPINNED_TRANSPORT/FALLBACK/HTTP2` 显式开启）；
+  HTTP/2 统一走 curl_cffi；跨主机重定向丢弃 `Authorization`/`Cookie`。
+- 图片代理改用 `safe_requests_request`，读取前拒绝超限 `Content-Length`。
+
+### 恢复与升级
+
+- 新增 `restore_after_backup`：清理 broker 队列、Worker 心跳、并发槽位、失效租约，
+  记录预算未知缺口，不触碰阅读状态；`seed/verify_restore_fixture` 做 12 项应用级断言。
+- 真实容器演练：baseline 54 个迁移 → candidate 59 个迁移；旧 gReader token 401、新 token
+  200、空口令账号不可登录；Redis 停机时 live 200 / ready 503。
+- 部署锁 owner id + 同机 pid 判活 + 6 小时陈旧接管；迁移失败区分 schema 是否已变化。
+
+### AI 生命周期、预算与前端
+
+- `ai_budget.py`：`reserved/actual/estimated/unknown` 结算，Redis 故障且配置了限额时失败关闭；
+  `AISettings` 增加日/月预算与并发上限（迁移 `reader.0022`）。
+- `AIDigest` 租约 fencing：结果写回校验 `lease_owner`，旧执行者不能覆盖新执行者。
+- AI 任务中心：历史状态、进度、取消、重试、错误；预算面板显示已用/限额/预留/未知用量。
+- 简报引用：`sections[].stories[].permalink` + `[[#hash]]` 渲染为可点击 `[n]`，缺失文章
+  显示不可用；中文/英文、明暗、移动端截图已归档。
+- 修复 `render_bullet` 缺少 `var self = this` 与 `label` 变量遮蔽导致的引用渲染异常。
+
+### 安全与供应链
+
+- 客户端 `dashboard_river_view` 的 river 标题改为转义输出；CSP `unsafe-eval` 仅保留给
+  reCAPTCHA 注册页并记录原因。
+- `config/requirements.lock` 升级 `pillow 13.0.0`、`soupsieve 4.1.4`、`dnspython 2.9.2`、
+  `lxml-html-clean 0.4.7`；`pip-audit` 对更新后的 lock 报告 0 个已知漏洞。
+- 测试修正：`tests_assets`/`tests_param_contract` 从仓库 media 读资产；隔离测试按
+  `R02_TEST_AI_ENABLED`/`R02_TEST_PUSH_ENABLED` 断言；settings reload 测试显式 `DEBUG=1`。
+
+## Unreleased — R02（安全闭环、AI 基础设施、生产演练）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 测试隔离与 SSRF
+
+- `newsblur_web/settings_test.py`：测试专用 PostgreSQL 库、Redis 逻辑库 11–15、Celery
+  eager、AI/PUSH/TRANSLATE/DEV_AUTOLOGIN 关闭；`apps/reader/tests_isolation.py` 在写入
+  前后校验开发 Redis 不变。
+- `utils/url_safety.py` 使用 curl_cffi `CurlOpt.RESOLVE` 把已验证地址钉到连接上，对端
+  地址无法确认时**默认拒绝**；`SSRF_VERIFY_PEER_ADDRESS` 仅作为显式逃生口。
+- `feed_fetcher` 的 feedparser 回退改为 `safe_requests_get`，不再把 URL 交给第三方库解析。
+
+### 备份与部署
+
+- 新增 `deploy/ops/backup-all.sh`（Postgres + Redis RDB + 媒体 + manifest/SHA256）；
+  `verify-backup.sh` 增加内容摘要、Redis 集合数量与媒体归档校验。
+- `release.sh` 锁带 owner id、按 host+pid 判活；迁移失败区分 `migration_failed` 与
+  `migration_failed_schema_changed`，后者禁止盲目回滚。
+- `apps/profile/tests_migration_0005.py` 演练 `0005_rotate_secret_tokens` 的空白口令与
+  token 轮换。
+
+### AI 基础设施
+
+- 新增独立 `ai` 队列与 `ai@` Celery worker（`supervisor.py`），核心 worker 继续处理
+  feed/rules/push；`/_health/ai` 暴露队列深度与心跳。
+- `AIDigest` 增加租约（`lease_owner`、`lease_expires_at`、`cancel_requested`）与
+  cancel/retry API；过期租约可被接管，正常长任务不会被重复认领。
+- `apps/reader/ai_budget.py`：Lua 原子预算预留、并发槽位、结算；`call_model` /
+  `stream_model` 在请求前拒绝超预算调用（默认关闭，配置 `AI_DAILY_TOKEN_BUDGET` 等启用）。
+- 摘要缓存指纹纳入正文/提示词版本；简报引用 `[[#story_hash]]` 并在服务端校验，虚构
+  引用会被丢弃。
+
+### 前端与配置
+
+- `story_title_view.js` 的标题/来源/作者/日期/链接改用 lodash 转义，permalink 与图片
+  URL 只接受 http(s)；`safe_permalink()` 兜底 `#`。
+- compose 与 `.env.example` 增加 `AI_WORKER_*`、`AI_*_TOKEN_BUDGET`、`AI_MAX_CONCURRENT`。
+
+## Unreleased — R01（安全、稳定性、工程质量基线）
+
+状态：**已开发、已在本机隔离环境测试；未部署**。
+
+### 部署与数据恢复
+
+- 重写 `deploy/release.sh`：部署与回滚共用同一个远端程序，增加 `.deploy.lock` 并发锁、
+  备份先写 `.partial` 再用 `pg_restore --list` 校验、迁移前置门禁、失败分支分别处理。
+- 新增 `.deploy-state` / `.previous-good-tag` / `.candidate-tag` / `.deploy-history/<tag>.json`，
+  区分当前版本、上一稳定版本、候选版本和部署阶段；`rollback` 默认回到
+  `.previous-good-tag`，不再读 `.last-good-tag` 造成原地回滚。
+- 迁移失败只恢复 `.env` 和 compose 文件，**不自动恢复数据库**；应用回滚遇到 schema
+  前移时默认拒绝，需显式 `ALLOW_FORWARD_SCHEMA_ROLLBACK=1`。
+- 新增 `apps/rss_feeds/management/commands/migration_audit.py`：`--pending` / `--check` /
+  `--schema` / `--json`，不可逆迁移需在文件里写 `ALLOW_IRREVERSIBLE = True`。
+- 新增 `deploy/ops/verify-backup.sh`：把 dump 恢复到临时库并比对核心表行数。
+- 新增 `deploy/tests/test_release_script.py`：11 个失败/回滚场景，用假 ssh/docker/curl 跑真实脚本。
+
+### 健康检查
+
+- 新增 `/_health/live`（liveness）、`/_health/ready`（Postgres + Redis）、
+  `/_health/worker`（Celery 心跳）；`worker-heartbeat` 任务每 30 s 写一次
+  `newsblur:worker:heartbeat`。
+- `deploy/docker-compose.prod.yml` 的容器 healthcheck 改用 `/_health/live`，避免依赖抖动
+  触发重启循环；readiness/worker 作为发布门禁。
+
+### 认证与授权
+
+- 首页用户不再使用空口令：`set_unusable_password()`，登录表单 `password` 改为必填，
+  空口令登录和 gReader 空凭据均返回 401。
+- `secret_token` 改为 `secrets.token_urlsafe(32)`，不再由 `sha256(username + SECRET_KEY)`
+  推导；迁移 `profile.0005` 轮换现有 token，并把空口令账号改成不可用口令。
+- gReader token 增加 `v`（token 版本）字段，可用 `Profile.secret_token` 轮换吊销；
+  写操作只接受 POST，`mark-all-as-read` 不再接受 GET，也不再回退到 session。
+- `starred_rss` / `folder_rss` 用 `hmac.compare_digest` 校验 token，错误 token 返回 404。
+- `dev_autologin` 改为同时要求 `DEBUG`、`DEV_AUTOLOGIN_ENABLED` 和 `REMOTE_ADDR` 回环，
+  不再信任 Host 头；登录后的 `next` 只允许同源。
+- `ALLOWED_HOSTS` 从环境变量读取，DEBUG 下才允许 `*`；生产配置拒绝通配。
+- 登录/注册增加每 IP 失败计数（默认 10 次 / 5 分钟，返回 429）。
+- 匿名 `GET /reader/feeds` 不再返回 `share_ext_token`；`load_feeds`、`river_stories`、
+  `starred_stories`、`original_story` 等 reader JSON 端点加登录门禁（`feed_autocomplete`
+  保持公开以支持登录前的订阅预览）。
+- `Feed.save()` / `MStory.save()` 对标题 `strip_tags`，避免客户端 `.html()` 渲染标题时
+  执行标记。
+
+### SSRF 与内容安全
+
+- `utils/url_safety.py` 每次重定向都重新校验，并对实际连接的对端地址做二次校验
+  （`SSRF_VERIFY_PEER_ADDRESS`）；curl_cffi 走 `primary_ip`，requests 走 socket。
+- 修复 curl_cffi `stream=True` 返回空 body 的回归：cffi 路径改为缓冲读取。
+- feedparser 不再直接抓 URL：`utils/feed_fetcher.py` 先用 `safe_requests_get` 取字节，
+  再 `feedparser.parse(content)`，避免 feedparser 自己跟随重定向绕过校验。
+- 新增 `strip_dangerous_urls`：清理 `javascript:` / `vbscript:` / `file:`、`srcdoc` 和
+  非图片 `data:`，覆盖 `href` / `xlink:href` / `src` / `srcset` 等属性。
+- Bluesky 嵌入 HTML 对 URL 和 alt 文本做转义；Reddit 抓取改走 `safe_requests_get`。
+- 修复 `feedfinder_pilgrim` 用未校验的 urllib 抓 robots.txt。
+
+### AI 基础设施
+
+- 摘要缓存增加 `fingerprint`（模型 + prompt 版本 + 渲染后的 prompt），换模型、改正文、
+  改提示词都会重新生成；`PROMPT_VERSION` 用于整体失效。
+- `AISettings.enabled` 默认改为 False，保存时只有显式 `"enabled": true` 才开启。
+- SSE 断连时用 `finally` 把仍为 `running` 的 digest 标成 `error: client disconnected`。
+- 后台 digest 增加 `started_at` 与 15 分钟 stale 判定，重复投递不会重复计费。
+- 推理模型重试时把两次调用的 usage 相加；流式 4xx/5xx 也记一次错误；网关只回
+  `total_tokens` 时不再记 0 token。
+- `/reader/ai/summarize` 校验 story 属于当前用户的订阅或收藏，并加 2 秒 per-user 冷却。
+- 修复 `story, _ = find_story()` 覆盖 gettext 导致错误分支 500。
+
+### 工程体系
+
+- 新增 `.github/workflows/ci.yml`：Django check、迁移一致性、不可逆迁移门禁、完整测试、
+  发布脚本场景测试、dev/prod compose 渲染。
+- 新增 `CHANGELOG.md`、`docs/ROADMAP.md`、`docs/TECHNICAL_DEBT.md`、`docs/DECISIONS.md`、
+  `docs/reports/README.md`。
+- `.env.example` 补齐 AI、Web Push、认证限流、SSRF、worker 心跳、dev autologin；
+  `docker-compose.yml` / `deploy/docker-compose.prod.yml` 增加对应透传。

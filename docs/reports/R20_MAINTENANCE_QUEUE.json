@@ -1,0 +1,158 @@
+{
+  "round": "R20",
+  "baseline": "dce408d3497e98df78ac86b642817895ba25a953",
+  "runtime": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+  "gates": [
+    {
+      "gate_id": "R20-SOURCE-REVIEW",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; COMMITS.md; CHANGES_FROM_PREVIOUS.diff; 36 source files",
+      "note": "Runtime 1f4da25-ci-54; GitHub main/tag v0.20.0 -> 1f4da25; 36 sources, 13 commits.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-SEARCH-ENTRY",
+      "status": "PASS",
+      "evidence": "search-capture.json; responsive.json",
+      "note": "Reader toolbar link, /saved/knowledge Search everything, /search/ page, mobile nav verified.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-SEARCH-CROSS",
+      "status": "PASS",
+      "evidence": "search-capture.json; tests_unified_search.py 9 tests",
+      "note": "Saved 3, source/tag 2, notes scope covered by tests; ai_calls 0.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-SEARCH-FILTER",
+      "status": "PARTIAL",
+      "evidence": "search-capture.json; tests_unified_search.py; R20-007",
+      "note": "Source/tag/date/sort/pagination unit tests; production source/tag + pagination 20->40. Date/sort/empty/return-scroll not all production-captured.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-SEARCH-LOCATE",
+      "status": "PASS",
+      "evidence": "search-capture.json; story_detail_view.js; tests_unified_search.py",
+      "note": "Anchored locate on 35:979e9e; orphaned/ambiguous/translated status unit-tested and orphan production screenshot.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-SEARCH-SEC",
+      "status": "PASS",
+      "evidence": "owner-isolation.json; unified_search.py",
+      "note": "Owner-scoped ORM, bounded 120/200, rate limit, textContent; other user 0/0, probe 20/25, ai_calls 0.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-KNOWLEDGE-UI",
+      "status": "PASS",
+      "evidence": "knowledge-compact.png; knowledge-editor.png; knowledge-export-source.png; tests_knowledge.py",
+      "note": "Compact list, on-demand editor, note/tag/save/delete/export, mobile 360 no overflow.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-DIGEST-MODE",
+      "status": "PASS",
+      "evidence": "digest-timeline-fast.json; digest-timeline-standard.json; digest-timeline.json",
+      "note": "Fast 24 stories/4 themes/9.068s; Standard 114/8/70.207s; Detailed 111/6/46.664s; all Completed, coverage shown.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-DIGEST-UX",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json; responsive.json",
+      "note": "Real analysing/synthesis phases, config collapse in candidate/local smoke, body-first mobile, friendly citations; stop/resume not rerun on final image.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-DIGEST-STREAM",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json",
+      "note": "Real content_delta increments and final consistency on 154/157/158; reconnect/cancel/partial inherited from R19, not rerun on ci-51.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-DIGEST-QUALITY",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json; R20-008",
+      "note": "Key facts and citations spot-checked; semantic citation audit not rerun; historical PARTIAL preserved.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-AI-ACCOUNTING",
+      "status": "PASS",
+      "evidence": "cleanup.json; final-counts.json",
+      "note": "154/157/158 attempts all carry digest job_id; final ledger 4,039,150/511; baseline 3,756,996/484; delta 282,154/27; shared users untouched.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-BROWSER",
+      "status": "PASS",
+      "evidence": "CI 49714267301; workflow 49714770513",
+      "note": "Candidate browser 16/16 including slow_stream and R20 flows; local smoke 16/16.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-RESPONSIVE",
+      "status": "PARTIAL",
+      "evidence": "responsive.json; R20-008",
+      "note": "320/360/390/desktop, dark, focus verified; 200% zoom/full a11y not run.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-PRODUCTION",
+      "status": "PASS",
+      "evidence": "deploy.log; health.txt; runtime.json; backup full-20261216-120651",
+      "note": "ci-51 image/SHA verified; backup restore PASS; health 200; restarts 0; no migrations.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-CLEANUP",
+      "status": "PASS",
+      "evidence": "cleanup.json; final-counts.json",
+      "note": "Final 2 users/29 digests/9 starred/0 tags/37 subs; autologin 403; ledger preserved; test artifacts removed.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-VISIBLE",
+      "status": "PASS",
+      "evidence": "user-visible changes; UI screenshots; release",
+      "note": "Production search/knowledge/digest flows usable; main and secondary deployed.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    },
+    {
+      "gate_id": "R20-HISTORY-RELEASE",
+      "status": "PASS",
+      "evidence": "R20_FINDINGS.json; README/CHANGELOG; release v0.20.0",
+      "note": "164 historical findings preserved + 9 R20 findings; release/tag/docs current; maintenance queue explicit.",
+      "version": "1f4da25-ci-54",
+      "round": "R20"
+    }
+  ],
+  "partial_notes": [
+    "Search date/sort/empty/return-scroll not all final-production captured",
+    "Digest stop/resume and reconnect/cancel not rerun on ci-51",
+    "Citation semantic audit not rerun",
+    "200% zoom/full a11y not run"
+  ],
+  "generated_at_utc": "2026-12-16T04:59:03Z"
+}

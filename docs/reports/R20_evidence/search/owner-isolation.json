@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-12-16T04:14:24.175Z",
+  "other_page": {
+    "count": 0,
+    "count_text": "0 shown · 0 candidates in this window",
+    "body": "No matches in your library. Try a shorter term or a different scope.",
+    "url": "https://newsblur.uhi.site/search/?q=production&scope=all"
+  },
+  "other_api": {
+    "status": 200,
+    "body": "{\"code\": 1, \"query\": \"production\", \"terms\": [\"production\"], \"scope\": \"all\", \"sort\": \"relevance\", \"page\": 1, \"page_size\": 20, \"shown\": 0, \"candidate_count\": 0, \"bounded\": false, \"total_is_bounded\": true, \"has_more\": false, \"results\": [], \"sources\": [], \"tags\": [], \"filters\": {\"source\": null, \"date_from\": \"\", \"date_to\": \"\", \"tag\": \"\"}, \"took_ms\": 8, \"ai_calls\": 0, \"result\": \"ok\", \"authenticated\": true, \"user_id\": 28}"
+  },
+  "probe_page": {
+    "count": 20,
+    "count_text": "20 shown · 25 candidates in this window",
+    "url": "https://newsblur.uhi.site/search/?q=production&scope=all"
+  },
+  "probe_api": {
+    "status": 200,
+    "count": 20
+  },
+  "finished_at": "2026-12-16T04:14:30.746Z"
+}

@@ -1,0 +1,96 @@
+{
+  "round": "R20",
+  "mapping": [
+    {
+      "gate_id": "R20-SOURCE-REVIEW",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; COMMITS.md; CHANGES_FROM_PREVIOUS.diff; 36 source files"
+    },
+    {
+      "gate_id": "R20-SEARCH-ENTRY",
+      "status": "PASS",
+      "evidence": "search-capture.json; responsive.json"
+    },
+    {
+      "gate_id": "R20-SEARCH-CROSS",
+      "status": "PASS",
+      "evidence": "search-capture.json; tests_unified_search.py 9 tests"
+    },
+    {
+      "gate_id": "R20-SEARCH-FILTER",
+      "status": "PARTIAL",
+      "evidence": "search-capture.json; tests_unified_search.py; R20-007"
+    },
+    {
+      "gate_id": "R20-SEARCH-LOCATE",
+      "status": "PASS",
+      "evidence": "search-capture.json; story_detail_view.js; tests_unified_search.py"
+    },
+    {
+      "gate_id": "R20-SEARCH-SEC",
+      "status": "PASS",
+      "evidence": "owner-isolation.json; unified_search.py"
+    },
+    {
+      "gate_id": "R20-KNOWLEDGE-UI",
+      "status": "PASS",
+      "evidence": "knowledge-compact.png; knowledge-editor.png; knowledge-export-source.png; tests_knowledge.py"
+    },
+    {
+      "gate_id": "R20-DIGEST-MODE",
+      "status": "PASS",
+      "evidence": "digest-timeline-fast.json; digest-timeline-standard.json; digest-timeline.json"
+    },
+    {
+      "gate_id": "R20-DIGEST-UX",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json; responsive.json"
+    },
+    {
+      "gate_id": "R20-DIGEST-STREAM",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json"
+    },
+    {
+      "gate_id": "R20-DIGEST-QUALITY",
+      "status": "PARTIAL",
+      "evidence": "digest-timeline*.json; R20-008"
+    },
+    {
+      "gate_id": "R20-AI-ACCOUNTING",
+      "status": "PASS",
+      "evidence": "cleanup.json; final-counts.json"
+    },
+    {
+      "gate_id": "R20-BROWSER",
+      "status": "PASS",
+      "evidence": "CI 49714267301; workflow 49714770513"
+    },
+    {
+      "gate_id": "R20-RESPONSIVE",
+      "status": "PARTIAL",
+      "evidence": "responsive.json; R20-008"
+    },
+    {
+      "gate_id": "R20-PRODUCTION",
+      "status": "PASS",
+      "evidence": "deploy.log; health.txt; runtime.json; backup full-20261216-120651"
+    },
+    {
+      "gate_id": "R20-CLEANUP",
+      "status": "PASS",
+      "evidence": "cleanup.json; final-counts.json"
+    },
+    {
+      "gate_id": "R20-VISIBLE",
+      "status": "PASS",
+      "evidence": "user-visible changes; UI screenshots; release"
+    },
+    {
+      "gate_id": "R20-HISTORY-RELEASE",
+      "status": "PASS",
+      "evidence": "R20_FINDINGS.json; README/CHANGELOG; release v0.20.0"
+    }
+  ],
+  "generated_at_utc": "2026-12-16T04:59:03Z"
+}

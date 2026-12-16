@@ -1,0 +1,30 @@
+{
+  "base": "https://newsblur.uhi.site",
+  "started_at": "2026-12-16T04:03:35.797Z",
+  "screenshots": [
+    "/tmp/r20_final3_evidence/search-page1.png",
+    "/tmp/r20_final3_evidence/search-page2.png"
+  ],
+  "steps": [
+    {
+      "step": "page1",
+      "url": "https://newsblur.uhi.site/search/?q=the&scope=all",
+      "count": "20 shown · 120 candidates in this window",
+      "results": 20,
+      "moreVisible": true,
+      "moreLabel": "Load more",
+      "firstTitle": "A schoolboy killed a girl, then was declared insane. Her mum is suing for answers"
+    },
+    {
+      "step": "page2",
+      "url": "https://newsblur.uhi.site/search/?q=the&page=2",
+      "count": "40 shown · 120 candidates in this window",
+      "results": 40,
+      "moreVisible": true,
+      "firstTitle": "A schoolboy killed a girl, then was declared insane. Her mum is suing for answers",
+      "lastTitle": "Bodies of woman and two children found in Sydney a day after husband drowned while fishing"
+    }
+  ],
+  "ok": true,
+  "finished_at": "2026-12-16T04:03:40.314Z"
+}

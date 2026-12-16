@@ -1,0 +1,6 @@
+image=rssnews/web:1f4da25-ci-54 started=2026-12-16T04:54:43.718310031Z status=running health=healthy restarts=0 oom=false
+/_health/live 200
+/_health/ready 200
+/_health/worker 200
+/_health/ai 200
+log_errors_20m=0

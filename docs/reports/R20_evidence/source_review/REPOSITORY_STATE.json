@@ -1,0 +1,28 @@
+{
+  "queried_at_utc": "2026-12-16T04:57:49Z",
+  "source": "https://api.github.com/repos/DaDaDa12138/Rssnews",
+  "origin_main": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+  "local_head": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+  "runtime_sha": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+  "runtime_tree": "187ec8b2876e07f79501dbd919dde76d6a8a347e",
+  "baseline_sha": "dce408d3497e98df78ac86b642817895ba25a953",
+  "release": {
+    "tag": "v0.20.0",
+    "tag_object": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+    "target_sha": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+    "published_at": "2026-12-16T04:21:44Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.20.0"
+  },
+  "docs_sha": null,
+  "docs_ahead_of_runtime": true,
+  "docs_scope": [
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "github_query_status": {
+    "main": 200,
+    "tag_ref": 200,
+    "release": 200
+  },
+  "notes": "Runtime is final ci-54 at 1f4da25; a docs-only commit (README, CHANGELOG, R20 reports and evidence) follows this runtime snapshot."
+}

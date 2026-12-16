@@ -1,0 +1,42 @@
+{% extends "reader/app_shell.xhtml" %}
+{% load i18n %}
+
+{% block title %}{% trans "Highlights & notes" %} · NewsBlur{% endblock %}
+{% block app_section %}{% trans "Highlights & notes" %}{% endblock %}
+
+{% block app_content %}
+<div class="NB-knowledge" role="region" aria-label="{% trans 'Highlights and notes' %}">
+  <header class="NB-knowledge-head">
+    <div>
+      <h1>{% trans "Highlights & notes" %}</h1>
+      <p class="NB-app-meta">{% trans "Search your saved quotes and notes, edit them, and jump back to the passage." %}</p>
+    </div>
+  </header>
+
+  <nav class="NB-app-tabs NB-knowledge-tabs" aria-label="{% trans 'Saved sections' %}">
+    <a href="/saved">{% trans "Saved stories" %}</a>
+    <a href="/saved/knowledge" class="NB-active" aria-current="page">{% trans "Highlights & notes" %}</a>
+  </nav>
+
+  <div class="NB-knowledge-toolbar">
+    <label class="NB-knowledge-search">
+      <span>{% trans "Search" %}</span>
+      <input id="NB-knowledge-search" type="search" autocomplete="off"
+             placeholder="{% trans 'Title, quote or note' %}" />
+    </label>
+    <label class="NB-knowledge-tag-filter">
+      <span>{% trans "Tag" %}</span>
+      <select id="NB-knowledge-tag"><option value="">{% trans "All tags" %}</option></select>
+    </label>
+    <p class="NB-knowledge-count" id="NB-knowledge-count" aria-live="polite"></p>
+    <a class="NB-knowledge-search-all" href="/search/?scope=notes">{% trans "Search everything" %}</a>
+  </div>
+
+  <div class="NB-knowledge-list" id="NB-knowledge-list" aria-live="polite">
+    <p class="NB-app-empty">{% trans "Loading…" %}</p>
+  </div>
+  <div class="NB-knowledge-more-wrap">
+    <button type="button" class="NB-button NB-button-quiet" id="NB-knowledge-more" hidden>{% trans "Load more" %}</button>
+  </div>
+</div>
+{% endblock app_content %}

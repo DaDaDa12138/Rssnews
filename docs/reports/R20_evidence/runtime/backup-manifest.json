@@ -1,0 +1,11 @@
+{
+  "created_at": "2026-12-16T05:00:05Z",
+  "postgres": {"database": "newsblur", "tables": 60},
+  "redis": {"keys_total": 3471, "rs_keys": 52, "databases": "redis-dbs.txt"},
+  "media": {"path": "/srv/newsblur/media", "entries": 6647},
+  "content": {
+    "starred_digest": "151b90f67dab325eaf47a0bbea4a8811",
+    "subscription_digest": "bec1311fe271cd6e2fafe9c7877fa9cc",
+    "story_digest": "92daa0b8f1730b834ab3b7b709342df3"
+  }
+}

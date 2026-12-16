@@ -1,0 +1,47 @@
+[1;34m[release][0m deploying rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51 on rssnews
+[remote] deploying rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51
+[remote] current: 89057781a2edcb45d7035f6e198dd1d6a4fad098-ci-50  candidate: f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51  previous: d211b7b7acb2d39af66e06c512aac78e633cf0b3-ci-49
+[backup] postgres -> /srv/backups/full-20261216-120651/postgres.dump
+[backup] redis -> /srv/backups/full-20261216-120651/redis.rdb
+sending REPLCONF capa eof
+sending REPLCONF rdb-only 1
+SYNC sent to master, writing bytes of bulk transfer until EOF marker to '/tmp/rssnews-backup.rdb'
+Transfer finished with success after 1018663 bytes
+[backup] media -> /srv/backups/full-20261216-120651/media.tar.gz
+[backup] postgres tables=60 redis keys_total=3443 rs_keys=50 media entries=6647
+[backup] PASS: /srv/backups/full-20261216-120651
+[verify] dump: /srv/backups/full-20261216-120651/postgres.dump (16M)
+[verify] auth_user                    2 rows OK
+[verify] feeds                        44 rows OK
+[verify] stories                      5434 rows OK
+[verify] reader_usersubscription      37 rows OK
+[verify] starred_stories              9 rows OK
+[verify] story_tags                   0 rows OK
+[verify] classifier_author            0 rows OK
+[verify] reader_feedrule              0 rows OK
+[verify] reader_storysummary          56 rows OK
+[verify] django_migrations            72 rows OK
+[verify] starred digest               digest OK
+[verify] subscription digest          digest OK
+[verify] story digest                 digest OK
+[verify] redis restored keys_total=3442 rs_keys=50
+[verify] redis PASS
+[verify] media archive entries=6647
+[verify] PASS: /srv/backups/full-20261216-120651/postgres.dump restored cleanly into newsblur_restore_check_20261216120704_4187097
+[remote] verified full backup: /srv/backups/full-20261216-120651 (23M)
+[remote] RSSNEWS_IMAGE=rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51 (Host header: newsblur.uhi.site)
+Operations to perform:
+  Apply all migrations: admin, analyzer, auth, contenttypes, feed_import, profile, reader, rss_feeds, sessions, sites
+Running migrations:
+  No migrations to apply.
+ Container newsblur_db_redis  Running
+ Container newsblur_db_postgres  Running
+ Container newsblur_web  Recreate
+ Container newsblur_web  Recreated
+ Container newsblur_web  Starting
+ Container newsblur_web  Started
+[remote] container liveness: healthy
+[remote] readiness -> 200
+[remote] worker heartbeat -> 200
+[remote] deployed f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51 (previous: 89057781a2edcb45d7035f6e198dd1d6a4fad098-ci-50)
+[1;34m[release][0m deployed rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51

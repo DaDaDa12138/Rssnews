@@ -1,0 +1,52 @@
+{
+  "started_at": "2026-12-16T04:15:06.118Z",
+  "shots": [
+    {
+      "name": "search-320",
+      "path": "/tmp/r20_final4_evidence/search-320.png",
+      "at": "2026-12-16T04:15:09.621Z"
+    },
+    {
+      "name": "knowledge-360",
+      "path": "/tmp/r20_final4_evidence/knowledge-360.png",
+      "at": "2026-12-16T04:15:11.322Z"
+    },
+    {
+      "name": "digest-320",
+      "path": "/tmp/r20_final4_evidence/digest-320.png",
+      "at": "2026-12-16T04:15:12.888Z"
+    },
+    {
+      "name": "search-390-dark",
+      "path": "/tmp/r20_final4_evidence/search-390-dark.png",
+      "at": "2026-12-16T04:15:14.907Z"
+    }
+  ],
+  "checks": [
+    {
+      "name": "search-320",
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "name": "search-focus",
+      "active": "NB-search-input"
+    },
+    {
+      "name": "knowledge-360",
+      "overflow": false,
+      "width": 360
+    },
+    {
+      "name": "digest-320",
+      "overflow": false,
+      "width": 320
+    },
+    {
+      "name": "dark-toggle",
+      "toggled": true,
+      "dark": true
+    }
+  ],
+  "finished_at": "2026-12-16T04:15:14.907Z"
+}

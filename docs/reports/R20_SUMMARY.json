@@ -1,0 +1,232 @@
+{
+  "round": "R20",
+  "generated_at_utc": "2026-12-16T04:59:12Z",
+  "title": "统一跨文章检索与 AI 快速阅读 2.0",
+  "baseline_sha": "dce408d3497e98df78ac86b642817895ba25a953",
+  "runtime_sha": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+  "runtime_tree": "187ec8b2876e07f79501dbd919dde76d6a8a347e",
+  "image": "rssnews/web:1f4da257f8277677cc3bb44e1a403f4cfe538ec1-ci-54",
+  "image_id": "sha256:12a024187fc2cc4531111c51aa102aeb24553dbd5870b4cb65369d87aa6527b7",
+  "docker_inspect_id": "sha256:6c4f9c5262049a13d0acd5c6444018e46d109d94ea49e999ed6ab05063215f9e",
+  "archive_sha256": "34c07df7e5bb7ca895a787127a374a9a41a133e27a6d017ba8ad62d49916f652",
+  "image_workflow": 49720898602,
+  "artifact_id": 16964830257,
+  "candidate_browser": "16/16",
+  "backup": "/srv/backups/full-20261216-125953",
+  "deployed_at_utc": "2026-12-16T04:54:43Z",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "release": {
+    "tag": "v0.20.0",
+    "target_sha": "1f4da257f8277677cc3bb44e1a403f4cfe538ec1",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.20.0"
+  },
+  "gates": {
+    "PASS": 13,
+    "PARTIAL": 5,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 18
+  },
+  "findings": {
+    "total": 174,
+    "historical_preserved": 164,
+    "new": 10
+  },
+  "product": {
+    "search": {
+      "route": "/search/",
+      "scopes": [
+        "all",
+        "articles",
+        "saved",
+        "notes"
+      ],
+      "filters": [
+        "source",
+        "tag",
+        "date_from",
+        "date_to",
+        "sort"
+      ],
+      "evidence": [
+        "title",
+        "body",
+        "saved",
+        "note",
+        "highlight",
+        "highlight_note",
+        "tag"
+      ],
+      "ai_calls": 0,
+      "pagination": {
+        "page1": 20,
+        "page2": 40,
+        "candidate_window": 120
+      }
+    },
+    "knowledge": {
+      "route": "/saved/knowledge",
+      "compact_list": true,
+      "editor_on_demand": true,
+      "mobile_360": true,
+      "export": true
+    },
+    "digest": {
+      "modes": [
+        "fast",
+        "standard",
+        "detailed"
+      ],
+      "fast_limit": {
+        "max_stories": 24,
+        "max_chars": 9000,
+        "strategy": "source-balanced newest"
+      },
+      "stages": [
+        "analysing",
+        "synthesis"
+      ],
+      "streaming": true,
+      "config_collapses": true,
+      "attempt_job_id_fixed": true,
+      "max_tokens": 8000
+    }
+  },
+  "verification": {
+    "search": {
+      "saved": 3,
+      "saved_scope": 3,
+      "source_tag_filter": 2,
+      "locate": "35:979e9e",
+      "highlight": "r20-hl-35-979e9e",
+      "knowledge_items": 3,
+      "export_bytes": 348,
+      "owner_isolation": {
+        "other_results": 0,
+        "other_candidates": 0,
+        "probe_results": 20,
+        "probe_candidates": 25
+      },
+      "mobile_no_overflow": true
+    },
+    "digest": {
+      "fast": {
+        "job": 158,
+        "stories": 24,
+        "themes": 4,
+        "status": "Completed",
+        "events": 11,
+        "first_text_s": 8.09,
+        "completed_s": 9.068,
+        "tokens": 7787,
+        "attempts": 1
+      },
+      "standard": {
+        "job": 157,
+        "stories": 114,
+        "themes": 8,
+        "status": "Completed",
+        "events": 27,
+        "first_text_s": 66.183,
+        "completed_s": 70.207,
+        "tokens": 44378,
+        "attempts": 4
+      },
+      "detailed": {
+        "job": 154,
+        "stories": 111,
+        "themes": 6,
+        "status": "Completed",
+        "events": 25,
+        "first_text_s": 45.376,
+        "completed_s": 46.664,
+        "tokens": 49650,
+        "attempts": 4
+      }
+    },
+    "responsive": {
+      "search_320": true,
+      "knowledge_360": true,
+      "digest_320": true,
+      "mobile_390": true,
+      "dark": true,
+      "focus": "NB-search-input"
+    },
+    "cleanup": {
+      "before": {
+        "users": 4,
+        "digests": 35,
+        "starred": 12,
+        "tags": 3,
+        "subscriptions": 40,
+        "ledger_tokens": 4039150,
+        "ledger_attempts": 511
+      },
+      "after": {
+        "users": 2,
+        "digests": 29,
+        "starred": 9,
+        "tags": 0,
+        "subscriptions": 37,
+        "ledger_tokens": 4039150,
+        "ledger_attempts": 511
+      },
+      "autologin_probe": 403
+    },
+    "ledger": {
+      "baseline_tokens": 3756996,
+      "baseline_attempts": 484,
+      "final_tokens": 4039150,
+      "final_attempts": 511,
+      "r20_delta_tokens": 282154,
+      "r20_delta_attempts": 27
+    }
+  },
+  "localization": {
+    "zh_Hans": true,
+    "final_capture": "docs/reports/R20_evidence/ui/screenshots/digest-zh.png",
+    "labels": [
+      "快速概览",
+      "标准摘要",
+      "详细分析",
+      "预览所选内容"
+    ]
+  },
+  "limitations": [
+    "200% zoom and full accessibility audit not run.",
+    "Citation semantic audit not redone; historical PARTIAL retained.",
+    "Legacy scheduled digests, translation, Ask and notifications not rerun.",
+    "Digest mode evidence captured on ci-51; ci-54 differs only in Chinese labels and test assertions."
+  ],
+  "artifacts": {
+    "report": "R20_DEVELOPMENT_REPORT.md",
+    "findings": "R20_FINDINGS.json",
+    "gates": "R20_GATES.json",
+    "gate_mapping": "R20_GATE_MAPPING.json",
+    "maintenance_queue": "R20_MAINTENANCE_QUEUE.json",
+    "evidence_zip": "R20_EVIDENCE.zip",
+    "ui_zip": "R20_UI_EVIDENCE.zip"
+  },
+  "observation": {
+    "started_at_utc": "2026-12-16T04:54:43Z",
+    "observed_at_utc": "2026-12-16T05:15:07Z",
+    "window_minutes": 20.4,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "before": {"users": 4, "digests": 35, "starred": 12, "tags": 3, "subscriptions": 40, "ledger": {"tokens": 4039150, "attempts": 511}, "target_users": [[28, "r20_probe_other"], [27, "r20_probe_prod"]], "target_starred": [[21, 27, "35:7e47ca"], [20, 27, "35:626870"], [19, 27, "35:979e9e"]]},
+  "starred_deleted": {"rss_feeds.MStarredStory": 3},
+  "deleted": {"reader.UserSubscription": 3, "reader.UserSubscriptionFolders": 1, "reader.StoryTag": 3, "profile.Profile": 2, "reader.AIDigest": 6, "auth.User": 2},
+  "after": {"users": 2, "digests": 29, "starred": 9, "tags": 0, "subscriptions": 37, "ledger": {"tokens": 4039150, "attempts": 511}, "remaining_users": [[4, "popular"], [3, "nick"]], "remaining_starred": [[13, 0, "10:36c7ed"], [12, 0, "34:9b40d6"], [11, 3, "10:168135"], [9, 3, "10:2dd88c"], [8, 0, "10:168135"], [7, 0, "3:71d99c"], [3, 0, "2:0ce990"], [2, 0, "3:f06573"], [1, 0, "1:a08575"]]}
+}

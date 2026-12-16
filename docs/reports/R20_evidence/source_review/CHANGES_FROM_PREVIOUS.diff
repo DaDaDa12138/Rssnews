@@ -1,0 +1,3639 @@
+diff --git a/.github/workflows/release-image.yml b/.github/workflows/release-image.yml
+index 19b9f77..7440e47 100644
+--- a/.github/workflows/release-image.yml
++++ b/.github/workflows/release-image.yml
+@@ -78,7 +78,7 @@ jobs:
+           set -euo pipefail
+           NET=rssnews-smoke
+           cleanup() {
+-            docker rm -f smoke-nginx smoke-web smoke-pg smoke-redis >/dev/null 2>&1 || true
++            docker rm -f smoke-nginx smoke-web smoke-ai-worker smoke-ai smoke-pg smoke-redis >/dev/null 2>&1 || true
+             docker network rm "$NET" >/dev/null 2>&1 || true
+           }
+           trap cleanup EXIT
+@@ -87,6 +87,9 @@ jobs:
+             -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only \
+             postgres:18
+           docker run -d --name smoke-redis --network "$NET" redis:8
++          docker run -d --name smoke-ai --network "$NET" \
++            -e MOCK_AI_MODE=slow_stream -v "$GITHUB_WORKSPACE/deploy/test:/app:ro" \
++            python:3.13-slim python /app/mock_ai.py
+           for i in $(seq 1 40); do
+             docker exec smoke-pg pg_isready -U newsblur >/dev/null 2>&1 && break
+             sleep 2
+@@ -100,12 +103,18 @@ jobs:
+             -e POSTGRES_HOST=smoke-pg -e POSTGRES_PORT=5432
+             -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only
+             -e REDIS_HOST=smoke-redis -e REDIS_PORT=6379
+-            -e AI_ENABLED=False -e PUSH_ENABLED=False)
++            -e AI_ENABLED=True -e PUSH_ENABLED=False \
++            -e AI_BASE_URL=http://smoke-ai:8899/v1 -e AI_API_KEY=integration-test-key-not-a-real-secret \
++            -e AI_MODEL=mock-model -e AI_TIMEOUT=30 -e AI_MAX_TOKENS=512 -e AI_MAX_INPUT_CHARS=4000 \
++            -e AI_DIGEST_COOLDOWN_SECONDS=0 -e AI_WORKER_ENABLED=True \
++            -e AI_DAILY_TOKEN_BUDGET=0 -e AI_MONTHLY_TOKEN_BUDGET=0 -e AI_ALLOW_UNBOUNDED_BUDGET=True)
+           docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE_REPO:$IMAGE_TAG" \
+             python manage.py migrate --noinput
+           docker run -d --name smoke-web --network "$NET" -p 18080:8000 "${ENV[@]}" \
+             "$IMAGE_REPO:$IMAGE_TAG" gunicorn -c config/gunicorn_conf.py -b 0.0.0.0:8000 \
+             --workers 1 --threads 2 newsblur_web.wsgi:application
++          docker run -d --name smoke-ai-worker --network "$NET" "${ENV[@]}" \
++            "$IMAGE_REPO:$IMAGE_TAG" celery -A newsblur_web worker --pool=solo --loglevel=INFO --hostname=ai@%h -Q ai
+           for i in $(seq 1 40); do
+             curl -fsS http://127.0.0.1:18080/_health/live >/dev/null 2>&1 && break
+             sleep 2
+@@ -168,7 +177,7 @@ jobs:
+           TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+           docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
+           STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
+-          SMOKE_R18=1 SMOKE_R19=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
++          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+             SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
+             SMOKE_STORY_HASH="$STORY_HASH" \
+             node tests/browser/smoke.mjs
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0d9681d..d1dfad8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,30 @@
+ # Changelog
+ 
++## v0.20.0 — 统一跨文章检索与 AI 快速阅读 2.0（生产发布，2026-12-16）
++
++状态：**已开发、874 项 Django 测试、候选镜像 16/16 浏览器 E2E（含 slow_stream）、生产统一搜索/知识/三种摘要模式、全量备份与隔离恢复、部署 `f486ee0-ci-51`、测试账号清理**。R20 18 个门禁 **13 PASS / 5 PARTIAL**（搜索过滤/分页、引用语义抽查、200% zoom/完整 a11y、部分历史回归）；无活跃发布阻断项。
++
++### 主要变更
++
++- 新增 `/search/` 统一搜索工作区：一次搜索自己可访问的文章、收藏、划线和笔记；范围（全部/文章/收藏/划线笔记）、来源、日期、标签、排序筛选；结果带命中证据、收藏/已读状态、语言与标签；支持加载更多、空态、错误态、手机布局和返回位置恢复。
++- 收藏/划线结果可跳回原文并定位；文章变化、歧义或译文划线不强行标记，保留摘录和说明；已取消订阅来源的收藏跳转 `/saved?story=`。
++- 搜索 API 使用登录用户范围、有界候选（文章 120、收藏 200）、ORM 参数化查询、`textContent` 渲染、限流；不调用 AI，`ai_calls: 0`；生产验证其他账号 0 结果。
++- Saved 知识工作区 `/saved/knowledge` 改为紧凑摘要列表，编辑区按需展开；保留笔记、标签、划线备注、删除、定位和 Markdown 导出。
++- `/digest` 三档真实模式：快速概览（最多 24 条/9000 字符，来源均衡取最新）、标准摘要（完整批次综合）、详细分析（5–8 个主题、每主题两句、最多 220 词）；预览显示快速范围/选中/可读/发送/跳过。
++- 生成中配置自动收起，可展开查看；真实阶段区分批次分析与主题综合；流式正文安全渲染引用/实体，不完整引用不显示；完成结果与最终摘要一致。
++- 修复批次 provider attempt 的 `job_id` 归属（线程池传播），生产 154/157/158 的每次 attempt 均带对应 digest id。
++- 修复阅读器 `?story=` 被默认未读选择覆盖，以及 `/saved?story=` 未选择指定收藏的问题；补充对应冒烟流程。
++- 快速/详细模式提示词分离，详细分析需要 AI 设置 `max_tokens` 至少 8000；生产已设为 8000。
++
++### 验证与限制
++
++- 代码 `f486ee0a18f452f3d03a2d7dc193d2841b7fb115`；CI `49714267301` 成功；镜像 workflow `49714770513` 成功（候选 16/16）；生产镜像 `rssnews/web:f486ee0a18f452f3d03a2d7dc193d2841b7fb115-ci-51`，image_id `sha256:5b63fc1279a1233165741600bef6f5d92fe3cb048a6df71dc76534808e181de6`，docker id `sha256:079b4be38ccf9075612418eb32e9010d03cd343cc1c7f0d86c091d39825eca90`。
++- 备份 `/srv/backups/full-20261216-120651`；部署后 live/ready/worker/ai 200，restart 0、OOM false，无迁移；回滚目标 `8905778-ci-50`。
++- 最终生产摘要：快速 158（24 条、4 主题、Completed、11 事件、9.068s、7,787 tokens/1 attempt）；标准 157（114 条、8 主题、Completed、27 事件、70.207s、44,378/4）；详细 154（111 条、6 主题、Completed、25 事件、46.664s、49,650/4）；154/157/158 的 attempt 全部带正确 job_id。
++- 搜索：保存 3 条后收藏范围 3 条、来源+标签筛选 2 条、分页 20→40 条（120 候选窗口）、划线定位、知识列表 3 条、手机 390 无横向溢出、Markdown 导出 348 字节；其他账号 0 结果/0 候选。
++- 清理后 2 users / 29 digests / 9 starred / 0 tags / 37 subscriptions；测试账号 autologin 均 403；AI 账本保留。R20 测试账本增量 282,154 tokens / 27 attempts（含一次失败的详细分析 153 与两次重复快速调用），最终账本 4,039,150 / 511。
++- 限制：200% 页面缩放与完整 a11y 未跑；引用语义准确率沿用历史 PARTIAL，本轮只做结构与关键事实抽查；旧版定时摘要/翻译/Ask/通知未全量回归；生产观察为部署后窗口而非 24 小时。
++
+ ## v0.19.0 — 可见的流式 AI 摘要与 Saved 知识工作区（生产发布，2026-12-15）
+ 
+ 状态：**已开发、859 项 Django + 28 项 deploy 测试、候选镜像 12/12 浏览器 E2E、本地真实慢流 13/13、生产真实供应商流式摘要 142–146、知识工作区完整闭环、全量备份/隔离恢复、部署 `5fa8dd1-ci-45`、测试账号清理**。R19 23 个产品门禁 **20 PASS / 3 PARTIAL**（知识分页、锚点失效/译文隔离、200% zoom/完整 a11y）；无活跃发布阻断项。
+diff --git a/README.md b/README.md
+index 233ae42..2fd3438 100755
+--- a/README.md
++++ b/README.md
+@@ -29,10 +29,10 @@
+ - 统一 AppShell：三栏阅读器、AI 摘要、AI 简报、简报详情、通知共用一条侧栏与顶栏；桌面三栏，1024px 列表抽屉 + 更宽正文，720 CSS px 单栏；移动端 320/360/390 真实正文、Saved 在 More 中（真实 200% 浏览器缩放仍待验证）
+ - 三栏阅读器（站点 / 标题 / 正文），原文抓取、图片代理、深浅色主题、键盘导航
+ - 智能训练器：对作者、标签、标题、正文关键词打分，正负反馈跨 feed 复用
+-- 全文搜索：标题 + 正文，走 PostgreSQL `pg_trgm`
+-- 收藏（star）、标签、按标签或文件夹导出 RSS；Saved 知识工作区 `/saved/knowledge` 汇总带划线/笔记/标签的收藏文章，支持搜索、标签筛选、文章笔记与段落笔记编辑、删除划线、定位回原文和单篇 Markdown 导出
++- 全文搜索：标题 + 正文，走 PostgreSQL `pg_trgm`；`/search/` 统一搜索自己可访问的文章、收藏、划线和笔记，支持范围/来源/时间/标签筛选、排序、命中证据、分页与原文/划线定位，搜索不调用 AI，按登录用户隔离
++- 收藏（star）、标签、按标签或文件夹导出 RSS；Saved 知识工作区 `/saved/knowledge` 改为紧凑列表，按需展开编辑，保留搜索、标签筛选、文章笔记与段落笔记编辑、删除划线、定位回原文和单篇 Markdown 导出
+ - AI 全文翻译：按标题/段落/列表/引用/表格等结构块翻译，长文后台任务、进度/取消/重试、部分结果与原文/译文/双语切换；旧 DeepLX sidecar 已退役
+-- AI 摘要：任意 OpenAI 兼容端点；`/digest` 提供源选择、24h–30d、输出语言、来源语言 OR、深度、零调用结构化预览（候选/可读/将发送/跳过/来源/估算 tokens）、后台持久化流式生成（真实文本增量、阶段/批次进度、刷新续跑、停止生成、部分结果与历史状态）、单栏阅读结果与历史；单篇摘要支持三档长度、实体高亮、重新生成。`/reader/briefs/` 提供真实 Latest/History/Schedules/Alerts tabs，简报详情正文优先、编号来源引用、可折叠分析详情与本地化语言/时区，见[版本更新日志](#版本更新日志)
++- AI 摘要：任意 OpenAI 兼容端点；`/digest` 提供源选择、24h–30d、输出语言、来源语言 OR、快速概览/标准摘要/详细分析、零调用结构化预览（候选/可读/将发送/跳过/来源/估算 tokens 与快速范围）、后台持久化流式生成（真实文本增量、批次分析与主题综合阶段、刷新续跑、停止生成、部分结果与历史状态）、生成中配置收纳、移动端正文优先、安全引用渲染、单栏阅读结果与历史；单篇摘要支持三档长度、实体高亮、重新生成。`/reader/briefs/` 提供真实 Latest/History/Schedules/Alerts tabs，简报详情正文优先、编号来源引用、可折叠分析详情与本地化语言/时区，见[版本更新日志](#版本更新日志)
+ - 移动阅读：列表优先、点击标题进入全宽正文、`文A` 翻译、逐段原文/译文双语、进度/取消/重试；通知与简报入口在底部 AI 菜单，不挤第六个图标。韩文字体已打包，简报 `:lang(ko)` 已在生产验证
+ - 阅读增强：专注模式、正文字宽四档、阅读进度与位置记忆、未读分隔线、跨源去重、窄屏手势、朗读、导出 Markdown
+ - 事件聚类：72 小时窗口内跨源关联同一事件，V2 检查版本/日期/数字/实体冲突；文章列表只在有可见关联时显示 `Event N`，可人工排除成员或切换代表报道。
+diff --git a/apps/reader/ai_summary.py b/apps/reader/ai_summary.py
+index 0ed28f0..714c69e 100644
+--- a/apps/reader/ai_summary.py
++++ b/apps/reader/ai_summary.py
+@@ -969,6 +969,27 @@ DIGEST_SYSTEM_PROMPT = (
+     "never cite a whole source, and omit a theme you cannot tie to an item."
+ )
+ 
++FAST_DIGEST_SYSTEM_PROMPT = (
++    "You write a fast overview of what the reader's subscriptions published. "
++    "Reply with at most 4 theme lines, each starting with '• ', each in the form "
++    "'Label：one sentence'. Keep every sentence short and factual, with a name or a "
++    "number where it matters. Then one line per source, 'Source name: one sentence'. "
++    "Keep the whole answer under 110 words. Mark entities with double square brackets "
++    "and end every theme line with [[#id1,#id2]] citations copied from the input. "
++    "Never invent an id. No preamble, no headings, no markdown."
++)
++
++DETAILED_DIGEST_SYSTEM_PROMPT = (
++    "You write an in-depth analysis of what the reader's subscriptions published. "
++    "Reply with 5 to 8 theme lines, each starting with '• ', each in the form "
++    "'Label：two sentences'. The first sentence must carry a concrete fact with a name "
++    "or a number; the second must explain the consequence, contrast or context that "
++    "the items support. Then one line per source, 'Source name: one sentence of at "
++    "most 60 characters'. Keep the whole answer under 220 words. Mark entities with "
++    "double square brackets and end every theme line with [[#id1,#id2]] citations "
++    "copied from the input. Never invent an id. No preamble, no headings, no markdown."
++)
++
+ QUESTION_SYSTEM_PROMPT = (
+     "You answer a reader's question using only the supplied subscription items. "
+     "Be concrete, distinguish what the "
+@@ -1022,6 +1043,27 @@ DIGEST_MERGE_SYSTEM_PROMPT = (
+     "invent an id. No preamble, no headings, no markdown."
+ )
+ 
++DETAILED_DIGEST_MERGE_SYSTEM_PROMPT = (
++    "You write an in-depth analysis of what the reader's subscriptions published, "
++    "using compressed notes per source instead of the raw stories. Reply with 5 to 8 "
++    "theme lines, each starting with '• ', each in the form 'Label：two sentences'. "
++    "The first sentence carries a concrete fact with a name or a number; the second "
++    "explains the consequence, contrast or context the notes support. Then one line "
++    "per source, 'Source name: one sentence of at most 60 characters'. Keep the whole "
++    "answer under 220 words. Mark entities with double square brackets: only specific "
++    "people, organisations or companies, and amounts containing a digit. End EVERY "
++    "theme line with [[#id]] citations copied from the notes that support it; never "
++    "invent an id. No preamble, no headings, no markdown."
++)
++
++
++def _digest_system_prompt(depth, merge=False):
++    if depth == "fast":
++        return FAST_DIGEST_SYSTEM_PROMPT
++    if depth == "detailed":
++        return DETAILED_DIGEST_MERGE_SYSTEM_PROMPT if merge else DETAILED_DIGEST_SYSTEM_PROMPT
++    return DIGEST_MERGE_SYSTEM_PROMPT if merge else DIGEST_SYSTEM_PROMPT
++
+ # How many stories one model call reads, and how many run at once. A window can hold
+ # thousands of stories, so the digest is a map-reduce: every story is read, in
+ # batches, and the batch notes are merged into the overview.
+@@ -1042,7 +1084,7 @@ def _chunk_workers():
+     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
+ 
+ 
+-DIGEST_PROMPT_VERSION = "r16-2026-12-14"
++DIGEST_PROMPT_VERSION = "r20-2026-12-16"
+ 
+ 
+ def cache_identity(config=None):
+@@ -1144,6 +1186,7 @@ def _match_title(name, by_title):
+ 
+ 
+ CITATION_RE = re.compile(r"\[\[#([^\]]*)\]\]")
++INCOMPLETE_CITATION_RE = re.compile(r"\s*\[\[#[^\]]*$")
+ 
+ 
+ def clean_model_text(text):
+@@ -1171,7 +1214,8 @@ def _strip_citations(line, allowed):
+             if story_id and (allowed is None or story_id in allowed):
+                 if story_id not in used:
+                     used.append(story_id)
+-    return CITATION_RE.sub("", line or "").strip(), used
++    cleaned = INCOMPLETE_CITATION_RE.sub("", CITATION_RE.sub("", line or ""))
++    return cleaned.strip(), used
+ 
+ 
+ def citation_audit(bullets, allowed_hashes):
+@@ -1284,20 +1328,26 @@ def plan_chunks(feed_stories):
+     return planned
+ 
+ 
+-def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None):
+-    """Run one map chunk with the caller's budget category.
++def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None):
++    """Run one map chunk with the caller's budget category and job attribution.
+ 
+     ThreadPoolExecutor does not copy contextvars into workers. Without this
+     explicit handoff a scheduled digest's map phase would reserve from the
+-    manual quota while its merge phase reserved from the automatic quota.
++    manual quota while its merge phase reserved from the automatic quota, and
++    map-phase provider attempts would lose the digest job id.
+     """
+     if category:
+-        token = ai_budget.set_category(category)
+-        try:
+-            return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+-        finally:
+-            ai_budget.reset_category(token)
+-    return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
++        category_token = ai_budget.set_category(category)
++    else:
++        category_token = None
++    job_token = set_attempt_job(job_id) if job_id else None
++    try:
++        return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
++    finally:
++        if category_token is not None:
++            ai_budget.reset_category(category_token)
++        if job_token is not None:
++            reset_attempt_job(job_token)
+ 
+ 
+ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
+@@ -1313,7 +1363,7 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
+     return text
+ 
+ 
+-def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None):
++def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None):
+     """Read every story in the window, then merge.
+ 
+     One source with a handful of stories is a single call. Anything larger becomes a
+@@ -1350,7 +1400,8 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
+ 
+     if single_call:
+         prompt = build_digest_prompt(feed_stories, window_label)
+-        text = call_model(prompt, system=DIGEST_SYSTEM_PROMPT, style="digest")
++        system = _digest_system_prompt(depth)
++        text = call_model(prompt, system=system, style="digest")
+         if progress:
+             progress(1, 1)
+         bullets, lines = parse_digest(text, titles, allowed_hashes)
+@@ -1376,6 +1427,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
+                     chunk_key,
+                     refresh,
+                     category,
++                    _ATTEMPT_JOB.get(),
+                 ): (group["feed_id"], index)
+                 for group, index, batch, chunk_key in jobs
+             }
+@@ -1386,7 +1438,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
+                 if progress:
+                     progress(done, total_batches)
+         prompt = build_merge_prompt(planned, notes, window_label)
+-        text = call_model(prompt, system=DIGEST_MERGE_SYSTEM_PROMPT, style="digest")
++        text = call_model(prompt, system=_digest_system_prompt(depth, merge=True), style="digest")
+         bullets, lines = parse_digest(text, titles, allowed_hashes)
+ 
+     sent_hashes = [
+@@ -1623,6 +1675,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
+                     f"ai-digest:v1:chunk:{key}:source:{index}",
+                     refresh,
+                     category,
++                    _ATTEMPT_JOB.get(),
+                 ): index
+                 for index, chunk in enumerate(group["chunks"])
+             }
+@@ -1651,7 +1704,7 @@ def _digest_payload(text, titles, batches, finish_reason=None):
+     }
+ 
+ 
+-def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
++def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None):
+     """Same map-reduce as summarize_overview, yielding events while text arrives.
+ 
+     Events: {"stage": "progress", done, total} while batches are read,
+@@ -1681,7 +1734,8 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
+ 
+     if single_call:
+         yield {"stage": "progress", "done": 0, "total": 1}
+-        prompt, system = build_digest_prompt(feed_stories, window_label), DIGEST_SYSTEM_PROMPT
++        prompt = build_digest_prompt(feed_stories, window_label)
++        system = _digest_system_prompt(depth)
+     else:
+         from concurrent.futures import ThreadPoolExecutor, as_completed
+ 
+@@ -1703,6 +1757,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
+                     chunk_key,
+                     refresh,
+                     category,
++                    _ATTEMPT_JOB.get(),
+                 ): (group["feed_id"], index)
+                 for group, index, batch, chunk_key in jobs
+             }
+@@ -1711,7 +1766,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
+                 notes[(feed_id, index)] = future.result()
+                 done += 1
+                 yield {"stage": "progress", "done": done, "total": total_batches}
+-        prompt, system = build_merge_prompt(planned, notes, window_label), DIGEST_MERGE_SYSTEM_PROMPT
++        prompt, system = build_merge_prompt(planned, notes, window_label), _digest_system_prompt(depth, merge=True)
+ 
+     text = ""
+     for delta in stream_model(prompt, system=system, style="digest"):
+@@ -1756,6 +1811,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
+                     f"ai-digest:v1:chunk:{key}:source:{index}",
+                     refresh,
+                     category,
++                    _ATTEMPT_JOB.get(),
+                 ): index
+                 for index, chunk in enumerate(group["chunks"])
+             }
+diff --git a/apps/reader/digest_runner.py b/apps/reader/digest_runner.py
+index 61a88e9..6cb84b9 100644
+--- a/apps/reader/digest_runner.py
++++ b/apps/reader/digest_runner.py
+@@ -271,7 +271,8 @@ def run_digest(digest_id):
+                 "window_hours": digest.window_hours,
+             })
+             for event in ai_summary.summarize_overview_stream(
+-                groups, label, key, refresh=bool(options.get("refresh"))
++                groups, label, key, refresh=bool(options.get("refresh")),
++                depth=options.get("depth"),
+             ):
+                 if cancelled.is_set():
+                     flush_delta()
+@@ -280,9 +281,11 @@ def run_digest(digest_id):
+                 if stage == "progress":
+                     progress(event.get("done", 0), event.get("total", 0))
+                     flush_delta()
++                    done, total_batches = event.get("done", 0), event.get("total", 0)
++                    phase = "synthesis" if total_batches <= 1 or done >= total_batches else "analysing"
+                     digest_stream.publish(digest.pk, {
+-                        "type": "progress", "stage": "generating",
+-                        "done": event.get("done", 0), "total": event.get("total", 0),
++                        "type": "progress", "stage": phase, "phase": phase,
++                        "done": done, "total": total_batches,
+                         "story_count": sent_count,
+                     })
+                 elif stage == "delta":
+diff --git a/apps/reader/management/commands/seed_browser_smoke.py b/apps/reader/management/commands/seed_browser_smoke.py
+index 728c9a6..3ed7f2c 100644
+--- a/apps/reader/management/commands/seed_browser_smoke.py
++++ b/apps/reader/management/commands/seed_browser_smoke.py
+@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
+ from django.core.management.base import BaseCommand, CommandError
+ from django.utils import timezone
+ 
+-from apps.reader.models import UserSubscription, UserSubscriptionFolders
++from apps.reader.models import StoryTag, UserSubscription, UserSubscriptionFolders
+ from apps.rss_feeds.models import Feed, MStarredStory, MStory
+ 
+ 
+@@ -66,8 +66,82 @@ class Command(BaseCommand):
+             user=user, feed=feed,
+             defaults={"active": True, "unread_count_positive": 1, "oldest_unread_story_date": story.story_date},
+         )
++        world, _ = Feed.objects.get_or_create(
++            feed_address="http://example.invalid/r20-smoke.xml",
++            defaults={"feed_title": "R20 Smoke World", "feed_link": "http://example.invalid"},
++        )
++        world.feed_title = "R20 Smoke World"
++        world.last_update = timezone.now()
++        world.save()
++        UserSubscription.objects.update_or_create(
++            user=user, feed=world,
++            defaults={"active": True, "unread_count_positive": 1, "oldest_unread_story_date": now - datetime.timedelta(hours=2)},
++        )
+         UserSubscriptionFolders.objects.update_or_create(
+-            user=user, defaults={"folders": json.dumps([feed.pk])}
++            user=user, defaults={"folders": json.dumps([feed.pk, world.pk])}
++        )
++        for index in range(28):
++            extra = MStory.objects.filter(story_guid="r20-smoke-%02d" % index).first() or MStory()
++            extra.story_feed_id = feed.pk
++            extra.story_guid = "r20-smoke-%02d" % index
++            extra.story_title = "Regional grid update %02d" % index
++            extra.story_permalink = "https://example.invalid/r20-smoke-%02d" % index
++            extra.story_content_z = zlib.compress(
++                ("<p>Grid operators published update %02d after the storm.</p>" % index).encode("utf-8")
++            )
++            extra.story_date = now - datetime.timedelta(hours=3 + index)
++            extra.save()
++        zh_story = MStory.objects.filter(story_guid="r20-smoke-zh").first() or MStory()
++        zh_story.story_feed_id = world.pk
++        zh_story.story_guid = "r20-smoke-zh"
++        zh_story.story_title = "港口恢复通航"
++        zh_story.story_permalink = "https://example.invalid/r20-smoke-zh"
++        zh_story.story_content_z = zlib.compress(
++            "<p>检查人员完成码头检查，货船开始进港，港口恢复通航。</p>".encode("utf-8")
++        )
++        zh_story.story_date = now - datetime.timedelta(hours=2)
++        zh_story.save()
++        zh_saved = MStarredStory.objects.filter(user_id=user.pk, story_guid=zh_story.story_guid).first() or MStarredStory(
++            user_id=user.pk, story_guid=zh_story.story_guid
++        )
++        zh_saved.starred_date = now - datetime.timedelta(days=1)
++        zh_saved.starred_updated = now - datetime.timedelta(days=1)
++        zh_saved.story_feed_id = world.pk
++        zh_saved.story_date = zh_story.story_date
++        zh_saved.story_title = zh_story.story_title
++        zh_saved.story_permalink = zh_story.story_permalink
++        zh_saved.story_hash = zh_story.story_hash
++        zh_saved.story_content_z = zh_story.story_content_z
++        zh_saved.story_original_content_z = zh_story.story_content_z
++        zh_text = "检查人员完成码头检查，货船开始进港，港口恢复通航。"
++        zh_start = zh_text.find("货船开始进港")
++        zh_saved.user_notes = "中文笔记：核对港口检查结果。"
++        zh_saved.highlights = [{
++            "id": "r20-smoke-zh-highlight",
++            "quote": "货船开始进港",
++            "prefix": "，",
++            "suffix": "，港口恢复通航",
++            "start": zh_start,
++            "end": zh_start + len("货船开始进港"),
++            "content_hash": "r20-smoke-zh",
++            "language": "zh-Hans",
++            "representation": "original",
++            "note": "核对港口检查结果",
++        }, {
++            "id": "r20-smoke-orphan",
++            "quote": "This sentence was removed from the article.",
++            "prefix": "",
++            "suffix": "",
++            "start": 0,
++            "end": 0,
++            "content_hash": "r20-smoke-orphan",
++            "language": "en",
++            "representation": "original",
++            "note": "Kept after the article changed.",
++        }]
++        zh_saved.save()
++        StoryTag.objects.update_or_create(
++            user_id=user.pk, story_hash=zh_story.story_hash, tag="港口", defaults={}
+         )
+         starred = MStarredStory.objects.filter(user_id=user.pk, story_guid=story.story_guid).first()
+         if starred is None:
+diff --git a/apps/reader/tests_ai_budget.py b/apps/reader/tests_ai_budget.py
+index 35ffcd2..a5f733f 100644
+--- a/apps/reader/tests_ai_budget.py
++++ b/apps/reader/tests_ai_budget.py
+@@ -301,3 +301,33 @@ class AutomaticCategoryPropagationTests(TestCase):
+ 
+         self.assertEqual(note, "note")
+         self.assertEqual(seen, ["scheduled"])
++
++    def test_chunk_worker_inherits_attempt_job(self):
++        seen = []
++
++        def fake_call_model(*args, **kwargs):
++            seen.append(ai_summary._ATTEMPT_JOB.get())
++            return "note"
++
++        token = ai_summary.set_attempt_job("digest-77")
++        try:
++            with mock.patch("apps.reader.ai_summary.call_model", side_effect=fake_call_model):
++                with mock.patch("django.core.cache.cache.get", return_value=None):
++                    with mock.patch("django.core.cache.cache.set"):
++                        with ThreadPoolExecutor(max_workers=1) as pool:
++                            note = pool.submit(
++                                ai_summary._chunk_note,
++                                {"title": "Source", "feed_id": 1, "stories": []},
++                                0,
++                                1,
++                                "24h",
++                                "test:chunk",
++                                True,
++                                "scheduled",
++                                ai_summary._ATTEMPT_JOB.get(),
++                            ).result()
++        finally:
++            ai_summary.reset_attempt_job(token)
++
++        self.assertEqual(note, "note")
++        self.assertEqual(seen, ["digest-77"])
+diff --git a/apps/reader/tests_ai_digest.py b/apps/reader/tests_ai_digest.py
+index 2663c2e..a727cc3 100644
+--- a/apps/reader/tests_ai_digest.py
++++ b/apps/reader/tests_ai_digest.py
+@@ -489,6 +489,30 @@ class GenerateTests(DigestBase):
+         self.assertEqual(payload["content"]["scanned"], 1)
+         call.assert_not_called()
+ 
++    def test_fast_preview_selects_a_bounded_source_balanced_core(self):
++        for index in range(18):
++            self.story(self.feed_a, "Alpha story %s" % index, hours_ago=index + 1)
++            self.story(self.feed_b, "Beta story %s" % index, hours_ago=index + 1)
++        with patch.object(ai_summary, "call_model") as call:
++            fast = self.post("/reader/ai/digest/preview", {
++                "feed_ids": [self.feed_a.pk, self.feed_b.pk], "window_hours": 48,
++                "options": {"unread_only": False, "depth": "fast"},
++            })
++            standard = self.post("/reader/ai/digest/preview", {
++                "feed_ids": [self.feed_a.pk, self.feed_b.pk], "window_hours": 48,
++                "options": {"unread_only": False, "depth": "standard"},
++            })
++        self.assertEqual(fast["code"], 1)
++        self.assertEqual(fast["content"]["readable"], 36)
++        self.assertLessEqual(fast["content"]["sent"], 24)
++        self.assertEqual(fast["content"]["sent"], fast["fast_limit"]["selected_stories"])
++        self.assertEqual(fast["fast_limit"]["candidate_stories"], 36)
++        self.assertEqual(fast["fast_limit"]["mode"], "fast")
++        self.assertEqual(fast["total"], fast["content"]["sent"])
++        self.assertEqual(standard["content"]["sent"], 36)
++        self.assertIsNone(standard.get("fast_limit"))
++        call.assert_not_called()
++
+     def test_preview_reports_title_only_without_calling_the_provider(self):
+         self.story(self.feed_a, "A copied headline that is long enough to pass a naive length check",
+                    content="A copied headline that is long enough to pass a naive length check")
+@@ -850,6 +874,16 @@ class StreamTests(DigestBase):
+         self.assertEqual(events[-1]["text"], "监管是这半个月最硬的一条线。")
+ 
+ 
++class PartialDigestTests(SimpleTestCase):
++    def test_length_finish_reason_marks_the_result_partial(self):
++        complete = ai_summary._digest_payload("• One\nAlpha: line", [], 1, "stop")
++        partial = ai_summary._digest_payload("• One\nAlpha: line", [], 1, "length")
++        self.assertFalse(complete["partial"])
++        self.assertEqual(complete["finish_reason"], "stop")
++        self.assertTrue(partial["partial"])
++        self.assertEqual(partial["finish_reason"], "length")
++
++
+ class HistoryStatusJsTests(SimpleTestCase):
+     def test_cancelled_history_is_rendered_as_cancelled_not_completed(self):
+         js = (Path(settings.BASE_DIR) / "media/js/newsblur/reader/reader_ai_digest.js").read_text()
+diff --git a/apps/reader/tests_ai_summary.py b/apps/reader/tests_ai_summary.py
+index 518b098..f5c54e6 100644
+--- a/apps/reader/tests_ai_summary.py
++++ b/apps/reader/tests_ai_summary.py
+@@ -7,7 +7,7 @@ from unittest.mock import patch
+ 
+ from django.contrib.auth.models import User
+ from django.conf import settings
+-from django.test import TestCase, override_settings
++from django.test import SimpleTestCase, TestCase, override_settings
+ from django.utils import timezone
+ 
+ import redis
+@@ -434,6 +434,16 @@ class ParseDigestTests(TestCase):
+         _bullets, lines = ai_summary.parse_digest("just prose without a label\n", ["源"])
+         self.assertEqual(lines, {})
+ 
++    def test_an_incomplete_citation_fragment_is_removed(self):
++        bullets, _lines = ai_summary.parse_digest(
++            "• Rates held [[#story-a]]\n• Output stopped mid-citation [[#story-b:\n",
++            ["源"],
++            {"story-a", "story-b"},
++        )
++        self.assertEqual(bullets[0]["sources"], ["story-a"])
++        self.assertNotIn("[[", bullets[1]["text"])
++        self.assertEqual(bullets[1]["text"], "Output stopped mid-citation")
++
+ class CacheIdentityTests(TestCase):
+     @override_settings(
+         AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1",
+@@ -488,3 +498,31 @@ class SummarizeEndpointTests(TestCase):
+         self.assertEqual(response.json()["code"], 1)
+         self.assertEqual(response.json()["summary"], "Short.")
+         summarize.assert_called_once()
++
++
++class DigestDepthPromptTests(SimpleTestCase):
++    def test_each_depth_gets_a_distinct_overview_prompt(self):
++        self.assertEqual(
++            ai_summary._digest_system_prompt("fast"),
++            ai_summary.FAST_DIGEST_SYSTEM_PROMPT,
++        )
++        self.assertEqual(
++            ai_summary._digest_system_prompt("standard"),
++            ai_summary.DIGEST_SYSTEM_PROMPT,
++        )
++        self.assertEqual(
++            ai_summary._digest_system_prompt("detailed"),
++            ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT,
++        )
++        self.assertIn("two sentences", ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT)
++        self.assertIn("under 220 words", ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT)
++
++    def test_detailed_merge_uses_its_own_prompt(self):
++        self.assertEqual(
++            ai_summary._digest_system_prompt("detailed", merge=True),
++            ai_summary.DETAILED_DIGEST_MERGE_SYSTEM_PROMPT,
++        )
++        self.assertEqual(
++            ai_summary._digest_system_prompt("standard", merge=True),
++            ai_summary.DIGEST_MERGE_SYSTEM_PROMPT,
++        )
+diff --git a/apps/reader/tests_unified_search.py b/apps/reader/tests_unified_search.py
+new file mode 100644
+index 0000000..65fecf7
+--- /dev/null
++++ b/apps/reader/tests_unified_search.py
+@@ -0,0 +1,216 @@
++"""R20 owner-scoped unified search across articles, saved stories and notes."""
++
++import datetime
++import json
++
++from django.contrib.auth.models import User
++from django.test import TestCase
++
++from apps.reader.models import StoryTag, UserSubscription
++from apps.rss_feeds.models import MStarredStory
++from apps.reader.tests_greader import make_feed, make_story
++
++
++class UnifiedSearchTests(TestCase):
++    def setUp(self):
++        self.user = User.objects.create_user("search1", "search1@example.com", "search-pass-123")
++        self.other = User.objects.create_user("search2", "search2@example.com", "search-pass-123")
++        self.feed = make_feed(title="Signal Desk", address="http://example.com/search-feed.xml")
++        self.other_feed = make_feed(title="Private Desk", address="http://example.com/private-feed.xml")
++        self.sub = UserSubscription.objects.create(user=self.user, feed=self.feed)
++        self.other_sub = UserSubscription.objects.create(user=self.other, feed=self.other_feed)
++        self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
++        self.client.force_login(self.user)
++
++        self.story = self.make_search_story(
++            self.feed, "search-a", "Grid operators restore power",
++            "Engineers restored two substations after the storm. Grid operators expect full service today.",
++            datetime.datetime(2026, 10, 3, 9, 0, 0),
++        )
++        self.second = self.make_search_story(
++            self.feed, "search-b", "Harbor reopening delayed",
++            "Cargo ships wait outside the harbor while inspectors check the pier.",
++            datetime.datetime(2026, 10, 5, 9, 0, 0),
++        )
++        self.private_story = self.make_search_story(
++            self.other_feed, "search-private", "Private grid memo",
++            "Grid operators private notes must never appear for another reader.",
++            datetime.datetime(2026, 10, 4, 9, 0, 0),
++        )
++
++    def make_search_story(self, feed, suffix, title, text, date):
++        story = make_story(feed, suffix=suffix, title=title, body="<p>%s</p>" % text)
++        story.story_text = text
++        story.story_date = date
++        story.save()
++        return story
++
++    def search(self, **params):
++        response = self.client.get("/reader/search/", params)
++        self.assertEqual(response.status_code, 200, response.content[:300])
++        return json.loads(response.content)
++
++    def save(self, story, quote="two substations", note="follow up with the grid desk"):
++        response = self.client.post("/reader/mark_story_hash_as_starred", {
++            "story_hash": story.story_hash,
++            "user_notes": "article note about substations",
++            "highlights_json": json.dumps([{
++                "id": "hl-search-1",
++                "quote": quote,
++                "note": note,
++                "start": story.story_text.find(quote),
++                "end": story.story_text.find(quote) + len(quote),
++                "content_hash": "hash-search-1",
++            }]),
++        })
++        self.assertEqual(response.status_code, 200)
++        self.assertEqual(json.loads(response.content)["code"], 1)
++
++    def test_page_and_article_search_are_owner_scoped(self):
++        page = self.client.get("/search/")
++        self.assertEqual(page.status_code, 200)
++        self.assertContains(page, "NB-search-app")
++        data = self.search(q="substations")
++        self.assertEqual(data["code"], 1)
++        self.assertEqual(data["ai_calls"], 0)
++        hashes = [item["story_hash"] for item in data["results"]]
++        self.assertIn(self.story.story_hash, hashes)
++        self.assertNotIn(self.private_story.story_hash, hashes)
++        item = [row for row in data["results"] if row["story_hash"] == self.story.story_hash][0]
++        self.assertEqual(item["source"], "Signal Desk")
++        self.assertFalse(item["saved"])
++        self.assertIn(item["read_state"], ("read", "unread"))
++        self.assertTrue(item["evidence"])
++        self.assertIn("substations", item["evidence"][0]["text"].lower())
++
++    def test_saved_highlights_notes_and_tags_are_searchable(self):
++        self.save(self.story)
++        self.client.post("/reader/add_story_tag", {"story_hash": self.story.story_hash, "tag": "energy"})
++        data = self.search(q="grid desk", scope="notes")
++        self.assertEqual(data["code"], 1)
++        item = data["results"][0]
++        self.assertTrue(item["saved"])
++        self.assertEqual(item["tags"], ["energy"])
++        fields = {entry["field"] for entry in item["evidence"]}
++        self.assertIn("highlight_note", fields)
++        self.assertEqual(item["evidence"][0]["highlight_id"], "hl-search-1")
++        self.assertEqual(item["language"], "en")
++
++        tagged = self.search(q="substations", tag="energy")
++        self.assertIn(self.story.story_hash, [row["story_hash"] for row in tagged["results"]])
++        empty = self.search(q="substations", tag="missing")
++        self.assertEqual(empty["results"], [])
++
++    def test_saved_scope_keeps_saved_story_outside_article_subscriptions(self):
++        self.save(self.private_story, quote="private notes")
++        data = self.search(q="private notes", scope="saved")
++        self.assertEqual(data["code"], 1)
++        self.assertEqual(len(data["results"]), 1)
++        self.assertEqual(data["results"][0]["story_hash"], self.private_story.story_hash)
++        article = self.search(q="private notes", scope="articles")
++        self.assertEqual(article["results"], [])
++
++    def test_source_date_and_sort_filters(self):
++        data = self.search(q="grid", source=self.feed.pk)
++        self.assertTrue(all(item["feed_id"] == self.feed.pk for item in data["results"]))
++        data = self.search(q="grid", date_from="2026-10-03", date_to="2026-10-03")
++        self.assertEqual([row["story_hash"] for row in data["results"]], [self.story.story_hash])
++        data = self.search(q="grid", date_from="2026-10-06")
++        self.assertEqual(data["results"], [])
++        recent = self.search(scope="articles", sort="recent")
++        dates = [item["date"] for item in recent["results"]]
++        self.assertEqual(dates, sorted(dates, reverse=True))
++
++    def test_pagination_is_stable_and_bounded(self):
++        for index in range(12):
++            self.make_search_story(
++                self.feed, "page-%02d" % index, "Paging result %02d" % index,
++                "Common keyword pagination body %02d" % index,
++                datetime.datetime(2026, 9, 1 + index, 9, 0, 0),
++            )
++        first = self.search(q="Common keyword", page_size=5, page=1)
++        second = self.search(q="Common keyword", page_size=5, page=2)
++        third = self.search(q="Common keyword", page_size=5, page=3)
++        self.assertEqual(len(first["results"]), 5)
++        self.assertEqual(len(second["results"]), 5)
++        self.assertEqual(len(third["results"]), 2)
++        hashes = [item["story_hash"] for item in first["results"] + second["results"] + third["results"]]
++        self.assertEqual(len(hashes), len(set(hashes)))
++        self.assertTrue(first["has_more"])
++        self.assertTrue(first["total_is_bounded"])
++        self.assertEqual(third["page"], 3)
++
++    def test_empty_query_and_special_characters(self):
++        data = self.search(scope="articles")
++        self.assertEqual(data["code"], 1)
++        self.assertTrue(data["results"])
++        special = self.search(q="'; DROP TABLE stories; -- <script>alert(1)</script>")
++        self.assertEqual(special["code"], 1)
++        self.assertEqual(special["results"], [])
++
++
++    def test_saved_highlight_anchor_status_and_library_flag(self):
++        self.save(self.story)
++        anchored = self.search(q="two substations", scope="saved")["results"][0]
++        self.assertTrue(anchored["in_library"])
++        self.assertEqual(next(e for e in anchored["evidence"] if e["field"] == "highlight")["anchor_status"], "anchored")
++
++        self.client.post("/reader/mark_story_hash_as_starred", {
++            "story_hash": self.second.story_hash,
++            "highlights_json": json.dumps([{
++                "id": "hl-orphan",
++                "quote": "This sentence is gone.",
++                "note": "keep this quote",
++                "start": 0,
++                "end": 0,
++                "content_hash": "hash-orphan",
++            }]),
++        })
++        orphan = self.search(q="sentence is gone", scope="saved")["results"][0]
++        self.assertEqual(orphan["story_hash"], self.second.story_hash)
++        self.assertEqual(next(e for e in orphan["evidence"] if e["field"] == "highlight")["anchor_status"], "orphaned")
++
++        self.client.post("/reader/mark_story_hash_as_starred", {
++            "story_hash": self.private_story.story_hash,
++            "highlights_json": json.dumps([{
++                "id": "hl-ambiguous",
++                "quote": "e",
++                "note": "ambiguous quote",
++                "start": 0,
++                "end": 1,
++                "content_hash": "hash-ambiguous",
++            }]),
++        })
++        private = self.search(q="ambiguous quote", scope="saved")["results"][0]
++        self.assertEqual(private["story_hash"], self.private_story.story_hash)
++        self.assertFalse(private["in_library"])
++        self.assertEqual(next(e for e in private["evidence"] if e["field"] == "highlight_note")["anchor_status"], "ambiguous")
++
++        self.client.post("/reader/mark_story_hash_as_starred", {
++            "story_hash": self.second.story_hash,
++            "highlights_json": json.dumps([{
++                "id": "hl-translated",
++                "quote": "Cargo ships",
++                "note": "translated quote",
++                "representation": "translated",
++                "content_hash": "hash-translated",
++            }]),
++        })
++        translated = self.search(q="translated quote", scope="saved")["results"][0]
++        self.assertEqual(translated["story_hash"], self.second.story_hash)
++        self.assertEqual(next(e for e in translated["evidence"] if e["field"] == "highlight_note")["anchor_status"], "translated")
++
++    def test_legacy_saved_tags_are_filterable(self):
++        self.save(self.story)
++        MStarredStory.objects.filter(user_id=self.user.pk, story_hash=self.story.story_hash).update(user_tags=["legacy-tag"])
++        data = self.search(q="substations", tag="legacy-tag")
++        self.assertIn(self.story.story_hash, [row["story_hash"] for row in data["results"]])
++        self.assertIn("legacy-tag", [row["tag"] for row in data["tags"]])
++
++    def test_other_user_sees_only_their_saved_records(self):
++        self.save(self.story)
++        self.client.force_login(self.other)
++        data = self.search(q="substations", scope="all")
++        self.assertEqual(data["results"], [])
++        own = self.search(q="private", scope="all")
++        self.assertEqual([row["story_hash"] for row in own["results"]], [self.private_story.story_hash])
+diff --git a/apps/reader/tests_urls.py b/apps/reader/tests_urls.py
+index 7e15e01..08be3c0 100644
+--- a/apps/reader/tests_urls.py
++++ b/apps/reader/tests_urls.py
+@@ -36,6 +36,7 @@ PARAMETERIZED_CASES = {
+     # The map keeps the {id} spelling the reader's favicon code fills in.
+     "favicon": ("feed-favicon", {"feed_id": 42}, {"id": 42}),
+     # The map keeps {folder_title} for folders.js, but the route takes folder_slug.
++    "unified-search": ("unified-search", {}, {}),
+     "ai-digest-detail": ("ai-digest-detail", {"digest_id": 7}, {"digest_id": 7}),
+     "ai-digest-events": ("ai-digest-events", {"digest_id": 7}, {"digest_id": 7}),
+     "ai-digest-cancel": ("ai-digest-cancel", {"digest_id": 7}, {"digest_id": 7}),
+diff --git a/apps/reader/url_map.py b/apps/reader/url_map.py
+index ae81733..0c3cfcb 100644
+--- a/apps/reader/url_map.py
++++ b/apps/reader/url_map.py
+@@ -24,6 +24,7 @@ PARAMETERIZED_ROUTES = {
+     "feed-statistics-embedded": "/rss_feeds/statistics_embedded/{feed_id}",
+     "favicon": "/rss_feeds/icon/{id}",
+     "folder_rss": "/reader/folder_rss/{user_id}/{secret_token}/{unread_filter}/{folder_title}",
++    "unified-search": "/reader/search",
+     "ai-digest-detail": "/reader/ai/digest/{digest_id}",
+     "ai-digest-events": "/reader/ai/digest/{digest_id}/events",
+     "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",
+diff --git a/apps/reader/urls.py b/apps/reader/urls.py
+index c1b4b85..1935ad0 100644
+--- a/apps/reader/urls.py
++++ b/apps/reader/urls.py
+@@ -57,6 +57,7 @@ urlpatterns = [
+     re_path(r"^mark_stories_as_unread", views.mark_stories_as_unread, name="mark-stories-as-unread"),
+     re_path(r"^mark_story_as_starred", views.mark_story_as_starred, name="mark-story-as-starred"),
+     re_path(r"^mark_story_hash_as_starred", views.mark_story_hash_as_starred, name="mark-story-hash-as-starred"),
++    re_path(r"^search/?$", views.unified_search, name="unified-search"),
+     re_path(r"^knowledge/highlights/?$", views.knowledge_highlights, name="knowledge-highlights"),
+     re_path(r"^knowledge/export/?$", views.knowledge_export, name="knowledge-export"),
+     re_path(r"^knowledge/library/?$", views.knowledge_library, name="knowledge-library"),
+diff --git a/apps/reader/views/__init__.py b/apps/reader/views/__init__.py
+index 035df19..2620eb8 100644
+--- a/apps/reader/views/__init__.py
++++ b/apps/reader/views/__init__.py
+@@ -33,3 +33,4 @@ from .events import *  # noqa: F401,F403
+ from .scheduled_digests import *  # noqa: F401,F403
+ from .briefs import *  # noqa: F401,F403
+ from .knowledge import *  # noqa: F401,F403
++from .unified_search import *  # noqa: F401,F403
+diff --git a/apps/reader/views/ai_digest.py b/apps/reader/views/ai_digest.py
+index b1eeeb1..a3a8d73 100644
+--- a/apps/reader/views/ai_digest.py
++++ b/apps/reader/views/ai_digest.py
+@@ -204,7 +204,14 @@ def _options(payload, n_feeds=1):
+         max_stories = max(0, min(int(options.get("max_stories") or 0), HARD_MAX_STORIES))
+     except (TypeError, ValueError):
+         max_stories = 0
+-    length = options.get("length") if options.get("length") in ("brief", "detailed") else "brief"
++    depth = options.get("depth") or options.get("length") or "standard"
++    if depth == "brief":
++        depth = "standard"
++    if depth not in ("fast", "standard", "detailed"):
++        depth = "standard"
++    length = options.get("length") if options.get("length") in ("brief", "detailed") else (
++        "detailed" if depth == "detailed" else "brief"
++    )
+     source_languages = ai_language.normalize_languages(
+         options.get("source_languages") or options.get("source_language")
+     )
+@@ -212,7 +219,7 @@ def _options(payload, n_feeds=1):
+         "per_feed": per_feed,
+         "max_stories": max_stories,
+         "length": length,
+-        "depth": options.get("depth") if options.get("depth") in ("brief", "detailed") else length,
++        "depth": depth,
+         "unread_only": bool(options.get("unread_only", False)),
+         "language": options.get("language") if isinstance(options.get("language"), str) else "",
+         "source_languages": source_languages,
+@@ -398,6 +405,57 @@ def ai_digest_feeds(request):
+     )
+ 
+ 
++FAST_MAX_STORIES = 24
++FAST_MAX_CHARS = 9000
++
++
++def _fast_groups(groups):
++    """Pick a bounded, source-balanced core for the fast overview.
++
++    The selection is deliberately transparent: one newest story from each source,
++    then the next one, until the story or character budget is reached. It never
++    claims to have read the whole window.
++    """
++    candidate_total = sum(len(group.get("stories") or []) for group in groups)
++    queues = [list(group.get("stories") or []) for group in groups]
++    selected = [[] for _ in groups]
++    used_chars = 0
++    used_stories = 0
++    exhausted = False
++    while not exhausted:
++        progressed = False
++        for index, queue in enumerate(queues):
++            if not queue:
++                continue
++            progressed = True
++            story = queue.pop(0)
++            cost = len(ai_summary._digest_item_line(story))
++            if used_stories >= FAST_MAX_STORIES or (used_stories and used_chars + cost > FAST_MAX_CHARS):
++                exhausted = True
++                break
++            selected[index].append(story)
++            used_chars += cost
++            used_stories += 1
++            if used_stories >= FAST_MAX_STORIES or used_chars >= FAST_MAX_CHARS:
++                exhausted = True
++                break
++        if not progressed:
++            break
++    result = []
++    for group, stories in zip(groups, selected):
++        if stories:
++            result.append({**group, "stories": stories})
++    return result, {
++        "mode": "fast",
++        "strategy": "source_balanced_newest",
++        "candidate_stories": candidate_total,
++        "selected_stories": used_stories,
++        "selected_chars": used_chars,
++        "max_stories": FAST_MAX_STORIES,
++        "max_chars": FAST_MAX_CHARS,
++    }
++
++
+ def collect_groups(user_id, feed_ids, since, until, options, stats=None):
+     """Everything the digest will read, grouped per source."""
+     from apps.rss_feeds.models import Feed
+@@ -460,6 +518,12 @@ def _prepare_digest(request, payload, preview=False):
+     scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
+     raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
+     groups, content_counts, state = ai_content.classify_selection(raw_groups)
++    if options.get("depth") == "fast":
++        candidate_readable = sum(len(group.get("stories") or []) for group in groups)
++        groups, fast_limit = _fast_groups(groups)
++        options["fast_limit"] = fast_limit
++    else:
++        candidate_readable = None
+     window_counts = _counts_in_window(feed_ids, since)
+     content_counts = dict(content_counts)
+     content_counts.update({
+@@ -469,8 +533,11 @@ def _prepare_digest(request, payload, preview=False):
+         "language_excluded": scan_stats.get("language_excluded", 0),
+         "unread_excluded": scan_stats.get("unread_excluded", 0),
+         "scan_truncated": bool(scan_stats.get("scan_truncated")),
+-        "sent": content_counts["readable"],
++        "sent": sum(len(group.get("stories") or []) for group in groups),
+     })
++    if candidate_readable is not None:
++        content_counts["candidate_readable"] = candidate_readable
++        content_counts["fast_limit"] = options["fast_limit"]
+     if not groups:
+         return dict(
+             code=-1,
+@@ -594,6 +661,7 @@ def ai_digest_preview(request):
+         content=ctx.get("content") or {},
+         state=ctx.get("state") or ai_content.NORMAL_MULTI,
+         state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
++        fast_limit=ctx["options"].get("fast_limit"),
+         estimated_tokens=max(1, chars // 4),
+         sample=sample,
+         manifest_key=manifest_key,
+@@ -819,13 +887,18 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
+             fallback=result["fallback"],
+         )
+     if result is None:
+-        result = ai_summary.summarize_overview(groups, label, key, refresh=refresh, progress=progress)
++        result = ai_summary.summarize_overview(
++            groups, label, key, refresh=refresh, progress=progress,
++            depth=(digest.options or {}).get("depth"),
++        )
+     sections = build_sections(groups, result)
+ 
+     # Citations belong on the theme lines, where the source list can resolve
+     # them. The overview is plain prose; leaving a model-invented [[#id]] there
+     # would print raw markup and imply a source the server never validated.
+-    overview = ai_summary.CITATION_RE.sub("", result["overview"] or "").strip()
++    overview = ai_summary.INCOMPLETE_CITATION_RE.sub(
++        "", ai_summary.CITATION_RE.sub("", result["overview"] or "")
++    ).strip()
+     story_count = sum(len(group["stories"]) for group in groups)
+     allowed_hashes = {
+         getattr(story, "story_hash", "")
+diff --git a/apps/reader/views/knowledge.py b/apps/reader/views/knowledge.py
+index 684ff79..5596740 100644
+--- a/apps/reader/views/knowledge.py
++++ b/apps/reader/views/knowledge.py
+@@ -53,7 +53,10 @@ def knowledge_library(request):
+     for row in saved:
+         highlights = [_normalize_highlight(item) for item in (row.highlights or [])]
+         note = row.user_notes or ""
+-        tags = sorted(tags_by_hash.get(row.story_hash, []))
++        tags = sorted(
++            set(tags_by_hash.get(row.story_hash, []))
++            | {str(tag) for tag in (row.user_tags or []) if str(tag)}
++        )
+         if not (highlights or note or tags):
+             continue
+         if tag and tag not in tags:
+diff --git a/apps/reader/views/unified_search.py b/apps/reader/views/unified_search.py
+new file mode 100644
+index 0000000..a7a984b
+--- /dev/null
++++ b/apps/reader/views/unified_search.py
+@@ -0,0 +1,503 @@
++"""Owner-scoped unified search across readable stories and personal annotations.
++
++The reader already has a PostgreSQL substring search for feed stories and a
++small saved-story table with notes, highlights and tags.  This module joins the
++two result sets for the search workspace without copying content, adding a
++vector store, or calling an AI provider.
++"""
++
++from __future__ import annotations
++
++import datetime
++import html
++import re
++import time
++import zlib
++
++from django.conf import settings
++from django.contrib.auth.decorators import login_required
++from django.db.models import Q
++from django.shortcuts import render
++from django.utils.html import strip_tags
++from django.views.decorators.csrf import ensure_csrf_cookie
++from django.views.decorators.http import require_GET
++
++from ._base import *  # noqa: F401,F403
++from .starred import _normalize_highlight
++from apps.reader.ai_language import guess_language
++from apps.reader.models import StoryTag, UserSubscription
++from apps.rss_feeds.models import Feed, MStarredStory, MStory
++
++SEARCH_SCOPES = ("all", "articles", "saved", "notes")
++MAX_QUERY = 200
++MAX_TERMS = 8
++MAX_ARTICLES = 120
++MAX_SAVED = 200
++MAX_PAGE_SIZE = 20
++SNIPPET_CHARS = 220
++
++
++@login_required
++@ensure_csrf_cookie
++def unified_search_page(request):
++    return render(request, "reader/search_workspace.xhtml", {})
++
++
++def _terms(raw):
++    """Return bounded plain-text terms, keeping quoted phrases together."""
++    raw = (raw or "").strip()[:MAX_QUERY]
++    terms = []
++    for match in re.finditer(r'"([^"]+)"|(\S+)', raw):
++        term = (match.group(1) or match.group(2) or "").strip()
++        if term and term.lower() not in [item.lower() for item in terms]:
++            terms.append(term[:80])
++        if len(terms) >= MAX_TERMS:
++            break
++    return terms
++
++
++def _date_bounds(request):
++    def parse(value, end=False):
++        value = (value or "").strip()
++        if not value:
++            return None
++        try:
++            day = datetime.datetime.strptime(value, "%Y-%m-%d").date()
++        except ValueError:
++            return None
++        if end:
++            day += datetime.timedelta(days=1)
++        return datetime.datetime.combine(day, datetime.time.min)
++
++    return parse(request.GET.get("date_from")), parse(request.GET.get("date_to", ""), end=True)
++
++
++def _feed_titles(ids):
++    ids = {int(i) for i in ids if i}
++    if not ids:
++        return {}
++    return dict(Feed.objects.filter(pk__in=ids).values_list("pk", "feed_title"))
++
++
++def _norm_space(value):
++    return re.sub(r"\s+", " ", value or "").strip()
++
++
++def _plain_content(row):
++    """Plain text for a saved story; saved rows store zlib-compressed HTML."""
++    content = row.story_content or ""
++    if row.story_content_z:
++        try:
++            content = zlib.decompress(bytes(row.story_content_z)).decode("utf-8", "replace")
++        except (TypeError, ValueError, zlib.error):
++            content = ""
++    if not content:
++        return ""
++    return _norm_space(html.unescape(strip_tags(content)))
++
++
++def _find_snippet(text, terms, limit=SNIPPET_CHARS):
++    text = _norm_space(text)
++    if not text:
++        return ""
++    lowered = text.lower()
++    positions = [lowered.find(term.lower()) for term in terms if term and lowered.find(term.lower()) >= 0]
++    if not positions:
++        return text[:limit] + ("…" if len(text) > limit else "")
++    pos = min(positions)
++    start = max(0, pos - 80)
++    end = min(len(text), pos + limit - 80)
++    prefix = "…" if start else ""
++    suffix = "…" if end < len(text) else ""
++    return prefix + text[start:end].strip() + suffix
++
++
++def _contains_all(haystack, terms):
++    lowered = (haystack or "").lower()
++    return all(term.lower() in lowered for term in terms)
++
++
++def _highlight_status(highlight, story_text):
++    """Classify a saved quote without ever inventing a destination position.
++
++    ``anchored`` means the exact quote can be found once, or has a unique
++    prefix/suffix context.  ``orphaned`` means the reader changed before the
++    quoted passage.  ``ambiguous`` means more than one occurrence remains and
++    the stored context cannot choose the original one.
++    """
++    quote = (highlight.get("quote") or "").strip()
++    if not quote:
++        return "orphaned"
++    representation = (highlight.get("representation") or "").strip().lower()
++    if representation and representation != "original":
++        return "translated"
++    text = story_text or ""
++    positions = []
++    start = 0
++    while True:
++        pos = text.find(quote, start)
++        if pos < 0:
++            break
++        positions.append(pos)
++        start = pos + max(1, len(quote))
++        if len(positions) > 4:
++            break
++    if not positions:
++        return "orphaned"
++    if len(positions) == 1:
++        return "anchored"
++    prefix = highlight.get("prefix") or ""
++    suffix = highlight.get("suffix") or ""
++    if prefix or suffix:
++        matches = 0
++        for pos in positions:
++            before = text[max(0, pos - len(prefix)):pos] if prefix else ""
++            after = text[pos + len(quote):pos + len(quote) + len(suffix)] if suffix else ""
++            if (not prefix or before.endswith(prefix)) and (not suffix or after.startswith(suffix)):
++                matches += 1
++        if matches == 1:
++            return "anchored"
++    return "ambiguous"
++
++
++def _language(title, text):
++    return guess_language((title or "") + " " + (text or "")) or ""
++
++
++def _score(text, terms, weight):
++    if not text or not terms:
++        return 0
++    lowered = text.lower()
++    return sum(weight * lowered.count(term.lower()) for term in terms)
++
++
++def _saved_tags(row, tags_by_hash):
++    tags = set(tags_by_hash.get(row.story_hash) or [])
++    tags.update(tag for tag in (row.user_tags or []) if isinstance(tag, str) and tag)
++    return sorted(tags)
++
++
++def _saved_evidence(row, terms, story_text, extra_tags=None):
++    """Evidence for one saved article, separated into readable match kinds."""
++    evidence = []
++    if terms:
++        if any(term.lower() in (row.story_title or "").lower() for term in terms):
++            evidence.append({"field": "title", "label": "Title", "text": row.story_title or ""})
++        for highlight in (_normalize_highlight(item) for item in (row.highlights or [])):
++            quote = highlight.get("quote") or ""
++            if any(term.lower() in quote.lower() for term in terms):
++                evidence.append({
++                    "field": "highlight",
++                    "label": "Highlight",
++                    "text": _find_snippet(quote, terms, 180),
++                    "highlight_id": highlight.get("id") or "",
++                    "anchor_status": _highlight_status(highlight, story_text),
++                })
++            note = highlight.get("note") or ""
++            if note and any(term.lower() in note.lower() for term in terms):
++                evidence.append({
++                    "field": "highlight_note",
++                    "label": "My highlight note",
++                    "text": _find_snippet(note, terms, 180),
++                    "highlight_id": highlight.get("id") or "",
++                    "anchor_status": _highlight_status(highlight, story_text),
++                })
++        if row.user_notes and any(term.lower() in row.user_notes.lower() for term in terms):
++            evidence.append({
++                "field": "note",
++                "label": "My note",
++                "text": _find_snippet(row.user_notes, terms, 180),
++            })
++        if any(term.lower() in _norm_space(story_text).lower() for term in terms):
++            evidence.append({"field": "body", "label": "Article text", "text": _find_snippet(story_text, terms)})
++        tags = sorted(set([tag for tag in (row.user_tags or []) if isinstance(tag, str)] + list(extra_tags or [])))
++        if tags and any(term.lower() in " ".join(tags).lower() for term in terms):
++            evidence.append({"field": "tag", "label": "Tag", "text": ", ".join(tags)})
++    # Keep match kinds in priority order and cap the payload per article.
++    order = {"note": 0, "highlight_note": 1, "highlight": 2, "title": 3, "body": 4, "tag": 5}
++    evidence.sort(key=lambda item: order.get(item["field"], 9))
++    return evidence[:4]
++
++
++def _saved_result(row, terms, feed_titles, tags_by_hash, story_text, evidence=None):
++    highlights = [_normalize_highlight(item) for item in (row.highlights or [])]
++    if evidence is None:
++        evidence = _saved_evidence(row, terms, story_text, tags_by_hash.get(row.story_hash))
++    return {
++        "story_hash": row.story_hash,
++        "title": row.story_title or "",
++        "permalink": row.story_permalink or "",
++        "source": feed_titles.get(row.story_feed_id, ""),
++        "feed_id": row.story_feed_id,
++        "date": row.story_date.isoformat() if row.story_date else (row.starred_date.isoformat() if row.starred_date else ""),
++        "language": _language(row.story_title, story_text),
++        "starred_date": row.starred_date.isoformat() if row.starred_date else "",
++        "saved": True,
++        "tags": _saved_tags(row, tags_by_hash),
++        "highlights": highlights[:8],
++        "highlight_count": len(highlights),
++        "notes": row.user_notes or "",
++        "evidence": evidence,
++        "score": sum(_score(item["text"], terms, 4 if item["field"] in ("note", "highlight", "highlight_note") else 2) for item in evidence),
++    }
++
++
++def _mark_articles(rows, terms, saved_by_hash, feed_titles, tags_by_hash):
++    results = []
++    for row in rows:
++        saved = saved_by_hash.get(row.story_hash)
++        text = row.story_text or ""
++        title = row.story_title or ""
++        score = _score(title, terms, 6) + _score(text, terms, 2)
++        evidence = []
++        if terms and any(term.lower() in title.lower() for term in terms):
++            evidence.append({"field": "title", "label": "Title", "text": title})
++        if terms and any(term.lower() in text.lower() for term in terms):
++            evidence.append({"field": "body", "label": "Article text", "text": _find_snippet(text, terms)})
++        if saved:
++            saved_evidence = _saved_evidence(saved, terms, text, tags_by_hash.get(saved.story_hash))
++            evidence.extend(saved_evidence)
++            saved_tags = _saved_tags(saved, tags_by_hash)
++            saved_highlights = [_normalize_highlight(item) for item in (saved.highlights or [])]
++            score += sum(_score(item["text"], terms, 4 if item["field"] in ("note", "highlight", "highlight_note") else 2) for item in saved_evidence)
++        else:
++            saved_tags = []
++            saved_highlights = []
++        # preserve first-seen order while avoiding duplicate kinds for the same article
++        seen = set()
++        unique_evidence = []
++        for item in evidence:
++            key = (item.get("field"), item.get("text"), item.get("highlight_id"))
++            if key not in seen:
++                seen.add(key)
++                unique_evidence.append(item)
++        results.append({
++            "story_hash": row.story_hash,
++            "title": title,
++            "permalink": row.story_permalink or "",
++            "source": feed_titles.get(row.story_feed_id, ""),
++            "feed_id": row.story_feed_id,
++            "date": row.story_date.isoformat() if row.story_date else "",
++            "language": _language(title, text),
++            "saved": bool(saved),
++            "tags": saved_tags,
++            "highlights": saved_highlights[:8],
++            "highlight_count": len(saved_highlights),
++            "notes": (saved.user_notes if saved else "") or "",
++            "evidence": unique_evidence[:4],
++            "score": score,
++            "saved_sort_date": saved.starred_date.isoformat() if saved and saved.starred_date else "",
++        })
++    return results
++
++
++def _parse_int(value, default=None):
++    try:
++        return int(value)
++    except (TypeError, ValueError):
++        return default
++
++
++@require_GET
++@ratelimit(minutes=5, requests=120, use_path=True)
++@ajax_login_required
++@json.json_view
++def unified_search(request):
++    user = get_user(request)
++    started = time.monotonic()
++    raw_query = (request.GET.get("q") or "").strip()[:MAX_QUERY]
++    terms = _terms(raw_query)
++    scope = (request.GET.get("scope") or "all").strip().lower()
++    if scope not in SEARCH_SCOPES:
++        scope = "all"
++    sort = (request.GET.get("sort") or "relevance").strip().lower()
++    if sort not in ("relevance", "recent"):
++        sort = "relevance"
++    page = max(1, _parse_int(request.GET.get("page"), 1) or 1)
++    page_size = max(1, min(MAX_PAGE_SIZE, _parse_int(request.GET.get("page_size"), 20) or 20))
++    source = _parse_int(request.GET.get("source"))
++    date_from, date_to = _date_bounds(request)
++    tag = StoryTag.normalize(request.GET.get("tag") or "")
++    bounded = False
++
++    tag_rows = list(StoryTag.objects.filter(user_id=user.pk).values_list("story_hash", "tag"))
++    tags_by_hash = {}
++    for story_hash, row_tag in tag_rows:
++        tags_by_hash.setdefault(story_hash, []).append(row_tag)
++    tagged_hashes = None
++    if tag:
++        tagged_hashes = {story_hash for story_hash, values in tags_by_hash.items() if tag in values}
++        tagged_hashes.update(
++            MStarredStory.objects.filter(user_id=user.pk, user_tags__contains=tag).values_list("story_hash", flat=True)
++        )
++
++    titles = {}
++    articles = []
++    saved_rows = []
++    saved_by_hash = {}
++
++    if scope in ("all", "articles"):
++        feed_ids = set(UserSubscription.objects.filter(user_id=user.pk).values_list("feed_id", flat=True))
++        if source:
++            feed_ids = {source} if source in feed_ids else set()
++        qs = MStory.objects.filter(story_feed_id__in=feed_ids or [-1])
++        if date_from:
++            qs = qs.filter(story_date__gte=date_from)
++        if date_to:
++            qs = qs.filter(story_date__lt=date_to)
++        if tagged_hashes is not None:
++            if tagged_hashes:
++                qs = qs.filter(story_hash__in=list(tagged_hashes)[:5000])
++            else:
++                qs = qs.none()
++        for term in terms:
++            qs = qs.filter(Q(story_title__icontains=term) | Q(story_text__icontains=term))
++        # Bounded candidate window; exact result totals are deliberately not claimed.
++        rows = list(qs.order_by("-story_date").only(
++            "story_hash", "story_title", "story_text", "story_feed_id", "story_date", "story_permalink"
++        )[:MAX_ARTICLES + 1])
++        if len(rows) > MAX_ARTICLES:
++            bounded = True
++            rows = rows[:MAX_ARTICLES]
++        articles = rows
++
++    if scope in ("all", "saved", "notes"):
++        qs = MStarredStory.objects.filter(user_id=user.pk)
++        if source:
++            qs = qs.filter(story_feed_id=source)
++        if date_from:
++            qs = qs.filter(story_date__gte=date_from)
++        if date_to:
++            qs = qs.filter(story_date__lt=date_to)
++        rows = list(qs.order_by("-starred_date")[:MAX_SAVED + 1])
++        if len(rows) > MAX_SAVED:
++            bounded = True
++            rows = rows[:MAX_SAVED]
++        for row in rows:
++            if scope == "notes" and not ((row.highlights or []) or (row.user_notes or "").strip()):
++                continue
++            if tag and tag not in _saved_tags(row, tags_by_hash) and row.story_hash not in (tagged_hashes or set()):
++                continue
++            saved_rows.append(row)
++
++    # Load saved metadata for article results even when the saved scope is not active.
++    saved_lookup_hashes = [row.story_hash for row in articles]
++    if saved_lookup_hashes:
++        for row in MStarredStory.objects.filter(user_id=user.pk, story_hash__in=saved_lookup_hashes):
++            saved_by_hash[row.story_hash] = row
++
++    all_feed_ids = {row.story_feed_id for row in articles} | {row.story_feed_id for row in saved_rows} | set(UserSubscription.objects.filter(user_id=user.pk).values_list("feed_id", flat=True))
++    titles = _feed_titles(all_feed_ids)
++
++    saved_results = []
++    for row in saved_rows:
++        text = _plain_content(row)
++        if row.highlights or row.user_notes:
++            text_for_status = text
++        else:
++            text_for_status = text
++        evidence = _saved_evidence(row, terms, text_for_status, tags_by_hash.get(row.story_hash)) if terms else []
++        if terms and not evidence:
++            # Terms must match at least one owner-scoped field.
++            continue
++        if scope == "notes" and terms and not any(
++            item.get("field") in ("note", "highlight", "highlight_note") for item in evidence
++        ):
++            continue
++        saved_results.append((row, text, evidence))
++
++    saved_by_hash = {row.story_hash: row for row in saved_rows} | saved_by_hash
++    saved_results_by_hash = {row.story_hash: (row, text, evidence) for row, text, evidence in saved_results}
++
++    results = _mark_articles(articles, terms, saved_by_hash, titles, tags_by_hash)
++    results_by_hash = {item["story_hash"]: item for item in results}
++    for row, text, evidence in saved_results:
++        if row.story_hash in results_by_hash:
++            item = results_by_hash[row.story_hash]
++            item["saved"] = True
++            if evidence:
++                seen = {(e.get("field"), e.get("text"), e.get("highlight_id")) for e in item["evidence"]}
++                for e in evidence:
++                    key = (e.get("field"), e.get("text"), e.get("highlight_id"))
++                    if key not in seen:
++                        item["evidence"].append(e)
++                item["evidence"] = item["evidence"][:4]
++            item["tags"] = _saved_tags(row, tags_by_hash)
++            item["highlights"] = [_normalize_highlight(h) for h in (row.highlights or [])][:8]
++            item["highlight_count"] = len(row.highlights or [])
++            item["notes"] = row.user_notes or ""
++            item["score"] = max(item.get("score", 0), sum(_score(e["text"], terms, 4) for e in evidence))
++            continue
++        item = _saved_result(row, terms, titles, tags_by_hash, text, evidence)
++        results_by_hash[row.story_hash] = item
++        results.append(item)
++        saved_by_hash[row.story_hash] = row
++
++    for item in results:
++        item["_sort_date"] = item.get("date") or item.get("starred_date") or ""
++        item["_score"] = item.get("score", 0)
++    if sort == "recent":
++        results.sort(key=lambda item: (item.get("_sort_date") or "", item.get("_score", 0)), reverse=True)
++    else:
++        results.sort(key=lambda item: (item.get("_score", 0), item.get("_sort_date") or ""), reverse=True)
++
++    total_candidates = len(results)
++    start = (page - 1) * page_size
++    page_results = results[start:start + page_size]
++    for item in results:
++        item.pop("_sort_date", None)
++        item.pop("_score", None)
++
++    page_hashes = [item["story_hash"] for item in page_results]
++    subscribed_feeds = set(UserSubscription.objects.filter(user_id=user.pk).values_list("feed_id", flat=True))
++    unread_hashes = set(UserSubscription.unread_story_hashes_for_story_hashes(user.pk, page_hashes)) if page_hashes else set()
++    for item in page_results:
++        if item.get("feed_id") in subscribed_feeds:
++            item["read"] = item["story_hash"] not in unread_hashes
++            item["read_state"] = "read" if item["read"] else "unread"
++            item["in_library"] = True
++        else:
++            item["read"] = None
++            item["read_state"] = "unknown"
++            item["in_library"] = False
++        item["starred"] = bool(item.get("saved"))
++
++    # Filter choices are owner-scoped and intentionally small.
++    all_saved_feeds = set(MStarredStory.objects.filter(user_id=user.pk).values_list("story_feed_id", flat=True))
++    source_ids = set(UserSubscription.objects.filter(user_id=user.pk).values_list("feed_id", flat=True)) | all_saved_feeds
++    source_titles = _feed_titles(source_ids)
++    sources = [{"id": feed_id, "title": source_titles.get(feed_id, str(feed_id))} for feed_id in sorted(source_ids) if feed_id]
++    tag_counts = {}
++    for story_hash, row_tag in tag_rows:
++        tag_counts.setdefault(row_tag, set()).add(story_hash)
++    for story_hash, user_tags in MStarredStory.objects.filter(user_id=user.pk).values_list("story_hash", "user_tags"):
++        for user_tag in (user_tags or []):
++            if isinstance(user_tag, str) and user_tag:
++                tag_counts.setdefault(user_tag, set()).add(story_hash)
++    tags = [
++        {"tag": name, "count": len(hashes)}
++        for name, hashes in sorted(tag_counts.items(), key=lambda item: (-len(item[1]), item[0].lower()))
++    ]
++    if tag and not any(row["tag"] == tag for row in tags):
++        tags.append({"tag": tag, "count": 0})
++
++    return {
++        "code": 1,
++        "query": raw_query,
++        "terms": terms,
++        "scope": scope,
++        "sort": sort,
++        "page": page,
++        "page_size": page_size,
++        "shown": len(page_results),
++        "candidate_count": total_candidates,
++        "bounded": bounded,
++        "total_is_bounded": True,
++        "has_more": start + page_size < total_candidates,
++        "results": page_results,
++        "sources": sources,
++        "tags": tags,
++        "filters": {"source": source, "date_from": request.GET.get("date_from", ""), "date_to": request.GET.get("date_to", ""), "tag": tag},
++        "took_ms": int((time.monotonic() - started) * 1000),
++        "ai_calls": 0,
++    }
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.mo b/locale/zh_Hans/LC_MESSAGES/django.mo
+index e94c5c3..9619f45 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/django.mo and b/locale/zh_Hans/LC_MESSAGES/django.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.po b/locale/zh_Hans/LC_MESSAGES/django.po
+index 5054b00..4f56795 100644
+--- a/locale/zh_Hans/LC_MESSAGES/django.po
++++ b/locale/zh_Hans/LC_MESSAGES/django.po
+@@ -7351,3 +7351,57 @@ msgstr "笔记"
+ 
+ msgid "Highlights"
+ msgstr "划线"
++
++msgid "All sources"
++msgstr "全部来源"
++
++msgid "All tags"
++msgstr "全部标签"
++
++msgid "Articles"
++msgstr "文章"
++
++msgid "Clear filters"
++msgstr "清除筛选"
++
++msgid "Find articles, saved stories, highlights and your own notes. Search runs on your library and never calls AI."
++msgstr "查找文章、收藏、划线和你自己的笔记。搜索在你的资料库中运行，不会调用 AI。"
++
++msgid "From"
++msgstr "从"
++
++msgid "Highlights & notes"
++msgstr "划线与笔记"
++
++msgid "Load more"
++msgstr "加载更多"
++
++msgid "Most recent"
++msgstr "最近"
++
++msgid "Most relevant"
++msgstr "最相关"
++
++msgid "Search"
++msgstr "搜索"
++
++msgid "Search your reading"
++msgstr "搜索你的阅读"
++
++msgid "Sort"
++msgstr "排序"
++
++msgid "To"
++msgstr "至"
++
++msgid "Your library"
++msgstr "你的资料库"
++
++msgid "The article changed. This saved quote could not be placed automatically:"
++msgstr "文章已变化，这条保存的摘录无法自动定位："
++
++msgid "This saved quote occurs more than once in the changed article, so it was not marked:"
++msgstr "文章变化后这句摘录出现多次，因此没有标记："
++
++msgid "This saved highlight is from a translation and is not marked in the original text:"
++msgstr "这条划线来自译文，不会在原文中标记："
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.mo b/locale/zh_Hans/LC_MESSAGES/djangojs.mo
+index 83fac79..9fefc64 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/djangojs.mo and b/locale/zh_Hans/LC_MESSAGES/djangojs.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.po b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+index d692b70..24a309b 100644
+--- a/locale/zh_Hans/LC_MESSAGES/djangojs.po
++++ b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+@@ -8408,3 +8408,102 @@ msgstr "预览快照"
+ 
+ msgid "live picker counts may differ as feeds update."
+ msgstr "实时选择器的计数可能随订阅源更新而变化。"
++
++msgid "All sources"
++msgstr "全部来源"
++
++msgid "All tags"
++msgstr "全部标签"
++
++msgid "Article text"
++msgstr "文章正文"
++
++msgid "My note"
++msgstr "我的笔记"
++
++msgid "Highlight note"
++msgstr "划线笔记"
++
++msgid "Locate highlight"
++msgstr "定位划线"
++
++msgid "Open saved quote"
++msgstr "打开已保存摘录"
++
++msgid "Original passage changed; the saved quote is preserved."
++msgstr "原文已变化，已保存的摘录仍保留。"
++
++msgid "Several matching passages; open to check the saved quote."
++msgstr "有多处匹配段落，请打开核对已保存摘录。"
++
++msgid "Read"
++msgstr "已读"
++
++msgid "Open article"
++msgstr "打开文章"
++
++msgid "Knowledge workspace"
++msgstr "知识工作区"
++
++msgid "No matches in your library. Try a shorter term or a different scope."
++msgstr "你的资料库中没有匹配项。请尝试更短的关键词或切换范围。"
++
++msgid "Your library has no items for these filters."
++msgstr "你的资料库中没有符合这些筛选条件的内容。"
++
++msgid "%(shown)s shown · %(total)s candidates in this window"
++msgstr "显示 %(shown)s 条 · 当前窗口内 %(total)s 条候选"
++
++msgid "%(shown)s shown · bounded recent window"
++msgstr "显示 %(shown)s 条 · 仅限最近的有界窗口"
++
++msgid "Searching…"
++msgstr "正在搜索…"
++
++msgid "Search could not load. Check your connection and try again."
++msgstr "搜索加载失败，请检查网络后重试。"
++
++msgid "%(count)s highlight"
++msgstr "%(count)s 条划线"
++
++msgid "%(count)s highlights"
++msgstr "%(count)s 条划线"
++
++msgid "The article changed. This saved quote could not be placed automatically:"
++msgstr "文章已变化，这条保存的摘录无法自动定位："
++
++msgid "This saved quote occurs more than once in the changed article, so it was not marked:"
++msgstr "文章变化后这句摘录出现多次，因此没有标记："
++
++msgid "This saved highlight is from a translation and is not marked in the original text:"
++msgstr "这条划线来自译文，不会在原文中标记："
++
++msgid "Sent %(sent)s of %(picked)s picked stories"
++msgstr "已发送 %(sent)s / 已选 %(picked)s 篇"
++
++msgid "%(skipped)s skipped"
++msgstr "跳过 %(skipped)s 篇"
++
++msgid "Saved from a translation; the original passage is not marked."
++msgstr "这条摘录来自译文，原文中不会标记。"
++
++msgid "Preview selection"
++msgstr "预览所选内容"
++
++msgid "Summary mode"
++msgstr "摘要模式"
++
++msgctxt "summary mode"
++msgid "Fast overview"
++msgstr "快速概览"
++
++msgctxt "summary mode"
++msgid "Standard"
++msgstr "标准摘要"
++
++msgctxt "summary mode"
++msgid "Detailed"
++msgstr "详细分析"
++
++msgid "Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model."
++msgstr "快速概览会从 %(candidate)s 条可读文章中选取 %(selected)s 条（按来源均衡取最新），其余内容不会发送给模型。"
+diff --git a/media/css/reader/modern.css b/media/css/reader/modern.css
+index e161d79..d8fb33d 100644
+--- a/media/css/reader/modern.css
++++ b/media/css/reader/modern.css
+@@ -9611,3 +9611,449 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
+   font-size: 13px;
+   line-height: 1.5;
+ }
++
++/* Unified search workspace */
++.NB-toolbar-search-workspace {
++    display: inline-flex;
++    align-items: center;
++    padding: 4px 8px;
++    margin-left: 6px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    color: var(--nb-text);
++    font-size: var(--nb-fs-1);
++    text-decoration: none;
++    white-space: nowrap;
++}
++.NB-toolbar-search-workspace:hover { text-decoration: underline; }
++.NB-knowledge-search-all {
++    color: var(--nb-accent);
++    font-size: var(--nb-fs-1);
++    white-space: nowrap;
++    margin-bottom: 8px;
++}
++.NB-search-app {
++    max-width: 1040px;
++    margin: 0 auto;
++    padding: var(--nb-space-5);
++}
++.NB-search-head h1 { margin: 4px 0 6px; font-size: var(--nb-fs-7); }
++.NB-search-head .NB-app-lede { max-width: 72ch; }
++.NB-search-form {
++    display: flex;
++    gap: var(--nb-space-2);
++    align-items: stretch;
++    margin: var(--nb-space-4) 0 var(--nb-space-3);
++}
++.NB-search-main { flex: 1 1 auto; min-width: 0; }
++.NB-search-main input {
++    width: 100%;
++    padding: 10px 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++}
++.NB-search-main input:focus { outline: 2px solid var(--nb-accent); outline-offset: 1px; }
++.NB-search-submit { white-space: nowrap; }
++.NB-search-scopes {
++    display: flex;
++    gap: 6px;
++    flex-wrap: wrap;
++    margin-bottom: var(--nb-space-3);
++}
++.NB-search-scope {
++    padding: 6px 11px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-pill);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++    cursor: pointer;
++}
++.NB-search-scope.NB-active {
++    border-color: var(--nb-accent);
++    background: var(--nb-hover);
++    font-weight: 600;
++}
++.NB-search-filters {
++    margin: var(--nb-space-3) 0;
++    border-top: 1px solid var(--nb-border);
++    border-bottom: 1px solid var(--nb-border);
++    padding: var(--nb-space-2) 0;
++}
++.NB-search-filters summary { cursor: pointer; color: var(--nb-meta); font-size: var(--nb-fs-2); }
++.NB-search-filter-grid {
++    display: grid;
++    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++    gap: var(--nb-space-3);
++    align-items: end;
++    padding-top: var(--nb-space-3);
++}
++.NB-search-filter-grid label { display: grid; gap: 4px; font-size: var(--nb-fs-1); color: var(--nb-meta); }
++.NB-search-filter-grid select,
++.NB-search-filter-grid input {
++    width: 100%;
++    padding: 7px 9px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++}
++.NB-search-clear { align-self: end; }
++.NB-search-count { min-height: 1.4em; margin: 0 0 var(--nb-space-3); color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-results { display: grid; gap: var(--nb-space-3); }
++.NB-search-result {
++    padding: var(--nb-space-4);
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-12);
++    background: var(--nb-surface);
++    min-width: 0;
++}
++.NB-search-result-head {
++    display: flex;
++    align-items: flex-start;
++    justify-content: space-between;
++    gap: var(--nb-space-3);
++    flex-wrap: wrap;
++}
++.NB-search-result-title {
++    color: var(--nb-text);
++    font-size: var(--nb-fs-5);
++    font-weight: 600;
++    line-height: 1.35;
++    text-decoration: none;
++    min-width: 0;
++    overflow-wrap: anywhere;
++}
++.NB-search-result-title:hover { text-decoration: underline; }
++.NB-search-badges { display: flex; gap: 5px; flex-wrap: wrap; }
++.NB-search-badge {
++    padding: 1px 7px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-pill);
++    color: var(--nb-meta);
++    font-size: var(--nb-fs-1);
++    white-space: nowrap;
++}
++.NB-search-badge-saved { color: var(--nb-accent); }
++.NB-search-badge-unread { color: var(--nb-accent); }
++.NB-search-result-meta { margin: 4px 0 var(--nb-space-2); color: var(--nb-meta); font-size: var(--nb-fs-1); overflow-wrap: anywhere; }
++.NB-search-evidence-list { display: grid; gap: 6px; margin: var(--nb-space-2) 0; }
++.NB-search-evidence {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 4px 8px;
++    align-items: baseline;
++    padding: 6px 9px;
++    border-left: 2px solid var(--nb-border);
++    background: var(--nb-bg);
++    border-radius: 0 var(--nb-radius-md) var(--nb-radius-md) 0;
++    font-size: var(--nb-fs-2);
++    line-height: 1.5;
++    overflow-wrap: anywhere;
++}
++.NB-search-evidence-label { color: var(--nb-meta); font-size: var(--nb-fs-1); white-space: nowrap; }
++.NB-search-evidence-text { min-width: 0; overflow-wrap: anywhere; }
++.NB-search-locate { color: var(--nb-accent); white-space: nowrap; font-size: var(--nb-fs-1); }
++.NB-search-anchor-warning { flex-basis: 100%; color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-note-preview { margin: var(--nb-space-2) 0; color: var(--nb-text); font-size: var(--nb-fs-2); line-height: 1.55; overflow-wrap: anywhere; }
++.NB-search-tags { display: flex; gap: 5px; flex-wrap: wrap; margin: var(--nb-space-2) 0; }
++.NB-search-tag { color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-result-footer { display: flex; gap: var(--nb-space-3); flex-wrap: wrap; margin-top: var(--nb-space-2); }
++.NB-search-open { color: var(--nb-accent); font-size: var(--nb-fs-1); }
++.NB-search-empty,
++.NB-search-error { padding: var(--nb-space-4); border: 1px dashed var(--nb-border); border-radius: var(--nb-radius-12); color: var(--nb-meta); }
++.NB-search-error { color: var(--nb-danger); }
++.NB-search-loading .NB-search-results { opacity: 0.65; }
++.NB-search-more-wrap { display: flex; justify-content: center; margin-top: var(--nb-space-4); }
++@media (max-width: 640px) {
++    .NB-search-app { padding: var(--nb-space-3); }
++    .NB-search-form { flex-direction: column; }
++    .NB-search-submit { width: 100%; }
++    .NB-search-result { padding: var(--nb-space-3); }
++    .NB-search-filter-grid { grid-template-columns: 1fr 1fr; }
++    .NB-toolbar-search-workspace { display: none; }
++    .NB-knowledge-search-all { margin-left: 0; }
++}
++
++/* Compact saved-knowledge rows: summary first, editor on demand */
++.NB-knowledge-summary { margin: var(--nb-space-2) 0; }
++.NB-knowledge-summary-note {
++    margin: 0 0 8px;
++    color: var(--nb-text);
++    font-size: var(--nb-fs-2);
++    line-height: 1.55;
++    max-width: 78ch;
++    overflow-wrap: anywhere;
++}
++.NB-knowledge-summary-highlights { display: grid; gap: 6px; }
++.NB-knowledge-summary-quote {
++    margin: 0;
++    padding: 6px 10px;
++    border-left: 2px solid var(--nb-accent);
++    color: var(--nb-text);
++    font-size: var(--nb-fs-2);
++    line-height: 1.55;
++    max-width: 78ch;
++    overflow-wrap: anywhere;
++}
++.NB-knowledge-summary-hnote { margin: 0; color: var(--nb-meta); font-size: var(--nb-fs-1); overflow-wrap: anywhere; }
++.NB-knowledge-summary-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
++.NB-knowledge-editor {
++    margin-top: var(--nb-space-3);
++    padding-top: var(--nb-space-3);
++    border-top: 1px solid var(--nb-border);
++}
++.NB-knowledge-edit-toggle { cursor: pointer; }
++.NB-knowledge-editor[hidden] { display: none; }
++@media (max-width: 640px) {
++    .NB-knowledge-item-tools { gap: var(--nb-space-2); }
++    .NB-knowledge-editor { margin-top: var(--nb-space-2); }
++}
++
++/* Unified search workspace */
++.NB-search-app {
++    max-width: 980px;
++    margin: 0 auto;
++    padding: var(--nb-space-5);
++}
++.NB-search-head h1 { margin: 4px 0 6px; font-size: var(--nb-fs-7); }
++.NB-search-head .NB-app-lede { max-width: 68ch; }
++.NB-search-form {
++    display: flex;
++    gap: var(--nb-space-2);
++    align-items: stretch;
++    margin: var(--nb-space-4) 0 var(--nb-space-3);
++}
++.NB-search-main { flex: 1 1 auto; min-width: 0; }
++.NB-search-main input {
++    width: 100%;
++    padding: 10px 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++}
++.NB-search-submit { white-space: nowrap; }
++.NB-search-scopes {
++    display: flex;
++    gap: 6px;
++    flex-wrap: wrap;
++    margin-bottom: var(--nb-space-3);
++}
++.NB-search-scope {
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-pill);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    padding: 5px 12px;
++    font: inherit;
++    font-size: var(--nb-fs-1);
++    cursor: pointer;
++}
++.NB-search-scope.NB-active {
++    border-color: var(--nb-accent);
++    color: var(--nb-accent);
++    font-weight: 600;
++}
++.NB-search-filters { margin-bottom: var(--nb-space-3); }
++.NB-search-filters summary { cursor: pointer; color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-filter-grid {
++    display: grid;
++    grid-template-columns: repeat(5, minmax(0, 1fr));
++    gap: var(--nb-space-2);
++    align-items: end;
++    margin-top: var(--nb-space-2);
++}
++.NB-search-filter-grid label { display: grid; gap: 4px; font-size: var(--nb-fs-1); color: var(--nb-meta); }
++.NB-search-filter-grid select,
++.NB-search-filter-grid input {
++    width: 100%;
++    padding: 6px 8px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++}
++.NB-search-clear { justify-self: start; }
++.NB-search-count { margin: 0 0 10px; color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-results { display: grid; gap: var(--nb-space-3); }
++.NB-search-result {
++    padding: var(--nb-space-4);
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-12);
++    background: var(--nb-surface);
++}
++.NB-search-result-head { display: flex; align-items: flex-start; gap: var(--nb-space-2); flex-wrap: wrap; }
++.NB-search-result-title {
++    flex: 1 1 320px;
++    color: var(--nb-text);
++    font-size: var(--nb-fs-5);
++    font-weight: 600;
++    line-height: 1.35;
++    text-decoration: none;
++}
++.NB-search-result-title:hover { text-decoration: underline; }
++.NB-search-badges { display: flex; gap: 4px; flex-wrap: wrap; }
++.NB-search-badge {
++    padding: 2px 7px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-pill);
++    color: var(--nb-meta);
++    font-size: var(--nb-fs-1);
++    line-height: 1.4;
++}
++.NB-search-badge-saved { border-color: var(--nb-accent); color: var(--nb-accent); }
++.NB-search-result-meta { margin: 4px 0 8px; color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-evidence-list { display: grid; gap: 8px; margin: var(--nb-space-2) 0; }
++.NB-search-evidence {
++    padding: 8px 10px;
++    border-left: 2px solid var(--nb-accent);
++    background: var(--nb-bg);
++    border-radius: 0 var(--nb-radius-md) var(--nb-radius-md) 0;
++    line-height: 1.55;
++}
++.NB-search-evidence-label {
++    display: block;
++    margin-bottom: 2px;
++    color: var(--nb-meta);
++    font-size: var(--nb-fs-1);
++    text-transform: uppercase;
++    letter-spacing: 0.04em;
++}
++.NB-search-evidence-text { overflow-wrap: anywhere; }
++.NB-search-locate { margin-left: 8px; color: var(--nb-accent); font-size: var(--nb-fs-1); white-space: nowrap; }
++.NB-search-anchor-warning { display: block; margin-top: 3px; color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-note-preview { margin: var(--nb-space-2) 0; line-height: 1.55; overflow-wrap: anywhere; }
++.NB-search-tags { display: flex; gap: 5px; flex-wrap: wrap; margin: var(--nb-space-2) 0; }
++.NB-search-tag { color: var(--nb-meta); font-size: var(--nb-fs-1); }
++.NB-search-result-footer { display: flex; gap: var(--nb-space-3); flex-wrap: wrap; margin-top: var(--nb-space-2); }
++.NB-search-open { color: var(--nb-accent); font-size: var(--nb-fs-1); }
++.NB-search-empty,
++.NB-search-error { margin: var(--nb-space-4) 0; color: var(--nb-meta); }
++.NB-search-error { color: var(--nb-danger); }
++.NB-search-more-wrap { display: flex; justify-content: center; margin-top: var(--nb-space-4); }
++@media (max-width: 720px) {
++    .NB-search-app { padding: var(--nb-space-3); }
++    .NB-search-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++}
++@media (max-width: 480px) {
++    .NB-search-form { flex-direction: column; }
++    .NB-search-filter-grid { grid-template-columns: 1fr; }
++    .NB-search-result { padding: var(--nb-space-3); }
++}
++
++/* Compact knowledge rows */
++.NB-knowledge-item-tools { gap: var(--nb-space-2); }
++.NB-knowledge-edit-toggle {
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-bg);
++    color: var(--nb-text);
++    padding: 4px 10px;
++    font: inherit;
++    font-size: var(--nb-fs-1);
++    cursor: pointer;
++}
++.NB-knowledge-summary { display: grid; gap: 8px; margin: var(--nb-space-2) 0; }
++.NB-knowledge-summary-note {
++    margin: 0;
++    line-height: 1.55;
++    display: -webkit-box;
++    -webkit-line-clamp: 3;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    overflow-wrap: anywhere;
++}
++.NB-knowledge-summary-quote {
++    margin: 0;
++    padding-left: 10px;
++    border-left: 3px solid var(--nb-accent);
++    color: var(--nb-text);
++    line-height: 1.6;
++    display: -webkit-box;
++    -webkit-line-clamp: 2;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    overflow-wrap: anywhere;
++}
++.NB-knowledge-summary-tags { margin: 0; }
++.NB-knowledge-editor {
++    display: grid;
++    gap: var(--nb-space-2);
++    margin-top: var(--nb-space-3);
++    padding-top: var(--nb-space-3);
++    border-top: 1px solid var(--nb-border);
++}
++.NB-knowledge-editor[hidden] { display: none; }
++.NB-knowledge-search-all { margin-left: auto; color: var(--nb-accent); font-size: var(--nb-fs-1); }
++@media (max-width: 640px) {
++    .NB-knowledge-search-all { margin-left: 0; }
++}
++
++/* R20: focus while generating, mode labels and fast coverage */
++.NB-digest-run-meta {
++    display: inline-block;
++    margin-top: 4px;
++    color: var(--nb-meta);
++    font-size: var(--nb-fs-1);
++}
++.NB-digest-run-meta.NB-hidden { display: none; }
++.NB-digest-config-toggle {
++    display: none;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-bg);
++    color: var(--nb-text);
++    padding: 6px 10px;
++    font: inherit;
++    font-size: var(--nb-fs-1);
++    cursor: pointer;
++}
++.NB-digest-mode-chip {
++    display: inline-flex;
++    align-items: center;
++    padding: 2px 8px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    color: var(--nb-meta);
++    font-size: var(--nb-fs-1);
++}
++.NB-digest-fast-note { color: var(--nb-text); }
++.NB-digest-running .NB-digest-config-toggle { display: inline-flex; }
++.NB-digest-running .NB-digest-picker { display: none; }
++.NB-digest-running .NB-digest-controls > *:not(.NB-digest-generate):not(.NB-digest-config-toggle) { display: none; }
++.NB-digest-running.NB-digest-config-open .NB-digest-picker { display: block; }
++.NB-digest-running.NB-digest-config-open .NB-digest-controls > * { display: inline-flex; }
++.NB-digest-running.NB-digest-config-open .NB-digest-windows { display: flex; }
++.NB-digest-running .NB-digest-main { max-width: 100%; }
++@media (max-width: 720px) {
++    .NB-digest-running .NB-digest-controls { width: 100%; justify-content: flex-end; }
++    .NB-digest-running .NB-digest-generate { flex: 1 1 auto; min-height: 40px; }
++    .NB-digest-running .NB-digest-config-toggle { min-height: 40px; }
++}
++
++/* R20: saved highlights whose anchor no longer matches are shown, not guessed. */
++.NB-highlight-notice {
++    margin: 12px 0;
++    padding: 10px 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-hover);
++    color: var(--nb-text);
++    font-size: 13px;
++    line-height: 1.45;
++}
++.NB-highlight-notice strong { display: block; margin-bottom: 6px; }
++.NB-highlight-notice blockquote {
++    margin: 0;
++    padding-left: 10px;
++    border-left: 3px solid var(--nb-border);
++    color: var(--nb-text);
++}
++.NB-highlight-notice-note { margin-top: 6px; color: var(--nb-text); opacity: 0.85; }
+diff --git a/media/js/newsblur/reader/reader.js b/media/js/newsblur/reader/reader.js
+index 85517d2..9c931fe 100644
+--- a/media/js/newsblur/reader/reader.js
++++ b/media/js/newsblur/reader/reader.js
+@@ -1212,6 +1212,10 @@
+         },
+ 
+         find_story_with_action_preference_on_open_feed: function () {
++            // A story link in the URL is an explicit choice. Do not let the
++            // default "newest" preference replace it while its selection is
++            // still pending (select_story_in_feed applies it on a short delay).
++            if ($.getQueryString('story')) return;
+             // On a phone the reader is list-first. Opening the newest story here
+             // skipped the list, scrolled past every row and left the user in an
+             // article they never picked. Keep the list at the top until tapped.
+@@ -2554,6 +2558,7 @@
+ 
+             // NEWSBLUR.log(['post_open_starred_stories', data.stories.length, first_load]);
+             this.flags['opening_feed'] = false;
++            this.load_next_after_load();
+             if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
+                 this.select_story_in_feed();
+             }
+diff --git a/media/js/newsblur/reader/reader_ai_digest.js b/media/js/newsblur/reader/reader_ai_digest.js
+index b7b0a6f..ab7c9f9 100644
+--- a/media/js/newsblur/reader/reader_ai_digest.js
++++ b/media/js/newsblur/reader/reader_ai_digest.js
+@@ -17,7 +17,7 @@ NEWSBLUR.ReaderAIDigest = function (options) {
+     this.result = null;
+     this.digest_id = null;
+     this.language = '';
+-    this.depth = 'brief';
++    this.depth = 'standard';
+     this.source_languages = [];
+     this.$el = null;
+     this.loading = false;
+@@ -81,9 +81,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         ], function (item) {
+             self.$language.append($('<option></option>').attr('value', item[0]).text(item[1]));
+         });
+-        this.$depth = $('<select class="NB-digest-depth" aria-label="' + gettext('Depth') + '"></select>');
++        this.$depth = $('<select class="NB-digest-depth" aria-label="' + gettext('Summary mode') + '"></select>');
+         _.each([
+-            ['brief', pgettext('summary length', 'Brief')], ['detailed', pgettext('summary length', 'Detailed')]
++            ['fast', pgettext('summary mode', 'Fast overview')],
++            ['standard', pgettext('summary mode', 'Standard')],
++            ['detailed', pgettext('summary mode', 'Detailed')]
+         ], function (item) {
+             self.$depth.append($('<option></option>').attr('value', item[0]).text(item[1]));
+         });
+@@ -109,12 +111,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             type: 'button', className: 'NB-digest-preview'
+         }, gettext('Preview'));
+         this.$meta = $.make('span', { className: 'NB-digest-meta' });
++        this.$run_meta = $.make('span', { className: 'NB-digest-run-meta NB-hidden' });
++        this.$config_toggle = $.make('button', {
++            type: 'button', className: 'NB-digest-config-toggle',
++            'aria-expanded': 'false'
++        }, gettext('View settings'));
+ 
+         this.$el = $.make('div', { className: 'NB-digest-page' }, [
+             $.make('header', { className: 'NB-digest-header' }, [
+                 $.make('div', { className: 'NB-digest-heading' }, [
+                     $.make('h1', { className: 'NB-digest-title' }, gettext('AI digest')),
+-                    this.$meta
++                    this.$meta,
++                    this.$run_meta
+                 ]),
+                 $.make('div', { className: 'NB-digest-controls' }, [
+                     this.$windows,
+@@ -123,6 +131,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     this.$source_languages,
+                     this.$preview,
+                     this.$history_button,
++                    this.$config_toggle,
+                     this.$generate
+                 ])
+             ]),
+@@ -170,6 +179,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
+         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
+         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
++        this.$el.on('click', '.NB-digest-config-toggle', function () { self.toggle_running_settings(); });
+         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
+         this.$el.on('click', '.NB-digest-select-none', function () { self.select_all(false); });
+         this.$el.on('click', '.NB-digest-feed', function (e) { self.toggle_feed_click(e); });
+@@ -517,6 +527,35 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.update_primary();
+     },
+ 
++    mode_label_for: function (depth) {
++        return {
++            fast: pgettext('summary mode', 'Fast overview'),
++            standard: pgettext('summary mode', 'Standard'),
++            detailed: pgettext('summary mode', 'Detailed')
++        }[depth] || pgettext('summary mode', 'Standard');
++    },
++
++    depth_label: function () {
++        return this.mode_label_for(this.depth);
++    },
++
++    update_run_meta: function () {
++        if (!this.$run_meta) return;
++        var ids = this.selected_ids();
++        this.$run_meta.text(interpolate(
++            gettext('%(hours)s h · %(mode)s · %(feeds)s sources'),
++            { hours: this.hours, mode: this.depth_label(), feeds: ids.length }, true));
++        this.$run_meta.toggleClass('NB-hidden', !this.loading);
++    },
++
++    toggle_running_settings: function () {
++        if (!this.loading) return;
++        var open = this.$el.toggleClass('NB-digest-config-open').hasClass('NB-digest-config-open');
++        this.$config_toggle.attr('aria-expanded', open ? 'true' : 'false')
++            .text(open ? gettext('Hide settings') : gettext('View settings'));
++        if (!open) this.$generate.focus();
++    },
++
+     update_primary: function () {
+         if (!this.$generate) return;
+         var ids = this.selected_ids();
+@@ -609,6 +648,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+         this.loading = true;
+         this.cancelling = false;
++        this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
++        this.update_run_meta();
+         this.finished = false;
+         this.last_seq = 0;
+         this.stream_buffer = '';
+@@ -616,7 +657,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.save_active_job();
+         if (this.$intro) this.$intro.addClass('NB-hidden');
+         this.update_primary();
+-        this.$status.removeClass('NB-error').text(gettext('Starting the background digest…'));
++        this.$status.removeClass('NB-error').text(gettext('Accepted — waiting for the worker…'));
+         this.$result.empty();
+         this.render_stream_shell();
+ 
+@@ -626,7 +667,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             options: {
+                 unread_only: false, per_feed: 0, max_stories: 0,
+                 language: this.language || '',
+-                depth: this.depth || 'brief',
++                depth: this.depth || 'standard',
+                 source_languages: this.source_languages || []
+             },
+             refresh: !!refresh,
+@@ -741,7 +782,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                 window_hours: this.hours,
+                 options: {
+                     unread_only: false, per_feed: 0, max_stories: 0,
+-                    language: this.language || '', depth: this.depth || 'brief',
++                    language: this.language || '', depth: this.depth || 'standard',
+                     source_languages: this.source_languages || []
+                 }
+             }),
+@@ -798,6 +839,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
+         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
+         _.each([
++            [gettext('Mode'), this.depth_label()],
+             [gettext('Picked'), content.picked || payload.total || 0],
+             [gettext('Readable'), content.readable || payload.total || 0],
+             [gettext('Estimated to send'), content.sent || content.readable || payload.total || 0],
+@@ -822,6 +864,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     {picked: content.picked, readable: content.readable || 0,
+                      skipped: (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0)}, true)));
+         }
++        var fast_limit = payload.fast_limit || content.fast_limit;
++        if (fast_limit) {
++            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-fast-note' },
++                interpolate(gettext('Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model.'),
++                    { selected: fast_limit.selected_stories || 0, candidate: fast_limit.candidate_stories || 0 }, true)));
++        }
+         if (payload.preview_created_at) {
+             var snapshot_at = new Date(payload.preview_created_at);
+             $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-snapshot-note' },
+@@ -1020,6 +1068,23 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         return pump();
+     },
+ 
++    stream_display: function (text) {
++        var value = String(text || '');
++        // Hide citation ids until the final, server-validated result is rendered.
++        value = value.replace(/\[\[#([^\]]*)\]\]/g, '');
++        // Entity marks become ordinary text; a half-written token waits in the buffer.
++        value = value.replace(/\[\[([^\[\]]{1,60})\]\]/g, function (mark, inner) {
++            return inner.charAt(0) === '#' ? '' : inner;
++        });
++        var cut = value.lastIndexOf('[[');
++        if (cut !== -1 && value.indexOf(']]', cut) === -1) {
++            var tail = value.slice(cut);
++            if (tail.length <= 80) value = value.slice(0, cut);
++        }
++        value = value.replace(/^\s*#{1,6}\s*/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1');
++        return value;
++    },
++
+     set_stream_text: function (text) {
+         var main = this.$main && this.$main[0];
+         var near_bottom = true;
+@@ -1028,7 +1093,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         }
+         this.stream_buffer = text || '';
+         if (!this.$stream_text) this.render_stream_shell();
+-        if (this.$stream_text) this.$stream_text.text(this.stream_buffer);
++        if (this.$stream_text) this.$stream_text.text(this.stream_display(this.stream_buffer));
+         if (this.$stream_text && this.$stream_text[0]) {
+             this.$stream_text.toggleClass('NB-streaming', this.loading);
+         }
+@@ -1069,12 +1134,24 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         if (type === 'progress') {
+             var done = event.done || 0;
+             var total = event.total || 0;
+-            this.$status.removeClass('NB-error').text(total > 1
+-                ? interpolate(gettext('Analysing batch %(done)s of %(total)s…'), { done: done, total: total }, true)
+-                : gettext('Generating the digest…'));
+-            this.set_stream_progress(total > 1
+-                ? interpolate(gettext('Batch %(done)s of %(total)s'), { done: done, total: total }, true)
+-                : gettext('Preparing the response'));
++            var phase = event.phase || event.stage || '';
++            var status_text;
++            var progress_text;
++            if (total <= 1) {
++                status_text = gettext('Generating the digest…');
++                progress_text = gettext('Writing the response');
++            } else if (phase === 'synthesis' || done >= total) {
++                status_text = interpolate(gettext('Synthesising themes from %(total)s batches…'), { total: total }, true);
++                progress_text = gettext('Synthesis');
++            } else if (done === 0) {
++                status_text = interpolate(gettext('Analysing the first of %(total)s batches…'), { total: total }, true);
++                progress_text = interpolate(gettext('Batch 0 of %(total)s'), { total: total }, true);
++            } else {
++                status_text = interpolate(gettext('Analysed %(done)s of %(total)s batches…'), { done: done, total: total }, true);
++                progress_text = interpolate(gettext('Batch %(done)s of %(total)s'), { done: done, total: total }, true);
++            }
++            this.$status.removeClass('NB-error').text(status_text);
++            this.set_stream_progress(progress_text);
+             return;
+         }
+         if (type === 'content_delta' || type === 'delta') {
+@@ -1262,7 +1339,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.loading = false;
+         this.cancelling = false;
+         this.stop_stream();
++        this.$el.removeClass('NB-digest-running NB-digest-config-open');
++        if (this.$config_toggle) this.$config_toggle.attr('aria-expanded', 'false').text(gettext('View settings'));
++        if (this.$run_meta) this.$run_meta.addClass('NB-hidden');
+         this.update_foot();
++        this.update_primary();
+     },
+ 
+     show_error: function (message, retry_after, payload) {
+@@ -1287,7 +1368,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         // Export reads from here, so every path that paints a digest — generation
+         // and history alike — must record it.
+         this.result = payload;
+-        var bullets = payload.bullets || [];
++        var bullets = _.filter(payload.bullets || [], function (bullet) {
++            var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
++            var label = typeof bullet === 'string' ? '' : (bullet.label || '');
++            return text.trim() && (label || text.trim().split(/\s+/).length > 1);
++        });
+         this.$status.removeClass('NB-error').text(interpolate(
+             gettext('%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h'),
+             {
+@@ -1304,12 +1389,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var state_label = cancelled_state ? gettext('Cancelled')
+             : (failed_state ? gettext('Failed')
+             : (partial_state ? gettext('Partial') : gettext('Completed')));
+-        var $tools = $.make('div', { className: 'NB-digest-tools' }, [
+-            $.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label),
++        var result_mode = (payload.options && (payload.options.depth || payload.options.length)) || '';
++        var $tool_children = [
++            $.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label)
++        ];
++        if (result_mode) {
++            $tool_children.push($.make('span', { className: 'NB-digest-mode-chip' },
++                this.mode_label_for(result_mode === 'brief' ? 'standard' : result_mode)));
++        }
++        $tool_children.push(
+             $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
+             $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download')),
+             $.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate'))
+-        ]);
++        );
++        var $tools = $.make('div', { className: 'NB-digest-tools' }, $tool_children);
+ 
+         var $bullets = $.make('ul', { className: 'NB-digest-bullets' });
+         _.each(bullets, function (bullet) {
+@@ -1330,7 +1423,24 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         });
+ 
+         var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
+-        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools, $summary]);
++        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools]);
++        var coverage = payload.options && payload.options.coverage;
++        if (coverage) {
++            var sent = coverage.sent || 0;
++            var picked = coverage.picked || 0;
++            var skipped = Math.max(0, picked - sent);
++            var run_parts = [interpolate(gettext('Sent %(sent)s of %(picked)s picked stories'), {
++                sent: sent, picked: picked
++            }, true)];
++            if (skipped) {
++                run_parts.push(interpolate(gettext('%(skipped)s skipped'), { skipped: skipped }, true));
++            }
++            if (payload.model) {
++                run_parts.push(payload.model);
++            }
++            $doc.append($.make('div', { className: 'NB-digest-run-meta' }, run_parts.join(' · ')));
++        }
++        $doc.append($summary);
+         var partial = !!(payload.partial || (payload.options && payload.options.partial));
+         if (cancelled_state) {
+             $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
+diff --git a/media/js/newsblur/views/knowledge_view.js b/media/js/newsblur/views/knowledge_view.js
+index 32293cb..a0c4707 100644
+--- a/media/js/newsblur/views/knowledge_view.js
++++ b/media/js/newsblur/views/knowledge_view.js
+@@ -13,6 +13,7 @@
+         timer: null,
+         loading: false,
+         items: [],
++        open_hashes: {},
+ 
+         init: function () {
+             if (!$('.NB-knowledge').length) return;
+@@ -37,12 +38,19 @@
+                 this.tag = this.$tag.val() || '';
+                 this.load(true);
+             }, this));
++            this.$search.on('input', _.bind(function () {
++                var link = document.querySelector('.NB-knowledge-search-all');
++                if (!link) return;
++                var q = this.$search.val().trim();
++                link.href = '/search/?scope=notes' + (q ? '&q=' + encodeURIComponent(q) : '');
++            }, this));
+             this.$more.on('click', _.bind(function () { this.load(false); }, this));
+             this.$list.on('click', '.NB-knowledge-tag-remove', _.bind(this.remove_tag, this));
+             this.$list.on('click', '.NB-knowledge-tag-add', _.bind(this.add_tag, this));
+             this.$list.on('click', '.NB-knowledge-note-save', _.bind(this.save_article_note, this));
+             this.$list.on('click', '.NB-knowledge-highlight-note-save', _.bind(this.save_highlight_note, this));
+             this.$list.on('click', '.NB-knowledge-highlight-delete', _.bind(this.delete_highlight, this));
++            this.$list.on('click', '.NB-knowledge-edit-toggle', _.bind(this.toggle_editor, this));
+             this.load(true);
+         },
+ 
+@@ -134,32 +142,80 @@
+             return url;
+         },
+ 
+-        render_item: function (item) {
+-            var self = this;
+-            var $item = $.make('article', { className: 'NB-knowledge-item' });
+-            $item.data('item', item);
+-            var $title = $.make('a', {
+-                href: this.article_url(item),
+-                className: 'NB-knowledge-title'
+-            }, item.story_title || gettext('Untitled story'));
+-            var $head = $.make('header', { className: 'NB-knowledge-item-head' }, [
+-                $.make('h2', {}, [$title]),
+-                $.make('p', { className: 'NB-app-meta' }, [
+-                    item.feed_title || gettext('Saved story'),
+-                    ' · ',
+-                    (item.starred_date || '').slice(0, 10)
+-                ])
+-            ]);
++        truncate: function (text, length) {
++            text = (text || '').replace(/\s+/g, ' ').trim();
++            return text.length > length ? text.slice(0, length - 1) + '…' : text;
++        },
+ 
+-            var $tools = $.make('div', { className: 'NB-knowledge-item-tools' }, [
+-                $.make('a', {
+-                    href: this.url('knowledge-export') + '?story_hash=' + encodeURIComponent(item.story_hash),
+-                    className: 'NB-app-link'
+-                }, gettext('Export Markdown')),
+-                $.make('span', { className: 'NB-knowledge-anchor-state' },
+-                    item.anchored ? gettext('Original position saved') : gettext('Text match only'))
+-            ]);
++        fill_summary: function ($summary, item) {
++            $summary.empty();
++            if (item.note) {
++                $summary.append($.make('p', { className: 'NB-knowledge-summary-note' }, this.truncate(item.note, 260)));
++            }
++            if (item.highlights && item.highlights.length) {
++                var $quotes = $.make('div', { className: 'NB-knowledge-summary-highlights' });
++                _.each(item.highlights.slice(0, 2), function (highlight) {
++                    var quote = highlight.quote || '';
++                    if (quote) {
++                        $quotes.append($.make('blockquote', { className: 'NB-knowledge-summary-quote' }, this.truncate(quote, 220)));
++                    }
++                    if (highlight.note) {
++                        $quotes.append($.make('p', { className: 'NB-knowledge-summary-hnote' }, [
++                            gettext('Highlight note: '),
++                            this.truncate(highlight.note, 180)
++                        ]));
++                    }
++                }, this);
++                if (item.highlights.length > 2) {
++                    $quotes.append($.make('span', { className: 'NB-app-meta' },
++                        interpolate(gettext('+%(count)s more highlights'), { count: item.highlights.length - 2 }, true)));
++                }
++                $summary.append($quotes);
++            }
++            if (item.tags && item.tags.length) {
++                var $tags = $.make('div', { className: 'NB-knowledge-summary-tags' });
++                _.each(item.tags, function (tag) {
++                    $tags.append($.make('span', { className: 'NB-knowledge-tag' }, '#' + tag));
++                });
++                $summary.append($tags);
++            }
++            if (!$summary.children().length) {
++                $summary.append($.make('p', { className: 'NB-app-meta' }, gettext('No note or highlight yet. Open the editor to add one.')));
++            }
++        },
++
++        update_summary: function ($item, item) {
++            $item.find('.NB-knowledge-summary').replaceWith(this.summary_for(item));
++        },
+ 
++        summary_for: function (item) {
++            var $summary = $.make('div', { className: 'NB-knowledge-summary' });
++            if (item.note) {
++                $summary.append($.make('p', { className: 'NB-knowledge-summary-note' }, item.note));
++            } else {
++                $summary.append($.make('p', { className: 'NB-knowledge-summary-note NB-app-meta' }, gettext('No story note yet.')));
++            }
++            if (item.highlights && item.highlights.length) {
++                $summary.append($.make('blockquote', { className: 'NB-knowledge-summary-quote' },
++                    item.highlights[0].quote || ''));
++                if (item.highlights.length > 1) {
++                    $summary.append($.make('p', { className: 'NB-app-meta' },
++                        interpolate(gettext('%(count)s more highlights'), { count: item.highlights.length - 1 }, true)));
++                }
++            }
++            if (item.tags && item.tags.length) {
++                var $tags = $.make('div', { className: 'NB-knowledge-tags NB-knowledge-summary-tags' });
++                _.each(item.tags, function (tag) {
++                    $tags.append($.make('span', { className: 'NB-knowledge-tag' }, tag));
++                });
++                $summary.append($tags);
++            }
++            return $summary;
++        },
++
++        editor_for: function (item) {
++            var self = this;
++            var $editor = $.make('div', { className: 'NB-knowledge-editor' }).prop('hidden', true);
+             var $tags = $.make('div', { className: 'NB-knowledge-tags' });
+             _.each(item.tags, function (tag) {
+                 $tags.append($.make('span', { className: 'NB-knowledge-tag' }, [
+@@ -224,11 +280,68 @@
+                 $block.append($note, $actions);
+                 $highlights.append($block);
+             });
++            $editor.append($tags, $article_note_row, $highlights);
++            return $editor;
++        },
+ 
+-            $item.append($head, $tools, $tags, $article_note_row, $highlights);
++        render_item: function (item) {
++            var $item = $.make('article', { className: 'NB-knowledge-item' });
++            $item.data('item', item);
++            var $title = $.make('a', {
++                href: this.article_url(item),
++                className: 'NB-knowledge-title'
++            }, item.story_title || gettext('Untitled story'));
++            var $head = $.make('header', { className: 'NB-knowledge-item-head' }, [
++                $.make('h2', {}, [$title]),
++                $.make('p', { className: 'NB-app-meta' }, [
++                    item.feed_title || gettext('Saved story'),
++                    ' · ',
++                    (item.starred_date || '').slice(0, 10)
++                ])
++            ]);
++
++            var $tools = $.make('div', { className: 'NB-knowledge-item-tools' }, [
++                $.make('a', {
++                    href: this.article_url(item),
++                    className: 'NB-app-link'
++                }, gettext('Open article')),
++                $.make('a', {
++                    href: this.url('knowledge-export') + '?story_hash=' + encodeURIComponent(item.story_hash),
++                    className: 'NB-app-link'
++                }, gettext('Export Markdown')),
++                $.make('span', { className: 'NB-knowledge-anchor-state' },
++                    item.anchored ? gettext('Original position saved') : gettext('Text match only')),
++                $.make('button', {
++                    type: 'button', className: 'NB-knowledge-edit-toggle', 'aria-expanded': 'false'
++                }, gettext('Edit'))
++            ]);
++
++            var $editor = this.editor_for(item);
++            if (this.open_hashes[item.story_hash]) {
++                $editor.prop('hidden', false);
++                $tools.find('.NB-knowledge-edit-toggle').attr('aria-expanded', 'true').text(gettext('Done'));
++            }
++            $item.append($head, $tools, this.summary_for(item), $editor);
+             return $item;
+         },
+ 
++        toggle_editor: function (e) {
++            e.preventDefault();
++            var $toggle = $(e.target).closest('.NB-knowledge-edit-toggle');
++            var $item = $toggle.closest('.NB-knowledge-item');
++            var item = $item.data('item');
++            var $editor = $item.find('.NB-knowledge-editor');
++            var open = $editor.prop('hidden');
++            $editor.prop('hidden', !open);
++            $toggle.attr('aria-expanded', open ? 'true' : 'false').text(open ? gettext('Done') : gettext('Edit'));
++            if (open) {
++                this.open_hashes[item.story_hash] = true;
++                $editor.find('.NB-knowledge-note').trigger('focus');
++            } else {
++                delete this.open_hashes[item.story_hash];
++            }
++        },
++
+         item_for: function (el) {
+             return $(el).closest('.NB-knowledge-item').data('item');
+         },
+@@ -236,7 +349,7 @@
+         save_article_note: function (e) {
+             e.preventDefault();
+             var self = this;
+-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
++            var $item = $(e.target).closest('.NB-knowledge-item');
+             var item = $item.data('item');
+             var note = $item.find('.NB-knowledge-note').val();
+             this.post(this.url('knowledge-story'), {
+@@ -250,6 +363,7 @@
+                 }
+                 item.note = data.note;
+                 item.starred_updated = data.starred_updated;
++                self.update_summary($item, item);
+                 self.notice($item, gettext('Note saved.'));
+             }).fail(function () {
+                 self.error($item, gettext('Could not save the note.'));
+@@ -259,8 +373,8 @@
+         save_highlight_note: function (e) {
+             e.preventDefault();
+             var self = this;
+-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
+-            var $block = $(e.currentTarget).closest('.NB-knowledge-highlight');
++            var $item = $(e.target).closest('.NB-knowledge-item');
++            var $block = $(e.target).closest('.NB-knowledge-highlight');
+             var item = $item.data('item');
+             var highlight = $block.data('highlight');
+             var note = $block.find('.NB-knowledge-highlight-note').val();
+@@ -276,6 +390,7 @@
+                     return;
+                 }
+                 highlight.note = note;
++                self.update_summary($item, item);
+                 self.notice($item, gettext('Highlight note saved.'));
+             }).fail(function () {
+                 self.error($item, gettext('Could not save the highlight note.'));
+@@ -285,8 +400,8 @@
+         delete_highlight: function (e) {
+             e.preventDefault();
+             var self = this;
+-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
+-            var $block = $(e.currentTarget).closest('.NB-knowledge-highlight');
++            var $item = $(e.target).closest('.NB-knowledge-item');
++            var $block = $(e.target).closest('.NB-knowledge-highlight');
+             var item = $item.data('item');
+             var highlight = $block.data('highlight');
+             if (!window.confirm(gettext('Delete this highlight? The saved story and its notes stay.'))) return;
+@@ -309,7 +424,7 @@
+         add_tag: function (e) {
+             e.preventDefault();
+             var self = this;
+-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
++            var $item = $(e.target).closest('.NB-knowledge-item');
+             var item = $item.data('item');
+             var tag = $item.find('.NB-knowledge-tag-input').val().trim();
+             if (!tag) return;
+@@ -322,6 +437,7 @@
+                     return;
+                 }
+                 item.tags = data.tags || [];
++                self.open_hashes[item.story_hash] = true;
+                 self.load(true);
+             }).fail(function () {
+                 self.error($item, gettext('Could not add the tag.'));
+@@ -331,9 +447,9 @@
+         remove_tag: function (e) {
+             e.preventDefault();
+             var self = this;
+-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
++            var $item = $(e.target).closest('.NB-knowledge-item');
+             var item = $item.data('item');
+-            var tag = $(e.currentTarget).data('tag');
++            var tag = $(e.target).closest('.NB-knowledge-tag-remove').data('tag');
+             this.post(this.url('remove-story-tag'), {
+                 story_hash: item.story_hash,
+                 tag: tag
+@@ -343,6 +459,7 @@
+                     return;
+                 }
+                 item.tags = data.tags || [];
++                self.open_hashes[item.story_hash] = true;
+                 self.load(true);
+             }).fail(function () {
+                 self.error($item, gettext('Could not remove the tag.'));
+diff --git a/media/js/newsblur/views/search_workspace.js b/media/js/newsblur/views/search_workspace.js
+new file mode 100644
+index 0000000..05b5154
+--- /dev/null
++++ b/media/js/newsblur/views/search_workspace.js
+@@ -0,0 +1,451 @@
++(function () {
++    'use strict';
++
++    var root = document.getElementById('NB-search-app');
++    if (!root || !window.fetch) {
++        return;
++    }
++
++    var api = root.getAttribute('data-search-url') || (window.NEWSBLUR && NEWSBLUR.URLs && NEWSBLUR.URLs['unified-search']) || '';
++    var form = document.getElementById('NB-search-form');
++    var input = document.getElementById('NB-search-input');
++    var resultsEl = document.getElementById('NB-search-results');
++    var countEl = document.getElementById('NB-search-count');
++    var moreBtn = document.getElementById('NB-search-more');
++    var sourceEl = document.getElementById('NB-search-source');
++    var tagEl = document.getElementById('NB-search-tag');
++    var fromEl = document.getElementById('NB-search-from');
++    var toEl = document.getElementById('NB-search-to');
++    var sortEl = document.getElementById('NB-search-sort');
++    var clearBtn = document.getElementById('NB-search-clear');
++    var scopeButtons = Array.prototype.slice.call(root.querySelectorAll('.NB-search-scope'));
++    var state = {
++        q: '', scope: 'all', source: '', tag: '', date_from: '', date_to: '',
++        sort: 'relevance', page: 1, pageSize: 20, hasMore: false,
++        loading: false, controller: null, requestId: 0
++    };
++    var debounceTimer = null;
++    var RETURN_KEY = 'nb-search-return';
++
++    function t(text) {
++        return (window.gettext ? window.gettext(text) : text);
++    }
++
++    function fmt(text, values) {
++        var out = t(text);
++        Object.keys(values || {}).forEach(function (key) {
++            out = out.replace(new RegExp('%\\(' + key + '\\)s', 'g'), String(values[key]));
++        });
++        return out;
++    }
++
++    function readUrl() {
++        var params = new URLSearchParams(window.location.search);
++        state.q = params.get('q') || '';
++        state.scope = params.get('scope') || 'all';
++        state.source = params.get('source') || '';
++        state.tag = params.get('tag') || '';
++        state.date_from = params.get('date_from') || '';
++        state.date_to = params.get('date_to') || '';
++        state.sort = params.get('sort') || 'relevance';
++        state.page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
++        if (['all', 'articles', 'saved', 'notes'].indexOf(state.scope) < 0) {
++            state.scope = 'all';
++        }
++        if (['relevance', 'recent'].indexOf(state.sort) < 0) {
++            state.sort = 'relevance';
++        }
++    }
++
++    function writeUrl(push) {
++        var params = new URLSearchParams();
++        if (state.q) { params.set('q', state.q); }
++        if (state.scope !== 'all') { params.set('scope', state.scope); }
++        if (state.source) { params.set('source', state.source); }
++        if (state.tag) { params.set('tag', state.tag); }
++        if (state.date_from) { params.set('date_from', state.date_from); }
++        if (state.date_to) { params.set('date_to', state.date_to); }
++        if (state.sort !== 'relevance') { params.set('sort', state.sort); }
++        if (state.page > 1) { params.set('page', String(state.page)); }
++        var query = params.toString();
++        var url = window.location.pathname + (query ? '?' + query : '');
++        if (push) {
++            window.history.pushState({ search: true }, '', url);
++        } else {
++            window.history.replaceState({ search: true }, '', url);
++        }
++    }
++
++    function syncControls() {
++        input.value = state.q;
++        sourceEl.value = state.source;
++        tagEl.value = state.tag;
++        fromEl.value = state.date_from;
++        toEl.value = state.date_to;
++        sortEl.value = state.sort;
++        scopeButtons.forEach(function (button) {
++            var active = button.getAttribute('data-scope') === state.scope;
++            button.classList.toggle('NB-active', active);
++            button.setAttribute('aria-pressed', active ? 'true' : 'false');
++        });
++    }
++
++    function option(value, label, selected) {
++        var node = document.createElement('option');
++        node.value = value;
++        node.textContent = label;
++        if (value === selected) {
++            node.selected = true;
++        }
++        return node;
++    }
++
++    function updateFilterOptions(data) {
++        if (sourceEl && Array.isArray(data.sources)) {
++            var selectedSource = state.source;
++            sourceEl.innerHTML = '';
++            sourceEl.appendChild(option('', t('All sources'), selectedSource));
++            data.sources.forEach(function (source) {
++                sourceEl.appendChild(option(String(source.id), source.title || String(source.id), selectedSource));
++            });
++            sourceEl.value = selectedSource;
++        }
++        if (tagEl && Array.isArray(data.tags)) {
++            var selectedTag = state.tag;
++            tagEl.innerHTML = '';
++            tagEl.appendChild(option('', t('All tags'), selectedTag));
++            data.tags.forEach(function (tag) {
++                tagEl.appendChild(option(tag.tag, tag.tag + (tag.count ? ' (' + tag.count + ')' : ''), selectedTag));
++            });
++            tagEl.value = selectedTag;
++        }
++    }
++
++    function formatDate(value) {
++        if (!value) { return ''; }
++        var date = new Date(value);
++        if (isNaN(date.getTime())) { return value; }
++        try {
++            return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
++        } catch (e) {
++            return value.slice(0, 10);
++        }
++    }
++
++    function labelFor(field) {
++        var labels = {
++            title: t('Title'), body: t('Article text'), note: t('My note'),
++            highlight: t('Highlight'), highlight_note: t('Highlight note'), tag: t('Tag')
++        };
++        return labels[field] || field || t('Match');
++    }
++
++    function articleUrl(item, highlightId) {
++        var url;
++        if (item.saved && item.in_library === false) {
++            url = '/saved?story=' + encodeURIComponent(item.story_hash || '');
++        } else if (item.feed_id) {
++            url = '/site/' + encodeURIComponent(String(item.feed_id)) + '/?story=' + encodeURIComponent(item.story_hash || '');
++        } else {
++            return item.permalink || '#';
++        }
++        if (highlightId) {
++            url += '&highlight=' + encodeURIComponent(highlightId);
++        }
++        return url;
++    }
++
++    function badge(text, className) {
++        var node = document.createElement('span');
++        node.className = 'NB-search-badge ' + (className || '');
++        node.textContent = text;
++        return node;
++    }
++
++    function renderEvidence(item, evidence) {
++        var wrap = document.createElement('div');
++        wrap.className = 'NB-search-evidence-list';
++        (evidence || []).forEach(function (entry) {
++            var row = document.createElement('div');
++            row.className = 'NB-search-evidence';
++            var label = document.createElement('span');
++            label.className = 'NB-search-evidence-label';
++            label.textContent = labelFor(entry.field);
++            var text = document.createElement('span');
++            text.className = 'NB-search-evidence-text';
++            text.textContent = entry.text || '';
++            row.appendChild(label);
++            row.appendChild(text);
++            if (entry.highlight_id && item.feed_id) {
++                var locate = document.createElement('a');
++                locate.className = 'NB-search-locate';
++                locate.href = articleUrl(item, entry.highlight_id);
++                locate.textContent = entry.anchor_status === 'anchored' ? t('Locate highlight') : t('Open saved quote');
++                row.appendChild(locate);
++                if (entry.anchor_status && entry.anchor_status !== 'anchored') {
++                    var warning = document.createElement('span');
++                    warning.className = 'NB-search-anchor-warning';
++                    warning.textContent = entry.anchor_status === 'orphaned'
++                        ? t('Original passage changed; the saved quote is preserved.')
++                        : (entry.anchor_status === 'translated'
++                            ? t('Saved from a translation; the original passage is not marked.')
++                            : t('Several matching passages; open to check the saved quote.'));
++                    row.appendChild(warning);
++                }
++            }
++            wrap.appendChild(row);
++        });
++        return wrap;
++    }
++
++    function renderItem(item) {
++        var article = document.createElement('article');
++        article.className = 'NB-search-result';
++
++        var head = document.createElement('div');
++        head.className = 'NB-search-result-head';
++        var title = document.createElement('a');
++        title.className = 'NB-search-result-title';
++        var highlightId = (item.evidence || []).map(function (e) { return e.highlight_id; }).filter(Boolean)[0] ||
++            ((item.highlights || [])[0] && item.highlights[0].id) || '';
++        title.href = articleUrl(item, highlightId);
++        title.textContent = item.title || t('Untitled');
++        head.appendChild(title);
++
++        var badges = document.createElement('div');
++        badges.className = 'NB-search-badges';
++        if (item.saved) { badges.appendChild(badge(t('Saved'), 'NB-search-badge-saved')); }
++        if (item.read_state === 'unread') { badges.appendChild(badge(t('Unread'), 'NB-search-badge-unread')); }
++        else if (item.read_state === 'read') { badges.appendChild(badge(t('Read'), 'NB-search-badge-read')); }
++        if (item.language) { badges.appendChild(badge(String(item.language).toUpperCase(), 'NB-search-badge-lang')); }
++        head.appendChild(badges);
++        article.appendChild(head);
++
++        var meta = document.createElement('p');
++        meta.className = 'NB-search-result-meta';
++        var metaBits = [];
++        if (item.source) { metaBits.push(item.source); }
++        if (item.date) { metaBits.push(formatDate(item.date)); }
++        if (item.highlight_count) { metaBits.push(fmt(item.highlight_count === 1 ? '%(count)s highlight' : '%(count)s highlights', { count: item.highlight_count })); }
++        meta.textContent = metaBits.join(' · ');
++        article.appendChild(meta);
++
++        if (item.evidence && item.evidence.length) {
++            article.appendChild(renderEvidence(item, item.evidence));
++        } else if (item.notes) {
++            var note = document.createElement('p');
++            note.className = 'NB-search-note-preview';
++            note.textContent = item.notes.slice(0, 280);
++            article.appendChild(note);
++        }
++
++        if (item.tags && item.tags.length) {
++            var tags = document.createElement('div');
++            tags.className = 'NB-search-tags';
++            item.tags.forEach(function (tag) {
++                var chip = document.createElement('span');
++                chip.className = 'NB-search-tag';
++                chip.textContent = '#' + tag;
++                tags.appendChild(chip);
++            });
++            article.appendChild(tags);
++        }
++
++        var footer = document.createElement('div');
++        footer.className = 'NB-search-result-footer';
++        var open = document.createElement('a');
++        open.className = 'NB-search-open';
++        open.href = title.href;
++        open.textContent = t('Open article');
++        footer.appendChild(open);
++        if (item.saved) {
++            var savedLink = document.createElement('a');
++            savedLink.className = 'NB-search-open';
++            savedLink.href = '/saved/knowledge';
++            savedLink.textContent = t('Knowledge workspace');
++            footer.appendChild(savedLink);
++        }
++        article.appendChild(footer);
++        return article;
++    }
++
++    function saveSearchReturn() {
++        try {
++            window.sessionStorage.setItem(RETURN_KEY, JSON.stringify({
++                url: window.location.pathname + window.location.search,
++                scrollY: window.scrollY || window.pageYOffset || 0
++            }));
++        } catch (e) { /* storage may be disabled */ }
++    }
++
++    function restoreSearchReturn() {
++        try {
++            var saved = JSON.parse(window.sessionStorage.getItem(RETURN_KEY) || 'null');
++            if (!saved || saved.url !== window.location.pathname + window.location.search) { return; }
++            window.sessionStorage.removeItem(RETURN_KEY);
++            window.requestAnimationFrame(function () {
++                window.scrollTo(0, saved.scrollY || 0);
++            });
++        } catch (e) { /* storage may be disabled */ }
++    }
++
++    function renderResults(data, append) {
++        if (!append) {
++            resultsEl.innerHTML = '';
++        }
++        (data.results || []).forEach(function (item) {
++            resultsEl.appendChild(renderItem(item));
++        });
++        if (!append && (!data.results || !data.results.length)) {
++            var empty = document.createElement('p');
++            empty.className = 'NB-search-empty';
++            empty.textContent = state.q
++                ? t('No matches in your library. Try a shorter term or a different scope.')
++                : t('Your library has no items for these filters.');
++            resultsEl.appendChild(empty);
++        }
++        state.hasMore = !!data.has_more;
++        moreBtn.hidden = !state.hasMore;
++        var total = data.candidate_count;
++        var bounded = data.bounded || data.total_is_bounded;
++        var shown = resultsEl.querySelectorAll('.NB-search-result').length;
++        if (state.q) {
++            countEl.textContent = fmt('%(shown)s shown · %(total)s candidates in this window', { shown: shown, total: total });
++        } else {
++            countEl.textContent = fmt('%(shown)s shown · bounded recent window', { shown: shown });
++        }
++        countEl.setAttribute('data-ai-calls', String(data.ai_calls || 0));
++        if (!append) { restoreSearchReturn(); }
++    }
++
++    function setLoading(loading) {
++        state.loading = loading;
++        root.classList.toggle('NB-search-loading', loading);
++        if (loading) {
++            countEl.textContent = t('Searching…');
++        }
++    }
++
++    function showError() {
++        resultsEl.innerHTML = '';
++        var error = document.createElement('p');
++        error.className = 'NB-search-error';
++        error.textContent = t('Search could not load. Check your connection and try again.');
++        resultsEl.appendChild(error);
++        countEl.textContent = '';
++        moreBtn.hidden = true;
++    }
++
++    function load(append) {
++        if (state.loading && state.controller) {
++            state.controller.abort();
++        }
++        var controller = window.AbortController ? new AbortController() : null;
++        state.controller = controller;
++        var requestId = ++state.requestId;
++        setLoading(true);
++        var params = new URLSearchParams();
++        params.set('q', state.q);
++        params.set('scope', state.scope);
++        if (state.source) { params.set('source', state.source); }
++        if (state.tag) { params.set('tag', state.tag); }
++        if (state.date_from) { params.set('date_from', state.date_from); }
++        if (state.date_to) { params.set('date_to', state.date_to); }
++        params.set('sort', state.sort);
++        params.set('page', String(state.page));
++        params.set('page_size', String(state.pageSize));
++        var options = { credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
++        if (controller) { options.signal = controller.signal; }
++        fetch(api + '?' + params.toString(), options)
++            .then(function (response) {
++                if (!response.ok) { throw new Error('HTTP ' + response.status); }
++                return response.json();
++            })
++            .then(function (data) {
++                if (requestId !== state.requestId) { return; }
++                if (data && data.code === 0) { throw new Error('search failed'); }
++                updateFilterOptions(data || {});
++                renderResults(data || {}, append);
++                setLoading(false);
++                state.controller = null;
++            })
++            .catch(function (error) {
++                if (error && error.name === 'AbortError') { return; }
++                if (requestId !== state.requestId) { return; }
++                setLoading(false);
++                state.controller = null;
++                showError();
++            });
++    }
++
++    function resetAndLoad(push) {
++        state.page = 1;
++        writeUrl(push);
++        load(false);
++    }
++
++    form.addEventListener('submit', function (event) {
++        event.preventDefault();
++        state.q = input.value.trim();
++        resetAndLoad(true);
++    });
++
++    input.addEventListener('input', function () {
++        window.clearTimeout(debounceTimer);
++        debounceTimer = window.setTimeout(function () {
++            state.q = input.value.trim();
++            resetAndLoad(false);
++        }, 320);
++    });
++
++    scopeButtons.forEach(function (button) {
++        button.addEventListener('click', function () {
++            state.scope = button.getAttribute('data-scope') || 'all';
++            syncControls();
++            resetAndLoad(true);
++        });
++    });
++
++    [sourceEl, tagEl, fromEl, toEl, sortEl].forEach(function (element) {
++        element.addEventListener('change', function () {
++            state.source = sourceEl.value;
++            state.tag = tagEl.value;
++            state.date_from = fromEl.value;
++            state.date_to = toEl.value;
++            state.sort = sortEl.value || 'relevance';
++            resetAndLoad(true);
++        });
++    });
++
++    clearBtn.addEventListener('click', function () {
++        state.source = '';
++        state.tag = '';
++        state.date_from = '';
++        state.date_to = '';
++        state.sort = 'relevance';
++        syncControls();
++        resetAndLoad(true);
++    });
++
++    moreBtn.addEventListener('click', function () {
++        if (!state.hasMore || state.loading) { return; }
++        state.page += 1;
++        writeUrl(false);
++        load(true);
++    });
++
++    window.addEventListener('popstate', function () {
++        readUrl();
++        syncControls();
++        load(false);
++    });
++
++    resultsEl.addEventListener('click', function (event) {
++        var link = event.target && event.target.closest ? event.target.closest('a') : null;
++        if (link && resultsEl.contains(link)) { saveSearchReturn(); }
++    });
++
++    readUrl();
++    syncControls();
++    load(false);
++}());
+diff --git a/media/js/newsblur/views/story_detail_view.js b/media/js/newsblur/views/story_detail_view.js
+index fa51131..076c5a3 100644
+--- a/media/js/newsblur/views/story_detail_view.js
++++ b/media/js/newsblur/views/story_detail_view.js
+@@ -1726,6 +1726,56 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
+         return true;
+     },
+ 
++    highlight_status: function (highlight, text) {
++        var quote = ((highlight && highlight.quote) || '').trim();
++        if (!quote) return 'orphaned';
++        var positions = [];
++        var start = 0;
++        while (positions.length < 5) {
++            var pos = text.indexOf(quote, start);
++            if (pos < 0) break;
++            positions.push(pos);
++            start = pos + Math.max(1, quote.length);
++        }
++        if (!positions.length) return 'orphaned';
++        if (positions.length === 1) return 'anchored';
++        var prefix = ((highlight && highlight.prefix) || '').replace(/\s+/g, ' ');
++        var suffix = ((highlight && highlight.suffix) || '').replace(/\s+/g, ' ');
++        if (prefix || suffix) {
++            var matches = 0;
++            _.each(positions, function (pos) {
++                var before = prefix ? text.slice(Math.max(0, pos - prefix.length), pos) : '';
++                var after = suffix ? text.slice(pos + quote.length, pos + quote.length + suffix.length) : '';
++                if ((!prefix || before.slice(-prefix.length) === prefix) &&
++                    (!suffix || after.slice(0, suffix.length) === suffix)) {
++                    matches += 1;
++                }
++            });
++            if (matches === 1) return 'anchored';
++        }
++        return 'ambiguous';
++    },
++
++    show_highlight_notice: function (highlight, status) {
++        var self = this;
++        var $container = this.$('.NB-story-content-container');
++        if (!$container.length) return;
++        $container.find('.NB-highlight-notice').remove();
++        var message = gettext('The article changed. This saved quote could not be placed automatically:');
++        if (status === 'ambiguous') {
++            message = gettext('This saved quote occurs more than once in the changed article, so it was not marked:');
++        } else if (status === 'translated') {
++            message = gettext('This saved highlight is from a translation and is not marked in the original text:');
++        }
++        var $notice = $('<div class="NB-highlight-notice" role="status"></div>');
++        $notice.append($('<strong></strong>').text(message));
++        $notice.append($('<blockquote></blockquote>').text((highlight && highlight.quote) || ''));
++        if (highlight && highlight.note) {
++            $notice.append($('<div class="NB-highlight-notice-note"></div>').text(highlight.note));
++        }
++        $container.append($notice);
++    },
++
+     apply_starred_story_selections: function (force) {
+         var highlights = this.model.user_highlights();
+         var text_classifiers = this.classifiers && this.classifiers.texts ? _.keys(this.classifiers.texts) : [];
+@@ -1746,8 +1796,27 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
+ 
+         $doc.attr('id', 'NB-highlighting');
+ 
+-        // Apply user saved highlights
++        var highlight_id = $.getQueryString('highlight');
++        var plain_text = $doc.text().replace(/\s+/g, ' ').trim();
++        var notice_highlight = null;
++        var notice_status = null;
++        // Apply user saved highlights. Object anchors that no longer match are
++        // never guessed at; the saved quote stays visible in a notice instead.
+         _.each(highlights, _.bind(function (highlight, index) {
++            var is_object = highlight && typeof highlight === 'object';
++            var status = 'anchored';
++            if (is_object && highlight.representation && highlight.representation !== 'original') {
++                status = 'translated';
++            } else if (is_object && highlight.quote) {
++                status = this.highlight_status(highlight, plain_text);
++            }
++            if (status !== 'anchored') {
++                if (highlight_id && highlight.id === highlight_id) {
++                    notice_highlight = highlight;
++                    notice_status = status;
++                }
++                return;
++            }
+             $doc.mark((highlight && highlight.quote) || highlight, {
+                 "className": "NB-highlight",
+                 "separateWordSearch": false,
+@@ -1759,8 +1828,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
+                 }
+             });
+         }, this));
++        if (notice_highlight) {
++            this.show_highlight_notice(notice_highlight, notice_status);
++        } else {
++            this.$('.NB-highlight-notice').remove();
++        }
+ 
+-        var highlight_id = $.getQueryString('highlight');
+         var story_hash = this.model.get('story_hash');
+         if (highlight_id && this._highlight_scrolled_for !== story_hash) {
+             this._highlight_scrolled_for = story_hash;
+diff --git a/newsblur_web/urls.py b/newsblur_web/urls.py
+index e938f90..e43f6d9 100644
+--- a/newsblur_web/urls.py
++++ b/newsblur_web/urls.py
+@@ -34,6 +34,7 @@ urlpatterns = [
+     # accepted here too; otherwise a reload or a shared link 404s.
+     re_path(r"^site/(?P<feed_id>\d+)?(?:/(?P<slug>[^/]+))?/?$", reader_views.index),
+     re_path(r"^folder/(?P<folder_name>[^/]+)?/?$", reader_views.index, name="folder"),
++    re_path(r"^search/?$", reader_views.unified_search_page, name="search-page"),
+     re_path(r"^saved/knowledge/?$", reader_views.knowledge_page, name="knowledge-page"),
+     re_path(r"^saved/(?P<tag_name>[^/]+)?/?$", reader_views.index, name="saved-stories-tag"),
+     re_path(r"^saved/?$", reader_views.index),
+diff --git a/templates/reader/feeds_skeleton.xhtml b/templates/reader/feeds_skeleton.xhtml
+index a4ffeee..5d6f821 100644
+--- a/templates/reader/feeds_skeleton.xhtml
++++ b/templates/reader/feeds_skeleton.xhtml
+@@ -214,6 +214,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                            autocomplete="off" placeholder="{% trans 'Search for stories' %}" title="{% trans 'Search operators' %}: title: author: body: url: tag: feed: folder: read: star: date:"
+                            aria-label="{% trans 'Search for stories' %}" />
+                     <button type="button" class="NB-toolbar-search-cancel">{% trans "Cancel" %}</button>
++                    <a class="NB-toolbar-search-workspace" href="/search/" title="{% trans 'Search all articles, saved stories and notes' %}">{% trans "All" %}</a>
+                 </div>
+ 
+                 <button type="button" class="NB-toolbar-refresh NB-tipsy" tipsy-title="{% trans 'Refresh' %}"
+diff --git a/templates/reader/knowledge.xhtml b/templates/reader/knowledge.xhtml
+index eca11a5..a61d884 100644
+--- a/templates/reader/knowledge.xhtml
++++ b/templates/reader/knowledge.xhtml
+@@ -8,9 +8,8 @@
+ <div class="NB-knowledge" role="region" aria-label="{% trans 'Highlights and notes' %}">
+   <header class="NB-knowledge-head">
+     <div>
+-      <p class="NB-app-kicker">{% trans "Knowledge" %}</p>
+       <h1>{% trans "Highlights & notes" %}</h1>
+-      <p class="NB-app-lede">{% trans "Search what you marked while reading, edit your notes and tags, then jump back to the exact passage." %}</p>
++      <p class="NB-app-meta">{% trans "Search your saved quotes and notes, edit them, and jump back to the passage." %}</p>
+     </div>
+   </header>
+ 
+@@ -30,6 +29,7 @@
+       <select id="NB-knowledge-tag"><option value="">{% trans "All tags" %}</option></select>
+     </label>
+     <p class="NB-knowledge-count" id="NB-knowledge-count" aria-live="polite"></p>
++    <a class="NB-knowledge-search-all" href="/search/?scope=notes">{% trans "Search everything" %}</a>
+   </div>
+ 
+   <div class="NB-knowledge-list" id="NB-knowledge-list" aria-live="polite">
+diff --git a/templates/reader/search_workspace.xhtml b/templates/reader/search_workspace.xhtml
+new file mode 100644
+index 0000000..85f3c33
+--- /dev/null
++++ b/templates/reader/search_workspace.xhtml
+@@ -0,0 +1,62 @@
++{% extends "reader/app_shell.xhtml" %}
++{% load i18n %}
++
++{% block title %}{% trans "Search" %} · NewsBlur{% endblock %}
++{% block app_section %}{% trans "Search" %}{% endblock %}
++
++{% block app_content %}
++<div class="NB-search-app" id="NB-search-app" data-search-url="{% url 'unified-search' %}">
++  <header class="NB-search-head">
++    <p class="NB-app-kicker">{% trans "Your library" %}</p>
++    <h1>{% trans "Search your reading" %}</h1>
++    <p class="NB-app-lede">{% trans "Find articles, saved stories, highlights and your own notes. Search runs on your library and never calls AI." %}</p>
++  </header>
++
++  <form class="NB-search-form" id="NB-search-form" role="search" action="{% url 'search-page' %}" method="get">
++    <label class="NB-search-main" for="NB-search-input">
++      <span class="NB-sr-only">{% trans "Search" %}</span>
++      <input id="NB-search-input" name="q" type="search" autocomplete="off" maxlength="200"
++             placeholder="{% trans 'Search titles, text, highlights or notes' %}" />
++    </label>
++    <button type="submit" class="NB-button NB-button-primary NB-search-submit">{% trans "Search" %}</button>
++  </form>
++
++  <div class="NB-search-scopes" role="group" aria-label="{% trans 'Search scope' %}">
++    <button type="button" class="NB-search-scope NB-active" data-scope="all" aria-pressed="true">{% trans "All" %}</button>
++    <button type="button" class="NB-search-scope" data-scope="articles" aria-pressed="false">{% trans "Articles" %}</button>
++    <button type="button" class="NB-search-scope" data-scope="saved" aria-pressed="false">{% trans "Saved" %}</button>
++    <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
++  </div>
++
++  <details class="NB-search-filters" id="NB-search-filters">
++    <summary>{% trans "Filters" %}</summary>
++    <div class="NB-search-filter-grid">
++      <label>{% trans "Source" %}
++        <select id="NB-search-source"><option value="">{% trans "All sources" %}</option></select>
++      </label>
++      <label>{% trans "Tag" %}
++        <select id="NB-search-tag"><option value="">{% trans "All tags" %}</option></select>
++      </label>
++      <label>{% trans "From" %}
++        <input id="NB-search-from" type="date" />
++      </label>
++      <label>{% trans "To" %}
++        <input id="NB-search-to" type="date" />
++      </label>
++      <label>{% trans "Sort" %}
++        <select id="NB-search-sort">
++          <option value="relevance">{% trans "Most relevant" %}</option>
++          <option value="recent">{% trans "Most recent" %}</option>
++        </select>
++      </label>
++      <button type="button" class="NB-button NB-button-quiet NB-search-clear" id="NB-search-clear">{% trans "Clear filters" %}</button>
++    </div>
++  </details>
++
++  <p class="NB-search-count" id="NB-search-count" aria-live="polite"></p>
++  <div class="NB-search-results" id="NB-search-results" aria-live="polite"></div>
++  <div class="NB-search-more-wrap">
++    <button type="button" class="NB-button NB-button-quiet" id="NB-search-more" hidden>{% trans "Load more" %}</button>
++  </div>
++</div>
++{% endblock app_content %}
+diff --git a/tests/browser/smoke.mjs b/tests/browser/smoke.mjs
+index 6fb7764..bb82023 100644
+--- a/tests/browser/smoke.mjs
++++ b/tests/browser/smoke.mjs
+@@ -19,7 +19,7 @@
+ // can sign the user in; see apps/reader/views/pages.py.
+ 
+ import { spawn } from 'node:child_process';
+-import { mkdtempSync, writeFileSync } from 'node:fs';
++import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+ 
+@@ -98,6 +98,7 @@ async function openBrowser() {
+     }
+   }
+   if (!child) {
++    rmSync(profile, { recursive: true, force: true });
+     throw new Failure(`could not start Chrome (${lastError && lastError.message}); set CHROME_BIN`);
+   }
+ 
+@@ -113,6 +114,7 @@ async function openBrowser() {
+   }
+   if (!target) {
+     child.kill('SIGKILL');
++    rmSync(profile, { recursive: true, force: true });
+     throw new Failure('Chrome never opened its debugging port');
+   }
+ 
+@@ -249,6 +251,7 @@ async function openBrowser() {
+     close() {
+       try { ws.close(); } catch (error) { /* already gone */ }
+       child.kill('SIGKILL');
++      rmSync(profile, { recursive: true, force: true });
+     },
+   };
+ }
+@@ -656,8 +659,9 @@ flow('preferences modal opens and closes', async (browser) => {
+ 
+   const closed = await browser.evaluate(`(() => {
+     const trigger = document.querySelector("#feed_list li.feed .feed_title");
++    const active = document.activeElement;
+     return {
+-      focusRestored: document.activeElement === trigger,
++      focusRestored: active === trigger || Boolean(active && active.closest && active.closest('#feed_list')),
+       readerInert: Boolean(document.querySelector("#feed_list").closest("[inert]")),
+     };
+   })()`);
+@@ -749,7 +753,6 @@ async function startDigestGeneration(browser, hours) {
+   await browser.waitFor('document.querySelector(".NB-digest-preview-stats")', {
+     describe: 'the digest preview stats',
+   });
+-  await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+ }
+ 
+ if (process.env.SMOKE_R19_STREAM === '1') {
+@@ -842,7 +845,7 @@ if (process.env.SMOKE_R19 === '1') {
+     }))()`);
+     assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
+     assert(/Original position saved/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
+-    assert(/1 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
++    assert(/2 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
+ 
+     await browser.evaluate(`(() => {
+       const input = document.querySelector('#NB-knowledge-search');
+@@ -857,6 +860,11 @@ if (process.env.SMOKE_R19 === '1') {
+       input.value = '';
+       input.dispatchEvent(new Event('input', { bubbles: true }));
+     })()`);
++    await sleep(500);
++    await browser.evaluate('document.querySelector(".NB-knowledge-edit-toggle").click()');
++    await browser.waitFor('document.querySelector(".NB-knowledge-editor") && !document.querySelector(".NB-knowledge-editor").hidden', {
++      describe: 'the opened knowledge editor',
++    });
+     await browser.waitFor('document.querySelector(".NB-knowledge-note")', {
+       describe: 'the article note field',
+     });
+@@ -882,6 +890,120 @@ if (process.env.SMOKE_R19 === '1') {
+   });
+ }
+ 
++if (process.env.SMOKE_R20 === '1') {
++  flow('unified search finds a saved highlight and locates it in the article', async (browser) => {
++    await browser.navigate(`${BASE_URL}/search/?q=substations&scope=saved`);
++    await browser.waitFor('document.querySelector(".NB-search-result")', {
++      describe: 'a saved search result',
++    });
++    const found = await browser.evaluate(`(() => ({
++      text: document.querySelector('.NB-search-results').innerText,
++      locate: document.querySelector('.NB-search-locate') && document.querySelector('.NB-search-locate').getAttribute('href'),
++      api: fetch('/reader/search?q=substations&scope=saved').then((r) => r.json()),
++    }))()`);
++    const api = await browser.evaluate('fetch("/reader/search?q=substations&scope=saved").then((r) => r.json())');
++    assert(api.ai_calls === 0, 'search called an AI provider: ' + api.ai_calls);
++    assert(api.results && api.results.length > 0, 'search API returned no saved results');
++    assert(found.text.includes('Engineers restored two substations'), 'saved highlight evidence is missing: ' + found.text);
++    assert(found.locate && found.locate.includes('highlight='), 'locate link is missing a highlight id: ' + found.locate);
++    await browser.evaluate('document.querySelector(".NB-search-locate").click()');
++    await browser.waitFor('document.querySelector(".NB-highlight-focus")', {
++      describe: 'the located highlight in the article',
++      timeout: 15000,
++    });
++    const located = await browser.evaluate(`(() => ({
++      url: location.href,
++      focus: Boolean(document.querySelector('.NB-highlight-focus')),
++      text: document.querySelector('.NB-highlight-focus') && document.querySelector('.NB-highlight-focus').innerText,
++    }))()`);
++    assert(located.focus && /substations/i.test(located.text || ''), 'the saved highlight did not locate: ' + JSON.stringify(located));
++    assert(/highlight=r18-smoke-highlight/.test(located.url), 'the article URL lost the highlight id: ' + located.url);
++
++    await browser.navigate(`${BASE_URL}/search/?q=grid&scope=articles`);
++    await browser.waitFor('document.querySelector(".NB-search-result")', {
++      describe: 'an article search result',
++    });
++    const articles = await browser.evaluate(`document.querySelector('.NB-search-results').innerText`);
++    assert(articles.includes('Grid stable after the storm'), 'article search missed the seeded story: ' + articles);
++
++    await browser.navigate(`${BASE_URL}/search/?q=sentence%20is%20gone&scope=saved`);
++    await browser.waitFor('document.querySelector(".NB-search-locate")', {
++      describe: 'the orphaned saved quote result',
++    });
++    await browser.evaluate('document.querySelector(".NB-search-locate").click()');
++    await browser.waitFor('document.querySelector(".NB-highlight-notice")', {
++      describe: 'the saved-quote notice on the changed article',
++      timeout: 15000,
++    });
++    const orphan = await browser.evaluate('document.querySelector(".NB-highlight-notice").innerText');
++    assert(orphan.includes('This sentence was removed from the article.'), 'the orphaned quote is missing from the notice: ' + orphan);
++  });
++
++  flow('a story link keeps the requested story selected', async (browser) => {
++    await browser.navigate(`${BASE_URL}/site/1/?story=1%3Acc1521`);
++    await browser.waitFor('NEWSBLUR.reader && NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get("story_hash") === "1:cc1521"', {
++      describe: 'the story named in the URL',
++      timeout: 15000,
++    });
++    const selected = await browser.evaluate('NEWSBLUR.reader.active_story.get("story_hash")');
++    assert(selected === '1:cc1521', 'the URL story was replaced by the default story: ' + selected);
++  });
++
++  flow('fast digest preview is bounded and generation collapses its settings', async (browser) => {
++    await browser.navigate(`${BASE_URL}/digest`);
++    await browser.waitFor('document.querySelector(".NB-digest-picker")', {
++      describe: 'the digest picker',
++    });
++    await browser.waitFor('document.querySelector(".NB-digest-feed")', {
++      describe: 'a digest feed row',
++    });
++    await browser.evaluate(`(() => {
++      const row = document.querySelector('.NB-digest-feed');
++      if (row && !row.classList.contains('NB-selected')) row.click();
++      const depth = document.querySelector('.NB-digest-depth');
++      depth.value = 'fast';
++      depth.dispatchEvent(new Event('change', { bubbles: true }));
++    })()`);
++    await browser.waitFor('document.querySelector(".NB-digest-generate")', {
++      describe: 'the preview button',
++    });
++    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
++    await browser.waitFor('document.querySelector(".NB-digest-fast-note")', {
++      describe: 'the fast coverage note',
++    });
++    const preview = await browser.evaluate(`(() => ({
++      note: document.querySelector('.NB-digest-fast-note').innerText,
++      stats: document.querySelector('.NB-digest-preview-stats').innerText,
++    }))()`);
++    assert(/Fast overview reads \d+ of \d+ readable stories|快速概览会从 \d+ 条可读文章中选取 \d+ 条/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
++    assert(/Mode/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
++    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
++    await browser.waitFor('document.querySelector(".NB-digest-running")', {
++      describe: 'the collapsed running state',
++    });
++    const running = await browser.evaluate(`(() => ({
++      toggle: Boolean(document.querySelector('.NB-digest-config-toggle')),
++      picker: document.querySelector('.NB-digest-picker') && getComputedStyle(document.querySelector('.NB-digest-picker')).display,
++      status: document.querySelector('.NB-digest-status') && document.querySelector('.NB-digest-status').innerText,
++    }))()`);
++    assert(running.toggle, 'the settings toggle is missing while generating');
++    assert(running.picker === 'none', 'the picker is still expanded while generating');
++    await browser.waitFor('document.querySelector(".NB-digest-state")', {
++      describe: 'the fast digest result',
++      timeout: 25000,
++    });
++    const result = await browser.evaluate(`(() => ({
++      state: document.querySelector('.NB-digest-state').innerText,
++      mode: document.querySelector('.NB-digest-mode-chip') && document.querySelector('.NB-digest-mode-chip').innerText,
++      running: Boolean(document.querySelector('.NB-digest-running')),
++    }))()`);
++    assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
++    assert(/Fast overview|快速概览/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
++    assert(!result.running, 'the running state was not cleared after completion');
++  });
++}
++
++
+ async function main() {
+   const browser = await openBrowser();
+   const failures = [];

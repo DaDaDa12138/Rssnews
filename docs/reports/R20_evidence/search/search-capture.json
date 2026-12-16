@@ -1,0 +1,172 @@
+{
+  "base": "https://newsblur.uhi.site",
+  "started_at": "2026-12-16T04:13:24.578Z",
+  "steps": [
+    {
+      "step": "save",
+      "feed": 35,
+      "hash": "35:979e9e",
+      "quote": "Police in New Zealand say a man has been arrested and charged with manslaughter",
+      "anchor": {
+        "quote": "Police in New Zealand say a man has been arrested and charged with manslaughter",
+        "prefix": "/ Families of the Pike River miners have been waiting for answers for 16 years\n\n",
+        "suffix": " over the deaths of 29 men in a mining disaster 16 years ago that shocked the wo",
+        "start": 95,
+        "end": 174
+      },
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 1, \"message\": \"\", \"starred_count\": 1, \"starred_counts\": [{\"tag\": null, \"count\": 1, \"is_highlights\": false, \"feed_address\": null, \"active\": true, \"feed_id\": 35}, {\"tag\": null, \"count\": 1, \"is_highlights\": true, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"active\": true, \"feed_id\": null}, {\"tag\": null, \"count\": 1, \"is_highlights\": null, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"act"
+      }
+    },
+    {
+      "step": "tag",
+      "hash": "35:979e9e",
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 0, \"story_hash\": \"35:979e9e\", \"tags\": [\"r20-review\"], \"result\": \"ok\", \"authenticated\": true, \"user_id\": 27}"
+      }
+    },
+    {
+      "step": "save",
+      "feed": 35,
+      "hash": "35:626870",
+      "quote": "India's Supreme Court has asked the agency investigating the 2025 Air India crash",
+      "anchor": {
+        "quote": "India's Supreme Court has asked the agency investigating the 2025 Air India crash",
+        "prefix": "o London crashed shortly after taking off from the Ahmedabad airport last June\n\n",
+        "suffix": " to submit its final report to the court confidentially, saying it will review t",
+        "start": 116,
+        "end": 197
+      },
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 1, \"message\": \"\", \"starred_count\": 2, \"starred_counts\": [{\"tag\": null, \"count\": 2, \"is_highlights\": false, \"feed_address\": null, \"active\": true, \"feed_id\": 35}, {\"tag\": null, \"count\": 2, \"is_highlights\": true, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"active\": true, \"feed_id\": null}, {\"tag\": null, \"count\": 2, \"is_highlights\": null, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"act"
+      }
+    },
+    {
+      "step": "tag",
+      "hash": "35:626870",
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 0, \"story_hash\": \"35:626870\", \"tags\": [\"r20-review\"], \"result\": \"ok\", \"authenticated\": true, \"user_id\": 27}"
+      }
+    },
+    {
+      "step": "save",
+      "feed": 35,
+      "hash": "35:7e47ca",
+      "quote": "More than 50 miners became trapped after a blast inside a coal mine",
+      "anchor": {
+        "quote": "More than 50 miners became trapped after a blast inside a coal mine",
+        "prefix": "",
+        "suffix": " in India's West Bengal state on Sunday evening.",
+        "start": 0,
+        "end": 67
+      },
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 1, \"message\": \"\", \"starred_count\": 3, \"starred_counts\": [{\"tag\": null, \"count\": 3, \"is_highlights\": false, \"feed_address\": null, \"active\": true, \"feed_id\": 35}, {\"tag\": null, \"count\": 3, \"is_highlights\": true, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"active\": true, \"feed_id\": null}, {\"tag\": null, \"count\": 3, \"is_highlights\": null, \"feed_address\": \"https://newsblur.uhi.site/reader/starred_rss/27/r20SmokeToken_2026_abcDEF123/\", \"act"
+      }
+    },
+    {
+      "step": "tag",
+      "hash": "35:7e47ca",
+      "result": {
+        "status": 200,
+        "body": "{\"code\": 0, \"story_hash\": \"35:7e47ca\", \"tags\": [\"r20-review\"], \"result\": \"ok\", \"authenticated\": true, \"user_id\": 27}"
+      }
+    },
+    {
+      "step": "search-saved",
+      "count": 3,
+      "count_text": "3 shown · 3 candidates in this window"
+    },
+    {
+      "step": "search-filtered",
+      "count": 2,
+      "text": "New Zealand lays manslaughter charges over Pike River mine disaster\nSaved\nUnread\nEN\n\nBBC News world-asia · Dec 16, 2026 · 1 highlight\n\nARTICLE TEXT\nPolice handout / Families of the Pike River miners have been waiting for answers for 16 yearsPolice in New Zealand say a man has been arrested and charged with manslaughter over the de…\n#r20-review\nOpen article\nKnowledge workspace\nWatch: Massive search operation after mine explosion in West Bengal\nSaved\nRead\nEN\n\nBBC News world-asia · Dec 15, 2026 · 1 highlight\n\nARTICLE TEXT\nMore than 50 miners became trapped after a blast inside a coal mine in India's West Bengal state on Sunday evening.\nHIGHLIGHT\nMore than 50 miners became trapped after a blast inside a coal mine\nLocate highlight\n#r20-review\nOpen article\nKnowledge workspace"
+    },
+    {
+      "step": "locate",
+      "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3A979e9e&highlight=r20-hl-35-979e9e",
+      "highlights": 3,
+      "notice": null
+    },
+    {
+      "step": "knowledge",
+      "count": 3,
+      "text": "Watch: Massive search operation after mine explosion in West Bengal\n\nBBC News world-asia · 2026-12-16\n\nOpen article\nExport Markdown\nOriginal position saved\nEdit\n\nR20 production note: search operation in West Bengal.\n\nMore than 50 miners became trapped after a blast inside a coal mine\nr20-review\nTop court asks for Air India crash report to be submitted confidentially\n\nBBC News world-asia · 2026-12-16\n\nOpen article\nExport Markdown\nOriginal position saved\nEdit\n\nR20 production note: court report on the Air India crash.\n\nIndia's Supreme Court has asked the agency investigating the 2025 Air India crash\nr20-review\nNew Zealand lays manslaughter charges over Pike River mine disaster\n\nBBC News world-asia · 2026-12-16\n\nOpen article\nExport Markdown\nOriginal position saved\nEdit\n\nR20 production note: Pike River mine disaster charges.\n\nPolice in New Zealand say a man has been arrested and charged with "
+    },
+    {
+      "step": "mobile-search",
+      "overflow": false
+    },
+    {
+      "step": "mobile-knowledge",
+      "overflow": false
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "search-open",
+      "path": "/tmp/r20_final4_evidence/search-open.png",
+      "captured_at": "2026-12-16T04:13:27.792Z"
+    },
+    {
+      "name": "search-saved-results",
+      "path": "/tmp/r20_final4_evidence/search-saved-results.png",
+      "captured_at": "2026-12-16T04:13:38.010Z"
+    },
+    {
+      "name": "search-filtered-results",
+      "path": "/tmp/r20_final4_evidence/search-filtered-results.png",
+      "captured_at": "2026-12-16T04:13:39.094Z"
+    },
+    {
+      "name": "search-notes-before-locate",
+      "path": "/tmp/r20_final4_evidence/search-notes-before-locate.png",
+      "captured_at": "2026-12-16T04:13:40.092Z"
+    },
+    {
+      "name": "search-locate-article",
+      "path": "/tmp/r20_final4_evidence/search-locate-article.png",
+      "captured_at": "2026-12-16T04:13:42.269Z"
+    },
+    {
+      "name": "knowledge-compact",
+      "path": "/tmp/r20_final4_evidence/knowledge-compact.png",
+      "captured_at": "2026-12-16T04:13:43.438Z"
+    },
+    {
+      "name": "knowledge-editor",
+      "path": "/tmp/r20_final4_evidence/knowledge-editor.png",
+      "captured_at": "2026-12-16T04:13:43.771Z"
+    },
+    {
+      "name": "knowledge-export-source",
+      "path": "/tmp/r20_final4_evidence/knowledge-export-source.png",
+      "captured_at": "2026-12-16T04:13:43.970Z"
+    },
+    {
+      "name": "search-mobile",
+      "path": "/tmp/r20_final4_evidence/search-mobile.png",
+      "captured_at": "2026-12-16T04:13:45.027Z"
+    },
+    {
+      "name": "knowledge-mobile",
+      "path": "/tmp/r20_final4_evidence/knowledge-mobile.png",
+      "captured_at": "2026-12-16T04:13:46.079Z"
+    }
+  ],
+  "errors": [],
+  "exports": [
+    {
+      "story_hash": "35:979e9e",
+      "status": 200,
+      "text": "# New Zealand lays manslaughter charges over Pike River mine disaster\n\nhttps://www.bbc.co.uk/news/articles/ckx27depy2p6o\n\n## Notes\n\nR20 production note: Pike River mine disaster charges.\n\n## Tags\n\nr20-review\n\n## Highlights\n\n> Police in New Zealand say a man has been arrested and charged with manslaughter\n\nR20 production: check the court process.\n"
+    }
+  ],
+  "finished_at": "2026-12-16T04:13:46.079Z",
+  "browser_errors": []
+}

@@ -8486,3 +8486,24 @@ msgstr "跳过 %(skipped)s 篇"
 
 msgid "Saved from a translation; the original passage is not marked."
 msgstr "这条摘录来自译文，原文中不会标记。"
+
+msgid "Preview selection"
+msgstr "预览所选内容"
+
+msgid "Summary mode"
+msgstr "摘要模式"
+
+msgctxt "summary mode"
+msgid "Fast overview"
+msgstr "快速概览"
+
+msgctxt "summary mode"
+msgid "Standard"
+msgstr "标准摘要"
+
+msgctxt "summary mode"
+msgid "Detailed"
+msgstr "详细分析"
+
+msgid "Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model."
+msgstr "快速概览会从 %(candidate)s 条可读文章中选取 %(selected)s 条（按来源均衡取最新），其余内容不会发送给模型。"

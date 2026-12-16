@@ -1726,6 +1726,56 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return true;
     },
 
+    highlight_status: function (highlight, text) {
+        var quote = ((highlight && highlight.quote) || '').trim();
+        if (!quote) return 'orphaned';
+        var positions = [];
+        var start = 0;
+        while (positions.length < 5) {
+            var pos = text.indexOf(quote, start);
+            if (pos < 0) break;
+            positions.push(pos);
+            start = pos + Math.max(1, quote.length);
+        }
+        if (!positions.length) return 'orphaned';
+        if (positions.length === 1) return 'anchored';
+        var prefix = ((highlight && highlight.prefix) || '').replace(/\s+/g, ' ');
+        var suffix = ((highlight && highlight.suffix) || '').replace(/\s+/g, ' ');
+        if (prefix || suffix) {
+            var matches = 0;
+            _.each(positions, function (pos) {
+                var before = prefix ? text.slice(Math.max(0, pos - prefix.length), pos) : '';
+                var after = suffix ? text.slice(pos + quote.length, pos + quote.length + suffix.length) : '';
+                if ((!prefix || before.slice(-prefix.length) === prefix) &&
+                    (!suffix || after.slice(0, suffix.length) === suffix)) {
+                    matches += 1;
+                }
+            });
+            if (matches === 1) return 'anchored';
+        }
+        return 'ambiguous';
+    },
+
+    show_highlight_notice: function (highlight, status) {
+        var self = this;
+        var $container = this.$('.NB-story-content-container');
+        if (!$container.length) return;
+        $container.find('.NB-highlight-notice').remove();
+        var message = gettext('The article changed. This saved quote could not be placed automatically:');
+        if (status === 'ambiguous') {
+            message = gettext('This saved quote occurs more than once in the changed article, so it was not marked:');
+        } else if (status === 'translated') {
+            message = gettext('This saved highlight is from a translation and is not marked in the original text:');
+        }
+        var $notice = $('<div class="NB-highlight-notice" role="status"></div>');
+        $notice.append($('<strong></strong>').text(message));
+        $notice.append($('<blockquote></blockquote>').text((highlight && highlight.quote) || ''));
+        if (highlight && highlight.note) {
+            $notice.append($('<div class="NB-highlight-notice-note"></div>').text(highlight.note));
+        }
+        $container.append($notice);
+    },
+
     apply_starred_story_selections: function (force) {
         var highlights = this.model.user_highlights();
         var text_classifiers = this.classifiers && this.classifiers.texts ? _.keys(this.classifiers.texts) : [];
@@ -1746,8 +1796,27 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         $doc.attr('id', 'NB-highlighting');
 
-        // Apply user saved highlights
+        var highlight_id = $.getQueryString('highlight');
+        var plain_text = $doc.text().replace(/\s+/g, ' ').trim();
+        var notice_highlight = null;
+        var notice_status = null;
+        // Apply user saved highlights. Object anchors that no longer match are
+        // never guessed at; the saved quote stays visible in a notice instead.
         _.each(highlights, _.bind(function (highlight, index) {
+            var is_object = highlight && typeof highlight === 'object';
+            var status = 'anchored';
+            if (is_object && highlight.representation && highlight.representation !== 'original') {
+                status = 'translated';
+            } else if (is_object && highlight.quote) {
+                status = this.highlight_status(highlight, plain_text);
+            }
+            if (status !== 'anchored') {
+                if (highlight_id && highlight.id === highlight_id) {
+                    notice_highlight = highlight;
+                    notice_status = status;
+                }
+                return;
+            }
             $doc.mark((highlight && highlight.quote) || highlight, {
                 "className": "NB-highlight",
                 "separateWordSearch": false,
@@ -1759,8 +1828,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 }
             });
         }, this));
+        if (notice_highlight) {
+            this.show_highlight_notice(notice_highlight, notice_status);
+        } else {
+            this.$('.NB-highlight-notice').remove();
+        }
 
-        var highlight_id = $.getQueryString('highlight');
         var story_hash = this.model.get('story_hash');
         if (highlight_id && this._highlight_scrolled_for !== story_hash) {
             this._highlight_scrolled_for = story_hash;

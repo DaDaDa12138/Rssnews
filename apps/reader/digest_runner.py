@@ -280,9 +280,11 @@ def run_digest(digest_id):
                 if stage == "progress":
                     progress(event.get("done", 0), event.get("total", 0))
                     flush_delta()
+                    done, total_batches = event.get("done", 0), event.get("total", 0)
+                    phase = "synthesis" if total_batches <= 1 or done >= total_batches else "analysing"
                     digest_stream.publish(digest.pk, {
-                        "type": "progress", "stage": "generating",
-                        "done": event.get("done", 0), "total": event.get("total", 0),
+                        "type": "progress", "stage": phase, "phase": phase,
+                        "done": done, "total": total_batches,
                         "story_count": sent_count,
                     })
                 elif stage == "delta":

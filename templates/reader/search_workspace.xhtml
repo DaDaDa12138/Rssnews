@@ -1,0 +1,62 @@
+{% extends "reader/app_shell.xhtml" %}
+{% load i18n %}
+
+{% block title %}{% trans "Search" %} · NewsBlur{% endblock %}
+{% block app_section %}{% trans "Search" %}{% endblock %}
+
+{% block app_content %}
+<div class="NB-search-app" id="NB-search-app" data-search-url="{% url 'unified-search' %}">
+  <header class="NB-search-head">
+    <p class="NB-app-kicker">{% trans "Your library" %}</p>
+    <h1>{% trans "Search your reading" %}</h1>
+    <p class="NB-app-lede">{% trans "Find articles, saved stories, highlights and your own notes. Search runs on your library and never calls AI." %}</p>
+  </header>
+
+  <form class="NB-search-form" id="NB-search-form" role="search" action="{% url 'search-page' %}" method="get">
+    <label class="NB-search-main" for="NB-search-input">
+      <span class="NB-sr-only">{% trans "Search" %}</span>
+      <input id="NB-search-input" name="q" type="search" autocomplete="off" maxlength="200"
+             placeholder="{% trans 'Search titles, text, highlights or notes' %}" />
+    </label>
+    <button type="submit" class="NB-button NB-button-primary NB-search-submit">{% trans "Search" %}</button>
+  </form>
+
+  <div class="NB-search-scopes" role="group" aria-label="{% trans 'Search scope' %}">
+    <button type="button" class="NB-search-scope NB-active" data-scope="all" aria-pressed="true">{% trans "All" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="articles" aria-pressed="false">{% trans "Articles" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="saved" aria-pressed="false">{% trans "Saved" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
+  </div>
+
+  <details class="NB-search-filters" id="NB-search-filters">
+    <summary>{% trans "Filters" %}</summary>
+    <div class="NB-search-filter-grid">
+      <label>{% trans "Source" %}
+        <select id="NB-search-source"><option value="">{% trans "All sources" %}</option></select>
+      </label>
+      <label>{% trans "Tag" %}
+        <select id="NB-search-tag"><option value="">{% trans "All tags" %}</option></select>
+      </label>
+      <label>{% trans "From" %}
+        <input id="NB-search-from" type="date" />
+      </label>
+      <label>{% trans "To" %}
+        <input id="NB-search-to" type="date" />
+      </label>
+      <label>{% trans "Sort" %}
+        <select id="NB-search-sort">
+          <option value="relevance">{% trans "Most relevant" %}</option>
+          <option value="recent">{% trans "Most recent" %}</option>
+        </select>
+      </label>
+      <button type="button" class="NB-button NB-button-quiet NB-search-clear" id="NB-search-clear">{% trans "Clear filters" %}</button>
+    </div>
+  </details>
+
+  <p class="NB-search-count" id="NB-search-count" aria-live="polite"></p>
+  <div class="NB-search-results" id="NB-search-results" aria-live="polite"></div>
+  <div class="NB-search-more-wrap">
+    <button type="button" class="NB-button NB-button-quiet" id="NB-search-more" hidden>{% trans "Load more" %}</button>
+  </div>
+</div>
+{% endblock app_content %}

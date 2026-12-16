@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           NET=rssnews-smoke
           cleanup() {
-            docker rm -f smoke-nginx smoke-web smoke-pg smoke-redis >/dev/null 2>&1 || true
+            docker rm -f smoke-nginx smoke-web smoke-ai-worker smoke-ai smoke-pg smoke-redis >/dev/null 2>&1 || true
             docker network rm "$NET" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
@@ -87,6 +87,9 @@ jobs:
             -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only \
             postgres:18
           docker run -d --name smoke-redis --network "$NET" redis:8
+          docker run -d --name smoke-ai --network "$NET" \
+            -e MOCK_AI_MODE=slow_stream -v "$GITHUB_WORKSPACE/deploy/test:/app:ro" \
+            python:3.13-slim python /app/mock_ai.py
           for i in $(seq 1 40); do
             docker exec smoke-pg pg_isready -U newsblur >/dev/null 2>&1 && break
             sleep 2
@@ -100,12 +103,18 @@ jobs:
             -e POSTGRES_HOST=smoke-pg -e POSTGRES_PORT=5432
             -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only
             -e REDIS_HOST=smoke-redis -e REDIS_PORT=6379
-            -e AI_ENABLED=False -e PUSH_ENABLED=False)
+            -e AI_ENABLED=True -e PUSH_ENABLED=False \
+            -e AI_BASE_URL=http://smoke-ai:8899/v1 -e AI_API_KEY=integration-test-key-not-a-real-secret \
+            -e AI_MODEL=mock-model -e AI_TIMEOUT=30 -e AI_MAX_TOKENS=512 -e AI_MAX_INPUT_CHARS=4000 \
+            -e AI_DIGEST_COOLDOWN_SECONDS=0 -e AI_WORKER_ENABLED=True \
+            -e AI_DAILY_TOKEN_BUDGET=0 -e AI_MONTHLY_TOKEN_BUDGET=0 -e AI_ALLOW_UNBOUNDED_BUDGET=True)
           docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE_REPO:$IMAGE_TAG" \
             python manage.py migrate --noinput
           docker run -d --name smoke-web --network "$NET" -p 18080:8000 "${ENV[@]}" \
             "$IMAGE_REPO:$IMAGE_TAG" gunicorn -c config/gunicorn_conf.py -b 0.0.0.0:8000 \
             --workers 1 --threads 2 newsblur_web.wsgi:application
+          docker run -d --name smoke-ai-worker --network "$NET" "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" celery -A newsblur_web worker --pool=solo --loglevel=INFO --hostname=ai@%h -Q ai
           for i in $(seq 1 40); do
             curl -fsS http://127.0.0.1:18080/_health/live >/dev/null 2>&1 && break
             sleep 2
@@ -168,7 +177,7 @@ jobs:
           TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
           docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
           STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
-          SMOKE_R18=1 SMOKE_R19=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
             SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
             SMOKE_STORY_HASH="$STORY_HASH" \
             node tests/browser/smoke.mjs

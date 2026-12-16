@@ -8,9 +8,8 @@
 <div class="NB-knowledge" role="region" aria-label="{% trans 'Highlights and notes' %}">
   <header class="NB-knowledge-head">
     <div>
-      <p class="NB-app-kicker">{% trans "Knowledge" %}</p>
       <h1>{% trans "Highlights & notes" %}</h1>
-      <p class="NB-app-lede">{% trans "Search what you marked while reading, edit your notes and tags, then jump back to the exact passage." %}</p>
+      <p class="NB-app-meta">{% trans "Search your saved quotes and notes, edit them, and jump back to the passage." %}</p>
     </div>
   </header>
 
@@ -30,6 +29,7 @@
       <select id="NB-knowledge-tag"><option value="">{% trans "All tags" %}</option></select>
     </label>
     <p class="NB-knowledge-count" id="NB-knowledge-count" aria-live="polite"></p>
+    <a class="NB-knowledge-search-all" href="/search/?scope=notes">{% trans "Search everything" %}</a>
   </div>
 
   <div class="NB-knowledge-list" id="NB-knowledge-list" aria-live="polite">

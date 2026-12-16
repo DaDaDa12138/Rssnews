@@ -489,6 +489,30 @@ class GenerateTests(DigestBase):
         self.assertEqual(payload["content"]["scanned"], 1)
         call.assert_not_called()
 
+    def test_fast_preview_selects_a_bounded_source_balanced_core(self):
+        for index in range(18):
+            self.story(self.feed_a, "Alpha story %s" % index, hours_ago=index + 1)
+            self.story(self.feed_b, "Beta story %s" % index, hours_ago=index + 1)
+        with patch.object(ai_summary, "call_model") as call:
+            fast = self.post("/reader/ai/digest/preview", {
+                "feed_ids": [self.feed_a.pk, self.feed_b.pk], "window_hours": 48,
+                "options": {"unread_only": False, "depth": "fast"},
+            })
+            standard = self.post("/reader/ai/digest/preview", {
+                "feed_ids": [self.feed_a.pk, self.feed_b.pk], "window_hours": 48,
+                "options": {"unread_only": False, "depth": "standard"},
+            })
+        self.assertEqual(fast["code"], 1)
+        self.assertEqual(fast["content"]["readable"], 36)
+        self.assertLessEqual(fast["content"]["sent"], 24)
+        self.assertEqual(fast["content"]["sent"], fast["fast_limit"]["selected_stories"])
+        self.assertEqual(fast["fast_limit"]["candidate_stories"], 36)
+        self.assertEqual(fast["fast_limit"]["mode"], "fast")
+        self.assertEqual(fast["total"], fast["content"]["sent"])
+        self.assertEqual(standard["content"]["sent"], 36)
+        self.assertIsNone(standard.get("fast_limit"))
+        call.assert_not_called()
+
     def test_preview_reports_title_only_without_calling_the_provider(self):
         self.story(self.feed_a, "A copied headline that is long enough to pass a naive length check",
                    content="A copied headline that is long enough to pass a naive length check")
@@ -848,6 +872,16 @@ class StreamTests(DigestBase):
         self.assertEqual(events[0]["count"], 1)
         self.assertEqual([event["stage"] for event in events][-1], "result")
         self.assertEqual(events[-1]["text"], "监管是这半个月最硬的一条线。")
+
+
+class PartialDigestTests(SimpleTestCase):
+    def test_length_finish_reason_marks_the_result_partial(self):
+        complete = ai_summary._digest_payload("• One\nAlpha: line", [], 1, "stop")
+        partial = ai_summary._digest_payload("• One\nAlpha: line", [], 1, "length")
+        self.assertFalse(complete["partial"])
+        self.assertEqual(complete["finish_reason"], "stop")
+        self.assertTrue(partial["partial"])
+        self.assertEqual(partial["finish_reason"], "length")
 
 
 class HistoryStatusJsTests(SimpleTestCase):

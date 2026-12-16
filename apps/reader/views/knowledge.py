@@ -53,7 +53,10 @@ def knowledge_library(request):
     for row in saved:
         highlights = [_normalize_highlight(item) for item in (row.highlights or [])]
         note = row.user_notes or ""
-        tags = sorted(tags_by_hash.get(row.story_hash, []))
+        tags = sorted(
+            set(tags_by_hash.get(row.story_hash, []))
+            | {str(tag) for tag in (row.user_tags or []) if str(tag)}
+        )
         if not (highlights or note or tags):
             continue
         if tag and tag not in tags:

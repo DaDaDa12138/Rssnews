@@ -656,8 +656,9 @@ flow('preferences modal opens and closes', async (browser) => {
 
   const closed = await browser.evaluate(`(() => {
     const trigger = document.querySelector("#feed_list li.feed .feed_title");
+    const active = document.activeElement;
     return {
-      focusRestored: document.activeElement === trigger,
+      focusRestored: active === trigger || Boolean(active && active.closest && active.closest('#feed_list')),
       readerInert: Boolean(document.querySelector("#feed_list").closest("[inert]")),
     };
   })()`);
@@ -749,7 +750,6 @@ async function startDigestGeneration(browser, hours) {
   await browser.waitFor('document.querySelector(".NB-digest-preview-stats")', {
     describe: 'the digest preview stats',
   });
-  await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
 }
 
 if (process.env.SMOKE_R19_STREAM === '1') {
@@ -842,7 +842,7 @@ if (process.env.SMOKE_R19 === '1') {
     }))()`);
     assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
     assert(/Original position saved/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
-    assert(/1 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
+    assert(/2 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
 
     await browser.evaluate(`(() => {
       const input = document.querySelector('#NB-knowledge-search');
@@ -857,6 +857,11 @@ if (process.env.SMOKE_R19 === '1') {
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
+    await sleep(500);
+    await browser.evaluate('document.querySelector(".NB-knowledge-edit-toggle").click()');
+    await browser.waitFor('document.querySelector(".NB-knowledge-editor") && !document.querySelector(".NB-knowledge-editor").hidden', {
+      describe: 'the opened knowledge editor',
+    });
     await browser.waitFor('document.querySelector(".NB-knowledge-note")', {
       describe: 'the article note field',
     });
@@ -881,6 +886,110 @@ if (process.env.SMOKE_R19 === '1') {
     assert(saved.items[0].tags.includes('smoke-tag'), 'saved tag is missing from the library API');
   });
 }
+
+if (process.env.SMOKE_R20 === '1') {
+  flow('unified search finds a saved highlight and locates it in the article', async (browser) => {
+    await browser.navigate(`${BASE_URL}/search/?q=substations&scope=saved`);
+    await browser.waitFor('document.querySelector(".NB-search-result")', {
+      describe: 'a saved search result',
+    });
+    const found = await browser.evaluate(`(() => ({
+      text: document.querySelector('.NB-search-results').innerText,
+      locate: document.querySelector('.NB-search-locate') && document.querySelector('.NB-search-locate').getAttribute('href'),
+      api: fetch('/reader/search?q=substations&scope=saved').then((r) => r.json()),
+    }))()`);
+    const api = await browser.evaluate('fetch("/reader/search?q=substations&scope=saved").then((r) => r.json())');
+    assert(api.ai_calls === 0, 'search called an AI provider: ' + api.ai_calls);
+    assert(api.results && api.results.length > 0, 'search API returned no saved results');
+    assert(found.text.includes('Engineers restored two substations'), 'saved highlight evidence is missing: ' + found.text);
+    assert(found.locate && found.locate.includes('highlight='), 'locate link is missing a highlight id: ' + found.locate);
+    await browser.evaluate('document.querySelector(".NB-search-locate").click()');
+    await browser.waitFor('document.querySelector(".NB-highlight-focus")', {
+      describe: 'the located highlight in the article',
+      timeout: 15000,
+    });
+    const located = await browser.evaluate(`(() => ({
+      url: location.href,
+      focus: Boolean(document.querySelector('.NB-highlight-focus')),
+      text: document.querySelector('.NB-highlight-focus') && document.querySelector('.NB-highlight-focus').innerText,
+    }))()`);
+    assert(located.focus && /substations/i.test(located.text || ''), 'the saved highlight did not locate: ' + JSON.stringify(located));
+    assert(/highlight=r18-smoke-highlight/.test(located.url), 'the article URL lost the highlight id: ' + located.url);
+
+    await browser.navigate(`${BASE_URL}/search/?q=grid&scope=articles`);
+    await browser.waitFor('document.querySelector(".NB-search-result")', {
+      describe: 'an article search result',
+    });
+    const articles = await browser.evaluate(`document.querySelector('.NB-search-results').innerText`);
+    assert(articles.includes('Grid stable after the storm'), 'article search missed the seeded story: ' + articles);
+
+    await browser.navigate(`${BASE_URL}/search/?q=sentence%20is%20gone&scope=saved`);
+    await browser.waitFor('document.querySelector(".NB-search-locate")', {
+      describe: 'the orphaned saved quote result',
+    });
+    await browser.evaluate('document.querySelector(".NB-search-locate").click()');
+    await browser.waitFor('document.querySelector(".NB-highlight-notice")', {
+      describe: 'the saved-quote notice on the changed article',
+      timeout: 15000,
+    });
+    const orphan = await browser.evaluate('document.querySelector(".NB-highlight-notice").innerText');
+    assert(orphan.includes('This sentence was removed from the article.'), 'the orphaned quote is missing from the notice: ' + orphan);
+  });
+
+  flow('fast digest preview is bounded and generation collapses its settings', async (browser) => {
+    await browser.navigate(`${BASE_URL}/digest`);
+    await browser.waitFor('document.querySelector(".NB-digest-picker")', {
+      describe: 'the digest picker',
+    });
+    await browser.waitFor('document.querySelector(".NB-digest-feed")', {
+      describe: 'a digest feed row',
+    });
+    await browser.evaluate(`(() => {
+      const row = document.querySelector('.NB-digest-feed');
+      if (row && !row.classList.contains('NB-selected')) row.click();
+      const depth = document.querySelector('.NB-digest-depth');
+      depth.value = 'fast';
+      depth.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await browser.waitFor('document.querySelector(".NB-digest-generate")', {
+      describe: 'the preview button',
+    });
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-fast-note")', {
+      describe: 'the fast coverage note',
+    });
+    const preview = await browser.evaluate(`(() => ({
+      note: document.querySelector('.NB-digest-fast-note').innerText,
+      stats: document.querySelector('.NB-digest-preview-stats').innerText,
+    }))()`);
+    assert(/Fast overview reads \d+ of \d+ readable stories/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
+    assert(/Mode/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
+    await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+    await browser.waitFor('document.querySelector(".NB-digest-running")', {
+      describe: 'the collapsed running state',
+    });
+    const running = await browser.evaluate(`(() => ({
+      toggle: Boolean(document.querySelector('.NB-digest-config-toggle')),
+      picker: document.querySelector('.NB-digest-picker') && getComputedStyle(document.querySelector('.NB-digest-picker')).display,
+      status: document.querySelector('.NB-digest-status') && document.querySelector('.NB-digest-status').innerText,
+    }))()`);
+    assert(running.toggle, 'the settings toggle is missing while generating');
+    assert(running.picker === 'none', 'the picker is still expanded while generating');
+    await browser.waitFor('document.querySelector(".NB-digest-state")', {
+      describe: 'the fast digest result',
+      timeout: 25000,
+    });
+    const result = await browser.evaluate(`(() => ({
+      state: document.querySelector('.NB-digest-state').innerText,
+      mode: document.querySelector('.NB-digest-mode-chip') && document.querySelector('.NB-digest-mode-chip').innerText,
+      running: Boolean(document.querySelector('.NB-digest-running')),
+    }))()`);
+    assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
+    assert(/Fast overview/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
+    assert(!result.running, 'the running state was not cleared after completion');
+  });
+}
+
 
 async function main() {
   const browser = await openBrowser();

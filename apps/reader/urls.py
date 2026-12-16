@@ -57,6 +57,7 @@ urlpatterns = [
     re_path(r"^mark_stories_as_unread", views.mark_stories_as_unread, name="mark-stories-as-unread"),
     re_path(r"^mark_story_as_starred", views.mark_story_as_starred, name="mark-story-as-starred"),
     re_path(r"^mark_story_hash_as_starred", views.mark_story_hash_as_starred, name="mark-story-hash-as-starred"),
+    re_path(r"^search/?$", views.unified_search, name="unified-search"),
     re_path(r"^knowledge/highlights/?$", views.knowledge_highlights, name="knowledge-highlights"),
     re_path(r"^knowledge/export/?$", views.knowledge_export, name="knowledge-export"),
     re_path(r"^knowledge/library/?$", views.knowledge_library, name="knowledge-library"),

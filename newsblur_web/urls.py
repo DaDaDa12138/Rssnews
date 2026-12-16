@@ -34,6 +34,7 @@ urlpatterns = [
     # accepted here too; otherwise a reload or a shared link 404s.
     re_path(r"^site/(?P<feed_id>\d+)?(?:/(?P<slug>[^/]+))?/?$", reader_views.index),
     re_path(r"^folder/(?P<folder_name>[^/]+)?/?$", reader_views.index, name="folder"),
+    re_path(r"^search/?$", reader_views.unified_search_page, name="search-page"),
     re_path(r"^saved/knowledge/?$", reader_views.knowledge_page, name="knowledge-page"),
     re_path(r"^saved/(?P<tag_name>[^/]+)?/?$", reader_views.index, name="saved-stories-tag"),
     re_path(r"^saved/?$", reader_views.index),

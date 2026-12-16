@@ -13,6 +13,7 @@
         timer: null,
         loading: false,
         items: [],
+        open_hashes: {},
 
         init: function () {
             if (!$('.NB-knowledge').length) return;
@@ -37,12 +38,19 @@
                 this.tag = this.$tag.val() || '';
                 this.load(true);
             }, this));
+            this.$search.on('input', _.bind(function () {
+                var link = document.querySelector('.NB-knowledge-search-all');
+                if (!link) return;
+                var q = this.$search.val().trim();
+                link.href = '/search/?scope=notes' + (q ? '&q=' + encodeURIComponent(q) : '');
+            }, this));
             this.$more.on('click', _.bind(function () { this.load(false); }, this));
             this.$list.on('click', '.NB-knowledge-tag-remove', _.bind(this.remove_tag, this));
             this.$list.on('click', '.NB-knowledge-tag-add', _.bind(this.add_tag, this));
             this.$list.on('click', '.NB-knowledge-note-save', _.bind(this.save_article_note, this));
             this.$list.on('click', '.NB-knowledge-highlight-note-save', _.bind(this.save_highlight_note, this));
             this.$list.on('click', '.NB-knowledge-highlight-delete', _.bind(this.delete_highlight, this));
+            this.$list.on('click', '.NB-knowledge-edit-toggle', _.bind(this.toggle_editor, this));
             this.load(true);
         },
 
@@ -134,32 +142,80 @@
             return url;
         },
 
-        render_item: function (item) {
+        truncate: function (text, length) {
+            text = (text || '').replace(/\s+/g, ' ').trim();
+            return text.length > length ? text.slice(0, length - 1) + '…' : text;
+        },
+
+        fill_summary: function ($summary, item) {
+            $summary.empty();
+            if (item.note) {
+                $summary.append($.make('p', { className: 'NB-knowledge-summary-note' }, this.truncate(item.note, 260)));
+            }
+            if (item.highlights && item.highlights.length) {
+                var $quotes = $.make('div', { className: 'NB-knowledge-summary-highlights' });
+                _.each(item.highlights.slice(0, 2), function (highlight) {
+                    var quote = highlight.quote || '';
+                    if (quote) {
+                        $quotes.append($.make('blockquote', { className: 'NB-knowledge-summary-quote' }, this.truncate(quote, 220)));
+                    }
+                    if (highlight.note) {
+                        $quotes.append($.make('p', { className: 'NB-knowledge-summary-hnote' }, [
+                            gettext('Highlight note: '),
+                            this.truncate(highlight.note, 180)
+                        ]));
+                    }
+                }, this);
+                if (item.highlights.length > 2) {
+                    $quotes.append($.make('span', { className: 'NB-app-meta' },
+                        interpolate(gettext('+%(count)s more highlights'), { count: item.highlights.length - 2 }, true)));
+                }
+                $summary.append($quotes);
+            }
+            if (item.tags && item.tags.length) {
+                var $tags = $.make('div', { className: 'NB-knowledge-summary-tags' });
+                _.each(item.tags, function (tag) {
+                    $tags.append($.make('span', { className: 'NB-knowledge-tag' }, '#' + tag));
+                });
+                $summary.append($tags);
+            }
+            if (!$summary.children().length) {
+                $summary.append($.make('p', { className: 'NB-app-meta' }, gettext('No note or highlight yet. Open the editor to add one.')));
+            }
+        },
+
+        update_summary: function ($item, item) {
+            $item.find('.NB-knowledge-summary').replaceWith(this.summary_for(item));
+        },
+
+        summary_for: function (item) {
+            var $summary = $.make('div', { className: 'NB-knowledge-summary' });
+            if (item.note) {
+                $summary.append($.make('p', { className: 'NB-knowledge-summary-note' }, item.note));
+            } else {
+                $summary.append($.make('p', { className: 'NB-knowledge-summary-note NB-app-meta' }, gettext('No story note yet.')));
+            }
+            if (item.highlights && item.highlights.length) {
+                $summary.append($.make('blockquote', { className: 'NB-knowledge-summary-quote' },
+                    item.highlights[0].quote || ''));
+                if (item.highlights.length > 1) {
+                    $summary.append($.make('p', { className: 'NB-app-meta' },
+                        interpolate(gettext('%(count)s more highlights'), { count: item.highlights.length - 1 }, true)));
+                }
+            }
+            if (item.tags && item.tags.length) {
+                var $tags = $.make('div', { className: 'NB-knowledge-tags NB-knowledge-summary-tags' });
+                _.each(item.tags, function (tag) {
+                    $tags.append($.make('span', { className: 'NB-knowledge-tag' }, tag));
+                });
+                $summary.append($tags);
+            }
+            return $summary;
+        },
+
+        editor_for: function (item) {
             var self = this;
-            var $item = $.make('article', { className: 'NB-knowledge-item' });
-            $item.data('item', item);
-            var $title = $.make('a', {
-                href: this.article_url(item),
-                className: 'NB-knowledge-title'
-            }, item.story_title || gettext('Untitled story'));
-            var $head = $.make('header', { className: 'NB-knowledge-item-head' }, [
-                $.make('h2', {}, [$title]),
-                $.make('p', { className: 'NB-app-meta' }, [
-                    item.feed_title || gettext('Saved story'),
-                    ' · ',
-                    (item.starred_date || '').slice(0, 10)
-                ])
-            ]);
-
-            var $tools = $.make('div', { className: 'NB-knowledge-item-tools' }, [
-                $.make('a', {
-                    href: this.url('knowledge-export') + '?story_hash=' + encodeURIComponent(item.story_hash),
-                    className: 'NB-app-link'
-                }, gettext('Export Markdown')),
-                $.make('span', { className: 'NB-knowledge-anchor-state' },
-                    item.anchored ? gettext('Original position saved') : gettext('Text match only'))
-            ]);
-
+            var $editor = $.make('div', { className: 'NB-knowledge-editor' }).prop('hidden', true);
             var $tags = $.make('div', { className: 'NB-knowledge-tags' });
             _.each(item.tags, function (tag) {
                 $tags.append($.make('span', { className: 'NB-knowledge-tag' }, [
@@ -224,9 +280,66 @@
                 $block.append($note, $actions);
                 $highlights.append($block);
             });
+            $editor.append($tags, $article_note_row, $highlights);
+            return $editor;
+        },
 
-            $item.append($head, $tools, $tags, $article_note_row, $highlights);
+        render_item: function (item) {
+            var $item = $.make('article', { className: 'NB-knowledge-item' });
+            $item.data('item', item);
+            var $title = $.make('a', {
+                href: this.article_url(item),
+                className: 'NB-knowledge-title'
+            }, item.story_title || gettext('Untitled story'));
+            var $head = $.make('header', { className: 'NB-knowledge-item-head' }, [
+                $.make('h2', {}, [$title]),
+                $.make('p', { className: 'NB-app-meta' }, [
+                    item.feed_title || gettext('Saved story'),
+                    ' · ',
+                    (item.starred_date || '').slice(0, 10)
+                ])
+            ]);
+
+            var $tools = $.make('div', { className: 'NB-knowledge-item-tools' }, [
+                $.make('a', {
+                    href: this.article_url(item),
+                    className: 'NB-app-link'
+                }, gettext('Open article')),
+                $.make('a', {
+                    href: this.url('knowledge-export') + '?story_hash=' + encodeURIComponent(item.story_hash),
+                    className: 'NB-app-link'
+                }, gettext('Export Markdown')),
+                $.make('span', { className: 'NB-knowledge-anchor-state' },
+                    item.anchored ? gettext('Original position saved') : gettext('Text match only')),
+                $.make('button', {
+                    type: 'button', className: 'NB-knowledge-edit-toggle', 'aria-expanded': 'false'
+                }, gettext('Edit'))
+            ]);
+
+            var $editor = this.editor_for(item);
+            if (this.open_hashes[item.story_hash]) {
+                $editor.prop('hidden', false);
+                $tools.find('.NB-knowledge-edit-toggle').attr('aria-expanded', 'true').text(gettext('Done'));
+            }
+            $item.append($head, $tools, this.summary_for(item), $editor);
             return $item;
+        },
+
+        toggle_editor: function (e) {
+            e.preventDefault();
+            var $toggle = $(e.target).closest('.NB-knowledge-edit-toggle');
+            var $item = $toggle.closest('.NB-knowledge-item');
+            var item = $item.data('item');
+            var $editor = $item.find('.NB-knowledge-editor');
+            var open = $editor.prop('hidden');
+            $editor.prop('hidden', !open);
+            $toggle.attr('aria-expanded', open ? 'true' : 'false').text(open ? gettext('Done') : gettext('Edit'));
+            if (open) {
+                this.open_hashes[item.story_hash] = true;
+                $editor.find('.NB-knowledge-note').trigger('focus');
+            } else {
+                delete this.open_hashes[item.story_hash];
+            }
         },
 
         item_for: function (el) {
@@ -236,7 +349,7 @@
         save_article_note: function (e) {
             e.preventDefault();
             var self = this;
-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
+            var $item = $(e.target).closest('.NB-knowledge-item');
             var item = $item.data('item');
             var note = $item.find('.NB-knowledge-note').val();
             this.post(this.url('knowledge-story'), {
@@ -250,6 +363,7 @@
                 }
                 item.note = data.note;
                 item.starred_updated = data.starred_updated;
+                self.update_summary($item, item);
                 self.notice($item, gettext('Note saved.'));
             }).fail(function () {
                 self.error($item, gettext('Could not save the note.'));
@@ -259,8 +373,8 @@
         save_highlight_note: function (e) {
             e.preventDefault();
             var self = this;
-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
-            var $block = $(e.currentTarget).closest('.NB-knowledge-highlight');
+            var $item = $(e.target).closest('.NB-knowledge-item');
+            var $block = $(e.target).closest('.NB-knowledge-highlight');
             var item = $item.data('item');
             var highlight = $block.data('highlight');
             var note = $block.find('.NB-knowledge-highlight-note').val();
@@ -276,6 +390,7 @@
                     return;
                 }
                 highlight.note = note;
+                self.update_summary($item, item);
                 self.notice($item, gettext('Highlight note saved.'));
             }).fail(function () {
                 self.error($item, gettext('Could not save the highlight note.'));
@@ -285,8 +400,8 @@
         delete_highlight: function (e) {
             e.preventDefault();
             var self = this;
-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
-            var $block = $(e.currentTarget).closest('.NB-knowledge-highlight');
+            var $item = $(e.target).closest('.NB-knowledge-item');
+            var $block = $(e.target).closest('.NB-knowledge-highlight');
             var item = $item.data('item');
             var highlight = $block.data('highlight');
             if (!window.confirm(gettext('Delete this highlight? The saved story and its notes stay.'))) return;
@@ -309,7 +424,7 @@
         add_tag: function (e) {
             e.preventDefault();
             var self = this;
-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
+            var $item = $(e.target).closest('.NB-knowledge-item');
             var item = $item.data('item');
             var tag = $item.find('.NB-knowledge-tag-input').val().trim();
             if (!tag) return;
@@ -322,6 +437,7 @@
                     return;
                 }
                 item.tags = data.tags || [];
+                self.open_hashes[item.story_hash] = true;
                 self.load(true);
             }).fail(function () {
                 self.error($item, gettext('Could not add the tag.'));
@@ -331,9 +447,9 @@
         remove_tag: function (e) {
             e.preventDefault();
             var self = this;
-            var $item = $(e.currentTarget).closest('.NB-knowledge-item');
+            var $item = $(e.target).closest('.NB-knowledge-item');
             var item = $item.data('item');
-            var tag = $(e.currentTarget).data('tag');
+            var tag = $(e.target).closest('.NB-knowledge-tag-remove').data('tag');
             this.post(this.url('remove-story-tag'), {
                 story_hash: item.story_hash,
                 tag: tag
@@ -343,6 +459,7 @@
                     return;
                 }
                 item.tags = data.tags || [];
+                self.open_hashes[item.story_hash] = true;
                 self.load(true);
             }).fail(function () {
                 self.error($item, gettext('Could not remove the tag.'));

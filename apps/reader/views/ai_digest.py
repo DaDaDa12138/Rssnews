@@ -204,7 +204,14 @@ def _options(payload, n_feeds=1):
         max_stories = max(0, min(int(options.get("max_stories") or 0), HARD_MAX_STORIES))
     except (TypeError, ValueError):
         max_stories = 0
-    length = options.get("length") if options.get("length") in ("brief", "detailed") else "brief"
+    depth = options.get("depth") or options.get("length") or "standard"
+    if depth == "brief":
+        depth = "standard"
+    if depth not in ("fast", "standard", "detailed"):
+        depth = "standard"
+    length = options.get("length") if options.get("length") in ("brief", "detailed") else (
+        "detailed" if depth == "detailed" else "brief"
+    )
     source_languages = ai_language.normalize_languages(
         options.get("source_languages") or options.get("source_language")
     )
@@ -212,7 +219,7 @@ def _options(payload, n_feeds=1):
         "per_feed": per_feed,
         "max_stories": max_stories,
         "length": length,
-        "depth": options.get("depth") if options.get("depth") in ("brief", "detailed") else length,
+        "depth": depth,
         "unread_only": bool(options.get("unread_only", False)),
         "language": options.get("language") if isinstance(options.get("language"), str) else "",
         "source_languages": source_languages,
@@ -398,6 +405,57 @@ def ai_digest_feeds(request):
     )
 
 
+FAST_MAX_STORIES = 24
+FAST_MAX_CHARS = 9000
+
+
+def _fast_groups(groups):
+    """Pick a bounded, source-balanced core for the fast overview.
+
+    The selection is deliberately transparent: one newest story from each source,
+    then the next one, until the story or character budget is reached. It never
+    claims to have read the whole window.
+    """
+    candidate_total = sum(len(group.get("stories") or []) for group in groups)
+    queues = [list(group.get("stories") or []) for group in groups]
+    selected = [[] for _ in groups]
+    used_chars = 0
+    used_stories = 0
+    exhausted = False
+    while not exhausted:
+        progressed = False
+        for index, queue in enumerate(queues):
+            if not queue:
+                continue
+            progressed = True
+            story = queue.pop(0)
+            cost = len(ai_summary._digest_item_line(story))
+            if used_stories >= FAST_MAX_STORIES or (used_stories and used_chars + cost > FAST_MAX_CHARS):
+                exhausted = True
+                break
+            selected[index].append(story)
+            used_chars += cost
+            used_stories += 1
+            if used_stories >= FAST_MAX_STORIES or used_chars >= FAST_MAX_CHARS:
+                exhausted = True
+                break
+        if not progressed:
+            break
+    result = []
+    for group, stories in zip(groups, selected):
+        if stories:
+            result.append({**group, "stories": stories})
+    return result, {
+        "mode": "fast",
+        "strategy": "source_balanced_newest",
+        "candidate_stories": candidate_total,
+        "selected_stories": used_stories,
+        "selected_chars": used_chars,
+        "max_stories": FAST_MAX_STORIES,
+        "max_chars": FAST_MAX_CHARS,
+    }
+
+
 def collect_groups(user_id, feed_ids, since, until, options, stats=None):
     """Everything the digest will read, grouped per source."""
     from apps.rss_feeds.models import Feed
@@ -460,6 +518,12 @@ def _prepare_digest(request, payload, preview=False):
     scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
     raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
     groups, content_counts, state = ai_content.classify_selection(raw_groups)
+    if options.get("depth") == "fast":
+        candidate_readable = sum(len(group.get("stories") or []) for group in groups)
+        groups, fast_limit = _fast_groups(groups)
+        options["fast_limit"] = fast_limit
+    else:
+        candidate_readable = None
     window_counts = _counts_in_window(feed_ids, since)
     content_counts = dict(content_counts)
     content_counts.update({
@@ -469,8 +533,11 @@ def _prepare_digest(request, payload, preview=False):
         "language_excluded": scan_stats.get("language_excluded", 0),
         "unread_excluded": scan_stats.get("unread_excluded", 0),
         "scan_truncated": bool(scan_stats.get("scan_truncated")),
-        "sent": content_counts["readable"],
+        "sent": sum(len(group.get("stories") or []) for group in groups),
     })
+    if candidate_readable is not None:
+        content_counts["candidate_readable"] = candidate_readable
+        content_counts["fast_limit"] = options["fast_limit"]
     if not groups:
         return dict(
             code=-1,
@@ -594,6 +661,7 @@ def ai_digest_preview(request):
         content=ctx.get("content") or {},
         state=ctx.get("state") or ai_content.NORMAL_MULTI,
         state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
+        fast_limit=ctx["options"].get("fast_limit"),
         estimated_tokens=max(1, chars // 4),
         sample=sample,
         manifest_key=manifest_key,

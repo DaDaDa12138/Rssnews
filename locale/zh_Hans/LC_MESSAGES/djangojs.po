@@ -8408,3 +8408,81 @@ msgstr "预览快照"
 
 msgid "live picker counts may differ as feeds update."
 msgstr "实时选择器的计数可能随订阅源更新而变化。"
+
+msgid "All sources"
+msgstr "全部来源"
+
+msgid "All tags"
+msgstr "全部标签"
+
+msgid "Article text"
+msgstr "文章正文"
+
+msgid "My note"
+msgstr "我的笔记"
+
+msgid "Highlight note"
+msgstr "划线笔记"
+
+msgid "Locate highlight"
+msgstr "定位划线"
+
+msgid "Open saved quote"
+msgstr "打开已保存摘录"
+
+msgid "Original passage changed; the saved quote is preserved."
+msgstr "原文已变化，已保存的摘录仍保留。"
+
+msgid "Several matching passages; open to check the saved quote."
+msgstr "有多处匹配段落，请打开核对已保存摘录。"
+
+msgid "Read"
+msgstr "已读"
+
+msgid "Open article"
+msgstr "打开文章"
+
+msgid "Knowledge workspace"
+msgstr "知识工作区"
+
+msgid "No matches in your library. Try a shorter term or a different scope."
+msgstr "你的资料库中没有匹配项。请尝试更短的关键词或切换范围。"
+
+msgid "Your library has no items for these filters."
+msgstr "你的资料库中没有符合这些筛选条件的内容。"
+
+msgid "%(shown)s shown · %(total)s candidates in this window"
+msgstr "显示 %(shown)s 条 · 当前窗口内 %(total)s 条候选"
+
+msgid "%(shown)s shown · bounded recent window"
+msgstr "显示 %(shown)s 条 · 仅限最近的有界窗口"
+
+msgid "Searching…"
+msgstr "正在搜索…"
+
+msgid "Search could not load. Check your connection and try again."
+msgstr "搜索加载失败，请检查网络后重试。"
+
+msgid "%(count)s highlight"
+msgstr "%(count)s 条划线"
+
+msgid "%(count)s highlights"
+msgstr "%(count)s 条划线"
+
+msgid "The article changed. This saved quote could not be placed automatically:"
+msgstr "文章已变化，这条保存的摘录无法自动定位："
+
+msgid "This saved quote occurs more than once in the changed article, so it was not marked:"
+msgstr "文章变化后这句摘录出现多次，因此没有标记："
+
+msgid "This saved highlight is from a translation and is not marked in the original text:"
+msgstr "这条划线来自译文，不会在原文中标记："
+
+msgid "Sent %(sent)s of %(picked)s picked stories"
+msgstr "已发送 %(sent)s / 已选 %(picked)s 篇"
+
+msgid "%(skipped)s skipped"
+msgstr "跳过 %(skipped)s 篇"
+
+msgid "Saved from a translation; the original passage is not marked."
+msgstr "这条摘录来自译文，原文中不会标记。"

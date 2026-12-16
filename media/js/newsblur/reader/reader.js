@@ -2554,6 +2554,7 @@
 
             // NEWSBLUR.log(['post_open_starred_stories', data.stories.length, first_load]);
             this.flags['opening_feed'] = false;
+            this.load_next_after_load();
             if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                 this.select_story_in_feed();
             }

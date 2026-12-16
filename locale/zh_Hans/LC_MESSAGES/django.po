@@ -7351,3 +7351,57 @@ msgstr "笔记"
 
 msgid "Highlights"
 msgstr "划线"
+
+msgid "All sources"
+msgstr "全部来源"
+
+msgid "All tags"
+msgstr "全部标签"
+
+msgid "Articles"
+msgstr "文章"
+
+msgid "Clear filters"
+msgstr "清除筛选"
+
+msgid "Find articles, saved stories, highlights and your own notes. Search runs on your library and never calls AI."
+msgstr "查找文章、收藏、划线和你自己的笔记。搜索在你的资料库中运行，不会调用 AI。"
+
+msgid "From"
+msgstr "从"
+
+msgid "Highlights & notes"
+msgstr "划线与笔记"
+
+msgid "Load more"
+msgstr "加载更多"
+
+msgid "Most recent"
+msgstr "最近"
+
+msgid "Most relevant"
+msgstr "最相关"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Search your reading"
+msgstr "搜索你的阅读"
+
+msgid "Sort"
+msgstr "排序"
+
+msgid "To"
+msgstr "至"
+
+msgid "Your library"
+msgstr "你的资料库"
+
+msgid "The article changed. This saved quote could not be placed automatically:"
+msgstr "文章已变化，这条保存的摘录无法自动定位："
+
+msgid "This saved quote occurs more than once in the changed article, so it was not marked:"
+msgstr "文章变化后这句摘录出现多次，因此没有标记："
+
+msgid "This saved highlight is from a translation and is not marked in the original text:"
+msgstr "这条划线来自译文，不会在原文中标记："

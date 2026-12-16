@@ -24,6 +24,7 @@ PARAMETERIZED_ROUTES = {
     "feed-statistics-embedded": "/rss_feeds/statistics_embedded/{feed_id}",
     "favicon": "/rss_feeds/icon/{id}",
     "folder_rss": "/reader/folder_rss/{user_id}/{secret_token}/{unread_filter}/{folder_title}",
+    "unified-search": "/reader/search",
     "ai-digest-detail": "/reader/ai/digest/{digest_id}",
     "ai-digest-events": "/reader/ai/digest/{digest_id}/events",
     "ai-digest-cancel": "/reader/ai/digest/{digest_id}/cancel",

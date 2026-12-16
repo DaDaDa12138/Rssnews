@@ -979,6 +979,17 @@ FAST_DIGEST_SYSTEM_PROMPT = (
     "Never invent an id. No preamble, no headings, no markdown."
 )
 
+DETAILED_DIGEST_SYSTEM_PROMPT = (
+    "You write an in-depth analysis of what the reader's subscriptions published. "
+    "Reply with 5 to 8 theme lines, each starting with '• ', each in the form "
+    "'Label：two sentences'. The first sentence must carry a concrete fact with a name "
+    "or a number; the second must explain the consequence, contrast or context that "
+    "the items support. Then one line per source, 'Source name: one sentence of at "
+    "most 60 characters'. Keep the whole answer under 220 words. Mark entities with "
+    "double square brackets and end every theme line with [[#id1,#id2]] citations "
+    "copied from the input. Never invent an id. No preamble, no headings, no markdown."
+)
+
 QUESTION_SYSTEM_PROMPT = (
     "You answer a reader's question using only the supplied subscription items. "
     "Be concrete, distinguish what the "
@@ -1031,6 +1042,27 @@ DIGEST_MERGE_SYSTEM_PROMPT = (
     "theme line with [[#id]] citations copied from the notes that support it; never "
     "invent an id. No preamble, no headings, no markdown."
 )
+
+DETAILED_DIGEST_MERGE_SYSTEM_PROMPT = (
+    "You write an in-depth analysis of what the reader's subscriptions published, "
+    "using compressed notes per source instead of the raw stories. Reply with 5 to 8 "
+    "theme lines, each starting with '• ', each in the form 'Label：two sentences'. "
+    "The first sentence carries a concrete fact with a name or a number; the second "
+    "explains the consequence, contrast or context the notes support. Then one line "
+    "per source, 'Source name: one sentence of at most 60 characters'. Keep the whole "
+    "answer under 220 words. Mark entities with double square brackets: only specific "
+    "people, organisations or companies, and amounts containing a digit. End EVERY "
+    "theme line with [[#id]] citations copied from the notes that support it; never "
+    "invent an id. No preamble, no headings, no markdown."
+)
+
+
+def _digest_system_prompt(depth, merge=False):
+    if depth == "fast":
+        return FAST_DIGEST_SYSTEM_PROMPT
+    if depth == "detailed":
+        return DETAILED_DIGEST_MERGE_SYSTEM_PROMPT if merge else DETAILED_DIGEST_SYSTEM_PROMPT
+    return DIGEST_MERGE_SYSTEM_PROMPT if merge else DIGEST_SYSTEM_PROMPT
 
 # How many stories one model call reads, and how many run at once. A window can hold
 # thousands of stories, so the digest is a map-reduce: every story is read, in
@@ -1368,7 +1400,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
 
     if single_call:
         prompt = build_digest_prompt(feed_stories, window_label)
-        system = FAST_DIGEST_SYSTEM_PROMPT if depth == "fast" else DIGEST_SYSTEM_PROMPT
+        system = _digest_system_prompt(depth)
         text = call_model(prompt, system=system, style="digest")
         if progress:
             progress(1, 1)
@@ -1406,7 +1438,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                 if progress:
                     progress(done, total_batches)
         prompt = build_merge_prompt(planned, notes, window_label)
-        text = call_model(prompt, system=DIGEST_MERGE_SYSTEM_PROMPT, style="digest")
+        text = call_model(prompt, system=_digest_system_prompt(depth, merge=True), style="digest")
         bullets, lines = parse_digest(text, titles, allowed_hashes)
 
     sent_hashes = [
@@ -1703,7 +1735,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     if single_call:
         yield {"stage": "progress", "done": 0, "total": 1}
         prompt = build_digest_prompt(feed_stories, window_label)
-        system = FAST_DIGEST_SYSTEM_PROMPT if depth == "fast" else DIGEST_SYSTEM_PROMPT
+        system = _digest_system_prompt(depth)
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -1734,7 +1766,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                 notes[(feed_id, index)] = future.result()
                 done += 1
                 yield {"stage": "progress", "done": done, "total": total_batches}
-        prompt, system = build_merge_prompt(planned, notes, window_label), DIGEST_MERGE_SYSTEM_PROMPT
+        prompt, system = build_merge_prompt(planned, notes, window_label), _digest_system_prompt(depth, merge=True)
 
     text = ""
     for delta in stream_model(prompt, system=system, style="digest"):

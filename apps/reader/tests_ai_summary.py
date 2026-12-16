@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.conf import settings
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 import redis
@@ -498,3 +498,31 @@ class SummarizeEndpointTests(TestCase):
         self.assertEqual(response.json()["code"], 1)
         self.assertEqual(response.json()["summary"], "Short.")
         summarize.assert_called_once()
+
+
+class DigestDepthPromptTests(SimpleTestCase):
+    def test_each_depth_gets_a_distinct_overview_prompt(self):
+        self.assertEqual(
+            ai_summary._digest_system_prompt("fast"),
+            ai_summary.FAST_DIGEST_SYSTEM_PROMPT,
+        )
+        self.assertEqual(
+            ai_summary._digest_system_prompt("standard"),
+            ai_summary.DIGEST_SYSTEM_PROMPT,
+        )
+        self.assertEqual(
+            ai_summary._digest_system_prompt("detailed"),
+            ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT,
+        )
+        self.assertIn("two sentences", ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT)
+        self.assertIn("under 220 words", ai_summary.DETAILED_DIGEST_SYSTEM_PROMPT)
+
+    def test_detailed_merge_uses_its_own_prompt(self):
+        self.assertEqual(
+            ai_summary._digest_system_prompt("detailed", merge=True),
+            ai_summary.DETAILED_DIGEST_MERGE_SYSTEM_PROMPT,
+        )
+        self.assertEqual(
+            ai_summary._digest_system_prompt("standard", merge=True),
+            ai_summary.DIGEST_MERGE_SYSTEM_PROMPT,
+        )

@@ -1056,7 +1056,7 @@ if (process.env.SMOKE_R21 === '1') {
     assert(follow.sources > 0, 'follow-up answer listed no sources');
     assert(follow.history >= 2, 'research history did not record both answers: ' + follow.history);
 
-    await browser.setViewport(390, 844, true);
+    await browser.setViewport(390, 844, false);
     await sleep(300);
     const mobile = await browser.evaluate('document.documentElement.scrollWidth - window.innerWidth');
     assert(mobile <= 1, 'research panel overflows a 390px viewport: ' + mobile);

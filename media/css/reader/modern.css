@@ -10119,6 +10119,7 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     padding: 6px 8px;
     border: 1px solid var(--nb-border);
     border-radius: var(--nb-radius-md);

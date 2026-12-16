@@ -893,7 +893,9 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
     # Citations belong on the theme lines, where the source list can resolve
     # them. The overview is plain prose; leaving a model-invented [[#id]] there
     # would print raw markup and imply a source the server never validated.
-    overview = ai_summary.CITATION_RE.sub("", result["overview"] or "").strip()
+    overview = ai_summary.INCOMPLETE_CITATION_RE.sub(
+        "", ai_summary.CITATION_RE.sub("", result["overview"] or "")
+    ).strip()
     story_count = sum(len(group["stories"]) for group in groups)
     allowed_hashes = {
         getattr(story, "story_hash", "")

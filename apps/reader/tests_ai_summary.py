@@ -434,6 +434,16 @@ class ParseDigestTests(TestCase):
         _bullets, lines = ai_summary.parse_digest("just prose without a label\n", ["源"])
         self.assertEqual(lines, {})
 
+    def test_an_incomplete_citation_fragment_is_removed(self):
+        bullets, _lines = ai_summary.parse_digest(
+            "• Rates held [[#story-a]]\n• Output stopped mid-citation [[#story-b:\n",
+            ["源"],
+            {"story-a", "story-b"},
+        )
+        self.assertEqual(bullets[0]["sources"], ["story-a"])
+        self.assertNotIn("[[", bullets[1]["text"])
+        self.assertEqual(bullets[1]["text"], "Output stopped mid-citation")
+
 class CacheIdentityTests(TestCase):
     @override_settings(
         AI_ENABLED=True, AI_BASE_URL="http://ai.invalid/v1",

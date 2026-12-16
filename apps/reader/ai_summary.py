@@ -1144,6 +1144,7 @@ def _match_title(name, by_title):
 
 
 CITATION_RE = re.compile(r"\[\[#([^\]]*)\]\]")
+INCOMPLETE_CITATION_RE = re.compile(r"\s*\[\[#[^\]]*$")
 
 
 def clean_model_text(text):
@@ -1171,7 +1172,8 @@ def _strip_citations(line, allowed):
             if story_id and (allowed is None or story_id in allowed):
                 if story_id not in used:
                     used.append(story_id)
-    return CITATION_RE.sub("", line or "").strip(), used
+    cleaned = INCOMPLETE_CITATION_RE.sub("", CITATION_RE.sub("", line or ""))
+    return cleaned.strip(), used
 
 
 def citation_audit(bullets, allowed_hashes):

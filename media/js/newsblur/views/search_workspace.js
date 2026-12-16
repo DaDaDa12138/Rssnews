@@ -283,14 +283,7 @@
     function renderResearchScope() {
         if (!researchScopeEl) { return; }
         if (state.research.frozen) {
-            var count = state.research.storyCount || 0;
-            var notes = state.research.includeNotes
-                ? t('notes and highlights included')
-                : t('notes kept private');
-            researchScopeEl.textContent = fmt(
-                'Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s',
-                { count: count, notes: notes }
-            );
+            return;
         } else if (state.research.active) {
             return;
         } else if (state.selected.size) {
@@ -720,10 +713,10 @@
         state.research.includeNotes = !!(digest.options && digest.options.include_notes);
         state.research.selectionInfo = selection;
         renderResearchBudget(digest.options && digest.options.output_limit, digest.options && digest.options.budget_hint);
-        var scopeText = fmt(
-            'This answer used %(count)s documents · %(notes)s',
-            { count: count, notes: notes }
-        );
+        var scopeKey = (digest.options && digest.options.parent_id)
+            ? 'Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s'
+            : 'This answer used %(count)s documents · %(notes)s';
+        var scopeText = fmt(scopeKey, { count: count, notes: notes });
         var skipped = (selection.missing || 0) + (selection.unauthorized || 0);
         if (skipped) {
             scopeText += ' · ' + fmt('%(count)s skipped (unavailable or outside your library).', { count: skipped });

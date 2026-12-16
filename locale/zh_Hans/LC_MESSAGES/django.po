@@ -7421,6 +7421,9 @@ msgstr "AI 研究"
 msgid "Ask about selected documents"
 msgstr "基于所选资料提问"
 
+msgid "Research history"
+msgstr "研究历史"
+
 msgid "Include my notes and highlights"
 msgstr "包含我的笔记和划线"
 

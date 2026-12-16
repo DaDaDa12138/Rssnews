@@ -19,7 +19,7 @@
 // can sign the user in; see apps/reader/views/pages.py.
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -98,6 +98,7 @@ async function openBrowser() {
     }
   }
   if (!child) {
+    rmSync(profile, { recursive: true, force: true });
     throw new Failure(`could not start Chrome (${lastError && lastError.message}); set CHROME_BIN`);
   }
 
@@ -113,6 +114,7 @@ async function openBrowser() {
   }
   if (!target) {
     child.kill('SIGKILL');
+    rmSync(profile, { recursive: true, force: true });
     throw new Failure('Chrome never opened its debugging port');
   }
 
@@ -249,6 +251,7 @@ async function openBrowser() {
     close() {
       try { ws.close(); } catch (error) { /* already gone */ }
       child.kill('SIGKILL');
+      rmSync(profile, { recursive: true, force: true });
     },
   };
 }
@@ -934,6 +937,16 @@ if (process.env.SMOKE_R20 === '1') {
     });
     const orphan = await browser.evaluate('document.querySelector(".NB-highlight-notice").innerText');
     assert(orphan.includes('This sentence was removed from the article.'), 'the orphaned quote is missing from the notice: ' + orphan);
+  });
+
+  flow('a story link keeps the requested story selected', async (browser) => {
+    await browser.navigate(`${BASE_URL}/site/1/?story=1%3Acc1521`);
+    await browser.waitFor('NEWSBLUR.reader && NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get("story_hash") === "1:cc1521"', {
+      describe: 'the story named in the URL',
+      timeout: 15000,
+    });
+    const selected = await browser.evaluate('NEWSBLUR.reader.active_story.get("story_hash")');
+    assert(selected === '1:cc1521', 'the URL story was replaced by the default story: ' + selected);
   });
 
   flow('fast digest preview is bounded and generation collapses its settings', async (browser) => {

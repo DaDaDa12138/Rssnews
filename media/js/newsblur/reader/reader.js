@@ -1212,6 +1212,10 @@
         },
 
         find_story_with_action_preference_on_open_feed: function () {
+            // A story link in the URL is an explicit choice. Do not let the
+            // default "newest" preference replace it while its selection is
+            // still pending (select_story_in_feed applies it on a short delay).
+            if ($.getQueryString('story')) return;
             // On a phone the reader is list-first. Opening the newest story here
             // skipped the list, scrolled past every row and left the user in an
             // article they never picked. Keep the list at the top until tapped.

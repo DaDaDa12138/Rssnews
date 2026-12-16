@@ -956,6 +956,7 @@
             question: question,
             client_job_id: 'research-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)
         };
+        payload.include_notes = !!(researchNotesEl && researchNotesEl.checked);
         if (state.research.frozen && state.research.parentId) {
             payload.parent_id = state.research.parentId;
         } else {
@@ -964,7 +965,6 @@
                 return;
             }
             payload.selected_hashes = selectedHashes();
-            payload.include_notes = !!(researchNotesEl && researchNotesEl.checked);
         }
         state.research.question = question;
         state.research.clientJobId = payload.client_job_id;
@@ -1299,8 +1299,8 @@
     if (researchNotesEl) {
         researchNotesEl.addEventListener('change', function () {
             state.includeNotes = !!researchNotesEl.checked;
+            state.research.includeNotes = state.includeNotes;
             if (!state.research.active && !state.research.frozen) {
-                state.research.includeNotes = state.includeNotes;
                 state.research.selectionHashes = selectedHashes();
             }
             updateSelectionUi();

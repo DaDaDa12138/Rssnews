@@ -1,0 +1,132 @@
+{
+  "round": "R21",
+  "baseline": "8c5a9a77192eca62f344cbaaa171baea333043f0",
+  "runtime": "d129228781c465848a726196dee3014b1901bdd9",
+  "generated_at_utc": "2026-12-16T16:45:00Z",
+  "gates": [
+    {
+      "gate_id": "R21-SOURCE",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; source_review/COMMITS.md; source_review/CHANGES_FROM_PREVIOUS.diff",
+      "note": "Runtime d129228-ci-58; baseline 8c5a9a7; 7 commits, 24 files, 2519 insertions / 66 deletions; release v0.21.0 targets d129228.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-SEARCH-OLD",
+      "status": "PASS",
+      "evidence": "search/search.json; ui/search-old-needle.png; tests_unified_search.py",
+      "note": "Production 208 saved rows; old-r21-needle-2026 matched 1; 205 archived candidates over 11 pages; local >200-row test; saved-only exact pagination. Mixed all scope remains bounded at 200 after filtering and reports total_is_bounded.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-SEARCH-UX",
+      "status": "PASS",
+      "evidence": "search/search.json; ui/search-filtered.png; ui/search-empty.png; ui/search-locate-article.png",
+      "note": "Source+tag filter 3; empty state 0; 205 candidates / 11 pages; back restore 1; locate highlight 35:0d17a5; no AI calls.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-ENTRY",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-selected.png",
+      "note": "Production selected 3 saved documents, opened research panel and submitted; notes checkbox opt-in visible.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-SCOPE",
+      "status": "PASS",
+      "evidence": "research/research.json; research/localization.json",
+      "note": "Q1 sent 3/3, sent_chars 3975, omitted 0, notes 1; Q2 parent 167, same 3 docs, notes 0; scope labels and output limit 8000 shown; UI budget hint and sent_count tested locally.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-STREAM",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-q1-first-text.png; ui/research-q1-second-text.png",
+      "note": "Q1 text states 331 chars @10.230s, 1542 @12.213s, 2946 final @15.392s; Q2 829 @5.687s, 2353 @8.317s, 3104 @10.117s; completed answers match stored digests; no raw markers.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-CITE",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-q1-complete.png; ui/research-source-article.png",
+      "note": "Q1/Q2 citations [1][2][3] resolve to sent sources 35:979e9e, 35:4714de, 35:0d17a5; manual review confirms at-least-$500bn attribution vs five-year purchase distinction, reader-note gloss, truncation caveats and unrelated Pike River item.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-FOLLOWUP",
+      "status": "PASS",
+      "evidence": "research/research.json",
+      "note": "Q2 parent 167, frozen 3 documents, notes private; other account follow-up rejected “That research answer is not available.”",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-ASK-HISTORY",
+      "status": "PASS",
+      "evidence": "research/research.json; runtime/ledger.txt; ui/research-history-opened.png; ui/research-history-after-delete.png",
+      "note": "Refresh restored q1; history reopen q1; delete q2 code -1 and left q1; ledger shows one attempt per job 167/168 and no extra calls.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-SECURITY",
+      "status": "PARTIAL",
+      "evidence": "security/security.json; research/research.json",
+      "note": "Cross-account saved searches 0, detail 165 code -1, follow-up denied; XSS flag none; CSRF POST without token 403; notes opt-in and tags removed from note context. Prompt-injection boundary is structural only; no production adversarial document run (R21-010).",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-MOBILE",
+      "status": "PASS",
+      "evidence": "ui/research-mobile-390.png; ui/research-mobile-320.png; ui/research-dark.png; ui/research-zh.png",
+      "note": "390: inner/doc 390, panel 334; 320: inner/doc 320, panel 264; dark panel rgb(18,20,23)/text rgb(192,192,192); English Q1/Q2 and Chinese 研究历史 captured.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-BUDGET",
+      "status": "PARTIAL",
+      "evidence": "runtime/ledger.txt; research/research.json",
+      "note": "Bounded selection 20, context budget, output limit 8000, job attribution 167/168 (1 attempt each) and budget hint implemented/tested. Research-specific provider failure/retry was not separately exercised in production (R21-012).",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-RELEASE",
+      "status": "PASS",
+      "evidence": "runtime/deploy.log; runtime/backup-verify.txt; source_review/RELEASE_METADATA.json",
+      "note": "CI 49844893105 success; image workflow 49844906027 candidate 17/17; backup full-20261217-003434 restore PASS; ci-58 deployed; release v0.21.0 targets d129228.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    },
+    {
+      "gate_id": "R21-VALUE",
+      "status": "PASS",
+      "evidence": "capture.json; research/research.json; ui/*.png",
+      "note": "One complete new-user production flow on ci-58: select 3 saved docs, ask with notes, receive streamed cited answer, open source, follow up with notes off, refresh/history reopen, delete.",
+      "version": "d129228-ci-58",
+      "round": "R21"
+    }
+  ],
+  "partial_notes": [
+    "R21-SECURITY: Cross-account saved searches 0, detail 165 code -1, follow-up denied; XSS flag none; CSRF POST without token 403; notes opt-in and tags removed from note context. Prompt-injection boundary is structural only; no production adversarial document run (R21-010).",
+    "R21-BUDGET: Bounded selection 20, context budget, output limit 8000, job attribution 167/168 (1 attempt each) and budget hint implemented/tested. Research-specific provider failure/retry was not separately exercised in production (R21-012)."
+  ],
+  "open_items": [
+    "Add a controlled adversarial prompt-injection fixture for research (R21-010).",
+    "Exercise research provider failure, retry and error copy in a controlled smoke (R21-012).",
+    "Make the 200-row mixed all-scope saved candidate window explicit in the UI near results (R21-011).",
+    "Run 200% zoom, full accessibility, long-term semantic citation audit, legacy schedules/translation/Ask/notification regressions, and a 24-hour observation.",
+    "Pin exact AI limit settings in any tests that assert numeric defaults (R21-009).",
+    "Keep docs SHA query after the final docs commit; this source review records docs_sha from the first docs commit and notes the follow-up metadata commit."
+  ]
+}

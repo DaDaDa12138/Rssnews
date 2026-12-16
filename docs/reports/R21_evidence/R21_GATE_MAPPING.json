@@ -1,0 +1,76 @@
+{
+  "round": "R21",
+  "generated_at_utc": "2026-12-16T16:45:00Z",
+  "mapping": [
+    {
+      "gate_id": "R21-SOURCE",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; source_review/COMMITS.md; source_review/CHANGES_FROM_PREVIOUS.diff"
+    },
+    {
+      "gate_id": "R21-SEARCH-OLD",
+      "status": "PASS",
+      "evidence": "search/search.json; ui/search-old-needle.png; tests_unified_search.py"
+    },
+    {
+      "gate_id": "R21-SEARCH-UX",
+      "status": "PASS",
+      "evidence": "search/search.json; ui/search-filtered.png; ui/search-empty.png; ui/search-locate-article.png"
+    },
+    {
+      "gate_id": "R21-ASK-ENTRY",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-selected.png"
+    },
+    {
+      "gate_id": "R21-ASK-SCOPE",
+      "status": "PASS",
+      "evidence": "research/research.json; research/localization.json"
+    },
+    {
+      "gate_id": "R21-ASK-STREAM",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-q1-first-text.png; ui/research-q1-second-text.png"
+    },
+    {
+      "gate_id": "R21-ASK-CITE",
+      "status": "PASS",
+      "evidence": "research/research.json; ui/research-q1-complete.png; ui/research-source-article.png"
+    },
+    {
+      "gate_id": "R21-ASK-FOLLOWUP",
+      "status": "PASS",
+      "evidence": "research/research.json"
+    },
+    {
+      "gate_id": "R21-ASK-HISTORY",
+      "status": "PASS",
+      "evidence": "research/research.json; runtime/ledger.txt; ui/research-history-opened.png; ui/research-history-after-delete.png"
+    },
+    {
+      "gate_id": "R21-SECURITY",
+      "status": "PARTIAL",
+      "evidence": "security/security.json; research/research.json"
+    },
+    {
+      "gate_id": "R21-MOBILE",
+      "status": "PASS",
+      "evidence": "ui/research-mobile-390.png; ui/research-mobile-320.png; ui/research-dark.png; ui/research-zh.png"
+    },
+    {
+      "gate_id": "R21-BUDGET",
+      "status": "PARTIAL",
+      "evidence": "runtime/ledger.txt; research/research.json"
+    },
+    {
+      "gate_id": "R21-RELEASE",
+      "status": "PASS",
+      "evidence": "runtime/deploy.log; runtime/backup-verify.txt; source_review/RELEASE_METADATA.json"
+    },
+    {
+      "gate_id": "R21-VALUE",
+      "status": "PASS",
+      "evidence": "capture.json; research/research.json; ui/*.png"
+    }
+  ]
+}

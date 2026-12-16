@@ -1,0 +1,35 @@
+{
+  "before": {
+    "users": 4,
+    "digests": 30,
+    "starred": 217,
+    "subs": 43,
+    "ledger_attempts": 521,
+    "ledger_tokens": 4104872
+  },
+  "probe": {
+    "users": [
+      [
+        31,
+        "r21_probe_other"
+      ],
+      [
+        30,
+        "r21_probe_prod"
+      ]
+    ],
+    "starred": 208,
+    "starred_counts": 4,
+    "digests": 1,
+    "subs": 6
+  },
+  "after": {
+    "users": 2,
+    "digests": 29,
+    "starred": 9,
+    "subs": 37,
+    "tags": 0,
+    "ledger_attempts": 521,
+    "ledger_tokens": 4104872
+  }
+}

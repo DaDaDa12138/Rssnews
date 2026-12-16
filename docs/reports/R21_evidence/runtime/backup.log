@@ -1,0 +1,9 @@
+[backup] postgres -> /srv/backups/full-20261217-003434/postgres.dump
+[backup] redis -> /srv/backups/full-20261217-003434/redis.rdb
+sending REPLCONF capa eof
+sending REPLCONF rdb-only 1
+SYNC sent to master, writing bytes of bulk transfer until EOF marker to '/tmp/rssnews-backup.rdb'
+Transfer finished with success after 937866 bytes
+[backup] media -> /srv/backups/full-20261217-003434/media.tar.gz
+[backup] postgres tables=60 redis keys_total=3489 rs_keys=54 media entries=6647
+[backup] PASS: /srv/backups/full-20261217-003434

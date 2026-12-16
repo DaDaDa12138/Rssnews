@@ -1,0 +1,627 @@
+{
+  "csrf": {
+    "status": 403,
+    "text": "<!DOCTYPE html>\n<html lang=\"\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, init"
+  },
+  "owner_isolation": {
+    "search": {
+      "code": 1,
+      "query": "production",
+      "terms": [
+        "production"
+      ],
+      "scope": "all",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 20,
+      "candidate_count": 23,
+      "bounded": false,
+      "total_is_bounded": true,
+      "has_more": true,
+      "results": [
+        {
+          "story_hash": "35:4544e3",
+          "title": "The rising cost of putting food on the table in India",
+          "permalink": "https://www.bbc.co.uk/news/articles/cmy0xj41kl50o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-25T01:02:13",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…istributed, while intensifying El Niño conditions have heightened risks to farm production.Hindustan Times via Getty Images / Onion prices have surged, adding to the pressure on household food budgetsA survey by polling…"
+            }
+          ],
+          "score": 6,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:2eb6e5",
+          "title": "China is hosting the world's leaders in its AI wonderland. Here's what they won't see",
+          "permalink": "https://www.bbc.co.uk/news/articles/cm3eg3v9jkk8o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-16T23:07:20",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…Factories are increasingly relying on exports while many manufacturers have cut production, downsized, automated or moved elsewhere in search of cheaper labour. The result is a growing number of workers turning to tempor…"
+            }
+          ],
+          "score": 6,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:b74a3f",
+          "title": "NewJeans to return as duo after bruising battle with record label",
+          "permalink": "https://www.bbc.co.uk/news/articles/cmq5vpdw4ne9o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-08T09:07:06",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…atural in June 2024.Ador said Haerin and Hyein had been involved in the album's production from its earliest stages, including working on music and taking part in overseas songwriting camps.Minji is reviewing opportuniti…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:63b153",
+          "title": "India wants to be a chip powerhouse. What's standing in its way?",
+          "permalink": "https://www.bbc.co.uk/news/articles/c54gn3mwgx8no",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-07T00:28:13",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…b. Five years on, chip plants are under construction, assembly units have begun production and billions of dollars in fresh investment is flowing into the sector.Chips, also known as semiconductors, are the backbone of a…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:2a32d7",
+          "title": "'Bossy CEOs' and time travel: China cracks down on microdrama tropes as industry booms",
+          "permalink": "https://www.bbc.co.uk/news/articles/cr5y1v37jnz0o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-03T07:15:29",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ersight of content recommendations.Microdramas are short, fast-paced soap-style productions designed for mobile phones - and they have exploded in popularity across China in recent years. More than 850 million people in…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:080aef",
+          "title": "Asia made a big AI bet on Nvidia. What happens now?",
+          "permalink": "https://www.bbc.co.uk/news/articles/cqevr4lnd1nxo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-26T23:08:12",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ore ways than one. For one, Nvidia was able to grow rapidly by outsourcing chip production instead of having to spend heavily to build its own manufacturing plants.It contracts out most of its production to Taiwanese chi…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:7a8247",
+          "title": "Nine injured, three critically, after Bangkok oil refinery explosion",
+          "permalink": "https://www.bbc.co.uk/news/articles/crx209kwk4kzo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-26T10:31:19",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ing as the refinery was in a residential area and the government was suspending production until it could be confident that operations would resume without any issues.Bangchak Corporation said air quality monitoring in t…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:f86cfd",
+          "title": "Clothing factories shut in Bangladesh as workers strike over pay",
+          "permalink": "https://www.bbc.co.uk/news/articles/cx5y1pzr9604o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-15T16:15:20",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…sion of labour laws allows owners to suspend operations and withhold wages when production is disrupted.Police Supt Mohammad Amjad Hossain told the BBC officers shut factories in the city after the workers walked out.He…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:adf6e8",
+          "title": "India's costliest film retells a beloved Hindu epic - but divides critics",
+          "permalink": "https://www.bbc.co.uk/news/articles/cm93zv62v1n7o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-05T09:04:42",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…wari, Ramayana: Rise of a Legend is the first of two planned films, a sprawling production that brings together some of India's biggest stars, Hollywood visual-effects expertise and two Oscar-winning composers in an atte…"
+            }
+          ],
+          "score": 4,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:0d17a5",
+          "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+          "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-16T00:42:39",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…turing alternative to China, attract foreign investment and strengthen domestic production. Cheaper American industrial imports and technology could help Indian companies become more competitive. But extensive tariff red…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:b74507",
+          "title": "The 72-metre scroll that tells the story of an entire Indian epic",
+          "permalink": "https://www.bbc.co.uk/news/articles/cmkgk9901074o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-12T00:27:21",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…dinary continuity of India's artistic, literary and devotional traditions\". Its production, he says, also shows how artistic knowledge and expertise moved between regions.And the scroll's 72-metre length makes it an unus…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:31b8d1",
+          "title": "TikTok first company to be fined under Australia's social media ban",
+          "permalink": "https://www.bbc.co.uk/news/articles/c64gn0jqnp09o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-09T11:01:36",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…y\".\"[We] continue to work with eSafety to satisfy its requirements for document production,\" the spokesperson added.Albanese warned that if TikTok failed to co-operate in the future, the fine \"won't be the last\". The siz…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:5263b1",
+          "title": "Retail giant Woolworths and Australia Post hit by suspected cyber-attacks",
+          "permalink": "https://www.bbc.co.uk/news/articles/ckn90q9y3geyo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-08T06:17:23",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ls. On Monday, South Korea's biggest battery maker LG Energy Solution suspended production at all of its plants around the world following a cyber-attack.The firm - which supplies Tesla, General Motors and Hyundai Motor…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:75e719",
+          "title": "Pakistan asks Netflix to block Indian content in tit-for-tat move",
+          "permalink": "https://www.bbc.co.uk/news/articles/c9n70e4g3r7yo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-01T07:33:52",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ers' association also said it would prevent its members from working on Netflix productions if the series was released in India.Getty Images / Pakistani actor Fawad Khan has many fans in India as wellFollowing this, repo…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:3a415a",
+          "title": "Kim Jong Un to visit China, says state media",
+          "permalink": "https://www.bbc.co.uk/news/articles/c6zjrp3lk84zo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-30T02:41:45",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…hs of Kim inspecting an array of atomic warheads while touring nuclear material production facilities. Pyongyang's nuclear status is an \"irreversible reality\", North Korea's state news outlet KCNA reported Kim saying the…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:0ae057",
+          "title": "The Indian 'Tamasha queen' whose fans paid for a show that never happened",
+          "permalink": "https://www.bbc.co.uk/news/articles/cj20q9pw0116o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-28T00:50:11",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…her husband and cousin.Her career flourished during Tamasha's golden age, when productions grew more elaborate, drawing on mythology, history and contemporary life, says folk arts scholar Sukhada Khandge.Khandge, who wa…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:a376c6",
+          "title": "Two screenings of Pakistani TV show cancelled in India after backlash",
+          "permalink": "https://www.bbc.co.uk/news/articles/cky97x7delz9o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-26T08:30:12",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…fferent.By 2016, Fawad Khan was appearing in some of Bollywood's most prominent productions. But attacks on Indian security forces in Uri that year and in Pulwama in 2019, both of which India blamed on Pakistan-based mil…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:b14b22",
+          "title": "Cumin-laced fizzy sodas are giving cola giants a tough fight in India",
+          "permalink": "https://www.bbc.co.uk/news/articles/cw1m4ym7ez2eo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-19T23:29:00",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…in the 1990s, is strengthening its play in this category and reportedly doubled production last year. But the challenges haven't deterred the ambitions of the homegrown players. \"Indian flavours need to find a global spo…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:214c29",
+          "title": "Analysis: Trilateral summit high on spectacle, short on substance",
+          "permalink": "https://www.bbc.co.uk/news/articles/cwn70vrjlg8ro",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-19T17:55:15",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…bal importance might offer the world some reassuranceA line about boosting \"the production and supply of refined petroleum products\" seems directed at Putin, given that nation's role as a major source of fossil fuels on…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        },
+        {
+          "story_hash": "35:ff5046",
+          "title": "William and Kate meet PM Modi as they wrap up India tour",
+          "permalink": "https://www.bbc.co.uk/news/articles/cq62ped2ypy4o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-11-18T20:07:08",
+          "language": "en",
+          "saved": false,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "…ng with Modi on Wednesday, William met with film stars during a visit to a film production company, while Catherine visited a maternity hospital, where she met grieving mother Jyoti Karande.Karande, whose other child rem…"
+            }
+          ],
+          "score": 2,
+          "saved_sort_date": "",
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": false
+        }
+      ],
+      "sources": [
+        {
+          "id": 6,
+          "title": "LINUX DO - Latest topics"
+        },
+        {
+          "id": 10,
+          "title": "Allen2"
+        },
+        {
+          "id": 35,
+          "title": "BBC News world-asia"
+        }
+      ],
+      "tags": [],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": ""
+      },
+      "took_ms": 120,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 31
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "code": -1,
+        "message": "that digest is not available",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 31
+      }
+    },
+    "followup": {
+      "status": 200,
+      "text": "data: {\"type\": \"failed\", \"stage\": \"error\", \"code\": -1, \"message\": \"That research answer is not available.\"}\n\n"
+    },
+    "saved_searches": {
+      "old-r21-needle-2026": {
+        "candidate_count": 0,
+        "results": 0
+      },
+      "r21-prod": {
+        "candidate_count": 0,
+        "results": 0
+      },
+      "five-year": {
+        "candidate_count": 0,
+        "results": 0
+      }
+    },
+    "private_detail": {
+      "code": -1,
+      "message": "that digest is not available",
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 31
+    }
+  }
+}

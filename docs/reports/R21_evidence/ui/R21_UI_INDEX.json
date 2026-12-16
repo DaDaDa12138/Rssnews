@@ -1,0 +1,305 @@
+{
+  "round": "R21",
+  "generated_at_utc": "2026-12-16T16:40:00Z",
+  "count": 21,
+  "screenshots": [
+    {
+      "file": "screens/owner-isolation-other.png",
+      "description": "另一账号隔离",
+      "action": "other account private search",
+      "result": "0 results",
+      "language": "en",
+      "viewport": [
+        1440,
+        900
+      ],
+      "bytes": 76047,
+      "sha256": "be6801377d30c591220d7c27e8cc579a909c6796313d10220e88b000633b72ad",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-dark.png",
+      "description": "暗色研究面板",
+      "action": "dark theme",
+      "result": "bg rgb(18,20,23), text rgb(192,192,192)",
+      "language": "en",
+      "viewport": [
+        1440,
+        900
+      ],
+      "bytes": 89915,
+      "sha256": "f0663f87ae5dff171e5ec70d4342b14b7b6098fc1755e46b2354d7e0b82d10bf",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-history-after-delete.png",
+      "description": "删除 Q2 后历史",
+      "action": "delete 168",
+      "result": "only 167 remains",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 73464,
+      "sha256": "eeeb1249f162c47130c272ebe1bccf535e491c03afd00abbe8eb80a62caee520",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-history-opened.png",
+      "description": "历史重开 Q1",
+      "action": "history open",
+      "result": "167 restored",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 73461,
+      "sha256": "570639e3462d74db831bf6aa14f1d5c1dc7640ecd547556d4a6d3cd49ca3f647",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-mobile-320.png",
+      "description": "手机 320px 研究面板",
+      "action": "viewport 320x700",
+      "result": "no horizontal overflow",
+      "language": "en",
+      "viewport": [
+        320,
+        700
+      ],
+      "bytes": 42011,
+      "sha256": "e1ba836fdb5b009d10414110766cf66d92594a82c0ee4afe8cb0312bf05be719",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-mobile-390.png",
+      "description": "手机 390px 研究面板",
+      "action": "viewport 390x844",
+      "result": "no horizontal overflow",
+      "language": "en",
+      "viewport": [
+        390,
+        844
+      ],
+      "bytes": 56971,
+      "sha256": "73606ac58dd0e1eb0c12e50727369943f8066e55a3b8c46b0a0ef1ef2dad42e4",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q1-complete.png",
+      "description": "首次研究回答完成",
+      "action": "Q1 complete",
+      "result": "2946 chars, 3 sources, notes included",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 134001,
+      "sha256": "613dd5fbea61087766c36e21a73841631a37b86b6ae2b5d88265d08d2505ce7b",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q1-first-text.png",
+      "description": "首次研究回答第一段文本",
+      "action": "Q1 streaming",
+      "result": "331 chars at 10.230s",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 98648,
+      "sha256": "589d6618e0084c1f7a824c1f9d8ede20596eb4b15ca122f28d2862768fd98a5f",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q1-refresh-restored.png",
+      "description": "刷新后恢复 Q1",
+      "action": "refresh ?research=167",
+      "result": "answer restored",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 73464,
+      "sha256": "eeeb1249f162c47130c272ebe1bccf535e491c03afd00abbe8eb80a62caee520",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q1-second-text.png",
+      "description": "首次研究回答第二段文本",
+      "action": "Q1 streaming",
+      "result": "1542 chars at 12.213s",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 106527,
+      "sha256": "7035df0b0566fcbf4b2f6b6ebd31baa5e615ebc5089a7cb9a62217b7923a6386",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q2-complete.png",
+      "description": "追问回答完成",
+      "action": "Q2 complete",
+      "result": "3104 chars, 3 sources, notes private",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 73824,
+      "sha256": "0ba4853ca90595752d5eed50a6e7535c250787650e445e8ed3d337eddc960748",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q2-first-text.png",
+      "description": "追问回答第一段文本",
+      "action": "Q2 streaming, parent 167",
+      "result": "829 chars at 5.687s",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 78882,
+      "sha256": "9ce4036099b390dc3996438cb8082f398437878511e3b5e6842ed616677c161d",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-q2-second-text.png",
+      "description": "追问回答第二段文本",
+      "action": "Q2 streaming",
+      "result": "2353 chars at 8.317s",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 78895,
+      "sha256": "97c402d0ba55cd834af5a75324a479230e14ce3c4fcc5ca4da75b5ecca285b31",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-selected.png",
+      "description": "选择 3 篇资料并打开研究面板",
+      "action": "selected 3, notes opt-in",
+      "result": "panel visible",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 79446,
+      "sha256": "eb077f87d4e517aec443317e3e450b1816929fbb4e460ee40c0bf3d7971e04f7",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-source-article.png",
+      "description": "打开引用来源",
+      "action": "source link from Q1",
+      "result": "article opened",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 179288,
+      "sha256": "65b9b9f35166ad89a90d8dfd65135516e7ffe8e98fccb258e4b38f152b1ed874",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/research-zh.png",
+      "description": "中文研究界面",
+      "action": "Accept-Language zh-CN",
+      "result": "研究历史 / 包含我的笔记和划线",
+      "language": "zh-Hans",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 80095,
+      "sha256": "6a702aeea010a9d0cd07570cc1808896e5de7fe315205b00a5b024b46b328774",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/search-archived-page11.png",
+      "description": "归档收藏第 11 页",
+      "action": "scope=saved, page=11",
+      "result": "205 candidates",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 72031,
+      "sha256": "0a9f56c59558b6cb06f5e4b8d92ff27afba680070999dbf7a4223e4de25f37b8",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/search-empty.png",
+      "description": "搜索空态",
+      "action": "q=no-such-saved-result-xyz",
+      "result": "0 results",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 58164,
+      "sha256": "6a7b576bda1e2ec6a5837a5d2d04e3f98ab8d1ab3cb04fd5edc2a71ae11df990",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/search-filtered.png",
+      "description": "来源+标签筛选",
+      "action": "source=35, tag=r21-prod",
+      "result": "3 results",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 74703,
+      "sha256": "90e82dacfd55cd6e2ccfef1133976d7fbfea8aa9b053bb8e463cf83630cbb2e0",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/search-locate-article.png",
+      "description": "定位原文划线",
+      "action": "story=35:0d17a5, highlight=r21-hl-1",
+      "result": "highlight visible",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 201652,
+      "sha256": "c5897b560784af49eb76528741797d5ad825636cad593a91c7bdd1bf5d607fa0",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    },
+    {
+      "file": "screens/search-old-needle.png",
+      "description": "搜索旧收藏 needle",
+      "action": "q=old-r21-needle-2026&scope=saved",
+      "result": "1 result",
+      "language": "en",
+      "viewport": [
+        1440,
+        757
+      ],
+      "bytes": 66532,
+      "sha256": "e2d018500e0193ba24d64e316391c74d2f022678802e3b2b526734ad469bd394",
+      "captured_at": "2026-12-17T00:30:00+08:00"
+    }
+  ],
+  "image": "rssnews/web:d129228-ci-58",
+  "image_id": "sha256:a8593f095dbab5d8daf4fc9fcce508caf274b1700fdce0ef1368c7cf45993081",
+  "runtime_sha": "d129228781c465848a726196dee3014b1901bdd9",
+  "release_tag": "v0.21.0"
+}

@@ -1,0 +1,481 @@
+{
+  "selected": {
+    "selected": "3 selected · 20 max",
+    "scope": "3 selected · at most 20 documents per question",
+    "items": [
+      "New Zealand lays manslaughter charges over Pike River mine disaster\nSaved\n×",
+      "US signs trade deals with Vietnam and India at G20\nSaved\n×",
+      "India-US trade deal: What do both sides gain from the $500bn pact?\nSaved\nNotes private\n×"
+    ]
+  },
+  "q1": {
+    "question": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim.",
+    "id": "167",
+    "states": [
+      {
+        "ms": 10230,
+        "chars": 331,
+        "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ"
+      },
+      {
+        "ms": 12213,
+        "chars": 1542,
+        "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+      },
+      {
+        "ms": 13953,
+        "chars": 2494,
+        "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+      },
+      {
+        "ms": 14689,
+        "chars": 2952,
+        "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+      }
+    ],
+    "state": {
+      "url": "https://newsblur.uhi.site/search/?q=r21-prod&scope=saved&research=167",
+      "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "This answer used 3 documents · notes and highlights included",
+      "budget": "Output limit: 8000 tokens",
+      "sources": [
+        {
+          "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+        },
+        {
+          "text": "US signs trade deals with Vietnam and India at G20Saved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+        },
+        {
+          "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+        }
+      ],
+      "notesChecked": true,
+      "history": [
+        {
+          "id": "167",
+          "text": ""
+        }
+      ]
+    },
+    "elapsed_ms": 15392,
+    "digest": {
+      "id": 167,
+      "status": "done",
+      "overview": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+      "story_count": 3,
+      "options": {
+        "sent": {
+          "truncated": false,
+          "sent_chars": 3975,
+          "sent_count": 3,
+          "omitted_count": 0,
+          "sent_story_hashes": [
+            "35:979e9e",
+            "35:4714de",
+            "35:0d17a5"
+          ],
+          "truncation_reason": ""
+        },
+        "scope": "research",
+        "length": "brief",
+        "stream": true,
+        "partial": false,
+        "refresh": false,
+        "coverage": "selected documents",
+        "question": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim.",
+        "parent_id": null,
+        "selection": {
+          "missing": 0,
+          "selected": 3,
+          "truncated": false,
+          "authorized": 3,
+          "saved_only": 0,
+          "with_notes": 1,
+          "unauthorized": 0,
+          "include_notes": true
+        },
+        "budget_hint": "",
+        "output_limit": 8000,
+        "client_job_id": "research-1797438635223-a7xp9jam",
+        "finish_reason": "stop",
+        "include_notes": true,
+        "citation_audit": {
+          "themes": 1,
+          "coverage": 1,
+          "source_ids": 3,
+          "allowed_ids": 3,
+          "themes_with_sources": 1
+        },
+        "prompt_version": "r21-2026-12-16",
+        "selected_count": 3,
+        "language_policy": "FOLLOW_UI",
+        "output_language": "en"
+      },
+      "sources": [
+        {
+          "hash": "35:0d17a5",
+          "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+          "saved": true,
+          "in_library": true,
+          "notes": true
+        },
+        {
+          "hash": "35:4714de",
+          "title": "US signs trade deals with Vietnam and India at G20",
+          "saved": true,
+          "in_library": true,
+          "notes": false
+        },
+        {
+          "hash": "35:979e9e",
+          "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+          "saved": true,
+          "in_library": true,
+          "notes": false
+        }
+      ],
+      "sections": [
+        {
+          "line": "",
+          "count": 3,
+          "title": "Sources",
+          "feed_id": 0,
+          "stories": [
+            {
+              "date": "2026-12-16T00:42:39",
+              "hash": "35:0d17a5",
+              "notes": true,
+              "saved": true,
+              "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+              "in_library": true
+            },
+            {
+              "date": "2026-12-15T04:05:57",
+              "hash": "35:4714de",
+              "notes": false,
+              "saved": true,
+              "title": "US signs trade deals with Vietnam and India at G20",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+              "in_library": true
+            },
+            {
+              "date": "2026-12-16T01:36:18",
+              "hash": "35:979e9e",
+              "notes": false,
+              "saved": true,
+              "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+              "in_library": true
+            }
+          ]
+        }
+      ]
+    },
+    "note_sources": 1
+  },
+  "q1_source": {
+    "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5",
+    "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3A0d17a5",
+    "text": "The BBC's South Asia correspondent Azadeh Moshiri reports from the scene as rescuers try to reach the remaining trapped miners."
+  },
+  "q1_refresh": {
+    "url": "https://newsblur.uhi.site/search/?research=167",
+    "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+    "status": "Completed. Citations point to the documents that were sent.",
+    "newVisible": true,
+    "error": "",
+    "question": "",
+    "scope": "This answer used 3 documents · notes and highlights included",
+    "budget": "Output limit: 8000 tokens",
+    "sources": [
+      {
+        "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+        "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+      },
+      {
+        "text": "US signs trade deals with Vietnam and India at G20Saved",
+        "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+      },
+      {
+        "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+        "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+      }
+    ],
+    "notesChecked": true,
+    "history": [
+      {
+        "id": "167",
+        "text": ""
+      }
+    ]
+  },
+  "q2": {
+    "question": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty.",
+    "id": "168",
+    "states": [
+      {
+        "ms": 5687,
+        "chars": 829,
+        "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+      },
+      {
+        "ms": 8317,
+        "chars": 2353,
+        "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+      },
+      {
+        "ms": 9415,
+        "chars": 3108,
+        "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+      }
+    ],
+    "state": {
+      "url": "https://newsblur.uhi.site/search/?research=168",
+      "answer": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and that \"few details of the deal with India were released at the signing, but Trump said it was worth 'at least $500 billion', and included Indian purchases of new Boeing aircraft\" [1]. Note the \"at least\" qualifier and the attribution to Trump; the report gives no timeframe and notes the deal was short on specifics (the article's India content is otherwise minimal, most of it covering Vietnam's 35% / 20% / 46% tariff figures and the $916m Trump Tower project in Hanoi) [1].\n\n- The explainer frames it as a purchase commitment: \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [2]. It dates the signing to Trump and Modi at the G20 summit \"in Florida\", calls it \"a breakthrough in nearly two years of negotiations\", and says the two governments claim the first phase has reached a \"substantial conclusion\" [2].\n\nWhere they differ or are uncertain\n\n1. \"At least $500bn\" vs. \"$500bn over five years.\" Only the news report carries the \"at least\" wording and attributes it to Trump; the explainer states a flat $500bn over five years and does not mention \"at least\" in the visible text [1] [2]. These documents therefore do not establish whether the figure is a floor or a target.\n\n2. Two different $500bn measures in the same explainer. Besides the $500bn purchase commitment, it says the two sides \"aim to more than double annual bilateral trade in goods and services to $500bn by 2030, from roughly $240bn in 2025\" [2]. Read literally, that is a separate metric (annual two-way trade by 2030) with the same round number as the purchase commitment; the excerpt does not reconcile them, so treat the relationship between the two as unclear.\n\n3. Terms and benefits unresolved. The explainer states \"key tariff concessions still to be finalised\" and that \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [2]. It also mentions India saying $1.8bn of agricultural exports, including spices, will get preferential duties [2]. No agreed tariff rate for India appears in either item; the 35%/20%/46% percentages concern Vietnam [1].\n\n4. Coverage is incomplete. Both items are cut off mid-sentence (the report ends at \"Responding to questions from reporters, Tru…\" and the explainer at \"For Trum…\"), so further detail from either article is not available [1] [2].\n\n5. Location wording differs — \"Miami\" in the report, \"Florida\" in the explainer — which is a difference in specificity, not a conflict [1] [2].\n\nThe third item, on manslaughter charges over the Pike River mine disaster, is unrelated to the trade target [2][3].",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "Follow-up uses the same 3 documents from the earlier answer · notes kept private",
+      "budget": "Output limit: 8000 tokens",
+      "sources": [
+        {
+          "text": "US signs trade deals with Vietnam and India at G20Saved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+        },
+        {
+          "text": "India-US trade deal: What do both sides gain from the $500bn pact?Saved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+        },
+        {
+          "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+        }
+      ],
+      "notesChecked": false,
+      "history": [
+        {
+          "id": "168",
+          "text": ""
+        },
+        {
+          "id": "167",
+          "text": ""
+        }
+      ]
+    },
+    "elapsed_ms": 10117,
+    "digest": {
+      "id": 168,
+      "status": "done",
+      "overview": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and that \"few details of the deal with India were released at the signing, but Trump said it was worth 'at least $500 billion', and included Indian purchases of new Boeing aircraft\" [1]. Note the \"at least\" qualifier and the attribution to Trump; the report gives no timeframe and notes the deal was short on specifics (the article's India content is otherwise minimal, most of it covering Vietnam's 35% / 20% / 46% tariff figures and the $916m Trump Tower project in Hanoi) [1].\n\n- The explainer frames it as a purchase commitment: \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [2]. It dates the signing to Trump and Modi at the G20 summit \"in Florida\", calls it \"a breakthrough in nearly two years of negotiations\", and says the two governments claim the first phase has reached a \"substantial conclusion\" [2].\n\nWhere they differ or are uncertain\n\n1. \"At least $500bn\" vs. \"$500bn over five years.\" Only the news report carries the \"at least\" wording and attributes it to Trump; the explainer states a flat $500bn over five years and does not mention \"at least\" in the visible text [1] [2]. These documents therefore do not establish whether the figure is a floor or a target.\n2. Two different $500bn measures in the same explainer. Besides the $500bn purchase commitment, it says the two sides \"aim to more than double annual bilateral trade in goods and services to $500bn by 2030, from roughly $240bn in 2025\" [2]. Read literally, that is a separate metric (annual two-way trade by 2030) with the same round number as the purchase commitment; the excerpt does not reconcile them, so treat the relationship between the two as unclear.\n3. Terms and benefits unresolved. The explainer states \"key tariff concessions still to be finalised\" and that \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [2]. It also mentions India saying $1.8bn of agricultural exports, including spices, will get preferential duties [2]. No agreed tariff rate for India appears in either item; the 35%/20%/46% percentages concern Vietnam [1].\n4. Coverage is incomplete. Both items are cut off mid-sentence (the report ends at \"Responding to questions from reporters, Tru…\" and the explainer at \"For Trum…\"), so further detail from either article is not available [1] [2].\n5. Location wording differs — \"Miami\" in the report, \"Florida\" in the explainer — which is a difference in specificity, not a conflict [1] [2].\n\nThe third item, on manslaughter charges over the Pike River mine disaster, is unrelated to the trade target [2][3].",
+      "story_count": 3,
+      "options": {
+        "sent": {
+          "truncated": false,
+          "sent_chars": 3975,
+          "sent_count": 3,
+          "omitted_count": 0,
+          "sent_story_hashes": [
+            "35:979e9e",
+            "35:4714de",
+            "35:0d17a5"
+          ],
+          "truncation_reason": ""
+        },
+        "scope": "research",
+        "length": "brief",
+        "stream": true,
+        "partial": false,
+        "refresh": false,
+        "coverage": "selected documents",
+        "question": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty.",
+        "parent_id": 167,
+        "selection": {
+          "used": 3,
+          "missing": 0,
+          "selected": 3,
+          "truncated": false,
+          "authorized": 3,
+          "saved_only": 0,
+          "with_notes": 0,
+          "unauthorized": 0,
+          "include_notes": false
+        },
+        "budget_hint": "",
+        "output_limit": 8000,
+        "client_job_id": "research-1797438675077-sda41qsz",
+        "finish_reason": "stop",
+        "include_notes": false,
+        "citation_audit": {
+          "themes": 1,
+          "coverage": 1,
+          "source_ids": 3,
+          "allowed_ids": 3,
+          "themes_with_sources": 1
+        },
+        "prompt_version": "r21-2026-12-16",
+        "selected_count": 3,
+        "language_policy": "FOLLOW_UI",
+        "output_language": "en"
+      },
+      "sources": [
+        {
+          "hash": "35:4714de",
+          "title": "US signs trade deals with Vietnam and India at G20",
+          "saved": true,
+          "in_library": true,
+          "notes": false
+        },
+        {
+          "hash": "35:0d17a5",
+          "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+          "saved": true,
+          "in_library": true,
+          "notes": false
+        },
+        {
+          "hash": "35:979e9e",
+          "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+          "saved": true,
+          "in_library": true,
+          "notes": false
+        }
+      ],
+      "sections": [
+        {
+          "line": "",
+          "count": 3,
+          "title": "Sources",
+          "feed_id": 0,
+          "stories": [
+            {
+              "date": "2026-12-15T04:05:57",
+              "hash": "35:4714de",
+              "notes": false,
+              "saved": true,
+              "title": "US signs trade deals with Vietnam and India at G20",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+              "in_library": true
+            },
+            {
+              "date": "2026-12-16T00:42:39",
+              "hash": "35:0d17a5",
+              "notes": false,
+              "saved": true,
+              "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+              "in_library": true
+            },
+            {
+              "date": "2026-12-16T01:36:18",
+              "hash": "35:979e9e",
+              "notes": false,
+              "saved": true,
+              "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+              "feed_id": 35,
+              "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+              "in_library": true
+            }
+          ]
+        }
+      ]
+    },
+    "note_sources": 0
+  },
+  "history": [
+    {
+      "id": "168",
+      "text": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty."
+    },
+    {
+      "id": "167",
+      "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+    }
+  ],
+  "history_open": {
+    "state": {
+      "url": "https://newsblur.uhi.site/search/?research=167",
+      "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "This answer used 3 documents · notes and highlights included",
+      "budget": "Output limit: 8000 tokens",
+      "sources": [
+        {
+          "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+        },
+        {
+          "text": "US signs trade deals with Vietnam and India at G20Saved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+        },
+        {
+          "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+        }
+      ],
+      "notesChecked": true,
+      "history": [
+        {
+          "id": "168",
+          "text": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty."
+        },
+        {
+          "id": "167",
+          "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+        }
+      ]
+    },
+    "url": "https://newsblur.uhi.site/search/?research=167"
+  },
+  "delete_q2": {
+    "status": 200,
+    "body": {
+      "code": -1,
+      "message": "that digest is not available",
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 30
+    },
+    "remaining": [
+      {
+        "id": "167",
+        "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+      }
+    ]
+  },
+  "mobile_390": {
+    "innerWidth": 390,
+    "docScrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "panel": 334,
+    "item": null
+  },
+  "mobile_320": {
+    "innerWidth": 320,
+    "docScrollWidth": 320,
+    "bodyScrollWidth": 320,
+    "panel": 264
+  },
+  "dark": {
+    "dark": true,
+    "bg": "rgb(18, 20, 23)",
+    "color": "rgb(192, 192, 192)"
+  }
+}

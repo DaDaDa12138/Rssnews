@@ -1,0 +1,1688 @@
+{
+  "started_at": "2026-12-16T16:30:21.238Z",
+  "base": "https://newsblur.uhi.site",
+  "image": "951cb3e-ci-56",
+  "search": {
+    "old_needle": {
+      "api": {
+        "code": 1,
+        "query": "old-r21-needle-2026",
+        "terms": [
+          "old-r21-needle-2026"
+        ],
+        "scope": "saved",
+        "sort": "relevance",
+        "page": 1,
+        "page_size": 20,
+        "shown": 1,
+        "candidate_count": 1,
+        "bounded": false,
+        "total_is_bounded": false,
+        "has_more": false,
+        "results": [
+          {
+            "story_hash": "35:0aa79a",
+            "title": "Archived old saved item 0",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-26T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-26T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "old-r21-needle-2026 unique archived note",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "old-r21-needle-2026 unique archived note"
+              }
+            ],
+            "score": 4,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          }
+        ],
+        "sources": [
+          {
+            "id": 6,
+            "title": "LINUX DO - Latest topics"
+          },
+          {
+            "id": 10,
+            "title": "Allen2"
+          },
+          {
+            "id": 35,
+            "title": "BBC News world-asia"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "r21-prod",
+            "count": 3
+          }
+        ],
+        "filters": {
+          "source": null,
+          "date_from": "",
+          "date_to": "",
+          "tag": ""
+        },
+        "took_ms": 19,
+        "ai_calls": 0,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 30
+      },
+      "ui": {
+        "count": "1 shown · 1 candidates in this window",
+        "text": "Select\nArchived old saved item 0\nSaved\nRead\nEN\n\nBBC News world-asia · Apr 26, 2026\n\nMY NOTE\nold-r21-needle-2026 unique archived note\nOpen article\nKnowledge workspace",
+        "href": "https://newsblur.uhi.site/site/35/?story=35%3A0aa79a"
+      }
+    },
+    "archived": {
+      "page_counts": [
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200,
+        205
+      ],
+      "ui": {
+        "count": "205 shown · 205 candidates in this window",
+        "results": 205,
+        "last": "Select\nArchived old saved item 0\nSaved\nRead\nEN\n\nBBC News world-asia · Apr 26, 2026\n\nMY NOTE\nold-r21-needle-2026 unique archived note\nTITLE\nArchived old saved item 0\nARTICLE TEXT\nArchived filler body 0 for saved-search pagination.\nOpen article\nKnowledge workspace",
+        "moreHidden": true
+      },
+      "api_page11": {
+        "code": 1,
+        "query": "archived",
+        "terms": [
+          "archived"
+        ],
+        "scope": "saved",
+        "sort": "relevance",
+        "page": 11,
+        "page_size": 20,
+        "shown": 5,
+        "candidate_count": 205,
+        "bounded": false,
+        "total_is_bounded": false,
+        "has_more": false,
+        "results": [
+          {
+            "story_hash": "35:c8319e",
+            "title": "Archived old saved item 4",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-30T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-30T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "archived filler note 4",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "archived filler note 4"
+              },
+              {
+                "field": "title",
+                "label": "Title",
+                "text": "Archived old saved item 4"
+              },
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "Archived filler body 4 for saved-search pagination."
+              }
+            ],
+            "score": 8,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:853c9a",
+            "title": "Archived old saved item 3",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-29T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-29T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "archived filler note 3",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "archived filler note 3"
+              },
+              {
+                "field": "title",
+                "label": "Title",
+                "text": "Archived old saved item 3"
+              },
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "Archived filler body 3 for saved-search pagination."
+              }
+            ],
+            "score": 8,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:bc8750",
+            "title": "Archived old saved item 2",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-28T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-28T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "archived filler note 2",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "archived filler note 2"
+              },
+              {
+                "field": "title",
+                "label": "Title",
+                "text": "Archived old saved item 2"
+              },
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "Archived filler body 2 for saved-search pagination."
+              }
+            ],
+            "score": 8,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:26ed10",
+            "title": "Archived old saved item 1",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-27T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-27T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "archived filler note 1",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "archived filler note 1"
+              },
+              {
+                "field": "title",
+                "label": "Title",
+                "text": "Archived old saved item 1"
+              },
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "Archived filler body 1 for saved-search pagination."
+              }
+            ],
+            "score": 8,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:0aa79a",
+            "title": "Archived old saved item 0",
+            "permalink": "",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-04-26T13:59:10.293238",
+            "language": "en",
+            "starred_date": "2026-04-26T13:59:10.293238",
+            "saved": true,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "old-r21-needle-2026 unique archived note",
+            "evidence": [
+              {
+                "field": "note",
+                "label": "My note",
+                "text": "old-r21-needle-2026 unique archived note"
+              },
+              {
+                "field": "title",
+                "label": "Title",
+                "text": "Archived old saved item 0"
+              },
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "Archived filler body 0 for saved-search pagination."
+              }
+            ],
+            "score": 8,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          }
+        ],
+        "sources": [
+          {
+            "id": 6,
+            "title": "LINUX DO - Latest topics"
+          },
+          {
+            "id": 10,
+            "title": "Allen2"
+          },
+          {
+            "id": 35,
+            "title": "BBC News world-asia"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "r21-prod",
+            "count": 3
+          }
+        ],
+        "filters": {
+          "source": null,
+          "date_from": "",
+          "date_to": "",
+          "tag": ""
+        },
+        "took_ms": 30,
+        "ai_calls": 0,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 30
+      }
+    },
+    "filtered": {
+      "api": {
+        "code": 1,
+        "query": "r21-prod",
+        "terms": [
+          "r21-prod"
+        ],
+        "scope": "saved",
+        "sort": "relevance",
+        "page": 1,
+        "page_size": 20,
+        "shown": 3,
+        "candidate_count": 3,
+        "bounded": false,
+        "total_is_bounded": false,
+        "has_more": false,
+        "results": [
+          {
+            "story_hash": "35:979e9e",
+            "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+            "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-16T01:36:18",
+            "language": "en",
+            "starred_date": "2026-12-16T13:59:10.290857",
+            "saved": true,
+            "tags": [
+              "r21-prod"
+            ],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "tag",
+                "label": "Tag",
+                "text": "r21-prod"
+              }
+            ],
+            "score": 2,
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:4714de",
+            "title": "US signs trade deals with Vietnam and India at G20",
+            "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-15T04:05:57",
+            "language": "en",
+            "starred_date": "2026-12-16T13:59:10.284274",
+            "saved": true,
+            "tags": [
+              "r21-prod"
+            ],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "tag",
+                "label": "Tag",
+                "text": "r21-prod"
+              }
+            ],
+            "score": 2,
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": true
+          },
+          {
+            "story_hash": "35:0d17a5",
+            "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+            "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-16T00:42:39",
+            "language": "en",
+            "starred_date": "2026-12-16T13:59:10.272362",
+            "saved": true,
+            "tags": [
+              "r21-prod"
+            ],
+            "highlights": [
+              {
+                "id": "r21-hl-1",
+                "note": "Confirm whether this is a five-year target.",
+                "quote": "$500bn pact",
+                "content_hash": "35:0d17a5"
+              }
+            ],
+            "highlight_count": 1,
+            "notes": "The $500bn figure is a five-year target, not a single purchase.",
+            "evidence": [
+              {
+                "field": "tag",
+                "label": "Tag",
+                "text": "r21-prod"
+              }
+            ],
+            "score": 2,
+            "read": true,
+            "read_state": "read",
+            "in_library": true,
+            "starred": true
+          }
+        ],
+        "sources": [
+          {
+            "id": 6,
+            "title": "LINUX DO - Latest topics"
+          },
+          {
+            "id": 10,
+            "title": "Allen2"
+          },
+          {
+            "id": 35,
+            "title": "BBC News world-asia"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "r21-prod",
+            "count": 3
+          }
+        ],
+        "filters": {
+          "source": 35,
+          "date_from": "",
+          "date_to": "",
+          "tag": "r21-prod"
+        },
+        "took_ms": 33,
+        "ai_calls": 0,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 30
+      },
+      "ui": {
+        "count": "3 shown · 3 candidates in this window",
+        "results": 3,
+        "titles": [
+          "New Zealand lays manslaughter charges over Pike River mine disaster",
+          "US signs trade deals with Vietnam and India at G20",
+          "India-US trade deal: What do both sides gain from the $500bn pact?"
+        ]
+      }
+    },
+    "empty": {
+      "api": {
+        "code": 1,
+        "query": "zzzz-no-such-r21-term",
+        "terms": [
+          "zzzz-no-such-r21-term"
+        ],
+        "scope": "saved",
+        "sort": "relevance",
+        "page": 1,
+        "page_size": 20,
+        "shown": 0,
+        "candidate_count": 0,
+        "bounded": false,
+        "total_is_bounded": false,
+        "has_more": false,
+        "results": [],
+        "sources": [
+          {
+            "id": 6,
+            "title": "LINUX DO - Latest topics"
+          },
+          {
+            "id": 10,
+            "title": "Allen2"
+          },
+          {
+            "id": 35,
+            "title": "BBC News world-asia"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "r21-prod",
+            "count": 3
+          }
+        ],
+        "filters": {
+          "source": null,
+          "date_from": "",
+          "date_to": "",
+          "tag": ""
+        },
+        "took_ms": 15,
+        "ai_calls": 0,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 30
+      },
+      "ui": {
+        "count": "0 shown · 0 candidates in this window",
+        "empty": "No matches in your library. Try a shorter term or a different scope."
+      }
+    },
+    "locate": {
+      "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5&highlight=r21-hl-1",
+      "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3A0d17a5&highlight=r21-hl-1",
+      "text": "The BBC's South Asia correspondent Azadeh Moshiri reports from the scene as rescuers try to reach the remaining trapped miners."
+    },
+    "back": {
+      "url": "https://newsblur.uhi.site/search/?q=five-year&scope=saved",
+      "results": 1
+    },
+    "xss": {
+      "flag": null,
+      "text": "No matches in your library. Try a shorter term or a different scope."
+    }
+  },
+  "security": {
+    "csrf": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, init"
+    },
+    "owner_isolation": {
+      "search": {
+        "code": 1,
+        "query": "production",
+        "terms": [
+          "production"
+        ],
+        "scope": "all",
+        "sort": "relevance",
+        "page": 1,
+        "page_size": 20,
+        "shown": 20,
+        "candidate_count": 23,
+        "bounded": false,
+        "total_is_bounded": true,
+        "has_more": true,
+        "results": [
+          {
+            "story_hash": "35:4544e3",
+            "title": "The rising cost of putting food on the table in India",
+            "permalink": "https://www.bbc.co.uk/news/articles/cmy0xj41kl50o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-25T01:02:13",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…istributed, while intensifying El Niño conditions have heightened risks to farm production.Hindustan Times via Getty Images / Onion prices have surged, adding to the pressure on household food budgetsA survey by polling…"
+              }
+            ],
+            "score": 6,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:2eb6e5",
+            "title": "China is hosting the world's leaders in its AI wonderland. Here's what they won't see",
+            "permalink": "https://www.bbc.co.uk/news/articles/cm3eg3v9jkk8o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-16T23:07:20",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…Factories are increasingly relying on exports while many manufacturers have cut production, downsized, automated or moved elsewhere in search of cheaper labour. The result is a growing number of workers turning to tempor…"
+              }
+            ],
+            "score": 6,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:b74a3f",
+            "title": "NewJeans to return as duo after bruising battle with record label",
+            "permalink": "https://www.bbc.co.uk/news/articles/cmq5vpdw4ne9o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-08T09:07:06",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…atural in June 2024.Ador said Haerin and Hyein had been involved in the album's production from its earliest stages, including working on music and taking part in overseas songwriting camps.Minji is reviewing opportuniti…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:63b153",
+            "title": "India wants to be a chip powerhouse. What's standing in its way?",
+            "permalink": "https://www.bbc.co.uk/news/articles/c54gn3mwgx8no",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-07T00:28:13",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…b. Five years on, chip plants are under construction, assembly units have begun production and billions of dollars in fresh investment is flowing into the sector.Chips, also known as semiconductors, are the backbone of a…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:2a32d7",
+            "title": "'Bossy CEOs' and time travel: China cracks down on microdrama tropes as industry booms",
+            "permalink": "https://www.bbc.co.uk/news/articles/cr5y1v37jnz0o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-03T07:15:29",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ersight of content recommendations.Microdramas are short, fast-paced soap-style productions designed for mobile phones - and they have exploded in popularity across China in recent years. More than 850 million people in…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:080aef",
+            "title": "Asia made a big AI bet on Nvidia. What happens now?",
+            "permalink": "https://www.bbc.co.uk/news/articles/cqevr4lnd1nxo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-26T23:08:12",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ore ways than one. For one, Nvidia was able to grow rapidly by outsourcing chip production instead of having to spend heavily to build its own manufacturing plants.It contracts out most of its production to Taiwanese chi…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:7a8247",
+            "title": "Nine injured, three critically, after Bangkok oil refinery explosion",
+            "permalink": "https://www.bbc.co.uk/news/articles/crx209kwk4kzo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-26T10:31:19",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ing as the refinery was in a residential area and the government was suspending production until it could be confident that operations would resume without any issues.Bangchak Corporation said air quality monitoring in t…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:f86cfd",
+            "title": "Clothing factories shut in Bangladesh as workers strike over pay",
+            "permalink": "https://www.bbc.co.uk/news/articles/cx5y1pzr9604o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-15T16:15:20",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…sion of labour laws allows owners to suspend operations and withhold wages when production is disrupted.Police Supt Mohammad Amjad Hossain told the BBC officers shut factories in the city after the workers walked out.He…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:adf6e8",
+            "title": "India's costliest film retells a beloved Hindu epic - but divides critics",
+            "permalink": "https://www.bbc.co.uk/news/articles/cm93zv62v1n7o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-05T09:04:42",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…wari, Ramayana: Rise of a Legend is the first of two planned films, a sprawling production that brings together some of India's biggest stars, Hollywood visual-effects expertise and two Oscar-winning composers in an atte…"
+              }
+            ],
+            "score": 4,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:0d17a5",
+            "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+            "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-16T00:42:39",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…turing alternative to China, attract foreign investment and strengthen domestic production. Cheaper American industrial imports and technology could help Indian companies become more competitive. But extensive tariff red…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:b74507",
+            "title": "The 72-metre scroll that tells the story of an entire Indian epic",
+            "permalink": "https://www.bbc.co.uk/news/articles/cmkgk9901074o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-12T00:27:21",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…dinary continuity of India's artistic, literary and devotional traditions\". Its production, he says, also shows how artistic knowledge and expertise moved between regions.And the scroll's 72-metre length makes it an unus…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:31b8d1",
+            "title": "TikTok first company to be fined under Australia's social media ban",
+            "permalink": "https://www.bbc.co.uk/news/articles/c64gn0jqnp09o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-09T11:01:36",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…y\".\"[We] continue to work with eSafety to satisfy its requirements for document production,\" the spokesperson added.Albanese warned that if TikTok failed to co-operate in the future, the fine \"won't be the last\". The siz…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:5263b1",
+            "title": "Retail giant Woolworths and Australia Post hit by suspected cyber-attacks",
+            "permalink": "https://www.bbc.co.uk/news/articles/ckn90q9y3geyo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-08T06:17:23",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ls. On Monday, South Korea's biggest battery maker LG Energy Solution suspended production at all of its plants around the world following a cyber-attack.The firm - which supplies Tesla, General Motors and Hyundai Motor…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:75e719",
+            "title": "Pakistan asks Netflix to block Indian content in tit-for-tat move",
+            "permalink": "https://www.bbc.co.uk/news/articles/c9n70e4g3r7yo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-12-01T07:33:52",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ers' association also said it would prevent its members from working on Netflix productions if the series was released in India.Getty Images / Pakistani actor Fawad Khan has many fans in India as wellFollowing this, repo…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:3a415a",
+            "title": "Kim Jong Un to visit China, says state media",
+            "permalink": "https://www.bbc.co.uk/news/articles/c6zjrp3lk84zo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-30T02:41:45",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…hs of Kim inspecting an array of atomic warheads while touring nuclear material production facilities. Pyongyang's nuclear status is an \"irreversible reality\", North Korea's state news outlet KCNA reported Kim saying the…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:0ae057",
+            "title": "The Indian 'Tamasha queen' whose fans paid for a show that never happened",
+            "permalink": "https://www.bbc.co.uk/news/articles/cj20q9pw0116o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-28T00:50:11",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…her husband and cousin.Her career flourished during Tamasha's golden age, when productions grew more elaborate, drawing on mythology, history and contemporary life, says folk arts scholar Sukhada Khandge.Khandge, who wa…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:a376c6",
+            "title": "Two screenings of Pakistani TV show cancelled in India after backlash",
+            "permalink": "https://www.bbc.co.uk/news/articles/cky97x7delz9o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-26T08:30:12",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…fferent.By 2016, Fawad Khan was appearing in some of Bollywood's most prominent productions. But attacks on Indian security forces in Uri that year and in Pulwama in 2019, both of which India blamed on Pakistan-based mil…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:b14b22",
+            "title": "Cumin-laced fizzy sodas are giving cola giants a tough fight in India",
+            "permalink": "https://www.bbc.co.uk/news/articles/cw1m4ym7ez2eo",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-19T23:29:00",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…in the 1990s, is strengthening its play in this category and reportedly doubled production last year. But the challenges haven't deterred the ambitions of the homegrown players. \"Indian flavours need to find a global spo…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:214c29",
+            "title": "Analysis: Trilateral summit high on spectacle, short on substance",
+            "permalink": "https://www.bbc.co.uk/news/articles/cwn70vrjlg8ro",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-19T17:55:15",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…bal importance might offer the world some reassuranceA line about boosting \"the production and supply of refined petroleum products\" seems directed at Putin, given that nation's role as a major source of fossil fuels on…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          },
+          {
+            "story_hash": "35:ff5046",
+            "title": "William and Kate meet PM Modi as they wrap up India tour",
+            "permalink": "https://www.bbc.co.uk/news/articles/cq62ped2ypy4o",
+            "source": "BBC News world-asia",
+            "feed_id": 35,
+            "date": "2026-11-18T20:07:08",
+            "language": "en",
+            "saved": false,
+            "tags": [],
+            "highlights": [],
+            "highlight_count": 0,
+            "notes": "",
+            "evidence": [
+              {
+                "field": "body",
+                "label": "Article text",
+                "text": "…ng with Modi on Wednesday, William met with film stars during a visit to a film production company, while Catherine visited a maternity hospital, where she met grieving mother Jyoti Karande.Karande, whose other child rem…"
+              }
+            ],
+            "score": 2,
+            "saved_sort_date": "",
+            "read": false,
+            "read_state": "unread",
+            "in_library": true,
+            "starred": false
+          }
+        ],
+        "sources": [
+          {
+            "id": 6,
+            "title": "LINUX DO - Latest topics"
+          },
+          {
+            "id": 10,
+            "title": "Allen2"
+          },
+          {
+            "id": 35,
+            "title": "BBC News world-asia"
+          }
+        ],
+        "tags": [],
+        "filters": {
+          "source": null,
+          "date_from": "",
+          "date_to": "",
+          "tag": ""
+        },
+        "took_ms": 120,
+        "ai_calls": 0,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 31
+      },
+      "detail": {
+        "status": 200,
+        "body": {
+          "code": -1,
+          "message": "that digest is not available",
+          "result": "ok",
+          "authenticated": true,
+          "user_id": 31
+        }
+      },
+      "followup": {
+        "status": 200,
+        "text": "data: {\"type\": \"failed\", \"stage\": \"error\", \"code\": -1, \"message\": \"That research answer is not available.\"}\n\n"
+      },
+      "saved_searches": {
+        "old-r21-needle-2026": {
+          "candidate_count": 0,
+          "results": 0
+        },
+        "r21-prod": {
+          "candidate_count": 0,
+          "results": 0
+        },
+        "five-year": {
+          "candidate_count": 0,
+          "results": 0
+        }
+      },
+      "private_detail": {
+        "code": -1,
+        "message": "that digest is not available",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 31
+      }
+    }
+  },
+  "research": {
+    "selected": {
+      "selected": "3 selected · 20 max",
+      "scope": "3 selected · at most 20 documents per question",
+      "items": [
+        "New Zealand lays manslaughter charges over Pike River mine disaster\nSaved\n×",
+        "US signs trade deals with Vietnam and India at G20\nSaved\n×",
+        "India-US trade deal: What do both sides gain from the $500bn pact?\nSaved\nNotes private\n×"
+      ]
+    },
+    "q1": {
+      "question": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim.",
+      "id": "167",
+      "states": [
+        {
+          "ms": 10230,
+          "chars": 331,
+          "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ"
+        },
+        {
+          "ms": 12213,
+          "chars": 1542,
+          "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+        },
+        {
+          "ms": 13953,
+          "chars": 2494,
+          "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+        },
+        {
+          "ms": 14689,
+          "chars": 2952,
+          "text": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the targ"
+        }
+      ],
+      "state": {
+        "url": "https://newsblur.uhi.site/search/?q=r21-prod&scope=saved&research=167",
+        "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+        "status": "Completed. Citations point to the documents that were sent.",
+        "newVisible": true,
+        "error": "",
+        "question": "",
+        "scope": "This answer used 3 documents · notes and highlights included",
+        "budget": "Output limit: 8000 tokens",
+        "sources": [
+          {
+            "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+          },
+          {
+            "text": "US signs trade deals with Vietnam and India at G20Saved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+          },
+          {
+            "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+          }
+        ],
+        "notesChecked": true,
+        "history": [
+          {
+            "id": "167",
+            "text": ""
+          }
+        ]
+      },
+      "elapsed_ms": 15392,
+      "digest": {
+        "id": 167,
+        "status": "done",
+        "overview": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+        "story_count": 3,
+        "options": {
+          "sent": {
+            "truncated": false,
+            "sent_chars": 3975,
+            "sent_count": 3,
+            "omitted_count": 0,
+            "sent_story_hashes": [
+              "35:979e9e",
+              "35:4714de",
+              "35:0d17a5"
+            ],
+            "truncation_reason": ""
+          },
+          "scope": "research",
+          "length": "brief",
+          "stream": true,
+          "partial": false,
+          "refresh": false,
+          "coverage": "selected documents",
+          "question": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim.",
+          "parent_id": null,
+          "selection": {
+            "missing": 0,
+            "selected": 3,
+            "truncated": false,
+            "authorized": 3,
+            "saved_only": 0,
+            "with_notes": 1,
+            "unauthorized": 0,
+            "include_notes": true
+          },
+          "budget_hint": "",
+          "output_limit": 8000,
+          "client_job_id": "research-1797438635223-a7xp9jam",
+          "finish_reason": "stop",
+          "include_notes": true,
+          "citation_audit": {
+            "themes": 1,
+            "coverage": 1,
+            "source_ids": 3,
+            "allowed_ids": 3,
+            "themes_with_sources": 1
+          },
+          "prompt_version": "r21-2026-12-16",
+          "selected_count": 3,
+          "language_policy": "FOLLOW_UI",
+          "output_language": "en"
+        },
+        "sources": [
+          {
+            "hash": "35:0d17a5",
+            "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+            "saved": true,
+            "in_library": true,
+            "notes": true
+          },
+          {
+            "hash": "35:4714de",
+            "title": "US signs trade deals with Vietnam and India at G20",
+            "saved": true,
+            "in_library": true,
+            "notes": false
+          },
+          {
+            "hash": "35:979e9e",
+            "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+            "saved": true,
+            "in_library": true,
+            "notes": false
+          }
+        ],
+        "sections": [
+          {
+            "line": "",
+            "count": 3,
+            "title": "Sources",
+            "feed_id": 0,
+            "stories": [
+              {
+                "date": "2026-12-16T00:42:39",
+                "hash": "35:0d17a5",
+                "notes": true,
+                "saved": true,
+                "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-15T04:05:57",
+                "hash": "35:4714de",
+                "notes": false,
+                "saved": true,
+                "title": "US signs trade deals with Vietnam and India at G20",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-16T01:36:18",
+                "hash": "35:979e9e",
+                "notes": false,
+                "saved": true,
+                "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+                "in_library": true
+              }
+            ]
+          }
+        ]
+      },
+      "note_sources": 1
+    },
+    "q1_source": {
+      "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5",
+      "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3A0d17a5",
+      "text": "The BBC's South Asia correspondent Azadeh Moshiri reports from the scene as rescuers try to reach the remaining trapped miners."
+    },
+    "q1_refresh": {
+      "url": "https://newsblur.uhi.site/search/?research=167",
+      "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "This answer used 3 documents · notes and highlights included",
+      "budget": "Output limit: 8000 tokens",
+      "sources": [
+        {
+          "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+        },
+        {
+          "text": "US signs trade deals with Vietnam and India at G20Saved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+        },
+        {
+          "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+          "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+        }
+      ],
+      "notesChecked": true,
+      "history": [
+        {
+          "id": "167",
+          "text": ""
+        }
+      ]
+    },
+    "q2": {
+      "question": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty.",
+      "id": "168",
+      "states": [
+        {
+          "ms": 5687,
+          "chars": 829,
+          "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+        },
+        {
+          "ms": 8317,
+          "chars": 2353,
+          "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+        },
+        {
+          "ms": 9415,
+          "chars": 3108,
+          "text": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and tha"
+        }
+      ],
+      "state": {
+        "url": "https://newsblur.uhi.site/search/?research=168",
+        "answer": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and that \"few details of the deal with India were released at the signing, but Trump said it was worth 'at least $500 billion', and included Indian purchases of new Boeing aircraft\" [1]. Note the \"at least\" qualifier and the attribution to Trump; the report gives no timeframe and notes the deal was short on specifics (the article's India content is otherwise minimal, most of it covering Vietnam's 35% / 20% / 46% tariff figures and the $916m Trump Tower project in Hanoi) [1].\n\n- The explainer frames it as a purchase commitment: \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [2]. It dates the signing to Trump and Modi at the G20 summit \"in Florida\", calls it \"a breakthrough in nearly two years of negotiations\", and says the two governments claim the first phase has reached a \"substantial conclusion\" [2].\n\nWhere they differ or are uncertain\n\n1. \"At least $500bn\" vs. \"$500bn over five years.\" Only the news report carries the \"at least\" wording and attributes it to Trump; the explainer states a flat $500bn over five years and does not mention \"at least\" in the visible text [1] [2]. These documents therefore do not establish whether the figure is a floor or a target.\n\n2. Two different $500bn measures in the same explainer. Besides the $500bn purchase commitment, it says the two sides \"aim to more than double annual bilateral trade in goods and services to $500bn by 2030, from roughly $240bn in 2025\" [2]. Read literally, that is a separate metric (annual two-way trade by 2030) with the same round number as the purchase commitment; the excerpt does not reconcile them, so treat the relationship between the two as unclear.\n\n3. Terms and benefits unresolved. The explainer states \"key tariff concessions still to be finalised\" and that \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [2]. It also mentions India saying $1.8bn of agricultural exports, including spices, will get preferential duties [2]. No agreed tariff rate for India appears in either item; the 35%/20%/46% percentages concern Vietnam [1].\n\n4. Coverage is incomplete. Both items are cut off mid-sentence (the report ends at \"Responding to questions from reporters, Tru…\" and the explainer at \"For Trum…\"), so further detail from either article is not available [1] [2].\n\n5. Location wording differs — \"Miami\" in the report, \"Florida\" in the explainer — which is a difference in specificity, not a conflict [1] [2].\n\nThe third item, on manslaughter charges over the Pike River mine disaster, is unrelated to the trade target [2][3].",
+        "status": "Completed. Citations point to the documents that were sent.",
+        "newVisible": true,
+        "error": "",
+        "question": "",
+        "scope": "Follow-up uses the same 3 documents from the earlier answer · notes kept private",
+        "budget": "Output limit: 8000 tokens",
+        "sources": [
+          {
+            "text": "US signs trade deals with Vietnam and India at G20Saved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+          },
+          {
+            "text": "India-US trade deal: What do both sides gain from the $500bn pact?Saved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+          },
+          {
+            "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+          }
+        ],
+        "notesChecked": false,
+        "history": [
+          {
+            "id": "168",
+            "text": ""
+          },
+          {
+            "id": "167",
+            "text": ""
+          }
+        ]
+      },
+      "elapsed_ms": 10117,
+      "digest": {
+        "id": 168,
+        "status": "done",
+        "overview": "Direct answer: The documents give two overlapping but not identical characterisations of the $500bn figure — a purchase commitment by India over five years, and a stated aim to more than double annual bilateral trade to $500bn by 2030 — and the price tag itself is attributed to Trump's remarks at the signing rather than to detailed, published terms.\n\nWhat each document says\n\n- The news report says Trump announced interim trade agreements with India and Vietnam at the G20 summit in Miami, and that \"few details of the deal with India were released at the signing, but Trump said it was worth 'at least $500 billion', and included Indian purchases of new Boeing aircraft\" [1]. Note the \"at least\" qualifier and the attribution to Trump; the report gives no timeframe and notes the deal was short on specifics (the article's India content is otherwise minimal, most of it covering Vietnam's 35% / 20% / 46% tariff figures and the $916m Trump Tower project in Hanoi) [1].\n\n- The explainer frames it as a purchase commitment: \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [2]. It dates the signing to Trump and Modi at the G20 summit \"in Florida\", calls it \"a breakthrough in nearly two years of negotiations\", and says the two governments claim the first phase has reached a \"substantial conclusion\" [2].\n\nWhere they differ or are uncertain\n\n1. \"At least $500bn\" vs. \"$500bn over five years.\" Only the news report carries the \"at least\" wording and attributes it to Trump; the explainer states a flat $500bn over five years and does not mention \"at least\" in the visible text [1] [2]. These documents therefore do not establish whether the figure is a floor or a target.\n2. Two different $500bn measures in the same explainer. Besides the $500bn purchase commitment, it says the two sides \"aim to more than double annual bilateral trade in goods and services to $500bn by 2030, from roughly $240bn in 2025\" [2]. Read literally, that is a separate metric (annual two-way trade by 2030) with the same round number as the purchase commitment; the excerpt does not reconcile them, so treat the relationship between the two as unclear.\n3. Terms and benefits unresolved. The explainer states \"key tariff concessions still to be finalised\" and that \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [2]. It also mentions India saying $1.8bn of agricultural exports, including spices, will get preferential duties [2]. No agreed tariff rate for India appears in either item; the 35%/20%/46% percentages concern Vietnam [1].\n4. Coverage is incomplete. Both items are cut off mid-sentence (the report ends at \"Responding to questions from reporters, Tru…\" and the explainer at \"For Trum…\"), so further detail from either article is not available [1] [2].\n5. Location wording differs — \"Miami\" in the report, \"Florida\" in the explainer — which is a difference in specificity, not a conflict [1] [2].\n\nThe third item, on manslaughter charges over the Pike River mine disaster, is unrelated to the trade target [2][3].",
+        "story_count": 3,
+        "options": {
+          "sent": {
+            "truncated": false,
+            "sent_chars": 3975,
+            "sent_count": 3,
+            "omitted_count": 0,
+            "sent_story_hashes": [
+              "35:979e9e",
+              "35:4714de",
+              "35:0d17a5"
+            ],
+            "truncation_reason": ""
+          },
+          "scope": "research",
+          "length": "brief",
+          "stream": true,
+          "partial": false,
+          "refresh": false,
+          "coverage": "selected documents",
+          "question": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty.",
+          "parent_id": 167,
+          "selection": {
+            "used": 3,
+            "missing": 0,
+            "selected": 3,
+            "truncated": false,
+            "authorized": 3,
+            "saved_only": 0,
+            "with_notes": 0,
+            "unauthorized": 0,
+            "include_notes": false
+          },
+          "budget_hint": "",
+          "output_limit": 8000,
+          "client_job_id": "research-1797438675077-sda41qsz",
+          "finish_reason": "stop",
+          "include_notes": false,
+          "citation_audit": {
+            "themes": 1,
+            "coverage": 1,
+            "source_ids": 3,
+            "allowed_ids": 3,
+            "themes_with_sources": 1
+          },
+          "prompt_version": "r21-2026-12-16",
+          "selected_count": 3,
+          "language_policy": "FOLLOW_UI",
+          "output_language": "en"
+        },
+        "sources": [
+          {
+            "hash": "35:4714de",
+            "title": "US signs trade deals with Vietnam and India at G20",
+            "saved": true,
+            "in_library": true,
+            "notes": false
+          },
+          {
+            "hash": "35:0d17a5",
+            "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+            "saved": true,
+            "in_library": true,
+            "notes": false
+          },
+          {
+            "hash": "35:979e9e",
+            "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+            "saved": true,
+            "in_library": true,
+            "notes": false
+          }
+        ],
+        "sections": [
+          {
+            "line": "",
+            "count": 3,
+            "title": "Sources",
+            "feed_id": 0,
+            "stories": [
+              {
+                "date": "2026-12-15T04:05:57",
+                "hash": "35:4714de",
+                "notes": false,
+                "saved": true,
+                "title": "US signs trade deals with Vietnam and India at G20",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-16T00:42:39",
+                "hash": "35:0d17a5",
+                "notes": false,
+                "saved": true,
+                "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-16T01:36:18",
+                "hash": "35:979e9e",
+                "notes": false,
+                "saved": true,
+                "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+                "feed_id": 35,
+                "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+                "in_library": true
+              }
+            ]
+          }
+        ]
+      },
+      "note_sources": 0
+    },
+    "history": [
+      {
+        "id": "168",
+        "text": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty."
+      },
+      {
+        "id": "167",
+        "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+      }
+    ],
+    "history_open": {
+      "state": {
+        "url": "https://newsblur.uhi.site/search/?research=167",
+        "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase $500bn of American goods spread over five years, with tariffs still unresolved. They do not contradict each other so much as differ in precision and framing, and the reader's note that this is a five-year target rather than a single purchase is consistent with the explainer's wording.\n\nWhat the target is\n\n- The explainer states that \"Delhi committing to buy $500bn (£389bn) worth of American goods over the next five years\" [1]. That five-year timeframe comes from the article text itself, not only the note; the reader's annotation (\"a five-year target, not a single purchase\") is an accurate gloss on it [1].\n\n- The deal was signed by Trump and Modi at the G20 summit, described as \"a breakthrough in nearly two years of negotiations\"; the two governments say the first phase has reached a \"substantial conclusion\" and aim to \"more than double annual bilateral trade in goods and serv[ices]\" — the sentence is truncated in the supplied excerpt, so the specific annual-trade figure is not available here [1].\n\nHow the sources differ\n\n1. Valuation vs. purchase commitment. The news report attributes the number to Trump at the signing: the India deal was worth \"at least $500 billion\" and included Indian purchases of new Boeing aircraft, with \"few details\" released [2]. The explainer treats $500bn as a defined purchase figure over five years and does not mention the \"at least\" qualifier or Boeing in the text provided [1]. So the \"at least\" is a Trump characterisation, not a jointly stated term as far as these documents show.\n\n2. Level of detail. The first report gives almost no terms for India (it is mostly about Vietnam: 35%/20%/46% tariff figures, a $916m Trump Tower project in Hanoi) [2]. The explainer supplies the duration, the negotiation timeline, and the caveats.\n\n3. Tone and stated uncertainty. The explainer foregrounds open questions: \"key tariff concessions still to be finalised\" and \"experts say it is unclear what India will gain in return for opening up its market to American goods\" [1]. The news report carries none of that scepticism for India [2].\n\n4. Location wording. One says the G20 was \"in Miami\"; the other says \"in Florida\" [2] [1]. Not a conflict (Miami is in Florida), just less specific in the second.\n\n5. Tariffs. Neither document states an agreed tariff rate for India; the percentage figures in the report (35%, 20%, 46%) concern Vietnam [2] [1].\n\nNot supported / caveats\n\n- Nothing in these documents tells you how the $500bn breaks down by sector (beyond Boeing aircraft in the report), whether it is binding, or the annual trade total being doubled — the relevant sentences are cut off [2] [1].\n\n- The third item in the set covers the Pike River mine disaster and has no bearing on the trade target [3].",
+        "status": "Completed. Citations point to the documents that were sent.",
+        "newVisible": true,
+        "error": "",
+        "question": "",
+        "scope": "This answer used 3 documents · notes and highlights included",
+        "budget": "Output limit: 8000 tokens",
+        "sources": [
+          {
+            "text": "India-US trade deal: What do both sides gain from the $500bn pact?SavedPersonal note included",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5"
+          },
+          {
+            "text": "US signs trade deals with Vietnam and India at G20Saved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A4714de"
+          },
+          {
+            "text": "New Zealand lays manslaughter charges over Pike River mine disasterSaved",
+            "href": "https://newsblur.uhi.site/site/35/?story=35%3A979e9e"
+          }
+        ],
+        "notesChecked": true,
+        "history": [
+          {
+            "id": "168",
+            "text": "Without using my private notes, what do the documents themselves say about the $500bn target? Note any uncertainty."
+          },
+          {
+            "id": "167",
+            "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+          }
+        ]
+      },
+      "url": "https://newsblur.uhi.site/search/?research=167"
+    },
+    "delete_q2": {
+      "status": 200,
+      "body": {
+        "code": -1,
+        "message": "that digest is not available",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 30
+      },
+      "remaining": [
+        {
+          "id": "167",
+          "text": "Using only these saved documents, explain the $500bn India-US trade target and how the sources differ. Cite each claim."
+        }
+      ]
+    },
+    "mobile_390": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "panel": 334,
+      "item": null
+    },
+    "mobile_320": {
+      "innerWidth": 320,
+      "docScrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "panel": 264
+    },
+    "dark": {
+      "dark": true,
+      "bg": "rgb(18, 20, 23)",
+      "color": "rgb(192, 192, 192)"
+    }
+  },
+  "finished_at": "2026-12-16T16:31:31.240Z",
+  "consoleErrors": [],
+  "localization": {
+    "zh": {
+      "title": "基于所选资料提问",
+      "notes": "包含我的笔记和划线",
+      "ask": "继续追问",
+      "status": "已完成。引用指向实际发送的资料。",
+      "scope": "这条回答使用了 3 篇资料 · 已包含笔记和划线",
+      "history": "研究历史",
+      "sources": "引用的资料\nIndia-US trade deal: What do both sides gain from the $500bn pact?已保存包含个人笔记\nUS signs trade deals with Vietnam and India at G20已保存\nNew Zealand lays manslaughter charges over Pike River mine disaster已保存\n\n个人笔记是你自己的记录，不是独立报道。",
+      "answer": "Bottom line: The two trade-related items describe the same signing — Trump's claim of a pact with India \"worth 'at least $500 billion'\" and an explainer that frames it as India committing to purchase "
+    }
+  }
+}

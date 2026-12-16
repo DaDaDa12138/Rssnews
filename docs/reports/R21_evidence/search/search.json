@@ -1,0 +1,561 @@
+{
+  "old_needle": {
+    "api": {
+      "code": 1,
+      "query": "old-r21-needle-2026",
+      "terms": [
+        "old-r21-needle-2026"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 1,
+      "candidate_count": 1,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [
+        {
+          "story_hash": "35:0aa79a",
+          "title": "Archived old saved item 0",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-26T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-26T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "old-r21-needle-2026 unique archived note",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "old-r21-needle-2026 unique archived note"
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 6,
+          "title": "LINUX DO - Latest topics"
+        },
+        {
+          "id": 10,
+          "title": "Allen2"
+        },
+        {
+          "id": 35,
+          "title": "BBC News world-asia"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r21-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": ""
+      },
+      "took_ms": 19,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 30
+    },
+    "ui": {
+      "count": "1 shown · 1 candidates in this window",
+      "text": "Select\nArchived old saved item 0\nSaved\nRead\nEN\n\nBBC News world-asia · Apr 26, 2026\n\nMY NOTE\nold-r21-needle-2026 unique archived note\nOpen article\nKnowledge workspace",
+      "href": "https://newsblur.uhi.site/site/35/?story=35%3A0aa79a"
+    }
+  },
+  "archived": {
+    "page_counts": [
+      20,
+      40,
+      60,
+      80,
+      100,
+      120,
+      140,
+      160,
+      180,
+      200,
+      205
+    ],
+    "ui": {
+      "count": "205 shown · 205 candidates in this window",
+      "results": 205,
+      "last": "Select\nArchived old saved item 0\nSaved\nRead\nEN\n\nBBC News world-asia · Apr 26, 2026\n\nMY NOTE\nold-r21-needle-2026 unique archived note\nTITLE\nArchived old saved item 0\nARTICLE TEXT\nArchived filler body 0 for saved-search pagination.\nOpen article\nKnowledge workspace",
+      "moreHidden": true
+    },
+    "api_page11": {
+      "code": 1,
+      "query": "archived",
+      "terms": [
+        "archived"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 11,
+      "page_size": 20,
+      "shown": 5,
+      "candidate_count": 205,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [
+        {
+          "story_hash": "35:c8319e",
+          "title": "Archived old saved item 4",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-30T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-30T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "archived filler note 4",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "archived filler note 4"
+            },
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "Archived old saved item 4"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "Archived filler body 4 for saved-search pagination."
+            }
+          ],
+          "score": 8,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:853c9a",
+          "title": "Archived old saved item 3",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-29T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-29T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "archived filler note 3",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "archived filler note 3"
+            },
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "Archived old saved item 3"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "Archived filler body 3 for saved-search pagination."
+            }
+          ],
+          "score": 8,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:bc8750",
+          "title": "Archived old saved item 2",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-28T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-28T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "archived filler note 2",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "archived filler note 2"
+            },
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "Archived old saved item 2"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "Archived filler body 2 for saved-search pagination."
+            }
+          ],
+          "score": 8,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:26ed10",
+          "title": "Archived old saved item 1",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-27T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-27T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "archived filler note 1",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "archived filler note 1"
+            },
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "Archived old saved item 1"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "Archived filler body 1 for saved-search pagination."
+            }
+          ],
+          "score": 8,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:0aa79a",
+          "title": "Archived old saved item 0",
+          "permalink": "",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-04-26T13:59:10.293238",
+          "language": "en",
+          "starred_date": "2026-04-26T13:59:10.293238",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "old-r21-needle-2026 unique archived note",
+          "evidence": [
+            {
+              "field": "note",
+              "label": "My note",
+              "text": "old-r21-needle-2026 unique archived note"
+            },
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "Archived old saved item 0"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "Archived filler body 0 for saved-search pagination."
+            }
+          ],
+          "score": 8,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 6,
+          "title": "LINUX DO - Latest topics"
+        },
+        {
+          "id": 10,
+          "title": "Allen2"
+        },
+        {
+          "id": 35,
+          "title": "BBC News world-asia"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r21-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": ""
+      },
+      "took_ms": 30,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 30
+    }
+  },
+  "filtered": {
+    "api": {
+      "code": 1,
+      "query": "r21-prod",
+      "terms": [
+        "r21-prod"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 3,
+      "candidate_count": 3,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [
+        {
+          "story_hash": "35:979e9e",
+          "title": "New Zealand lays manslaughter charges over Pike River mine disaster",
+          "permalink": "https://www.bbc.co.uk/news/articles/ckx27depy2p6o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-16T01:36:18",
+          "language": "en",
+          "starred_date": "2026-12-16T13:59:10.290857",
+          "saved": true,
+          "tags": [
+            "r21-prod"
+          ],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "tag",
+              "label": "Tag",
+              "text": "r21-prod"
+            }
+          ],
+          "score": 2,
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:4714de",
+          "title": "US signs trade deals with Vietnam and India at G20",
+          "permalink": "https://www.bbc.co.uk/news/articles/cm62pex2d7q0o",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-15T04:05:57",
+          "language": "en",
+          "starred_date": "2026-12-16T13:59:10.284274",
+          "saved": true,
+          "tags": [
+            "r21-prod"
+          ],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "tag",
+              "label": "Tag",
+              "text": "r21-prod"
+            }
+          ],
+          "score": 2,
+          "read": false,
+          "read_state": "unread",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "35:0d17a5",
+          "title": "India-US trade deal: What do both sides gain from the $500bn pact?",
+          "permalink": "https://www.bbc.co.uk/news/articles/cmge3ld1vvxdo",
+          "source": "BBC News world-asia",
+          "feed_id": 35,
+          "date": "2026-12-16T00:42:39",
+          "language": "en",
+          "starred_date": "2026-12-16T13:59:10.272362",
+          "saved": true,
+          "tags": [
+            "r21-prod"
+          ],
+          "highlights": [
+            {
+              "id": "r21-hl-1",
+              "note": "Confirm whether this is a five-year target.",
+              "quote": "$500bn pact",
+              "content_hash": "35:0d17a5"
+            }
+          ],
+          "highlight_count": 1,
+          "notes": "The $500bn figure is a five-year target, not a single purchase.",
+          "evidence": [
+            {
+              "field": "tag",
+              "label": "Tag",
+              "text": "r21-prod"
+            }
+          ],
+          "score": 2,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 6,
+          "title": "LINUX DO - Latest topics"
+        },
+        {
+          "id": 10,
+          "title": "Allen2"
+        },
+        {
+          "id": 35,
+          "title": "BBC News world-asia"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r21-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": 35,
+        "date_from": "",
+        "date_to": "",
+        "tag": "r21-prod"
+      },
+      "took_ms": 33,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 30
+    },
+    "ui": {
+      "count": "3 shown · 3 candidates in this window",
+      "results": 3,
+      "titles": [
+        "New Zealand lays manslaughter charges over Pike River mine disaster",
+        "US signs trade deals with Vietnam and India at G20",
+        "India-US trade deal: What do both sides gain from the $500bn pact?"
+      ]
+    }
+  },
+  "empty": {
+    "api": {
+      "code": 1,
+      "query": "zzzz-no-such-r21-term",
+      "terms": [
+        "zzzz-no-such-r21-term"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 0,
+      "candidate_count": 0,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [],
+      "sources": [
+        {
+          "id": 6,
+          "title": "LINUX DO - Latest topics"
+        },
+        {
+          "id": 10,
+          "title": "Allen2"
+        },
+        {
+          "id": 35,
+          "title": "BBC News world-asia"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r21-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": ""
+      },
+      "took_ms": 15,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 30
+    },
+    "ui": {
+      "count": "0 shown · 0 candidates in this window",
+      "empty": "No matches in your library. Try a shorter term or a different scope."
+    }
+  },
+  "locate": {
+    "href": "https://newsblur.uhi.site/site/35/?story=35%3A0d17a5&highlight=r21-hl-1",
+    "url": "https://newsblur.uhi.site/site/35/bbc-news-worldasia?story=35%3A0d17a5&highlight=r21-hl-1",
+    "text": "The BBC's South Asia correspondent Azadeh Moshiri reports from the scene as rescuers try to reach the remaining trapped miners."
+  },
+  "back": {
+    "url": "https://newsblur.uhi.site/search/?q=five-year&scope=saved",
+    "results": 1
+  },
+  "xss": {
+    "flag": null,
+    "text": "No matches in your library. Try a shorter term or a different scope."
+  }
+}

@@ -1368,7 +1368,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         // Export reads from here, so every path that paints a digest — generation
         // and history alike — must record it.
         this.result = payload;
-        var bullets = payload.bullets || [];
+        var bullets = _.filter(payload.bullets || [], function (bullet) {
+            var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
+            var label = typeof bullet === 'string' ? '' : (bullet.label || '');
+            return text.trim() && (label || text.trim().split(/\s+/).length > 1);
+        });
         this.$status.removeClass('NB-error').text(interpolate(
             gettext('%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h'),
             {

@@ -969,6 +969,16 @@ DIGEST_SYSTEM_PROMPT = (
     "never cite a whole source, and omit a theme you cannot tie to an item."
 )
 
+FAST_DIGEST_SYSTEM_PROMPT = (
+    "You write a fast overview of what the reader's subscriptions published. "
+    "Reply with at most 4 theme lines, each starting with '• ', each in the form "
+    "'Label：one sentence'. Keep every sentence short and factual, with a name or a "
+    "number where it matters. Then one line per source, 'Source name: one sentence'. "
+    "Keep the whole answer under 110 words. Mark entities with double square brackets "
+    "and end every theme line with [[#id1,#id2]] citations copied from the input. "
+    "Never invent an id. No preamble, no headings, no markdown."
+)
+
 QUESTION_SYSTEM_PROMPT = (
     "You answer a reader's question using only the supplied subscription items. "
     "Be concrete, distinguish what the "
@@ -1042,7 +1052,7 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r16-2026-12-14"
+DIGEST_PROMPT_VERSION = "r20-2026-12-16"
 
 
 def cache_identity(config=None):
@@ -1321,7 +1331,7 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
     return text
 
 
-def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None):
+def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None):
     """Read every story in the window, then merge.
 
     One source with a handful of stories is a single call. Anything larger becomes a
@@ -1358,7 +1368,8 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
 
     if single_call:
         prompt = build_digest_prompt(feed_stories, window_label)
-        text = call_model(prompt, system=DIGEST_SYSTEM_PROMPT, style="digest")
+        system = FAST_DIGEST_SYSTEM_PROMPT if depth == "fast" else DIGEST_SYSTEM_PROMPT
+        text = call_model(prompt, system=system, style="digest")
         if progress:
             progress(1, 1)
         bullets, lines = parse_digest(text, titles, allowed_hashes)
@@ -1661,7 +1672,7 @@ def _digest_payload(text, titles, batches, finish_reason=None):
     }
 
 
-def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
+def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None):
     """Same map-reduce as summarize_overview, yielding events while text arrives.
 
     Events: {"stage": "progress", done, total} while batches are read,
@@ -1691,7 +1702,8 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
 
     if single_call:
         yield {"stage": "progress", "done": 0, "total": 1}
-        prompt, system = build_digest_prompt(feed_stories, window_label), DIGEST_SYSTEM_PROMPT
+        prompt = build_digest_prompt(feed_stories, window_label)
+        system = FAST_DIGEST_SYSTEM_PROMPT if depth == "fast" else DIGEST_SYSTEM_PROMPT
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 

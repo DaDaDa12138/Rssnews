@@ -271,7 +271,8 @@ def run_digest(digest_id):
                 "window_hours": digest.window_hours,
             })
             for event in ai_summary.summarize_overview_stream(
-                groups, label, key, refresh=bool(options.get("refresh"))
+                groups, label, key, refresh=bool(options.get("refresh")),
+                depth=options.get("depth"),
             ):
                 if cancelled.is_set():
                     flush_delta()

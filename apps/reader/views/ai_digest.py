@@ -887,7 +887,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             fallback=result["fallback"],
         )
     if result is None:
-        result = ai_summary.summarize_overview(groups, label, key, refresh=refresh, progress=progress)
+        result = ai_summary.summarize_overview(
+            groups, label, key, refresh=refresh, progress=progress,
+            depth=(digest.options or {}).get("depth"),
+        )
     sections = build_sections(groups, result)
 
     # Citations belong on the theme lines, where the source list can resolve

@@ -1284,20 +1284,26 @@ def plan_chunks(feed_stories):
     return planned
 
 
-def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None):
-    """Run one map chunk with the caller's budget category.
+def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None):
+    """Run one map chunk with the caller's budget category and job attribution.
 
     ThreadPoolExecutor does not copy contextvars into workers. Without this
     explicit handoff a scheduled digest's map phase would reserve from the
-    manual quota while its merge phase reserved from the automatic quota.
+    manual quota while its merge phase reserved from the automatic quota, and
+    map-phase provider attempts would lose the digest job id.
     """
     if category:
-        token = ai_budget.set_category(category)
-        try:
-            return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
-        finally:
-            ai_budget.reset_category(token)
-    return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+        category_token = ai_budget.set_category(category)
+    else:
+        category_token = None
+    job_token = set_attempt_job(job_id) if job_id else None
+    try:
+        return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+    finally:
+        if category_token is not None:
+            ai_budget.reset_category(category_token)
+        if job_token is not None:
+            reset_attempt_job(job_token)
 
 
 def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
@@ -1376,6 +1382,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                     chunk_key,
                     refresh,
                     category,
+                    _ATTEMPT_JOB.get(),
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -1623,6 +1630,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                     f"ai-digest:v1:chunk:{key}:source:{index}",
                     refresh,
                     category,
+                    _ATTEMPT_JOB.get(),
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }
@@ -1703,6 +1711,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False):
                     chunk_key,
                     refresh,
                     category,
+                    _ATTEMPT_JOB.get(),
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -1756,6 +1765,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                     f"ai-digest:v1:chunk:{key}:source:{index}",
                     refresh,
                     category,
+                    _ATTEMPT_JOB.get(),
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }

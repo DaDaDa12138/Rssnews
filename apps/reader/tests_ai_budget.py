@@ -301,3 +301,33 @@ class AutomaticCategoryPropagationTests(TestCase):
 
         self.assertEqual(note, "note")
         self.assertEqual(seen, ["scheduled"])
+
+    def test_chunk_worker_inherits_attempt_job(self):
+        seen = []
+
+        def fake_call_model(*args, **kwargs):
+            seen.append(ai_summary._ATTEMPT_JOB.get())
+            return "note"
+
+        token = ai_summary.set_attempt_job("digest-77")
+        try:
+            with mock.patch("apps.reader.ai_summary.call_model", side_effect=fake_call_model):
+                with mock.patch("django.core.cache.cache.get", return_value=None):
+                    with mock.patch("django.core.cache.cache.set"):
+                        with ThreadPoolExecutor(max_workers=1) as pool:
+                            note = pool.submit(
+                                ai_summary._chunk_note,
+                                {"title": "Source", "feed_id": 1, "stories": []},
+                                0,
+                                1,
+                                "24h",
+                                "test:chunk",
+                                True,
+                                "scheduled",
+                                ai_summary._ATTEMPT_JOB.get(),
+                            ).result()
+        finally:
+            ai_summary.reset_attempt_job(token)
+
+        self.assertEqual(note, "note")
+        self.assertEqual(seen, ["digest-77"])

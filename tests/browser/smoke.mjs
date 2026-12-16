@@ -998,7 +998,7 @@ if (process.env.SMOKE_R20 === '1') {
       running: Boolean(document.querySelector('.NB-digest-running')),
     }))()`);
     assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
-    assert(/Fast overview/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
+    assert(/Fast overview|快速概览/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
     assert(!result.running, 'the running state was not cleared after completion');
   });
 }

@@ -975,7 +975,7 @@ if (process.env.SMOKE_R20 === '1') {
       note: document.querySelector('.NB-digest-fast-note').innerText,
       stats: document.querySelector('.NB-digest-preview-stats').innerText,
     }))()`);
-    assert(/Fast overview reads \d+ of \d+ readable stories/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
+    assert(/Fast overview reads \d+ of \d+ readable stories|快速概览会从 \d+ 条可读文章中选取 \d+ 条/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
     assert(/Mode/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
     await browser.waitFor('document.querySelector(".NB-digest-running")', {

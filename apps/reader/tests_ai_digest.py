@@ -513,6 +513,7 @@ class GenerateTests(DigestBase):
         self.assertIsNone(standard.get("fast_limit"))
         call.assert_not_called()
 
+    @override_settings(AI_MAX_TOKENS=512)
     def test_preview_warns_when_the_output_limit_is_low(self):
         self.story(self.feed_a, "A detailed report with enough text", content="<p>Substantive body for the detailed preview test.</p>")
         preview = self.post("/reader/ai/digest/preview", {

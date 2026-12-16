@@ -82,6 +82,7 @@ class ResearchTests(TestCase):
     def clear_cooldown(self):
         cache.delete("ai-research-cooldown:%s" % self.user.pk)
 
+    @override_settings(AI_MAX_TOKENS=512)
     def test_research_streams_and_persists_a_cited_answer(self):
         target = self.stories[0].story_hash
         pieces = ["The grid ", "held [[#%s]]." % target]

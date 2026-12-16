@@ -200,6 +200,39 @@ class UnifiedSearchTests(TestCase):
         self.assertEqual(translated["story_hash"], self.second.story_hash)
         self.assertEqual(next(e for e in translated["evidence"] if e["field"] == "highlight_note")["anchor_status"], "translated")
 
+    def test_saved_search_finds_old_rows_beyond_200_and_paginates_stably(self):
+        rows = []
+        base = datetime.datetime(2025, 1, 1, 9, 0, 0)
+        for index in range(205):
+            guid = "old-saved-%03d" % index
+            rows.append(MStarredStory(
+                user_id=self.user.pk,
+                starred_date=base + datetime.timedelta(days=index),
+                story_feed_id=self.feed.pk,
+                story_date=base + datetime.timedelta(days=index),
+                story_title="Archived item %03d" % index,
+                story_content="Common archived body %03d." % index,
+                story_guid=guid,
+                story_hash="old:%03d" % index,
+                user_notes="unique-old-needle" if index == 0 else "",
+                highlights=[],
+            ))
+        MStarredStory.objects.bulk_create(rows)
+
+        old = self.search(q="unique-old-needle", scope="saved")
+        self.assertEqual(old["candidate_count"], 1)
+        self.assertEqual([row["story_hash"] for row in old["results"]], ["old:000"])
+
+        first = self.search(q="common", scope="saved", page_size=20, page=1)
+        second = self.search(q="common", scope="saved", page_size=20, page=2)
+        self.assertEqual(first["candidate_count"], 205)
+        self.assertEqual(len(first["results"]), 20)
+        self.assertEqual(len(second["results"]), 20)
+        hashes = [row["story_hash"] for row in first["results"] + second["results"]]
+        self.assertEqual(len(hashes), len(set(hashes)))
+        self.assertTrue(first["has_more"])
+        self.assertEqual(first["results"][0]["story_hash"], "old:204")
+
     def test_legacy_saved_tags_are_filterable(self):
         self.save(self.story)
         MStarredStory.objects.filter(user_id=self.user.pk, story_hash=self.story.story_hash).update(user_tags=["legacy-tag"])

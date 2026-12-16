@@ -50,6 +50,8 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
         this.$enabled = $.make('input', { type: 'checkbox', className: 'NB-ai-settings-enabled' });
 
         this.$status = $.make('div', { className: 'NB-ai-settings-status' });
+        this.$budget_hint = $.make('p', { className: 'NB-ai-settings-budget-hint' },
+            gettext('Max tokens is the per-call output ceiling (up to 8000). Detailed analysis on reasoning models may need 6000–8000; daily and monthly budgets still apply.'));
         this.$result = $.make('div', { className: 'NB-ai-settings-result' });
         this.$usage = $.make('div', { className: 'NB-ai-settings-usage' });
 
@@ -94,6 +96,7 @@ _.extend(NEWSBLUR.ReaderAISettings.prototype, {
                 ])
             ]),
             this.$status,
+            this.$budget_hint,
             this.$result,
             this.$usage,
             $.make('div', { className: 'NB-modal-submit' }, [this.$clear, this.$test, this.$save])

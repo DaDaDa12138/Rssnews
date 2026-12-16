@@ -926,7 +926,7 @@ if (process.env.SMOKE_R20 === '1') {
     const articles = await browser.evaluate(`document.querySelector('.NB-search-results').innerText`);
     assert(articles.includes('Grid stable after the storm'), 'article search missed the seeded story: ' + articles);
 
-    await browser.navigate(`${BASE_URL}/search/?q=sentence%20is%20gone&scope=saved`);
+    await browser.navigate(`${BASE_URL}/search/?q=removed&scope=saved`);
     await browser.waitFor('document.querySelector(".NB-search-locate")', {
       describe: 'the orphaned saved quote result',
     });
@@ -1000,6 +1000,66 @@ if (process.env.SMOKE_R20 === '1') {
     assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
     assert(/Fast overview|快速概览/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
     assert(!result.running, 'the running state was not cleared after completion');
+  });
+}
+
+if (process.env.SMOKE_R21 === '1') {
+  flow('selected documents research streams a cited answer and accepts a follow-up', async (browser) => {
+    await browser.navigate(`${BASE_URL}/search/?q=substations&scope=saved`);
+    await browser.waitFor('document.querySelector(".NB-search-result")', {
+      describe: 'a saved document to select',
+    });
+    await browser.evaluate('document.querySelector(".NB-search-check").click()');
+    await browser.evaluate('document.getElementById("NB-search-ask-open").click()');
+    await browser.waitFor('!document.getElementById("NB-research-panel").hidden', {
+      describe: 'the research panel',
+    });
+    await browser.evaluate(`(() => {
+      const notes = document.getElementById('NB-research-notes');
+      if (notes && !notes.checked) notes.click();
+      document.getElementById('NB-research-question').value = 'What do these documents say about the substation?';
+      document.getElementById('NB-research-submit').click();
+    })()`);
+    await browser.waitFor('(document.getElementById("NB-research-status").textContent || "").match(/Completed|Partial|failed|error|已完成|部分|失败|错误/i)', {
+      describe: 'the first research answer',
+      timeout: 60000,
+    });
+    const first = await browser.evaluate(`(() => ({
+      answer: document.getElementById('NB-research-answer').innerText,
+      citations: document.querySelectorAll('.NB-research-citation').length,
+      sources: document.querySelectorAll('#NB-research-sources li').length,
+      sourceText: document.getElementById('NB-research-sources').innerText,
+      status: document.getElementById('NB-research-status').innerText,
+      url: location.href,
+    }))()`);
+    assert(/Completed|已完成/.test(first.status), 'research did not complete: ' + first.status);
+    assert(/\[1\]/.test(first.answer) && first.citations > 0, 'research answer has no linked citation: ' + first.answer);
+    assert(first.sources > 0, 'research answer listed no validated sources');
+    assert(/Personal note included|包含个人笔记|已包含个人笔记/.test(first.sourceText), 'opt-in personal note was not marked in the sources: ' + first.sourceText);
+    assert(/research=\d+/.test(first.url), 'research id is missing from the URL: ' + first.url);
+    const firstId = first.url.match(/research=(\d+)/)[1];
+
+    await browser.evaluate(`(() => {
+      document.getElementById('NB-research-question').value = 'What did the operator say specifically?';
+      document.getElementById('NB-research-submit').click();
+    })()`);
+    await browser.waitFor(`location.search.includes('research=') && location.search.match(/research=(\\d+)/)[1] !== '${firstId}' && /Completed|Partial|已完成|部分/.test(document.getElementById('NB-research-status').textContent || '')`, {
+      describe: 'the follow-up answer',
+      timeout: 60000,
+    });
+    const follow = await browser.evaluate(`(() => ({
+      label: document.getElementById('NB-research-question-label').innerText,
+      sources: document.querySelectorAll('#NB-research-sources li').length,
+      history: document.querySelectorAll('.NB-research-history-row').length,
+    }))()`);
+    assert(/Follow up|追问/.test(follow.label), 'follow-up mode did not keep the parent selection: ' + follow.label);
+    assert(follow.sources > 0, 'follow-up answer listed no sources');
+    assert(follow.history >= 2, 'research history did not record both answers: ' + follow.history);
+
+    await browser.setViewport(390, 844, true);
+    await sleep(300);
+    const mobile = await browser.evaluate('document.documentElement.scrollWidth - window.innerWidth');
+    assert(mobile <= 1, 'research panel overflows a 390px viewport: ' + mobile);
   });
 }
 

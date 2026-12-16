@@ -647,9 +647,24 @@ def ai_digest_preview(request):
     }
     from django.core.cache import cache
     cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
+    config = ai_summary.get_config()
+    depth = (ctx["options"] or {}).get("depth") or "standard"
+    budget_hint = ""
+    if depth == "detailed" and (config.max_tokens or 0) < 6000:
+        budget_hint = _(
+            "Detailed analysis may need more than %(limit)s output tokens. "
+            "Raise Max tokens in AI settings (up to 8000), or use Standard."
+        ) % {"limit": config.max_tokens or 0}
+    elif depth == "standard" and (config.max_tokens or 0) < 3000:
+        budget_hint = _(
+            "Standard summaries may hit a low output limit at %(limit)s tokens. "
+            "Consider 3000 or more in AI settings."
+        ) % {"limit": config.max_tokens or 0}
     return dict(
         code=1,
         preview=True,
+        output_limit=config.max_tokens or 0,
+        budget_hint=budget_hint,
         total=ctx["total"],
         feed_count=len(ctx["groups"]),
         window_hours=ctx["hours"],
@@ -981,6 +996,52 @@ def finish_question(digest, groups, question, coverage, key, refresh=False, prog
         retrieval=(digest.options or {}).get("retrieval", ""),
     )
 
+@with_digest_language
+def finish_research(digest, groups, question, coverage, key, result, owner=None):
+    """Persist a selected-document answer with its server-validated sources."""
+    sources = result.get("sources") or []
+    sections = [{
+        "feed_id": 0,
+        "title": "Sources",
+        "count": len(sources),
+        "stories": sources,
+        "line": "",
+    }]
+    story_count = sum(len(group["stories"]) for group in groups)
+    allowed = {
+        story.story_hash for group in groups for story in group["stories"]
+    }
+    audit = {
+        "themes": 1 if result.get("answer") else 0,
+        "themes_with_sources": 1 if sources else 0,
+        "source_ids": len({source.get("hash") for source in sources if source.get("hash")}),
+        "coverage": 1.0 if sources else 0.0,
+        "allowed_ids": len(allowed),
+    }
+    _persist_digest(
+        digest, result.get("answer") or "", [], sections, story_count, owner=owner,
+        options_extra={
+            "sent": result.get("sent") or {},
+            "partial": bool(result.get("partial")),
+            "finish_reason": result.get("finish_reason") or "",
+            "citation_audit": audit,
+            "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+        },
+    )
+    return dict(
+        code=1,
+        digest_id=digest.pk,
+        status="done",
+        answer=digest.overview,
+        sources=sources,
+        fallback=result.get("fallback", not sources),
+        partial=bool(result.get("partial")),
+        story_count=digest.story_count,
+        feed_count=len(groups),
+        model=digest.model_name,
+    )
+
+
 @ajax_login_required
 @json.json_view
 def ai_digest_source(request):
@@ -1072,7 +1133,15 @@ def ai_digest_history(request):
     except (TypeError, ValueError):
         limit = 20
     limit = max(1, min(limit, 50))
-    rows = AIDigest.objects.filter(user=request.user)[:limit]
+    kind = (request.GET.get("kind") or "").strip()
+    rows = AIDigest.objects.filter(user=request.user)
+    if kind == "research":
+        rows = rows.filter(input_kind="research")
+    else:
+        # The digest history is a reader's digest archive; research questions
+        # have their own tab and should not crowd it.
+        rows = rows.exclude(input_kind="research")
+    rows = rows[:limit]
     return dict(code=1, digests=[
         {
             "id": row.pk,
@@ -1307,6 +1376,187 @@ def ai_digest_stream(request):
         digest_stream.publish(digest.pk, {
             "type": "failed", "digest_id": digest.pk, "status": "error",
             "message": _("the digest could not start"),
+        })
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+
+
+@ajax_login_required
+def ai_research_stream(request):
+    """Create a selected-document research job and stream its real answer."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+
+    def failed(message, code=-1, **extra):
+        def events():
+            yield _sse(dict({
+                "type": "failed", "stage": "error", "code": code, "message": message,
+            }, **extra))
+        return _stream(events())
+
+    if not ai_summary.is_configured():
+        from apps.reader import ai_worker
+
+        state = ai_worker.status()
+        return failed(state.get("message") or _("AI summaries are not configured"))
+    if not _ai_worker_enabled():
+        return failed(_("the AI worker is not running; research needs it"))
+
+    question = (payload.get("question") or "").strip()
+    if not (3 <= len(question) <= 500):
+        return failed(_("Ask a question between 3 and 500 characters."))
+
+    client_job_id = str(payload.get("client_job_id") or "")[:80]
+    if client_job_id:
+        from django.core.cache import cache
+
+        existing_id = cache.get("ai-research-client:%s:%s" % (request.user.pk, client_job_id))
+        if existing_id:
+            existing = AIDigest.objects.filter(
+                pk=existing_id, user=request.user, input_kind="research"
+            ).first()
+            if existing is not None:
+                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+
+    from apps.reader import research
+
+    parent_id = payload.get("parent_id")
+    parent = None
+    if parent_id not in (None, ""):
+        try:
+            parent = AIDigest.objects.get(
+                pk=int(parent_id), user=request.user, input_kind="research"
+            )
+        except (AIDigest.DoesNotExist, TypeError, ValueError):
+            return failed(_("That research answer is not available."))
+        manifest = parent.input_manifest or {}
+        if "include_notes" in payload:
+            include_notes = bool(payload.get("include_notes"))
+        else:
+            include_notes = bool((parent.options or {}).get("include_notes"))
+        # The frozen story set stays fixed, but the current notes toggle must
+        # reach the worker and the prompt cache identity.
+        manifest = dict(manifest)
+        manifest["filters"] = {
+            **(manifest.get("filters") or {}), "include_notes": include_notes,
+        }
+        manifest["selection"] = {
+            **(manifest.get("selection") or {}), "include_notes": include_notes,
+        }
+        groups, stats = research.groups_from_manifest(
+            manifest, request.user, include_notes=include_notes
+        )
+        if not groups:
+            return failed(_("The selected documents are no longer available."))
+        coverage = (parent.options or {}).get("coverage") or _("selected documents")
+        selected_count = len(manifest.get("story_hashes") or [])
+    else:
+        selected = payload.get("selected_hashes") or payload.get("hashes") or []
+        if not isinstance(selected, list):
+            return failed(_("Select at least one document."))
+        selected = [value for value in selected if isinstance(value, str) and value.strip()]
+        if not selected:
+            return failed(_("Select at least one document."))
+        if len(selected) > research.MAX_SELECTED:
+            return failed(_("Select at most %(count)s documents.") % {"count": research.MAX_SELECTED})
+        include_notes = bool(payload.get("include_notes"))
+        groups, stats = research.load_selected_groups(
+            request.user, selected, include_notes=include_notes
+        )
+        if not groups:
+            return failed(_("None of the selected documents are available to this account."))
+        manifest = research.build_manifest(
+            request.user, groups, question, include_notes, stats
+        )
+        coverage = _("selected documents")
+        selected_count = len(manifest.get("story_hashes") or [])
+
+    total = sum(len(group["stories"]) for group in groups)
+    if not total:
+        return failed(_("The selected documents have no readable text."))
+
+    from django.core.cache import cache
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-research-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return failed(_("one question at a time, try again shortly"), retry_after=cooldown)
+
+    refresh = bool(payload.get("refresh"))
+    duplicate = None if refresh else _active_duplicate(request.user, "research", manifest)
+    if duplicate:
+        return _stream(_digest_event_generator(duplicate.pk, request.user.pk, 0))
+
+    config = ai_summary.get_config()
+    output_limit = int(config.max_tokens or 0)
+    budget_hint = ""
+    if output_limit and output_limit < 3000:
+        budget_hint = _(
+            "The AI output limit is %(limit)s tokens; a long answer may stop early."
+        ) % {"limit": output_limit}
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=0,
+        since=_now() - timedelta(days=3650),
+        until=_now(),
+        feed_ids=[group["feed_id"] for group in groups],
+        options={
+            "question": question,
+            "coverage": coverage,
+            "include_notes": include_notes,
+            "scope": "research",
+            "parent_id": parent.pk if parent else None,
+            "selection": stats,
+            "selected_count": selected_count,
+            "stream": True,
+            "client_job_id": client_job_id,
+            "refresh": refresh,
+            "length": "brief",
+            "output_limit": output_limit,
+            "budget_hint": budget_hint,
+            **output_language_options(request, payload),
+        },
+        input_kind="research",
+        input_manifest=manifest,
+        story_count=total,
+        model_name=config.model or "",
+        status="pending",
+    )
+    if client_job_id:
+        cache.set(
+            "ai-research-client:%s:%s" % (request.user.pk, client_job_id), digest.pk, 60 * 60
+        )
+    digest_stream.clear(digest.pk)
+    digest_stream.publish(digest.pk, {
+        "type": "accepted",
+        "digest_id": digest.pk,
+        "status": "pending",
+        "story_count": total,
+        "feed_count": len(groups),
+        "coverage": coverage,
+        "selection": stats,
+        "output_limit": output_limit,
+        "budget_hint": budget_hint,
+        "window_hours": 0,
+    })
+    try:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+    except Exception:
+        logger.exception("could not enqueue research %s", digest.pk)
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error="could not start the background worker"
+        )
+        digest_stream.publish(digest.pk, {
+            "type": "failed", "digest_id": digest.pk, "status": "error",
+            "message": _("the research question could not start"),
         })
     return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
 

@@ -214,3 +214,27 @@ class KnowledgeWorkspaceTests(TestCase):
             "note": "not mine",
         }), content_type="application/json")
         self.assertEqual(json.loads(response.content)["code"], -1)
+
+
+class OrphanedStarredCleanupTests(TestCase):
+    def test_deleting_a_user_removes_only_their_starred_rows(self):
+        from apps.rss_feeds.models import MStarredStoryCounts
+
+        owner = User.objects.create_user("orphan-owner", "orphan@example.com", "x")
+        other = User.objects.create_user("orphan-other", "other@example.com", "x")
+        for user in (owner, other):
+            MStarredStory.objects.create(
+                user_id=user.pk,
+                story_feed_id=9999,
+                story_guid="orphan-%s" % user.pk,
+                story_title="Orphan candidate",
+                story_content="<p>Saved body.</p>",
+            )
+            MStarredStoryCounts.objects.create(user_id=user.pk, feed_id=9999, count=1)
+
+        owner.delete()
+
+        self.assertFalse(MStarredStory.objects.filter(user_id=owner.pk).exists())
+        self.assertFalse(MStarredStoryCounts.objects.filter(user_id=owner.pk).exists())
+        self.assertTrue(MStarredStory.objects.filter(user_id=other.pk).exists())
+        self.assertTrue(MStarredStoryCounts.objects.filter(user_id=other.pk).exists())

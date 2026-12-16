@@ -7405,3 +7405,33 @@ msgstr "文章变化后这句摘录出现多次，因此没有标记："
 
 msgid "This saved highlight is from a translation and is not marked in the original text:"
 msgstr "这条划线来自译文，不会在原文中标记："
+
+msgid "Detailed analysis may need more than %(limit)s output tokens. Raise Max tokens in AI settings (up to 8000), or use Standard."
+msgstr "详细分析可能需要超过 %(limit)s 个输出 token。请在 AI 设置中提高 Max tokens（最高 8000），或改用标准摘要。"
+
+msgid "Standard summaries may hit a low output limit at %(limit)s tokens. Consider 3000 or more in AI settings."
+msgstr "标准摘要可能在 %(limit)s 个 token 的输出上限处截断。建议在 AI 设置中设为 3000 或更高。"
+
+msgid "Ask selected"
+msgstr "就所选资料提问"
+
+msgid "AI research"
+msgstr "AI 研究"
+
+msgid "Ask about selected documents"
+msgstr "基于所选资料提问"
+
+msgid "Include my notes and highlights"
+msgstr "包含我的笔记和划线"
+
+msgid "Private notes stay out of AI requests unless you tick this box."
+msgstr "除非勾选此项，否则私人笔记不会进入 AI 请求。"
+
+msgid "What do these documents say about…"
+msgstr "这些资料对……有什么说法？"
+
+msgid "New question"
+msgstr "新问题"
+
+msgid "The AI output limit is %(limit)s tokens; a long answer may stop early."
+msgstr "AI 输出上限为 %(limit)s tokens；较长回答可能提前结束。"

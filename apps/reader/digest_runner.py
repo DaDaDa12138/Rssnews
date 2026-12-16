@@ -154,6 +154,7 @@ def run_digest(digest_id):
         collect_groups,
         finish_digest,
         finish_question,
+        finish_research,
     )
 
     digest = AIDigest.objects.filter(pk=digest_id).first()
@@ -187,7 +188,17 @@ def run_digest(digest_id):
 
         input_stats = {}
         if digest.input_manifest:
-            groups, input_stats = ai_inputs.groups_from_manifest(digest.input_manifest, digest.user)
+            if digest.input_kind == "research":
+                from apps.reader import research
+
+                groups, input_stats = research.groups_from_manifest(
+                    digest.input_manifest, digest.user,
+                    include_notes=(options or {}).get("include_notes"),
+                )
+            else:
+                groups, input_stats = ai_inputs.groups_from_manifest(
+                    digest.input_manifest, digest.user
+                )
             if input_stats:
                 options = {**options, "input_stats": input_stats}
                 AIDigest.objects.filter(
@@ -245,7 +256,7 @@ def run_digest(digest_id):
             digest.user_id,
             ai_summary.digest_key(digest.feed_ids, digest.window_hours, None, None, key_options),
         )
-        if options.get("stream") and digest.input_kind != "question":
+        if options.get("stream") and digest.input_kind not in ("question", "research"):
             from apps.reader import digest_stream
 
             label = _window_label(digest.window_hours)
@@ -309,6 +320,68 @@ def run_digest(digest_id):
             )
             digest.refresh_from_db()
             _persist_run_extras(digest, groups)
+            digest.refresh_from_db()
+            digest_stream.publish(digest.pk, {
+                "type": "completed",
+                "digest": digest.summary_dict(),
+                "partial": bool(result.get("partial")),
+            })
+        elif digest.input_kind == "research":
+            from apps.reader import digest_stream
+
+            question = (options or {}).get("question") or ""
+            coverage = (options or {}).get("coverage") or _window_label(digest.window_hours)
+            previous = None
+            parent_id = (options or {}).get("parent_id")
+            if parent_id:
+                parent = AIDigest.objects.filter(pk=parent_id, user_id=digest.user_id).first()
+                previous = parent.overview if parent is not None else None
+            result = None
+            pending = []
+            last_flush = time.monotonic()
+
+            def flush_research():
+                nonlocal last_flush
+                if pending:
+                    digest_stream.publish(digest.pk, {
+                        "type": "content_delta", "text": "".join(pending),
+                        "story_count": total,
+                    })
+                    pending.clear()
+                last_flush = time.monotonic()
+
+            digest_stream.publish(digest.pk, {
+                "type": "preparing", "stage": "preparing",
+                "story_count": total, "feed_count": len(groups),
+                "coverage": coverage,
+            })
+            for event in ai_summary.summarize_research_stream(
+                groups, question, coverage, key,
+                refresh=bool((options or {}).get("refresh")),
+                previous=previous,
+            ):
+                if cancelled.is_set():
+                    flush_research()
+                    raise DigestCancelled()
+                stage = event.get("stage")
+                if stage == "progress":
+                    progress(event.get("done", 0), event.get("total", 1))
+                elif stage == "delta":
+                    pending.append(event.get("text") or "")
+                    if sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
+                        flush_research()
+                elif stage == "result":
+                    result = event.get("result")
+                    flush_research()
+            flush_research()
+            if result is None:
+                raise ai_summary.AISummaryError(-1, "the AI endpoint returned nothing")
+            digest_stream.publish(digest.pk, {
+                "type": "finalizing", "stage": "finalizing", "story_count": total,
+            })
+            finish_research(
+                digest, groups, question, coverage, key, result, owner=owner
+            )
             digest.refresh_from_db()
             digest_stream.publish(digest.pk, {
                 "type": "completed",

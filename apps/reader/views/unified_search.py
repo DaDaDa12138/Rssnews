@@ -16,7 +16,8 @@ import zlib
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, TextField, Value, When
+from django.db.models.functions import Cast
 from django.shortcuts import render
 from django.utils.html import strip_tags
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -32,7 +33,7 @@ SEARCH_SCOPES = ("all", "articles", "saved", "notes")
 MAX_QUERY = 200
 MAX_TERMS = 8
 MAX_ARTICLES = 120
-MAX_SAVED = 200
+MAX_SAVED_CANDIDATES = 200
 MAX_PAGE_SIZE = 20
 SNIPPET_CHARS = 220
 
@@ -361,6 +362,8 @@ def unified_search(request):
             rows = rows[:MAX_ARTICLES]
         articles = rows
 
+    saved_total = None
+    saved_offset = 0
     if scope in ("all", "saved", "notes"):
         qs = MStarredStory.objects.filter(user_id=user.pk)
         if source:
@@ -369,16 +372,83 @@ def unified_search(request):
             qs = qs.filter(story_date__gte=date_from)
         if date_to:
             qs = qs.filter(story_date__lt=date_to)
-        rows = list(qs.order_by("-starred_date")[:MAX_SAVED + 1])
-        if len(rows) > MAX_SAVED:
-            bounded = True
-            rows = rows[:MAX_SAVED]
-        for row in rows:
-            if scope == "notes" and not ((row.highlights or []) or (row.user_notes or "").strip()):
-                continue
-            if tag and tag not in _saved_tags(row, tags_by_hash) and row.story_hash not in (tagged_hashes or set()):
-                continue
-            saved_rows.append(row)
+        if tag:
+            # Tags are already owner-scoped above.  Match the tag in SQL so an
+            # old saved row is not dropped by a pre-slice before filtering.
+            qs = qs.filter(story_hash__in=list(tagged_hashes or [])[:5000])
+        if scope == "notes":
+            qs = qs.filter(
+                Q(user_notes__isnull=False) & ~Q(user_notes="")
+                | ~Q(highlights=[])
+            )
+        # Match every term in the database.  This replaces the old "take the
+        # newest 200 saved rows, then filter in Python" window that silently
+        # missed older saved stories.  JSON fields are cast for portable
+        # substring matching on PostgreSQL.
+        qs = qs.annotate(
+            _highlights_text=Cast("highlights", TextField()),
+            _user_tags_text=Cast("user_tags", TextField()),
+        )
+        if scope == "notes" and terms:
+            for term in terms:
+                qs = qs.filter(
+                    Q(user_notes__icontains=term)
+                    | Q(_highlights_text__icontains=term)
+                )
+        else:
+            for term in terms:
+                qs = qs.filter(
+                    Q(story_title__icontains=term)
+                    | Q(user_notes__icontains=term)
+                    | Q(story_content__icontains=term)
+                    | Q(_highlights_text__icontains=term)
+                    | Q(_user_tags_text__icontains=term)
+                )
+        # A database-side relevance score keeps pagination stable even when
+        # the reader chooses relevance: sorting only the current page would
+        # reshuffle results between page loads.
+        relevance = Value(0, output_field=IntegerField())
+        for term in terms:
+            if scope != "notes":
+                relevance = relevance + Case(
+                    When(story_title__icontains=term, then=Value(2)),
+                    default=Value(0), output_field=IntegerField(),
+                )
+                relevance = relevance + Case(
+                    When(story_content__icontains=term, then=Value(2)),
+                    default=Value(0), output_field=IntegerField(),
+                )
+            relevance = relevance + Case(
+                When(user_notes__icontains=term, then=Value(4)),
+                default=Value(0), output_field=IntegerField(),
+            )
+            relevance = relevance + Case(
+                When(_highlights_text__icontains=term, then=Value(4)),
+                default=Value(0), output_field=IntegerField(),
+            )
+            if scope != "notes":
+                relevance = relevance + Case(
+                    When(_user_tags_text__icontains=term, then=Value(2)),
+                    default=Value(0), output_field=IntegerField(),
+                )
+        qs = qs.annotate(_relevance=relevance)
+
+        # Stable ordering with a unique tie-breaker.  Saved-only searches are
+        # paginated in SQL with an exact count; the mixed scope keeps a bounded
+        # candidate window and labels itself bounded.
+        if sort == "relevance":
+            saved_qs = qs.order_by("-_relevance", "-starred_date", "-id")
+        else:
+            saved_qs = qs.order_by("-starred_date", "-id")
+        if scope in ("saved", "notes"):
+            saved_total = saved_qs.count()
+            saved_offset = (page - 1) * page_size
+            saved_rows = list(saved_qs[saved_offset:saved_offset + page_size])
+        else:
+            saved_rows = list(saved_qs[:MAX_SAVED_CANDIDATES + 1])
+            if len(saved_rows) > MAX_SAVED_CANDIDATES:
+                bounded = True
+                saved_rows = saved_rows[:MAX_SAVED_CANDIDATES]
 
     # Load saved metadata for article results even when the saved scope is not active.
     saved_lookup_hashes = [row.story_hash for row in articles]
@@ -407,46 +477,55 @@ def unified_search(request):
         saved_results.append((row, text, evidence))
 
     saved_by_hash = {row.story_hash: row for row in saved_rows} | saved_by_hash
-    saved_results_by_hash = {row.story_hash: (row, text, evidence) for row, text, evidence in saved_results}
+    saved_only = scope in ("saved", "notes")
 
-    results = _mark_articles(articles, terms, saved_by_hash, titles, tags_by_hash)
-    results_by_hash = {item["story_hash"]: item for item in results}
-    for row, text, evidence in saved_results:
-        if row.story_hash in results_by_hash:
-            item = results_by_hash[row.story_hash]
-            item["saved"] = True
-            if evidence:
-                seen = {(e.get("field"), e.get("text"), e.get("highlight_id")) for e in item["evidence"]}
-                for e in evidence:
-                    key = (e.get("field"), e.get("text"), e.get("highlight_id"))
-                    if key not in seen:
-                        item["evidence"].append(e)
-                item["evidence"] = item["evidence"][:4]
-            item["tags"] = _saved_tags(row, tags_by_hash)
-            item["highlights"] = [_normalize_highlight(h) for h in (row.highlights or [])][:8]
-            item["highlight_count"] = len(row.highlights or [])
-            item["notes"] = row.user_notes or ""
-            item["score"] = max(item.get("score", 0), sum(_score(e["text"], terms, 4) for e in evidence))
-            continue
-        item = _saved_result(row, terms, titles, tags_by_hash, text, evidence)
-        results_by_hash[row.story_hash] = item
-        results.append(item)
-        saved_by_hash[row.story_hash] = row
-
-    for item in results:
-        item["_sort_date"] = item.get("date") or item.get("starred_date") or ""
-        item["_score"] = item.get("score", 0)
-    if sort == "recent":
-        results.sort(key=lambda item: (item.get("_sort_date") or "", item.get("_score", 0)), reverse=True)
+    if saved_only:
+        results = [
+            _saved_result(row, terms, titles, tags_by_hash, text, evidence)
+            for row, text, evidence in saved_results
+        ]
+        total_candidates = saved_total if saved_total is not None else len(results)
+        start = saved_offset
+        page_results = results
     else:
-        results.sort(key=lambda item: (item.get("_score", 0), item.get("_sort_date") or ""), reverse=True)
+        results = _mark_articles(articles, terms, saved_by_hash, titles, tags_by_hash)
+        results_by_hash = {item["story_hash"]: item for item in results}
+        for row, text, evidence in saved_results:
+            if row.story_hash in results_by_hash:
+                item = results_by_hash[row.story_hash]
+                item["saved"] = True
+                if evidence:
+                    seen = {(e.get("field"), e.get("text"), e.get("highlight_id")) for e in item["evidence"]}
+                    for e in evidence:
+                        key = (e.get("field"), e.get("text"), e.get("highlight_id"))
+                        if key not in seen:
+                            item["evidence"].append(e)
+                    item["evidence"] = item["evidence"][:4]
+                item["tags"] = _saved_tags(row, tags_by_hash)
+                item["highlights"] = [_normalize_highlight(h) for h in (row.highlights or [])][:8]
+                item["highlight_count"] = len(row.highlights or [])
+                item["notes"] = row.user_notes or ""
+                item["score"] = max(item.get("score", 0), sum(_score(e["text"], terms, 4) for e in evidence))
+                continue
+            item = _saved_result(row, terms, titles, tags_by_hash, text, evidence)
+            results_by_hash[row.story_hash] = item
+            results.append(item)
+            saved_by_hash[row.story_hash] = row
 
-    total_candidates = len(results)
-    start = (page - 1) * page_size
-    page_results = results[start:start + page_size]
-    for item in results:
-        item.pop("_sort_date", None)
-        item.pop("_score", None)
+        for item in results:
+            item["_sort_date"] = item.get("date") or item.get("starred_date") or ""
+            item["_score"] = item.get("score", 0)
+        if sort == "recent":
+            results.sort(key=lambda item: (item.get("_sort_date") or "", item.get("_score", 0)), reverse=True)
+        else:
+            results.sort(key=lambda item: (item.get("_score", 0), item.get("_sort_date") or ""), reverse=True)
+
+        total_candidates = len(results)
+        start = (page - 1) * page_size
+        page_results = results[start:start + page_size]
+        for item in results:
+            item.pop("_sort_date", None)
+            item.pop("_score", None)
 
     page_hashes = [item["story_hash"] for item in page_results]
     subscribed_feeds = set(UserSubscription.objects.filter(user_id=user.pk).values_list("feed_id", flat=True))
@@ -492,8 +571,8 @@ def unified_search(request):
         "shown": len(page_results),
         "candidate_count": total_candidates,
         "bounded": bounded,
-        "total_is_bounded": True,
-        "has_more": start + page_size < total_candidates,
+        "total_is_bounded": not saved_only,
+        "has_more": (saved_offset + len(page_results) < total_candidates) if saved_only else (start + page_size < total_candidates),
         "results": page_results,
         "sources": sources,
         "tags": tags,

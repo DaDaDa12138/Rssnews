@@ -39,6 +39,9 @@ def content_fingerprint(story):
     notice that the source changed between submission and execution without
     copying private text into the job row.
     """
+    base = getattr(story, "_research_base", None)
+    if base is not None:
+        return content_fingerprint(base)
     digest = hashlib.sha256()
     digest.update((getattr(story, "story_title", "") or "").encode("utf-8", "ignore"))
     digest.update(b"\x00")

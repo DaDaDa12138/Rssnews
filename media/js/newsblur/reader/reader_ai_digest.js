@@ -870,6 +870,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 interpolate(gettext('Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model.'),
                     { selected: fast_limit.selected_stories || 0, candidate: fast_limit.candidate_stories || 0 }, true)));
         }
+        if (payload.budget_hint) {
+            $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-budget-hint' }, payload.budget_hint));
+        }
         if (payload.preview_created_at) {
             var snapshot_at = new Date(payload.preview_created_at);
             $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-snapshot-note' },

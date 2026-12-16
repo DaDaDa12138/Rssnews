@@ -8507,3 +8507,168 @@ msgstr "详细分析"
 
 msgid "Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model."
 msgstr "快速概览会从 %(candidate)s 条可读文章中选取 %(selected)s 条（按来源均衡取最新），其余内容不会发送给模型。"
+
+msgid "%(count)s selected · %(limit)s max"
+msgstr "已选 %(count)s 条 · 最多 %(limit)s 条"
+
+msgid "%(count)s selected · at most %(limit)s documents per question"
+msgstr "已选 %(count)s 条 · 每个问题最多 %(limit)s 篇资料"
+
+msgid "Ask a question between 3 and 500 characters."
+msgstr "问题长度需在 3 到 500 个字符之间。"
+
+msgid "Ask follow-up"
+msgstr "继续追问"
+
+msgid "Checking citations…"
+msgstr "正在核对引用…"
+
+msgid "Clear page"
+msgstr "取消本页选择"
+
+msgid "Completed. Citations point to the documents that were sent."
+msgstr "已完成。引用指向实际发送的资料。"
+
+msgid "Delete this answer"
+msgstr "删除这条问答"
+
+msgid "Follow up"
+msgstr "追问"
+
+msgid "Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s"
+msgstr "追问沿用上一条回答的 %(count)s 篇资料 · %(notes)s"
+
+msgid "Loading answer…"
+msgstr "正在加载回答…"
+
+msgid "No answer text was returned. Check the selected documents and try again."
+msgstr "未返回回答正文。请检查所选资料后重试。"
+
+msgid "No citation passed validation. Treat this answer as unverified."
+msgstr "没有引用通过校验。请将这条回答视为未经证实。"
+
+msgid "No documents selected"
+msgstr "未选择资料"
+
+msgid "No saved research answers yet."
+msgstr "还没有保存的研究问答。"
+
+msgid "Notes included"
+msgstr "已包含笔记"
+
+msgid "Notes private"
+msgstr "笔记保持私密"
+
+msgid "Partial answer — the model reached its length limit."
+msgstr "回答不完整 — 模型达到了长度上限。"
+
+msgid "Personal note included"
+msgstr "包含个人笔记"
+
+msgid "Personal notes are your own records, not independent reporting."
+msgstr "个人笔记是你自己的记录，不是独立报道。"
+
+msgid "Preparing your documents…"
+msgstr "正在准备所选资料…"
+
+msgid "Question"
+msgstr "问题"
+
+msgid "Reading selected documents…"
+msgstr "正在阅读所选资料…"
+
+msgid "Reading selected documents… %(done)s of %(total)s"
+msgstr "正在阅读所选资料… %(done)s / %(total)s"
+
+msgid "Reconnecting…"
+msgstr "正在重新连接…"
+
+msgid "Remove %(title)s"
+msgstr "移除 %(title)s"
+
+msgid "Resuming your answer…"
+msgstr "正在恢复回答…"
+
+msgid "Select %(title)s"
+msgstr "选择 %(title)s"
+
+msgid "Select at least one document."
+msgstr "请至少选择一篇资料。"
+
+msgid "Select at most %(count)s documents."
+msgstr "最多选择 %(count)s 篇资料。"
+
+msgid "Select documents in the results below."
+msgstr "在下方结果中选择资料。"
+
+msgid "Select page"
+msgstr "选择本页"
+
+msgid "Sending %(authorized)s of %(selected)s selected documents (%(skipped)s skipped) · %(notes)s"
+msgstr "已发送 %(authorized)s / 已选 %(selected)s 篇资料（跳过 %(skipped)s 篇）· %(notes)s"
+
+msgid "Sending your question…"
+msgstr "正在提交问题…"
+
+msgid "Sources used"
+msgstr "引用的资料"
+
+msgid "Stopped."
+msgstr "已停止。"
+
+msgid "Stopping…"
+msgstr "正在停止…"
+
+msgid "That research answer could not be deleted."
+msgstr "这条研究问答删除失败。"
+
+msgid "That research answer is not available."
+msgstr "这条研究问答不可用。"
+
+msgid "The connection was interrupted. Open this answer from history to resume."
+msgstr "连接中断。请从历史记录重新打开这条回答以恢复。"
+
+msgid "The research request failed."
+msgstr "研究请求失败。"
+
+msgid "The research request failed. Check your connection and try again."
+msgstr "研究请求失败。请检查网络后重试。"
+
+msgid "The research stream could not reconnect. Open the answer from history to try again."
+msgstr "研究回答流重连失败。请从历史记录重新打开后重试。"
+
+msgid "This answer used %(count)s documents · %(notes)s"
+msgstr "这条回答使用了 %(count)s 篇资料 · %(notes)s"
+
+msgid "This research answer did not finish."
+msgstr "这条研究问答未完成。"
+
+msgid "Untitled question"
+msgstr "未命名问题"
+
+msgid "Writing answer…"
+msgstr "正在撰写回答…"
+
+msgid "notes and highlights included"
+msgstr "已包含笔记和划线"
+
+msgid "notes kept private"
+msgstr "笔记保持私密"
+
+msgid "Max tokens is the per-call output ceiling (up to 8000). Detailed analysis on reasoning models may need 6000–8000; daily and monthly budgets still apply."
+msgstr "Max tokens 是每次调用的输出上限（最高 8000）。推理模型的详细分析可能需要 6000–8000；每日和每月预算仍然生效。"
+
+msgid "Output limit: %(limit)s tokens"
+msgstr "输出上限：%(limit)s tokens"
+
+msgid "Skipped documents are unavailable or outside your library."
+msgstr "已跳过的资料不可用或不在你的资料库中。"
+
+msgid "Only the first 20 selected documents are sent."
+msgstr "只会发送所选资料中的前 20 篇。"
+
+msgid "%(count)s omitted from the prompt (character budget)."
+msgstr "另有 %(count)s 篇因字符预算未发送给模型。"
+
+msgid "%(count)s skipped (unavailable or outside your library)."
+msgstr "已跳过 %(count)s 篇（不可用或不在你的资料库中）。"

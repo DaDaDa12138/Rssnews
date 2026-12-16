@@ -16,7 +16,7 @@ from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
 from django.db import models
 from django.db.models import Sum
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.db.utils import DatabaseError
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -32,6 +32,24 @@ from utils.documents import LegacyDocument
 from utils.languages import in_account_language
 from utils.user_functions import generate_secret_token
 from vendor.timezones.fields import TimeZoneField
+
+
+from django.dispatch import receiver
+
+
+@receiver(post_delete, sender=User)
+def delete_orphaned_starred_stories(sender, instance, **kwargs):
+    """Remove reader-owned rows that have no foreign key to the deleted user.
+
+    ``Profile.delete_user`` already removes starred stories.  Direct ``User.delete``
+    calls (tests, management commands, future account tools) bypassed that path and
+    left rows whose ``user_id`` no longer exists.  Only the deleted user's id is
+    touched, so another reader's saved library is never in scope.
+    """
+    from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+
+    MStarredStory.objects.filter(user_id=instance.pk).delete()
+    MStarredStoryCounts.objects.filter(user_id=instance.pk).delete()
 
 
 class Profile(models.Model):

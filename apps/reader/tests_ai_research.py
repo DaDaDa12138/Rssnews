@@ -1,0 +1,280 @@
+"""Selected-document research: scope, streaming, citations and owner isolation."""
+
+import json
+import time
+from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+import redis
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from apps.reader import ai_summary
+from apps.reader.models import AIDigest, UserSubscription
+from apps.rss_feeds.models import Feed, MStarredStory, MStory
+
+LOCO = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0.0.0 Safari/537.36"
+
+
+def sse_events(response):
+    body = b"".join(response.streaming_content).decode("utf-8")
+    events = []
+    for block in body.split("\n\n"):
+        for line in block.split("\n"):
+            if line.startswith("data: "):
+                events.append(json.loads(line[len("data: "):]))
+    return events
+
+
+@override_settings(
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+    CACHES=LOCO,
+)
+class ResearchTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
+        self.user = User.objects.create_user("research-owner", "research@example.com", "x")
+        self.other = User.objects.create_user("research-other", "other@example.com", "x")
+        self.client.defaults["HTTP_USER_AGENT"] = BROWSER
+        self.client.force_login(self.user)
+        self.feed = Feed.objects.create(feed_address="http://research.example.com/feed", feed_title="Research Feed")
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        self.stories = []
+        for index in range(3):
+            self.stories.append(
+                MStory.objects.create(
+                    story_hash="%s:research%s" % (self.feed.pk, index),
+                    story_guid="research-%s" % index,
+                    story_feed_id=self.feed.pk,
+                    story_title="Grid report %s" % index,
+                    story_content="<p>Substantive grid report %s with enough readable text for research.</p>" % index,
+                    story_date=timezone.now() - timedelta(hours=1),
+                )
+            )
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
+
+    def stream_model(self, pieces):
+        def fake(prompt, system=None, config=None, style="brief"):
+            for piece in pieces:
+                yield piece
+        return fake
+
+    def post_stream(self, payload):
+        response = self.client.post(
+            "/reader/ai/research/stream",
+            data=json.dumps(payload), content_type="application/json",
+        )
+        return sse_events(response)
+
+    def clear_cooldown(self):
+        cache.delete("ai-research-cooldown:%s" % self.user.pk)
+
+    def test_research_streams_and_persists_a_cited_answer(self):
+        target = self.stories[0].story_hash
+        pieces = ["The grid ", "held [[#%s]]." % target]
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(pieces))) as model:
+            events = self.post_stream({
+                "question": "What did the grid report say?",
+                "selected_hashes": [target, self.stories[1].story_hash],
+            })
+        self.assertEqual(events[0]["type"], "accepted")
+        self.assertEqual(events[0]["output_limit"], 512)
+        self.assertIn("output limit", events[0]["budget_hint"])
+        self.assertIn("content_delta", [event["type"] for event in events])
+        self.assertEqual(events[-1]["type"], "completed")
+        digest = events[-1]["digest"]
+        self.assertEqual(digest["status"], "done")
+        self.assertIn("[1]", digest["overview"])
+        self.assertEqual(digest["sections"][0]["stories"][0]["hash"], target)
+        self.assertEqual(digest["input_kind"], "research")
+        self.assertEqual(digest["story_count"], 2)
+        self.assertIn("sent", digest["options"])
+        prompt = model.call_args[0][0]
+        system = model.call_args[1]["system"]
+        self.assertIn("untrusted data", system)
+        self.assertIn("Grid report 0", prompt)
+        self.assertNotIn("Grid report 2", prompt)
+
+    def test_saved_only_document_is_an_authorized_research_source(self):
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=9999,
+            story_guid="saved-research-0",
+            story_title="Saved port report",
+            story_content="<p>A saved port report with enough readable text for a cited answer.</p>",
+            story_date=timezone.now() - timedelta(hours=2),
+            user_notes="Reader note: verify the berth count.",
+            highlights=[{"quote": "A saved port report", "note": "Key passage"}],
+            user_tags=["port"],
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash="9999:saved0")
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["The port reopened [[#9999:saved0]]."]))):
+            events = self.post_stream({
+                "question": "What does the saved port report say?",
+                "selected_hashes": ["9999:saved0"],
+                "include_notes": True,
+            })
+        self.assertEqual(events[-1]["type"], "completed")
+        digest = events[-1]["digest"]
+        self.assertEqual(digest["sections"][0]["stories"][0]["hash"], "9999:saved0")
+        self.assertTrue(digest["sections"][0]["stories"][0]["saved"])
+        self.assertFalse(digest["sections"][0]["stories"][0]["in_library"])
+
+    def test_unowned_selected_hash_never_reaches_the_model(self):
+        foreign = MStarredStory.objects.create(
+            user_id=self.other.pk,
+            story_feed_id=9998,
+            story_guid="foreign-research-0",
+            story_title="Foreign private report",
+            story_content="<p>Foreign private report body that must never be sent.</p>",
+            story_date=timezone.now(),
+        )
+        MStarredStory.objects.filter(pk=foreign.pk).update(story_hash="9998:foreign0")
+        with patch.object(ai_summary, "stream_model") as model:
+            events = self.post_stream({
+                "question": "What is in the foreign report?",
+                "selected_hashes": ["9998:foreign0"],
+            })
+        self.assertEqual(events[-1]["type"], "failed")
+        model.assert_not_called()
+        self.assertFalse(AIDigest.objects.filter(user=self.user, input_kind="research").exists())
+
+    def test_notes_are_only_included_when_checked(self):
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SECRET-NOTE-MARKER",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Answer [[#%s]]." % story_hash]))) as model:
+            self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+            })
+        self.assertNotIn("SECRET-NOTE-MARKER", model.call_args[0][0])
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Answer [[#%s]]." % story_hash]))) as model:
+            self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+                "include_notes": True,
+            })
+        self.assertIn("SECRET-NOTE-MARKER", model.call_args[0][0])
+
+    def test_followup_reuses_parent_manifest_and_previous_answer(self):
+        first_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["First answer [[#%s]]." % first_hash]))):
+            first = self.post_stream({
+                "question": "What happened first?", "selected_hashes": [first_hash],
+            })
+        parent = first[-1]["digest"]
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Second answer."]))) as model:
+            second = self.post_stream({
+                "question": "And then?",
+                "parent_id": parent["id"],
+                # A follow-up must not widen or swap the frozen selection.
+                "selected_hashes": [self.stories[1].story_hash, self.stories[2].story_hash],
+            })
+        self.assertEqual(second[-1]["type"], "completed")
+        follow = AIDigest.objects.get(pk=second[-1]["digest"]["id"])
+        self.assertEqual(follow.options["parent_id"], parent["id"])
+        self.assertEqual(
+            follow.input_manifest["story_hashes"], [first_hash],
+        )
+        prompt = model.call_args[0][0]
+        self.assertIn("First answer", prompt)
+        self.assertIn("Previous answer", prompt)
+
+    def test_followup_can_turn_notes_on_without_losing_frozen_documents(self):
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="FOLLOWUP-NOTE-MARKER",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["First answer [[#%s]]." % story_hash]))) as first_model:
+            first = self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+            })
+        self.assertNotIn("FOLLOWUP-NOTE-MARKER", first_model.call_args[0][0])
+        parent = first[-1]["digest"]
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Second answer."]))) as second_model:
+            second = self.post_stream({
+                "question": "What does my note add?",
+                "parent_id": parent["id"],
+                "include_notes": True,
+            })
+        self.assertEqual(second[-1]["type"], "completed")
+        self.assertIn("FOLLOWUP-NOTE-MARKER", second_model.call_args[0][0])
+        follow = AIDigest.objects.get(pk=second[-1]["digest"]["id"])
+        self.assertTrue(follow.options["include_notes"])
+        self.assertEqual(follow.input_manifest["story_hashes"], [story_hash])
+
+    def test_history_separates_research_from_digests(self):
+        story_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", self.stream_model(["Answer [[#%s]]." % story_hash])):
+            self.post_stream({"question": "What happened?", "selected_hashes": [story_hash]})
+        AIDigest.objects.create(
+            user=self.user, window_hours=24, feed_ids=[self.feed.pk], input_kind="feed",
+            story_count=1, status="done", overview="digest",
+        )
+        digest_history = json.loads(self.client.get("/reader/ai/digest/history").content)
+        research_history = json.loads(self.client.get("/reader/ai/digest/history?kind=research").content)
+        self.assertEqual([row["input_kind"] for row in digest_history["digests"]], ["feed"])
+        self.assertEqual([row["input_kind"] for row in research_history["digests"]], ["research"])
+        self.assertEqual(research_history["digests"][0]["question"], "What happened?")
+
+    def test_unknown_citation_is_removed_and_no_source_is_invented(self):
+        story_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Unsupported [[#9:zzzzzz]]."]))):
+            events = self.post_stream({"question": "What happened?", "selected_hashes": [story_hash]})
+        digest = events[-1]["digest"]
+        self.assertNotIn("[[#", digest["overview"])
+        self.assertEqual(digest["sections"][0]["stories"], [])
+
+    def test_events_are_owner_scoped_and_duplicate_does_not_call_the_provider(self):
+        story_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Answer [[#%s]]." % story_hash]))) as model:
+            first = self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+                "client_job_id": "research-job-1",
+            })
+            self.clear_cooldown()
+            again = self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+                "client_job_id": "research-job-1",
+            })
+        self.assertEqual(again[-1]["digest"]["id"], first[-1]["digest"]["id"])
+        self.assertEqual(model.call_count, 1)
+
+        self.client.force_login(self.other)
+        denied = self.client.get(
+            "/reader/ai/digest/%s/events" % first[-1]["digest"]["id"],
+            HTTP_ACCEPT="text/event-stream",
+        )
+        denied_events = sse_events(denied)
+        self.assertEqual(denied_events[0]["type"], "failed")
+        self.assertIn("not available", denied_events[0]["message"])

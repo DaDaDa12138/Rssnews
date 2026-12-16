@@ -19,10 +19,40 @@
     var sortEl = document.getElementById('NB-search-sort');
     var clearBtn = document.getElementById('NB-search-clear');
     var scopeButtons = Array.prototype.slice.call(root.querySelectorAll('.NB-search-scope'));
+    var selectedCountEl = document.getElementById('NB-search-selected-count');
+    var selectPageBtn = document.getElementById('NB-search-select-page');
+    var clearSelectionBtn = document.getElementById('NB-search-select-clear');
+    var askOpenBtn = document.getElementById('NB-search-ask-open');
+    var panel = document.getElementById('NB-research-panel');
+    var researchCloseBtn = document.getElementById('NB-research-close');
+    var researchScopeEl = document.getElementById('NB-research-scope');
+    var researchSelectedEl = document.getElementById('NB-research-selected');
+    var researchNotesEl = document.getElementById('NB-research-notes');
+    var researchBudgetEl = document.getElementById('NB-research-budget');
+    var researchForm = document.getElementById('NB-research-form');
+    var researchQuestionEl = document.getElementById('NB-research-question');
+    var researchQuestionLabel = document.getElementById('NB-research-question-label');
+    var researchSubmitBtn = document.getElementById('NB-research-submit');
+    var researchStopBtn = document.getElementById('NB-research-stop');
+    var researchNewBtn = document.getElementById('NB-research-new');
+    var researchStatusEl = document.getElementById('NB-research-status');
+    var researchAnswerEl = document.getElementById('NB-research-answer');
+    var researchSourcesEl = document.getElementById('NB-research-sources');
+    var researchErrorEl = document.getElementById('NB-research-error');
+    var researchHistoryEl = document.getElementById('NB-research-history');
+    var researchHistoryListEl = document.getElementById('NB-research-history-list');
+    var MAX_SELECTED = 20;
     var state = {
         q: '', scope: 'all', source: '', tag: '', date_from: '', date_to: '',
         sort: 'relevance', page: 1, pageSize: 20, hasMore: false,
-        loading: false, controller: null, requestId: 0
+        loading: false, controller: null, requestId: 0,
+        items: {}, selected: new Map(), includeNotes: false, researchId: '',
+        research: {
+            digestId: null, parentId: null, active: false, terminal: false,
+            raw: '', sources: [], question: '', controller: null, clientJobId: '',
+            lastSeq: 0, retries: 0, selectionHashes: null, storyCount: 0,
+            selectionInfo: null, includeNotes: false, frozen: false
+        }
     };
     var debounceTimer = null;
     var RETURN_KEY = 'nb-search-return';
@@ -49,6 +79,7 @@
         state.date_to = params.get('date_to') || '';
         state.sort = params.get('sort') || 'relevance';
         state.page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+        state.researchId = params.get('research') || '';
         if (['all', 'articles', 'saved', 'notes'].indexOf(state.scope) < 0) {
             state.scope = 'all';
         }
@@ -67,6 +98,7 @@
         if (state.date_to) { params.set('date_to', state.date_to); }
         if (state.sort !== 'relevance') { params.set('sort', state.sort); }
         if (state.page > 1) { params.set('page', String(state.page)); }
+        if (state.researchId) { params.set('research', state.researchId); }
         var query = params.toString();
         var url = window.location.pathname + (query ? '?' + query : '');
         if (push) {
@@ -162,6 +194,136 @@
         return node;
     }
 
+    function csrfToken() {
+        return (window.NEWSBLUR && NEWSBLUR.csrf_token) ? NEWSBLUR.csrf_token() : '';
+    }
+
+    function hasNotes(item) {
+        return !!(item && (item.notes || (item.highlights && item.highlights.length)));
+    }
+
+    function selectedHashes() {
+        return Array.from(state.selected.keys());
+    }
+
+    function arraysEqual(a, b) {
+        if (!a || !b || a.length !== b.length) { return false; }
+        for (var i = 0; i < a.length; i += 1) {
+            if (a[i] !== b[i]) { return false; }
+        }
+        return true;
+    }
+
+    function selectionLabel(item) {
+        var title = (item && item.title) || t('Untitled');
+        return title;
+    }
+
+    function updateSelectionUi() {
+        var count = state.selected.size;
+        if (selectedCountEl) {
+            selectedCountEl.textContent = count
+                ? fmt('%(count)s selected · %(limit)s max', { count: count, limit: MAX_SELECTED })
+                : t('No documents selected');
+        }
+        if (askOpenBtn) { askOpenBtn.disabled = count === 0 || state.research.active; }
+        if (clearSelectionBtn) { clearSelectionBtn.disabled = count === 0; }
+        var pageItems = Array.prototype.slice.call(resultsEl.querySelectorAll('.NB-search-result'));
+        var pageHashes = pageItems.map(function (node) { return node.getAttribute('data-story-hash') || ''; }).filter(Boolean);
+        var allPage = pageHashes.length > 0 && pageHashes.every(function (hash) { return state.selected.has(hash); });
+        if (selectPageBtn) {
+            selectPageBtn.textContent = allPage ? t('Clear page') : t('Select page');
+            selectPageBtn.disabled = pageHashes.length === 0 || state.research.active;
+        }
+        pageItems.forEach(function (node) {
+            var hash = node.getAttribute('data-story-hash') || '';
+            node.classList.toggle('NB-search-result-selected', state.selected.has(hash));
+            var check = node.querySelector('.NB-search-check');
+            if (check) { check.checked = state.selected.has(hash); }
+        });
+        renderSelectedList();
+        renderResearchScope();
+    }
+
+    function renderSelectedList() {
+        if (!researchSelectedEl) { return; }
+        researchSelectedEl.innerHTML = '';
+        if (state.research.frozen) {
+            researchSelectedEl.hidden = true;
+            return;
+        }
+        researchSelectedEl.hidden = state.selected.size === 0;
+        state.selected.forEach(function (item, hash) {
+            var row = document.createElement('li');
+            row.className = 'NB-research-selected-item';
+            var title = document.createElement('span');
+            title.className = 'NB-research-selected-title';
+            title.textContent = selectionLabel(item);
+            row.appendChild(title);
+            if (item.saved) {
+                row.appendChild(badge(t('Saved'), 'NB-search-badge-saved'));
+            }
+            if (hasNotes(item)) {
+                row.appendChild(badge(
+                    state.includeNotes ? t('Notes included') : t('Notes private'),
+                    state.includeNotes ? 'NB-research-badge-notes' : ''
+                ));
+            }
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'NB-research-remove';
+            remove.setAttribute('data-hash', hash);
+            remove.setAttribute('aria-label', fmt('Remove %(title)s', { title: selectionLabel(item) }));
+            remove.textContent = '×';
+            row.appendChild(remove);
+            researchSelectedEl.appendChild(row);
+        });
+    }
+
+    function renderResearchScope() {
+        if (!researchScopeEl) { return; }
+        if (state.research.frozen) {
+            var count = state.research.storyCount || 0;
+            var notes = state.research.includeNotes
+                ? t('notes and highlights included')
+                : t('notes kept private');
+            researchScopeEl.textContent = fmt(
+                'Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s',
+                { count: count, notes: notes }
+            );
+        } else if (state.research.active) {
+            return;
+        } else if (state.selected.size) {
+            researchScopeEl.textContent = fmt(
+                '%(count)s selected · at most %(limit)s documents per question',
+                { count: state.selected.size, limit: MAX_SELECTED }
+            );
+        } else {
+            researchScopeEl.textContent = t('Select documents in the results below.');
+        }
+    }
+
+    function toggleSelection(hash, checked) {
+        if (!hash) { return; }
+        if (checked) {
+            if (state.selected.has(hash)) { return; }
+            if (state.selected.size >= MAX_SELECTED) {
+                showResearchError(fmt('Select at most %(count)s documents.', { count: MAX_SELECTED }));
+                updateSelectionUi();
+                return;
+            }
+            var item = state.items[hash] || { story_hash: hash, title: hash };
+            state.selected.set(hash, item);
+        } else {
+            state.selected.delete(hash);
+        }
+        if (!state.research.active && !state.research.frozen) {
+            state.research.selectionHashes = selectedHashes();
+            state.research.includeNotes = !!(researchNotesEl && researchNotesEl.checked);
+        }
+        updateSelectionUi();
+    }
+
     function renderEvidence(item, evidence) {
         var wrap = document.createElement('div');
         wrap.className = 'NB-search-evidence-list';
@@ -201,6 +363,26 @@
     function renderItem(item) {
         var article = document.createElement('article');
         article.className = 'NB-search-result';
+        var storyHash = item.story_hash || '';
+        if (storyHash) {
+            state.items[storyHash] = item;
+            article.setAttribute('data-story-hash', storyHash);
+            article.classList.toggle('NB-search-result-selected', state.selected.has(storyHash));
+        }
+
+        var selectLabel = document.createElement('label');
+        selectLabel.className = 'NB-search-select';
+        var selectInput = document.createElement('input');
+        selectInput.type = 'checkbox';
+        selectInput.className = 'NB-search-check';
+        selectInput.value = storyHash;
+        selectInput.checked = state.selected.has(storyHash);
+        selectInput.setAttribute('aria-label', fmt('Select %(title)s', { title: item.title || t('Untitled') }));
+        selectLabel.appendChild(selectInput);
+        var selectText = document.createElement('span');
+        selectText.textContent = t('Select');
+        selectLabel.appendChild(selectText);
+        article.appendChild(selectLabel);
 
         var head = document.createElement('div');
         head.className = 'NB-search-result-head';
@@ -316,6 +498,630 @@
         }
         countEl.setAttribute('data-ai-calls', String(data.ai_calls || 0));
         if (!append) { restoreSearchReturn(); }
+        updateSelectionUi();
+    }
+
+    function showResearchError(message) {
+        if (!researchErrorEl) { return; }
+        researchErrorEl.textContent = message || t('The research request failed.');
+        researchErrorEl.hidden = false;
+    }
+
+    function clearResearchError() {
+        if (!researchErrorEl) { return; }
+        researchErrorEl.textContent = '';
+        researchErrorEl.hidden = true;
+    }
+
+    function setResearchStatus(message) {
+        if (researchStatusEl) { researchStatusEl.textContent = message || ''; }
+    }
+
+    function showPanel() {
+        if (!panel) { return; }
+        panel.hidden = false;
+        root.classList.add('NB-research-open');
+    }
+
+    function hidePanel() {
+        if (!panel) { return; }
+        panel.hidden = true;
+        root.classList.remove('NB-research-open');
+    }
+
+    function researchUrl(name, id) {
+        var urls = (window.NEWSBLUR && NEWSBLUR.URLs) || {};
+        var value = urls[name] || '';
+        return id === undefined ? value : value.replace('{digest_id}', String(id));
+    }
+
+    function setResearchBusy(active) {
+        state.research.active = active;
+        root.classList.toggle('NB-research-generating', active);
+        if (researchSubmitBtn) { researchSubmitBtn.disabled = active; }
+        if (researchStopBtn) {
+            researchStopBtn.hidden = !active;
+            if (active) { researchStopBtn.disabled = false; }
+        }
+        if (researchQuestionEl) { researchQuestionEl.disabled = active; }
+        if (researchNotesEl) { researchNotesEl.disabled = active; }
+        if (researchNewBtn && active) { researchNewBtn.hidden = true; }
+        updateSelectionUi();
+    }
+
+    function resetResearch() {
+        renderResearchBudget(0, '');
+        if (state.research.controller) {
+            try { state.research.controller.abort(); } catch (e) { /* already closed */ }
+        }
+        state.research = {
+            digestId: null, parentId: null, active: false, terminal: false,
+            raw: '', sources: [], question: '', controller: null, clientJobId: '',
+            lastSeq: 0, retries: 0, selectionHashes: selectedHashes(),
+            storyCount: 0, selectionInfo: null, includeNotes: false, frozen: false
+        };
+        state.includeNotes = !!(researchNotesEl && researchNotesEl.checked);
+        state.research.includeNotes = state.includeNotes;
+        state.researchId = '';
+        writeUrl(false);
+        clearResearchError();
+        setResearchStatus('');
+        if (researchAnswerEl) { researchAnswerEl.hidden = true; researchAnswerEl.innerHTML = ''; }
+        if (researchSourcesEl) { researchSourcesEl.hidden = true; researchSourcesEl.innerHTML = ''; }
+        if (researchQuestionEl) { researchQuestionEl.value = ''; researchQuestionEl.disabled = false; }
+        if (researchQuestionLabel) { researchQuestionLabel.textContent = t('Question'); }
+        if (researchSubmitBtn) { researchSubmitBtn.textContent = t('Ask'); }
+        if (researchNewBtn) { researchNewBtn.hidden = true; }
+        setResearchBusy(false);
+        renderSelectedList();
+        renderResearchScope();
+    }
+
+    function openForSelection() {
+        if (!panel) { return; }
+        if (state.research.active) { showPanel(); return; }
+        var current = state.research;
+        var same = current.digestId && current.selectionHashes &&
+            arraysEqual(current.selectionHashes, selectedHashes()) &&
+            current.includeNotes === !!(researchNotesEl && researchNotesEl.checked);
+        if (!same) { resetResearch(); }
+        showPanel();
+        updateSelectionUi();
+        if (researchQuestionEl) { researchQuestionEl.focus(); }
+    }
+
+    function appendCitationText(element, text, sources) {
+        var pattern = /\[(\d+(?:,\d+)*)\]/g;
+        var last = 0;
+        var match;
+        while ((match = pattern.exec(text)) !== null) {
+            if (match.index > last) {
+                element.appendChild(document.createTextNode(text.slice(last, match.index)));
+            }
+            var numbers = match[1].split(',');
+            var valid = numbers.filter(function (number) {
+                var index = parseInt(number, 10);
+                return index >= 1 && index <= (sources || []).length;
+            });
+            if (valid.length) {
+                var link = document.createElement('a');
+                link.className = 'NB-research-citation';
+                link.href = '#NB-research-source-' + valid[0];
+                link.textContent = '[' + valid.join(',') + ']';
+                element.appendChild(link);
+            } else {
+                element.appendChild(document.createTextNode(match[0]));
+            }
+            last = pattern.lastIndex;
+        }
+        if (last < text.length) {
+            element.appendChild(document.createTextNode(text.slice(last)));
+        }
+    }
+
+    function renderResearchAnswer(text, sources) {
+        if (!researchAnswerEl) { return; }
+        researchAnswerEl.innerHTML = '';
+        researchAnswerEl.hidden = false;
+        researchAnswerEl.className = 'NB-research-answer';
+        var answer = String(text || '').trim();
+        if (!answer) {
+            var empty = document.createElement('p');
+            empty.className = 'NB-research-answer-empty';
+            empty.textContent = t('No answer text was returned. Check the selected documents and try again.');
+            researchAnswerEl.appendChild(empty);
+            return;
+        }
+        answer.split(/\n+/).forEach(function (line) {
+            line = line.replace(/^\s{0,3}#{1,6}\s*/, '').replace(/\*\*/g, '').trim();
+            if (!line) { return; }
+            var paragraph = document.createElement('p');
+            appendCitationText(paragraph, line, sources);
+            researchAnswerEl.appendChild(paragraph);
+        });
+    }
+
+    function sourceUrl(source) {
+        if (!source) { return '#'; }
+        var candidate = '#';
+        if (source.saved && source.in_library === false) {
+            candidate = '/saved?story=' + encodeURIComponent(source.hash || '');
+        } else if (source.feed_id) {
+            candidate = '/site/' + encodeURIComponent(String(source.feed_id)) + '/?story=' +
+                encodeURIComponent(source.hash || '');
+        } else if (source.permalink) {
+            candidate = String(source.permalink);
+        }
+        try {
+            var parsed = new URL(candidate, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+        } catch (e) { /* malformed or unsafe URL */ }
+        return '#';
+    }
+
+    function renderResearchSources(sources) {
+        if (!researchSourcesEl) { return; }
+        researchSourcesEl.innerHTML = '';
+        researchSourcesEl.hidden = false;
+        var heading = document.createElement('h3');
+        heading.textContent = t('Sources used');
+        researchSourcesEl.appendChild(heading);
+        if (!sources || !sources.length) {
+            var none = document.createElement('p');
+            none.className = 'NB-research-no-sources';
+            none.textContent = t('No citation passed validation. Treat this answer as unverified.');
+            researchSourcesEl.appendChild(none);
+            return;
+        }
+        var list = document.createElement('ol');
+        list.className = 'NB-research-source-list';
+        sources.forEach(function (source, index) {
+            var item = document.createElement('li');
+            item.id = 'NB-research-source-' + (index + 1);
+            var link = document.createElement('a');
+            link.href = sourceUrl(source);
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = source.title || t('Untitled');
+            item.appendChild(link);
+            if (source.saved) {
+                item.appendChild(badge(t('Saved'), 'NB-search-badge-saved'));
+            }
+            if (source.notes) {
+                item.appendChild(badge(t('Personal note included'), 'NB-research-badge-notes'));
+            }
+            list.appendChild(item);
+        });
+        researchSourcesEl.appendChild(list);
+        var note = document.createElement('p');
+        note.className = 'NB-research-source-note';
+        note.textContent = t('Personal notes are your own records, not independent reporting.');
+        researchSourcesEl.appendChild(note);
+    }
+
+    function renderResearchBudget(limit, hint) {
+        if (!researchBudgetEl) { return; }
+        var text = hint || (limit ? fmt('Output limit: %(limit)s tokens', { limit: limit }) : '');
+        researchBudgetEl.textContent = text || '';
+        researchBudgetEl.hidden = !text;
+    }
+
+    function updateScopeFromDigest(digest) {
+        if (!digest || !researchScopeEl) { return; }
+        var selection = (digest.options && digest.options.selection) || {};
+        var sent = (digest.options && digest.options.sent) || {};
+        var count = sent.sent_count || selection.authorized || digest.input_count || digest.story_count || 0;
+        var notes = (digest.options && digest.options.include_notes)
+            ? t('notes and highlights included')
+            : t('notes kept private');
+        state.research.storyCount = count;
+        state.research.includeNotes = !!(digest.options && digest.options.include_notes);
+        state.research.selectionInfo = selection;
+        renderResearchBudget(digest.options && digest.options.output_limit, digest.options && digest.options.budget_hint);
+        var scopeText = fmt(
+            'This answer used %(count)s documents · %(notes)s',
+            { count: count, notes: notes }
+        );
+        var skipped = (selection.missing || 0) + (selection.unauthorized || 0);
+        if (skipped) {
+            scopeText += ' · ' + fmt('%(count)s skipped (unavailable or outside your library).', { count: skipped });
+        }
+        if (selection.truncated) {
+            scopeText += ' · ' + t('Only the first 20 selected documents are sent.');
+        }
+        if (sent.omitted_count) {
+            scopeText += ' · ' + fmt('%(count)s omitted from the prompt (character budget).', { count: sent.omitted_count });
+        }
+        researchScopeEl.textContent = scopeText;
+    }
+
+    function renderResearchDigest(digest, partial) {
+        if (!digest) { return; }
+        var sources = (digest.sections && digest.sections[0] && digest.sections[0].stories) || [];
+        state.research.digestId = digest.id;
+        state.research.parentId = digest.id;
+        state.research.answer = digest.overview || '';
+        state.research.sources = sources;
+        state.research.question = (digest.options && digest.options.question) || state.research.question;
+        state.research.frozen = true;
+        state.research.terminal = true;
+        state.research.raw = '';
+        state.research.lastSeq = 0;
+        state.research.retries = 0;
+        state.researchId = String(digest.id);
+        writeUrl(false);
+        renderResearchAnswer(state.research.answer, sources);
+        renderResearchSources(sources);
+        updateScopeFromDigest(digest);
+        setResearchBusy(false);
+        if (researchQuestionLabel) { researchQuestionLabel.textContent = t('Follow up'); }
+        if (researchSubmitBtn) { researchSubmitBtn.textContent = t('Ask follow-up'); }
+        if (researchNewBtn) { researchNewBtn.hidden = false; }
+        if (researchQuestionEl) { researchQuestionEl.value = ''; }
+        var isPartial = partial || (digest.options && digest.options.partial);
+        setResearchStatus(isPartial
+            ? t('Partial answer — the model reached its length limit.')
+            : t('Completed. Citations point to the documents that were sent.'));
+    }
+
+    function streamDisplay(text) {
+        var value = String(text || '');
+        value = value.replace(/\[\[#[^\]]*\]\]/g, '');
+        value = value.replace(/\[\[[^\]]*\]\]/g, '');
+        var incomplete = value.lastIndexOf('[[');
+        if (incomplete >= 0 && value.indexOf(']]', incomplete) < 0) {
+            value = value.slice(0, incomplete);
+        }
+        value = value.replace(/^\s{0,3}#{1,6}\s*/gm, '');
+        value = value.replace(/\*\*/g, '');
+        return value;
+    }
+
+    function renderResearchStream() {
+        if (!researchAnswerEl) { return; }
+        researchAnswerEl.hidden = false;
+        researchAnswerEl.className = 'NB-research-answer NB-research-answer-streaming';
+        researchAnswerEl.textContent = streamDisplay(state.research.raw);
+    }
+
+    function handleResearchEvent(event) {
+        if (!event || !event.type) { return; }
+        if (event.seq) { state.research.lastSeq = event.seq; }
+        if (event.type === 'accepted') {
+            state.research.digestId = event.digest_id;
+            state.research.storyCount = event.story_count || 0;
+            state.research.selectionInfo = event.selection || {};
+            state.researchId = String(event.digest_id);
+            writeUrl(false);
+            setResearchBusy(true);
+            var selection = event.selection || {};
+            var selected = selection.selected || selectedHashes().length;
+            var authorized = selection.authorized || event.story_count || 0;
+            var skipped = (selection.missing || 0) + (selection.unauthorized || 0);
+            var notes = selection.include_notes
+                ? t('notes and highlights included')
+                : t('notes kept private');
+            renderResearchBudget(event.output_limit, event.budget_hint);
+            if (researchScopeEl) {
+                var scopeText = fmt(
+                    'Sending %(authorized)s of %(selected)s selected documents (%(skipped)s skipped) · %(notes)s',
+                    { authorized: authorized, selected: selected, skipped: skipped, notes: notes }
+                );
+                if (skipped) {
+                    scopeText += ' · ' + t('Skipped documents are unavailable or outside your library.');
+                }
+                if (selection.truncated) {
+                    scopeText += ' · ' + t('Only the first 20 selected documents are sent.');
+                }
+                researchScopeEl.textContent = scopeText;
+            }
+            setResearchStatus(t('Preparing your documents…'));
+        } else if (event.type === 'preparing') {
+            setResearchStatus(t('Preparing your documents…'));
+        } else if (event.type === 'progress') {
+            var total = event.total || 1;
+            var done = event.done || 0;
+            setResearchStatus(done
+                ? fmt('Reading selected documents… %(done)s of %(total)s', { done: done, total: total })
+                : t('Reading selected documents…'));
+        } else if (event.type === 'content_delta') {
+            state.research.raw += event.text || '';
+            renderResearchStream();
+            setResearchStatus(t('Writing answer…'));
+        } else if (event.type === 'finalizing') {
+            setResearchStatus(t('Checking citations…'));
+        } else if (event.type === 'completed') {
+            renderResearchDigest(event.digest, event.partial);
+            loadResearchHistory();
+        } else if (event.type === 'failed') {
+            state.research.terminal = true;
+            setResearchBusy(false);
+            setResearchStatus('');
+            showResearchError(event.message || t('The research request failed.'));
+            if (researchNewBtn) { researchNewBtn.hidden = false; }
+            loadResearchHistory();
+        } else if (event.type === 'canceled' || event.type === 'cancelled') {
+            state.research.terminal = true;
+            setResearchBusy(false);
+            setResearchStatus(t('Stopped.'));
+            if (researchNewBtn) { researchNewBtn.hidden = false; }
+            loadResearchHistory();
+        } else if (event.type === 'reset' && event.digest) {
+            renderResearchDigest(event.digest, event.partial);
+        }
+    }
+
+    function consumeResearchStream(response) {
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+        if (!response.body || !response.body.getReader) {
+            return response.text().then(function (body) {
+                body.split('\n\n').forEach(function (block) {
+                    var payload = '';
+                    block.split('\n').forEach(function (line) {
+                        if (line.indexOf('data:') === 0) { payload += line.slice(5).trim(); }
+                    });
+                    if (payload) {
+                        try { handleResearchEvent(JSON.parse(payload)); } catch (e) { /* ignore malformed */ }
+                    }
+                });
+            });
+        }
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+        function consume() {
+            return reader.read().then(function (result) {
+                if (result.done) {
+                    if (buffer.trim()) {
+                        buffer.split('\n\n').forEach(function (block) {
+                            var payload = '';
+                            block.split('\n').forEach(function (line) {
+                                if (line.indexOf('data:') === 0) { payload += line.slice(5).trim(); }
+                            });
+                            if (payload) {
+                                try { handleResearchEvent(JSON.parse(payload)); } catch (e) { /* ignore malformed */ }
+                            }
+                        });
+                    }
+                    return null;
+                }
+                buffer += decoder.decode(result.value, { stream: true });
+                var parts = buffer.split('\n\n');
+                buffer = parts.pop();
+                parts.forEach(function (block) {
+                    var payload = '';
+                    block.split('\n').forEach(function (line) {
+                        if (line.indexOf('data:') === 0) { payload += line.slice(5).trim(); }
+                        if (line.indexOf('id:') === 0) {
+                            var seq = parseInt(line.slice(3).trim(), 10);
+                            if (!isNaN(seq)) { state.research.lastSeq = Math.max(state.research.lastSeq, seq); }
+                        }
+                    });
+                    if (payload) {
+                        try { handleResearchEvent(JSON.parse(payload)); } catch (e) { /* ignore malformed */ }
+                    }
+                });
+                return consume();
+            });
+        }
+        return consume();
+    }
+
+    function followResearchEvents(digestId, after) {
+        if (state.research.retries >= 2) {
+            state.research.terminal = true;
+            setResearchBusy(false);
+            showResearchError(t('The connection was interrupted. Open this answer from history to resume.'));
+            return Promise.resolve();
+        }
+        state.research.retries += 1;
+        setResearchStatus(t('Reconnecting…'));
+        var controller = window.AbortController ? new AbortController() : null;
+        state.research.controller = controller;
+        var options = { credentials: 'same-origin', headers: { 'Accept': 'text/event-stream' } };
+        if (controller) { options.signal = controller.signal; }
+        var url = researchUrl('ai-digest-events', digestId) + '?after=' + (after || 0);
+        return fetch(url, options)
+            .then(consumeResearchStream)
+            .then(function () {
+                if (!state.research.terminal && state.research.digestId) {
+                    return followResearchEvents(state.research.digestId, state.research.lastSeq);
+                }
+                return null;
+            })
+            .catch(function (error) {
+                if (error && error.name === 'AbortError') { return null; }
+                if (!state.research.terminal && state.research.digestId) {
+                    return followResearchEvents(state.research.digestId, state.research.lastSeq);
+                }
+                setResearchBusy(false);
+                showResearchError(t('The research stream could not reconnect. Open the answer from history to try again.'));
+                return null;
+            });
+    }
+
+    function submitResearch() {
+        if (state.research.active) { return; }
+        clearResearchError();
+        var question = researchQuestionEl ? researchQuestionEl.value.trim() : '';
+        if (question.length < 3 || question.length > 500) {
+            showResearchError(t('Ask a question between 3 and 500 characters.'));
+            return;
+        }
+        var payload = {
+            question: question,
+            client_job_id: 'research-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)
+        };
+        if (state.research.frozen && state.research.parentId) {
+            payload.parent_id = state.research.parentId;
+        } else {
+            if (!state.selected.size) {
+                showResearchError(t('Select at least one document.'));
+                return;
+            }
+            payload.selected_hashes = selectedHashes();
+            payload.include_notes = !!(researchNotesEl && researchNotesEl.checked);
+        }
+        state.research.question = question;
+        state.research.clientJobId = payload.client_job_id;
+        state.research.terminal = false;
+        state.research.raw = '';
+        state.research.lastSeq = 0;
+        state.research.retries = 0;
+        state.research.selectionInfo = null;
+        if (researchAnswerEl) { researchAnswerEl.hidden = true; researchAnswerEl.innerHTML = ''; }
+        if (researchSourcesEl) { researchSourcesEl.hidden = true; researchSourcesEl.innerHTML = ''; }
+        setResearchBusy(true);
+        setResearchStatus(t('Sending your question…'));
+        var controller = window.AbortController ? new AbortController() : null;
+        state.research.controller = controller;
+        var options = {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'text/event-stream',
+                'X-CSRFToken': csrfToken()
+            },
+            body: JSON.stringify(payload)
+        };
+        if (controller) { options.signal = controller.signal; }
+        fetch(researchUrl('ai-research-stream'), options)
+            .then(consumeResearchStream)
+            .then(function () {
+                if (!state.research.terminal && state.research.digestId) {
+                    return followResearchEvents(state.research.digestId, state.research.lastSeq);
+                }
+                return null;
+            })
+            .catch(function (error) {
+                if (error && error.name === 'AbortError') { return; }
+                if (state.research.digestId && !state.research.terminal) {
+                    return followResearchEvents(state.research.digestId, state.research.lastSeq);
+                }
+                setResearchBusy(false);
+                showResearchError(t('The research request failed. Check your connection and try again.'));
+            });
+    }
+
+    function stopResearch() {
+        if (!state.research.digestId) { return; }
+        if (researchStopBtn) { researchStopBtn.disabled = true; }
+        setResearchStatus(t('Stopping…'));
+        fetch(researchUrl('ai-digest-cancel', state.research.digestId), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRFToken': csrfToken() }
+        }).catch(function () { /* the stream will report the terminal state */ });
+    }
+
+    function renderResearchHistory(rows) {
+        if (!researchHistoryListEl) { return; }
+        researchHistoryListEl.innerHTML = '';
+        if (!rows || !rows.length) {
+            var empty = document.createElement('p');
+            empty.className = 'NB-research-history-empty';
+            empty.textContent = t('No saved research answers yet.');
+            researchHistoryListEl.appendChild(empty);
+            return;
+        }
+        rows.forEach(function (row) {
+            var item = document.createElement('div');
+            item.className = 'NB-research-history-row';
+            var open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'NB-research-history-open';
+            open.setAttribute('data-digest-id', String(row.id));
+            open.textContent = row.question || t('Untitled question');
+            item.appendChild(open);
+            var meta = document.createElement('span');
+            meta.className = 'NB-research-history-meta';
+            meta.textContent = (row.created_at_local || '') + ' · ' + (row.status || '');
+            item.appendChild(meta);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'NB-research-history-delete';
+            remove.setAttribute('data-digest-id', String(row.id));
+            remove.setAttribute('aria-label', t('Delete this answer'));
+            remove.textContent = t('Delete');
+            item.appendChild(remove);
+            researchHistoryListEl.appendChild(item);
+        });
+    }
+
+    function loadResearchHistory() {
+        if (!researchHistoryListEl) { return; }
+        var url = researchUrl('ai-digest-history') + '?kind=research';
+        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (response) {
+                if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                return response.json();
+            })
+            .then(function (data) {
+                if (data && data.code === 0) { throw new Error('history failed'); }
+                renderResearchHistory((data && data.digests) || []);
+            })
+            .catch(function () {
+                renderResearchHistory([]);
+            });
+    }
+
+    function openResearchDigest(id) {
+        showPanel();
+        clearResearchError();
+        setResearchStatus(t('Loading answer…'));
+        fetch(researchUrl('ai-digest-detail', id), {
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+        })
+            .then(function (response) {
+                if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                return response.json();
+            })
+            .then(function (data) {
+                if (!data || data.code === 0 || !data.digest) { throw new Error('unavailable'); }
+                var digest = data.digest;
+                if (digest.input_kind !== 'research') { throw new Error('unavailable'); }
+                state.research = {
+                    digestId: digest.id, parentId: digest.id, active: false, terminal: false,
+                    raw: '', sources: [], question: (digest.options && digest.options.question) || '',
+                    controller: null, clientJobId: '', lastSeq: 0, retries: 0,
+                    selectionHashes: null, storyCount: digest.story_count || 0,
+                    selectionInfo: (digest.options && digest.options.selection) || {},
+                    includeNotes: !!(digest.options && digest.options.include_notes),
+                    frozen: true
+                };
+                state.researchId = String(digest.id);
+                writeUrl(false);
+                if (researchNotesEl) { researchNotesEl.checked = state.research.includeNotes; }
+                if (digest.status === 'done') {
+                    renderResearchDigest(digest, digest.options && digest.options.partial);
+                    setResearchStatus((digest.options && digest.options.partial)
+                        ? t('Partial answer — the model reached its length limit.')
+                        : t('Completed. Citations point to the documents that were sent.'));
+                } else if (digest.status === 'pending' || digest.status === 'running') {
+                    setResearchBusy(true);
+                    setResearchStatus(t('Resuming your answer…'));
+                    state.research.terminal = false;
+                    followResearchEvents(digest.id, 0);
+                } else {
+                    setResearchBusy(false);
+                    updateScopeFromDigest(digest);
+                    renderResearchSources((digest.sections && digest.sections[0] && digest.sections[0].stories) || []);
+                    showResearchError(digest.error || t('This research answer did not finish.'));
+                    if (researchNewBtn) { researchNewBtn.hidden = false; }
+                }
+                loadResearchHistory();
+            })
+            .catch(function () {
+                setResearchBusy(false);
+                setResearchStatus('');
+                showResearchError(t('That research answer is not available.'));
+            });
     }
 
     function setLoading(loading) {
@@ -438,6 +1244,7 @@
         readUrl();
         syncControls();
         load(false);
+        if (state.researchId) { openResearchDigest(state.researchId); }
     });
 
     resultsEl.addEventListener('click', function (event) {
@@ -445,7 +1252,109 @@
         if (link && resultsEl.contains(link)) { saveSearchReturn(); }
     });
 
+    resultsEl.addEventListener('change', function (event) {
+        var check = event.target && event.target.closest ? event.target.closest('.NB-search-check') : null;
+        if (check) { toggleSelection(check.value, check.checked); }
+    });
+
+    if (selectPageBtn) {
+        selectPageBtn.addEventListener('click', function () {
+            var nodes = Array.prototype.slice.call(resultsEl.querySelectorAll('.NB-search-result'));
+            var hashes = nodes.map(function (node) { return node.getAttribute('data-story-hash') || ''; }).filter(Boolean);
+            var allPage = hashes.length > 0 && hashes.every(function (hash) { return state.selected.has(hash); });
+            if (allPage) {
+                hashes.forEach(function (hash) { state.selected.delete(hash); });
+            } else {
+                hashes.forEach(function (hash) {
+                    if (state.selected.size >= MAX_SELECTED) { return; }
+                    state.selected.set(hash, state.items[hash] || { story_hash: hash, title: hash });
+                });
+            }
+            if (!state.research.active && !state.research.frozen) {
+                state.research.selectionHashes = selectedHashes();
+                state.research.includeNotes = !!(researchNotesEl && researchNotesEl.checked);
+            }
+            clearResearchError();
+            updateSelectionUi();
+        });
+    }
+
+    if (clearSelectionBtn) {
+        clearSelectionBtn.addEventListener('click', function () {
+            state.selected.clear();
+            if (!state.research.active && !state.research.frozen) {
+                state.research.selectionHashes = [];
+            }
+            clearResearchError();
+            updateSelectionUi();
+        });
+    }
+
+    if (askOpenBtn) {
+        askOpenBtn.addEventListener('click', openForSelection);
+    }
+    if (researchCloseBtn) {
+        researchCloseBtn.addEventListener('click', hidePanel);
+    }
+    if (researchNotesEl) {
+        researchNotesEl.addEventListener('change', function () {
+            state.includeNotes = !!researchNotesEl.checked;
+            if (!state.research.active && !state.research.frozen) {
+                state.research.includeNotes = state.includeNotes;
+                state.research.selectionHashes = selectedHashes();
+            }
+            updateSelectionUi();
+        });
+    }
+    if (researchForm) {
+        researchForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            submitResearch();
+        });
+    }
+    if (researchStopBtn) {
+        researchStopBtn.addEventListener('click', function () {
+            researchStopBtn.disabled = true;
+            stopResearch();
+        });
+    }
+    if (researchNewBtn) {
+        researchNewBtn.addEventListener('click', function () {
+            resetResearch();
+            if (researchQuestionEl) { researchQuestionEl.focus(); }
+        });
+    }
+    if (researchSelectedEl) {
+        researchSelectedEl.addEventListener('click', function (event) {
+            var remove = event.target && event.target.closest ? event.target.closest('.NB-research-remove') : null;
+            if (!remove) { return; }
+            toggleSelection(remove.getAttribute('data-hash') || '', false);
+        });
+    }
+    if (researchHistoryListEl) {
+        researchHistoryListEl.addEventListener('click', function (event) {
+            var open = event.target && event.target.closest ? event.target.closest('.NB-research-history-open') : null;
+            if (open) { openResearchDigest(open.getAttribute('data-digest-id')); return; }
+            var remove = event.target && event.target.closest ? event.target.closest('.NB-research-history-delete') : null;
+            if (!remove) { return; }
+            var id = remove.getAttribute('data-digest-id');
+            fetch(researchUrl('ai-digest-detail', id), {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': csrfToken(), 'Accept': 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                if (String(state.researchId) === String(id)) { resetResearch(); hidePanel(); }
+                loadResearchHistory();
+            }).catch(function () {
+                showResearchError(t('That research answer could not be deleted.'));
+            });
+        });
+    }
+
     readUrl();
     syncControls();
     load(false);
+    loadResearchHistory();
+    if (state.researchId) { openResearchDigest(state.researchId); }
 }());

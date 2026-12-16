@@ -130,6 +130,7 @@ urlpatterns = [
     re_path(r"^ai/brief/(?P<digest_id>\d+)/?$", views.ai_brief_page, name="ai-brief-page"),
     re_path(r"^ai/scope/digest/?$", views.ai_scope_digest, name="ai-scope-digest"),
     re_path(r"^ai/ask/?$", views.ai_ask, name="ai-ask"),
+    re_path(r"^ai/research/stream/?$", views.ai_research_stream, name="ai-research-stream"),
     re_path(r"^scheduled_digests/?$", views.scheduled_digests, name="scheduled-digests"),
     re_path(r"^scheduled_digest/toggle/?$", views.scheduled_digest_toggle, name="scheduled-digest-toggle"),
     re_path(r"^scheduled_digest/run/?$", views.scheduled_digest_run_now, name="scheduled-digest-run"),

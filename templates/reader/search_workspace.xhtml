@@ -54,6 +54,56 @@
   </details>
 
   <p class="NB-search-count" id="NB-search-count" aria-live="polite"></p>
+
+  <div class="NB-search-selectbar" id="NB-search-selectbar">
+    <span class="NB-search-selected-count" id="NB-search-selected-count" aria-live="polite">{% trans "No documents selected" %}</span>
+    <div class="NB-search-select-actions">
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-page">{% trans "Select page" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-clear">{% trans "Clear" %}</button>
+      <button type="button" class="NB-button NB-button-primary" id="NB-search-ask-open" disabled>{% trans "Ask selected" %}</button>
+    </div>
+  </div>
+
+  <section class="NB-research-panel" id="NB-research-panel" hidden aria-labelledby="NB-research-title">
+    <header class="NB-research-head">
+      <div>
+        <p class="NB-app-kicker">{% trans "AI research" %}</p>
+        <h2 id="NB-research-title">{% trans "Ask about selected documents" %}</h2>
+      </div>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-research-close">{% trans "Close" %}</button>
+    </header>
+
+    <div class="NB-research-scope" id="NB-research-scope" aria-live="polite"></div>
+    <ul class="NB-research-selected" id="NB-research-selected"></ul>
+
+    <label class="NB-research-notes">
+      <input type="checkbox" id="NB-research-notes" />
+      <span>{% trans "Include my notes and highlights" %}</span>
+    </label>
+    <p class="NB-research-notes-hint">{% trans "Private notes stay out of AI requests unless you tick this box." %}</p>
+    <p class="NB-research-budget" id="NB-research-budget" hidden></p>
+
+    <form class="NB-research-form" id="NB-research-form">
+      <label for="NB-research-question" id="NB-research-question-label">{% trans "Question" %}</label>
+      <textarea id="NB-research-question" rows="3" maxlength="500" placeholder="{% trans 'What do these documents say about…' %}"></textarea>
+      <div class="NB-research-actions">
+        <button type="submit" class="NB-button NB-button-primary" id="NB-research-submit">{% trans "Ask" %}</button>
+        <button type="button" class="NB-button NB-button-quiet" id="NB-research-stop" hidden>{% trans "Stop" %}</button>
+        <button type="button" class="NB-button NB-button-quiet" id="NB-research-new" hidden>{% trans "New question" %}</button>
+      </div>
+    </form>
+
+    <p class="NB-research-status" id="NB-research-status" aria-live="polite"></p>
+    <div class="NB-research-answer" id="NB-research-answer" hidden></div>
+    <div class="NB-research-sources" id="NB-research-sources" hidden></div>
+    <p class="NB-research-error" id="NB-research-error" hidden></p>
+
+    <details class="NB-research-history" id="NB-research-history">
+      <summary>{% trans "Research history" %}</summary>
+      <div class="NB-research-history-list" id="NB-research-history-list"></div>
+    </details>
+  </section>
+
   <div class="NB-search-results" id="NB-search-results" aria-live="polite"></div>
   <div class="NB-search-more-wrap">
     <button type="button" class="NB-button NB-button-quiet" id="NB-search-more" hidden>{% trans "Load more" %}</button>

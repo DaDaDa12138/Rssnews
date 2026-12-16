@@ -117,6 +117,11 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         model = payload.get("model") or "mock-model"
+        prompt_text = json.dumps(payload, ensure_ascii=False)
+        ids = re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)
+        if not ids:
+            ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
+        citation = " [[#%s]]" % ids[0] if ids else ""
         if mode in ("stream", "slow_stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -129,7 +134,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(("%x\r\n" % len(raw)).encode() + raw + b"\r\n")
                 self.wfile.flush()
 
-            for piece in ("Mock ", "digest ", "line."):
+            pieces = ["Mock ", "digest ", "line."]
+            if citation:
+                pieces.append(citation)
+            for piece in pieces:
                 chunk = {
                     "id": "chatcmpl-mock",
                     "object": "chat.completion.chunk",
@@ -143,11 +151,6 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return
 
-        prompt_text = json.dumps(payload, ensure_ascii=False)
-        ids = re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)
-        if not ids:
-            ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
-        citation = " [[#%s]]" % ids[0] if ids else ""
         content = "Mock summary of the supplied stories." + citation
         if mode == "long":
             content = "Mock long answer. " + ("This sentence repeats to exercise scrolling. " * 80) + citation

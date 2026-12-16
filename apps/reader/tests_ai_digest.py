@@ -513,6 +513,16 @@ class GenerateTests(DigestBase):
         self.assertIsNone(standard.get("fast_limit"))
         call.assert_not_called()
 
+    def test_preview_warns_when_the_output_limit_is_low(self):
+        self.story(self.feed_a, "A detailed report with enough text", content="<p>Substantive body for the detailed preview test.</p>")
+        preview = self.post("/reader/ai/digest/preview", {
+            "feed_ids": [self.feed_a.pk], "window_hours": 24,
+            "options": {"unread_only": False, "depth": "detailed"},
+        })
+        self.assertEqual(preview["code"], 1)
+        self.assertEqual(preview["output_limit"], 512)
+        self.assertIn("Detailed analysis", preview["budget_hint"])
+
     def test_preview_reports_title_only_without_calling_the_provider(self):
         self.story(self.feed_a, "A copied headline that is long enough to pass a naive length check",
                    content="A copied headline that is long enough to pass a naive length check")

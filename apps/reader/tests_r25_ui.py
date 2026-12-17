@@ -53,6 +53,7 @@ class R25DesignSystemTests(SimpleTestCase):
         self.assertIn("repeat(5, minmax(0, 1fr))", r25)
         self.assertIn("repeat(6, minmax(0, 1fr))", r25)
         self.assertIn("aspect-ratio: 16 / 9", r25)
+        self.assertIn(".NB-search-app,\n.NB-knowledge,\n.NB-briefs-workspace {\n    width: auto;\n    max-width: 100%;", r25)
         self.assertIn("object-fit: cover", r25)
 
     def test_toolbar_removes_global_translate_and_keeps_article_translate(self):

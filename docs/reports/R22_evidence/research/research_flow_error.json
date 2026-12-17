@@ -1,0 +1,3 @@
+{
+  "error": "Error: timed out waiting for /Completed|Partial|failed|error|已完成|部分|失败|错误/.test(document.getElementById(\"NB-research-status\").innerText)"
+}

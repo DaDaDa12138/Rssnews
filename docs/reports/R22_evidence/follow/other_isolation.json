@@ -1,0 +1,17 @@
+{
+  "csrfPresent": true,
+  "mark": {
+    "status": 200,
+    "body": {
+      "code": -1,
+      "message": "That topic no longer exists.",
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 33
+    }
+  },
+  "follow": {
+    "status": 200,
+    "body": "data: {\"type\": \"failed\", \"stage\": \"error\", \"code\": -1, \"message\": \"That research answer is not available.\"}\n\n"
+  }
+}

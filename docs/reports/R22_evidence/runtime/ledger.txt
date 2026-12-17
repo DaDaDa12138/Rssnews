@@ -1,0 +1,10 @@
+R21 baseline (after R21 cleanup): 4,104,872 tokens / 521 attempts
+R22 baseline (before R22 probe): 4,104,872 tokens / 521 attempts
+R22 production jobs:
+  169/170 research: failed during worker revalidation before provider call; no ledger attempt
+  171 research (notes on): 1 attempt
+  172 research (notes off, parent 171): 1 attempt
+  173 scheduled brief manual run: 1 attempt
+  174 scheduled brief manual run: 1 attempt
+Final production ledger: 4,126,551 tokens / 525 attempts
+R22 delta: 21,679 tokens / 4 attempts (171-174). Viewing, mark-seen, empty increment, refresh, and brief page made zero additional attempts.

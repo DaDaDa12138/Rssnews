@@ -1,0 +1,36 @@
+{
+  "source": "production final image 1ecbe65-ci-63; synthetic sentinel only",
+  "sentinel_note": "R22_SENTINEL_NOTE_9f3a",
+  "q1": {
+    "digest": 171,
+    "include_notes": true,
+    "prompt_chars": 713,
+    "contains_sentinel_note": true,
+    "contains_note_header": true,
+    "contains_previous_answer": false,
+    "sent_count": 2,
+    "sent_chars": 509
+  },
+  "q2": {
+    "digest": 172,
+    "parent": 171,
+    "include_notes": false,
+    "prompt_chars": 447,
+    "contains_sentinel_note": false,
+    "contains_note_header": false,
+    "contains_previous_answer": false,
+    "context_reset": true,
+    "context_reset_reason": "notes_disabled",
+    "sent_count": 2,
+    "sent_chars": 283
+  },
+  "q2_manifest": {
+    "context_version": "r22-context-v1",
+    "context_notes_included": false,
+    "context_reset": true,
+    "context_reset_reason": "notes_disabled",
+    "previous_included": false,
+    "notes_fingerprints": {}
+  },
+  "note": "Q1 provider input was verified to contain the synthetic sentinel note and notes header; Q2 input did not contain the sentinel, the note header, or the Previous answer section. The sentinel was synthetic probe data; no real user private marker was sent. Earlier sent data cannot be recalled from the provider."
+}

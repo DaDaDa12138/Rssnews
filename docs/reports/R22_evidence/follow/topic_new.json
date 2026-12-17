@@ -1,0 +1,24 @@
+{
+  "before": {
+    "bar": "2 new since you last looked · 2 sources · 1 eventsMark as seen",
+    "meta": "6 matching stories · 2 new · updated 2026-12-17 02:26",
+    "titles": [
+      "R22 follow update 3 second report r22needle",
+      "R22 follow update 3 r22needle",
+      "R22 new launch second report r22needle",
+      "R22 new launch r22needle",
+      "R22 baseline beta r22needle",
+      "R22 baseline alpha r22needle"
+    ],
+    "events": 4,
+    "checks": 6
+  },
+  "event": {
+    "text": "Event timeline\nBack to events\n2 reports · 2 sources\nR22 follow update 3 r22needle\nR22 Probe Feed A\nR22 follow update 3 second report r22needle\nR22 Probe Feed B\nClose"
+  },
+  "after": {
+    "bar": "No new stories since you last looked.",
+    "meta": "6 matching stories · 0 new · updated 2026-12-17 02:26"
+  },
+  "consoleErrors": []
+}

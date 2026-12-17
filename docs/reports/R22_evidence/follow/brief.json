@@ -1,0 +1,394 @@
+{
+  "started_at": "2026-12-17T03:01:56.603Z",
+  "prefill": {
+    "scope": "topic",
+    "topic": "12",
+    "name": "R22 Production Topic",
+    "hint": "This brief will use the topic “R22 Production Topic · r22needle”. It starts paused and only runs after you enable it.",
+    "text": "Create a brief\n\nThis brief will use the topic “R22 Production Topic · r22needle”. It starts paused and only runs after you enable it.\n\nBack to briefs\nName\nCadence\nDaily\nWeekly\nLocal time\nTimezone\nAsia/Shanghai\nAsia/Tokyo\nAsia/Seoul\nAsia/Taipei\nAsia/Hong_Kong\nAsia/Singapore\nUTC\nEurope/London\nEurope/Berlin\nEurope/Paris\nAmerica/New_York\nAmerica/Chicago\nAmerica/Los_Angeles\nAmerica/Toronto\nAustralia/Sydney\nWindow (hours)\nSource\nAll subscriptions\nSelected feeds\nA folder\nA topic\nTopic\nChoose a topic\nR2"
+  },
+  "saved": {
+    "rows": [
+      "R22 Production Topic\nPaused\nDaily at 09:00 · Asia/Shanghai\nTopic: R22 Production Topic · Last 24 h\nRun history\nEdit\nResume\nRun now"
+    ],
+    "message": ""
+  },
+  "edit": {
+    "id": "21",
+    "scope": "topic",
+    "topic": "12",
+    "name": "R22 Production Topic",
+    "activeHint": "Saving keeps the current status; use Pause or Resume in the list to change it."
+  },
+  "preview_before": "6 new of 6 candidates; no AI call.",
+  "consoleErrors": [],
+  "after_run_row": "R22 Production Topic\nPaused\nDaily at 09:00 · Asia/Shanghai · Done\nTopic: R22 Production Topic · Last 24 h\nRun history\n2026-12-17 03:03 · Done · 6 new / 6 candidatesOpen brief\nEdit\nResume\nRun now",
+  "schedules": {
+    "status": 200,
+    "body": {
+      "code": 0,
+      "schedules": [
+        {
+          "id": 21,
+          "name": "R22 Production Topic",
+          "cadence": "daily",
+          "local_time": "09:00",
+          "weekday": null,
+          "timezone": "Asia/Shanghai",
+          "scope_kind": "topic",
+          "feed_ids": [],
+          "folder": "",
+          "topic_id": 12,
+          "topic_name": "R22 Production Topic",
+          "window_hours": 24,
+          "max_stories": 40,
+          "language": "auto",
+          "source_languages": [],
+          "style": "brief",
+          "incremental": true,
+          "active": false,
+          "revision": 2,
+          "next_run_at": null,
+          "next_run_local": "",
+          "last_run_at": "2026-12-17T03:03:32.188141",
+          "last_status": "done",
+          "last_error": "",
+          "runs": [
+            {
+              "id": 27,
+              "scheduled_for": "2026-12-17T03:03:24.193446",
+              "status": "done",
+              "candidate_count": 6,
+              "new_count": 6,
+              "input_count": 6,
+              "error": "",
+              "notification_sent": true,
+              "digest_id": 173
+            }
+          ]
+        }
+      ],
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "notifications": {
+    "status": 200,
+    "body": {
+      "code": 0,
+      "unread": 2,
+      "has_more": false,
+      "next_before": null,
+      "notifications": [
+        {
+          "id": 21,
+          "kind": "scheduled_digest",
+          "title": "定时简报已就绪：R22 Production Topic",
+          "body": "• Follow-up：Feed A's only item in the window is \"R22 follow update 4 alpha r22needle\", an update-4 note carrying no named entity or figure. \n• Follow-up：Feed B's only item is the parallel \"R22 follow update 4 second report r22needle\", the beta variant of the same update-4 note. \n\nR22 Probe Feed A: One item, an alpha update-4 r22needle note, no figures.\nR22 Probe Feed B: One item, a beta update-4 r22needle report, no figures.",
+          "url": "/reader/ai/brief/174",
+          "read": false,
+          "created_at": "2026-12-17T03:05:14.828980"
+        },
+        {
+          "id": 20,
+          "kind": "scheduled_digest",
+          "title": "定时简报已就绪：R22 Production Topic",
+          "body": "• Coverage：Both feeds carry exactly three items each, every one tagged r22needle, and none states a date, figure or named organisation. \n• Corroboration：Feed A and Feed B both report a \"Follow update 3\" and a \"New launch\", with no product, version number or price attached. \n• Baseline：The alpha and beta \"Baseline\" items are described only as context, giving nothing concrete to compare across the two sources. \n\nR22 Probe Feed A: Three r22needle items: update 3, launch, baseline alpha.\nR22 Probe F",
+          "url": "/reader/ai/brief/173",
+          "read": false,
+          "created_at": "2026-12-17T03:03:32.230338"
+        }
+      ],
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "preview_after_run": "0 new of 4 candidates; no AI call.",
+  "schedules_after_no_new": {
+    "status": 200,
+    "body": {
+      "code": 0,
+      "schedules": [
+        {
+          "id": 21,
+          "name": "R22 Production Topic",
+          "cadence": "daily",
+          "local_time": "09:00",
+          "weekday": null,
+          "timezone": "Asia/Shanghai",
+          "scope_kind": "topic",
+          "feed_ids": [],
+          "folder": "",
+          "topic_id": 12,
+          "topic_name": "R22 Production Topic",
+          "window_hours": 24,
+          "max_stories": 40,
+          "language": "auto",
+          "source_languages": [],
+          "style": "brief",
+          "incremental": true,
+          "active": false,
+          "revision": 2,
+          "next_run_at": null,
+          "next_run_local": "",
+          "last_run_at": "2026-12-17T03:04:26.741556",
+          "last_status": "no_new_content",
+          "last_error": "",
+          "runs": [
+            {
+              "id": 29,
+              "scheduled_for": "2026-12-17T03:04:26.703456",
+              "status": "no_new_content",
+              "candidate_count": 4,
+              "new_count": 0,
+              "input_count": 0,
+              "error": "",
+              "notification_sent": false,
+              "digest_id": null
+            },
+            {
+              "id": 27,
+              "scheduled_for": "2026-12-17T03:03:24.193446",
+              "status": "done",
+              "candidate_count": 6,
+              "new_count": 6,
+              "input_count": 6,
+              "error": "",
+              "notification_sent": true,
+              "digest_id": 173
+            }
+          ]
+        }
+      ],
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "item_after_no_new": {
+    "id": 21,
+    "name": "R22 Production Topic",
+    "cadence": "daily",
+    "local_time": "09:00",
+    "weekday": null,
+    "timezone": "Asia/Shanghai",
+    "scope_kind": "topic",
+    "feed_ids": [],
+    "folder": "",
+    "topic_id": 12,
+    "topic_name": "R22 Production Topic",
+    "window_hours": 24,
+    "max_stories": 40,
+    "language": "auto",
+    "source_languages": [],
+    "style": "brief",
+    "incremental": true,
+    "active": false,
+    "revision": 2,
+    "next_run_at": null,
+    "next_run_local": "",
+    "last_run_at": "2026-12-17T03:04:26.741556",
+    "last_status": "no_new_content",
+    "last_error": "",
+    "runs": [
+      {
+        "id": 29,
+        "scheduled_for": "2026-12-17T03:04:26.703456",
+        "status": "no_new_content",
+        "candidate_count": 4,
+        "new_count": 0,
+        "input_count": 0,
+        "error": "",
+        "notification_sent": false,
+        "digest_id": null
+      },
+      {
+        "id": 27,
+        "scheduled_for": "2026-12-17T03:03:24.193446",
+        "status": "done",
+        "candidate_count": 6,
+        "new_count": 6,
+        "input_count": 6,
+        "error": "",
+        "notification_sent": true,
+        "digest_id": 173
+      }
+    ]
+  },
+  "after_no_new_row": "R22 Production Topic\nPaused\nDaily at 09:00 · Asia/Shanghai · No new stories\nTopic: R22 Production Topic · Last 24 h\nRun history\nEdit\nResume\nRun now",
+  "preview_after_batch4": "2 new of 6 candidates; no AI call.",
+  "schedules_after_new": {
+    "status": 200,
+    "body": {
+      "code": 0,
+      "schedules": [
+        {
+          "id": 21,
+          "name": "R22 Production Topic",
+          "cadence": "daily",
+          "local_time": "09:00",
+          "weekday": null,
+          "timezone": "Asia/Shanghai",
+          "scope_kind": "topic",
+          "feed_ids": [],
+          "folder": "",
+          "topic_id": 12,
+          "topic_name": "R22 Production Topic",
+          "window_hours": 24,
+          "max_stories": 40,
+          "language": "auto",
+          "source_languages": [],
+          "style": "brief",
+          "incremental": true,
+          "active": false,
+          "revision": 2,
+          "next_run_at": null,
+          "next_run_local": "",
+          "last_run_at": "2026-12-17T03:05:14.824822",
+          "last_status": "done",
+          "last_error": "",
+          "runs": [
+            {
+              "id": 31,
+              "scheduled_for": "2026-12-17T03:05:10.180099",
+              "status": "done",
+              "candidate_count": 6,
+              "new_count": 2,
+              "input_count": 2,
+              "error": "",
+              "notification_sent": true,
+              "digest_id": 174
+            },
+            {
+              "id": 29,
+              "scheduled_for": "2026-12-17T03:04:26.703456",
+              "status": "no_new_content",
+              "candidate_count": 4,
+              "new_count": 0,
+              "input_count": 0,
+              "error": "",
+              "notification_sent": false,
+              "digest_id": null
+            },
+            {
+              "id": 27,
+              "scheduled_for": "2026-12-17T03:03:24.193446",
+              "status": "done",
+              "candidate_count": 6,
+              "new_count": 6,
+              "input_count": 6,
+              "error": "",
+              "notification_sent": true,
+              "digest_id": 173
+            }
+          ]
+        }
+      ],
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "item_after_new": {
+    "id": 21,
+    "name": "R22 Production Topic",
+    "cadence": "daily",
+    "local_time": "09:00",
+    "weekday": null,
+    "timezone": "Asia/Shanghai",
+    "scope_kind": "topic",
+    "feed_ids": [],
+    "folder": "",
+    "topic_id": 12,
+    "topic_name": "R22 Production Topic",
+    "window_hours": 24,
+    "max_stories": 40,
+    "language": "auto",
+    "source_languages": [],
+    "style": "brief",
+    "incremental": true,
+    "active": false,
+    "revision": 2,
+    "next_run_at": null,
+    "next_run_local": "",
+    "last_run_at": "2026-12-17T03:05:14.824822",
+    "last_status": "done",
+    "last_error": "",
+    "runs": [
+      {
+        "id": 31,
+        "scheduled_for": "2026-12-17T03:05:10.180099",
+        "status": "done",
+        "candidate_count": 6,
+        "new_count": 2,
+        "input_count": 2,
+        "error": "",
+        "notification_sent": true,
+        "digest_id": 174
+      },
+      {
+        "id": 29,
+        "scheduled_for": "2026-12-17T03:04:26.703456",
+        "status": "no_new_content",
+        "candidate_count": 4,
+        "new_count": 0,
+        "input_count": 0,
+        "error": "",
+        "notification_sent": false,
+        "digest_id": null
+      },
+      {
+        "id": 27,
+        "scheduled_for": "2026-12-17T03:03:24.193446",
+        "status": "done",
+        "candidate_count": 6,
+        "new_count": 6,
+        "input_count": 6,
+        "error": "",
+        "notification_sent": true,
+        "digest_id": 173
+      }
+    ]
+  },
+  "row_after_new": "R22 Production Topic\nPaused\nDaily at 09:00 · Asia/Shanghai · No new stories\nTopic: R22 Production Topic · Last 24 h\nRun history\n2026-12-17 03:05 · Queued · 2 new / 6 candidatesOpen brief\n2026-12-17 03:04 · No new stories · 0 new / 4 candidates\n2026-12-17 03:03 · Done · 6 new / 6 candidatesOpen brief\nEdit\nResume\nRun now",
+  "notifications_after_new": {
+    "status": 200,
+    "body": {
+      "code": 0,
+      "unread": 2,
+      "has_more": false,
+      "next_before": null,
+      "notifications": [
+        {
+          "id": 21,
+          "kind": "scheduled_digest",
+          "title": "定时简报已就绪：R22 Production Topic",
+          "body": "• Follow-up：Feed A's only item in the window is \"R22 follow update 4 alpha r22needle\", an update-4 note carrying no named entity or figure. \n• Follow-up：Feed B's only item is the parallel \"R22 follow update 4 second report r22needle\", the beta variant of the same update-4 note. \n\nR22 Probe Feed A: One item, an alpha update-4 r22needle note, no figures.\nR22 Probe Feed B: One item, a beta update-4 r22needle report, no figures.",
+          "url": "/reader/ai/brief/174",
+          "read": false,
+          "created_at": "2026-12-17T03:05:14.828980"
+        },
+        {
+          "id": 20,
+          "kind": "scheduled_digest",
+          "title": "定时简报已就绪：R22 Production Topic",
+          "body": "• Coverage：Both feeds carry exactly three items each, every one tagged r22needle, and none states a date, figure or named organisation. \n• Corroboration：Feed A and Feed B both report a \"Follow update 3\" and a \"New launch\", with no product, version number or price attached. \n• Baseline：The alpha and beta \"Baseline\" items are described only as context, giving nothing concrete to compare across the two sources. \n\nR22 Probe Feed A: Three r22needle items: update 3, launch, baseline alpha.\nR22 Probe F",
+          "url": "/reader/ai/brief/173",
+          "read": false,
+          "created_at": "2026-12-17T03:03:32.230338"
+        }
+      ],
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "final_row": "R22 Production Topic\nPaused\nDaily at 09:00 · Asia/Shanghai · Done\nTopic: R22 Production Topic · Last 24 h\nRun history\n2026-12-17 03:05 · Done · 2 new / 6 candidatesOpen brief\n2026-12-17 03:04 · No new stories · 0 new / 4 candidates\n2026-12-17 03:03 · Done · 6 new / 6 candidatesOpen brief\nEdit\nResume\nRun now",
+  "brief_page": {
+    "url": "https://newsblur.uhi.site/reader/ai/brief/174",
+    "title": "R22 Production Topic · NewsBlur",
+    "text": "N\nNewsBlur\n/\nAI briefs\nAI briefs\n/\nR22 Production Topic\nR22 Production Topic\n\n2026-12-15 22:05 – 2026-12-16 22:05 EST\n\nBack to briefs\nWHAT CHANGED\nFollow-up\nFeed A's only item in the window is \"R22 follow update 4 alpha r22needle\", an update-4 note carrying no named entity or figure.\n[1]\nFollow-up\nFeed B's only item is the parallel \"R22 follow update 4 second report r22needle\", the beta variant of the same update-4 note.\n[1]\n01\nR22 Probe Feed A\n\nOne item, an alpha update-4 r22needle note, no figures.\n\nR22 follow update 4 r22needle\n02\nR22 Probe Feed B\n\nOne item, a beta update-4 r22needle report, no figures.\n\nR22 follow update 4 second report r22needle\nStories\n2\nSources\n2\nWindow\n24h\nLanguage\nEnglish\nCLAIM SOURCES\n\n2 of 2 themes cite a story that was actually read.\n\nANALYSIS DETAILS\nSECTIONS\nR22 Probe Feed A\nR22 Probe Feed B"
+  }
+}

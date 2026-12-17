@@ -1,0 +1,2216 @@
+{
+  "started_at": "2026-12-17T03:06:37.938Z",
+  "old_needle": {
+    "ui": {
+      "count": "1 shown · 1 candidates",
+      "text": "Select\nR22 bulk saved item 0999 r22bulk\nSaved\nRead\nEN\n\nR22 Probe Feed A · Dec 16, 2026\n\nARTICLE TEXT\nR22 bulk compressed body item 0999 with unique token r22bulk-0999 and archive marker.\nOpen article\nKnowledge workspace"
+    },
+    "api": {
+      "code": 1,
+      "query": "r22bulk-0999",
+      "terms": [
+        "r22bulk-0999"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 1,
+      "candidate_count": 1,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [
+        {
+          "story_hash": "r22bulk-0999",
+          "title": "R22 bulk saved item 0999 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/999",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-16T10:26:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-16T10:26:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0999 with unique token r22bulk-0999 and archive marker."
+            }
+          ],
+          "score": 2,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 48,
+          "title": "R22 Probe Feed A"
+        },
+        {
+          "id": 49,
+          "title": "R22 Probe Feed B"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r22-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": "",
+        "hashes": []
+      },
+      "took_ms": 32,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "bulk_page1": {
+    "ui": {
+      "count": "20 shown · 1000 candidates",
+      "results": 20,
+      "selected": "No documents selected",
+      "allSaved": true
+    },
+    "api": {
+      "code": 1,
+      "query": "r22bulk",
+      "terms": [
+        "r22bulk"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 20,
+      "candidate_count": 1000,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": true,
+      "results": [
+        {
+          "story_hash": "r22bulk-0000",
+          "title": "R22 bulk saved item 0000 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/0",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:05:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:05:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0000 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0000 with unique token r22bulk-0000 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0001",
+          "title": "R22 bulk saved item 0001 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/1",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:04:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:04:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0001 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0001 with unique token r22bulk-0001 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0002",
+          "title": "R22 bulk saved item 0002 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/2",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:03:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:03:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0002 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0002 with unique token r22bulk-0002 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0003",
+          "title": "R22 bulk saved item 0003 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/3",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:02:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:02:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0003 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0003 with unique token r22bulk-0003 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0004",
+          "title": "R22 bulk saved item 0004 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/4",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:01:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:01:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0004 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0004 with unique token r22bulk-0004 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0005",
+          "title": "R22 bulk saved item 0005 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/5",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:00:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:00:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0005 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0005 with unique token r22bulk-0005 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0006",
+          "title": "R22 bulk saved item 0006 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/6",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:59:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:59:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0006 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0006 with unique token r22bulk-0006 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0007",
+          "title": "R22 bulk saved item 0007 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/7",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:58:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:58:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0007 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0007 with unique token r22bulk-0007 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0008",
+          "title": "R22 bulk saved item 0008 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/8",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:57:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:57:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0008 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0008 with unique token r22bulk-0008 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0009",
+          "title": "R22 bulk saved item 0009 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/9",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:56:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:56:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0009 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0009 with unique token r22bulk-0009 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0010",
+          "title": "R22 bulk saved item 0010 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/10",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:55:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:55:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0010 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0010 with unique token r22bulk-0010 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0011",
+          "title": "R22 bulk saved item 0011 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/11",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:54:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:54:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0011 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0011 with unique token r22bulk-0011 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0012",
+          "title": "R22 bulk saved item 0012 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/12",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:53:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:53:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0012 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0012 with unique token r22bulk-0012 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0013",
+          "title": "R22 bulk saved item 0013 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/13",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:52:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:52:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0013 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0013 with unique token r22bulk-0013 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0014",
+          "title": "R22 bulk saved item 0014 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/14",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:51:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:51:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0014 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0014 with unique token r22bulk-0014 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0015",
+          "title": "R22 bulk saved item 0015 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/15",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:50:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:50:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0015 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0015 with unique token r22bulk-0015 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0016",
+          "title": "R22 bulk saved item 0016 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/16",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:49:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:49:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0016 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0016 with unique token r22bulk-0016 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0017",
+          "title": "R22 bulk saved item 0017 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/17",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:48:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:48:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0017 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0017 with unique token r22bulk-0017 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0018",
+          "title": "R22 bulk saved item 0018 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/18",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:47:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:47:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0018 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0018 with unique token r22bulk-0018 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0019",
+          "title": "R22 bulk saved item 0019 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/19",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:46:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:46:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0019 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0019 with unique token r22bulk-0019 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 48,
+          "title": "R22 Probe Feed A"
+        },
+        {
+          "id": 49,
+          "title": "R22 Probe Feed B"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r22-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": "",
+        "hashes": []
+      },
+      "took_ms": 32,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "bulk_page50": {
+    "code": 1,
+    "query": "r22bulk",
+    "terms": [
+      "r22bulk"
+    ],
+    "scope": "saved",
+    "sort": "relevance",
+    "page": 50,
+    "page_size": 20,
+    "shown": 20,
+    "candidate_count": 1000,
+    "bounded": false,
+    "total_is_bounded": false,
+    "has_more": false,
+    "results": [
+      {
+        "story_hash": "r22bulk-0980",
+        "title": "R22 bulk saved item 0980 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/980",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:45:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:45:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0980 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0980 with unique token r22bulk-0980 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0981",
+        "title": "R22 bulk saved item 0981 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/981",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:44:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:44:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0981 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0981 with unique token r22bulk-0981 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0982",
+        "title": "R22 bulk saved item 0982 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/982",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:43:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:43:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0982 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0982 with unique token r22bulk-0982 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0983",
+        "title": "R22 bulk saved item 0983 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/983",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:42:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:42:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0983 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0983 with unique token r22bulk-0983 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0984",
+        "title": "R22 bulk saved item 0984 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/984",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:41:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:41:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0984 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0984 with unique token r22bulk-0984 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0985",
+        "title": "R22 bulk saved item 0985 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/985",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:40:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:40:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0985 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0985 with unique token r22bulk-0985 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0986",
+        "title": "R22 bulk saved item 0986 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/986",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:39:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:39:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0986 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0986 with unique token r22bulk-0986 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0987",
+        "title": "R22 bulk saved item 0987 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/987",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:38:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:38:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0987 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0987 with unique token r22bulk-0987 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0988",
+        "title": "R22 bulk saved item 0988 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/988",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:37:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:37:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0988 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0988 with unique token r22bulk-0988 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0989",
+        "title": "R22 bulk saved item 0989 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/989",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:36:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:36:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0989 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0989 with unique token r22bulk-0989 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0990",
+        "title": "R22 bulk saved item 0990 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/990",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:35:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:35:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0990 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0990 with unique token r22bulk-0990 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0991",
+        "title": "R22 bulk saved item 0991 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/991",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:34:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:34:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0991 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0991 with unique token r22bulk-0991 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0992",
+        "title": "R22 bulk saved item 0992 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/992",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:33:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:33:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0992 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0992 with unique token r22bulk-0992 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0993",
+        "title": "R22 bulk saved item 0993 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/993",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:32:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:32:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0993 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0993 with unique token r22bulk-0993 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0994",
+        "title": "R22 bulk saved item 0994 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/994",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:31:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:31:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0994 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0994 with unique token r22bulk-0994 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0995",
+        "title": "R22 bulk saved item 0995 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/995",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:30:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:30:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0995 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0995 with unique token r22bulk-0995 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0996",
+        "title": "R22 bulk saved item 0996 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/996",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:29:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:29:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0996 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0996 with unique token r22bulk-0996 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0997",
+        "title": "R22 bulk saved item 0997 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/997",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:28:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:28:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0997 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0997 with unique token r22bulk-0997 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0998",
+        "title": "R22 bulk saved item 0998 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/998",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:27:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:27:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0998 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0998 with unique token r22bulk-0998 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      },
+      {
+        "story_hash": "r22bulk-0999",
+        "title": "R22 bulk saved item 0999 r22bulk",
+        "permalink": "https://example.invalid/r22-bulk/999",
+        "source": "R22 Probe Feed A",
+        "feed_id": 48,
+        "date": "2026-12-16T10:26:53.430325",
+        "language": "en",
+        "starred_date": "2026-12-16T10:26:53.430325",
+        "saved": true,
+        "tags": [],
+        "highlights": [],
+        "highlight_count": 0,
+        "notes": "",
+        "evidence": [
+          {
+            "field": "title",
+            "label": "Title",
+            "text": "R22 bulk saved item 0999 r22bulk"
+          },
+          {
+            "field": "body",
+            "label": "Article text",
+            "text": "R22 bulk compressed body item 0999 with unique token r22bulk-0999 and archive marker."
+          }
+        ],
+        "score": 4,
+        "read": true,
+        "read_state": "read",
+        "in_library": true,
+        "starred": true
+      }
+    ],
+    "sources": [
+      {
+        "id": 48,
+        "title": "R22 Probe Feed A"
+      },
+      {
+        "id": 49,
+        "title": "R22 Probe Feed B"
+      }
+    ],
+    "tags": [
+      {
+        "tag": "r22-prod",
+        "count": 3
+      }
+    ],
+    "filters": {
+      "source": null,
+      "date_from": "",
+      "date_to": "",
+      "tag": "",
+      "hashes": []
+    },
+    "took_ms": 28,
+    "ai_calls": 0,
+    "result": "ok",
+    "authenticated": true,
+    "user_id": 32
+  },
+  "all_bounded": {
+    "ui": {
+      "count": "20 shown · 200+ candidates (bounded window)",
+      "results": 20,
+      "allSavedVisible": true
+    },
+    "api": {
+      "code": 1,
+      "query": "r22bulk",
+      "terms": [
+        "r22bulk"
+      ],
+      "scope": "all",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 20,
+      "candidate_count": 200,
+      "bounded": true,
+      "total_is_bounded": true,
+      "has_more": true,
+      "results": [
+        {
+          "story_hash": "r22bulk-0000",
+          "title": "R22 bulk saved item 0000 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/0",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:05:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:05:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0000 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0000 with unique token r22bulk-0000 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0001",
+          "title": "R22 bulk saved item 0001 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/1",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:04:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:04:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0001 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0001 with unique token r22bulk-0001 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0002",
+          "title": "R22 bulk saved item 0002 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/2",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:03:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:03:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0002 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0002 with unique token r22bulk-0002 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0003",
+          "title": "R22 bulk saved item 0003 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/3",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:02:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:02:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0003 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0003 with unique token r22bulk-0003 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0004",
+          "title": "R22 bulk saved item 0004 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/4",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:01:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:01:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0004 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0004 with unique token r22bulk-0004 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0005",
+          "title": "R22 bulk saved item 0005 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/5",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T03:00:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T03:00:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0005 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0005 with unique token r22bulk-0005 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0006",
+          "title": "R22 bulk saved item 0006 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/6",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:59:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:59:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0006 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0006 with unique token r22bulk-0006 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0007",
+          "title": "R22 bulk saved item 0007 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/7",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:58:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:58:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0007 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0007 with unique token r22bulk-0007 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0008",
+          "title": "R22 bulk saved item 0008 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/8",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:57:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:57:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0008 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0008 with unique token r22bulk-0008 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0009",
+          "title": "R22 bulk saved item 0009 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/9",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:56:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:56:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0009 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0009 with unique token r22bulk-0009 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0010",
+          "title": "R22 bulk saved item 0010 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/10",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:55:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:55:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0010 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0010 with unique token r22bulk-0010 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0011",
+          "title": "R22 bulk saved item 0011 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/11",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:54:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:54:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0011 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0011 with unique token r22bulk-0011 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0012",
+          "title": "R22 bulk saved item 0012 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/12",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:53:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:53:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0012 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0012 with unique token r22bulk-0012 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0013",
+          "title": "R22 bulk saved item 0013 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/13",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:52:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:52:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0013 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0013 with unique token r22bulk-0013 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0014",
+          "title": "R22 bulk saved item 0014 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/14",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:51:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:51:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0014 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0014 with unique token r22bulk-0014 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0015",
+          "title": "R22 bulk saved item 0015 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/15",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:50:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:50:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0015 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0015 with unique token r22bulk-0015 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0016",
+          "title": "R22 bulk saved item 0016 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/16",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:49:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:49:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0016 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0016 with unique token r22bulk-0016 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0017",
+          "title": "R22 bulk saved item 0017 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/17",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:48:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:48:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0017 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0017 with unique token r22bulk-0017 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0018",
+          "title": "R22 bulk saved item 0018 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/18",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:47:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:47:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0018 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0018 with unique token r22bulk-0018 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        },
+        {
+          "story_hash": "r22bulk-0019",
+          "title": "R22 bulk saved item 0019 r22bulk",
+          "permalink": "https://example.invalid/r22-bulk/19",
+          "source": "R22 Probe Feed A",
+          "feed_id": 48,
+          "date": "2026-12-17T02:46:53.430325",
+          "language": "en",
+          "starred_date": "2026-12-17T02:46:53.430325",
+          "saved": true,
+          "tags": [],
+          "highlights": [],
+          "highlight_count": 0,
+          "notes": "",
+          "evidence": [
+            {
+              "field": "title",
+              "label": "Title",
+              "text": "R22 bulk saved item 0019 r22bulk"
+            },
+            {
+              "field": "body",
+              "label": "Article text",
+              "text": "R22 bulk compressed body item 0019 with unique token r22bulk-0019 and archive marker."
+            }
+          ],
+          "score": 4,
+          "read": true,
+          "read_state": "read",
+          "in_library": true,
+          "starred": true
+        }
+      ],
+      "sources": [
+        {
+          "id": 48,
+          "title": "R22 Probe Feed A"
+        },
+        {
+          "id": 49,
+          "title": "R22 Probe Feed B"
+        }
+      ],
+      "tags": [
+        {
+          "tag": "r22-prod",
+          "count": 3
+        }
+      ],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": "",
+        "hashes": []
+      },
+      "took_ms": 59,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "all_saved_click": {
+    "ui": {
+      "url": "https://newsblur.uhi.site/search/?q=r22bulk&scope=saved",
+      "count": "20 shown · 1000 candidates",
+      "scope": "saved",
+      "results": 20
+    }
+  },
+  "other_search": {
+    "url": "https://newsblur.uhi.site/search/?q=r22bulk&scope=saved",
+    "ui": {
+      "count": "0 shown · 0 candidates",
+      "results": 0
+    },
+    "api": {
+      "code": 1,
+      "query": "r22bulk",
+      "terms": [
+        "r22bulk"
+      ],
+      "scope": "saved",
+      "sort": "relevance",
+      "page": 1,
+      "page_size": 20,
+      "shown": 0,
+      "candidate_count": 0,
+      "bounded": false,
+      "total_is_bounded": false,
+      "has_more": false,
+      "results": [],
+      "sources": [],
+      "tags": [],
+      "filters": {
+        "source": null,
+        "date_from": "",
+        "date_to": "",
+        "tag": "",
+        "hashes": []
+      },
+      "took_ms": 13,
+      "ai_calls": 0,
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 33
+    }
+  },
+  "other_topic": {
+    "status": 404,
+    "body": "\n<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n    <head>\n        <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"/>\n        <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\"/>\n        <meta name=\"robots\" content=\"noindex\"/>\n        <meta name=\"viewport\" content=\"width=320, initial-scale=0.5\">\n\n        <style>\n        html {\n            height: 100%;\n            -webkit-font-smoothing: antialiased;\n            margin: 0;\n            padding: 0;\n            border: 0;\n            overflow-y: scroll\n        }\n        body {\n            height: 100%;\n            font-family: 'Helvetica Neue',Helvetica,sans-serif;\n            text-align: center;\n            margin: 0;\n            padding: 0;\n            border: 0;\n            background-color: #304332;\n            background: -webkit-gradient(linear, 0% 0%, 0% 100%, from(#304332), to(#172018));\n            background: -moz-linear-gradient(center top , #304332 0%, #172018 100%) repeat scroll 0 0 transparent;\n\n        }\n        #container {\n            width: 500px\n        }\n        h1 {\n            color: #fff;\n            font-size: 30px;\n            font-weight: bold;\n            text-shadow: 0 1px 4px rgba(0,0,0,0.68);\n            letter-spacing: -1px;\n            margin: 0;\n            width: 500px;\n        }\n        .description {\n            color: rgba(255, 255, 255, .8);\n            font-size: 18px;\n            line-height: 24px;\n            text-shadow: 0 1px 0 rgba(0,0,0,0.33);\n            width: 450px;\n        }\n        .description a {\n            color: #849EDB;\n            text-decoration: none;\n        }\n        .description a:hover {\n            color: #516BB7;\n        }\n        .error404 {\n            color: #C5826E;\n        }\n        </style>\n        <title>404 - NewsBlur can't find that page</title>\n    </head>\n    <body>\n        <table height=\"100%\" width=\"100%\">\n            <tr>\n                <td align=\"center\" valign=\"middle\">\n                    <div id=\"container\">\n                        <h1><span class=\"error404\">404</span> &middot; NewsBlur can't find that page</h1>\n                        <div class=\"description\">\n                            <p>Either the URL you accessed doesn't point to anything or there is no site, story, or data with these parameters.</p>\n                            <p><a href=\"/\">Return to NewsBlur</a></p>\n                        </div>\n                    </div>\n                </td>\n            </tr>\n        </table>\n    </body>\n</html>\n"
+  },
+  "other_research": {
+    "status": 200,
+    "body": {
+      "code": -1,
+      "message": "that digest is not available",
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 33
+    }
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,10 @@
+2026-12-17T03:17:44Z
+started=2026-12-17T02:56:59.933630352Z restarts=0 oom=false image=rssnews/web:1ecbe659db740cc14c2d4137885a87e8d6d40156-ci-63 image_id=sha256:f11ddae76bffc3ce9cc97e3136917185a30b950fce0fdf51a24e57df4574ef06
+live 200
+ready 200
+worker 200
+ai 200
+/dev/sda1        98G   35G   58G  38% /
+               total        used        free      shared  buff/cache   available
+Mem:            5931        3490         187         468        3012        2440
+0

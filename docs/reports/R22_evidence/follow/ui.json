@@ -1,0 +1,83 @@
+{
+  "started_at": "2026-12-17T03:08:49.497Z",
+  "search_390": {
+    "width": {
+      "innerWidth": 390,
+      "docWidth": 390,
+      "bodyWidth": 390,
+      "overflow": 0
+    },
+    "followVisible": true
+  },
+  "topic_390": {
+    "width": {
+      "innerWidth": 390,
+      "docWidth": 390,
+      "bodyWidth": 390,
+      "overflow": 0
+    },
+    "text": "Topic results\n8 matching stories · 2 new · updated 2026-12-17 02:28\nGenerate AI briefAsk about this topicConfigure incremental briefShare topic\nSelect all visible\nResearch selected\nR22 follow update 4 second report r22needle\nNew\n2 reports · 2 sources\nEvent timeline\nR22 follow update 4 r22needle\nNew\n2 reports · 2 sources\nEvent timeline\nR22 follow update 3 second report r22needle\n2 reports · 2 sourc",
+    "panel": {
+      "left": 20,
+      "right": 370,
+      "width": 350
+    }
+  },
+  "keyboard": {
+    "afterTab": {
+      "tag": "A",
+      "cls": "",
+      "text": "R22 follow update 4 second report r22needle"
+    }
+  },
+  "topic_320": {
+    "width": {
+      "innerWidth": 320,
+      "docWidth": 320,
+      "bodyWidth": 320,
+      "overflow": 0
+    }
+  },
+  "zoom_200": {
+    "width": {
+      "innerWidth": 720,
+      "docWidth": 720,
+      "bodyWidth": 720,
+      "overflow": 0
+    },
+    "note": "720x450 viewport equivalent to 200% zoom at 1440x900"
+  },
+  "dark": {
+    "width": {
+      "innerWidth": 390,
+      "docWidth": 390,
+      "bodyWidth": 390,
+      "overflow": 0
+    },
+    "colors": {
+      "panelBg": "rgba(0, 0, 0, 0)",
+      "panelColor": "rgb(232, 234, 238)",
+      "width": 350,
+      "left": 20,
+      "right": 370
+    }
+  },
+  "brief_390": {
+    "width": {
+      "innerWidth": 390,
+      "docWidth": 390,
+      "bodyWidth": 390,
+      "overflow": 0
+    },
+    "text": "Create a brief\n\nThis brief will use the topic “R22 Production Topic · r22needle”. It starts paused and only runs after you enable it.\n\nBack to briefs\nName\nCadence\nDaily\nWeekly\nLocal time\nTimezone\nAsia/Shanghai\nAsia/Tokyo\nAsia/Seoul\nAsia/Taipei\nAsia/Hong_Kong\nAsia/Singapore\nUTC\nEurope/London\nEurope/Berlin\nEurope/Paris\nAmerica/New_York\nAmerica/Chicag"
+  },
+  "brief_320": {
+    "width": {
+      "innerWidth": 320,
+      "docWidth": 320,
+      "bodyWidth": 320,
+      "overflow": 0
+    }
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,16 @@
+{
+  "round": "R22",
+  "generated_at_utc": "2026-12-17T03:19:56Z",
+  "baseline_sha": "f66cbf28464c8f21a4752bbb3715bb99f8c006f1",
+  "runtime_sha": "1ecbe659db740cc14c2d4137885a87e8d6d40156",
+  "runtime_tree": "1818d9571940eeaf18ec1ccb334aea1cf8f0379d",
+  "branch": "main",
+  "head_sha": "1ecbe659db740cc14c2d4137885a87e8d6d40156",
+  "worktree_clean": true,
+  "source_file_count": 26,
+  "source_manifest": "SOURCE_MANIFEST.json",
+  "documentation_snapshot_at_utc": "2026-12-17T03:19:56Z",
+  "note": "Source review snapshot before docs commit; runtime source is 1ecbe65. Documentation/evidence files are tracked separately.",
+  "worktree_state_at_snapshot": "Runtime source matches 1ecbe65; documentation/evidence files were pending commit at snapshot time.",
+  "documentation_snapshot_note": "Docs SHA is the commit containing this snapshot; see git log for docs/reports/R22_evidence."
+}

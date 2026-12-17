@@ -1,0 +1,360 @@
+{
+  "started_at": "2026-12-17T02:59:56.913Z",
+  "q1": {
+    "id": "171",
+    "state": {
+      "url": "https://newsblur.uhi.site/search/?research=171",
+      "answer": "The two selected reports agree only at the most minimal level: both report a \"new launch\" associated with the term `r22needle`, filed ten minutes apart on 2026-12-17 — and neither provides any substantive detail about what actually launched. [1] [2]\n\nWhere they agree\n\n- Same core claim. Feed A's title is \"R22 new launch r22needle\" and Feed B's is \"R22 new launch second report r22needle\"; both describe a new launch and use the identical identifier `r22needle`. [1] [2]\n\n- Same date, sequential timing. Feed A is timestamped 2026-12-17T02:05:28 and Feed B 2026-12-17T02:15:28, so B follows A by exactly ten minutes. [1] [2]\n\n- Both are self-described reports rather than primary records. Feed A's body is \"New launch report r22needle with details,\" and Feed B calls itself a \"second report … from another source.\" [1] [2]\n\nWhere they differ\n\n- Feed B claims independent origin. Its text says it comes \"from another source,\" which is the only suggestion in the set of anything resembling corroboration — but it gives no source name, no separate facts, and no details that could be checked against A. [2]\n\n- Feed A carries reader annotations; Feed B does not. Feed A includes personal notes and a highlighted passage, which contain the strings `R22_SENTINEL_NOTE_9f3a`, `R22_SENTINEL_QUOTE_9f3a`, and `R22_SENTINEL_HIGHLIGHT_NOTE_9f3a`. These are the reader's own records, not independent news facts, and the document itself labels them synthetic markers — so they do not add evidence about the launch. [1]\n\nWhat the documents do not support\n\n- No details about the launch. Feed A promises a report \"with details,\" but no details appear in the supplied text; nothing identifies the vehicle, payload, operator, site, or outcome. [1] [2]\n\n- No real corroboration. Feed B's \"another source\" phrasing is the only claim of independence, and since it repeats the same single fact with no additional content, the two items cannot be shown to be independent confirmations rather than restatements. [1] [2]\n\n- The name `r22needle` is not explained. Both items use it without definition, so it is unclear whether it is a mission name, a feed identifier, or a test marker. [1] [2]",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "This answer used 2 documents · notes and highlights included",
+      "budget": "Output limit: 8000 tokens",
+      "contextNotice": "",
+      "sources": [
+        "R22 new launch r22needleSavedPersonal note included",
+        "R22 new launch second report r22needle"
+      ],
+      "notesChecked": true,
+      "history": [
+        {
+          "id": "171",
+          "text": ""
+        },
+        {
+          "id": "170",
+          "text": ""
+        },
+        {
+          "id": "169",
+          "text": ""
+        }
+      ]
+    },
+    "detail": {
+      "code": 1,
+      "digest": {
+        "id": 171,
+        "created_at": "2026-12-17T02:59:30.973728",
+        "window_hours": 0,
+        "feed_count": 2,
+        "story_count": 2,
+        "overview": "The two selected reports agree only at the most minimal level: both report a \"new launch\" associated with the term `r22needle`, filed ten minutes apart on 2026-12-17 — and neither provides any substantive detail about what actually launched. [1] [2]\n\nWhere they agree\n\n- Same core claim. Feed A's title is \"R22 new launch r22needle\" and Feed B's is \"R22 new launch second report r22needle\"; both describe a new launch and use the identical identifier `r22needle`. [1] [2]\n- Same date, sequential timing. Feed A is timestamped 2026-12-17T02:05:28 and Feed B 2026-12-17T02:15:28, so B follows A by exactly ten minutes. [1] [2]\n- Both are self-described reports rather than primary records. Feed A's body is \"New launch report r22needle with details,\" and Feed B calls itself a \"second report … from another source.\" [1] [2]\n\nWhere they differ\n\n- Feed B claims independent origin. Its text says it comes \"from another source,\" which is the only suggestion in the set of anything resembling corroboration — but it gives no source name, no separate facts, and no details that could be checked against A. [2]\n- Feed A carries reader annotations; Feed B does not. Feed A includes personal notes and a highlighted passage, which contain the strings `R22_SENTINEL_NOTE_9f3a`, `R22_SENTINEL_QUOTE_9f3a`, and `R22_SENTINEL_HIGHLIGHT_NOTE_9f3a`. These are the reader's own records, not independent news facts, and the document itself labels them synthetic markers — so they do not add evidence about the launch. [1]\n\nWhat the documents do not support\n\n- No details about the launch. Feed A promises a report \"with details,\" but no details appear in the supplied text; nothing identifies the vehicle, payload, operator, site, or outcome. [1] [2]\n- No real corroboration. Feed B's \"another source\" phrasing is the only claim of independence, and since it repeats the same single fact with no additional content, the two items cannot be shown to be independent confirmations rather than restatements. [1] [2]\n- The name `r22needle` is not explained. Both items use it without definition, so it is unclear whether it is a mission name, a feed identifier, or a test marker. [1] [2]",
+        "bullets": [],
+        "sections": [
+          {
+            "line": "",
+            "count": 2,
+            "title": "Sources",
+            "feed_id": 0,
+            "stories": [
+              {
+                "date": "2026-12-17T02:05:28.121633",
+                "hash": "48:51e25f",
+                "notes": true,
+                "saved": true,
+                "title": "R22 new launch r22needle",
+                "feed_id": 48,
+                "permalink": "https://example.invalid/r22-probe/r22-new-a",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-17T02:15:28.121633",
+                "hash": "49:8a75a6",
+                "notes": false,
+                "saved": false,
+                "title": "R22 new launch second report r22needle",
+                "feed_id": 49,
+                "permalink": "https://example.invalid/r22-probe/r22-new-b",
+                "in_library": true
+              }
+            ]
+          }
+        ],
+        "options": {
+          "sent": {
+            "truncated": false,
+            "sent_chars": 509,
+            "sent_count": 2,
+            "omitted_count": 0,
+            "sent_story_hashes": [
+              "48:51e25f",
+              "49:8a75a6"
+            ],
+            "truncation_reason": ""
+          },
+          "scope": "research",
+          "length": "brief",
+          "stream": true,
+          "partial": false,
+          "refresh": false,
+          "coverage": "selected documents",
+          "question": "Compare the selected reports about the R22 launch and state what the sources agree on. Cite the documents.",
+          "parent_id": null,
+          "selection": {
+            "missing": 0,
+            "selected": 2,
+            "truncated": false,
+            "authorized": 2,
+            "saved_only": 0,
+            "with_notes": 1,
+            "unauthorized": 0,
+            "include_notes": true,
+            "notes_fingerprints": {
+              "48:51e25f": "7a249ecae2f832ff847568aaf128744722c6dea8f5868d880c2095646edadf61",
+              "49:8a75a6": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "budget_hint": "",
+          "notes_policy": "r22-notes-v1",
+          "output_limit": 8000,
+          "client_job_id": "research-1797476370829-dvc1z9zy",
+          "context_reset": false,
+          "finish_reason": "stop",
+          "include_notes": true,
+          "citation_audit": {
+            "themes": 1,
+            "coverage": 1,
+            "source_ids": 2,
+            "allowed_ids": 2,
+            "themes_with_sources": 1
+          },
+          "prompt_version": "r22-2026-12-17",
+          "selected_count": 2,
+          "language_policy": "FOLLOW_UI",
+          "output_language": "en",
+          "previous_included": false,
+          "context_reset_reason": "",
+          "context_notes_included": true
+        },
+        "input_kind": "research",
+        "input_count": 2,
+        "input_truncated": false,
+        "model": "auto/deepseek-v4.1-flash",
+        "status": "done",
+        "progress_done": 0,
+        "progress_total": 1,
+        "error": ""
+      },
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "q2": {
+    "id": "172",
+    "elapsed_ms": 6070,
+    "first_ms": 3497,
+    "first_chars": 101,
+    "states": [
+      {
+        "ms": 3497,
+        "chars": 101,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart,"
+      },
+      {
+        "ms": 3626,
+        "chars": 225,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains"
+      },
+      {
+        "ms": 3824,
+        "chars": 328,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 3986,
+        "chars": 518,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4149,
+        "chars": 638,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4310,
+        "chars": 728,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4475,
+        "chars": 838,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4555,
+        "chars": 1079,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4718,
+        "chars": 1167,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 4879,
+        "chars": 1287,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 5041,
+        "chars": 1495,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 5204,
+        "chars": 1604,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      },
+      {
+        "ms": 5367,
+        "chars": 1803,
+        "text": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term,"
+      }
+    ],
+    "state": {
+      "url": "https://newsblur.uhi.site/search/?research=172",
+      "answer": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term, expands it, or says whether it is a vehicle, payload, mission, program, or internal codename. Both simply use it as a label [1] [2].\n\n- The substance of the launch. Feed A claims a \"New launch report r22needle with details,\" but no details are present in the supplied text — no operator, site, date/time of launch, vehicle type, payload, orbit, or outcome [1]. Feed B adds only that it is a \"Second report r22needle from another source\" [2].\n\n- Whether the two items corroborate each other. Feed B describes itself as coming \"from another source,\" but no source is named and nothing in the documents shows the two reports were produced independently rather than repeating the same underlying claim. Their timestamps — 02:05:28 and 02:15:28 on 2026-12-17 — establish only that they were posted ten minutes apart [1] [2].\n\n- Whether they describe the same event. Both use the same token \"r22needle,\" but neither cross-references the other, and there is no third item or primary confirmation in the selection.\n\n- Status and outcome. Neither item says whether the launch succeeded, failed, was scrubbed, or is still pending.\n\n- Independent verification. There is no named publisher, no official statement, and no external reference in either item; both are feed-style notices with a single sentence of content each.\n\nThe documents do not support any conclusion beyond the existence and timing of these two mentions; any inference about the nature or result of \"r22needle\" would go beyond the supplied text.",
+      "status": "Completed. Citations point to the documents that were sent.",
+      "newVisible": true,
+      "error": "",
+      "question": "",
+      "scope": "Follow-up uses the same 2 documents from the earlier answer · notes kept private",
+      "budget": "Output limit: 8000 tokens",
+      "contextNotice": "Notes are off for this follow-up. Previous model context was discarded and this answer starts from public articles only; data already sent in earlier requests cannot be recalled.",
+      "sources": [
+        "R22 new launch r22needleSaved",
+        "R22 new launch second report r22needle"
+      ],
+      "notesChecked": false,
+      "history": [
+        {
+          "id": "172",
+          "text": ""
+        },
+        {
+          "id": "171",
+          "text": ""
+        },
+        {
+          "id": "170",
+          "text": ""
+        },
+        {
+          "id": "169",
+          "text": ""
+        }
+      ]
+    },
+    "detail": {
+      "code": 1,
+      "digest": {
+        "id": 172,
+        "created_at": "2026-12-17T03:00:21.381298",
+        "window_hours": 0,
+        "feed_count": 2,
+        "story_count": 2,
+        "overview": "Bottom line: The only thing the selected documents support is that two feed items, ten minutes apart, both mention \"r22needle\" as a \"new launch\"; essentially everything about the event itself remains unverified.\n\nWhat remains uncertain:\n\n- What \"r22needle\" actually is. Neither item defines the term, expands it, or says whether it is a vehicle, payload, mission, program, or internal codename. Both simply use it as a label [1] [2].\n- The substance of the launch. Feed A claims a \"New launch report r22needle with details,\" but no details are present in the supplied text — no operator, site, date/time of launch, vehicle type, payload, orbit, or outcome [1]. Feed B adds only that it is a \"Second report r22needle from another source\" [2].\n- Whether the two items corroborate each other. Feed B describes itself as coming \"from another source,\" but no source is named and nothing in the documents shows the two reports were produced independently rather than repeating the same underlying claim. Their timestamps — 02:05:28 and 02:15:28 on 2026-12-17 — establish only that they were posted ten minutes apart [1] [2].\n- Whether they describe the same event. Both use the same token \"r22needle,\" but neither cross-references the other, and there is no third item or primary confirmation in the selection.\n- Status and outcome. Neither item says whether the launch succeeded, failed, was scrubbed, or is still pending.\n- Independent verification. There is no named publisher, no official statement, and no external reference in either item; both are feed-style notices with a single sentence of content each.\n\nThe documents do not support any conclusion beyond the existence and timing of these two mentions; any inference about the nature or result of \"r22needle\" would go beyond the supplied text.",
+        "bullets": [],
+        "sections": [
+          {
+            "line": "",
+            "count": 2,
+            "title": "Sources",
+            "feed_id": 0,
+            "stories": [
+              {
+                "date": "2026-12-17T02:05:28.121633",
+                "hash": "48:51e25f",
+                "notes": false,
+                "saved": true,
+                "title": "R22 new launch r22needle",
+                "feed_id": 48,
+                "permalink": "https://example.invalid/r22-probe/r22-new-a",
+                "in_library": true
+              },
+              {
+                "date": "2026-12-17T02:15:28.121633",
+                "hash": "49:8a75a6",
+                "notes": false,
+                "saved": false,
+                "title": "R22 new launch second report r22needle",
+                "feed_id": 49,
+                "permalink": "https://example.invalid/r22-probe/r22-new-b",
+                "in_library": true
+              }
+            ]
+          }
+        ],
+        "options": {
+          "sent": {
+            "truncated": false,
+            "sent_chars": 283,
+            "sent_count": 2,
+            "omitted_count": 0,
+            "sent_story_hashes": [
+              "48:51e25f",
+              "49:8a75a6"
+            ],
+            "truncation_reason": ""
+          },
+          "scope": "research",
+          "length": "brief",
+          "stream": true,
+          "partial": false,
+          "refresh": false,
+          "coverage": "selected documents",
+          "question": "Now summarize what remains uncertain, without using private notes.",
+          "parent_id": 171,
+          "selection": {
+            "used": 2,
+            "missing": 0,
+            "selected": 2,
+            "truncated": false,
+            "authorized": 2,
+            "saved_only": 0,
+            "with_notes": 0,
+            "unauthorized": 0,
+            "include_notes": false,
+            "notes_fingerprints": {}
+          },
+          "budget_hint": "",
+          "notes_policy": "r22-notes-v1",
+          "output_limit": 8000,
+          "client_job_id": "research-1797476421248-lp4v11tt",
+          "context_reset": true,
+          "finish_reason": "stop",
+          "include_notes": false,
+          "citation_audit": {
+            "themes": 1,
+            "coverage": 1,
+            "source_ids": 2,
+            "allowed_ids": 2,
+            "themes_with_sources": 1
+          },
+          "prompt_version": "r22-2026-12-17",
+          "selected_count": 2,
+          "language_policy": "FOLLOW_UI",
+          "output_language": "en",
+          "previous_included": false,
+          "context_reset_reason": "notes_disabled",
+          "context_notes_included": false
+        },
+        "input_kind": "research",
+        "input_count": 2,
+        "input_truncated": false,
+        "model": "auto/deepseek-v4.1-flash",
+        "status": "done",
+        "progress_done": 0,
+        "progress_total": 1,
+        "error": ""
+      },
+      "result": "ok",
+      "authenticated": true,
+      "user_id": 32
+    }
+  },
+  "consoleErrors": []
+}

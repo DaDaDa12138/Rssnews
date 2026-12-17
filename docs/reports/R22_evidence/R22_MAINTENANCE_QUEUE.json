@@ -1,0 +1,120 @@
+{
+  "round": "R22",
+  "baseline": "f66cbf28464c8f21a4752bbb3715bb99f8c006f1",
+  "runtime": "1ecbe659db740cc14c2d4137885a87e8d6d40156",
+  "generated_at_utc": "2026-12-17T03:18:00Z",
+  "gates": [
+    {
+      "gate_id": "R22-SOURCE",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; source_review/COMMITS.md; source_review/CHANGES_FROM_PREVIOUS.diff",
+      "note": "Runtime 1ecbe65-ci-63; baseline f66cbf2; 4 code commits; release v0.22.0 targets 1ecbe65; source review records runtime and docs SHA.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-RESEARCH-PRIVACY",
+      "status": "PASS",
+      "evidence": "research/research.json; research/privacy.json; tests_ai_research.py",
+      "note": "Production Q1 171 notes-on prompt 713 chars contains sentinel; Q2 172 notes-off prompt 447 chars excludes sentinel, note header and Previous answer; context_reset=notes_disabled. Tests cover direct, ancestor, grandchild, old provenance, worker revalidation.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-RESEARCH-JOBS",
+      "status": "PASS",
+      "evidence": "research/privacy.json; research/research.json; tests_ai_research.py",
+      "note": "Strict question/bool/parent validation; manifest identity includes current question, parent, authorization, doc versions, notes fingerprints/context version; duplicate/retry/cancel/recovery tests; production failed 169/170 followed by successful 171/172.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-SEARCH-CORRECT",
+      "status": "PASS",
+      "evidence": "search/search.json; search/search_plan.txt; tests_unified_search.py",
+      "note": "Compressed body/tag/AND/count/pagination use normalized fields; production 1,208 saved rows: unique needle 1, 1,000-row exact paging, mixed all bounded 200 with all-saved switch; EXPLAIN Seq Scan 1,217 rows 2.724ms.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-FOLLOW-CREATE",
+      "status": "PASS",
+      "evidence": "follow/topic_create.json; ui/r22-topic-baseline.png",
+      "note": "Production search created private topic 12; 4 matching/0 new; scope, query, brief link and research checks shown; default private.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-FOLLOW-NEW",
+      "status": "PASS",
+      "evidence": "follow/topic_new.json; ui/r22-topic-new.png; ui/r22-topic-seen.png",
+      "note": "Two batches: baseline 4/0, batch3 2 new/2 sources/1 event, mark-seen 0 new; tests cover per-user cursor, version reset, event/source counts.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-FOLLOW-EVENT",
+      "status": "PARTIAL",
+      "evidence": "follow/topic_new.json; ui/r22-event-timeline.png; follow/other_isolation.json",
+      "note": "Event timeline opened 2 reports/2 sources and visibility counts matched; no R22 production correction/exclusion fixture re-run, so old correction behavior relies on existing tests/unchanged code.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-FOLLOW-RESEARCH",
+      "status": "PASS",
+      "evidence": "research/research.json; follow/ui.json; ui/r22-research-q1-complete.png",
+      "note": "Topic checkboxes selected two visible docs; redirect carried hashes; notes opt-in; no automatic all-doc or model call; Q1/Q2 scope displayed.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-FOLLOW-BRIEF",
+      "status": "PASS",
+      "evidence": "follow/brief.json; ui/r22-brief-prefill.png; ui/r22-brief-page.png",
+      "note": "Topic prefill to /reader/briefs; new brief paused; preview 6 new/6 candidates no AI; manual run 173 done, repeat no_new_content, after batch4 run 174; notifications sent; brief page rendered without extra AI.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-SECURITY",
+      "status": "PARTIAL",
+      "evidence": "follow/other_isolation.json; research/privacy.json; follow/ui.json",
+      "note": "Other account search 0, topic 404, research detail unavailable, follow-up rejected; synthetic sentinel notes kept out of notes-off prompt. No R22 production CSRF/XSS/malicious prompt-injection fixture rerun; R21 production CSRF/XSS remains historical evidence.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-UI",
+      "status": "PARTIAL",
+      "evidence": "follow/ui.json; follow/lang.json; ui/R22_UI_INDEX.json",
+      "note": "Desktop/390/320/720x450, dark, Chinese labels, one keyboard Tab transition checked, no overflow/console errors; actual browser 200% zoom and full a11y audit not run.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-BUDGET",
+      "status": "PASS",
+      "evidence": "runtime/ledger.txt; follow/brief.json; research/research.json",
+      "note": "Topic viewing/following/mark-seen/empty increment made zero AI calls; brief no_new_content zero digest; R22 ledger delta 21,679 tokens/4 attempts for 171/172/173/174; R21 baseline preserved.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-RELEASE",
+      "status": "PASS",
+      "evidence": "runtime/deploy.log; runtime/health.txt; runtime/backup-verify.txt; runtime/cleanup.txt",
+      "note": "CI 49961736483 success; image workflow 49962260664 18/18; backup /srv/backups/full-20261217-105526 isolated restore PASS; deployed 1ecbe65-ci-63; health 200; observation ~20 min (not 24h); cleanup baseline restored.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    },
+    {
+      "gate_id": "R22-VALUE",
+      "status": "PASS",
+      "evidence": "follow/topic_create.json; follow/topic_new.json; research/research.json; follow/brief.json; ui/R22_UI_INDEX.json",
+      "note": "Production end-to-end search→follow→new reports→event timeline→research Q1/Q2→topic brief prefill/run completed on final image.",
+      "version": "1ecbe65-ci-63",
+      "round": "R22"
+    }
+  ]
+}

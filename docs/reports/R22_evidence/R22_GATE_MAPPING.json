@@ -1,0 +1,76 @@
+{
+  "round": "R22",
+  "generated_at_utc": "2026-12-17T03:18:00Z",
+  "mapping": [
+    {
+      "gate_id": "R22-SOURCE",
+      "status": "PASS",
+      "evidence": "source_review/REPOSITORY_STATE.json; source_review/COMMITS.md; source_review/CHANGES_FROM_PREVIOUS.diff"
+    },
+    {
+      "gate_id": "R22-RESEARCH-PRIVACY",
+      "status": "PASS",
+      "evidence": "research/research.json; research/privacy.json; tests_ai_research.py"
+    },
+    {
+      "gate_id": "R22-RESEARCH-JOBS",
+      "status": "PASS",
+      "evidence": "research/privacy.json; research/research.json; tests_ai_research.py"
+    },
+    {
+      "gate_id": "R22-SEARCH-CORRECT",
+      "status": "PASS",
+      "evidence": "search/search.json; search/search_plan.txt; tests_unified_search.py"
+    },
+    {
+      "gate_id": "R22-FOLLOW-CREATE",
+      "status": "PASS",
+      "evidence": "follow/topic_create.json; ui/r22-topic-baseline.png"
+    },
+    {
+      "gate_id": "R22-FOLLOW-NEW",
+      "status": "PASS",
+      "evidence": "follow/topic_new.json; ui/r22-topic-new.png; ui/r22-topic-seen.png"
+    },
+    {
+      "gate_id": "R22-FOLLOW-EVENT",
+      "status": "PARTIAL",
+      "evidence": "follow/topic_new.json; ui/r22-event-timeline.png; follow/other_isolation.json"
+    },
+    {
+      "gate_id": "R22-FOLLOW-RESEARCH",
+      "status": "PASS",
+      "evidence": "research/research.json; follow/ui.json; ui/r22-research-q1-complete.png"
+    },
+    {
+      "gate_id": "R22-FOLLOW-BRIEF",
+      "status": "PASS",
+      "evidence": "follow/brief.json; ui/r22-brief-prefill.png; ui/r22-brief-page.png"
+    },
+    {
+      "gate_id": "R22-SECURITY",
+      "status": "PARTIAL",
+      "evidence": "follow/other_isolation.json; research/privacy.json; follow/ui.json"
+    },
+    {
+      "gate_id": "R22-UI",
+      "status": "PARTIAL",
+      "evidence": "follow/ui.json; follow/lang.json; ui/R22_UI_INDEX.json"
+    },
+    {
+      "gate_id": "R22-BUDGET",
+      "status": "PASS",
+      "evidence": "runtime/ledger.txt; follow/brief.json; research/research.json"
+    },
+    {
+      "gate_id": "R22-RELEASE",
+      "status": "PASS",
+      "evidence": "runtime/deploy.log; runtime/health.txt; runtime/backup-verify.txt; runtime/cleanup.txt"
+    },
+    {
+      "gate_id": "R22-VALUE",
+      "status": "PASS",
+      "evidence": "follow/topic_create.json; follow/topic_new.json; research/research.json; follow/brief.json; ui/R22_UI_INDEX.json"
+    }
+  ]
+}

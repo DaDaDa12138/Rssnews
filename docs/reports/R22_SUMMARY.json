@@ -1,0 +1,202 @@
+{
+  "round": "R22",
+  "generated_at_utc": "2026-12-17T03:17:44Z",
+  "title": "关注动态 1.0：主题追踪、事件时间线与增量简报",
+  "baseline_sha": "f66cbf28464c8f21a4752bbb3715bb99f8c006f1",
+  "runtime_sha": "1ecbe659db740cc14c2d4137885a87e8d6d40156",
+  "runtime_tree": "1818d9571940eeaf18ec1ccb334aea1cf8f0379d",
+  "image": "rssnews/web:1ecbe659db740cc14c2d4137885a87e8d6d40156-ci-63",
+  "image_id": "sha256:f11ddae76bffc3ce9cc97e3136917185a30b950fce0fdf51a24e57df4574ef06",
+  "docker_inspect_id": "sha256:374c6662f7b46613dfcb3a21ba5aae873eb0d0bfaa0bbebb1c895e10acee86f3",
+  "archive_sha256": "9b7c9f74b7fce52307dedcdd51aa32bdc8f9e3e75b73826e920963706a9a2ea1",
+  "static_manifest": "c097232be4a75deeee365ac681ebb93ec2f4006b4183421d31e300ddebe794ab",
+  "image_workflow": 49962260664,
+  "candidate_browser": "18/18",
+  "backup": "/srv/backups/full-20261217-105526",
+  "deployed_at_utc": "2026-12-17T02:56:59Z",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-17T02:56:59Z",
+    "ended_at_utc": "2026-12-17T03:17:44Z",
+    "minutes": 20.75,
+    "disk": "98G total / 35G used / 58G available (38%)",
+    "memory": "5931M total / 3490M used / 2440M available"
+  },
+  "release": {
+    "tag": "v0.22.0",
+    "target_sha": "1ecbe659db740cc14c2d4137885a87e8d6d40156",
+    "published_at": "2026-12-17T03:15:40Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.22.0"
+  },
+  "tests": {
+    "django_total": 903,
+    "django_seconds": 87.006,
+    "candidate_browser": "18/18",
+    "ci_run": 49961736483
+  },
+  "gates": {
+    "PASS": 11,
+    "PARTIAL": 3,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 14,
+    "partial": ["R22-FOLLOW-EVENT", "R22-SECURITY", "R22-UI"]
+  },
+  "findings": {
+    "total": 209,
+    "historical_preserved": 189,
+    "new": 20
+  },
+  "product": {
+    "research": {
+      "route": "/search/",
+      "notes_opt_in": true,
+      "strict_include_notes": true,
+      "context_reset_on_notes_disabled": true,
+      "q1": {
+        "job": 171,
+        "include_notes": true,
+        "selected": 2,
+        "sent": 2,
+        "sources": 2,
+        "sent_chars": 509,
+        "prompt_chars": 713,
+        "contains_sentinel_note": true,
+        "contains_note_header": true,
+        "contains_previous_answer": false,
+        "scope": "This answer used 2 documents · notes and highlights included",
+        "status": "done"
+      },
+      "q2": {
+        "job": 172,
+        "parent": 171,
+        "include_notes": false,
+        "selected": 2,
+        "sent": 2,
+        "sources": 2,
+        "sent_chars": 283,
+        "prompt_chars": 447,
+        "contains_sentinel_note": false,
+        "contains_note_header": false,
+        "contains_previous_answer": false,
+        "context_reset": true,
+        "context_reset_reason": "notes_disabled",
+        "elapsed_ms": 6070,
+        "first_text_ms": 3497,
+        "first_text_chars": 101,
+        "scope": "Follow-up uses the same 2 documents from the earlier answer · notes kept private",
+        "status": "done"
+      },
+      "failed_before_provider": [169, 170],
+      "failure_reason": "empty notes fingerprint mismatch on a selected document without notes; fixed in d02ac34"
+    },
+    "search": {
+      "saved_rows": 1208,
+      "old_needle": "r22bulk-0999",
+      "old_needle_results": 1,
+      "bulk_candidates": 1000,
+      "bulk_page_size": 20,
+      "bulk_last_page": 50,
+      "bulk_last_page_shown": 20,
+      "bulk_has_more": false,
+      "bulk_total_is_bounded": false,
+      "mixed_all_candidate_window": 200,
+      "mixed_all_bounded": true,
+      "all_saved_click_scope": "saved",
+      "all_saved_click_shown": 20,
+      "all_saved_click_candidates": 1000,
+      "query_plan": "Seq Scan on starred_stories 1217 rows; execution 2.724 ms",
+      "compressed_body_search": true,
+      "tag_semantics_fixed": true
+    },
+    "follow": {
+      "topic_id": 12,
+      "baseline": {"matching": 4, "new": 0, "sources": 0, "events": 0},
+      "after_batch3": {"matching": 6, "new": 2, "sources": 2, "events": 1},
+      "event_timeline": {"reports": 2, "sources": 2},
+      "after_mark_seen": {"new": 0},
+      "after_batch4": {"matching": 8, "new": 2},
+      "cursor": "MStory.id monotonic",
+      "baseline_explicit": true,
+      "query_version_reset": true,
+      "private_by_default": true
+    },
+    "brief": {
+      "schedule_id": 21,
+      "topic_id": 12,
+      "paused": true,
+      "preview_before": "6 new of 6 candidates; no AI call.",
+      "run_27": {"digest_id": 173, "input": 6, "new": 6, "status": "done", "notification_sent": true},
+      "run_29": {"status": "no_new_content", "new": 0, "candidates": 4, "digest_id": null, "notification_sent": false},
+      "preview_after": "0 new of 4 candidates; no AI call.",
+      "preview_after_batch4": "2 new of 6 candidates; no AI call.",
+      "run_31": {"digest_id": 174, "input": 2, "new": 2, "status": "done", "notification_sent": true},
+      "brief_page_extra_ai_calls": 0
+    },
+    "security": {
+      "other_account_saved_results": 0,
+      "other_account_topic_status": 404,
+      "other_account_research_detail_code": -1,
+      "other_account_followup": "That research answer is not available.",
+      "csrf_post_without_token": 403,
+      "xss_flag": false,
+      "synthetic_sentinel_only": true,
+      "private_notes_default": false
+    },
+    "ui": {
+      "viewports": ["390x844", "320x844", "720x450"],
+      "overflow_390": 0,
+      "overflow_320": 0,
+      "overflow_720": 0,
+      "dark_panel_390_width": 350,
+      "dark_text_color": "rgb(232,234,238)",
+      "keyboard_tab": "research checkbox -> result link",
+      "languages": ["en", "zh-hans"],
+      "screenshots": 33,
+      "real_browser_zoom_200": false,
+      "full_a11y_audit": false
+    }
+  },
+  "budget": {
+    "ledger_before": {"tokens": 4104872, "attempts": 521},
+    "ledger_after": {"tokens": 4126551, "attempts": 525},
+    "r22_delta": {"tokens": 21679, "attempts": 4},
+    "failed_jobs_without_attempt": [169, 170],
+    "ai_calls_view_mark_seen_refresh_empty_brief_page": 0
+  },
+  "cleanup": {
+    "users_after": 2,
+    "saved_searches_after": 0,
+    "digests_after": 29,
+    "starred_after": 9,
+    "subscriptions_after": 37,
+    "feeds_after": 44,
+    "schedules_after": 0,
+    "runs_after": 0,
+    "notifications_after": 0,
+    "events_after": 114,
+    "probe_rows_after": 0
+  },
+  "limitations": [
+    "Topic new window shows at most 200 new matches; mixed all search keeps 120 articles / 200 saved candidate window; saved-only search is exact.",
+    "200% zoom was approximated with a 720x450 viewport; real browser zoom and full a11y audit were not run.",
+    "Production observation window was 20.75 minutes, not 24 hours.",
+    "No production fault injection; event correction fixture and R22-specific malicious prompt fixture not exercised.",
+    "Historical R21 limitations remain."
+  ],
+  "deliverables": {
+    "report": "docs/reports/R22_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R22_SUMMARY.json",
+    "findings": "docs/reports/R22_FINDINGS.json",
+    "evidence_zip": "docs/reports/R22_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R22_UI_EVIDENCE.zip"
+  }
+}

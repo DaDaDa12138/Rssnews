@@ -19,7 +19,7 @@
 // can sign the user in; see apps/reader/views/pages.py.
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -121,6 +121,7 @@ async function openBrowser() {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const pending = new Map();
   const consoleErrors = [];
+  const networkLog = [];
   let nextId = 0;
 
   ws.addEventListener('message', (event) => {
@@ -129,6 +130,15 @@ async function openBrowser() {
       pending.get(message.id)(message);
       pending.delete(message.id);
       return;
+    }
+    if (message.method === 'Network.requestWillBeSent') {
+      networkLog.push({ id: message.params.requestId, kind: 'request', url: message.params.request.url, method: message.params.request.method });
+    }
+    if (message.method === 'Network.responseReceived') {
+      networkLog.push({ id: message.params.requestId, kind: 'response', url: message.params.response.url, status: message.params.response.status });
+    }
+    if (message.method === 'Network.loadingFailed') {
+      networkLog.push({ id: message.params.requestId, kind: 'failed', error: message.params.errorText, canceled: message.params.canceled });
     }
     if (message.method === 'Runtime.exceptionThrown') {
       const details = message.params.exceptionDetails;
@@ -195,6 +205,17 @@ async function openBrowser() {
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
   };
 
+  const pressKey = async (key, code, modifiers = 0, virtualKeyCode = 0) => {
+    await send('Input.dispatchKeyEvent', {
+      type: 'keyDown', key, code, modifiers,
+      windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode,
+    });
+    await send('Input.dispatchKeyEvent', {
+      type: 'keyUp', key, code, modifiers,
+      windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode,
+    });
+  };
+
   const screenshot = async (name) => {
     if (!SHOT_DIR) return;
     const reply = await send('Page.captureScreenshot', { format: 'png' });
@@ -230,6 +251,15 @@ async function openBrowser() {
     }
   };
 
+  const setPageScale = async (scale) => {
+    await send('Emulation.setPageScaleFactor', { pageScaleFactor: scale });
+  };
+
+  const setDownloadDir = async (dir) => {
+    mkdirSync(dir, { recursive: true });
+    await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
+  };
+
   const setViewport = async (width, height, mobile = false) => {
     await send('Emulation.setDeviceMetricsOverride', {
       width,
@@ -244,10 +274,14 @@ async function openBrowser() {
     waitFor,
     navigate,
     click,
+    pressKey,
     screenshot,
+    setPageScale,
+    setDownloadDir,
     setViewport,
     blockUrls,
     consoleErrors,
+    networkLog,
     close() {
       try { ws.close(); } catch (error) { /* already gone */ }
       child.kill('SIGKILL');
@@ -278,10 +312,45 @@ async function openReader(browser) {
   });
 }
 
+async function clickTarget(browser, expression, describe) {
+  const target = await browser.evaluate(`(() => {
+    const el = (${expression});
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    const box = el.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      x: x, y: y, width: box.width, height: box.height,
+      hit: hit ? hit.tagName + '.' + String(hit.className || '') : 'none',
+      inside: Boolean(hit && (hit === el || el.contains(hit) || hit.contains(el))),
+    };
+  })()`);
+  assert(target, `${describe} was not found`);
+  assert(target.width > 0 && target.height > 0, `${describe} is not visible: ${JSON.stringify(target)}`);
+  assert(target.inside, `${describe} is covered at its click point: ${target.hit}`);
+  await browser.click(target.x, target.y);
+}
+
+async function resetReaderSession(browser) {
+  await browser.navigate(`${BASE_URL}/account/logout/`);
+  await browser.navigate(READER_URL);
+}
+
+async function closeModal(browser) {
+  await browser.evaluate(`(() => {
+    try { if (window.jQuery && jQuery.modal) jQuery.modal.close(); } catch (ignored) {}
+  })()`);
+}
+
 const flows = [];
 const flow = (name, run) => flows.push({ name, run });
 
 flow('static login page loads without the reader bundle', async (browser) => {
+  await browser.navigate(`${BASE_URL}/account/logout/`);
+  await browser.navigate(`${BASE_URL}/account/login/`);
+  await browser.evaluate('localStorage.removeItem("newsblur:theme")');
   await browser.navigate(`${BASE_URL}/account/login/`);
   await browser.waitFor('document.querySelector(".NB-static-card")', {
     describe: 'the login card',
@@ -1076,6 +1145,9 @@ if (process.env.SMOKE_R22 === '1') {
     await browser.evaluate(`(() => {
       const name = document.getElementById('NB-search-follow-name');
       name.value = 'Smoke R22 topic';
+      const confirm = document.getElementById('NB-search-follow-confirm');
+      const wrap = document.getElementById('NB-search-follow-confirm-wrap');
+      if (confirm && wrap && !wrap.hidden && !confirm.checked) confirm.click();
       document.getElementById('NB-search-follow-save').click();
     })()`);
     await browser.waitFor('document.querySelector(".NB-topic-results-dialog") && document.querySelector(".NB-topic-research-check")', {
@@ -1096,7 +1168,7 @@ if (process.env.SMOKE_R22 === '1') {
     assert(/No new stories since you last looked|自上次查看以来没有新文章/.test(topic.newBar), 'a first topic view should have an explicit baseline: ' + topic.newBar);
     assert(topic.topicId && /new=1/.test(topic.briefHref), 'topic brief link did not carry new=1 and topic_id: ' + topic.briefHref);
     assert(topic.checks >= 1, 'topic results have no research selection controls');
-    await browser.evaluate('document.querySelector(".NB-topic-research-check").click()');
+    await clickTarget(browser, 'document.querySelector(".NB-topic-research-check")', 'the topic story checkbox');
     await browser.evaluate('document.querySelector(".NB-topic-research").click()');
     await browser.waitFor('location.pathname.indexOf("/search") === 0 && /[?&]hashes=/.test(location.search) && document.querySelector(".NB-search-result")', {
       describe: 'the search page preselected from a topic',
@@ -1134,13 +1206,279 @@ if (process.env.SMOKE_R22 === '1') {
   });
 }
 
+if (process.env.SMOKE_R23 === '1') {
+  flow('R23 mobile topic new bar is visible and reachable at 390px and 320px', async (browser) => {
+    await browser.setViewport(390, 844, false);
+    await resetReaderSession(browser);
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+      describe: 'the seeded R23 topic on a narrow viewport',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-toolbar-sidebar-toggle")', 'the reader sidebar toggle at 390px');
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => {
+      if (!/Smoke R23 topic/.test(row.innerText)) return false;
+      const rect = row.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < innerWidth;
+    })`, {
+      describe: 'the seeded R23 topic after opening the mobile sidebar',
+    });
+    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row at 390px');
+    await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-new-bar') && !document.querySelector('.NB-topic-new-bar').hidden && document.querySelector('.NB-topic-mark-seen')`, {
+      describe: 'a visible topic new bar at 390px',
+    });
+    const measure = async (width) => browser.evaluate(`(() => {
+      const button = document.querySelector('.NB-topic-mark-seen');
+      button.scrollIntoView({ block: 'center' });
+      const rect = button.getBoundingClientRect();
+      const bar = document.querySelector('.NB-topic-new-bar');
+      const dialog = document.querySelector('.NB-topic-results-dialog');
+      return {
+        width: innerWidth,
+        buttonHeight: rect.height,
+        buttonTop: rect.top,
+        buttonBottom: rect.bottom,
+        barHeight: bar.getBoundingClientRect().height,
+        dialogWidth: dialog.getBoundingClientRect().width,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    })()`);
+    let layout = await measure(390);
+    assert(layout.buttonHeight > 0 && layout.barHeight > 0, '390px topic new bar or mark-seen is not visible: ' + JSON.stringify(layout));
+    assert(layout.buttonBottom <= 844 + 1 && layout.buttonTop >= -1, '390px mark-seen is outside the viewport: ' + JSON.stringify(layout));
+    assert(layout.overflow <= 1, '390px topic dialog overflows horizontally: ' + JSON.stringify(layout));
+    await browser.screenshot('r23-mobile-topic');
+    await browser.setViewport(320, 720, false);
+    await sleep(300);
+    layout = await measure(320);
+    assert(layout.buttonHeight > 0 && layout.barHeight > 0, '320px topic new bar or mark-seen is not visible: ' + JSON.stringify(layout));
+    assert(layout.buttonBottom <= 720 + 1 && layout.buttonTop >= -1, '320px mark-seen is outside the viewport: ' + JSON.stringify(layout));
+    assert(layout.overflow <= 1, '320px topic dialog overflows horizontally: ' + JSON.stringify(layout));
+    await browser.setViewport(1440, 900, false);
+    await closeModal(browser);
+  });
+
+  flow('R23 shows the topic new bar, marks the snapshot seen, and opens the archive export', async (browser) => {
+    await resetReaderSession(browser);
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+      describe: 'the seeded R23 topic in the saved-searches list',
+    });
+    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the R23 topic row');
+    await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-new-bar') && !document.querySelector('.NB-topic-new-bar').hidden && document.querySelector('.NB-topic-mark-seen')`, {
+      describe: 'a visible topic new bar with a mark-seen control',
+    });
+    const before = await browser.evaluate(`(() => {
+      const bar = document.querySelector('.NB-topic-new-bar');
+      const button = document.querySelector('.NB-topic-mark-seen');
+      const rect = bar.getBoundingClientRect();
+      const buttonRect = button ? button.getBoundingClientRect() : { height: 0 };
+      return {
+        hidden: bar.hidden,
+        height: rect.height,
+        text: bar.innerText,
+        markVisible: buttonRect.height > 0,
+        checks: document.querySelectorAll('.NB-topic-research-check').length,
+      };
+    })()`);
+    assert(before.hidden === false && before.height > 0, 'topic new bar is present but not visible: ' + JSON.stringify(before));
+    assert(/(^|\D)1 new|新增 1 篇/.test(before.text), 'seeded topic should report one new story: ' + before.text);
+    assert(before.markVisible, 'topic mark-seen button is not clickable: ' + JSON.stringify(before));
+    assert(before.checks >= 2, 'topic results need at least two selectable documents');
+    await browser.screenshot('r23-topic-new-bar');
+
+    await clickTarget(browser, 'document.querySelector(".NB-topic-mark-seen")', 'the topic mark-seen button');
+    await browser.waitFor(`/No new stories since you last looked|自上次查看以来没有新文章/.test(document.querySelector('.NB-topic-new-bar').innerText) && document.querySelector('.NB-topic-marked')`, {
+      describe: 'the snapshot-bound mark-seen completion',
+    });
+
+    await clickTarget(browser, 'document.querySelectorAll(".NB-topic-research-check")[0]', 'the first topic story checkbox');
+    await clickTarget(browser, 'document.querySelectorAll(".NB-topic-research-check")[1]', 'the second topic story checkbox');
+    await browser.waitFor('!document.querySelector(".NB-topic-archive").disabled', {
+      describe: 'an enabled archive button after selecting two topic stories',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-topic-archive")', 'the topic archive button');
+    await browser.waitFor(`location.pathname.indexOf('/saved/knowledge') === 0 && /[?&]archive=1/.test(location.search) && document.querySelector('.NB-archive-dialog') && document.querySelector('.NB-archive-preview-button')`, {
+      describe: 'the knowledge page archive dialog opened from a topic',
+    });
+    const archive = await browser.evaluate(`(() => ({
+      url: location.href,
+      hasPrivate: Boolean(document.querySelector('.NB-archive-include-private')),
+      hasExcerpt: Boolean(document.querySelector('.NB-archive-include-excerpt')),
+      selected: document.querySelectorAll('.NB-knowledge-select:checked').length,
+      selectedText: document.querySelector('#NB-knowledge-selected-count').innerText,
+    }))()`);
+    assert(/2 selected|已选择 2/.test(archive.selectedText), 'topic archive jump did not preserve both selected stories: ' + JSON.stringify(archive));
+    assert(archive.hasPrivate && archive.hasExcerpt, 'archive dialog is missing explicit privacy/excerpt options');
+
+    await clickTarget(browser, 'document.querySelector(".NB-archive-preview-button")', 'the archive preview button');
+    await browser.waitFor(`document.querySelector('.NB-archive-preview') && document.querySelector('.NB-archive-preview').innerText.trim().length > 0`, {
+      describe: 'the archive preview result',
+    });
+    const preview = await browser.evaluate(`(() => ({
+      text: document.querySelector('.NB-archive-preview').innerText,
+      downloadDisabled: document.querySelector('.NB-archive-download').disabled,
+    }))()`);
+    assert(/2 stories|2 篇|将包含 2 项|2 items/.test(preview.text), 'archive preview did not report two selected stories: ' + preview.text);
+    assert(preview.downloadDisabled === false, 'archive download stayed disabled after a successful preview');
+    await browser.screenshot('r23-archive-preview');
+
+    const downloadDir = join(process.env.SMOKE_DOWNLOAD_DIR || '/tmp/r23-downloads', 'run-' + Date.now());
+    await browser.setDownloadDir(downloadDir);
+    await clickTarget(browser, 'document.querySelector(".NB-archive-download")', 'the archive download button');
+    let downloaded = null;
+    for (let attempt = 0; attempt < 80 && !downloaded; attempt += 1) {
+      const names = readdirSync(downloadDir).filter((name) => !name.endsWith('.crdownload'));
+      if (names.length) downloaded = names[0];
+      if (!downloaded) await sleep(250);
+    }
+    assert(downloaded && /\.zip$/i.test(downloaded), 'archive download did not produce a ZIP: ' + String(downloaded));
+    const bytes = readFileSync(join(downloadDir, downloaded));
+    assert(bytes.length > 100 && bytes[0] === 0x50 && bytes[1] === 0x4b, 'archive ZIP is empty or not a ZIP file');
+    assert(await browser.evaluate('document.querySelector(".NB-archive-status").innerText.indexOf("Download started") !== -1 || document.querySelector(".NB-archive-status").innerText.indexOf("下载") !== -1'), 'archive download did not report completion');
+    await browser.screenshot('r23-archive-downloaded');
+    await closeModal(browser);
+  });
+
+  flow('R23 research history exports with explicit private opt-in', async (browser) => {
+    await browser.navigate(`${BASE_URL}/search/?q=grid`);
+    await browser.waitFor('document.querySelector(".NB-search-check")', {
+      describe: 'a search result for the research flow',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-search-check")', 'the first search result checkbox');
+    await browser.waitFor('!document.querySelector("#NB-search-ask-open").disabled', {
+      describe: 'the Ask selected button after selecting a search result',
+    });
+    await clickTarget(browser, 'document.querySelector("#NB-search-ask-open")', 'the Ask selected button');
+    await browser.waitFor('!document.querySelector("#NB-research-panel").hidden', {
+      describe: 'the research panel',
+    });
+    await clickTarget(browser, 'document.querySelector("#NB-research-history summary")', 'the research history disclosure');
+    await browser.waitFor('document.querySelector(".NB-research-history-open")', {
+      describe: 'the synthetic research history row',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-research-history-open")', 'the research history row');
+    await browser.waitFor('!document.querySelector("#NB-research-export").hidden && document.querySelector(".NB-research-export-button")', {
+      describe: 'the research export button',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-research-export-button")', 'the research export button');
+    await browser.waitFor('document.querySelector(".NB-archive-dialog") && document.querySelector(".NB-archive-include-private")', {
+      describe: 'the research export dialog',
+    });
+    const before = await browser.evaluate(`(() => ({
+      excerptHidden: document.querySelector('.NB-archive-excerpt').hidden,
+      privateLabel: document.querySelector('.NB-archive-private').innerText,
+    }))()`);
+    assert(before.excerptHidden === true, 'research export should not offer an article excerpt option: ' + JSON.stringify(before));
+    assert(/private|私有|笔记/i.test(before.privateLabel), 'research export private option is not explicit: ' + before.privateLabel);
+    const archiveUrls = await browser.evaluate(`JSON.stringify({
+      preview: NEWSBLUR.URLs['archive-preview'],
+      exportUrl: NEWSBLUR.URLs['archive-export'],
+    })`);
+    assert(/"preview":"[^"]+"/.test(archiveUrls), 'archive preview URL missing: ' + archiveUrls);
+    await browser.evaluate('document.querySelector(".NB-archive-preview-button").click()');
+    try {
+      await browser.waitFor(`document.querySelector(".NB-archive-preview") && document.querySelector(".NB-archive-preview").innerText.trim().length > 0 || document.querySelector(".NB-archive-status.NB-error") && document.querySelector(".NB-archive-status").innerText.trim().length > 0`, {
+        describe: 'the research archive preview or an error',
+      });
+    } catch (error) {
+      const seen = new Set();
+      for (const entry of browser.networkLog) if (entry.kind === 'request') seen.add(entry.id);
+      for (const entry of browser.networkLog) if (entry.kind === 'response' || entry.kind === 'failed') seen.delete(entry.id);
+      const pending = browser.networkLog.filter((entry) => entry.kind === 'request' && seen.has(entry.id));
+      const recent = pending.slice(-10);
+      const resources = await browser.evaluate(`JSON.stringify(performance.getEntriesByType('resource').filter((entry) => /archive/.test(entry.name)).map((entry) => ({name: entry.name, duration: entry.duration, size: entry.transferSize})).slice(-8))`);
+      throw new Failure(error.message + ' network=' + JSON.stringify(recent) + ' resources=' + resources + ' console=' + JSON.stringify(browser.consoleErrors.slice(-5)));
+    }
+    const preview = await browser.evaluate('document.querySelector(".NB-archive-preview").innerText');
+    const previewStatus = await browser.evaluate('document.querySelector(".NB-archive-status").innerText');
+    if (!preview.trim()) {
+      const recent = browser.networkLog.filter((entry) => /archive/.test(entry.url || '')).slice(-8);
+      const resources = await browser.evaluate(`JSON.stringify(performance.getEntriesByType('resource').filter((entry) => /archive/.test(entry.name)).map((entry) => ({name: entry.name, duration: entry.duration, size: entry.transferSize})).slice(-8))`);
+      throw new Failure('research archive preview is empty: ' + previewStatus + ' network=' + JSON.stringify(recent) + ' resources=' + resources);
+    }
+    assert(/private material|private notes|私有|笔记/i.test(preview), 'research preview did not warn about private provenance: ' + preview);
+    await browser.screenshot('r23-research-export-preview');
+    await browser.evaluate('document.querySelector(".NB-archive-close").click()');
+    await browser.waitFor('!document.querySelector(".NB-archive-dialog")', {
+      describe: 'the research export dialog to close',
+    });
+    await closeModal(browser);
+  });
+
+  flow('R23 brief page exports an existing brief without generating a new one', async (browser) => {
+    await browser.navigate(READER_URL);
+    await browser.navigate(`${BASE_URL}/reader/briefs/?tab=history`);
+    await browser.waitFor('document.querySelector(".NB-briefs-row")', {
+      describe: 'the synthetic brief in the briefs workspace',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-briefs-row")', 'the brief row');
+    await browser.waitFor('document.querySelector(".NB-brief-export")', {
+      describe: 'the brief page export button',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-brief-export")', 'the brief export button');
+    await browser.waitFor('document.querySelector(".NB-archive-dialog") && document.querySelector(".NB-archive-include-private")', {
+      describe: 'the brief export dialog',
+    });
+    await browser.evaluate('document.querySelector(".NB-archive-preview-button").click()');
+    await browser.waitFor('document.querySelector(".NB-archive-preview") && document.querySelector(".NB-archive-preview").innerText.trim().length > 0', {
+      describe: 'the brief archive preview',
+    });
+    const preview = await browser.evaluate(`(() => ({
+      text: document.querySelector('.NB-archive-preview').innerText,
+      downloadDisabled: document.querySelector('.NB-archive-download').disabled,
+    }))()`);
+    assert(/1 item|1 项|将包含 1 项/.test(preview.text), 'brief preview did not report one item: ' + preview.text);
+    assert(preview.downloadDisabled === false, 'brief download stayed disabled after preview');
+    await browser.screenshot('r23-brief-export-preview');
+    await browser.evaluate('document.querySelector(".NB-archive-close").click()');
+    await closeModal(browser);
+  });
+
+  flow('R23 archive controls remain reachable at real 200% browser zoom', async (browser) => {
+    await resetReaderSession(browser);
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+      describe: 'the seeded R23 topic before zooming',
+    });
+    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row before zooming');
+    await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-select-all')`, {
+      describe: 'the topic dialog before zooming',
+    });
+    const before = await browser.evaluate('({ width: innerWidth, dpr: devicePixelRatio, scale: visualViewport ? visualViewport.scale : 0 })');
+    await browser.setPageScale(2);
+    await sleep(500);
+    const zoomed = await browser.evaluate(`(() => {
+      const button = document.querySelector('.NB-topic-select-all');
+      button.focus();
+      const box = button.getBoundingClientRect();
+      return {
+        width: innerWidth, dpr: devicePixelRatio,
+        scale: visualViewport ? visualViewport.scale : 0,
+        buttonWidth: box.width, buttonHeight: box.height,
+        focused: document.activeElement === button,
+        active: document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : 'none',
+        disabled: button.disabled, tabIndex: button.tabIndex,
+        inert: Boolean(button.closest('[inert]')),
+        html: button.outerHTML,
+      };
+    })()`);
+    assert(zoomed.scale > before.scale, '200% page scale did not take effect: ' + JSON.stringify({ before, zoomed }));
+    assert(zoomed.buttonWidth > 0 && zoomed.buttonHeight > 0, 'topic select-all control disappeared at 200% zoom: ' + JSON.stringify(zoomed));
+    assert(zoomed.focused, 'topic select-all control could not take keyboard focus at 200% zoom: ' + JSON.stringify(zoomed));
+    await browser.setPageScale(1);
+  });
+}
+
+
 
 async function main() {
   const browser = await openBrowser();
   const failures = [];
   let passed = 0;
   try {
-    for (const { name, run } of flows) {
+    const orderedFlows = process.env.SMOKE_R23
+      ? [...flows].sort((a, b) => Number(b.name.startsWith('R23')) - Number(a.name.startsWith('R23')))
+      : flows;
+    for (const { name, run } of orderedFlows) {
+      const only = (process.env.SMOKE_ONLY || '').split(',').map((part) => part.trim()).filter(Boolean);
+      if (only.length && !only.some((part) => name.includes(part))) continue;
       const before = browser.consoleErrors.length;
       try {
         await run(browser);

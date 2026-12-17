@@ -50,7 +50,7 @@ from apps.rss_feeds.text_importer import (
     is_google_news_url,
 )
 from utils import feedfinder_forman, feedfinder_pilgrim
-from utils.documents import LegacyDocument, NotUniqueError, OperationError
+from utils.documents import LegacyDocument, LegacyQuerySet, NotUniqueError, OperationError, translate_update
 from utils import json_functions as json
 from utils import log as logging
 from utils import urlnorm
@@ -2416,7 +2416,7 @@ class Feed(models.Model):
 
     @classmethod
     def find_feed_stories(cls, feed_ids, query, order="newest", offset=0, limit=25, user=None,
-                          since=None, until=None):
+                          since=None, until=None, max_story_id=None):
         from apps.rss_feeds import search as story_search
 
         queryset = MStory.objects(story_feed_id__in=feed_ids)
@@ -2424,6 +2424,8 @@ class Feed(models.Model):
             queryset = queryset.filter(story_date__gte=since)
         if until is not None:
             queryset = queryset.filter(story_date__lte=until)
+        if max_story_id is not None:
+            queryset = queryset.filter(pk__lte=max_story_id)
         parsed = story_search.parse(query)
         if parsed.errors:
             return []
@@ -4419,6 +4421,85 @@ class MStory(LegacyDocument):
         return original_page
 
 
+SEARCH_INDEX_VERSION = "r23-search-v1"
+
+
+def normalize_search_text(value):
+    """One normalization used by both the stored search index and evidence.
+
+    HTML entities and whitespace must not make SQL match a row that the
+    evidence builder then reports as no match.
+    """
+    value = html_module.unescape(str(value or ""))
+    return re.sub(r"\s+", " ", value).strip().lower()
+
+
+class MStarredStoryQuerySet(LegacyQuerySet):
+    """Keep the derived search fields in step for writes that bypass save()."""
+
+    SOURCE_FIELDS = {
+        "story_title", "story_content", "story_content_z", "user_notes",
+        "user_tags", "highlights",
+    }
+
+    @staticmethod
+    def _prepare(obj):
+        if obj.story_content:
+            obj.story_content_z = zlib.compress(smart_bytes(obj.story_content))
+            obj.story_content = None
+        for field, value in obj._search_index_values().items():
+            setattr(obj, field, value)
+
+    def update(self, **kwargs):
+        kwargs = translate_update(**kwargs)
+        if not self.SOURCE_FIELDS.intersection(kwargs):
+            return super().update(**kwargs)
+        objs = list(self)
+        if not objs:
+            return 0
+        if any(hasattr(value, "resolve_expression") for value in kwargs.values()):
+            # F()/expressions are rare for owner-edited fields; leave those to
+            # the explicit rebuild command rather than guessing their result.
+            return super().update(**kwargs)
+        fields = set(kwargs)
+        for obj in objs:
+            for field, value in kwargs.items():
+                setattr(obj, field, value)
+            if "story_content" in kwargs:
+                obj.story_content_z = zlib.compress(smart_bytes(obj.story_content or ""))
+                obj.story_content = None
+                fields.add("story_content_z")
+            self._prepare(obj)
+            fields.update(("search_text", "search_notes", "search_tags"))
+        return super().bulk_update(objs, sorted(fields))
+
+    def bulk_create(self, objs, *args, **kwargs):
+        objs = list(objs)
+        for obj in objs:
+            self._prepare(obj)
+        return super().bulk_create(objs, *args, **kwargs)
+
+    def bulk_update(self, objs, fields, *args, **kwargs):
+        objs = list(objs)
+        fields = set(fields)
+        if self.SOURCE_FIELDS.intersection(fields):
+            for obj in objs:
+                if "story_content" in fields:
+                    obj.story_content_z = zlib.compress(smart_bytes(obj.story_content or ""))
+                    obj.story_content = None
+                    fields.add("story_content_z")
+                self._prepare(obj)
+                fields.update(("search_text", "search_notes", "search_tags"))
+        return super().bulk_update(objs, sorted(fields), *args, **kwargs)
+
+
+class MStarredStoryManager(models.Manager.from_queryset(MStarredStoryQuerySet)):
+    """LegacyManager-compatible manager using the search-aware queryset."""
+
+    def __call__(self, *args, **kwargs):
+        return self.get_queryset().filter(*args, **kwargs)
+
+
 class MStarredStory(LegacyDocument):
     """Like MStory, but not inherited due to large overhead of _cls and _type in
     mongoengine's inheritance model on every single row."""
@@ -4457,6 +4538,8 @@ class MStarredStory(LegacyDocument):
     search_notes = models.TextField(default="", blank=True)
     search_tags = models.JSONField(default=list, blank=True)
 
+    objects = MStarredStoryManager()
+
     class Meta:
         db_table = "starred_stories"
         ordering = ['-starred_date']
@@ -4482,13 +4565,12 @@ class MStarredStory(LegacyDocument):
             try:
                 raw = zlib.decompress(bytes(self.story_content_z)).decode("utf-8", "replace")
             except (TypeError, ValueError, zlib.error):
-                raw = ""
+                raw = self.story_content or ""
         body = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw or "")
-        body = html_module.unescape(re.sub(r"(?s)<[^>]+>", " ", body))
-        body = re.sub(r"\s+", " ", body).strip().lower()
+        body = normalize_search_text(re.sub(r"(?s)<[^>]+>", " ", body))
         note_parts = []
         if (self.user_notes or "").strip():
-            note_parts.append(self.user_notes.strip())
+            note_parts.append(self.user_notes)
         for highlight in self.highlights or []:
             if not isinstance(highlight, dict):
                 continue
@@ -4498,13 +4580,13 @@ class MStarredStory(LegacyDocument):
                 note_parts.append(quote)
             if note:
                 note_parts.append(note)
-        notes = re.sub(r"\s+", " ", " ".join(note_parts)).strip().lower()
+        notes = normalize_search_text(" ".join(note_parts))
         tags = sorted({
-            str(tag).strip().lower()[:64]
+            normalize_search_text(tag)[:64]
             for tag in (self.user_tags or [])
-            if str(tag).strip()
+            if normalize_search_text(tag)
         })
-        title = re.sub(r"\s+", " ", self.story_title or "").strip().lower()
+        title = normalize_search_text(self.story_title)
         text = " ".join(piece for piece in (title, body, notes, " ".join(tags)) if piece)
         return {"search_text": text, "search_notes": notes, "search_tags": tags}
 
@@ -4512,17 +4594,26 @@ class MStarredStory(LegacyDocument):
         if self.story_content:
             self.story_content_z = zlib.compress(smart_bytes(self.story_content))
             self.story_content = None
+        elif self.story_content == "":
+            self.story_content_z = zlib.compress(b"")
         if self.story_original_content:
             self.story_original_content_z = zlib.compress(smart_bytes(self.story_original_content))
             self.story_original_content = None
+        elif self.story_original_content == "":
+            self.story_original_content_z = zlib.compress(b"")
         self.story_hash = self.feed_guid_hash
         self.starred_updated = datetime.datetime.now()
         for field, value in self._search_index_values().items():
             setattr(self, field, value)
         if kwargs.get("update_fields") is not None:
-            kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+            fields = set(kwargs["update_fields"]) | {
                 "search_text", "search_notes", "search_tags", "story_hash", "starred_updated",
             }
+            if "story_content" in fields:
+                fields.add("story_content_z")
+            if "story_original_content" in fields:
+                fields.add("story_original_content_z")
+            kwargs["update_fields"] = fields
 
         return super(MStarredStory, self).save(*args, **kwargs)
 

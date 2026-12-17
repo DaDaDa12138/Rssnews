@@ -32,11 +32,25 @@ def knowledge_library(request):
     tag = StoryTag.normalize(request.GET.get("tag") or "")
     limit = max(1, min(50, int_argument(request.GET, "limit", 20)))
     offset = max(0, int_argument(request.GET, "offset", 0))
+    hashes = []
+    for value in (request.GET.get("hashes") or "").split(","):
+        value = value.strip()[:80]
+        if value and value not in hashes:
+            hashes.append(value)
+        if len(hashes) >= 100:
+            break
 
-    saved = list(
-        MStarredStory.objects.filter(user_id=user.pk)
-        .order_by("-starred_date")[:500]
-    )
+    if hashes:
+        saved_by_hash = {
+            row.story_hash: row
+            for row in MStarredStory.objects.filter(user_id=user.pk, story_hash__in=hashes)
+        }
+        saved = [saved_by_hash[value] for value in hashes if value in saved_by_hash]
+    else:
+        saved = list(
+            MStarredStory.objects.filter(user_id=user.pk)
+            .order_by("-starred_date")[:500]
+        )
     tag_rows = list(
         StoryTag.objects.filter(user_id=user.pk).values_list("story_hash", "tag")
     )
@@ -57,8 +71,6 @@ def knowledge_library(request):
             set(tags_by_hash.get(row.story_hash, []))
             | {str(tag) for tag in (row.user_tags or []) if str(tag)}
         )
-        if not (highlights or note or tags):
-            continue
         if tag and tag not in tags:
             continue
         haystack = " ".join(
@@ -85,6 +97,7 @@ def knowledge_library(request):
             "highlights": highlights,
             "highlight_count": len(highlights),
             "anchored": anchored,
+            "has_private": bool(highlights or note or tags),
         })
 
     counts = StoryTag.counts(user.pk)

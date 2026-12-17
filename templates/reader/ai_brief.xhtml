@@ -20,6 +20,7 @@
       </p>
     </div>
     <div class="NB-brief-hero-actions">
+      <button type="button" class="NB-button NB-button-quiet NB-brief-export" data-digest-id="{{ digest.id }}">{% trans "Export brief" %}</button>
       <a class="NB-button NB-button-quiet" href="{% url 'briefs-workspace' %}">{% trans "Back to briefs" %}</a>
     </div>
   </header>
@@ -121,4 +122,19 @@
     </aside>
   </div>
 </article>
+<script nonce="{{ request.csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.NB-brief-export').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var id = parseInt(button.getAttribute('data-digest-id'), 10);
+      if (!id || !window.NEWSBLUR || !NEWSBLUR.ArchiveExport) return;
+      NEWSBLUR.ArchiveExport.open({
+        kind: 'digest',
+        digest_id: id,
+        title: window.gettext ? window.gettext('Export brief') : 'Export brief'
+      });
+    });
+  });
+});
+</script>
 {% endblock %}

@@ -1,8 +1,11 @@
 """R20 owner-scoped unified search across articles, saved stories and notes."""
 
 import datetime
+import io
 import json
 import zlib
+
+from django.core.management import call_command
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -319,6 +322,66 @@ class UnifiedSearchTests(TestCase):
         missing = self.search(q="Grid substations absentterm", scope="saved")
         self.assertEqual(missing["candidate_count"], 0)
         self.assertEqual(missing["results"], [])
+
+    def test_search_index_stays_synced_for_queryset_writes(self):
+        self.save(self.story)
+        row = MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        MStarredStory.objects.filter(pk=row.pk).update(
+            user_notes="updated needle", story_content="<p>fresh body needle</p>"
+        )
+        row.refresh_from_db()
+        self.assertIn("updated needle", row.search_notes)
+        self.assertIn("fresh body needle", row.search_text)
+        found = self.search(q="fresh body needle", scope="saved")
+        self.assertIn(self.story.story_hash, [item["story_hash"] for item in found["results"]])
+
+        row.user_notes = "bulk needle"
+        MStarredStory.objects.filter(pk=row.pk).bulk_update([row], ["user_notes"])
+        row.refresh_from_db()
+        self.assertIn("bulk needle", row.search_notes)
+        self.assertIn("bulk needle", self.search(q="bulk needle", scope="saved")["results"][0]["evidence"][0]["text"])
+
+        MStarredStory.objects.filter(pk=row.pk).update(user_notes="", highlights=[])
+        row.refresh_from_db()
+        self.assertEqual(row.search_notes, "")
+        self.assertEqual(self.search(q="bulk needle", scope="saved")["results"], [])
+
+        MStarredStory.objects.filter(pk=row.pk).update(story_content="")
+        row.refresh_from_db()
+        self.assertNotIn("fresh body needle", row.search_text)
+        self.assertEqual(self.search(q="fresh body needle", scope="saved")["results"], [])
+
+    def test_bulk_create_prepares_search_fields(self):
+        now = datetime.datetime(2026, 10, 6, 9, 0, 0)
+        row = MStarredStory(
+            user_id=self.user.pk, story_feed_id=self.feed.pk,
+            story_guid="bulk-create-1", story_hash="bulk-create-1",
+            story_title="Bulk create title", story_content="<p>bulk create needle</p>",
+            starred_date=now, story_date=now,
+        )
+        MStarredStory.objects.bulk_create([row])
+        found = self.search(q="bulk create needle", scope="saved")
+        self.assertEqual([item["story_hash"] for item in found["results"]], ["bulk-create-1"])
+
+    def test_rebuild_starred_search_index_command(self):
+        self.save(self.story)
+        row = MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        MStarredStory.objects.filter(pk=row.pk).update(
+            search_text="stale", search_notes="stale", search_tags=[]
+        )
+        dry = io.StringIO()
+        call_command("rebuild_starred_search_index", batch_size=5, dry_run=True, stdout=dry)
+        self.assertIn("dry_run=True", dry.getvalue())
+        row.refresh_from_db()
+        self.assertEqual(row.search_text, "stale")
+
+        out = io.StringIO()
+        call_command("rebuild_starred_search_index", batch_size=5, stdout=out)
+        self.assertIn("updated=1", out.getvalue())
+        row.refresh_from_db()
+        self.assertIn("article note about substations", row.search_notes)
+        found = self.search(q="article note about substations", scope="notes")
+        self.assertIn(self.story.story_hash, [item["story_hash"] for item in found["results"]])
 
     def test_explicit_hash_selection_limits_mixed_and_saved_results(self):
         self.save(self.story)

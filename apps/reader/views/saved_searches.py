@@ -6,8 +6,11 @@ read-only JSON feed of the newest matches without a login.
 """
 
 import hashlib
+import hmac
 import json
 
+from django.conf import settings
+from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -18,6 +21,10 @@ from apps.reader.event_visibility import event_counts
 from apps.reader.models import SavedSearch, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds import search as story_search
 from apps.rss_feeds.models import Feed, MStory
+
+# A bounded id window catches rows committed after the high-water mark was
+# read. The hashes already seen in that window are stored on the topic.
+TOPIC_OVERLAP = 200
 
 
 def serialize_search(saved, user=None, with_new=False):
@@ -144,19 +151,54 @@ def _topic_count_rows(parsed, queryset, user, limit=200):
     return rows, queryset.count() > limit
 
 
-def _topic_new_stats(saved, user, feed_ids, cursor):
-    queryset, parsed = _topic_queryset(saved, user, feed_ids, after_id=cursor or 0)
+def _topic_overlap_hashes(saved, user, feed_ids, cursor):
+    """Return the hashes already present in the bounded overlap window."""
+    if not cursor:
+        return []
+    lower = max(int(cursor) - TOPIC_OVERLAP, 0)
+    queryset, parsed = _topic_queryset(
+        saved, user, feed_ids, after_id=lower, cap_id=cursor
+    )
     if queryset is None:
-        return {"count": 0, "sources": 0, "events": 0, "truncated": False}
+        return []
+    rows, _truncated = _topic_count_rows(parsed, queryset, user, limit=TOPIC_OVERLAP)
+    return [row.story_hash for row in rows if row.story_hash][:TOPIC_OVERLAP]
+
+
+def _topic_new_stats(saved, user, feed_ids, cursor, cap_id=None):
+    queryset, parsed = _topic_queryset(saved, user, feed_ids, after_id=cursor or 0, cap_id=cap_id)
+    if queryset is None:
+        return {"count": 0, "sources": 0, "events": 0, "truncated": False, "hashes": []}
     rows, truncated = _topic_count_rows(parsed, queryset, user, limit=200)
-    hashes = [row.story_hash for row in rows if row.story_hash]
+    seen = set(saved.seen_overlap or [])
+    overlap_rows = []
+    if cursor:
+        overlap_qs, overlap_parsed = _topic_queryset(
+            saved, user, feed_ids,
+            after_id=max(int(cursor) - TOPIC_OVERLAP, 0),
+            cap_id=cursor,
+        )
+        if overlap_qs is not None:
+            candidate_rows, overlap_truncated = _topic_count_rows(
+                overlap_parsed, overlap_qs, user, limit=TOPIC_OVERLAP
+            )
+            overlap_rows = [
+                row for row in candidate_rows if row.story_hash not in seen
+            ]
+            truncated = truncated or overlap_truncated
+    combined = rows + overlap_rows
+    if len(combined) > 200:
+        combined = combined[:200]
+        truncated = True
+    hashes = [row.story_hash for row in combined if row.story_hash]
     event_map = _topic_event_map(user, hashes, feed_ids=list(feed_ids))
     event_ids = {event["id"] for event in event_map.values() if event.get("id")}
     return {
-        "count": len(rows),
-        "sources": len({row.story_feed_id for row in rows if row.story_feed_id}),
+        "count": len(combined),
+        "sources": len({row.story_feed_id for row in combined if row.story_feed_id}),
         "events": len(event_ids),
         "truncated": truncated,
+        "hashes": hashes,
     }
 
 
@@ -177,8 +219,58 @@ def _topic_ensure_baseline(saved, user, feed_ids):
         saved.cursor_story_id = _topic_max_id(saved, user, feed_ids)
         saved.query_version = version
         saved.baseline_at = timezone.now()
-        saved.save(update_fields=["cursor_story_id", "query_version", "baseline_at", "updated"])
+        saved.seen_overlap = _topic_overlap_hashes(
+            saved, user, feed_ids, saved.cursor_story_id
+        )
+        saved.save(update_fields=[
+            "cursor_story_id", "query_version", "baseline_at", "seen_overlap", "updated",
+        ])
+    elif saved.cursor_story_id and not saved.seen_overlap:
+        # Topics created before the overlap field existed have a cursor but
+        # no hash window. Backfill it so already-seen rows are not reported
+        # as late commits on their first R23 view.
+        overlap = _topic_overlap_hashes(saved, user, feed_ids, saved.cursor_story_id)
+        if overlap:
+            saved.seen_overlap = overlap
+            saved.save(update_fields=["seen_overlap", "updated"])
     return version
+
+
+def _topic_snapshot_token(saved, version, cursor, cap_id):
+    """Signed snapshot identity; the client cannot substitute a newer cap."""
+    base = "%s:%s:%s:%s" % (saved.pk, version, int(cursor or 0), int(cap_id or 0))
+    signature = hmac.new(
+        settings.SECRET_KEY.encode("utf-8"), base.encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:24]
+    return base + ":" + signature
+
+
+def _parse_topic_snapshot(token):
+    parts = str(token or "").split(":")
+    if len(parts) != 5:
+        return None
+    try:
+        topic_id, version, cursor, cap_id, signature = parts
+        topic_id, cursor, cap_id = int(topic_id), int(cursor), int(cap_id)
+    except (TypeError, ValueError):
+        return None
+    base = "%s:%s:%s:%s" % (topic_id, version, cursor, cap_id)
+    expected = hmac.new(
+        settings.SECRET_KEY.encode("utf-8"), base.encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:24]
+    if not hmac.compare_digest(expected, signature):
+        return None
+    return {"topic_id": topic_id, "query_version": version, "cursor_story_id": cursor, "cap_story_id": cap_id}
+
+
+def _topic_snapshot_payload(saved, version, cursor, cap_id):
+    return {
+        "query_version": version,
+        "cursor_story_id": int(cursor or 0),
+        "cap_story_id": int(cap_id or 0),
+        "token": _topic_snapshot_token(saved, version, cursor, cap_id),
+    }
+
 
 @ajax_login_required
 @json.json_view
@@ -394,10 +486,16 @@ def saved_search_results(request):
         }
 
     _topic_ensure_baseline(saved, user, feed_ids)
+    version = saved.query_version
     cursor = saved.cursor_story_id or 0
-    stats = _topic_new_stats(saved, user, feed_ids, cursor)
+    # Freeze the high-water mark before counting and listing. A fetch that
+    # commits after this point must stay unread until the next refresh.
+    cap_id = _topic_max_id(saved, user, feed_ids)
+    stats = _topic_new_stats(saved, user, feed_ids, cursor, cap_id=cap_id)
+    new_hashes = set(stats.get("hashes", []))
     stories = Feed.find_feed_stories(
-        feed_ids, saved.query, order=saved.order, offset=offset, limit=limit + 1, user=user
+        feed_ids, saved.query, order=saved.order, offset=offset, limit=limit + 1,
+        user=user, max_story_id=cap_id
     )
     has_more = len(stories) > limit
     stories = stories[:limit]
@@ -417,14 +515,25 @@ def saved_search_results(request):
                 "story_permalink": permalink,
                 "story_feed_id": story.get("story_feed_id"),
                 "story_db_id": story_db_id,
-                "is_new": story_db_id > cursor,
+                "is_new": story_db_id > cursor or story["story_hash"] in new_hashes,
                 "story_date": story["story_date"].isoformat() if story.get("story_date") else None,
                 "event": event_map.get(story["story_hash"]),
             }
         )
+    topic_data = serialize_search(saved, user=user, with_new=False)
+    topic_data.update({
+        "cursor_story_id": cursor,
+        "baseline_at": saved.baseline_at.isoformat() if saved.baseline_at else None,
+        "query_version": version,
+        "new_count": stats["count"],
+        "new_source_count": stats["sources"],
+        "new_event_count": stats["events"],
+        "new_count_truncated": stats["truncated"],
+    })
+    snapshot = _topic_snapshot_payload(saved, version, cursor, cap_id)
     return {
         "code": 0,
-        "topic": serialize_search(saved, user=user, with_new=True),
+        "topic": topic_data,
         "stories": payload,
         "has_more": has_more,
         "new_count": stats["count"],
@@ -432,7 +541,8 @@ def saved_search_results(request):
         "new_event_count": stats["events"],
         "new_count_truncated": stats["truncated"],
         "cursor_story_id": cursor,
-        "max_story_id": _topic_max_id(saved, user, feed_ids),
+        "max_story_id": cap_id,
+        "snapshot": snapshot,
     }
 
 
@@ -440,7 +550,12 @@ def saved_search_results(request):
 @require_POST
 @json.json_view
 def mark_saved_search_seen(request):
-    """Advance only this user's topic cursor. Never marks subscription stories."""
+    """Advance only this user's topic cursor, using one frozen snapshot.
+
+    A stale tab (query/scope changed, or another tab already marked) gets a
+    refresh prompt and cannot advance the cursor.  The caller must send the
+    signed snapshot and an explicit cap; there is no default mark-all.
+    """
     user = get_user(request)
     saved = SavedSearch.objects.filter(
         user=user, pk=request.POST.get("id"), kind=SavedSearch.KIND_TOPIC
@@ -451,25 +566,67 @@ def mark_saved_search_seen(request):
         return {"code": -1, "message": gettext("Activate this topic before marking it seen.")}
     feed_ids = _topic_feed_ids(saved, user)
     if not feed_ids:
-        return {"code": 0, "search": serialize_search(saved, user=user, with_new=True)}
+        return {"code": 0, "search": serialize_search(saved, user=user, with_new=False)}
 
-    version = _topic_ensure_baseline(saved, user, feed_ids)
-    if saved.query_version != version:
-        return {"code": 0, "search": serialize_search(saved, user=user, with_new=True)}
+    version = _topic_version(saved, feed_ids)
+    snapshot = _parse_topic_snapshot(request.POST.get("snapshot_token"))
+    expected_version = request.POST.get("query_version") or ""
     try:
         up_to_id = int(request.POST.get("up_to_id"))
     except (TypeError, ValueError):
         up_to_id = None
-    if up_to_id is not None and up_to_id < 0:
-        up_to_id = None
-    max_id = _topic_max_id(saved, user, feed_ids, cap_id=up_to_id)
-    cursor = max(saved.cursor_story_id or 0, max_id)
-    saved.cursor_story_id = cursor
-    saved.last_viewed_at = timezone.now()
-    saved.save(update_fields=["cursor_story_id", "last_viewed_at", "updated"])
+    stale_message = gettext("This topic changed or was updated elsewhere. Refresh before marking it seen.")
+    if (
+        snapshot is None
+        or up_to_id is None
+        or snapshot["topic_id"] != saved.pk
+        or snapshot["query_version"] != version
+        or expected_version != version
+        or up_to_id < 0
+        or up_to_id > snapshot["cap_story_id"]
+    ):
+        return {"code": -2, "message": stale_message, "stale": True}
+
+    with transaction.atomic():
+        locked = SavedSearch.objects.select_for_update().filter(
+            pk=saved.pk, user=user, kind=SavedSearch.KIND_TOPIC
+        ).first()
+        if locked is None:
+            return {"code": -1, "message": gettext("That topic no longer exists.")}
+        if (
+            locked.query_version != version
+            or (locked.cursor_story_id or 0) != snapshot["cursor_story_id"]
+        ):
+            return {"code": -2, "message": stale_message, "stale": True}
+        current_cursor = locked.cursor_story_id or 0
+        marked = _topic_new_stats(
+            locked, user, feed_ids, current_cursor, cap_id=up_to_id
+        )
+        cursor = max(current_cursor, up_to_id)
+        locked.cursor_story_id = cursor
+        locked.seen_overlap = _topic_overlap_hashes(locked, user, feed_ids, cursor)
+        locked.last_viewed_at = timezone.now()
+        locked.save(update_fields=[
+            "cursor_story_id", "seen_overlap", "last_viewed_at", "updated",
+        ])
+        remaining = _topic_new_stats(
+            locked, user, feed_ids, cursor, cap_id=snapshot["cap_story_id"]
+        )
+        search = serialize_search(locked, user=user, with_new=False)
+        search.update({
+            "cursor_story_id": cursor,
+            "query_version": version,
+            "new_count": remaining["count"],
+            "new_source_count": remaining["sources"],
+            "new_event_count": remaining["events"],
+            "new_count_truncated": remaining["truncated"],
+        })
     return {
         "code": 0,
-        "search": serialize_search(saved, user=user, with_new=True),
+        "search": search,
         "cursor_story_id": cursor,
+        "marked_count": marked["count"],
+        "marked_truncated": marked["truncated"],
+        "snapshot": _topic_snapshot_payload(locked, version, cursor, snapshot["cap_story_id"]),
         "message": gettext("Topic marked as seen."),
     }

@@ -34,3 +34,4 @@ from .scheduled_digests import *  # noqa: F401,F403
 from .briefs import *  # noqa: F401,F403
 from .knowledge import *  # noqa: F401,F403
 from .unified_search import *  # noqa: F401,F403
+from .archive import *  # noqa: F401,F403

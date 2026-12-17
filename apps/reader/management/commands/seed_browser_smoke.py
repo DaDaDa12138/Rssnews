@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.reader.models import StoryTag, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import AIDigest, SavedSearch, StoryTag, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 
 
@@ -168,4 +168,101 @@ class Command(BaseCommand):
             "updated_at": now.isoformat(),
         }]
         starred.save()
+
+        # R23 browser coverage: a topic with one article past its cursor, so the
+        # new-count bar, snapshot-bound mark-seen and archive jump can be driven
+        # in the final image without creating rows from the browser.
+        topic, _ = SavedSearch.objects.update_or_create(
+            user=user,
+            name="Smoke R23 topic",
+            defaults={
+                "query": "grid",
+                "kind": SavedSearch.KIND_TOPIC,
+                "scope": SavedSearch.SCOPE_ALL,
+                "order": "newest",
+                "active": True,
+            },
+        )
+        from apps.reader.views.saved_searches import (
+            _topic_feed_ids,
+            _topic_max_id,
+            _topic_overlap_hashes,
+            _topic_version,
+        )
+        topic_feed_ids = _topic_feed_ids(topic, user)
+        max_id = _topic_max_id(topic, user, topic_feed_ids)
+        topic.cursor_story_id = max(int(max_id) - 1, 0)
+        topic.query_version = _topic_version(topic, topic_feed_ids)
+        topic.baseline_at = now
+        topic.seen_overlap = _topic_overlap_hashes(
+            topic, user, topic_feed_ids, topic.cursor_story_id
+        )
+        topic.save(update_fields=[
+            "cursor_story_id", "query_version", "baseline_at", "seen_overlap", "updated"
+        ])
+        source = {
+            "hash": story_hash,
+            "title": story.story_title,
+            "permalink": story.story_permalink,
+            "date": story.story_date.isoformat(),
+            "feed_id": feed.pk,
+            "saved": True,
+            "in_library": True,
+            "notes": "",
+        }
+        research = AIDigest.objects.filter(
+            user=user, input_kind="research", options__question="What changed on the grid?"
+        ).first()
+        if research is None:
+            research = AIDigest(user=user, input_kind="research")
+        research.window_hours = 24
+        research.since = now - datetime.timedelta(hours=24)
+        research.until = now
+        research.feed_ids = [feed.pk]
+        research.options = {
+            "question": "What changed on the grid?",
+            "include_notes": True,
+            "context_notes_included": True,
+            "selection": {"hashes": [story_hash], "count": 1},
+        }
+        research.input_manifest = {"story_hashes": [story_hash]}
+        research.overview = (
+            "The regional grid remained stable after the storm, and two substations were restored before dawn. [1]"
+        )
+        research.sections = [{"title": "Sources", "stories": [source]}]
+        research.story_count = 1
+        research.model_name = "synthetic-r23-smoke"
+        research.bullets = []
+        research.status = "done"
+        research.save()
+        brief = AIDigest.objects.filter(
+            user=user, input_kind="scheduled", options__title="Smoke R23 brief"
+        ).first()
+        if brief is None:
+            brief = AIDigest(user=user, input_kind="scheduled")
+        brief.window_hours = 24
+        brief.since = now - datetime.timedelta(hours=24)
+        brief.until = now
+        brief.feed_ids = [feed.pk]
+        brief.options = {"title": "Smoke R23 brief", "context_notes_included": False, "include_notes": False}
+        brief.input_manifest = {"story_hashes": [story_hash]}
+        brief.overview = "The grid stayed stable after the storm. [1]"
+        brief.sections = [{
+            "title": "Grid",
+            "line": "Two substations were restored before dawn. [1]",
+            "stories": [{
+                "title": story.story_title,
+                "permalink": story.story_permalink,
+                "feed_title": feed.feed_title,
+            }],
+            "citations": {story_hash: {
+                "title": story.story_title,
+                "permalink": story.story_permalink,
+            }},
+        }]
+        brief.story_count = 1
+        brief.model_name = "synthetic-r23-smoke"
+        brief.bullets = [{"label": "Grid", "text": "The grid stayed stable.", "sources": [story_hash]}]
+        brief.status = "done"
+        brief.save()
         self.stdout.write("seeded %s with feed %s and story %s" % (username, feed.pk, story_hash))

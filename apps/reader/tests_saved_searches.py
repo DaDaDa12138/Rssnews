@@ -172,8 +172,11 @@ class Test_TopicTracking(TestCase):
         again = body_of(self.client.get("/reader/saved_search_results", {"id": topic["id"]}))
         self.assertEqual(again["new_count"], 1)
 
+        snapshot = results["snapshot"]
         marked = body_of(self.client.post("/reader/saved_search_mark_seen", {
-            "id": topic["id"], "up_to_id": results["max_story_id"],
+            "id": topic["id"], "up_to_id": snapshot["cap_story_id"],
+            "snapshot_token": snapshot["token"],
+            "query_version": snapshot["query_version"],
         }))
         self.assertEqual(marked["code"], 0)
         self.assertEqual(marked["search"]["new_count"], 0)
@@ -186,6 +189,97 @@ class Test_TopicTracking(TestCase):
         denied = body_of(self.client.post("/reader/saved_search_mark_seen", {"id": topic["id"]}))
         self.assertEqual(denied["code"], -1)
         self.assertEqual(SavedSearch.objects.get(pk=topic["id"]).cursor_story_id, marked["cursor_story_id"])
+
+    def test_topic_mark_seen_requires_snapshot_and_does_not_mark_by_default(self):
+        payload = self.save_topic(name="Snapshot Python", query="title:python")
+        results = body_of(self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]}))
+        missing = body_of(self.client.post("/reader/saved_search_mark_seen", {
+            "id": payload["search"]["id"], "up_to_id": results["max_story_id"],
+        }))
+        self.assertEqual(missing["code"], -2)
+        self.assertTrue(missing.get("stale"))
+        after = body_of(self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]}))
+        self.assertEqual(after["cursor_story_id"], results["cursor_story_id"])
+
+    def test_topic_stale_tab_after_query_change_cannot_advance_cursor(self):
+        payload = self.save_topic(name="Stale tab", query="title:python")
+        topic_id = payload["search"]["id"]
+        results = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        snapshot = results["snapshot"]
+        late = make_story(self.feed, "topic559", "Python 3.18 released")
+        edited = self.save_topic(id=topic_id, name="Stale tab", query="title:python date:72h")
+        current_cursor = edited["search"]["cursor_story_id"]
+        self.assertGreaterEqual(current_cursor, late.pk)
+        stale = body_of(self.client.post("/reader/saved_search_mark_seen", {
+            "id": topic_id, "up_to_id": snapshot["cap_story_id"],
+            "snapshot_token": snapshot["token"],
+            "query_version": snapshot["query_version"],
+        }))
+        self.assertEqual(stale["code"], -2)
+        self.assertTrue(stale.get("stale"))
+        current = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(current["cursor_story_id"], current_cursor)
+
+    def test_topic_snapshot_cap_hides_late_fetch_from_unread_count(self):
+        payload = self.save_topic(name="Cap Python", query="title:python")
+        topic_id = payload["search"]["id"]
+        first = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        cap = first["snapshot"]["cap_story_id"]
+        late = make_story(self.feed, "topic558", "Python 3.17 released")
+        # The old snapshot cannot mark the late story seen; refreshing exposes it.
+        too_new = body_of(self.client.post("/reader/saved_search_mark_seen", {
+            "id": topic_id, "up_to_id": late.pk,
+            "snapshot_token": first["snapshot"]["token"],
+            "query_version": first["snapshot"]["query_version"],
+        }))
+        self.assertEqual(too_new["code"], -2)
+        second = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(second["new_count"], 1)
+        self.assertGreater(second["snapshot"]["cap_story_id"], cap)
+
+    def test_topic_overlap_counts_late_commit_below_the_cursor(self):
+        # A row committed after the high-water mark can carry an older id.
+        # The bounded overlap window must expose it once, then mark it seen.
+        MStory.objects.create(
+            pk=999999, story_feed_id=self.feed.pk, story_hash="%s:topic999999" % self.feed.pk,
+            story_guid="guid-topic999999", story_title="Python 3.30 released",
+            story_permalink="https://example.com/topic999999",
+            story_content_z=zlib.compress(b"<p>body</p>"), story_date=datetime.datetime.utcnow(),
+        )
+        payload = self.save_topic(name="Overlap Python", query="title:python")
+        topic_id = payload["search"]["id"]
+        first = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(first["new_count"], 0)
+        MStory.objects.create(
+            pk=999998, story_feed_id=self.feed.pk, story_hash="%s:topic999998" % self.feed.pk,
+            story_guid="guid-topic999998", story_title="Python 3.31 released",
+            story_permalink="https://example.com/topic999998",
+            story_content_z=zlib.compress(b"<p>body</p>"), story_date=datetime.datetime.utcnow(),
+        )
+        second = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(second["new_count"], 1)
+        late = next(story for story in second["stories"] if story["story_db_id"] == 999998)
+        self.assertTrue(late["is_new"])
+        snapshot = second["snapshot"]
+        marked = body_of(self.client.post("/reader/saved_search_mark_seen", {
+            "id": topic_id, "up_to_id": snapshot["cap_story_id"],
+            "snapshot_token": snapshot["token"], "query_version": snapshot["query_version"],
+        }))
+        self.assertEqual(marked["code"], 0)
+        after = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(after["new_count"], 0)
+
+    def test_topic_backfills_overlap_for_legacy_topic(self):
+        payload = self.save_topic(name="Legacy Python", query="title:python")
+        topic_id = payload["search"]["id"]
+        first = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(first["new_count"], 0)
+        legacy = SavedSearch.objects.get(pk=topic_id)
+        legacy.seen_overlap = []
+        legacy.save(update_fields=["seen_overlap"])
+        second = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(second["new_count"], 0)
+        self.assertTrue(SavedSearch.objects.get(pk=topic_id).seen_overlap)
 
     def test_topic_query_version_change_resets_baseline(self):
         payload = self.save_topic(name="Versioned Python", query="title:python")

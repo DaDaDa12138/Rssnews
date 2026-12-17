@@ -32,6 +32,14 @@
     <a class="NB-knowledge-search-all" href="/search/?scope=notes">{% trans "Search everything" %}</a>
   </div>
 
+  <div class="NB-knowledge-selection" id="NB-knowledge-selection">
+    <span class="NB-knowledge-selected-count" id="NB-knowledge-selected-count" aria-live="polite">{% trans "No stories selected" %}</span>
+    <button type="button" class="NB-button NB-button-quiet" id="NB-knowledge-select-page">{% trans "Select page" %}</button>
+    <button type="button" class="NB-button NB-button-quiet" id="NB-knowledge-select-clear" disabled>{% trans "Clear" %}</button>
+    <button type="button" class="NB-button NB-button-primary" id="NB-knowledge-export" disabled>{% trans "Export selected" %}</button>
+    <span class="NB-knowledge-selection-note" id="NB-knowledge-selection-note" role="status"></span>
+  </div>
+
   <div class="NB-knowledge-list" id="NB-knowledge-list" aria-live="polite">
     <p class="NB-app-empty">{% trans "Loading…" %}</p>
   </div>

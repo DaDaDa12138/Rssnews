@@ -404,7 +404,7 @@ NEWSBLUR.Views.TopicDialog = {
         if ($('.NB-topic-results-dialog').length) return;
         var html = '<div class="NB-topic-results-dialog">' +
             '<h2 class="NB-topic-title">' + _.escape(gettext('Topic results')) + '</h2>' +
-            '<div class="NB-topic-new-bar" hidden></div>' +
+            '<div class="NB-topic-new-bar" role="status" aria-live="polite" hidden></div>' +
             '<div class="NB-topic-results-body">' + _.escape(gettext('Loading…')) + '</div>' +
             '<div class="NB-topic-actions"><button type="button" class="NB-modal-submit-button NB-modal-submit-grey NB-topic-close">' +
             _.escape(gettext('Close')) + '</button></div></div>';
@@ -428,53 +428,94 @@ NEWSBLUR.Views.TopicDialog = {
             $body.empty();
             var topic = data.topic || {};
             var newCount = data.new_count || 0;
-            var $newBar = $('.NB-topic-new-bar').empty();
-            if (newCount > 0) {
-                $newBar.append($('<span></span>').text(
-                    interpolate(gettext('%(count)s new since you last looked · %(sources)s sources · %(events)s events'), {
-                        count: data.new_count_truncated ? '200+' : newCount,
-                        sources: data.new_source_count || 0,
-                        events: data.new_event_count || 0
-                    }, true)
-                ));
-                if (data.new_count_truncated) {
-                    $newBar.append($('<span class="NB-topic-new-truncated"></span>').text(gettext('Showing the newest 200 new matches.')));
-                }
-                $('<button type="button" class="NB-topic-mark-seen"></button>')
-                    .text(gettext('Mark as seen'))
-                    .on('click', function () {
-                        var $button = $(this).prop('disabled', true);
-                        $.post(NEWSBLUR.URLs['saved-search-mark-seen'], {
-                            id: topic.id, up_to_id: data.max_story_id
-                        }, function (result) {
-                            if (result && result.code === 0) {
-                                data.new_count = 0;
-                                data.new_source_count = 0;
-                                data.new_event_count = 0;
-                                newCount = 0;
-                                $body.find('.NB-topic-results-meta').text(
-                                    interpolate(gettext('%(count)s matching stories · %(new)s new · updated %(updated)s'), {
-                                        count: data.stories.length,
-                                        new: 0,
-                                        updated: (topic.updated || '').slice(0, 16).replace('T', ' ')
-                                    }, true)
-                                );
-                                $newBar.empty().text(gettext('No new stories since you last looked.'));
-                                $body.find('.NB-topic-result-new').removeClass('NB-topic-result-new');
-                                $body.find('.NB-topic-new-badge').remove();
-                            } else {
+            var $newBar = $('.NB-topic-new-bar').empty().removeAttr('hidden');
+            var refreshTopic = function () {
+                $.modal.close();
+                _.delay(function () { self.open_results(id); }, 100);
+            };
+            var paintNewBar = function () {
+                $newBar.empty();
+                if (newCount > 0) {
+                    $newBar.append($('<span></span>').text(
+                        interpolate(gettext('%(count)s new since you last looked · %(sources)s sources · %(events)s events'), {
+                            count: data.new_count_truncated ? '200+' : newCount,
+                            sources: data.new_source_count || 0,
+                            events: data.new_event_count || 0
+                        }, true)
+                    ));
+                    if (data.new_count_truncated) {
+                        $newBar.append($('<span class="NB-topic-new-truncated"></span>').text(gettext('Showing the newest 200 new matches; marking confirms all new matches up to this snapshot.')));
+                    }
+                    var markLabel = data.new_count_truncated
+                        ? gettext('Mark all 200+ as seen')
+                        : interpolate(gettext('Mark %(count)s as seen'), { count: newCount }, true);
+                    $('<button type="button" class="NB-topic-mark-seen"></button>')
+                        .text(markLabel)
+                        .on('click', function () {
+                            var $button = $(this).prop('disabled', true);
+                            var snapshot = data.snapshot || {};
+                            if (!snapshot.token || !snapshot.query_version) {
                                 $button.prop('disabled', false);
-                                $newBar.append($('<span class="NB-topic-error"></span>').text((result && result.message) || gettext('Could not mark this topic as seen.')));
+                                $newBar.append($('<span class="NB-topic-error"></span>').text(gettext('Refresh this topic before marking it seen.')));
+                                return;
                             }
-                        }).fail(function () {
-                            $button.prop('disabled', false);
-                            $newBar.append($('<span class="NB-topic-error"></span>').text(gettext('Could not mark this topic as seen.')));
-                        });
-                    })
-                    .appendTo($newBar);
-            } else {
-                $newBar.text(gettext('No new stories since you last looked.'));
-            }
+                            var upTo = snapshot.cap_story_id != null ? snapshot.cap_story_id : data.max_story_id;
+                            $.post(NEWSBLUR.URLs['saved-search-mark-seen'], {
+                                id: topic.id,
+                                up_to_id: upTo,
+                                snapshot_token: snapshot.token,
+                                query_version: snapshot.query_version
+                            }, function (result) {
+                                if (result && result.code === 0) {
+                                    var search = result.search || {};
+                                    data.new_count = search.new_count || 0;
+                                    data.new_source_count = search.new_source_count || 0;
+                                    data.new_event_count = search.new_event_count || 0;
+                                    data.new_count_truncated = !!search.new_count_truncated;
+                                    data.snapshot = result.snapshot || data.snapshot;
+                                    newCount = data.new_count;
+                                    $body.find('.NB-topic-results-meta').text(
+                                        interpolate(gettext('%(count)s matching stories · %(new)s new · updated %(updated)s'), {
+                                            count: data.stories.length,
+                                            new: newCount,
+                                            updated: (topic.updated || '').slice(0, 16).replace('T', ' ')
+                                        }, true)
+                                    );
+                                    $body.find('.NB-topic-result-new').removeClass('NB-topic-result-new');
+                                    $body.find('.NB-topic-new-badge').remove();
+                                    if (newCount > 0) {
+                                        paintNewBar();
+                                    } else {
+                                        $newBar.empty().text(gettext('No new stories since you last looked.'));
+                                    }
+                                    $newBar.append($('<span class="NB-topic-marked"></span>').text(gettext('Topic marked as seen.')));
+                                    _.defer(function () { $.modal.resize(); });
+                                } else {
+                                    $button.prop('disabled', false);
+                                    $newBar.find('.NB-topic-error, .NB-topic-refresh').remove();
+                                    $newBar.append($('<span class="NB-topic-error"></span>').text((result && result.message) || gettext('Could not mark this topic as seen.')));
+                                    $('<button type="button" class="NB-topic-refresh"></button>')
+                                        .text(gettext('Refresh topic'))
+                                        .on('click', refreshTopic)
+                                        .appendTo($newBar);
+                                }
+                            }).fail(function () {
+                                $button.prop('disabled', false);
+                                $newBar.find('.NB-topic-error, .NB-topic-refresh').remove();
+                                $newBar.append($('<span class="NB-topic-error"></span>').text(gettext('Could not mark this topic as seen.')));
+                                $('<button type="button" class="NB-topic-refresh"></button>')
+                                    .text(gettext('Refresh topic'))
+                                    .on('click', refreshTopic)
+                                    .appendTo($newBar);
+                            });
+                        })
+                        .appendTo($newBar);
+                } else {
+                    $newBar.text(gettext('No new stories since you last looked.'));
+                }
+                _.defer(function () { $.modal.resize(); });
+            };
+            paintNewBar();
             var $meta = $('<div class="NB-topic-results-meta"></div>').text(
                 interpolate(gettext('%(count)s matching stories · %(new)s new · updated %(updated)s'), {
                     count: data.stories.length,
@@ -552,31 +593,63 @@ NEWSBLUR.Views.TopicDialog = {
             var $researchBar = $('<div class="NB-topic-research-bar"></div>');
             var $selectAll = $('<button type="button" class="NB-topic-select-all"></button>').text(gettext('Select all visible'));
             var $research = $('<button type="button" class="NB-topic-research" disabled></button>').text(gettext('Research selected'));
-            var updateResearch = function () {
-                var count = $body.find('.NB-topic-research-check:checked').length;
-                $research.prop('disabled', !count).text(count
-                    ? interpolate(gettext('Research %(count)s selected'), {count: count}, true)
-                    : gettext('Research selected'));
-            };
-            $selectAll.on('click', function () {
-                var $checks = $body.find('.NB-topic-research-check');
-                var all = $checks.length && $checks.filter(':checked').length === $checks.length;
-                $checks.prop('checked', !all);
-                updateResearch();
-            });
-            $research.on('click', function () {
+            var $archive = $('<button type="button" class="NB-topic-archive" disabled></button>').text(gettext('Archive selected'));
+            var $selectionNote = $('<span class="NB-topic-selection-note" role="status"></span>');
+            var selectedHashes = function () {
                 var hashes = [];
                 $body.find('.NB-topic-research-check:checked').each(function () {
                     hashes.push($(this).val());
                 });
+                return hashes;
+            };
+            var updateResearch = function () {
+                var count = selectedHashes().length;
+                $research.prop('disabled', !count).text(count
+                    ? interpolate(gettext('Research %(count)s selected'), {count: count}, true)
+                    : gettext('Research selected'));
+                $archive.prop('disabled', !count).text(count
+                    ? interpolate(gettext('Archive %(count)s selected'), {count: count}, true)
+                    : gettext('Archive selected'));
+            };
+            $selectAll.on('click', function () {
+                var $checks = $body.find('.NB-topic-research-check');
+                var all = $checks.length && $checks.filter(':checked').length === $checks.length;
+                $checks.prop('checked', false);
+                if (!all) {
+                    $checks.slice(0, 20).prop('checked', true);
+                    if ($checks.length > 20) {
+                        $selectionNote.text(gettext('Selected the first 20 visible documents. Uncheck any to change the set.'));
+                    } else {
+                        $selectionNote.text('');
+                    }
+                }
+                updateResearch();
+            });
+            $research.on('click', function () {
+                var hashes = selectedHashes();
                 if (!hashes.length) return;
                 var base = $('#NB-search-app').data('search-page-url') || '/search/';
                 var encoded = encodeURIComponent(hashes.join(','));
                 window.location.href = base + '?hashes=' + encoded + '&selected=' + encoded;
             });
-            $researchBar.append($selectAll).append($research);
+            $archive.on('click', function () {
+                var hashes = selectedHashes();
+                if (!hashes.length) return;
+                var base = NEWSBLUR.URLs['knowledge-page'] || '/saved/knowledge';
+                window.location.href = base + '?archive=1&hashes=' + encodeURIComponent(hashes.join(','));
+            });
+            $researchBar.append($selectAll).append($research).append($archive).append($selectionNote);
             $body.append($researchBar);
-            $body.on('change.topic-research', '.NB-topic-research-check', updateResearch);
+            $body.on('change.topic-research', '.NB-topic-research-check', function () {
+                var $checks = $body.find('.NB-topic-research-check:checked');
+                if ($checks.length > 20) {
+                    $(this).prop('checked', false);
+                    $selectionNote.text(gettext('Select at most 20 documents. Uncheck another first.'));
+                } else {
+                    $selectionNote.text('');
+                }
+                updateResearch();
+            });
             var $list = $('<ul class="NB-topic-results-list"></ul>');
             _.each(data.stories, function (story) {
                 var $item = $('<li></li>');
@@ -612,8 +685,10 @@ NEWSBLUR.Views.TopicDialog = {
                 $list.append($item);
             });
             $body.append($list);
+            _.defer(function () { $.modal.resize(); });
         }).fail(function () {
             $('.NB-topic-results-body').text(gettext('Could not load this topic.'));
+            _.defer(function () { $.modal.resize(); });
         });
     }
 };

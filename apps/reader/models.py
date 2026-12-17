@@ -3820,6 +3820,9 @@ class SavedSearch(models.Model):
     baseline_at = models.DateTimeField(null=True, blank=True)
     last_viewed_at = models.DateTimeField(null=True, blank=True)
     query_version = models.CharField(max_length=64, blank=True, default="")
+    # Hashes seen inside the bounded MStory.id overlap window. This catches
+    # rows committed after the high-water mark was read; see TOPIC_OVERLAP.
+    seen_overlap = models.JSONField(default=list, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

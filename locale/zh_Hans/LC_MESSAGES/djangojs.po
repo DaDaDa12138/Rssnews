@@ -8756,3 +8756,187 @@ msgstr "显示 %(shown)s 条 · 本窗口内至少 %(total)s 个候选（已截�
 #: R22
 msgid "%(shown)s shown · %(total)s candidates"
 msgstr "显示 %(shown)s 条 · %(total)s 个候选"
+
+#: R23
+msgid "Archive %(count)s selected"
+msgstr "归档已选 %(count)s 篇"
+
+#: R23
+msgid "Archive selected"
+msgstr "归档所选"
+
+#: R23
+msgid "Export selected saved stories"
+msgstr "导出所选已保存文章"
+
+#: R23
+msgid "Refresh this topic before marking it seen."
+msgstr "标记为已读前请刷新此主题。"
+
+#: R23
+msgid "Refresh topic"
+msgstr "刷新主题"
+
+#: R23
+msgid "Select at most 20 documents. Uncheck another first."
+msgstr "最多选择 20 篇文档。请先取消另一篇。"
+
+#: R23
+msgid "Selected the first 20 visible documents. Uncheck any to change the set."
+msgstr "已选择前 20 篇可见文档。取消任意一篇可更改选择。"
+
+#: R23
+msgid "Showing the stories you selected."
+msgstr "正在显示你选择的文章。"
+
+#: R23
+msgid "Topic marked as seen."
+msgstr "主题已标记为已读。"
+
+#: R23
+msgid "Could not add the tag."
+msgstr "添加标签失败。"
+
+#: R23
+msgid "No stories selected"
+msgstr "未选择文章"
+
+#: R23
+msgid "Select at most %(count)s stories."
+msgstr "最多选择 %(count)s 篇文章。"
+
+#: R23
+msgid "Selected %(count)s visible stories; limit %(max)s."
+msgstr "已选择 %(count)s 篇可见文章；上限为 %(max)s。"
+
+#: R23
+msgid "No note or highlight yet. Open the editor to add one."
+msgstr "还没有笔记或高亮。打开编辑器添加一条。"
+
+#: R23
+msgid "Note about this passage…"
+msgstr "关于这段文字的笔记…"
+
+#: R23
+msgid "Open at passage"
+msgstr "打开到该段落"
+
+#: R23
+msgid "Legacy highlight — matched by text."
+msgstr "旧版高亮——按文本匹配。"
+
+#: R23
+msgid "Original position saved"
+msgstr "已保存原始位置"
+
+#: R23
+msgid "Text match only"
+msgstr "仅文本匹配"
+
+#: R23
+msgid "Delete this highlight? The saved story and its notes stay."
+msgstr "删除此高亮？已保存的文章及其笔记会保留。"
+
+#: R23
+msgid "Export archive"
+msgstr "导出归档"
+
+#: R23
+msgid "Preview what will be included before downloading. Exports are generated on the server without AI calls."
+msgstr "下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。"
+
+#: R23
+msgid "Include a short public excerpt from each article"
+msgstr "包含每篇文章的简短公开摘要"
+
+#: R23
+msgid "Include my private notes, highlights and personal tags"
+msgstr "包含我的私密笔记、高亮和个人标签"
+
+#: R23
+msgid "Private material is off by default. It may contain sensitive information; include it only if you intend to share this file."
+msgstr "私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。"
+
+#: R23
+msgid "Include the answer text and any private notes"
+msgstr "包含回答正文和任何私密笔记"
+
+#: R23
+msgid "Options changed. Preview again before downloading."
+msgstr "选项已更改。下载前请重新预览。"
+
+#: R23
+msgid "Preparing preview…"
+msgstr "正在准备预览…"
+
+#: R23
+msgid "Could not prepare this export."
+msgstr "准备导出失败。"
+
+#: R23
+msgid "Preview ready. Review it before downloading."
+msgstr "预览已准备好。下载前请检查。"
+
+#: R23
+msgid "%(count)s item(s) will be included"
+msgstr "将包含 %(count)s 项"
+
+#: R23
+msgid "%(total)s matching items were available; this export is bounded."
+msgstr "共有 %(total)s 个匹配项；本次导出有数量上限。"
+
+#: R23
+msgid "Fields: "
+msgstr "字段："
+
+#: R23
+msgid "This answer may contain private material. The answer text is omitted unless you include private material."
+msgstr "此回答可能包含私密内容。除非你选择包含私密内容，否则回答正文会被省略。"
+
+#: R23
+msgid "Omitted:"
+msgstr "已省略："
+
+#: R23
+msgid "… and %(count)s more"
+msgstr "…以及另外 %(count)s 项"
+
+#: R23
+msgid "The server checks your account again when the download starts. Nothing is fetched from arbitrary URLs."
+msgstr "下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+
+#: R23
+msgid "Building your download…"
+msgstr "正在生成下载文件…"
+
+#: R23
+msgid "Download started."
+msgstr "下载已开始。"
+
+#: R23
+msgid "Could not build this export."
+msgstr "生成导出失败。"
+
+#: R23
+msgid "Showing the newest 200 new matches; marking confirms all new matches up to this snapshot."
+msgstr "仅显示最新 200 篇新匹配；标记将确认截至该快照的全部新匹配。"
+
+#: R23
+msgid "Mark %(count)s as seen"
+msgstr "标记 %(count)s 篇为已读"
+
+#: R23
+msgid "Mark all 200+ as seen"
+msgstr "将全部 200+ 篇标为已读"
+
+#: R23
+msgid "Export research answer"
+msgstr "导出研究成果"
+
+#: R23
+msgid "Export brief"
+msgstr "导出简报"
+
+#: R23
+msgid "No saved stories match this view."
+msgstr "没有收藏的新闻匹配此视图。"

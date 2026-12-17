@@ -62,6 +62,8 @@ urlpatterns = [
     re_path(r"^knowledge/export/?$", views.knowledge_export, name="knowledge-export"),
     re_path(r"^knowledge/library/?$", views.knowledge_library, name="knowledge-library"),
     re_path(r"^knowledge/story/?$", views.knowledge_story, name="knowledge-story"),
+    re_path(r"^archive/preview/?$", views.archive_preview, name="archive-preview"),
+    re_path(r"^archive/export/?$", views.archive_export, name="archive-export"),
     re_path(r"^mark_story_as_unstarred", views.mark_story_as_unstarred, name="mark-story-as-unstarred"),
     re_path(
         r"^mark_story_hash_as_unstarred",

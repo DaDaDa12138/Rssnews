@@ -7597,3 +7597,75 @@ msgstr "篇已读"
 
 msgid "Search all saved"
 msgstr "搜索全部收藏"
+
+#: R23
+msgid "Choose a research answer or brief."
+msgstr "请选择一份研究回答或简报。"
+
+#: R23
+msgid "Choose stories or an export range."
+msgstr "请选择文章或导出范围。"
+
+#: R23
+msgid "This export preview expired or belongs to another account. Preview it again."
+msgstr "此导出预览已过期或属于其他账户。请重新预览。"
+
+#: R23
+msgid "Saved story not found."
+msgstr "未找到已保存的文章。"
+
+#: R23
+msgid "This story changed elsewhere. Reload and try again."
+msgstr "这篇文章已在别处更改。请重新加载后再试。"
+
+#: R23
+msgid "Activate this topic before marking it seen."
+msgstr "标记为已读前请先启用此主题。"
+
+#: R23
+msgid "This topic changed or was updated elsewhere. Refresh before marking it seen."
+msgstr "此主题已更改或在别处更新。标记为已读前请刷新。"
+
+#: R23
+msgid "Topic marked as seen."
+msgstr "主题已标记为已读。"
+
+#: R23
+msgid "That topic no longer exists."
+msgstr "该主题已不存在。"
+
+#: R23
+msgid "Export brief"
+msgstr "导出简报"
+
+#: R23 archive errors
+msgid "A tag is required for a tag range."
+msgstr "按标签导出时必须提供一个标签。"
+
+#: R23
+msgid "A search query is required for a search range."
+msgstr "按搜索导出时必须提供一个搜索查询。"
+
+#: R23
+msgid "Choose selected stories, a search range, or a tag range."
+msgstr "请选择要导出的新闻、搜索范围或标签范围。"
+
+#: R23
+msgid "That digest is not available."
+msgstr "该研究成果或简报不可用。"
+
+#: R23
+msgid "No authorized stories match this archive selection."
+msgstr "没有可导出的新闻匹配当前选择。"
+
+#: R23
+msgid "The archive preview is no longer available. Preview it again."
+msgstr "导出预览已失效，请重新预览。"
+
+#: R23
+msgid "That digest is no longer available."
+msgstr "该研究成果或简报已不可用。"
+
+#: R23
+msgid "The selected stories are no longer available."
+msgstr "所选新闻已不可用。"

@@ -14,6 +14,11 @@
         loading: false,
         items: [],
         open_hashes: {},
+        selected: [],
+        hash_filter: [],
+        max_selected: 100,
+        auto_export: false,
+        auto_exported: false,
 
         init: function () {
             if (!$('.NB-knowledge').length) return;
@@ -22,22 +27,46 @@
             this.$more = $('#NB-knowledge-more');
             this.$search = $('#NB-knowledge-search');
             this.$tag = $('#NB-knowledge-tag');
+            this.$selectedCount = $('#NB-knowledge-selected-count');
+            this.$selectPage = $('#NB-knowledge-select-page');
+            this.$selectClear = $('#NB-knowledge-select-clear');
+            this.$exportSelected = $('#NB-knowledge-export');
+            this.$selectionNote = $('#NB-knowledge-selection-note');
             var params = new URLSearchParams(window.location.search);
+            this.auto_export = params.get('archive') === '1';
+            this.auto_exported = false;
             this.query = params.get('q') || '';
             this.tag = params.get('tag') || '';
+            this.selected = (params.get('hashes') || '').split(',').map(function (hash) {
+                return hash.trim();
+            }).filter(Boolean).slice(0, this.max_selected);
+            this.hash_filter = this.selected.slice();
+            if (this.hash_filter.length) {
+                this.query = '';
+                this.tag = '';
+            }
             this.$search.val(this.query);
+            if (!this.tag) this.$tag.val('');
 
             this.$search.on('input', _.bind(function () {
                 clearTimeout(this.timer);
                 this.timer = setTimeout(_.bind(function () {
                     this.query = this.$search.val().trim();
+                    this.hash_filter = [];
+                    this.selected = [];
                     this.load(true);
                 }, this), 220);
             }, this));
             this.$tag.on('change', _.bind(function () {
                 this.tag = this.$tag.val() || '';
+                this.hash_filter = [];
+                this.selected = [];
                 this.load(true);
             }, this));
+            this.$list.on('change', '.NB-knowledge-select', _.bind(this.toggle_selected, this));
+            this.$selectPage.on('click', _.bind(this.select_page, this));
+            this.$selectClear.on('click', _.bind(this.clear_selection, this));
+            this.$exportSelected.on('click', _.bind(this.export_selected, this));
             this.$search.on('input', _.bind(function () {
                 var link = document.querySelector('.NB-knowledge-search-all');
                 if (!link) return;
@@ -84,12 +113,14 @@
                 this.items = [];
                 this.$list.empty().append($.make('p', { className: 'NB-app-empty' }, gettext('Loading…')));
             }
-            $.getJSON(this.url('knowledge-library'), {
+            var params = {
                 q: this.query,
                 tag: this.tag,
                 limit: this.limit,
                 offset: this.offset
-            }).done(function (data) {
+            };
+            if (this.hash_filter.length) params.hashes = this.hash_filter.join(',');
+            $.getJSON(this.url('knowledge-library'), params).done(function (data) {
                 self.loading = false;
                 if (!data || data.code !== 1) {
                     self.$list.empty().append($.make('p', { className: 'NB-app-empty NB-error' },
@@ -101,6 +132,13 @@
                 self.offset = self.items.length;
                 self.paint_tags(data.tags || []);
                 self.paint(reset);
+                if (self.hash_filter.length) {
+                    self.$selectionNote.text(gettext('Showing the stories you selected.'));
+                }
+                if (self.auto_export && self.selected.length && !self.auto_exported) {
+                    self.auto_exported = true;
+                    self.export_selected();
+                }
             }).fail(function () {
                 self.loading = false;
                 self.$list.empty().append($.make('p', { className: 'NB-app-empty NB-error' },
@@ -124,8 +162,9 @@
             this.$count.text(interpolate(gettext('%(count)s saved items'), { count: this.total }, true));
             this.$more.prop('hidden', this.offset >= this.total);
             if (!this.items.length) {
+                this.update_selection_ui();
                 this.$list.append($.make('div', { className: 'NB-app-empty' }, [
-                    $.make('p', {}, gettext('No highlights or notes match this view.')),
+                    $.make('p', {}, gettext('No saved stories match this view.')),
                     $.make('a', { href: '/saved', className: 'NB-button' }, gettext('Open saved stories'))
                 ]));
                 return;
@@ -133,6 +172,99 @@
             var start = replace ? 0 : this.$list.find('.NB-knowledge-item').length;
             _.each(this.items.slice(start), _.bind(function (item) {
                 this.$list.append(this.render_item(item));
+            }, this));
+            this.update_selection_ui();
+        },
+
+        is_selected: function (hash) {
+            return this.selected.indexOf(hash) !== -1;
+        },
+
+        toggle_selected: function (e) {
+            var hash = $(e.target).val();
+            if (!hash) return;
+            var index = this.selected.indexOf(hash);
+            if ($(e.target).is(':checked')) {
+                if (index === -1) {
+                    if (this.selected.length >= this.max_selected) {
+                        $(e.target).prop('checked', false);
+                        this.$selectionNote.text(interpolate(gettext('Select at most %(count)s stories.'), { count: this.max_selected }, true));
+                        return;
+                    }
+                    this.selected.push(hash);
+                }
+            } else if (index !== -1) {
+                this.selected.splice(index, 1);
+            }
+            this.$selectionNote.text('');
+            this.update_selection_ui();
+        },
+
+        select_page: function () {
+            var self = this;
+            var hashes = this.$list.find('.NB-knowledge-item').map(function () {
+                var item = $(this).data('item');
+                return item && item.story_hash;
+            }).get().filter(Boolean);
+            var all = hashes.length && hashes.every(function (hash) { return self.is_selected(hash); });
+            if (all) {
+                this.selected = this.selected.filter(function (hash) { return hashes.indexOf(hash) === -1; });
+                this.$selectionNote.text('');
+            } else {
+                var added = 0;
+                _.each(hashes, function (hash) {
+                    if (!self.is_selected(hash) && self.selected.length < self.max_selected) {
+                        self.selected.push(hash);
+                        added += 1;
+                    }
+                });
+                if (hashes.some(function (hash) { return !self.is_selected(hash); })) {
+                    this.$selectionNote.text(interpolate(gettext('Selected %(count)s visible stories; limit %(max)s.'), {
+                        count: added, max: self.max_selected
+                    }, true));
+                } else {
+                    this.$selectionNote.text('');
+                }
+            }
+            this.update_selection_ui();
+        },
+
+        clear_selection: function () {
+            var had_filter = this.hash_filter.length;
+            this.selected = [];
+            this.hash_filter = [];
+            this.$selectionNote.text('');
+            this.update_selection_ui();
+            if (had_filter) this.load(true);
+        },
+
+        export_selected: function () {
+            if (!this.selected.length) return;
+            if (!window.NEWSBLUR || !NEWSBLUR.ArchiveExport) return;
+            NEWSBLUR.ArchiveExport.open({
+                kind: 'articles',
+                hashes: this.selected.slice(),
+                title: gettext('Export selected saved stories')
+            });
+        },
+
+        update_selection_ui: function () {
+            if (!this.$selectedCount) return;
+            var count = this.selected.length;
+            this.$selectedCount.text(count
+                ? interpolate(gettext('%(count)s selected'), { count: count }, true)
+                : gettext('No stories selected'));
+            this.$selectClear.prop('disabled', count === 0 && !this.hash_filter.length);
+            this.$exportSelected.prop('disabled', count === 0);
+            var pageHashes = this.$list.find('.NB-knowledge-item').map(function () {
+                var item = $(this).data('item');
+                return item && item.story_hash;
+            }).get().filter(Boolean);
+            var all = pageHashes.length && pageHashes.every(_.bind(function (hash) { return this.is_selected(hash); }, this));
+            this.$selectPage.text(all ? gettext('Clear page') : gettext('Select page'));
+            this.$selectPage.prop('disabled', pageHashes.length === 0);
+            this.$list.find('.NB-knowledge-select').each(_.bind(function (index, node) {
+                $(node).prop('checked', this.is_selected($(node).val()));
             }, this));
         },
 
@@ -291,7 +423,14 @@
                 href: this.article_url(item),
                 className: 'NB-knowledge-title'
             }, item.story_title || gettext('Untitled story'));
+            var $select = $.make('input', {
+                type: 'checkbox',
+                className: 'NB-knowledge-select',
+                value: item.story_hash,
+                'aria-label': interpolate(gettext('Select %(title)s'), { title: item.story_title || gettext('Untitled story') }, true)
+            }).prop('checked', this.is_selected(item.story_hash));
             var $head = $.make('header', { className: 'NB-knowledge-item-head' }, [
+                $.make('label', { className: 'NB-knowledge-select-wrap' }, [$select]),
                 $.make('h2', {}, [$title]),
                 $.make('p', { className: 'NB-app-meta' }, [
                     item.feed_title || gettext('Saved story'),

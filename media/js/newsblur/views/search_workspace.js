@@ -23,6 +23,9 @@
     var selectPageBtn = document.getElementById('NB-search-select-page');
     var clearSelectionBtn = document.getElementById('NB-search-select-clear');
     var askOpenBtn = document.getElementById('NB-search-ask-open');
+    var archiveBtn = document.getElementById('NB-search-archive');
+    var followConfirmWrap = document.getElementById('NB-search-follow-confirm-wrap');
+    var followConfirm = document.getElementById('NB-search-follow-confirm');
     var followBtn = document.getElementById('NB-search-follow');
     var followPanel = document.getElementById('NB-search-follow-panel');
     var followNameEl = document.getElementById('NB-search-follow-name');
@@ -48,6 +51,7 @@
     var researchStatusEl = document.getElementById('NB-research-status');
     var researchAnswerEl = document.getElementById('NB-research-answer');
     var researchSourcesEl = document.getElementById('NB-research-sources');
+    var researchExportEl = document.getElementById('NB-research-export');
     var researchErrorEl = document.getElementById('NB-research-error');
     var researchHistoryEl = document.getElementById('NB-research-history');
     var researchHistoryListEl = document.getElementById('NB-research-history-list');
@@ -250,6 +254,7 @@
                 : t('No documents selected');
         }
         if (askOpenBtn) { askOpenBtn.disabled = count === 0 || state.research.active; }
+        if (archiveBtn) { archiveBtn.disabled = count === 0 || state.research.active; }
         if (clearSelectionBtn) { clearSelectionBtn.disabled = count === 0; }
         var pageItems = Array.prototype.slice.call(resultsEl.querySelectorAll('.NB-search-result'));
         var pageHashes = pageItems.map(function (node) { return node.getAttribute('data-story-hash') || ''; }).filter(Boolean);
@@ -603,6 +608,7 @@
         setResearchStatus('');
         if (researchAnswerEl) { researchAnswerEl.hidden = true; researchAnswerEl.innerHTML = ''; }
         if (researchSourcesEl) { researchSourcesEl.hidden = true; researchSourcesEl.innerHTML = ''; }
+        if (researchExportEl) { researchExportEl.hidden = true; researchExportEl.innerHTML = ''; }
         if (researchQuestionEl) { researchQuestionEl.value = ''; researchQuestionEl.disabled = false; }
         if (researchQuestionLabel) { researchQuestionLabel.textContent = t('Question'); }
         if (researchSubmitBtn) { researchSubmitBtn.textContent = t('Ask'); }
@@ -736,6 +742,28 @@
         researchSourcesEl.appendChild(note);
     }
 
+    function renderResearchExport(digest) {
+        if (!researchExportEl) { return; }
+        researchExportEl.innerHTML = '';
+        if (!digest || !digest.id || !window.NEWSBLUR || !NEWSBLUR.ArchiveExport) {
+            researchExportEl.hidden = true;
+            return;
+        }
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'NB-button NB-button-quiet NB-research-export-button';
+        button.textContent = t('Export research answer');
+        button.addEventListener('click', function () {
+            NEWSBLUR.ArchiveExport.open({
+                kind: 'digest',
+                digest_id: digest.id,
+                title: t('Export research answer')
+            });
+        });
+        researchExportEl.appendChild(button);
+        researchExportEl.hidden = false;
+    }
+
     function renderResearchBudget(limit, hint) {
         if (!researchBudgetEl) { return; }
         var text = hint || (limit ? fmt('Output limit: %(limit)s tokens', { limit: limit }) : '');
@@ -799,6 +827,7 @@
         writeUrl(false);
         renderResearchAnswer(state.research.answer, sources);
         renderResearchSources(sources);
+        renderResearchExport(digest);
         updateScopeFromDigest(digest);
         setResearchBusy(false);
         if (researchQuestionLabel) { researchQuestionLabel.textContent = t('Follow up'); }
@@ -1021,6 +1050,7 @@
         state.research.selectionInfo = null;
         if (researchAnswerEl) { researchAnswerEl.hidden = true; researchAnswerEl.innerHTML = ''; }
         if (researchSourcesEl) { researchSourcesEl.hidden = true; researchSourcesEl.innerHTML = ''; }
+        if (researchExportEl) { researchExportEl.hidden = true; researchExportEl.innerHTML = ''; }
         setResearchBusy(true);
         setResearchStatus(t('Sending your question…'));
         var controller = window.AbortController ? new AbortController() : null;
@@ -1217,13 +1247,17 @@
     function followScopeText() {
         var parts = [];
         parts.push(topicScope().scope === 'feeds' ? t('Selected source') : t('All subscriptions'));
-        if (state.tag) { parts.push(fmt('Tag: %(tag)s', { tag: state.tag })); }
+        if (state.tag) { parts.push(fmt('Personal tag: %(tag)s', { tag: state.tag })); }
         if (state.date_from) { parts.push(fmt('From: %(date)s', { date: state.date_from })); }
         if (state.date_to) { parts.push(t('The To date is not supported by topics; later stories may match.')); }
         if (state.scope === 'saved' || state.scope === 'notes') {
-            parts.push(t('Saved/notes-only search scope is not applied to a topic.'));
+            parts.push(t('Saved/notes-only search scope is not applied to a topic; it will search all subscriptions.'));
         }
         return parts.join(' · ');
+    }
+
+    function followNeedsConfirmation() {
+        return state.scope === 'saved' || state.scope === 'notes' || !!state.date_to;
     }
 
     function openFollowPanel() {
@@ -1238,7 +1272,10 @@
         followNameEl.value = defaultName.slice(0, 128);
         followQueryEl.textContent = fmt('Query: %(query)s', { query: query });
         followScopeEl.textContent = fmt('Scope: %(scope)s', { scope: followScopeText() });
-        followStatusEl.textContent = '';
+        var needsConfirm = followNeedsConfirmation();
+        if (followConfirmWrap) { followConfirmWrap.hidden = !needsConfirm; }
+        if (followConfirm) { followConfirm.checked = false; }
+        followStatusEl.textContent = needsConfirm ? t('Confirm the scope conversion before saving.') : '';
         followPanel.hidden = false;
         followNameEl.focus();
     }
@@ -1248,6 +1285,10 @@
         var name = (followNameEl.value || '').trim();
         if (!name || !query) {
             followStatusEl.textContent = t('A topic needs a name and a query.');
+            return;
+        }
+        if (followNeedsConfirmation() && !(followConfirm && followConfirm.checked)) {
+            followStatusEl.textContent = t('Confirm the scope conversion before saving.');
             return;
         }
         var scope = topicScope();
@@ -1469,6 +1510,14 @@
 
     if (askOpenBtn) {
         askOpenBtn.addEventListener('click', openForSelection);
+    }
+    if (archiveBtn) {
+        archiveBtn.addEventListener('click', function () {
+            var hashes = selectedHashes();
+            if (!hashes.length) { return; }
+            var base = NEWSBLUR.URLs['knowledge-page'] || '/saved/knowledge';
+            window.location.href = base + '?archive=1&hashes=' + encodeURIComponent(hashes.join(','));
+        });
     }
     if (researchCloseBtn) {
         researchCloseBtn.addEventListener('click', hidePanel);

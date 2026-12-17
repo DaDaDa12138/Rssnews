@@ -39,6 +39,10 @@
     </label>
     <p class="NB-search-follow-summary" id="NB-search-follow-query"></p>
     <p class="NB-search-follow-summary" id="NB-search-follow-scope"></p>
+    <label class="NB-search-follow-confirm" id="NB-search-follow-confirm-wrap" hidden>
+      <input type="checkbox" id="NB-search-follow-confirm" />
+      {% trans "I understand this topic searches all subscriptions and ignores the unsupported To date." %}
+    </label>
     <div class="NB-search-follow-actions">
       <button type="button" class="NB-button NB-button-primary" id="NB-search-follow-save">{% trans "Save topic" %}</button>
       <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow-cancel">{% trans "Cancel" %}</button>
@@ -79,6 +83,7 @@
     <div class="NB-search-select-actions">
       <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-page">{% trans "Select page" %}</button>
       <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-clear">{% trans "Clear" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-archive" disabled>{% trans "Archive selected" %}</button>
       <button type="button" class="NB-button NB-button-primary" id="NB-search-ask-open" disabled>{% trans "Ask selected" %}</button>
     </div>
   </div>
@@ -116,6 +121,7 @@
     <p class="NB-research-status" id="NB-research-status" aria-live="polite"></p>
     <div class="NB-research-answer" id="NB-research-answer" hidden></div>
     <div class="NB-research-sources" id="NB-research-sources" hidden></div>
+    <div class="NB-research-export" id="NB-research-export" hidden></div>
     <p class="NB-research-error" id="NB-research-error" hidden></p>
 
     <details class="NB-research-history" id="NB-research-history">

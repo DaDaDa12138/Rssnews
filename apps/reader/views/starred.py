@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ._base import *  # noqa: F401,F403
 from apps.reader.models import StoryTag
+from apps.reader import archive_export as archive
 
 
 
@@ -713,25 +714,16 @@ def knowledge_export(request):
     story_hash = request.GET.get("story_hash", "").strip()
     if not story_hash:
         return HttpResponse("story_hash is required", status=400)
-    starred = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).limit(1)
-    if not starred:
+    include_private = archive.bool_arg(request.GET.get("include_private"))
+    include_excerpt = archive.bool_arg(request.GET.get("include_excerpt"))
+    try:
+        filename, content_type, data = archive.export_single_saved(
+            user, story_hash, include_private=include_private, include_excerpt=include_excerpt
+        )
+    except archive.ArchiveError:
         return HttpResponse("Story not found", status=404)
-    saved = starred[0]
-    lines = ["# %s" % (saved.story_title or gettext("Saved story")), ""]
-    if saved.story_permalink:
-        lines += [saved.story_permalink, ""]
-    if saved.user_notes:
-        lines += ["## %s" % gettext("Notes"), "", saved.user_notes, ""]
-    tags = list(StoryTag.for_story(user.pk, story_hash) or [])
-    if tags:
-        lines += ["## %s" % gettext("Tags"), "", ", ".join(tags), ""]
-    highlights = [_normalize_highlight(item) for item in (saved.highlights or [])]
-    if highlights:
-        lines += ["## %s" % gettext("Highlights"), ""]
-        for item in highlights:
-            lines += ["> %s" % (item.get("quote") or ""), ""]
-            if item.get("note"):
-                lines += [item["note"], ""]
-    response = HttpResponse("\n".join(lines).strip() + "\n", content_type="text/markdown; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="saved-%s.md"' % story_hash.replace(":", "-")
+    response = HttpResponse(data, content_type=content_type)
+    response["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Content-Type-Options"] = "nosniff"
     return response

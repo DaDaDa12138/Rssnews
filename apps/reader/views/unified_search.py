@@ -26,7 +26,7 @@ from ._base import *  # noqa: F401,F403
 from .starred import _normalize_highlight
 from apps.reader.ai_language import guess_language
 from apps.reader.models import StoryTag, UserSubscription
-from apps.rss_feeds.models import Feed, MStarredStory, MStory
+from apps.rss_feeds.models import Feed, MStarredStory, MStory, normalize_search_text
 
 SEARCH_SCOPES = ("all", "articles", "saved", "notes")
 MAX_QUERY = 200
@@ -48,9 +48,9 @@ def _terms(raw):
     raw = (raw or "").strip()[:MAX_QUERY]
     terms = []
     for match in re.finditer(r'"([^"]+)"|(\S+)', raw):
-        term = (match.group(1) or match.group(2) or "").strip()
-        if term and term.lower() not in [item.lower() for item in terms]:
-            terms.append(term[:80])
+        term = normalize_search_text(match.group(1) or match.group(2) or "")[:80]
+        if term and term not in terms:
+            terms.append(term)
         if len(terms) >= MAX_TERMS:
             break
     return terms
@@ -81,6 +81,10 @@ def _feed_titles(ids):
 
 def _norm_space(value):
     return re.sub(r"\s+", " ", value or "").strip()
+
+
+def _norm_search(value):
+    return normalize_search_text(value)
 
 
 def _plain_content(row):
@@ -181,11 +185,12 @@ def _saved_evidence(row, terms, story_text, extra_tags=None):
     """Evidence for one saved article, separated into readable match kinds."""
     evidence = []
     if terms:
-        if any(term.lower() in (row.story_title or "").lower() for term in terms):
+        title = _norm_search(row.story_title)
+        if any(term.lower() in title for term in terms):
             evidence.append({"field": "title", "label": "Title", "text": row.story_title or ""})
         for highlight in (_normalize_highlight(item) for item in (row.highlights or [])):
             quote = highlight.get("quote") or ""
-            if any(term.lower() in quote.lower() for term in terms):
+            if any(term.lower() in _norm_search(quote) for term in terms):
                 evidence.append({
                     "field": "highlight",
                     "label": "Highlight",
@@ -194,7 +199,7 @@ def _saved_evidence(row, terms, story_text, extra_tags=None):
                     "anchor_status": _highlight_status(highlight, story_text),
                 })
             note = highlight.get("note") or ""
-            if note and any(term.lower() in note.lower() for term in terms):
+            if note and any(term.lower() in _norm_search(note) for term in terms):
                 evidence.append({
                     "field": "highlight_note",
                     "label": "My highlight note",
@@ -202,16 +207,16 @@ def _saved_evidence(row, terms, story_text, extra_tags=None):
                     "highlight_id": highlight.get("id") or "",
                     "anchor_status": _highlight_status(highlight, story_text),
                 })
-        if row.user_notes and any(term.lower() in row.user_notes.lower() for term in terms):
+        if row.user_notes and any(term.lower() in _norm_search(row.user_notes) for term in terms):
             evidence.append({
                 "field": "note",
                 "label": "My note",
                 "text": _find_snippet(row.user_notes, terms, 180),
             })
-        if any(term.lower() in _norm_space(story_text).lower() for term in terms):
+        if any(term.lower() in _norm_search(story_text) for term in terms):
             evidence.append({"field": "body", "label": "Article text", "text": _find_snippet(story_text, terms)})
         tags = sorted(set([tag for tag in (row.user_tags or []) if isinstance(tag, str)] + list(extra_tags or [])))
-        if tags and any(term.lower() in " ".join(tags).lower() for term in terms):
+        if tags and any(term.lower() in _norm_search(" ".join(tags)) for term in terms):
             evidence.append({"field": "tag", "label": "Tag", "text": ", ".join(tags)})
     # Keep match kinds in priority order and cap the payload per article.
     order = {"note": 0, "highlight_note": 1, "highlight": 2, "title": 3, "body": 4, "tag": 5}
@@ -465,13 +470,9 @@ def unified_search(request):
         else:
             text_for_status = text
         evidence = _saved_evidence(row, terms, text_for_status, tags_by_hash.get(row.story_hash)) if terms else []
-        if terms and not evidence:
-            # Terms must match at least one owner-scoped field.
-            continue
-        if scope == "notes" and terms and not any(
-            item.get("field") in ("note", "highlight", "highlight_note") for item in evidence
-        ):
-            continue
+        # SQL matched search_text/search_notes; never drop a row after the
+        # count and page were taken.  Evidence may be empty for unusual
+        # Unicode/HTML input, but the row and count still agree.
         saved_results.append((row, text, evidence))
 
     saved_by_hash = {row.story_hash: row for row in saved_rows} | saved_by_hash

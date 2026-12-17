@@ -63,8 +63,13 @@ class KnowledgeHighlightTests(TestCase):
         self.assertEqual(updated["highlights"][0]["note"], "updated note")
         export = self.client.get("/reader/knowledge/export", {"story_hash": self.story.story_hash})
         self.assertEqual(export.status_code, 200)
-        self.assertIn(b"updated note", export.content)
-        self.assertIn(b"> useful passage", export.content)
+        self.assertNotIn(b"updated note", export.content)
+        self.assertNotIn(b"> useful passage", export.content)
+        private_export = self.client.get("/reader/knowledge/export", {
+            "story_hash": self.story.story_hash, "include_private": "1",
+        })
+        self.assertIn(b"updated note", private_export.content)
+        self.assertIn(b"> useful passage", private_export.content)
 
         self.client.force_login(self.other)
         other_update = self.post({
@@ -113,8 +118,13 @@ class KnowledgeHighlightTests(TestCase):
         self.assertEqual(saved.user_notes, "article level note")
         self.assertEqual(saved.highlights, ["legacy quote"])
         export = self.client.get("/reader/knowledge/export", {"story_hash": self.story.story_hash})
-        self.assertIn(b"article level note", export.content)
-        self.assertIn(b"> legacy quote", export.content)
+        self.assertNotIn(b"article level note", export.content)
+        self.assertNotIn(b"> legacy quote", export.content)
+        private_export = self.client.get("/reader/knowledge/export", {
+            "story_hash": self.story.story_hash, "include_private": "1",
+        })
+        self.assertIn(b"article level note", private_export.content)
+        self.assertIn(b"> legacy quote", private_export.content)
         created = self.post({
             "story_hash": self.story.story_hash,
             "action": "create",

@@ -471,6 +471,19 @@ class ResearchTests(TestCase):
         self.assertIn("changed", result)
         model.assert_not_called()
 
+    def test_notes_fingerprints_match_for_selected_document_without_notes(self):
+        story_hash = self.stories[0].story_hash
+        groups, stats = research.load_selected_groups(self.user, [story_hash], include_notes=True)
+        manifest = research.build_manifest(self.user, groups, "Q", True, stats)
+        rebuilt, rebuilt_stats = research.groups_from_manifest(manifest, self.user, include_notes=True)
+        self.assertEqual(len(rebuilt), 1)
+        self.assertEqual(rebuilt_stats.get("used"), 1)
+        self.assertFalse(rebuilt_stats.get("notes_changed"))
+        self.assertEqual(
+            manifest["filters"]["notes_fingerprints"][story_hash],
+            research.digest_text(""),
+        )
+
     def test_manifest_key_changes_when_notes_authorization_changes(self):
         story_hash = self.stories[0].story_hash
         saved = MStarredStory.objects.create(

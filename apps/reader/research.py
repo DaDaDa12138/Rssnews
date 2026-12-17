@@ -61,7 +61,7 @@ class ResearchStory:
 
     def __init__(self, base, note="", saved=False, in_library=True):
         self._base = base
-        self._research_notes_hash = digest_text(note) if note else ""
+        self._research_notes_hash = digest_text(note)
         self._research_base = base
         self.story_hash = getattr(base, "story_hash", "") or ""
         self.story_title = getattr(base, "story_title", "") or ""

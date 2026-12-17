@@ -320,7 +320,7 @@ def _resolve_range(user, range_type, q="", tag="", scope="saved", source=None):
         selected = hashes[:limit]
         rows, _missing = _resolve_selected(user, selected)
         total_available = len(hashes)
-        scope_note = "Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100)."
+        scope_note = gettext("Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100).")
     elif range_type == "search":
         text, embedded_tag = _parse_search_query(q)
         tag = tag or embedded_tag
@@ -377,7 +377,7 @@ def _resolve_range(user, range_type, q="", tag="", scope="saved", source=None):
             total_available += article_total
         bounded = len(rows) > limit or total_available > limit
         rows = rows[:limit]
-        scope_note = "Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot."
+        scope_note = gettext("Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot.")
     else:
         raise ArchiveError(gettext("Choose selected stories, a search range, or a tag range."))
     return rows, {
@@ -395,7 +395,7 @@ def _build_article_preview(user, hashes=None, range_type=None, q="", tag="", sco
             "requested_count": len(hashes),
             "total_available": len(rows),
             "bounded": False,
-            "scope_note": "Only stories saved by you or present in your active subscriptions are included.",
+            "scope_note": gettext("Only stories saved by you or present in your active subscriptions are included."),
             "omitted_count": len(missing),
         }
     else:
@@ -417,11 +417,11 @@ def _build_article_preview(user, hashes=None, range_type=None, q="", tag="", sco
     if meta.get("omitted_count"):
         omissions.append("%s selected stories were unavailable or not yours." % meta["omitted_count"])
     if meta.get("bounded"):
-        omissions.append("Only the first %s records are included; narrow the range for a complete export." % MAX_ARCHIVE_ITEMS)
+        omissions.append(gettext("Only the first %s records are included; narrow the range for a complete export.") % MAX_ARCHIVE_ITEMS)
     if not include_private and private_available:
-        omissions.append("Private notes, highlights, and personal tags are excluded.")
+        omissions.append(gettext("Private notes, highlights, and personal tags are excluded."))
     if not include_excerpt and excerpt_available:
-        omissions.append("Article bodies are not included; public excerpts are optional.")
+        omissions.append(gettext("Article bodies are not included; public excerpts are optional."))
     return {
         "kind": "articles",
         "count": len(records),
@@ -485,13 +485,13 @@ def _build_digest_preview(user, digest_id, include_private=False):
         fields.insert(2, "answer_or_summary")
     omissions = []
     if requires_private and not include_private:
-        omissions.append("The answer or summary may contain private notes; it is omitted unless you explicitly include private material.")
+        omissions.append(gettext("The answer or summary may contain private notes; it is omitted unless you explicitly include private material."))
     if not include_private:
-        omissions.append("Private notes and highlights are excluded.")
+        omissions.append(gettext("Private notes and highlights are excluded."))
     if requires_private:
-        provenance = "This answer may include private notes or highlights; explicit permission is required to export its content."
+        provenance = gettext("This answer may include private notes or highlights; explicit permission is required to export its content.")
     else:
-        provenance = "The record explicitly says its provider context did not include notes."
+        provenance = gettext("The record explicitly says its provider context did not include notes.")
     return {
         "kind": kind,
         "digest_id": digest.pk,
@@ -506,7 +506,7 @@ def _build_digest_preview(user, digest_id, include_private=False):
         "total_available": 1,
         "requested_count": 1,
         "bounded": False,
-        "scope_note": "Only your own digest is exported; source links are metadata, not fetched content.",
+        "scope_note": gettext("Only your own digest is exported; source links are metadata, not fetched content."),
         "limit": 1,
     }
 
@@ -601,7 +601,7 @@ def _render_article_markdown(record):
 def _render_sources_markdown(sources):
     lines = ["## Sources", ""]
     for index, source in enumerate(sources, 1):
-        title = _one_line(source.get("title")) or ("Source %s (title unavailable)" % index)
+        title = _one_line(source.get("title")) or gettext("Source %s (title unavailable)") % index
         permalink = _safe_url(source.get("permalink"))
         line = "%s. %s" % (index, _md_link(title, permalink))
         feed_id = source.get("feed_id")
@@ -624,14 +624,14 @@ def _render_sources_markdown(sources):
             line += " — " + ", ".join(flags)
         lines.append(line)
     if not sources:
-        lines.append("No source metadata was saved with this record.")
+        lines.append(gettext("No source metadata was saved with this record."))
     lines.append("")
     return lines
 
 
 def _render_research_markdown(digest, include_private):
     options = digest.options or {}
-    question = _one_line(options.get("question")) or "Research question unavailable"
+    question = _one_line(options.get("question")) or gettext("Research question unavailable")
     requires_private = _digest_requires_private(digest)
     lines = [
         "# Research answer: %s" % _sanitize_markdown(question),
@@ -892,9 +892,9 @@ def build_export(user, snapshot):
         if omission_note:
             omissions.append(omission_note)
         if record.get("has_private") and not include_private:
-            omissions.append("Private notes, highlights, and personal tags are excluded.")
+            omissions.append(gettext("Private notes, highlights, and personal tags are excluded."))
         if record.get("has_excerpt") and not include_excerpt:
-            omissions.append("Article bodies are not included; public excerpts are optional.")
+            omissions.append(gettext("Article bodies are not included; public excerpts are optional."))
         record["omissions"] = omissions
     if len(records) == 1:
         content, filename = _single_markdown("articles", records[0]["title"], records[0], generated_at)

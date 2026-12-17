@@ -133,8 +133,6 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
 
         if (action == 'refresh') {
             $('.NB-feedbar .NB-toolbar-refresh').trigger('click');
-        } else if (action == 'translate') {
-            $('.NB-feedbar .NB-toolbar-translate').trigger('click');
         } else if (action == 'mark-read') {
             $('.NB-feedbar .NB-feedbar-mark-feed-read').trigger('click');
         } else if (action == 'search') {
@@ -194,11 +192,6 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
             var active = $(this).attr('data-sheet-view') == view;
             $(this).toggleClass('NB-active', active).attr('aria-pressed', active ? 'true' : 'false');
         });
-
-        var translating = $('.NB-feedbar .NB-toolbar-translate').attr('aria-pressed') == 'true';
-        this.$('[data-sheet-action="translate"]')
-            .toggleClass('NB-active', translating)
-            .attr('aria-pressed', translating ? 'true' : 'false');
 
         // Only rivers and folders carry the mark-read control; a single feed
         // has nothing to mark, so the row disappears instead of doing nothing.

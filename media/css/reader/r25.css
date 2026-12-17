@@ -1,0 +1,940 @@
+/* ==========================================================================
+   R25 Design System 2.0 — desktop reading workspace
+   Loaded after tokens.css and modern.css. New rules read tokens only.
+   ========================================================================== */
+
+:root {
+    --nb-radius-12: 12px;
+    --nb-radius-16: 16px;
+}
+
+/* ---- Shared navigation rail -------------------------------------------- */
+@media (min-width: 769px) {
+    :root {
+        --nb-rail-w: 184px;
+    }
+
+    /* The home viewer sits below the shared 56px article toolbar. Without
+       this offset the home search and stats render under the feedbar. */
+    #NB-splash {
+        inset-block-start: 56px;
+    }
+
+    #NB-splash > .NB-home {
+        margin-inline: var(--nb-space-4);
+    }
+
+    body.NB-rail-collapsed {
+        --nb-rail-w: 60px;
+    }
+
+    #NB-rail {
+        align-items: stretch;
+        gap: var(--nb-space-1);
+        padding: var(--nb-space-3) var(--nb-space-2) var(--nb-space-2);
+    }
+
+    .NB-rail-logo {
+        align-self: flex-start;
+        margin: 0 0 var(--nb-space-3) 12px;
+        border-radius: var(--nb-radius-sm);
+    }
+
+    .NB-rail-collapse {
+        position: absolute;
+        inset-block-start: 15px;
+        inset-inline-end: 10px;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--nb-radius-sm);
+        background: transparent;
+        color: var(--nb-rail-fg);
+        cursor: pointer;
+    }
+
+    .NB-rail-collapse:hover {
+        background: var(--nb-rail-bg-hover);
+        color: var(--nb-rail-fg-active);
+    }
+
+    .NB-rail-collapse svg {
+        transition: transform var(--nb-dur-fast) var(--nb-ease);
+    }
+
+    .NB-rail-items {
+        align-items: stretch;
+        gap: 2px;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+    }
+
+    .NB-rail-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .NB-rail-group + .NB-rail-group {
+        margin-top: var(--nb-space-2);
+        padding-top: var(--nb-space-2);
+        border-top: 1px solid var(--nb-rail-border);
+    }
+
+    .NB-rail-group-label {
+        padding: 2px 12px 4px;
+        color: var(--nb-rail-fg);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        line-height: 1.2;
+        text-transform: uppercase;
+        opacity: .72;
+    }
+
+    .NB-rail-group-add {
+        margin-top: var(--nb-space-2);
+        padding-top: var(--nb-space-2);
+        border-top: 1px solid var(--nb-rail-border);
+    }
+
+    #NB-rail .NB-rail-item {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: var(--nb-space-2);
+        width: 100%;
+        height: 36px;
+        min-height: 36px;
+        padding: 0 10px;
+        border-radius: var(--nb-radius-sm);
+        text-align: start;
+    }
+
+    #NB-rail .NB-rail-item img {
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+    }
+
+    #NB-rail .NB-rail-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: inherit;
+        font-size: 13px;
+        font-weight: 550;
+        line-height: 1.25;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #NB-rail .NB-rail-badge {
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        margin-inline-start: auto;
+        padding: 0 6px;
+        border-radius: var(--nb-radius-pill);
+        background: var(--nb-rail-badge-bg);
+        color: var(--nb-rail-badge-fg);
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    #NB-rail .NB-rail-badge.NB-hidden {
+        display: none;
+    }
+
+    #NB-rail .NB-rail-footer {
+        align-items: stretch;
+        gap: 2px;
+        padding-top: var(--nb-space-2);
+        border-top: 1px solid var(--nb-rail-border);
+    }
+
+    #NB-rail .NB-rail-avatar img {
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--nb-radius-sm);
+        object-fit: cover;
+    }
+
+    #NB-rail .NB-rail-item-small {
+        height: 32px;
+        min-height: 32px;
+    }
+
+    body.NB-rail-collapsed #NB-rail {
+        align-items: center;
+        padding-inline: 6px;
+    }
+
+    body.NB-rail-collapsed .NB-rail-logo {
+        align-self: center;
+        margin-inline: 0;
+    }
+
+    body.NB-rail-collapsed .NB-rail-collapse {
+        inset-inline-end: 4px;
+    }
+
+    body.NB-rail-collapsed .NB-rail-collapse svg {
+        transform: rotate(180deg);
+    }
+
+    body.NB-rail-collapsed .NB-rail-group {
+        align-items: center;
+    }
+
+    body.NB-rail-collapsed .NB-rail-group-label,
+    body.NB-rail-collapsed .NB-rail-label,
+    body.NB-rail-collapsed .NB-rail-badge {
+        display: none;
+    }
+
+    body.NB-rail-collapsed #NB-rail .NB-rail-item {
+        justify-content: center;
+        width: 40px;
+        padding: 0;
+    }
+
+    body.NB-rail-collapsed #NB-rail .NB-rail-item img {
+        flex-basis: 20px;
+        width: 20px;
+        height: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    #NB-rail .NB-rail-collapse,
+    #NB-rail .NB-rail-group-label {
+        display: none;
+    }
+
+    #NB-rail .NB-rail-group {
+        display: contents;
+    }
+
+    #NB-rail .NB-rail-items {
+        flex-direction: row;
+    }
+}
+
+/* ---- Shared shell and top bar ------------------------------------------ */
+.NB-app-topbar {
+    min-height: 56px;
+    padding-inline: clamp(16px, 3vw, 32px);
+    background: var(--nb-surface);
+}
+
+.NB-app-content {
+    max-width: 1440px;
+    padding: clamp(22px, 3vw, 40px) clamp(16px, 3vw, 32px) 80px;
+}
+
+.NB-app-content h1 {
+    margin: 0;
+    color: var(--nb-text);
+    font-size: clamp(23px, 2.2vw, 30px);
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+}
+
+.NB-app-content h2 {
+    color: var(--nb-text);
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+.NB-app-content p {
+    line-height: 1.6;
+}
+
+.NB-app-content .NB-button,
+.NB-app-content button {
+    min-height: 34px;
+    border-radius: var(--nb-radius-sm);
+    font: inherit;
+}
+
+.NB-app-topbar .NB-app-icon-button,
+.NB-app-topbar .NB-app-avatar {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--nb-radius-sm);
+}
+
+.NB-app-topbar .NB-app-brand-name {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.NB-app-topbar .NB-app-section {
+    color: var(--nb-text-2);
+    font-weight: 550;
+}
+
+/* Every app tab strip shares one shape and one active treatment. */
+.NB-app-tabs {
+    position: static;
+    gap: 2px;
+    margin: 18px 0 24px;
+    padding: 4px;
+    border-radius: var(--nb-radius-md);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+.NB-app-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: var(--nb-radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.NB-app-tabs a.NB-active {
+    background: var(--nb-accent-soft);
+    color: var(--nb-accent);
+}
+
+.NB-app-content input[type="search"],
+.NB-app-content input[type="text"],
+.NB-app-content select {
+    min-height: 34px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+}
+
+.NB-app-content :is(a, button, input, select, textarea, summary):focus-visible,
+.NB-rail-collapse:focus-visible,
+.NB-story-translate:focus-visible,
+.NB-digest-page :is(a, button, input, select, summary):focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+}
+
+/* Search, topics and knowledge workspace headers share one vertical rhythm. */
+.NB-search-app,
+.NB-knowledge,
+.NB-briefs-workspace {
+    width: 100%;
+}
+
+.NB-search-head,
+.NB-knowledge-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--nb-space-4);
+    margin-bottom: var(--nb-space-5);
+}
+
+.NB-search-head .NB-app-kicker,
+.NB-briefs-heading .NB-app-kicker {
+    color: var(--nb-accent);
+}
+
+.NB-search-form {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+.NB-search-main input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 15px;
+}
+
+.NB-search-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 14px 0 22px;
+}
+
+.NB-search-scope {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--nb-text-2);
+    cursor: pointer;
+    padding: 6px 12px;
+}
+
+.NB-search-scope.NB-active {
+    border-color: var(--nb-border);
+    background: var(--nb-surface);
+    color: var(--nb-accent);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+.NB-topics-panel,
+.NB-search-follow-panel {
+    margin-bottom: 20px;
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+.NB-search-actions,
+.NB-search-selection,
+.NB-knowledge-selection {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+}
+
+.NB-knowledge-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+    padding: 12px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+}
+
+.NB-knowledge-list {
+    margin-top: 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    overflow: hidden;
+}
+
+.NB-knowledge-item {
+    padding: 16px;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-knowledge-item:last-child {
+    border-bottom: 0;
+}
+
+/* ---- Reading toolbar and article translation --------------------------- */
+.NB-feedbar {
+    min-height: 52px;
+    border-bottom: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+}
+
+#story_taskbar {
+    gap: 4px;
+}
+
+#story_taskbar .NB-toolbar-search-open,
+#story_taskbar .NB-toolbar-refresh,
+#story_taskbar .NB-taskbar-options-container,
+#story_taskbar .NB-toolbar-layout-toggle {
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: var(--nb-radius-sm);
+}
+
+.NB-story-translate {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: 8px 0 0;
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.NB-story-translate:hover,
+.NB-story-translate[aria-pressed="true"] {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
+.NB-story-translate.NB-loading {
+    opacity: .7;
+}
+
+.NB-story-translate-icon {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.NB-feed-story-header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: var(--nb-content-max);
+    margin-inline: auto;
+}
+
+.NB-feed-story-header-row .NB-feed-story-feed {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: auto;
+    margin-inline: 0;
+}
+
+.NB-feed-story-header-tools {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* ---- Grid: columns follow the real main-pane width --------------------- */
+#story_titles.NB-layout-grid {
+    container-type: inline-size;
+    container-name: story-titles;
+}
+
+@container story-titles (max-width: 559px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 16px;
+    }
+}
+
+@container story-titles (min-width: 560px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 18px 20px 28px;
+    }
+}
+
+@container story-titles (min-width: 800px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        padding: 20px 22px 30px;
+    }
+}
+
+@container story-titles (min-width: 1100px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@container story-titles (min-width: 1400px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 20px;
+        padding: 22px 24px 32px;
+    }
+}
+
+@container story-titles (min-width: 1700px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+#story_titles.NB-layout-grid > .NB-story-titles {
+    align-items: stretch;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+#story_titles.NB-layout-grid .NB-grid-card:hover {
+    border-color: var(--nb-border-strong);
+    box-shadow: var(--nb-shadow-md);
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-media {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--nb-surface-2);
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 13px 15px 9px;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card .NB-story-feed {
+    margin-bottom: 7px;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card .NB-storytitles-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    -webkit-line-clamp: 3;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card .NB-storytitles-content-preview {
+    margin-top: 7px;
+    font-size: 13px;
+    line-height: 1.55;
+    -webkit-line-clamp: 3;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding: 9px 15px 11px;
+    border-top: 1px solid var(--nb-border);
+    color: var(--nb-meta);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-actions {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    inset-inline-end: 8px;
+    gap: 4px;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-action {
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: var(--nb-radius-sm);
+    background: color-mix(in srgb, var(--nb-surface) 90%, transparent);
+    backdrop-filter: blur(6px);
+}
+
+/* ---- AI summary workspace ---------------------------------------------- */
+.NB-digest-page {
+    background: var(--nb-bg);
+}
+
+.NB-digest-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    padding: 10px var(--nb-space-5) 0;
+    border-bottom: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+}
+
+.NB-digest-tab {
+    position: relative;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--nb-radius-sm) var(--nb-radius-sm) 0 0;
+    background: transparent;
+    color: var(--nb-text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.NB-digest-tab.NB-active {
+    background: var(--nb-surface-2);
+    color: var(--nb-accent);
+}
+
+.NB-digest-header {
+    align-items: center;
+    min-height: 56px;
+    padding: 12px var(--nb-space-5);
+    background: var(--nb-surface);
+}
+
+.NB-digest-title {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+}
+
+.NB-digest-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.NB-digest-controls select,
+.NB-digest-lang-summary {
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.NB-digest-generate,
+.NB-digest-preview {
+    min-height: 34px;
+    padding: 6px 14px;
+    border-radius: var(--nb-radius-sm);
+    font-size: 12px;
+}
+
+.NB-digest-preview {
+    border: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+    color: var(--nb-text-2);
+    cursor: pointer;
+}
+
+.NB-digest-body {
+    min-height: 0;
+    background: var(--nb-bg);
+}
+
+.NB-digest-picker {
+    width: 300px;
+    flex-basis: 300px;
+    background: var(--nb-surface);
+}
+
+.NB-digest-search {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: var(--nb-radius-sm);
+}
+
+.NB-digest-search:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 1px;
+}
+
+.NB-digest-picker-actions button {
+    min-height: 28px;
+    padding: 2px 6px;
+    border-radius: var(--nb-radius-sm);
+}
+
+.NB-digest-main {
+    min-width: 0;
+    max-width: 980px;
+    padding: 24px clamp(18px, 3vw, 40px) 56px;
+}
+
+.NB-digest-intro,
+.NB-digest-result,
+.NB-digest-history {
+    max-width: 900px;
+}
+
+.NB-digest-intro h2 {
+    margin-top: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+}
+
+.NB-digest-preview-card,
+.NB-digest-result {
+    border-radius: var(--nb-radius-md);
+    box-shadow: var(--nb-shadow-sm);
+}
+
+.NB-digest-preview-card {
+    border: 1px solid var(--nb-border);
+    background: var(--nb-surface);
+}
+
+.NB-digest-history {
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    box-shadow: var(--nb-shadow-sm);
+    padding: 8px;
+}
+
+.NB-digest-history-row {
+    border-radius: var(--nb-radius-sm);
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-intro,
+.NB-digest-page.NB-digest-history-mode .NB-digest-result {
+    display: none;
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-history {
+    display: block;
+}
+
+.NB-digest-page .NB-digest-history.NB-hidden {
+    display: none;
+}
+
+.NB-digest-history-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-digest-history-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.NB-digest-history-head span {
+    color: var(--nb-meta);
+    font-size: 12px;
+}
+
+@media (max-width: 900px) {
+    .NB-digest-main {
+        padding: 18px 16px 44px;
+    }
+
+    .NB-digest-picker {
+        width: 240px;
+        flex-basis: 240px;
+    }
+
+    .NB-digest-tabs {
+        padding-inline: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .NB-digest-page {
+        inset-inline-start: 0;
+        inset-block-end: 60px;
+    }
+
+    .NB-digest-body {
+        flex-direction: column;
+    }
+
+    .NB-digest-picker {
+        width: 100%;
+        max-height: 38vh;
+        flex: 0 0 auto;
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--nb-border);
+    }
+
+    .NB-app-topbar {
+        padding-inline: 12px;
+    }
+
+    .NB-app-content {
+        padding: 18px 12px 64px;
+    }
+
+    .NB-feed-story-header-tools {
+        display: none;
+    }
+
+    .NB-search-head,
+    .NB-knowledge-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-rail-collapse svg,
+    #story_titles.NB-layout-grid .NB-grid-card {
+        transition: none;
+    }
+}
+
+/* Reading mode belongs to the article/More sheet, not the list toolbar. */
+#story_taskbar .NB-taskbar-view {
+    display: none;
+}
+
+/* R25: one desktop toolbar language. Reading modes and the layout list
+   collapse into the More sheet and layout popover; the bar keeps search,
+   refresh, mark-read, layout, and overflow. */
+@media (min-width: 769px) {
+    #story_taskbar .NB-taskbar-view,
+    #story_taskbar .NB-taskbar-layout,
+    #story_taskbar .NB-taskbar-options-container {
+        display: none;
+    }
+
+    .NB-toolbar-actions .NB-toolbar-layout-toggle,
+    .NB-toolbar-actions .NB-toolbar-more {
+        display: inline-flex;
+    }
+
+    .NB-toolbar-actions .NB-toolbar-layout-toggle {
+        order: 4;
+    }
+}
+
+.NB-preference-manage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    max-width: 430px;
+}
+
+/* The dashboard sits above the reader panes; their resize rails must not draw
+   through the reading overview. */
+body:has(#NB-home) .NB-pane-resizer-x {
+    display: none;
+}

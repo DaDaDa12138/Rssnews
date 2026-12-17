@@ -10,7 +10,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     el: 'body',
 
     events: {
-        'click .NB-toolbar-translate': 'toggle',
+        'click .NB-story-translate': 'toggle',
         'click .NB-ai-translation-mode': 'set_mode',
         'click .NB-ai-translation-retry': 'retry',
         'click .NB-ai-translation-cancel': 'cancel'
@@ -78,7 +78,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     },
 
     render_button_state: function () {
-        var $button = this.$('.NB-toolbar-translate');
+        var $button = this.$('.NB-story-translate');
         if (!$button.length) return;
         var story = this.current_story();
         var active = this.is_active();
@@ -98,7 +98,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
             .attr('aria-pressed', active ? 'true' : 'false')
             .attr('aria-label', label)
             .toggleClass('NB-hidden', !story);
-        $button.find('.NB-toolbar-translate-label').text(label);
+        $button.find('.NB-story-translate-label').text(label);
     },
 
     // story_detail_view.js attaches handlers after rendering the selected story.
@@ -159,8 +159,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         if (!story || !$content.length) return;
         var hash = story.get('story_hash');
         this.loading = true;
-        var $button = this.$('.NB-toolbar-translate').addClass('NB-loading');
-        $button.find('.NB-toolbar-translate-label').text(gettext('Translating…'));
+        var $button = this.$('.NB-story-translate').addClass('NB-loading');
+        $button.find('.NB-story-translate-label').text(gettext('Translating…'));
 
         $.ajax({
             url: NEWSBLUR.URLs['translate-article'],
@@ -240,7 +240,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         }
         $progress.text(gettext('Translating…') + ' ' + done + '/' + total);
         this.$('.NB-story-mobile-translate').attr('aria-busy', 'true');
-        this.$('.NB-toolbar-translate-label').text(
+        this.$('.NB-story-translate-label').text(
             total ? gettext('Translating…') + ' ' + done + '/' + total : gettext('Translating…')
         );
         var $content = this.detail_content();

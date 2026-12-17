@@ -137,6 +137,9 @@
   </section>
 
   <div class="NB-splash-modules">
+    <div id="NB-dashboard-manage" style="display:none">
+      {% render_manage_module %}
+    </div>
     <div class="NB-modules-center">
 
         {% render_dashboard_rivers_left dashboard_rivers %}
@@ -149,7 +152,6 @@
 
         <div class="NB-dashboard-account">
             
-            {% render_manage_module %}
         </div>
 
     </div>

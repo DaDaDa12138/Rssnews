@@ -102,6 +102,7 @@ stylesheets:
     - css/reader/grid.css
     - css/reader/tokens.css
     - css/reader/modern.css
+    - css/reader/r25.css
   # Account pages (login, signup, welcome, password reset, account deletion) never
   # render the reader shell. They only need the base reset, the splash footer, the
   # static card rules, and the modal button styles, so they skip the ~600 KB reader bundle.

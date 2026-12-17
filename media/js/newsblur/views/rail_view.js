@@ -11,15 +11,47 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
     el: '#NB-rail',
 
     events: {
-        'click .NB-rail-item': 'handle_item_click'
+        'click .NB-rail-item': 'handle_item_click',
+        'click .NB-rail-collapse': 'toggle_collapsed'
     },
+
+    STORAGE_KEY: 'nb-rail-collapsed',
 
     initialize: function () {
         this.listenTo(NEWSBLUR.assets.folders, 'reset change add remove', this.update_counts);
         this.listenTo(NEWSBLUR.assets.feeds, 'reset change add remove', this.update_counts);
         this.listenTo(NEWSBLUR.assets.stories, 'change:read_status', this.update_counts);
         this.update_counts();
+        this.restore_collapsed();
         this.track_navigation();
+    },
+
+    restore_collapsed: function () {
+        var collapsed = false;
+        try {
+            collapsed = window.localStorage.getItem(this.STORAGE_KEY) === '1';
+        } catch (e) {}
+        this.set_collapsed(collapsed);
+    },
+
+    toggle_collapsed: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.set_collapsed(!$('body').hasClass('NB-rail-collapsed'));
+    },
+
+    set_collapsed: function (collapsed) {
+        $('body').toggleClass('NB-rail-collapsed', collapsed);
+        this.$('.NB-rail-collapse')
+            .attr('aria-expanded', collapsed ? 'false' : 'true')
+            .attr('title', collapsed ? gettext('Expand navigation') : gettext('Collapse navigation'))
+            .attr('aria-label', collapsed ? gettext('Expand navigation') : gettext('Collapse navigation'));
+        try {
+            window.localStorage.setItem(this.STORAGE_KEY, collapsed ? '1' : '0');
+        } catch (e) {}
+        if (NEWSBLUR.reader && NEWSBLUR.reader.resize) {
+            NEWSBLUR.reader.resize();
+        }
     },
 
     // The rail has to follow every route, not just its own clicks: opening a

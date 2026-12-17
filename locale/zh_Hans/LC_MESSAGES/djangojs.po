@@ -8966,3 +8966,25 @@ msgstr "关于"
 #: R24 about/version
 msgid "Deployed build identity"
 msgstr "已部署构建信息"
+
+#: R25 digest workspace tabs
+msgid "New summary"
+msgstr "新建摘要"
+
+msgid "Generation history"
+msgstr "生成历史"
+
+msgid "No digest calls are made by opening history."
+msgstr "打开历史不会发起任何摘要生成调用。"
+
+msgid "Trainer"
+msgstr "训练器"
+
+msgid "Import sites"
+msgstr "导入网站"
+
+msgid "Management"
+msgstr "管理"
+
+msgid "Manage sites, statistics, filters and keyboard shortcuts"
+msgstr "管理网站、统计、过滤器与键盘快捷键"

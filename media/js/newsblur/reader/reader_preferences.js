@@ -29,6 +29,24 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         this.original_preferences = this.serialize_preferences();
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
+        this.$modal.on('click', '.NB-preference-manage-action', function(e) {
+            e.preventDefault();
+            var action = $(this).attr('data-manage-action');
+            $.modal.close();
+            _.defer(function() {
+                var reader = NEWSBLUR.reader;
+                if (!reader) return;
+                if (action === 'statistics') {
+                    var firstFeed = NEWSBLUR.assets.feeds && NEWSBLUR.assets.feeds.first();
+                    reader.open_feed_statistics_modal(firstFeed && firstFeed.id);
+                }
+                else if (action === 'keyboard') reader.open_keyboard_shortcuts_modal();
+                else if (action === 'organizer') reader.open_organizer_modal();
+                else if (action === 'mute') reader.open_feedchooser_modal();
+                else if (action === 'trainer') reader.open_trainer_modal();
+                else if (action === 'import') window.location.href = NEWSBLUR.URLs['opml-upload'];
+            });
+        });
     },
 
     make_modal: function () {
@@ -60,6 +78,20 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                         $.make('div', { className: 'NB-preference-label' }, [
                             gettext('Disk usage'),
                             $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-preference NB-preference-manage' }, [
+                        $.make('div', { className: 'NB-preference-options NB-preference-manage-actions' }, [
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'statistics' }, gettext('Statistics')),
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'keyboard' }, gettext('Keyboard')),
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'organizer' }, gettext('Organize Sites')),
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'mute' }, gettext('Mute Sites')),
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'trainer' }, gettext('Trainer')),
+                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'import' }, gettext('Import sites'))
+                        ]),
+                        $.make('div', { className: 'NB-preference-label' }, [
+                            gettext('Management'),
+                            $.make('div', { className: 'NB-preference-sublabel' }, gettext('Manage sites, statistics, filters and keyboard shortcuts'))
                         ])
                     ]),
                     $.make('div', { className: 'NB-preference NB-preference-about' }, [

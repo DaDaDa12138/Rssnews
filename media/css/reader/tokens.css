@@ -16,11 +16,11 @@
 
 :root {
     /* ---- Brand / accent ---- */
-    --nb-accent: #1875F3;
-    --nb-accent-hover: #0F63D6;
-    --nb-accent-press: #0A54B8;
-    --nb-accent-soft: #E8F1FE;
-    --nb-accent-soft-2: #F2F7FF;
+    --nb-accent: #1765C1;
+    --nb-accent-hover: #1254A0;
+    --nb-accent-press: #0E4484;
+    --nb-accent-soft: #E7F0FC;
+    --nb-accent-soft-2: #F0F6FE;
     --nb-on-accent: #FFFFFF;
 
     /* ---- Account / static pages ---- */
@@ -32,37 +32,37 @@
     --nb-static-error: #FFB4A8;
 
     /* ---- Surfaces ---- */
-    --nb-bg: #F7F8FA;
+    --nb-bg: #F4F6F9;
     --nb-surface: #FFFFFF;
-    --nb-surface-2: #F3F5F8;
-    --nb-surface-3: #EDF0F4;
-    --nb-hover: #F1F5FB;
-    --nb-active: #E8F1FE;
+    --nb-surface-2: #F0F3F7;
+    --nb-surface-3: #E7ECF3;
+    --nb-hover: #EDF3FB;
+    --nb-active: #E7F0FC;
 
     /* ---- Lines ---- */
-    --nb-border: #E6E9EF;
-    --nb-border-strong: #D5DAE3;
+    --nb-border: #DCE3EB;
+    --nb-border-strong: #C5D0DE;
 
     /* ---- Text ---- */
-    --nb-text: #16191D;
-    --nb-text-2: #4B5563;
-    --nb-meta: #6B7280;
+    --nb-text: #182639;
+    --nb-text-2: #4F6076;
+    --nb-meta: #64748B;
     --nb-text-invert: #FFFFFF;
 
     /* ---- Navigation rail ---- */
-    --nb-rail-bg: #12335F;
-    --nb-rail-bg-hover: rgba(255, 255, 255, .10);
-    --nb-rail-bg-active: rgba(255, 255, 255, .16);
-    --nb-rail-fg: #B9CBE8;
+    --nb-rail-bg: #182639;
+    --nb-rail-bg-hover: rgba(255, 255, 255, .08);
+    --nb-rail-bg-active: rgba(255, 255, 255, .14);
+    --nb-rail-fg: #B6C2D1;
     --nb-rail-fg-active: #FFFFFF;
     --nb-rail-badge-bg: #FFFFFF;
-    --nb-rail-badge-fg: #12335F;
+    --nb-rail-badge-fg: #182639;
     --nb-rail-border: rgba(255, 255, 255, .10);
 
     /* ---- Radii ---- */
     --nb-radius-xs: 4px;
     --nb-radius-sm: 6px;
-    --nb-radius-md: 8px;
+    --nb-radius-md: 10px;
     --nb-radius-lg: 12px;
     --nb-radius-xl: 16px;
     --nb-radius-pill: 999px;
@@ -83,13 +83,13 @@
     --nb-shadow-lg: 0 12px 28px rgba(16, 24, 40, .14);
 
     /* ---- Layout metrics ---- */
-    --nb-rail-w: 76px;
+    --nb-rail-w: 184px;
     /* Height of the rail when it is a bottom bar (phones). Zero while the rail
        is a column, so overlays can use it in calc() at every width. */
     --nb-rail-h: 0px;
     --nb-toolbar-h: 56px;
     --nb-sidebar-row-h: 34px;
-    --nb-content-max: 700px;
+    --nb-content-max: 1440px;
     --nb-feed-icon-size: 16px;
 
     /* ---- Typography ---- */
@@ -115,7 +115,7 @@
     --nb-lh-relaxed: 1.65;
     /* Reading measure: how wide a line of body copy is allowed to get. 42rem is
        the classic 66-75 character line; body.NB-measure-* overrides it. */
-    --nb-reading-measure: 42rem;
+    --nb-reading-measure: 48rem;
 
     /* ---- Motion ---- */
     --nb-ease: cubic-bezier(.2, .7, .3, 1);
@@ -128,35 +128,35 @@
    at runtime, so these overrides are the only place dark mode needs to know
    about the new shell. */
 body.NB-dark {
-    --nb-accent: #4C9AFF;
-    --nb-accent-hover: #6FB0FF;
-    --nb-accent-press: #3C88EA;
-    --nb-accent-soft: #16273D;
-    --nb-accent-soft-2: #131E2C;
-    --nb-on-accent: #08121F;
+    --nb-accent: #79AEFF;
+    --nb-accent-hover: #9CC3FF;
+    --nb-accent-press: #5B98F0;
+    --nb-accent-soft: #233F63;
+    --nb-accent-soft-2: #182D47;
+    --nb-on-accent: #0B1520;
 
-    --nb-bg: #121417;
-    --nb-surface: #1A1D22;
-    --nb-surface-2: #20242A;
-    --nb-surface-3: #262B32;
-    --nb-hover: #232830;
-    --nb-active: #1B2C42;
+    --nb-bg: #141A24;
+    --nb-surface: #1D2633;
+    --nb-surface-2: #243041;
+    --nb-surface-3: #2B394B;
+    --nb-hover: #2A3647;
+    --nb-active: #233F63;
 
-    --nb-border: #2A2F37;
-    --nb-border-strong: #3A414B;
+    --nb-border: #39475B;
+    --nb-border-strong: #4C5D73;
 
-    --nb-text: #E8EAEE;
-    --nb-text-2: #B4BBC6;
-    --nb-meta: #939CAA;
-    --nb-text-invert: #121417;
+    --nb-text: #EEF2F8;
+    --nb-text-2: #B6C2D1;
+    --nb-meta: #95A4B8;
+    --nb-text-invert: #141A24;
 
-    --nb-rail-bg: #0D1A2E;
+    --nb-rail-bg: #111A27;
     --nb-rail-bg-hover: rgba(255, 255, 255, .07);
     --nb-rail-bg-active: rgba(255, 255, 255, .13);
-    --nb-rail-fg: #A9BCD8;
+    --nb-rail-fg: #B6C2D1;
     --nb-rail-fg-active: #FFFFFF;
-    --nb-rail-badge-bg: #4C9AFF;
-    --nb-rail-badge-fg: #08121F;
+    --nb-rail-badge-bg: #79AEFF;
+    --nb-rail-badge-fg: #0B1520;
     --nb-rail-border: rgba(255, 255, 255, .08);
 
     --nb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);

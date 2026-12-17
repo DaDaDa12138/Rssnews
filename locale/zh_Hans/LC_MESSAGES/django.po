@@ -4179,6 +4179,9 @@ msgstr "稍后阅读 / 高亮"
 msgid "Reading"
 msgstr "阅读"
 
+msgid "Knowledge"
+msgstr "知识"
+
 msgid "Reading Archive"
 msgstr "阅读归档"
 
@@ -7776,3 +7779,59 @@ msgstr "NewsBlur 导航"
 #: R24 remaining shared controls
 msgid "I understand this topic searches all subscriptions and ignores the unsupported To date."
 msgstr "我明白此主题会搜索所有订阅，并忽略不支持的结束日期。"
+
+#: R25 archive preview
+msgid "Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100)."
+msgstr "个人标签归读者所有；归档只包含你可阅读的文章（最多 100 篇）。"
+
+#: R25 archive preview
+msgid "Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot."
+msgstr "搜索范围使用与工作区相同的、按所有者限定的已收藏/已订阅文章；预览展示确切的有界快照。"
+
+#: R25 archive preview
+msgid "Only stories saved by you or present in your active subscriptions are included."
+msgstr "仅包含你收藏的文章或你当前订阅中的文章。"
+
+#: R25 archive preview
+msgid "Only the first %s records are included; narrow the range for a complete export."
+msgstr "仅包含前 %s 条记录；缩小范围可导出完整内容。"
+
+#: R25 archive preview
+msgid "Private notes, highlights, and personal tags are excluded."
+msgstr "已排除私人笔记、划线和个人标签。"
+
+#: R25 archive preview
+msgid "Article bodies are not included; public excerpts are optional."
+msgstr "不包含文章正文；公开摘要为可选项。"
+
+#: R25 archive preview
+msgid "The answer or summary may contain private notes; it is omitted unless you explicitly include private material."
+msgstr "回答或摘要可能包含私人笔记；除非你明确包含私人内容，否则会被省略。"
+
+#: R25 archive preview
+msgid "Private notes and highlights are excluded."
+msgstr "已排除私人笔记和划线。"
+
+#: R25 archive preview
+msgid "This answer may include private notes or highlights; explicit permission is required to export its content."
+msgstr "此回答可能包含私人笔记或划线；导出其内容需要明确许可。"
+
+#: R25 archive preview
+msgid "The record explicitly says its provider context did not include notes."
+msgstr "该记录明确说明其提供方上下文不包含笔记。"
+
+#: R25 archive preview
+msgid "Only your own digest is exported; source links are metadata, not fetched content."
+msgstr "仅导出你自己的摘要；来源链接是元数据，不是抓取内容。"
+
+#: R25 archive preview
+msgid "Source %s (title unavailable)"
+msgstr "来源 %s（标题不可用）"
+
+#: R25 archive preview
+msgid "No source metadata was saved with this record."
+msgstr "此记录未保存来源元数据。"
+
+#: R25 archive preview
+msgid "Research question unavailable"
+msgstr "研究问题不可用"

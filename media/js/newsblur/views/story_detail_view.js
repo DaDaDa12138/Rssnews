@@ -431,13 +431,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // correctly in an Arabic interface and vice versa (see media/css/reader/reader_rtl.css).
     story_header_template: _.template('\
         <div class="NB-feed-story-header-feed">\
-            <% if (feed) { %>\
-                <div class="NB-feed-story-feed">\
-                    <div class="NB-feedlist-manage-icon" role="button"></div>\
-                    <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+            <div class="NB-feed-story-header-row">\
+                <% if (feed) { %>\
+                    <div class="NB-feed-story-feed">\
+                        <div class="NB-feedlist-manage-icon" role="button"></div>\
+                        <%= $.favicon_html(feed) %>\
+                        <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+                    </div>\
+                <% } %>\
+                <div class="NB-feed-story-header-tools">\
+                    <button type="button" class="NB-story-translate" aria-pressed="false" title="<%- gettext("Translate") %>">\
+                        <span class="NB-story-translate-icon" aria-hidden="true">文A</span>\
+                        <span class="NB-story-translate-label"><%- gettext("Translate") %></span>\
+                    </button>\
                 </div>\
-            <% } %>\
+            </div>\
         </div>\
         <div class="NB-feed-story-header">\
             <div class="NB-feed-story-header-info">\

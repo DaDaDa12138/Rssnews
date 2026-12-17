@@ -7752,3 +7752,27 @@ msgstr "订阅"
 #: R24 home stats
 msgid "Research"
 msgstr "研究"
+
+#: R24 remaining shared controls
+msgid "Archive selected"
+msgstr "归档所选"
+
+#: R24 remaining shared controls
+msgid "Export selected"
+msgstr "导出所选"
+
+#: R24 remaining shared controls
+msgid "No stories selected"
+msgstr "未选择文章"
+
+#: R24 remaining shared controls
+msgid "Skip to story list"
+msgstr "跳到文章列表"
+
+#: R24 remaining shared controls
+msgid "NewsBlur navigation"
+msgstr "NewsBlur 导航"
+
+#: R24 remaining shared controls
+msgid "I understand this topic searches all subscriptions and ignores the unsupported To date."
+msgstr "我明白此主题会搜索所有订阅，并忽略不支持的结束日期。"

@@ -111,3 +111,21 @@ class ReaderHomeTests(TestCase):
         self.assertIn('name="newsblur-static-version"', html)
         self.assertIn('id="NB-rail"', html)
         self.assertTrue(response.context["build_identity"]["app_version"])
+
+    def test_chinese_shared_controls_are_translated(self):
+        response = self.client.get("/search/?topics=1", HTTP_ACCEPT_LANGUAGE="zh-hans")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn("归档所选", html)
+        self.assertIn("NewsBlur 导航", html)
+        self.assertNotIn("Archive selected", html)
+
+        knowledge = self.client.get("/saved/knowledge", HTTP_ACCEPT_LANGUAGE="zh-hans")
+        self.assertEqual(knowledge.status_code, 200)
+        html = knowledge.content.decode()
+        self.assertIn("导出所选", html)
+        self.assertIn("未选择文章", html)
+        self.assertNotIn("Export selected", html)
+
+        reader = self.client.get("/reader/", HTTP_ACCEPT_LANGUAGE="zh-hans")
+        self.assertIn("跳到文章列表", reader.content.decode())

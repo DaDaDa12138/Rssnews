@@ -237,6 +237,14 @@ class Test_TopicTracking(TestCase):
         self.assertEqual(second["new_count"], 1)
         self.assertGreater(second["snapshot"]["cap_story_id"], cap)
 
+    def test_topic_new_count_truncates_at_200(self):
+        payload = self.save_topic(name="Many Python", query="title:python")
+        for index in range(205):
+            make_story(self.feed, "bulk%03d" % index, "Python bulk %03d" % index)
+        results = body_of(self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]}))
+        self.assertEqual(results["new_count"], 200)
+        self.assertTrue(results["new_count_truncated"])
+
     def test_topic_overlap_counts_late_commit_below_the_cursor(self):
         # A row committed after the high-water mark can carry an older id.
         # The bounded overlap window must expose it once, then mark it seen.

@@ -1,0 +1,238 @@
+{
+  "round": "R24",
+  "generated_at_utc": "2026-12-17T13:39:00Z",
+  "title": "真实读者入口、中文可读性与版本可见性",
+  "baseline_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "code_baseline_sha": "a0b0605fc07287522b3e628fa9a862fc8a11bb72",
+  "runtime_sha": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "runtime_tree": "50f99fbf8fa861450aef740a3ce42c5bb5391cfb",
+  "image": "rssnews/web:fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+  "image_id": "sha256:1da8aae6c523e76b9b74a85f9706821088c81fb4afe1fb31e9febee3e023aafe",
+  "docker_inspect_id": "sha256:1da8aae6c523e76b9b74a85f9706821088c81fb4afe1fb31e9febee3e023aafe",
+  "container_id": "b6fa35fffde1434264c9b4bafdbd4ba0f51ba8a079621a5132499719fc0e8178",
+  "archive_sha256": "bb0f0cf51ea4c8d558fb1a2575e410e5a60e5f5f17d025973b82fb022abbd193",
+  "static_manifest": "06f5f35ce77f26d120363585f2be6b79e1b4564fad84081263a71bb35f7eec",
+  "image_workflow": 50059818029,
+  "candidate_browser": "25/25",
+  "backup": "/srv/backups/full-20261217-211339",
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-17T13:14:56Z",
+  "migration": "none",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-17T13:14:56Z",
+    "ended_at_utc": "2026-12-17T13:37:18Z",
+    "minutes": 22.4,
+    "disk": "98G total / 38G used / 56G available (41%)",
+    "memory": "web 357.6MiB / 1GiB; node 5931M total, 2530M available",
+    "note": "Short production observation window, not 24h."
+  },
+  "release": {
+    "tag": "v0.24.0",
+    "target_sha": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+    "published_at": "2026-12-17T13:38:27Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.24.0"
+  },
+  "tests": {
+    "django_total": 930,
+    "django_seconds": 94.427,
+    "candidate_browser": "25/25",
+    "ci_run": 50059808893,
+    "release_workflow": 50059818029,
+    "targeted_r24": 6,
+    "targeted_profile": 24,
+    "local_smoke": "15/16 (service-worker flow requires HTTPS)"
+  },
+  "gates": {
+    "PASS": 8,
+    "PARTIAL": 1,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 9,
+    "partial": [
+      "R24-MOBILE-A11Y"
+    ]
+  },
+  "findings": {
+    "total": 223,
+    "historical_preserved": 218,
+    "new": 5
+  },
+  "root_cause": {
+    "confirmed": "真实 /reader/ 渲染 dashboard.xhtml + feeds_skeleton（不是 app_shell）；rail 只有 76px 图标且无 search/topics/knowledge/research case；首页没有资料概览/搜索。中文 .po 缺条目；Preferences 整批保存因 default_folder 未知被拒。",
+    "ruled_out": [
+      "生产运行旧代码（R23 镜像/静态与容器一致）",
+      "nginx 旧宿主 staticfiles.json（/static/ 反代容器）",
+      "PWA 旧 cache（cache 名含静态 manifest 摘要）"
+    ]
+  },
+  "product": {
+    "nav": {
+      "desktop_visible_labels": 10,
+      "mobile_visible_primary": 5,
+      "mobile_more": [
+        "主题",
+        "研究历史",
+        "划线与笔记"
+      ],
+      "clicks": {
+        "desktop_search_topics_research_briefs_saved_preferences": 1,
+        "mobile_primary": 1,
+        "mobile_topics_research_knowledge_via_more": 2,
+        "archive_select_export": 2
+      },
+      "fixed_all_route": "/folder/everything"
+    },
+    "home": {
+      "has_search": true,
+      "stats": [
+        "未读",
+        "订阅",
+        "主题",
+        "研究"
+      ],
+      "zero_topic_empty": "暂无主题。在搜索中关注一个主题，追踪新文章。",
+      "recent_briefs": 3,
+      "topics": 4,
+      "bounded": true
+    },
+    "routes": {
+      "search": "/search/",
+      "topics": "/search/?topics=1",
+      "research_history": "/search/?research=history",
+      "knowledge": "/saved/knowledge",
+      "briefs": "/reader/briefs"
+    },
+    "version": {
+      "meta": [
+        "newsblur-version",
+        "newsblur-runtime-commit",
+        "newsblur-static-version"
+      ],
+      "about": true,
+      "value": "0.24.0"
+    },
+    "i18n": {
+      "django_new_msgids": 28,
+      "djangojs_new_msgids": 7,
+      "compiled_mo": true,
+      "shared_controls_zh": true
+    },
+    "preferences": {
+      "fixed_default_folder": true,
+      "language_theme_save_verified": true,
+      "profile_tests": 24
+    },
+    "loader": {
+      "pointer_events": "none",
+      "r24_content_outside_blocking_overlay": true
+    },
+    "ui": {
+      "screenshots_before": 13,
+      "screenshots_after": 13,
+      "viewports": [
+        "320x700",
+        "390x844",
+        "1024x768",
+        "1440x900"
+      ],
+      "languages": [
+        "zh-hans",
+        "en"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "zoom": "page-scale 2x + 720px reflow; not Ctrl+Plus",
+      "keyboard": "visible focus outline + Escape; not full traversal",
+      "a11y": "PARTIAL",
+      "archive_preview_english_open": true
+    }
+  },
+  "budget": {
+    "total_tokens": 4126551,
+    "attempts": 525,
+    "r24_delta_tokens": 0,
+    "r24_delta_attempts": 0,
+    "note": "No new AI features/provider calls; UI/read tests only."
+  },
+  "cleanup": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5312,
+    "saved": 9,
+    "topics": 0,
+    "digests": 29,
+    "tags": 0,
+    "subscriptions": 37,
+    "probe_users": 0
+  },
+  "builds": [
+    {
+      "run": 50055265574,
+      "commit": "f0e7dcd701855b2998b3edc5b9b0666c73c38aa5",
+      "tag": "f0e7dcd-ci-66",
+      "status": "failed",
+      "reason": "final-image browser smoke: mobile More rect / localized knowledge count",
+      "artifact_uploaded": false
+    },
+    {
+      "run": 50056455570,
+      "commit": "133f04748fe1bb8a7745d01af89568da76e282bb",
+      "tag": "133f047-ci-67",
+      "status": "success",
+      "browser": "25/25",
+      "artifact_uploaded": true
+    },
+    {
+      "run": 50059818029,
+      "commit": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+      "tag": "fdbbb0b-ci-68",
+      "status": "success",
+      "browser": "25/25",
+      "artifact_uploaded": true
+    }
+  ],
+  "ci": [
+    {
+      "run": 50055227883,
+      "commit": "f0e7dcd",
+      "status": "success"
+    },
+    {
+      "run": 50056421008,
+      "commit": "133f047",
+      "status": "success"
+    },
+    {
+      "run": 50059808893,
+      "commit": "fdbbb0b",
+      "status": "success"
+    }
+  ],
+  "docs_commit": "recorded in docs/reports/R24_evidence/source_review/REPOSITORY_STATE.json",
+  "docs": {
+    "report": "docs/reports/R24_DEVELOPMENT_REPORT.md",
+    "report_commit": "to be replaced with the initial docs commit SHA",
+    "source_review_manifest": "docs/reports/R24_evidence/source_review/SOURCE_MANIFEST.json",
+    "source_files": 35,
+    "evidence_zip": "docs/reports/R24_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R24_UI_EVIDENCE.zip"
+  },
+  "deliverables": {
+    "report": "docs/reports/R24_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R24_SUMMARY.json",
+    "findings": "docs/reports/R24_FINDINGS.json",
+    "evidence_zip": "docs/reports/R24_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R24_UI_EVIDENCE.zip"
+  }
+}

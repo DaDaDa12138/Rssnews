@@ -238,7 +238,7 @@
       "status": "success"
     }
   ],
-  "docs_commit": "PENDING_DOCS_COMMIT",
+  "docs_commit": "b70e83d7bc4c04c9428afb3d102a97c37d8e0a0a",
   "docs": {
     "report": "docs/reports/R25_DEVELOPMENT_REPORT.md",
     "design_system": "docs/reports/R25_DESIGN_SYSTEM.md",
@@ -247,7 +247,8 @@
     "source_files": 21,
     "evidence_zip": "docs/reports/R25_EVIDENCE.zip",
     "ui_evidence_zip": "docs/reports/R25_UI_EVIDENCE.zip",
-    "note": "Report commit is the first docs commit; packaging/source-review/ZIPs follow in a packaging commit recorded by REPOSITORY_STATE.json."
+    "note": "Report commit is the first docs commit; packaging/source-review/ZIPs follow in a packaging commit recorded by REPOSITORY_STATE.json.",
+    "report_commit": "b70e83d7bc4c04c9428afb3d102a97c37d8e0a0a"
   },
   "deliverables": {
     "report": "docs/reports/R25_DEVELOPMENT_REPORT.md",

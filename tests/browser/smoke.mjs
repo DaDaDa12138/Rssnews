@@ -942,7 +942,7 @@ if (process.env.SMOKE_R19 === '1') {
     }))()`);
     assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
     assert(/Original position saved|已保存原始位置/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
-    assert(/2 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
+    assert(/2 saved|已保存 2 项/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
 
     await browser.evaluate(`(() => {
       const input = document.querySelector('#NB-knowledge-search');
@@ -1657,6 +1657,9 @@ if (process.env.SMOKE_R24 === '1') {
     assert(narrow.labels.length >= 5, '320px rail has fewer than five visible destinations: ' + JSON.stringify(narrow));
     await browser.screenshot('r24-mobile-320');
 
+    await browser.waitFor('document.querySelector(".NB-toolbar-more") && document.querySelector(".NB-toolbar-more").getBoundingClientRect().width > 0', {
+      describe: 'the visible mobile More button',
+    });
     await clickTarget(browser, 'document.querySelector(".NB-toolbar-more")', 'the mobile More button');
     await browser.waitFor('document.querySelector("#NB-mobile-sheet.NB-sheet-visible")', {
       describe: 'the mobile More sheet',

@@ -1,0 +1,44 @@
+{
+  "url": "http://172.19.0.6:9100/digest",
+  "title": "(10) NewsBlur",
+  "page": true,
+  "tabs": [
+    {
+      "t": "新建摘要",
+      "c": "NB-digest-tab NB-active"
+    },
+    {
+      "t": "生成历史",
+      "c": "NB-digest-tab"
+    }
+  ],
+  "primary": [
+    {
+      "c": "NB-digest-generate NB-modal-submit-button",
+      "t": "预览所选内容",
+      "disp": "block"
+    }
+  ],
+  "picker": {
+    "x": 184,
+    "y": 128,
+    "width": 301,
+    "height": 772,
+    "top": 128,
+    "right": 485,
+    "bottom": 900,
+    "left": 184
+  },
+  "main": {
+    "x": 485,
+    "y": 128,
+    "width": 955,
+    "height": 772,
+    "top": 128,
+    "right": 1440,
+    "bottom": 900,
+    "left": 485
+  },
+  "history": "",
+  "body": "跳到文章列表\nN\n阅读\n首页\n所有网站的文章\n10\n搜索\n主题\nAI\nAI 摘要\nAI 简报\n研究历史\n知识\n已保存的文章\n2\n划线与笔记\n添加网站\n主题\n过滤器\n偏好设置\nr24smoke\nr24s"
+}

@@ -1,0 +1,9 @@
+### Result
+{
+  "about": "版本 0.24.0\n运行版本 fdbbb0b56fa77d687442acd771b33c6c208e6d5f\n静态构建 06f5f35ce77f\n关于\n已部署构建信息",
+  "modal": "NB-modal-preferences NB-modal simplemodal-data"
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({about: document.querySelector(\'.NB-preference-about\')?.innerText.slice(0,300), modal: document.querySelector(\'.NB-modal-preferences\')?.className})');
+```

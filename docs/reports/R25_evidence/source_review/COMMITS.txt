@@ -1,0 +1,6 @@
+d25256e (HEAD -> main, origin/main, origin/HEAD) fix(smoke): restore escaped selector and regex in R24 flow
+7035fc7 chore(release): bump R25 version to 0.25.0
+83b5753 fix(r25): keep mobile research workspace within viewport and await knowledge load in smoke
+be60e2c R25: desktop design system, unified rail, toolbar, grid and digest workflow
+6caf6c6 docs(reports): add R24 source review, evidence and UI archives
+6320de1 docs(reports): add R24 development report, summary and findings

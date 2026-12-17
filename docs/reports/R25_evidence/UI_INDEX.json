@@ -1,0 +1,210 @@
+{
+  "round": "R25",
+  "note": "before = R24 production final; after = R25 production d25256e-ci-72; local = R25 candidate matrix. zoom-* are viewport/page-scale equivalents, not real browser Ctrl+Plus.",
+  "images": [
+    {
+      "path": "after/after-archive-preview-1440.png",
+      "label": "R25 生产归档预览中文（R24-004 关闭）",
+      "sha256": "1dbce79185a4faaaa05b495f4a39f68491a7c4426ede200bc21ebc3707f708d2",
+      "bytes": 136489
+    },
+    {
+      "path": "after/after-grid-1440.png",
+      "label": "R25 生产 Grid 1440（17 张渲染卡片，3 列）",
+      "sha256": "1bdbb295b3d33bc41829fd848716f22250234589a234874fd9b76bf747bbb825",
+      "bytes": 136909
+    },
+    {
+      "path": "after/after-grid-1920.png",
+      "label": "R25 生产 Grid 1920（23 张渲染卡片，5 列）",
+      "sha256": "25228b93ac4aaab681562b181e306b5c4699084549e00f81edfd50350cf9ecc9",
+      "bytes": 209438
+    },
+    {
+      "path": "after/after-grid-open-1440.png",
+      "label": "R25 生产 Grid 页内 overlay：滚动 260 保持、焦点恢复",
+      "sha256": "867f895efe482fa4f37d9aae424cc26311d04cfa98f48e2fa2ad44150f71eb11",
+      "bytes": 161523
+    },
+    {
+      "path": "after/after-home-1440.png",
+      "label": "R25 生产首页：184px 分组 rail、56px 顶栏、管理卡移出、版本 0.25.0",
+      "sha256": "505d1f4c66269fbfdecc3fa67fcc4364c6da0eab0443369e8a16d332ccbce40f",
+      "bytes": 146227
+    },
+    {
+      "path": "after/after-knowledge-1440.png",
+      "label": "R25 生产知识页",
+      "sha256": "28f11b422e7ac1f0b547a77159f283746bf8924a2b814e5295b4a25eceea98b3",
+      "bytes": 90145
+    },
+    {
+      "path": "after/after-mobile-390.png",
+      "label": "R25 生产移动 390：overflow 0、5 个底部 rail 入口",
+      "sha256": "46e8326c2aaab1411cfd944ad3555bb63bead840fb28e5efdbe6995e973e5af9",
+      "bytes": 59092
+    },
+    {
+      "path": "after/after-preferences-about-1440.png",
+      "label": "R25 生产偏好设置 About：0.25.0 / d25256e / e502c360045a；管理入口",
+      "sha256": "0778ec0b0b28f6596cc807d595fd2559cf036491c9ce0b087402b4728f541937",
+      "bytes": 151634
+    },
+    {
+      "path": "after/after-rail-collapsed-1440.png",
+      "label": "R25 生产 rail 折叠 60px",
+      "sha256": "b25d0092fa35ea7a93bf196fcd0cc1852f27da86d3f1096db9c3c68fe8b86aa3",
+      "bytes": 134664
+    },
+    {
+      "path": "before/before-home-1024.png",
+      "label": "R24 生产首页 1024 宽度",
+      "sha256": "34eff340452e3cec06b2ab3966f33e3847d329871f6666e7bde818c2567655ca",
+      "bytes": 93199
+    },
+    {
+      "path": "before/before-home.png",
+      "label": "R24 生产首页：136px rail、管理卡与旧顶栏（1440）",
+      "sha256": "5f3b7b07e7d59075a563e44704169ccc576d04476e414d95213b97b55ad88227",
+      "bytes": 157500
+    },
+    {
+      "path": "before/before-knowledge-archive-preview.png",
+      "label": "R24 归档预览仍含英文服务端 prose（R24-004）",
+      "sha256": "de591c25850188fed278399f3cb8da64ab7621d04b28ff3b15acf024f5ce842b",
+      "bytes": 126025
+    },
+    {
+      "path": "before/before-knowledge.png",
+      "label": "R24 知识页中文",
+      "sha256": "dfd5969930e5ca3ecf1cf3398e5def0ba2dea6eec2b2e8106fde56276035d36b",
+      "bytes": 85027
+    },
+    {
+      "path": "before/before-mobile-home.png",
+      "label": "R24 移动首页（390）",
+      "sha256": "e2469e512857b5413986fd20026373460072babd12d92a6b3653d44919da1dab",
+      "bytes": 57163
+    },
+    {
+      "path": "before/before-preferences.png",
+      "label": "R24 偏好设置（About 版本 0.24.0）",
+      "sha256": "d7ff7b582ffc9734a8fc03441f61e22cbf7c06660a82113fe84fa915033c9f1e",
+      "bytes": 154583
+    },
+    {
+      "path": "local/digest-tabs-1440.png",
+      "label": "R25 本地摘要页：新建摘要/生成历史 tabs 与单一主按钮",
+      "sha256": "250cfdc84c7ff06b0bc7b0f959b4db75a896f681fcb245c27c18d15cca37b950",
+      "bytes": 81640
+    },
+    {
+      "path": "local/grid-1280.png",
+      "label": "R25 本地 Grid 1280（99 卡，3 列）",
+      "sha256": "985ea572730c71b7143b865581a404010579dacf4f340a262e46329bf4b62ab0",
+      "bytes": 107205
+    },
+    {
+      "path": "local/grid-1440.png",
+      "label": "R25 本地 Grid 1440（99 卡，3 列）",
+      "sha256": "51377e8fc5076a4dc8c0ea7c8127eb909882965d7aa9bf1576bd581baf0ee71a",
+      "bytes": 123173
+    },
+    {
+      "path": "local/grid-1920.png",
+      "label": "R25 本地 Grid 1920（99 卡，5 列）",
+      "sha256": "5589b2a9bdf91630d03b58a20b826519ca27db25535a79ee11f23b7806b33721",
+      "bytes": 141543
+    },
+    {
+      "path": "local/grid-2560.png",
+      "label": "R25 本地 Grid 2560（99 卡，6 列）",
+      "sha256": "9ea32827f9c50ba5040384e8e4fd487bb11db5a615d158209a734527fc4793d4",
+      "bytes": 129508
+    },
+    {
+      "path": "local/home-1024.png",
+      "label": "R25 本地首页 1024",
+      "sha256": "a381c727058e8351740a4a95f3721e1de95f7c49ee30e125ec3bd9a5880afa2b",
+      "bytes": 93582
+    },
+    {
+      "path": "local/home-1280.png",
+      "label": "R25 本地首页 1280",
+      "sha256": "b63342ae5876c00afe6420f48fcdf27ccae349eff111d91dcff56926854d1b15",
+      "bytes": 132396
+    },
+    {
+      "path": "local/home-1366.png",
+      "label": "R25 本地首页 1366",
+      "sha256": "f526a84229a30009e4c01fcf2772af7792eba229e3c1b433443b05eaffcceace",
+      "bytes": 134302
+    },
+    {
+      "path": "local/home-1440.png",
+      "label": "R25 本地首页 1440",
+      "sha256": "3330b297987e48695b6d2b297f9dd3f3fd71a3cc7168aa9e9364fe0cc3e69629",
+      "bytes": 83855
+    },
+    {
+      "path": "local/home-1920.png",
+      "label": "R25 本地首页 1920",
+      "sha256": "45245dd5cef531568e9f8a24ddd6e259757b5f88d81ece61e2b33fc823bcc441",
+      "bytes": 141516
+    },
+    {
+      "path": "local/home-2560.png",
+      "label": "R25 本地首页 2560",
+      "sha256": "6a77f80557d01d6fa5b0607566ae9f7a0f316a8d5d938923a2832618a5b28e9b",
+      "bytes": 144168
+    },
+    {
+      "path": "local/home-dark-1440.png",
+      "label": "R25 本地深色主题 1440",
+      "sha256": "e87bbc305e8ce07339e2fa4902ac89587177e77ec42b21429329615e93d1374f",
+      "bytes": 140691
+    },
+    {
+      "path": "local/home-light-1440.png",
+      "label": "R25 本地浅色主题 1440",
+      "sha256": "fe34c5a2b01eae54fd01fb6f37aa14b209d562f77142b1dfccab84208288bfef",
+      "bytes": 136028
+    },
+    {
+      "path": "local/mobile-home-390.png",
+      "label": "R25 本地移动首页 390",
+      "sha256": "d9783e304ce98262a52163b4eb8fe7672aaaeee4d903b9bd8f770a724bf38cc1",
+      "bytes": 55874
+    },
+    {
+      "path": "local/rail-collapsed-1440.png",
+      "label": "R25 本地 rail 折叠 60",
+      "sha256": "91ad26e48e57fe0cf6064faa81b31f713356d21d3ec1062a525d2971ab084ee5",
+      "bytes": 120424
+    },
+    {
+      "path": "local/zoom-100-1440.png",
+      "label": "R25 本地 100% 等效宽度 1440",
+      "sha256": "f6e83d7d01e94b21735e4fb447d0a566f4bd6f8b4c194acf2cd6827b0e9865e8",
+      "bytes": 135606
+    },
+    {
+      "path": "local/zoom-125-1152.png",
+      "label": "R25 本地 125% 等效宽度 1152",
+      "sha256": "98be040b2e0fc7eb1a78487dbcda149b7ff12bbede70c05522a528c1edc6e3ea",
+      "bytes": 112138
+    },
+    {
+      "path": "local/zoom-150-960.png",
+      "label": "R25 本地 150% 等效宽度 960",
+      "sha256": "5179b70c02aec4d9e944012db324d434826f8d981f109874a49f067c13c42eee",
+      "bytes": 61383
+    },
+    {
+      "path": "local/zoom-200-720.png",
+      "label": "R25 本地 200% 等效宽度 720（page-scale/等效回流，不是真实 Ctrl+Plus）",
+      "sha256": "19a15d4ec325bf60783753006db47f6790f23a8d2e31364cdbf36a37c00582a4",
+      "bytes": 29399
+    }
+  ]
+}

@@ -1,0 +1,497 @@
+{
+  "base": "http://172.19.0.6:9100",
+  "generated_at": "2026-12-17T15:58:22.082Z",
+  "home": [
+    {
+      "width": 1024,
+      "url": "http://172.19.0.6:9100/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 561,
+        "y": 80,
+        "w": 447,
+        "h": 357
+      },
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 840,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n17\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    },
+    {
+      "width": 1280,
+      "url": "http://172.19.0.6:9100/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 482,
+        "y": 80,
+        "w": 782,
+        "h": 286
+      },
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 809,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n16\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    },
+    {
+      "width": 1366,
+      "url": "http://172.19.0.6:9100/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 482,
+        "y": 80,
+        "w": 868,
+        "h": 286
+      },
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 895,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n16\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    },
+    {
+      "width": 1440,
+      "url": "http://172.19.0.6:9100/reader/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 482,
+        "y": 80,
+        "w": 942,
+        "h": 286
+      },
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 969,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n16\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    },
+    {
+      "width": 1920,
+      "url": "http://172.19.0.6:9100/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 482,
+        "y": 80,
+        "w": 1290,
+        "h": 286
+      },
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 1449,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n16\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    },
+    {
+      "width": 2560,
+      "url": "http://172.19.0.6:9100/",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "home": {
+        "x": 482,
+        "y": 80,
+        "w": 1290,
+        "h": 286
+      },
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 2089,
+        "h": 56
+      },
+      "railW": 184,
+      "railLabels": 14,
+      "visibleRail": [
+        "dashboard",
+        "all",
+        "search",
+        "topics",
+        "digest",
+        "briefs",
+        "research",
+        "saved",
+        "knowledge",
+        "add",
+        "theme",
+        "filters",
+        "preferences",
+        "account"
+      ],
+      "homeText": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n16\n订阅\n2\n主题\n1\n研究\n1\n主题\n全部主题\nR24 smoke topic\n没有新文章\n最近简报\n全部简报\nThe grid stayed stab",
+      "layoutToggle": true
+    }
+  ],
+  "grid": [
+    {
+      "width": 1280,
+      "url": "http://172.19.0.6:9100/site/1/r18-smoke-feed",
+      "overflow": 0,
+      "cards": 99,
+      "columns": 3,
+      "gridBox": {
+        "x": 471,
+        "w": 809,
+        "h": 12803
+      },
+      "firstCard": {
+        "x": 493,
+        "y": 94,
+        "w": 243,
+        "h": 351
+      },
+      "cardRadius": "10px",
+      "coverFit": "cover",
+      "gridHeight": 844,
+      "jsNow": 4194,
+      "roundTrip": {
+        "before": {
+          "y": 0
+        },
+        "after": {
+          "y": 0,
+          "cards": 99
+        }
+      },
+      "perf": {
+        "count": 99,
+        "scrollFrameMs": 2,
+        "docH": 900,
+        "finalY": 0
+      }
+    },
+    {
+      "width": 1440,
+      "url": "http://172.19.0.6:9100/site/1/r18-smoke-feed",
+      "overflow": 0,
+      "cards": 99,
+      "columns": 3,
+      "gridBox": {
+        "x": 471,
+        "w": 969,
+        "h": 12780
+      },
+      "firstCard": {
+        "x": 493,
+        "y": 94,
+        "w": 296,
+        "h": 381
+      },
+      "cardRadius": "10px",
+      "coverFit": "cover",
+      "gridHeight": 844,
+      "jsNow": 4178,
+      "roundTrip": {
+        "before": {
+          "y": 0
+        },
+        "after": {
+          "y": 0,
+          "cards": 99
+        }
+      },
+      "perf": {
+        "count": 99,
+        "scrollFrameMs": 12,
+        "docH": 900,
+        "finalY": 0
+      }
+    },
+    {
+      "width": 1920,
+      "url": "http://172.19.0.6:9100/site/1/r18-smoke-feed",
+      "overflow": 0,
+      "cards": 99,
+      "columns": 5,
+      "gridBox": {
+        "x": 471,
+        "w": 1449,
+        "h": 8227
+      },
+      "firstCard": {
+        "x": 495,
+        "y": 96,
+        "w": 264,
+        "h": 363
+      },
+      "cardRadius": "10px",
+      "coverFit": "cover",
+      "gridHeight": 844,
+      "jsNow": 4134,
+      "roundTrip": {
+        "before": {
+          "y": 0
+        },
+        "after": {
+          "y": 0,
+          "cards": 99
+        }
+      },
+      "perf": {
+        "count": 99,
+        "scrollFrameMs": 8,
+        "docH": 900,
+        "finalY": 0
+      }
+    },
+    {
+      "width": 2560,
+      "url": "http://172.19.0.6:9100/site/1/r18-smoke-feed",
+      "overflow": 0,
+      "cards": 99,
+      "columns": 6,
+      "gridBox": {
+        "x": 471,
+        "w": 2089,
+        "h": 6859
+      },
+      "firstCard": {
+        "x": 495,
+        "y": 96,
+        "w": 324,
+        "h": 396
+      },
+      "cardRadius": "10px",
+      "coverFit": "cover",
+      "gridHeight": 844,
+      "jsNow": 4132,
+      "roundTrip": {
+        "before": {
+          "y": 0
+        },
+        "after": {
+          "y": 0,
+          "cards": 99
+        }
+      },
+      "perf": {
+        "count": 99,
+        "scrollFrameMs": 10,
+        "docH": 900,
+        "finalY": 0
+      }
+    }
+  ],
+  "zoom": [
+    {
+      "zoom": 100,
+      "viewport": [
+        1440,
+        900
+      ],
+      "overflow": 0,
+      "railW": 184,
+      "homeW": 942
+    },
+    {
+      "zoom": 125,
+      "viewport": [
+        1152,
+        720
+      ],
+      "overflow": 0,
+      "railW": 184,
+      "homeW": 654
+    },
+    {
+      "zoom": 150,
+      "viewport": [
+        960,
+        600
+      ],
+      "overflow": 0,
+      "railW": 184,
+      "homeW": 383
+    },
+    {
+      "zoom": 200,
+      "viewport": [
+        720,
+        450
+      ],
+      "overflow": 0,
+      "railW": 720,
+      "homeW": 720
+    }
+  ],
+  "rail": {
+    "collapsed": {
+      "w": 60,
+      "cls": "NB-body-main NB-narrow-content NB-extra-narrow-content NB-is-authenticated NB-pref-sticky-story-sideoptions NB-theme-sans-serif NB-theme-size-m NB-theme-feed-size-m NB-theme-feed-font-whitney NB-line-spacing-m NB-measure-normal NB-density-comfortable NB-content-preview-true NB-image-preview-small-right NB-theme-transitioning NB-pref-story-position-center NB-dashboard-columns-double NB-intelligence-neutral NB-rail-collapsed",
+      "expanded": "false",
+      "overflow": 0
+    },
+    "light": {
+      "dark": false,
+      "bg": "rgb(244, 246, 249)"
+    }
+  },
+  "colors": {
+    "bodyBg": "rgb(20, 26, 36)",
+    "homeBg": "rgb(29, 38, 51)",
+    "dark": true,
+    "collapsedWidth": 184
+  },
+  "mobile": {
+    "overflow": 0,
+    "railW": 390,
+    "railH": 60,
+    "home": {
+      "x": 0,
+      "y": 24,
+      "width": 390,
+      "height": 548.71875,
+      "top": 24,
+      "right": 390,
+      "bottom": 572.71875,
+      "left": 0
+    },
+    "visibleRail": [
+      "dashboard",
+      "all",
+      "search",
+      "briefs",
+      "saved"
+    ]
+  },
+  "errors": []
+}

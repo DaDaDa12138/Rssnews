@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% load utils_tags %}
+
+{% block extra_head_js %}
+    <script nonce="{{ request.csp_nonce }}">
+        $(document).ready(function() {
+
+            NEWSBLUR.reader = new NEWSBLUR.Reader();
+            // Capture the app-shell request before the reader normalizes the URL.
+            var shellParams = new URLSearchParams(window.location.search);
+            var shellOpen = shellParams.get('open');
+            var shellSchedule = shellParams.get('new') ? 'new' : parseInt(shellParams.get('schedule'), 10);
+            var shellTopic = parseInt(shellParams.get('topic_id'), 10);
+            NEWSBLUR.reader.init();
+            // R15: app-shell links land on /reader/?open=...; open the requested
+            // surface after the reader has built its panes, then drop the query so
+            // a reload follows the reader's own route.
+            var open = shellOpen;
+            if (open) {
+                window.setTimeout(function () {
+                    if (open === 'digest') NEWSBLUR.reader.open_ai_digest();
+                    else if (open === 'scheduled-briefs') {
+                        if (NEWSBLUR.Views.ScheduledDigestDialog) {
+                            NEWSBLUR.Views.ScheduledDigestDialog.open(shellTopic ? {new: true, topic_id: shellTopic} : (shellSchedule === 'new' ? 'new' : (shellSchedule ? {id: shellSchedule} : null)));
+                        } else {
+                            NEWSBLUR.reader.open_brief();
+                        }
+                    }
+                    else if (open === 'account') NEWSBLUR.reader.open_account_modal();
+                    else if (open === 'preferences') NEWSBLUR.reader.open_preferences_modal();
+                    history.replaceState(null, '', window.location.pathname);
+                }, 500);
+            }
+
+        });
+    </script>
+
+    {% if custom_styling and custom_styling.custom_js %}
+    <script nonce="{{ request.csp_nonce }}" id="NB-custom-js">
+{{ custom_styling.custom_js|safe }}
+    </script>
+    {% endif %}
+
+    {% if custom_styling and custom_styling.custom_css %}
+    <style id="NB-custom-css">
+{{ custom_styling.custom_css|safe }}
+    </style>
+    {% endif %}
+{% endblock %}
+
+{% block bodyclass %}
+  NB-body-main 
+  {% if preferences.theme == "dark" %}NB-dark{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<h1 class="NB-splash-heading">NewsBlur</h1>
+<h2 class="NB-splash-heading">{% trans "The best stories from your favorite blogs, all in one place." %}</h2>
+
+{# dashboard.xhtml: the feed list sits on the right in RTL languages, so offset the splash from that edge. #}
+<div id="NB-splash" style="{% if ui_language_rtl %}right{% else %}left{% endif %}: {% firstof user_profile.feed_pane_size 242 %}px">
+  <section class="NB-home" id="NB-home" aria-labelledby="NB-home-title">
+    <div class="NB-home-head">
+      <div>
+        <p class="NB-home-kicker">{% trans "Today" %}</p>
+        <h3 id="NB-home-title">{% trans "Your reading" %}</h3>
+      </div>
+      <form class="NB-home-search" action="/search/" method="get" role="search">
+        <label class="NB-sr-only" for="NB-home-search">{% trans "Search all articles" %}</label>
+        <input id="NB-home-search" name="q" type="search" autocomplete="off" maxlength="200"
+               placeholder="{% trans 'Search all articles, highlights and notes' %}" />
+        <button type="submit" class="NB-button NB-button-primary">{% trans "Search" %}</button>
+      </form>
+    </div>
+
+    <dl class="NB-home-stats">
+      <div><dt>{% trans "Unread" %}</dt><dd>{{ home.unread_count }}</dd></div>
+      <div><dt>{% trans "Subscriptions" %}</dt><dd>{{ home.subscription_count }}</dd></div>
+      <div><dt>{% trans "Topics" %}</dt><dd>{{ home.topic_total }}</dd></div>
+      <div><dt>{% trans "Research" %}</dt><dd>{{ home.research_count }}</dd></div>
+    </dl>
+
+    <div class="NB-home-grid">
+      <section class="NB-home-panel" aria-labelledby="NB-home-topics-title">
+        <div class="NB-home-panel-head">
+          <h4 id="NB-home-topics-title">{% trans "Topics" %}</h4>
+          <a href="/search/?topics=1">{% trans "All topics" %}</a>
+        </div>
+        {% if home.topics %}
+        <ul class="NB-home-list">
+          {% for topic in home.topics %}
+          <li>
+            <a href="/search/?topics=1">{{ topic.name }}</a>
+            <span class="NB-home-meta">
+              {% if topic.new_count %} {% blocktrans count count=topic.new_count %}{{ count }} new{% plural %}{{ count }} new{% endblocktrans %}{% else %}{% trans "No new stories" %}{% endif %}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="NB-home-empty">{% trans "No topics yet. Follow one from search to track new stories." %}</p>
+        <a class="NB-home-cta" href="/search/?topics=1">{% trans "Follow a topic" %}</a>
+        {% endif %}
+      </section>
+
+      <section class="NB-home-panel" aria-labelledby="NB-home-briefs-title">
+        <div class="NB-home-panel-head">
+          <h4 id="NB-home-briefs-title">{% trans "Recent briefs" %}</h4>
+          <a href="{% url 'briefs-workspace' %}">{% trans "All briefs" %}</a>
+        </div>
+        {% if home.recent_briefs %}
+        <ul class="NB-home-list">
+          {% for brief in home.recent_briefs %}
+          <li>
+            <a href="{% url 'ai-brief-page' brief.id %}">{{ brief.overview|striptags|truncatechars:72 }}</a>
+            <span class="NB-home-meta">{{ brief.created_at|date:"Y-m-d" }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="NB-home-empty">{% trans "No briefs yet. Open AI briefs to create one from your subscriptions." %}</p>
+        {% endif %}
+      </section>
+
+      <section class="NB-home-panel" aria-labelledby="NB-home-research-title">
+        <div class="NB-home-panel-head">
+          <h4 id="NB-home-research-title">{% trans "Research" %}</h4>
+          <a href="/search/?research=history">{% trans "Research history" %}</a>
+        </div>
+        <p class="NB-home-empty">{% blocktrans count count=home.research_count %}{{ count }} saved research answer{% plural %}{{ count }} saved research answers{% endblocktrans %}</p>
+        <a class="NB-home-cta" href="/search/">{% trans "Search and ask" %}</a>
+      </section>
+    </div>
+  </section>
+
+  <div class="NB-splash-modules">
+    <div id="NB-dashboard-manage" style="display:none">
+      {% render_manage_module %}
+    </div>
+    <div class="NB-modules-center">
+
+        {% render_dashboard_rivers_left dashboard_rivers %}
+
+    </div>
+
+    <div class="NB-account-wide">
+
+        {% render_dashboard_rivers_right dashboard_rivers %}
+
+        <div class="NB-dashboard-account">
+            
+        </div>
+
+    </div>
+
+    <div class="NB-manage">
+    </div>
+
+  </div>
+</div>
+
+{% render_feeds_skeleton %}
+
+{% endblock %}

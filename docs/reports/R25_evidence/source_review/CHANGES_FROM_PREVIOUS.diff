@@ -1,0 +1,2107 @@
+diff --git a/.github/workflows/release-image.yml b/.github/workflows/release-image.yml
+index 3383617..b75e3f6 100644
+--- a/.github/workflows/release-image.yml
++++ b/.github/workflows/release-image.yml
+@@ -55,7 +55,7 @@ jobs:
+           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
+             --platform linux/amd64 \
+             --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+-            --build-arg APP_VERSION="${APP_VERSION:-0.24.0}" \
++            --build-arg APP_VERSION="${APP_VERSION:-0.25.0}" \
+             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
+             --label org.opencontainers.image.title=Rssnews \
+             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
+diff --git a/apps/reader/archive_export.py b/apps/reader/archive_export.py
+index 64a8f3e..14c5885 100644
+--- a/apps/reader/archive_export.py
++++ b/apps/reader/archive_export.py
+@@ -320,7 +320,7 @@ def _resolve_range(user, range_type, q="", tag="", scope="saved", source=None):
+         selected = hashes[:limit]
+         rows, _missing = _resolve_selected(user, selected)
+         total_available = len(hashes)
+-        scope_note = "Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100)."
++        scope_note = gettext("Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100).")
+     elif range_type == "search":
+         text, embedded_tag = _parse_search_query(q)
+         tag = tag or embedded_tag
+@@ -377,7 +377,7 @@ def _resolve_range(user, range_type, q="", tag="", scope="saved", source=None):
+             total_available += article_total
+         bounded = len(rows) > limit or total_available > limit
+         rows = rows[:limit]
+-        scope_note = "Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot."
++        scope_note = gettext("Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot.")
+     else:
+         raise ArchiveError(gettext("Choose selected stories, a search range, or a tag range."))
+     return rows, {
+@@ -395,7 +395,7 @@ def _build_article_preview(user, hashes=None, range_type=None, q="", tag="", sco
+             "requested_count": len(hashes),
+             "total_available": len(rows),
+             "bounded": False,
+-            "scope_note": "Only stories saved by you or present in your active subscriptions are included.",
++            "scope_note": gettext("Only stories saved by you or present in your active subscriptions are included."),
+             "omitted_count": len(missing),
+         }
+     else:
+@@ -417,11 +417,11 @@ def _build_article_preview(user, hashes=None, range_type=None, q="", tag="", sco
+     if meta.get("omitted_count"):
+         omissions.append("%s selected stories were unavailable or not yours." % meta["omitted_count"])
+     if meta.get("bounded"):
+-        omissions.append("Only the first %s records are included; narrow the range for a complete export." % MAX_ARCHIVE_ITEMS)
++        omissions.append(gettext("Only the first %s records are included; narrow the range for a complete export.") % MAX_ARCHIVE_ITEMS)
+     if not include_private and private_available:
+-        omissions.append("Private notes, highlights, and personal tags are excluded.")
++        omissions.append(gettext("Private notes, highlights, and personal tags are excluded."))
+     if not include_excerpt and excerpt_available:
+-        omissions.append("Article bodies are not included; public excerpts are optional.")
++        omissions.append(gettext("Article bodies are not included; public excerpts are optional."))
+     return {
+         "kind": "articles",
+         "count": len(records),
+@@ -485,13 +485,13 @@ def _build_digest_preview(user, digest_id, include_private=False):
+         fields.insert(2, "answer_or_summary")
+     omissions = []
+     if requires_private and not include_private:
+-        omissions.append("The answer or summary may contain private notes; it is omitted unless you explicitly include private material.")
++        omissions.append(gettext("The answer or summary may contain private notes; it is omitted unless you explicitly include private material."))
+     if not include_private:
+-        omissions.append("Private notes and highlights are excluded.")
++        omissions.append(gettext("Private notes and highlights are excluded."))
+     if requires_private:
+-        provenance = "This answer may include private notes or highlights; explicit permission is required to export its content."
++        provenance = gettext("This answer may include private notes or highlights; explicit permission is required to export its content.")
+     else:
+-        provenance = "The record explicitly says its provider context did not include notes."
++        provenance = gettext("The record explicitly says its provider context did not include notes.")
+     return {
+         "kind": kind,
+         "digest_id": digest.pk,
+@@ -506,7 +506,7 @@ def _build_digest_preview(user, digest_id, include_private=False):
+         "total_available": 1,
+         "requested_count": 1,
+         "bounded": False,
+-        "scope_note": "Only your own digest is exported; source links are metadata, not fetched content.",
++        "scope_note": gettext("Only your own digest is exported; source links are metadata, not fetched content."),
+         "limit": 1,
+     }
+ 
+@@ -601,7 +601,7 @@ def _render_article_markdown(record):
+ def _render_sources_markdown(sources):
+     lines = ["## Sources", ""]
+     for index, source in enumerate(sources, 1):
+-        title = _one_line(source.get("title")) or ("Source %s (title unavailable)" % index)
++        title = _one_line(source.get("title")) or gettext("Source %s (title unavailable)") % index
+         permalink = _safe_url(source.get("permalink"))
+         line = "%s. %s" % (index, _md_link(title, permalink))
+         feed_id = source.get("feed_id")
+@@ -624,14 +624,14 @@ def _render_sources_markdown(sources):
+             line += " — " + ", ".join(flags)
+         lines.append(line)
+     if not sources:
+-        lines.append("No source metadata was saved with this record.")
++        lines.append(gettext("No source metadata was saved with this record."))
+     lines.append("")
+     return lines
+ 
+ 
+ def _render_research_markdown(digest, include_private):
+     options = digest.options or {}
+-    question = _one_line(options.get("question")) or "Research question unavailable"
++    question = _one_line(options.get("question")) or gettext("Research question unavailable")
+     requires_private = _digest_requires_private(digest)
+     lines = [
+         "# Research answer: %s" % _sanitize_markdown(question),
+@@ -892,9 +892,9 @@ def build_export(user, snapshot):
+         if omission_note:
+             omissions.append(omission_note)
+         if record.get("has_private") and not include_private:
+-            omissions.append("Private notes, highlights, and personal tags are excluded.")
++            omissions.append(gettext("Private notes, highlights, and personal tags are excluded."))
+         if record.get("has_excerpt") and not include_excerpt:
+-            omissions.append("Article bodies are not included; public excerpts are optional.")
++            omissions.append(gettext("Article bodies are not included; public excerpts are optional."))
+         record["omissions"] = omissions
+     if len(records) == 1:
+         content, filename = _single_markdown("articles", records[0]["title"], records[0], generated_at)
+diff --git a/apps/reader/tests_r25_ui.py b/apps/reader/tests_r25_ui.py
+new file mode 100644
+index 0000000..5eafc73
+--- /dev/null
++++ b/apps/reader/tests_r25_ui.py
+@@ -0,0 +1,123 @@
++from pathlib import Path
++
++from django.conf import settings
++from django.test import SimpleTestCase
++from django.utils.translation import gettext, override
++
++
++ROOT = Path(settings.BASE_DIR)
++
++
++def read(path):
++    return (ROOT / path).read_text(encoding="utf-8")
++
++
++class R25DesignSystemTests(SimpleTestCase):
++    def test_r25_palette_rail_and_stylesheet_order(self):
++        tokens = read("media/css/reader/tokens.css")
++        r25 = read("media/css/reader/r25.css")
++        assets = read("newsblur_web/assets.yml")
++        for token in (
++            "--nb-bg: #F4F6F9", "--nb-surface: #FFFFFF", "--nb-surface-2: #F0F3F7",
++            "--nb-border: #DCE3EB", "--nb-text: #182639", "--nb-text-2: #4F6076",
++            "--nb-accent: #1765C1",
++        ):
++            self.assertIn(token, tokens)
++        self.assertIn("--nb-rail-w: 184px", tokens)
++        self.assertIn("--nb-rail-w: 60px", r25)
++        self.assertIn("css/reader/modern.css", assets)
++        self.assertIn("css/reader/r25.css", assets)
++        self.assertLess(assets.index("css/reader/modern.css"), assets.index("css/reader/r25.css"))
++        self.assertNotIn("!important", r25)
++
++    def test_shared_rail_is_grouped_collapsible_and_keeps_all_destinations(self):
++        rail = read("templates/reader/_app_rail.xhtml")
++        self.assertIn("NB-rail-collapse", rail)
++        self.assertIn("NB-rail-group-label", rail)
++        self.assertIn('aria-label="{% trans "NewsBlur navigation" %}"', rail)
++        for action in (
++            "dashboard", "all", "search", "topics", "briefs", "research",
++            "saved", "knowledge", "digest", "add",
++        ):
++            self.assertIn('data-rail-action="%s"' % action, rail)
++        self.assertIn('href="/folder/everything"', rail)
++        self.assertIn('href="{% url "knowledge-page" %}"', rail)
++
++    def test_grid_uses_main_pane_container_queries(self):
++        r25 = read("media/css/reader/r25.css")
++        self.assertIn("container-type: inline-size", r25)
++        self.assertIn("@container story-titles (min-width: 560px)", r25)
++        self.assertIn("repeat(2, minmax(0, 1fr))", r25)
++        self.assertIn("repeat(3, minmax(0, 1fr))", r25)
++        self.assertIn("repeat(4, minmax(0, 1fr))", r25)
++        self.assertIn("repeat(5, minmax(0, 1fr))", r25)
++        self.assertIn("repeat(6, minmax(0, 1fr))", r25)
++        self.assertIn("aspect-ratio: 16 / 9", r25)
++        self.assertIn(".NB-search-app,\n.NB-knowledge,\n.NB-briefs-workspace {\n    width: auto;\n    max-width: 100%;", r25)
++        self.assertIn("object-fit: cover", r25)
++
++    def test_toolbar_removes_global_translate_and_keeps_article_translate(self):
++        feeds = read("templates/reader/feeds_skeleton.xhtml")
++        sheet = read("media/js/newsblur/views/mobile_sheet.js")
++        detail = read("media/js/newsblur/views/story_detail_view.js")
++        translation = read("media/js/newsblur/views/translation_view.js")
++        r25 = read("media/css/reader/r25.css")
++        self.assertNotIn("NB-toolbar-translate", feeds)
++        self.assertNotIn("NB-toolbar-translate", sheet)
++        self.assertNotIn("data-sheet-action=\"translate\"", feeds)
++        self.assertIn("NB-story-translate", detail)
++        self.assertIn("NB-story-translate", translation)
++        self.assertIn("#story_taskbar .NB-taskbar-view", r25)
++        self.assertIn("display: none", r25)
++
++    def test_digest_has_single_primary_action_and_direct_history_tabs(self):
++        js = read("media/js/newsblur/reader/reader_ai_digest.js")
++        self.assertNotIn("this.$preview", js)
++        self.assertIn("data-digest-tab': 'new'", js)
++        self.assertIn("data-digest-tab': 'history'", js)
++        self.assertIn("set_mode: function", js)
++        self.assertIn("load_history: function", js)
++        self.assertIn("aria-controls': 'NB-digest-main'", js)
++        self.assertIn("ArrowRight", js)
++        self.assertIn("if (this.mode === 'history') this.set_mode('new');", js)
++
++    def test_home_prioritizes_reading_and_management_lives_in_preferences(self):
++        dashboard = read("templates/reader/dashboard.xhtml")
++        prefs = read("media/js/newsblur/reader/reader_preferences.js")
++        r25 = read("media/css/reader/r25.css")
++        self.assertIn('id="NB-dashboard-manage" style="display:none"', dashboard)
++        self.assertIn("render_manage_module", dashboard)
++        self.assertIn("NB-preference-manage-action", prefs)
++        for action in ("statistics", "keyboard", "organizer", "mute", "trainer", "import"):
++            self.assertIn("data-manage-action': '%s'" % action, prefs)
++        self.assertIn("body:has(#NB-home) .NB-pane-resizer-x", r25)
++
++    def test_desktop_toolbar_uses_layout_popover_and_more_sheet(self):
++        r25 = read("media/css/reader/r25.css")
++        self.assertIn("#story_taskbar .NB-taskbar-layout", r25)
++        self.assertIn(".NB-toolbar-actions .NB-toolbar-layout-toggle", r25)
++        self.assertIn(".NB-toolbar-actions .NB-toolbar-more", r25)
++
++    def test_archive_preview_prose_is_translated_in_chinese(self):
++        source = read("apps/reader/archive_export.py")
++        self.assertIn(
++            'gettext("Only stories saved by you or present in your active subscriptions are included.")',
++            source,
++        )
++        self.assertIn(
++            'gettext("Article bodies are not included; public excerpts are optional.")',
++            source,
++        )
++        with override("zh-hans"):
++            self.assertEqual(
++                gettext("Only stories saved by you or present in your active subscriptions are included."),
++                "仅包含你收藏的文章或你当前订阅中的文章。",
++            )
++            self.assertEqual(
++                gettext("Article bodies are not included; public excerpts are optional."),
++                "不包含文章正文；公开摘要为可选项。",
++            )
++            self.assertEqual(
++                gettext("Private notes, highlights, and personal tags are excluded."),
++                "已排除私人笔记、划线和个人标签。",
++            )
+diff --git a/deploy/release.sh b/deploy/release.sh
+index 1659055..f5ea58d 100755
+--- a/deploy/release.sh
++++ b/deploy/release.sh
+@@ -69,7 +69,7 @@ cmd_build() {
+     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
+     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
+         --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+-        --build-arg APP_VERSION="${APP_VERSION:-0.24.0}" \
++        --build-arg APP_VERSION="${APP_VERSION:-0.25.0}" \
+         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
+         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
+     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.mo b/locale/zh_Hans/LC_MESSAGES/django.mo
+index 3c99025..4f5b255 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/django.mo and b/locale/zh_Hans/LC_MESSAGES/django.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.po b/locale/zh_Hans/LC_MESSAGES/django.po
+index 95d26bb..6f7128e 100644
+--- a/locale/zh_Hans/LC_MESSAGES/django.po
++++ b/locale/zh_Hans/LC_MESSAGES/django.po
+@@ -4179,6 +4179,9 @@ msgstr "稍后阅读 / 高亮"
+ msgid "Reading"
+ msgstr "阅读"
+ 
++msgid "Knowledge"
++msgstr "知识"
++
+ msgid "Reading Archive"
+ msgstr "阅读归档"
+ 
+@@ -7776,3 +7779,59 @@ msgstr "NewsBlur 导航"
+ #: R24 remaining shared controls
+ msgid "I understand this topic searches all subscriptions and ignores the unsupported To date."
+ msgstr "我明白此主题会搜索所有订阅，并忽略不支持的结束日期。"
++
++#: R25 archive preview
++msgid "Personal tags are reader-owned; the archive includes only stories you can already read (bounded to 100)."
++msgstr "个人标签归读者所有；归档只包含你可阅读的文章（最多 100 篇）。"
++
++#: R25 archive preview
++msgid "Search range uses the same owner-scoped saved/subscribed stories as the workspace; the preview shows the exact bounded snapshot."
++msgstr "搜索范围使用与工作区相同的、按所有者限定的已收藏/已订阅文章；预览展示确切的有界快照。"
++
++#: R25 archive preview
++msgid "Only stories saved by you or present in your active subscriptions are included."
++msgstr "仅包含你收藏的文章或你当前订阅中的文章。"
++
++#: R25 archive preview
++msgid "Only the first %s records are included; narrow the range for a complete export."
++msgstr "仅包含前 %s 条记录；缩小范围可导出完整内容。"
++
++#: R25 archive preview
++msgid "Private notes, highlights, and personal tags are excluded."
++msgstr "已排除私人笔记、划线和个人标签。"
++
++#: R25 archive preview
++msgid "Article bodies are not included; public excerpts are optional."
++msgstr "不包含文章正文；公开摘要为可选项。"
++
++#: R25 archive preview
++msgid "The answer or summary may contain private notes; it is omitted unless you explicitly include private material."
++msgstr "回答或摘要可能包含私人笔记；除非你明确包含私人内容，否则会被省略。"
++
++#: R25 archive preview
++msgid "Private notes and highlights are excluded."
++msgstr "已排除私人笔记和划线。"
++
++#: R25 archive preview
++msgid "This answer may include private notes or highlights; explicit permission is required to export its content."
++msgstr "此回答可能包含私人笔记或划线；导出其内容需要明确许可。"
++
++#: R25 archive preview
++msgid "The record explicitly says its provider context did not include notes."
++msgstr "该记录明确说明其提供方上下文不包含笔记。"
++
++#: R25 archive preview
++msgid "Only your own digest is exported; source links are metadata, not fetched content."
++msgstr "仅导出你自己的摘要；来源链接是元数据，不是抓取内容。"
++
++#: R25 archive preview
++msgid "Source %s (title unavailable)"
++msgstr "来源 %s（标题不可用）"
++
++#: R25 archive preview
++msgid "No source metadata was saved with this record."
++msgstr "此记录未保存来源元数据。"
++
++#: R25 archive preview
++msgid "Research question unavailable"
++msgstr "研究问题不可用"
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.mo b/locale/zh_Hans/LC_MESSAGES/djangojs.mo
+index d55cafb..3916b3d 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/djangojs.mo and b/locale/zh_Hans/LC_MESSAGES/djangojs.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.po b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+index 29ddc5d..7e41490 100644
+--- a/locale/zh_Hans/LC_MESSAGES/djangojs.po
++++ b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+@@ -8966,3 +8966,25 @@ msgstr "关于"
+ #: R24 about/version
+ msgid "Deployed build identity"
+ msgstr "已部署构建信息"
++
++#: R25 digest workspace tabs
++msgid "New summary"
++msgstr "新建摘要"
++
++msgid "Generation history"
++msgstr "生成历史"
++
++msgid "No digest calls are made by opening history."
++msgstr "打开历史不会发起任何摘要生成调用。"
++
++msgid "Trainer"
++msgstr "训练器"
++
++msgid "Import sites"
++msgstr "导入网站"
++
++msgid "Management"
++msgstr "管理"
++
++msgid "Manage sites, statistics, filters and keyboard shortcuts"
++msgstr "管理网站、统计、过滤器与键盘快捷键"
+diff --git a/media/css/reader/r25.css b/media/css/reader/r25.css
+new file mode 100644
+index 0000000..a5ea5b3
+--- /dev/null
++++ b/media/css/reader/r25.css
+@@ -0,0 +1,942 @@
++/* ==========================================================================
++   R25 Design System 2.0 — desktop reading workspace
++   Loaded after tokens.css and modern.css. New rules read tokens only.
++   ========================================================================== */
++
++:root {
++    --nb-radius-12: 12px;
++    --nb-radius-16: 16px;
++}
++
++/* ---- Shared navigation rail -------------------------------------------- */
++@media (min-width: 769px) {
++    :root {
++        --nb-rail-w: 184px;
++    }
++
++    /* The home viewer sits below the shared 56px article toolbar. Without
++       this offset the home search and stats render under the feedbar. */
++    #NB-splash {
++        inset-block-start: 56px;
++    }
++
++    #NB-splash > .NB-home {
++        margin-inline: var(--nb-space-4);
++    }
++
++    body.NB-rail-collapsed {
++        --nb-rail-w: 60px;
++    }
++
++    #NB-rail {
++        align-items: stretch;
++        gap: var(--nb-space-1);
++        padding: var(--nb-space-3) var(--nb-space-2) var(--nb-space-2);
++    }
++
++    .NB-rail-logo {
++        align-self: flex-start;
++        margin: 0 0 var(--nb-space-3) 12px;
++        border-radius: var(--nb-radius-sm);
++    }
++
++    .NB-rail-collapse {
++        position: absolute;
++        inset-block-start: 15px;
++        inset-inline-end: 10px;
++        display: grid;
++        place-items: center;
++        width: 30px;
++        height: 30px;
++        padding: 0;
++        border: 0;
++        border-radius: var(--nb-radius-sm);
++        background: transparent;
++        color: var(--nb-rail-fg);
++        cursor: pointer;
++    }
++
++    .NB-rail-collapse:hover {
++        background: var(--nb-rail-bg-hover);
++        color: var(--nb-rail-fg-active);
++    }
++
++    .NB-rail-collapse svg {
++        transition: transform var(--nb-dur-fast) var(--nb-ease);
++    }
++
++    .NB-rail-items {
++        align-items: stretch;
++        gap: 2px;
++        min-height: 0;
++        overflow-y: auto;
++        overflow-x: hidden;
++        scrollbar-width: thin;
++    }
++
++    .NB-rail-group {
++        display: flex;
++        flex-direction: column;
++        gap: 2px;
++    }
++
++    .NB-rail-group + .NB-rail-group {
++        margin-top: var(--nb-space-2);
++        padding-top: var(--nb-space-2);
++        border-top: 1px solid var(--nb-rail-border);
++    }
++
++    .NB-rail-group-label {
++        padding: 2px 12px 4px;
++        color: var(--nb-rail-fg);
++        font-size: 10px;
++        font-weight: 700;
++        letter-spacing: .08em;
++        line-height: 1.2;
++        text-transform: uppercase;
++        opacity: .72;
++    }
++
++    .NB-rail-group-add {
++        margin-top: var(--nb-space-2);
++        padding-top: var(--nb-space-2);
++        border-top: 1px solid var(--nb-rail-border);
++    }
++
++    #NB-rail .NB-rail-item {
++        display: flex;
++        align-items: center;
++        justify-content: flex-start;
++        gap: var(--nb-space-2);
++        width: 100%;
++        height: 36px;
++        min-height: 36px;
++        padding: 0 10px;
++        border-radius: var(--nb-radius-sm);
++        text-align: start;
++    }
++
++    #NB-rail .NB-rail-item img {
++        flex: 0 0 18px;
++        width: 18px;
++        height: 18px;
++    }
++
++    #NB-rail .NB-rail-label {
++        flex: 1 1 auto;
++        min-width: 0;
++        overflow: hidden;
++        color: inherit;
++        font-size: 13px;
++        font-weight: 550;
++        line-height: 1.25;
++        text-overflow: ellipsis;
++        white-space: nowrap;
++    }
++
++    #NB-rail .NB-rail-badge {
++        flex: 0 0 auto;
++        display: inline-grid;
++        place-items: center;
++        min-width: 20px;
++        height: 20px;
++        margin-inline-start: auto;
++        padding: 0 6px;
++        border-radius: var(--nb-radius-pill);
++        background: var(--nb-rail-badge-bg);
++        color: var(--nb-rail-badge-fg);
++        font-size: 10px;
++        font-weight: 700;
++        line-height: 1;
++    }
++
++    #NB-rail .NB-rail-badge.NB-hidden {
++        display: none;
++    }
++
++    #NB-rail .NB-rail-footer {
++        align-items: stretch;
++        gap: 2px;
++        padding-top: var(--nb-space-2);
++        border-top: 1px solid var(--nb-rail-border);
++    }
++
++    #NB-rail .NB-rail-avatar img {
++        flex: 0 0 24px;
++        width: 24px;
++        height: 24px;
++        border-radius: var(--nb-radius-sm);
++        object-fit: cover;
++    }
++
++    #NB-rail .NB-rail-item-small {
++        height: 32px;
++        min-height: 32px;
++    }
++
++    body.NB-rail-collapsed #NB-rail {
++        align-items: center;
++        padding-inline: 6px;
++    }
++
++    body.NB-rail-collapsed .NB-rail-logo {
++        align-self: center;
++        margin-inline: 0;
++    }
++
++    body.NB-rail-collapsed .NB-rail-collapse {
++        inset-inline-end: 4px;
++    }
++
++    body.NB-rail-collapsed .NB-rail-collapse svg {
++        transform: rotate(180deg);
++    }
++
++    body.NB-rail-collapsed .NB-rail-group {
++        align-items: center;
++    }
++
++    body.NB-rail-collapsed .NB-rail-group-label,
++    body.NB-rail-collapsed .NB-rail-label,
++    body.NB-rail-collapsed .NB-rail-badge {
++        display: none;
++    }
++
++    body.NB-rail-collapsed #NB-rail .NB-rail-item {
++        justify-content: center;
++        width: 40px;
++        padding: 0;
++    }
++
++    body.NB-rail-collapsed #NB-rail .NB-rail-item img {
++        flex-basis: 20px;
++        width: 20px;
++        height: 20px;
++    }
++}
++
++@media (max-width: 768px) {
++    #NB-rail .NB-rail-collapse,
++    #NB-rail .NB-rail-group-label {
++        display: none;
++    }
++
++    #NB-rail .NB-rail-group {
++        display: contents;
++    }
++
++    #NB-rail .NB-rail-items {
++        flex-direction: row;
++    }
++}
++
++/* ---- Shared shell and top bar ------------------------------------------ */
++.NB-app-topbar {
++    min-height: 56px;
++    padding-inline: clamp(16px, 3vw, 32px);
++    background: var(--nb-surface);
++}
++
++.NB-app-content {
++    max-width: 1440px;
++    padding: clamp(22px, 3vw, 40px) clamp(16px, 3vw, 32px) 80px;
++}
++
++.NB-app-content h1 {
++    margin: 0;
++    color: var(--nb-text);
++    font-size: clamp(23px, 2.2vw, 30px);
++    font-weight: 600;
++    letter-spacing: -.02em;
++    line-height: 1.2;
++}
++
++.NB-app-content h2 {
++    color: var(--nb-text);
++    font-weight: 600;
++    letter-spacing: -.01em;
++}
++
++.NB-app-content p {
++    line-height: 1.6;
++}
++
++.NB-app-content .NB-button,
++.NB-app-content button {
++    min-height: 34px;
++    border-radius: var(--nb-radius-sm);
++    font: inherit;
++}
++
++.NB-app-topbar .NB-app-icon-button,
++.NB-app-topbar .NB-app-avatar {
++    min-width: 36px;
++    min-height: 36px;
++    border-radius: var(--nb-radius-sm);
++}
++
++.NB-app-topbar .NB-app-brand-name {
++    font-size: 15px;
++    font-weight: 700;
++}
++
++.NB-app-topbar .NB-app-section {
++    color: var(--nb-text-2);
++    font-weight: 550;
++}
++
++/* Every app tab strip shares one shape and one active treatment. */
++.NB-app-tabs {
++    position: static;
++    gap: 2px;
++    margin: 18px 0 24px;
++    padding: 4px;
++    border-radius: var(--nb-radius-md);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++.NB-app-tabs a {
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    min-height: 32px;
++    padding: 6px 12px;
++    border-radius: var(--nb-radius-sm);
++    font-size: 13px;
++    font-weight: 600;
++}
++
++.NB-app-tabs a.NB-active {
++    background: var(--nb-accent-soft);
++    color: var(--nb-accent);
++}
++
++.NB-app-content input[type="search"],
++.NB-app-content input[type="text"],
++.NB-app-content select {
++    min-height: 34px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++}
++
++.NB-app-content :is(a, button, input, select, textarea, summary):focus-visible,
++.NB-rail-collapse:focus-visible,
++.NB-story-translate:focus-visible,
++.NB-digest-page :is(a, button, input, select, summary):focus-visible {
++    outline: 2px solid var(--nb-accent);
++    outline-offset: 2px;
++}
++
++/* Search, topics and knowledge workspace headers share one vertical rhythm. */
++.NB-search-app,
++.NB-knowledge,
++.NB-briefs-workspace {
++    width: auto;
++    max-width: 100%;
++    min-width: 0;
++}
++
++.NB-search-head,
++.NB-knowledge-head {
++    display: flex;
++    align-items: flex-end;
++    justify-content: space-between;
++    gap: var(--nb-space-4);
++    margin-bottom: var(--nb-space-5);
++}
++
++.NB-search-head .NB-app-kicker,
++.NB-briefs-heading .NB-app-kicker {
++    color: var(--nb-accent);
++}
++
++.NB-search-form {
++    display: flex;
++    align-items: stretch;
++    gap: 8px;
++    padding: 6px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++.NB-search-main input {
++    width: 100%;
++    border: 0;
++    background: transparent;
++    font-size: 15px;
++}
++
++.NB-search-scopes {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 4px;
++    margin: 14px 0 22px;
++}
++
++.NB-search-scope {
++    border: 1px solid transparent;
++    background: transparent;
++    color: var(--nb-text-2);
++    cursor: pointer;
++    padding: 6px 12px;
++}
++
++.NB-search-scope.NB-active {
++    border-color: var(--nb-border);
++    background: var(--nb-surface);
++    color: var(--nb-accent);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++.NB-topics-panel,
++.NB-search-follow-panel {
++    margin-bottom: 20px;
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++.NB-search-actions,
++.NB-search-selection,
++.NB-knowledge-selection {
++    display: flex;
++    align-items: center;
++    flex-wrap: wrap;
++    gap: 8px;
++    padding: 8px 10px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface);
++}
++
++.NB-knowledge-toolbar {
++    display: flex;
++    align-items: flex-end;
++    flex-wrap: wrap;
++    gap: 12px;
++    margin: 16px 0;
++    padding: 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++}
++
++.NB-knowledge-list {
++    margin-top: 14px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    overflow: hidden;
++}
++
++.NB-knowledge-item {
++    padding: 16px;
++    border-bottom: 1px solid var(--nb-border);
++}
++
++.NB-knowledge-item:last-child {
++    border-bottom: 0;
++}
++
++/* ---- Reading toolbar and article translation --------------------------- */
++.NB-feedbar {
++    min-height: 52px;
++    border-bottom: 1px solid var(--nb-border);
++    background: var(--nb-surface);
++}
++
++#story_taskbar {
++    gap: 4px;
++}
++
++#story_taskbar .NB-toolbar-search-open,
++#story_taskbar .NB-toolbar-refresh,
++#story_taskbar .NB-taskbar-options-container,
++#story_taskbar .NB-toolbar-layout-toggle {
++    min-width: 34px;
++    min-height: 34px;
++    border-radius: var(--nb-radius-sm);
++}
++
++.NB-story-translate {
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    min-height: 32px;
++    margin: 8px 0 0;
++    padding: 4px 10px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface);
++    color: var(--nb-text-2);
++    font: inherit;
++    font-size: 12px;
++    font-weight: 600;
++    cursor: pointer;
++}
++
++.NB-story-translate:hover,
++.NB-story-translate[aria-pressed="true"] {
++    border-color: var(--nb-accent);
++    color: var(--nb-accent);
++}
++
++.NB-story-translate.NB-loading {
++    opacity: .7;
++}
++
++.NB-story-translate-icon {
++    font-size: 12px;
++    font-weight: 700;
++}
++
++.NB-feed-story-header-row {
++    display: flex;
++    align-items: center;
++    gap: 12px;
++    max-width: var(--nb-content-max);
++    margin-inline: auto;
++}
++
++.NB-feed-story-header-row .NB-feed-story-feed {
++    flex: 1 1 auto;
++    min-width: 0;
++    max-width: none;
++    width: auto;
++    margin-inline: 0;
++}
++
++.NB-feed-story-header-tools {
++    display: flex;
++    flex: 0 0 auto;
++    align-items: center;
++    justify-content: flex-end;
++}
++
++/* ---- Grid: columns follow the real main-pane width --------------------- */
++#story_titles.NB-layout-grid {
++    container-type: inline-size;
++    container-name: story-titles;
++}
++
++@container story-titles (max-width: 559px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: 1fr;
++        gap: 14px;
++        padding: 16px;
++    }
++}
++
++@container story-titles (min-width: 560px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: repeat(2, minmax(0, 1fr));
++        gap: 16px;
++        padding: 18px 20px 28px;
++    }
++}
++
++@container story-titles (min-width: 800px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: repeat(3, minmax(0, 1fr));
++        gap: 18px;
++        padding: 20px 22px 30px;
++    }
++}
++
++@container story-titles (min-width: 1100px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: repeat(4, minmax(0, 1fr));
++    }
++}
++
++@container story-titles (min-width: 1400px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: repeat(5, minmax(0, 1fr));
++        gap: 20px;
++        padding: 22px 24px 32px;
++    }
++}
++
++@container story-titles (min-width: 1700px) {
++    #story_titles.NB-layout-grid > .NB-story-titles {
++        grid-template-columns: repeat(6, minmax(0, 1fr));
++    }
++}
++
++#story_titles.NB-layout-grid > .NB-story-titles {
++    align-items: stretch;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card {
++    display: flex;
++    flex-direction: column;
++    height: 100%;
++    min-width: 0;
++    overflow: hidden;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++#story_titles.NB-layout-grid .NB-grid-card:hover {
++    border-color: var(--nb-border-strong);
++    box-shadow: var(--nb-shadow-md);
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-media {
++    position: relative;
++    flex: 0 0 auto;
++    width: 100%;
++    height: auto;
++    aspect-ratio: 16 / 9;
++    overflow: hidden;
++    background: var(--nb-surface-2);
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-image {
++    display: block;
++    width: 100%;
++    height: 100%;
++    object-fit: cover;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-body {
++    display: flex;
++    flex: 1 1 auto;
++    flex-direction: column;
++    min-height: 0;
++    padding: 13px 15px 9px;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card .NB-story-feed {
++    margin-bottom: 7px;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card .NB-storytitles-title {
++    font-size: 16px;
++    font-weight: 600;
++    line-height: 1.4;
++    -webkit-line-clamp: 3;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card .NB-storytitles-content-preview {
++    margin-top: 7px;
++    font-size: 13px;
++    line-height: 1.55;
++    -webkit-line-clamp: 3;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-footer {
++    display: flex;
++    align-items: center;
++    gap: 6px;
++    margin-top: auto;
++    padding: 9px 15px 11px;
++    border-top: 1px solid var(--nb-border);
++    color: var(--nb-meta);
++    font-size: 11px;
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-actions {
++    position: absolute;
++    z-index: 2;
++    top: 8px;
++    inset-inline-end: 8px;
++    gap: 4px;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-action {
++    min-width: 32px;
++    min-height: 32px;
++    border-radius: var(--nb-radius-sm);
++    background: color-mix(in srgb, var(--nb-surface) 90%, transparent);
++    backdrop-filter: blur(6px);
++}
++
++/* ---- AI summary workspace ---------------------------------------------- */
++.NB-digest-page {
++    background: var(--nb-bg);
++}
++
++.NB-digest-tabs {
++    display: flex;
++    align-items: center;
++    gap: 4px;
++    flex: 0 0 auto;
++    padding: 10px var(--nb-space-5) 0;
++    border-bottom: 1px solid var(--nb-border);
++    background: var(--nb-surface);
++}
++
++.NB-digest-tab {
++    position: relative;
++    min-height: 36px;
++    padding: 8px 14px;
++    border: 0;
++    border-radius: var(--nb-radius-sm) var(--nb-radius-sm) 0 0;
++    background: transparent;
++    color: var(--nb-text-2);
++    font: inherit;
++    font-size: 13px;
++    font-weight: 600;
++    cursor: pointer;
++}
++
++.NB-digest-tab.NB-active {
++    background: var(--nb-surface-2);
++    color: var(--nb-accent);
++}
++
++.NB-digest-header {
++    align-items: center;
++    min-height: 56px;
++    padding: 12px var(--nb-space-5);
++    background: var(--nb-surface);
++}
++
++.NB-digest-title {
++    font-size: 21px;
++    font-weight: 600;
++    letter-spacing: -.015em;
++}
++
++.NB-digest-controls {
++    flex-wrap: wrap;
++    justify-content: flex-end;
++}
++
++.NB-digest-controls select,
++.NB-digest-lang-summary {
++    min-height: 34px;
++    padding: 4px 10px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++    font: inherit;
++    font-size: 12px;
++}
++
++.NB-digest-generate,
++.NB-digest-preview {
++    min-height: 34px;
++    padding: 6px 14px;
++    border-radius: var(--nb-radius-sm);
++    font-size: 12px;
++}
++
++.NB-digest-preview {
++    border: 1px solid var(--nb-border);
++    background: var(--nb-surface);
++    color: var(--nb-text-2);
++    cursor: pointer;
++}
++
++.NB-digest-body {
++    min-height: 0;
++    background: var(--nb-bg);
++}
++
++.NB-digest-picker {
++    width: 300px;
++    flex-basis: 300px;
++    background: var(--nb-surface);
++}
++
++.NB-digest-search {
++    min-height: 34px;
++    padding: 6px 10px;
++    border-radius: var(--nb-radius-sm);
++}
++
++.NB-digest-search:focus-visible {
++    outline: 2px solid var(--nb-accent);
++    outline-offset: 1px;
++}
++
++.NB-digest-picker-actions button {
++    min-height: 28px;
++    padding: 2px 6px;
++    border-radius: var(--nb-radius-sm);
++}
++
++.NB-digest-main {
++    min-width: 0;
++    max-width: 980px;
++    padding: 24px clamp(18px, 3vw, 40px) 56px;
++}
++
++.NB-digest-intro,
++.NB-digest-result,
++.NB-digest-history {
++    max-width: 900px;
++}
++
++.NB-digest-intro h2 {
++    margin-top: 0;
++    font-size: 22px;
++    font-weight: 600;
++    letter-spacing: -.015em;
++}
++
++.NB-digest-preview-card,
++.NB-digest-result {
++    border-radius: var(--nb-radius-md);
++    box-shadow: var(--nb-shadow-sm);
++}
++
++.NB-digest-preview-card {
++    border: 1px solid var(--nb-border);
++    background: var(--nb-surface);
++}
++
++.NB-digest-history {
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++    box-shadow: var(--nb-shadow-sm);
++    padding: 8px;
++}
++
++.NB-digest-history-row {
++    border-radius: var(--nb-radius-sm);
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-intro,
++.NB-digest-page.NB-digest-history-mode .NB-digest-result {
++    display: none;
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-history {
++    display: block;
++}
++
++.NB-digest-page .NB-digest-history.NB-hidden {
++    display: none;
++}
++
++.NB-digest-history-head {
++    display: flex;
++    align-items: baseline;
++    justify-content: space-between;
++    gap: 12px;
++    padding: 10px 12px 12px;
++    border-bottom: 1px solid var(--nb-border);
++}
++
++.NB-digest-history-head h2 {
++    margin: 0;
++    font-size: 17px;
++    font-weight: 600;
++}
++
++.NB-digest-history-head span {
++    color: var(--nb-meta);
++    font-size: 12px;
++}
++
++@media (max-width: 900px) {
++    .NB-digest-main {
++        padding: 18px 16px 44px;
++    }
++
++    .NB-digest-picker {
++        width: 240px;
++        flex-basis: 240px;
++    }
++
++    .NB-digest-tabs {
++        padding-inline: 16px;
++    }
++}
++
++@media (max-width: 768px) {
++    .NB-digest-page {
++        inset-inline-start: 0;
++        inset-block-end: 60px;
++    }
++
++    .NB-digest-body {
++        flex-direction: column;
++    }
++
++    .NB-digest-picker {
++        width: 100%;
++        max-height: 38vh;
++        flex: 0 0 auto;
++        border-inline-end: 0;
++        border-bottom: 1px solid var(--nb-border);
++    }
++
++    .NB-app-topbar {
++        padding-inline: 12px;
++    }
++
++    .NB-app-content {
++        padding: 18px 12px 64px;
++    }
++
++    .NB-feed-story-header-tools {
++        display: none;
++    }
++
++    .NB-search-head,
++    .NB-knowledge-head {
++        align-items: flex-start;
++        flex-direction: column;
++    }
++}
++
++@media (prefers-reduced-motion: reduce) {
++    .NB-rail-collapse svg,
++    #story_titles.NB-layout-grid .NB-grid-card {
++        transition: none;
++    }
++}
++
++/* Reading mode belongs to the article/More sheet, not the list toolbar. */
++#story_taskbar .NB-taskbar-view {
++    display: none;
++}
++
++/* R25: one desktop toolbar language. Reading modes and the layout list
++   collapse into the More sheet and layout popover; the bar keeps search,
++   refresh, mark-read, layout, and overflow. */
++@media (min-width: 769px) {
++    #story_taskbar .NB-taskbar-view,
++    #story_taskbar .NB-taskbar-layout,
++    #story_taskbar .NB-taskbar-options-container {
++        display: none;
++    }
++
++    .NB-toolbar-actions .NB-toolbar-layout-toggle,
++    .NB-toolbar-actions .NB-toolbar-more {
++        display: inline-flex;
++    }
++
++    .NB-toolbar-actions .NB-toolbar-layout-toggle {
++        order: 4;
++    }
++}
++
++.NB-preference-manage-actions {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 8px;
++    justify-content: flex-end;
++    max-width: 430px;
++}
++
++/* The dashboard sits above the reader panes; their resize rails must not draw
++   through the reading overview. */
++body:has(#NB-home) .NB-pane-resizer-x {
++    display: none;
++}
+diff --git a/media/css/reader/tokens.css b/media/css/reader/tokens.css
+index 66d53db..867ee18 100644
+--- a/media/css/reader/tokens.css
++++ b/media/css/reader/tokens.css
+@@ -16,11 +16,11 @@
+ 
+ :root {
+     /* ---- Brand / accent ---- */
+-    --nb-accent: #1875F3;
+-    --nb-accent-hover: #0F63D6;
+-    --nb-accent-press: #0A54B8;
+-    --nb-accent-soft: #E8F1FE;
+-    --nb-accent-soft-2: #F2F7FF;
++    --nb-accent: #1765C1;
++    --nb-accent-hover: #1254A0;
++    --nb-accent-press: #0E4484;
++    --nb-accent-soft: #E7F0FC;
++    --nb-accent-soft-2: #F0F6FE;
+     --nb-on-accent: #FFFFFF;
+ 
+     /* ---- Account / static pages ---- */
+@@ -32,37 +32,37 @@
+     --nb-static-error: #FFB4A8;
+ 
+     /* ---- Surfaces ---- */
+-    --nb-bg: #F7F8FA;
++    --nb-bg: #F4F6F9;
+     --nb-surface: #FFFFFF;
+-    --nb-surface-2: #F3F5F8;
+-    --nb-surface-3: #EDF0F4;
+-    --nb-hover: #F1F5FB;
+-    --nb-active: #E8F1FE;
++    --nb-surface-2: #F0F3F7;
++    --nb-surface-3: #E7ECF3;
++    --nb-hover: #EDF3FB;
++    --nb-active: #E7F0FC;
+ 
+     /* ---- Lines ---- */
+-    --nb-border: #E6E9EF;
+-    --nb-border-strong: #D5DAE3;
++    --nb-border: #DCE3EB;
++    --nb-border-strong: #C5D0DE;
+ 
+     /* ---- Text ---- */
+-    --nb-text: #16191D;
+-    --nb-text-2: #4B5563;
+-    --nb-meta: #6B7280;
++    --nb-text: #182639;
++    --nb-text-2: #4F6076;
++    --nb-meta: #64748B;
+     --nb-text-invert: #FFFFFF;
+ 
+     /* ---- Navigation rail ---- */
+-    --nb-rail-bg: #12335F;
+-    --nb-rail-bg-hover: rgba(255, 255, 255, .10);
+-    --nb-rail-bg-active: rgba(255, 255, 255, .16);
+-    --nb-rail-fg: #B9CBE8;
++    --nb-rail-bg: #182639;
++    --nb-rail-bg-hover: rgba(255, 255, 255, .08);
++    --nb-rail-bg-active: rgba(255, 255, 255, .14);
++    --nb-rail-fg: #B6C2D1;
+     --nb-rail-fg-active: #FFFFFF;
+     --nb-rail-badge-bg: #FFFFFF;
+-    --nb-rail-badge-fg: #12335F;
++    --nb-rail-badge-fg: #182639;
+     --nb-rail-border: rgba(255, 255, 255, .10);
+ 
+     /* ---- Radii ---- */
+     --nb-radius-xs: 4px;
+     --nb-radius-sm: 6px;
+-    --nb-radius-md: 8px;
++    --nb-radius-md: 10px;
+     --nb-radius-lg: 12px;
+     --nb-radius-xl: 16px;
+     --nb-radius-pill: 999px;
+@@ -83,13 +83,13 @@
+     --nb-shadow-lg: 0 12px 28px rgba(16, 24, 40, .14);
+ 
+     /* ---- Layout metrics ---- */
+-    --nb-rail-w: 76px;
++    --nb-rail-w: 184px;
+     /* Height of the rail when it is a bottom bar (phones). Zero while the rail
+        is a column, so overlays can use it in calc() at every width. */
+     --nb-rail-h: 0px;
+     --nb-toolbar-h: 56px;
+     --nb-sidebar-row-h: 34px;
+-    --nb-content-max: 700px;
++    --nb-content-max: 1440px;
+     --nb-feed-icon-size: 16px;
+ 
+     /* ---- Typography ---- */
+@@ -115,7 +115,7 @@
+     --nb-lh-relaxed: 1.65;
+     /* Reading measure: how wide a line of body copy is allowed to get. 42rem is
+        the classic 66-75 character line; body.NB-measure-* overrides it. */
+-    --nb-reading-measure: 42rem;
++    --nb-reading-measure: 48rem;
+ 
+     /* ---- Motion ---- */
+     --nb-ease: cubic-bezier(.2, .7, .3, 1);
+@@ -128,35 +128,35 @@
+    at runtime, so these overrides are the only place dark mode needs to know
+    about the new shell. */
+ body.NB-dark {
+-    --nb-accent: #4C9AFF;
+-    --nb-accent-hover: #6FB0FF;
+-    --nb-accent-press: #3C88EA;
+-    --nb-accent-soft: #16273D;
+-    --nb-accent-soft-2: #131E2C;
+-    --nb-on-accent: #08121F;
++    --nb-accent: #79AEFF;
++    --nb-accent-hover: #9CC3FF;
++    --nb-accent-press: #5B98F0;
++    --nb-accent-soft: #233F63;
++    --nb-accent-soft-2: #182D47;
++    --nb-on-accent: #0B1520;
+ 
+-    --nb-bg: #121417;
+-    --nb-surface: #1A1D22;
+-    --nb-surface-2: #20242A;
+-    --nb-surface-3: #262B32;
+-    --nb-hover: #232830;
+-    --nb-active: #1B2C42;
++    --nb-bg: #141A24;
++    --nb-surface: #1D2633;
++    --nb-surface-2: #243041;
++    --nb-surface-3: #2B394B;
++    --nb-hover: #2A3647;
++    --nb-active: #233F63;
+ 
+-    --nb-border: #2A2F37;
+-    --nb-border-strong: #3A414B;
++    --nb-border: #39475B;
++    --nb-border-strong: #4C5D73;
+ 
+-    --nb-text: #E8EAEE;
+-    --nb-text-2: #B4BBC6;
+-    --nb-meta: #939CAA;
+-    --nb-text-invert: #121417;
++    --nb-text: #EEF2F8;
++    --nb-text-2: #B6C2D1;
++    --nb-meta: #95A4B8;
++    --nb-text-invert: #141A24;
+ 
+-    --nb-rail-bg: #0D1A2E;
++    --nb-rail-bg: #111A27;
+     --nb-rail-bg-hover: rgba(255, 255, 255, .07);
+     --nb-rail-bg-active: rgba(255, 255, 255, .13);
+-    --nb-rail-fg: #A9BCD8;
++    --nb-rail-fg: #B6C2D1;
+     --nb-rail-fg-active: #FFFFFF;
+-    --nb-rail-badge-bg: #4C9AFF;
+-    --nb-rail-badge-fg: #08121F;
++    --nb-rail-badge-bg: #79AEFF;
++    --nb-rail-badge-fg: #0B1520;
+     --nb-rail-border: rgba(255, 255, 255, .08);
+ 
+     --nb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+diff --git a/media/js/newsblur/reader/reader_ai_digest.js b/media/js/newsblur/reader/reader_ai_digest.js
+index 39d2567..2db9828 100644
+--- a/media/js/newsblur/reader/reader_ai_digest.js
++++ b/media/js/newsblur/reader/reader_ai_digest.js
+@@ -21,6 +21,8 @@ NEWSBLUR.ReaderAIDigest = function (options) {
+     this.source_languages = [];
+     this.$el = null;
+     this.loading = false;
++    this.mode = 'new';
++    this.history_loaded = false;
+     this.preview_token = null;
+     this.preview_expires_at = null;
+     this.preview_manifest_key = null;
+@@ -69,9 +71,6 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$generate = $.make('button', {
+             type: 'button', className: 'NB-digest-generate NB-modal-submit-button'
+         }, gettext('Preview selection'));
+-        this.$history_button = $.make('button', {
+-            type: 'button', className: 'NB-digest-history-button'
+-        }, gettext('History'));
+ 
+         this.$language = $('<select class="NB-digest-language" aria-label="' + gettext('Output language') + '"></select>');
+         _.each([
+@@ -107,9 +106,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             $lang_menu.append($label);
+         });
+         this.$source_languages.append($lang_menu);
+-        this.$preview = $.make('button', {
+-            type: 'button', className: 'NB-digest-preview'
+-        }, gettext('Preview'));
++        this.$tabs = $.make('div', { className: 'NB-digest-tabs', role: 'tablist', 'aria-label': gettext('AI summary') }, [
++            $.make('button', {
++                type: 'button', className: 'NB-digest-tab NB-active',
++                role: 'tab', 'aria-selected': 'true', 'aria-controls': 'NB-digest-main',
++                id: 'NB-digest-tab-new', tabindex: '0', 'data-digest-tab': 'new'
++            }, gettext('New summary')),
++            $.make('button', {
++                type: 'button', className: 'NB-digest-tab',
++                role: 'tab', 'aria-selected': 'false', 'aria-controls': 'NB-digest-main',
++                id: 'NB-digest-tab-history', tabindex: '-1', 'data-digest-tab': 'history'
++            }, gettext('Generation history'))
++        ]);
+         this.$meta = $.make('span', { className: 'NB-digest-meta' });
+         this.$run_meta = $.make('span', { className: 'NB-digest-run-meta NB-hidden' });
+         this.$config_toggle = $.make('button', {
+@@ -118,6 +126,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         }, gettext('View settings'));
+ 
+         this.$el = $.make('div', { className: 'NB-digest-page' }, [
++            this.$tabs,
+             $.make('header', { className: 'NB-digest-header' }, [
+                 $.make('div', { className: 'NB-digest-heading' }, [
+                     $.make('h1', { className: 'NB-digest-title' }, gettext('AI digest')),
+@@ -129,8 +138,6 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     this.$language,
+                     this.$depth,
+                     this.$source_languages,
+-                    this.$preview,
+-                    this.$history_button,
+                     this.$config_toggle,
+                     this.$generate
+                 ])
+@@ -169,6 +176,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$intro = this.render_intro();
+         this.$result = $.make('div', { className: 'NB-digest-result' });
+         this.$history = $.make('div', { className: 'NB-digest-history NB-hidden' });
++        this.$main.attr({ id: 'NB-digest-main', role: 'tabpanel', 'aria-labelledby': 'NB-digest-tab-new' });
+         this.$main.append(this.$status, this.$intro, this.$result, this.$history);
+ 
+         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
+@@ -179,6 +187,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
+         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
+         this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
++        this.$el.on('click', '.NB-digest-tab', function () { self.set_mode($(this).data('digest-tab')); });
++        this.$el.on('keydown', '.NB-digest-tab', function (e) {
++            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
++            e.preventDefault();
++            var $tabs = self.$('.NB-digest-tab');
++            var next = (($tabs.index(this) + (e.key === 'ArrowRight' ? 1 : -1)) + $tabs.length) % $tabs.length;
++            $tabs.eq(next).trigger('click').focus();
++        });
+         this.$el.on('click', '.NB-digest-config-toggle', function () { self.toggle_running_settings(); });
+         this.$el.on('click', '.NB-digest-select-all', function () { self.select_all(true); });
+         this.$el.on('click', '.NB-digest-select-none', function () { self.select_all(false); });
+@@ -646,6 +662,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             return;
+         }
+ 
++        if (this.mode === 'history') this.set_mode('new');
+         this.loading = true;
+         this.cancelling = false;
+         this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
+@@ -767,6 +784,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var self = this;
+         var ids = this.selected_ids();
+         if (!ids.length || this.loading) return;
++        if (this.mode === 'history') this.set_mode('new');
+         this.invalidate_preview();
+         this.$intro.addClass('NB-hidden');
+         this.$result.empty();
+@@ -1717,24 +1735,64 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         URL.revokeObjectURL(link.href);
+     },
+ 
+-    toggle_history: function () {
+-        var self = this;
+-        if (!this.$history.hasClass('NB-hidden')) {
++    set_mode: function (mode) {
++        if (mode !== 'history') mode = 'new';
++        if (this.mode === mode && mode === 'new') return;
++        this.mode = mode;
++        this.$el.toggleClass('NB-digest-history-mode', mode === 'history');
++        this.$('.NB-digest-tab').each(function () {
++            var active = $(this).data('digest-tab') === mode;
++            $(this).toggleClass('NB-active', active)
++                .attr('aria-selected', active ? 'true' : 'false')
++                .attr('tabindex', active ? '0' : '-1');
++        });
++        $('#NB-digest-main').attr('aria-labelledby', 'NB-digest-tab-' + mode);
++        if (mode === 'history') {
++            this.$history.removeClass('NB-hidden');
++            this.load_history(this.history_loaded);
++        } else {
+             this.$history.addClass('NB-hidden');
+-            return;
++            if (this.loading) return;
++            this.$result.empty();
++            this.$status.empty();
++            this.result = null;
++            this.digest_id = null;
++            if (this.$intro) this.$intro.removeClass('NB-hidden');
+         }
+-        this.$history.removeClass('NB-hidden').empty().append($.make('div', { className: 'NB-loading' }));
++    },
++
++    toggle_history: function () {
++        this.set_mode(this.mode === 'history' ? 'new' : 'history');
++    },
++
++    load_history: function (reload) {
++        var self = this;
++        if (this.history_loaded && !reload) return;
++        this.history_loaded = false;
++        this.$history.empty()
++            .append($.make('div', { className: 'NB-digest-history-head' }, [
++                $.make('h2', {}, gettext('Generation history')),
++                $.make('span', { className: 'NB-digest-history-count' },
++                    gettext('No digest calls are made by opening history.'))
++            ]))
++            .append($.make('div', { className: 'NB-loading' }));
+ 
+         $.ajax({
+             url: NEWSBLUR.URLs['ai-digest-history'],
+             dataType: 'json',
+             success: function (payload) {
+-                self.$history.empty();
++                self.$history.empty().append($.make('div', { className: 'NB-digest-history-head' }, [
++                    $.make('h2', {}, gettext('Generation history')),
++                    $.make('span', { className: 'NB-digest-history-count' },
++                        payload && payload.digests ? interpolate(gettext('%(count)s digests'), { count: payload.digests.length }, true) : '')
++                ]));
+                 if (!payload || payload.code !== 1 || !payload.digests.length) {
++                    self.history_loaded = true;
+                     self.$history.append($.make('div', { className: 'NB-digest-empty' },
+                         gettext('No digests yet.')));
+                     return;
+                 }
++                self.history_loaded = true;
+                 _.each(payload.digests, function (row) {
+                     var status = row.status || 'done';
+                     if (status === 'running' && row.cancel_requested) {
+@@ -1804,7 +1862,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             success: function (payload) {
+                 if (!payload || payload.code !== 1) return;
+                 self.digest_id = payload.digest.id;
+-                self.$history.addClass('NB-hidden');
++                self.set_mode('new');
+                 var bullets = payload.digest.bullets || [];
+                 self.render_result({
+                     id: payload.digest.id,
+@@ -1830,7 +1888,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', $row.data('id')),
+             type: 'POST',
+             dataType: 'json',
+-            success: function () { self.toggle_history(); self.toggle_history(); },
++            success: function () { self.load_history(true); },
+             error: function () {
+                 NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+             }
+@@ -1843,7 +1901,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             url: NEWSBLUR.URLs['ai-digest-retry'].replace('{digest_id}', $row.data('id')),
+             type: 'POST',
+             dataType: 'json',
+-            success: function () { self.toggle_history(); self.toggle_history(); },
++            success: function () { self.load_history(true); },
+             error: function () {
+                 NEWSBLUR.utils.show_message(gettext('Could not retry that digest.'));
+             }
+diff --git a/media/js/newsblur/reader/reader_preferences.js b/media/js/newsblur/reader/reader_preferences.js
+index 91433a9..b14aada 100644
+--- a/media/js/newsblur/reader/reader_preferences.js
++++ b/media/js/newsblur/reader/reader_preferences.js
+@@ -29,6 +29,24 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
+         this.original_preferences = this.serialize_preferences();
+ 
+         this.$modal.bind('click', $.rescope(this.handle_click, this));
++        this.$modal.on('click', '.NB-preference-manage-action', function(e) {
++            e.preventDefault();
++            var action = $(this).attr('data-manage-action');
++            $.modal.close();
++            _.defer(function() {
++                var reader = NEWSBLUR.reader;
++                if (!reader) return;
++                if (action === 'statistics') {
++                    var firstFeed = NEWSBLUR.assets.feeds && NEWSBLUR.assets.feeds.first();
++                    reader.open_feed_statistics_modal(firstFeed && firstFeed.id);
++                }
++                else if (action === 'keyboard') reader.open_keyboard_shortcuts_modal();
++                else if (action === 'organizer') reader.open_organizer_modal();
++                else if (action === 'mute') reader.open_feedchooser_modal();
++                else if (action === 'trainer') reader.open_trainer_modal();
++                else if (action === 'import') window.location.href = NEWSBLUR.URLs['opml-upload'];
++            });
++        });
+     },
+ 
+     make_modal: function () {
+@@ -62,6 +80,20 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
+                             $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
+                         ])
+                     ]),
++                    $.make('div', { className: 'NB-preference NB-preference-manage' }, [
++                        $.make('div', { className: 'NB-preference-options NB-preference-manage-actions' }, [
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'statistics' }, gettext('Statistics')),
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'keyboard' }, gettext('Keyboard')),
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'organizer' }, gettext('Organize Sites')),
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'mute' }, gettext('Mute Sites')),
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'trainer' }, gettext('Trainer')),
++                            $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'import' }, gettext('Import sites'))
++                        ]),
++                        $.make('div', { className: 'NB-preference-label' }, [
++                            gettext('Management'),
++                            $.make('div', { className: 'NB-preference-sublabel' }, gettext('Manage sites, statistics, filters and keyboard shortcuts'))
++                        ])
++                    ]),
+                     $.make('div', { className: 'NB-preference NB-preference-about' }, [
+                         $.make('div', { className: 'NB-preference-options' }, [
+                             $.make('div', { className: 'NB-about-version' }, [
+diff --git a/media/js/newsblur/views/mobile_sheet.js b/media/js/newsblur/views/mobile_sheet.js
+index a5d9cb4..a0d98e5 100644
+--- a/media/js/newsblur/views/mobile_sheet.js
++++ b/media/js/newsblur/views/mobile_sheet.js
+@@ -133,8 +133,6 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
+ 
+         if (action == 'refresh') {
+             $('.NB-feedbar .NB-toolbar-refresh').trigger('click');
+-        } else if (action == 'translate') {
+-            $('.NB-feedbar .NB-toolbar-translate').trigger('click');
+         } else if (action == 'mark-read') {
+             $('.NB-feedbar .NB-feedbar-mark-feed-read').trigger('click');
+         } else if (action == 'search') {
+@@ -195,11 +193,6 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
+             $(this).toggleClass('NB-active', active).attr('aria-pressed', active ? 'true' : 'false');
+         });
+ 
+-        var translating = $('.NB-feedbar .NB-toolbar-translate').attr('aria-pressed') == 'true';
+-        this.$('[data-sheet-action="translate"]')
+-            .toggleClass('NB-active', translating)
+-            .attr('aria-pressed', translating ? 'true' : 'false');
+-
+         // Only rivers and folders carry the mark-read control; a single feed
+         // has nothing to mark, so the row disappears instead of doing nothing.
+         var has_mark_read = $('.NB-feedbar .NB-feedbar-mark-feed-read').length > 0;
+diff --git a/media/js/newsblur/views/rail_view.js b/media/js/newsblur/views/rail_view.js
+index eeff68b..15af3e2 100644
+--- a/media/js/newsblur/views/rail_view.js
++++ b/media/js/newsblur/views/rail_view.js
+@@ -11,17 +11,49 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
+     el: '#NB-rail',
+ 
+     events: {
+-        'click .NB-rail-item': 'handle_item_click'
++        'click .NB-rail-item': 'handle_item_click',
++        'click .NB-rail-collapse': 'toggle_collapsed'
+     },
+ 
++    STORAGE_KEY: 'nb-rail-collapsed',
++
+     initialize: function () {
+         this.listenTo(NEWSBLUR.assets.folders, 'reset change add remove', this.update_counts);
+         this.listenTo(NEWSBLUR.assets.feeds, 'reset change add remove', this.update_counts);
+         this.listenTo(NEWSBLUR.assets.stories, 'change:read_status', this.update_counts);
+         this.update_counts();
++        this.restore_collapsed();
+         this.track_navigation();
+     },
+ 
++    restore_collapsed: function () {
++        var collapsed = false;
++        try {
++            collapsed = window.localStorage.getItem(this.STORAGE_KEY) === '1';
++        } catch (e) {}
++        this.set_collapsed(collapsed);
++    },
++
++    toggle_collapsed: function (e) {
++        e.preventDefault();
++        e.stopPropagation();
++        this.set_collapsed(!$('body').hasClass('NB-rail-collapsed'));
++    },
++
++    set_collapsed: function (collapsed) {
++        $('body').toggleClass('NB-rail-collapsed', collapsed);
++        this.$('.NB-rail-collapse')
++            .attr('aria-expanded', collapsed ? 'false' : 'true')
++            .attr('title', collapsed ? gettext('Expand navigation') : gettext('Collapse navigation'))
++            .attr('aria-label', collapsed ? gettext('Expand navigation') : gettext('Collapse navigation'));
++        try {
++            window.localStorage.setItem(this.STORAGE_KEY, collapsed ? '1' : '0');
++        } catch (e) {}
++        if (NEWSBLUR.reader && NEWSBLUR.reader.resize) {
++            NEWSBLUR.reader.resize();
++        }
++    },
++
+     // The rail has to follow every route, not just its own clicks: opening a
+     // feed from the sidebar, following a link or pressing back all move the
+     // reader without going through handle_item_click. Wrapping pushState keeps
+diff --git a/media/js/newsblur/views/story_detail_view.js b/media/js/newsblur/views/story_detail_view.js
+index 076c5a3..0f079fe 100644
+--- a/media/js/newsblur/views/story_detail_view.js
++++ b/media/js/newsblur/views/story_detail_view.js
+@@ -431,13 +431,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
+     // correctly in an Arabic interface and vice versa (see media/css/reader/reader_rtl.css).
+     story_header_template: _.template('\
+         <div class="NB-feed-story-header-feed">\
+-            <% if (feed) { %>\
+-                <div class="NB-feed-story-feed">\
+-                    <div class="NB-feedlist-manage-icon" role="button"></div>\
+-                    <%= $.favicon_html(feed) %>\
+-                    <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
++            <div class="NB-feed-story-header-row">\
++                <% if (feed) { %>\
++                    <div class="NB-feed-story-feed">\
++                        <div class="NB-feedlist-manage-icon" role="button"></div>\
++                        <%= $.favicon_html(feed) %>\
++                        <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
++                    </div>\
++                <% } %>\
++                <div class="NB-feed-story-header-tools">\
++                    <button type="button" class="NB-story-translate" aria-pressed="false" title="<%- gettext("Translate") %>">\
++                        <span class="NB-story-translate-icon" aria-hidden="true">文A</span>\
++                        <span class="NB-story-translate-label"><%- gettext("Translate") %></span>\
++                    </button>\
+                 </div>\
+-            <% } %>\
++            </div>\
+         </div>\
+         <div class="NB-feed-story-header">\
+             <div class="NB-feed-story-header-info">\
+diff --git a/media/js/newsblur/views/translation_view.js b/media/js/newsblur/views/translation_view.js
+index 02c3d86..b9df52b 100644
+--- a/media/js/newsblur/views/translation_view.js
++++ b/media/js/newsblur/views/translation_view.js
+@@ -10,7 +10,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
+     el: 'body',
+ 
+     events: {
+-        'click .NB-toolbar-translate': 'toggle',
++        'click .NB-story-translate': 'toggle',
+         'click .NB-ai-translation-mode': 'set_mode',
+         'click .NB-ai-translation-retry': 'retry',
+         'click .NB-ai-translation-cancel': 'cancel'
+@@ -78,7 +78,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
+     },
+ 
+     render_button_state: function () {
+-        var $button = this.$('.NB-toolbar-translate');
++        var $button = this.$('.NB-story-translate');
+         if (!$button.length) return;
+         var story = this.current_story();
+         var active = this.is_active();
+@@ -98,7 +98,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
+             .attr('aria-pressed', active ? 'true' : 'false')
+             .attr('aria-label', label)
+             .toggleClass('NB-hidden', !story);
+-        $button.find('.NB-toolbar-translate-label').text(label);
++        $button.find('.NB-story-translate-label').text(label);
+     },
+ 
+     // story_detail_view.js attaches handlers after rendering the selected story.
+@@ -159,8 +159,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
+         if (!story || !$content.length) return;
+         var hash = story.get('story_hash');
+         this.loading = true;
+-        var $button = this.$('.NB-toolbar-translate').addClass('NB-loading');
+-        $button.find('.NB-toolbar-translate-label').text(gettext('Translating…'));
++        var $button = this.$('.NB-story-translate').addClass('NB-loading');
++        $button.find('.NB-story-translate-label').text(gettext('Translating…'));
+ 
+         $.ajax({
+             url: NEWSBLUR.URLs['translate-article'],
+@@ -240,7 +240,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
+         }
+         $progress.text(gettext('Translating…') + ' ' + done + '/' + total);
+         this.$('.NB-story-mobile-translate').attr('aria-busy', 'true');
+-        this.$('.NB-toolbar-translate-label').text(
++        this.$('.NB-story-translate-label').text(
+             total ? gettext('Translating…') + ' ' + done + '/' + total : gettext('Translating…')
+         );
+         var $content = this.detail_content();
+diff --git a/newsblur_web/assets.yml b/newsblur_web/assets.yml
+index b9bfb06..96089a8 100644
+--- a/newsblur_web/assets.yml
++++ b/newsblur_web/assets.yml
+@@ -102,6 +102,7 @@ stylesheets:
+     - css/reader/grid.css
+     - css/reader/tokens.css
+     - css/reader/modern.css
++    - css/reader/r25.css
+   # Account pages (login, signup, welcome, password reset, account deletion) never
+   # render the reader shell. They only need the base reset, the splash footer, the
+   # static card rules, and the modal button styles, so they skip the ~600 KB reader bundle.
+diff --git a/templates/reader/_app_rail.xhtml b/templates/reader/_app_rail.xhtml
+index e292c0f..09c1246 100644
+--- a/templates/reader/_app_rail.xhtml
++++ b/templates/reader/_app_rail.xhtml
+@@ -9,59 +9,80 @@ adds the active state and the reader-only actions.
+         <span class="NB-rail-logo-mark">N</span>
+     </a>
+ 
++    <button type="button" class="NB-rail-collapse" data-rail-action="collapse"
++            aria-expanded="true" title="{% trans "Collapse navigation" %}" aria-label="{% trans "Collapse navigation" %}">
++        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
++            <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
++        </svg>
++    </button>
++
+     <div class="NB-rail-items">
+-        <a class="NB-rail-item" href="{% url "index" %}" data-rail-action="dashboard"
+-           title="{% trans "Home" %}" aria-label="{% trans "Home" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Home" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="/folder/everything" data-rail-action="all"
+-           title="{% trans "All Site Stories" %}" aria-label="{% trans "All Site Stories" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/all-stories.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "All Site Stories" %}</span>
+-            <span class="NB-rail-badge NB-hidden" data-rail-badge="all"></span>
+-        </a>
+-        <a class="NB-rail-item" href="/search/" data-rail-action="search"
+-           title="{% trans "Search" %}" aria-label="{% trans "Search" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/search.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Search" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="/search/?topics=1" data-rail-action="topics"
+-           title="{% trans "Topics" %}" aria-label="{% trans "Topics" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/tag.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Topics" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="{% url "briefs-workspace" %}" data-rail-action="briefs"
+-           title="{% trans "AI briefs" %}" aria-label="{% trans "AI briefs" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "AI briefs" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="/search/?research=history" data-rail-action="research"
+-           title="{% trans "Research history" %}" aria-label="{% trans "Research history" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/history.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Research history" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="/saved" data-rail-action="saved"
+-           title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Saved Stories" %}</span>
+-            <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
+-        </a>
+-        <a class="NB-rail-item" href="{% url "knowledge-page" %}" data-rail-action="knowledge"
+-           title="{% trans "Highlights & notes" %}" aria-label="{% trans "Highlights & notes" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/book-open-text.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Highlights & notes" %}</span>
+-        </a>
+-        <a class="NB-rail-item" href="{% url "index" %}?open=digest" data-rail-action="digest"
+-           title="{% trans "AI summary" %}" aria-label="{% trans "AI summary" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "AI summary" %}</span>
+-        </a>
+-        <button type="button" class="NB-rail-item" data-rail-action="add"
+-                title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/add.svg" alt="" />
+-            <span class="NB-rail-label">{% trans "Add Site" %}</span>
+-        </button>
++        <div class="NB-rail-group" role="group" aria-label="{% trans "Reading" %}">
++            <div class="NB-rail-group-label">{% trans "Reading" %}</div>
++            <a class="NB-rail-item" href="{% url "index" %}" data-rail-action="dashboard"
++               title="{% trans "Home" %}" aria-label="{% trans "Home" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Home" %}</span>
++            </a>
++            <a class="NB-rail-item" href="/folder/everything" data-rail-action="all"
++               title="{% trans "All Site Stories" %}" aria-label="{% trans "All Site Stories" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/all-stories.svg" alt="" />
++                <span class="NB-rail-label">{% trans "All Site Stories" %}</span>
++                <span class="NB-rail-badge NB-hidden" data-rail-badge="all"></span>
++            </a>
++            <a class="NB-rail-item" href="/search/" data-rail-action="search"
++               title="{% trans "Search" %}" aria-label="{% trans "Search" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/search.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Search" %}</span>
++            </a>
++            <a class="NB-rail-item" href="/search/?topics=1" data-rail-action="topics"
++               title="{% trans "Topics" %}" aria-label="{% trans "Topics" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/tag.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Topics" %}</span>
++            </a>
++        </div>
++
++        <div class="NB-rail-group" role="group" aria-label="{% trans "AI" %}">
++            <div class="NB-rail-group-label">{% trans "AI" %}</div>
++            <a class="NB-rail-item" href="{% url "index" %}?open=digest" data-rail-action="digest"
++               title="{% trans "AI summary" %}" aria-label="{% trans "AI summary" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
++                <span class="NB-rail-label">{% trans "AI summary" %}</span>
++            </a>
++            <a class="NB-rail-item" href="{% url "briefs-workspace" %}" data-rail-action="briefs"
++               title="{% trans "AI briefs" %}" aria-label="{% trans "AI briefs" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" alt="" />
++                <span class="NB-rail-label">{% trans "AI briefs" %}</span>
++            </a>
++            <a class="NB-rail-item" href="/search/?research=history" data-rail-action="research"
++               title="{% trans "Research history" %}" aria-label="{% trans "Research history" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/history.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Research history" %}</span>
++            </a>
++        </div>
++
++        <div class="NB-rail-group" role="group" aria-label="{% trans "Knowledge" %}">
++            <div class="NB-rail-group-label">{% trans "Knowledge" %}</div>
++            <a class="NB-rail-item" href="/saved" data-rail-action="saved"
++               title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Saved Stories" %}</span>
++                <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
++            </a>
++            <a class="NB-rail-item" href="{% url "knowledge-page" %}" data-rail-action="knowledge"
++               title="{% trans "Highlights & notes" %}" aria-label="{% trans "Highlights & notes" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/book-open-text.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Highlights & notes" %}</span>
++            </a>
++        </div>
++
++        <div class="NB-rail-group NB-rail-group-add">
++            <button type="button" class="NB-rail-item" data-rail-action="add"
++                    title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
++                <img src="{{ MEDIA_URL }}img/icons/nouns/add.svg" alt="" />
++                <span class="NB-rail-label">{% trans "Add Site" %}</span>
++            </button>
++        </div>
+     </div>
+ 
+     <div class="NB-rail-footer">
+diff --git a/templates/reader/dashboard.xhtml b/templates/reader/dashboard.xhtml
+index c4eddf8..84bdad9 100644
+--- a/templates/reader/dashboard.xhtml
++++ b/templates/reader/dashboard.xhtml
+@@ -137,6 +137,9 @@
+   </section>
+ 
+   <div class="NB-splash-modules">
++    <div id="NB-dashboard-manage" style="display:none">
++      {% render_manage_module %}
++    </div>
+     <div class="NB-modules-center">
+ 
+         {% render_dashboard_rivers_left dashboard_rivers %}
+@@ -149,7 +152,6 @@
+ 
+         <div class="NB-dashboard-account">
+             
+-            {% render_manage_module %}
+         </div>
+ 
+     </div>
+diff --git a/templates/reader/feeds_skeleton.xhtml b/templates/reader/feeds_skeleton.xhtml
+index 27ce991..b9d5052 100644
+--- a/templates/reader/feeds_skeleton.xhtml
++++ b/templates/reader/feeds_skeleton.xhtml
+@@ -280,12 +280,6 @@ reader panes. Icons come from media/img/icons/nouns/.
+                     <span class="NB-toolbar-layout-toggle-icon" aria-hidden="true"></span>
+                 </button>
+ 
+-                <button type="button" class="NB-toolbar-translate NB-tipsy" tipsy-title="{% trans 'Translate' %}"
+-                        aria-pressed="false">
+-                    <span class="NB-toolbar-translate-icon" aria-hidden="true"></span>
+-                    <span class="NB-toolbar-translate-label">{% trans "Translate" %}</span>
+-                </button>
+-
+                 <button type="button" class="NB-toolbar-more" aria-label="{% trans 'More actions' %}"
+                         aria-haspopup="dialog" aria-expanded="false" aria-controls="NB-mobile-sheet">
+                     <span class="NB-toolbar-more-icon" aria-hidden="true">
+@@ -352,10 +346,6 @@ reader panes. Icons come from media/img/icons/nouns/.
+                         <span class="NB-sheet-row-label">{% trans "Saved stories" %}</span>
+                         <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                     </a>
+-                    <button type="button" class="NB-sheet-row" data-sheet-action="translate" aria-pressed="false">
+-                        <span class="NB-sheet-row-label">{% trans "Translate" %}</span>
+-                        <span class="NB-sheet-row-state"></span>
+-                    </button>
+                     <button type="button" class="NB-sheet-row" data-sheet-action="style">
+                         <span class="NB-sheet-row-label">{% trans "Style" %}</span>
+                     </button>
+diff --git a/tests/browser/smoke.mjs b/tests/browser/smoke.mjs
+index 9772239..bd648b1 100644
+--- a/tests/browser/smoke.mjs
++++ b/tests/browser/smoke.mjs
+@@ -1596,6 +1596,9 @@ if (process.env.SMOKE_R24 === '1') {
+     await browser.waitFor('location.pathname.replace(/\\/$/, "") === "/saved/knowledge" && document.querySelector("#NB-knowledge-search")', {
+       describe: 'the knowledge page after clicking its rail destination',
+     });
++    await browser.waitFor('document.querySelector("#NB-knowledge-count") && document.querySelector("#NB-knowledge-count").innerText && !/加载中|Loading/.test(document.querySelector("#NB-knowledge-list").innerText)', {
++      describe: 'the knowledge library to finish loading',
++    });
+     const knowledge = await browser.evaluate(`(() => ({
+       text: document.body.innerText,
+       items: document.querySelectorAll('.NB-knowledge-item').length,

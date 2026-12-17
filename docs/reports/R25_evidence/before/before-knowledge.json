@@ -1,0 +1,11 @@
+### Result
+{
+  "text": "N\n首页\n所有网站的文章\n搜索\n主题\nAI 简报\n研究历史\n已保存的文章\n划线与笔记\nAI 摘要\n添加网站\n主题\n过滤器\n偏好设置\nr24probe\nNewsBlur\n/\n划线与笔记\n划线与笔记\n\n搜索已保存的划线与笔记，编辑内容并跳回原文段落。\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\nr24-probe (1)\n\n已保存 1 项\n\n全库搜索\n未选择文章\n选择本页\n清除\n导出所选\nR24 probe: grid stable after storm\n\nR24 Probe Feed · 2026-12-17\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR24 probe note: verify archive export stays private by default.\n\nEngineers restored two substations before dawn.\nr24-probe",
+  "exportLabel": "导出所选",
+  "hasEnglish": false,
+  "overflow": 0
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({text: document.querySelector(\'.NB-knowledge-list, #NB-knowledge-list, body\')?.innerText.slice(0,700), exportLabel: [...document.querySelectorAll(\'button\')].map(b=>b.innerText).find(t=>/导出|Export/.test(t)), hasEnglish: /Export selected|No stories selected/.test(document.body.innerText), overflow: document.documentElement.scrollWidth - window.innerWidth})');
+```

@@ -1,0 +1,112 @@
+{
+  "generated_at_utc": "2026-12-17T16:45:16.856192Z",
+  "base_commit": "6caf6c6",
+  "head_commit": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+  "files": [
+    {
+      "path": ".github/workflows/release-image.yml",
+      "sha256": "ddf76195fea5adf9ada50bb7d98000e9ac247dcccf2adc0e4ad450a23e013276",
+      "bytes": 12708
+    },
+    {
+      "path": "apps/reader/archive_export.py",
+      "sha256": "e011211f427e7a2c97801b0e1d385b7c6f75a08249e000bcc905aa2c62a3c5dc",
+      "bytes": 36426
+    },
+    {
+      "path": "apps/reader/tests_r25_ui.py",
+      "sha256": "558371cd5f96f9d694c9c70b550c1748c18aa573ec1d6f5f5ca9bd183637676f",
+      "bytes": 6030
+    },
+    {
+      "path": "deploy/release.sh",
+      "sha256": "fee2140120e8670c26f0f48178fcad48dbe05cdcbafd8f0fdbd2244a67f4437e",
+      "bytes": 6872
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/django.mo",
+      "sha256": "a58f1c38ceac05805b4ec6b1302a1d1f4c33eeabf2d5af715e4f6cf6703ca731",
+      "bytes": 293855
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/django.po",
+      "sha256": "e47e17f9998f4aec860dcd315e644d1b9311e1b910f812688d8caf290b36923f",
+      "bytes": 297326
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/djangojs.mo",
+      "sha256": "d594c7275a6c0a2a574f3d874603ab388e0dfebff4fd665cd2a43208e8b19224",
+      "bytes": 205653
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "sha256": "452283acfdd79c5c98c3b8b7d5415608ca0119d0081aa689237dbb10704db59b",
+      "bytes": 208449
+    },
+    {
+      "path": "media/css/reader/r25.css",
+      "sha256": "fba49df7fbcbf546bd541f254593bae4eb1c7ce7055daa9c7184ce5e1ccb98e6",
+      "bytes": 20809
+    },
+    {
+      "path": "media/css/reader/tokens.css",
+      "sha256": "70ad49b72e44e1f0b9217b13f326ee98834581a27a75b3a52858e9b03a0ade24",
+      "bytes": 8539
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_ai_digest.js",
+      "sha256": "d462bd8d5471a5c10914fe45a1d3c23422fcb368188833ec865b069a7f1f75b5",
+      "bytes": 85357
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_preferences.js",
+      "sha256": "b204a04c7f589687a1fe8d6f01a91aad4343640fb1c3dd1c9bafe21528cd570f",
+      "bytes": 106665
+    },
+    {
+      "path": "media/js/newsblur/views/mobile_sheet.js",
+      "sha256": "59833d82495f953b7fc1367b394d0e1d417e57dc94c8f4016fa491ff8a437686",
+      "bytes": 9084
+    },
+    {
+      "path": "media/js/newsblur/views/rail_view.js",
+      "sha256": "ff1b4db2811bb1928598af90fd9af79990651e9dc3dac4196e58ec557d4e2eef",
+      "bytes": 8976
+    },
+    {
+      "path": "media/js/newsblur/views/story_detail_view.js",
+      "sha256": "dddbb017ead82a9d75eefa94ead0fc5cbb82b29336556b3f12dda0c1b97118d1",
+      "bytes": 96942
+    },
+    {
+      "path": "media/js/newsblur/views/translation_view.js",
+      "sha256": "3848abb1286a27dfa99df2cc0db396c87a8aedab741e912e65d781d1f4608446",
+      "bytes": 18337
+    },
+    {
+      "path": "newsblur_web/assets.yml",
+      "sha256": "f2cc2efd5b69a0d56d5cfeb878d05f1e7eb6c8f29d705c41b155ccb6590f67fe",
+      "bytes": 4639
+    },
+    {
+      "path": "templates/reader/_app_rail.xhtml",
+      "sha256": "96c4d3518b558cb3b9ad4687ef5ea01cad3bab080b9c8bfedcece3cc8e80ba05",
+      "bytes": 6690
+    },
+    {
+      "path": "templates/reader/dashboard.xhtml",
+      "sha256": "354e42eb2a41c06ab320e9888586d3525f626a2db0863a0ef23dac0fe2e6cd7c",
+      "bytes": 6848
+    },
+    {
+      "path": "templates/reader/feeds_skeleton.xhtml",
+      "sha256": "99e608ff2729a5c89790b3c59b922fed6cca9e881eef435f8445d2be28dde60a",
+      "bytes": 25698
+    },
+    {
+      "path": "tests/browser/smoke.mjs",
+      "sha256": "753f06e638f6851fa70ff9b6d1d2bd828920f54de95288db420501dff9526ad9",
+      "bytes": 100368
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "round": "R25",
+  "generated_at_utc": "2026-12-17T16:52:26Z",
+  "title": "桌面 Design System 2.0 与全站工作区统一",
+  "baseline_sha": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "code_baseline_sha": "6caf6c637ccdbfc1fc4b1af322467bb824dc1482",
+  "runtime_sha": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+  "runtime_tree": "079f661411b068a05a07971e09d9da6b0f9d865f",
+  "image": "rssnews/web:d25256e-ci-72",
+  "image_id": "sha256:bb261097563294f5563dc5ffb50f54d3bfb8281352018b002dac1d6edc91e1ac",
+  "docker_inspect_id": "sha256:395fa4b896e23b5302b5388369b86e98a0bf1539600f5d8b8a2f5bdb21291072",
+  "container_id": "7bbf80bb82bdd233f5173274e29ac98afcdf6662523f8ec9dd7fd4cb1412117d",
+  "archive_sha256": "5c27193acb99e67f758fcc22dee154a982be45dc0cc17d1e0549e1ce5c3ce1ce",
+  "static_manifest": "e502c360045a044123cfd7441275699c60e8218f1729b0f702a04d69a02f58cf",
+  "image_workflow": 50101431524,
+  "candidate_browser": "25/25",
+  "backup": "/srv/backups/full-20261218-003554",
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-17T16:37:13Z",
+  "migration": "none",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-17T16:37:13Z",
+    "ended_at_utc": "2026-12-17T16:52:26Z",
+    "minutes": 15.2,
+    "disk": "98G total / 38G used / 55G available (41%)",
+    "memory": "web 337.4MiB / 1GiB; node 5931M total, 2527M available",
+    "note": "Short production observation window, not 24h."
+  },
+  "release": {
+    "tag": "v0.25.0",
+    "target_sha": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+    "published_at": "2026-12-17T16:52:41Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.25.0"
+  },
+  "tests": {
+    "django_total": 938,
+    "django_seconds": 98.739,
+    "candidate_browser": "25/25",
+    "ci_run": 50100555714,
+    "release_workflow": 50101431524,
+    "targeted_r25": 8,
+    "targeted_other": 57,
+    "local_smoke": "15/16 (service-worker flow requires HTTPS)"
+  },
+  "gates": {
+    "PASS": 10,
+    "PARTIAL": 1,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 11,
+    "partial": [
+      "R25-DESKTOP-VALUE"
+    ]
+  },
+  "findings": {
+    "total": 230,
+    "historical_preserved": 223,
+    "new": 7
+  },
+  "root_cause": {
+    "summary": "R24 仍使用图标 rail 与两套顶栏/工作区；R25 之前的设计系统只在局部 token/样式中，没有统一壳与工具栏。",
+    "secondary": [
+      "旧全站翻译按钮与移动代理留在工具栏",
+      "AI 摘要头部同时存在预览/生成两个主按钮且历史依赖来源选择",
+      "R25 共享工作区 width:100% 引入 390px 溢出，被候选 smoke 捕获",
+      "归档服务端 prose 未走 gettext（R24-004）"
+    ]
+  },
+  "product": {
+    "rail": {
+      "desktop_width": 184,
+      "collapsed_width": 60,
+      "groups": [
+        "阅读",
+        "AI",
+        "知识"
+      ],
+      "visible_actions": 14,
+      "collapse_storage": "nb-rail-collapsed"
+    },
+    "home": {
+      "has_search": true,
+      "stats": [
+        "未读",
+        "订阅",
+        "主题",
+        "研究"
+      ],
+      "management_moved_to_preferences": true,
+      "home_box_1440": {
+        "x": 482,
+        "y": 80,
+        "w": 942
+      }
+    },
+    "toolbar": {
+      "desktop_layout_controls": 1,
+      "desktop_reading_mode_list": "hidden; More sheet",
+      "translation": "article header only",
+      "old_translate_button_removed": true
+    },
+    "grid": {
+      "container_queries": {
+        "lt560": 1,
+        "560-799": 2,
+        "800-1099": 3,
+        "1100-1399": 4,
+        "1400-1699": 5,
+        "gte1700": 6
+      },
+      "local_cards": 99,
+      "local_columns": {
+        "1280": 3,
+        "1440": 3,
+        "1920": 5,
+        "2560": 6
+      },
+      "production_cards_1440": 17,
+      "production_columns_1440": 3,
+      "production_cards_1920": 23,
+      "production_columns_1920": 5,
+      "overlay_keeps_scroll": 260,
+      "overlay_restores_focus": true
+    },
+    "digest": {
+      "tabs": [
+        "新建摘要",
+        "生成历史"
+      ],
+      "visible_primary_buttons": 1,
+      "history_direct": true,
+      "real_provider_calls_r25": 0
+    },
+    "localization": {
+      "archive_preview_chinese": true,
+      "r24_004_closed": true
+    },
+    "mobile": {
+      "width": 390,
+      "overflow": 0,
+      "primary_rail_actions": [
+        "dashboard",
+        "all",
+        "search",
+        "briefs",
+        "saved"
+      ]
+    }
+  },
+  "budget": {
+    "total_tokens": 4126551,
+    "attempts": 525,
+    "r25_delta_tokens": 0,
+    "r25_delta_attempts": 0,
+    "note": "No new AI features/provider calls; UI/read tests only."
+  },
+  "cleanup": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5314,
+    "saved": 9,
+    "topics": 0,
+    "digests": 29,
+    "tags": 0,
+    "subscriptions": 37,
+    "probe_users": 0,
+    "before": {
+      "users": 3,
+      "feeds": 45,
+      "stories": 5376,
+      "saved": 10,
+      "digests": 31,
+      "tags": 1,
+      "subscriptions": 38
+    }
+  },
+  "builds": [
+    {
+      "run": 50096243959,
+      "commit": "be60e2c95af0526ba49f56dd0e44fff0e2ed5bf1",
+      "tag": "be60e2c-ci-69",
+      "status": "failed",
+      "browser": "23/25",
+      "reason": "knowledge load race + R22 mobile research overflow 12px"
+    },
+    {
+      "run": 50098682266,
+      "commit": "83b57539b3ace0394d10e51129fbad40cb9363e6",
+      "tag": "83b5753-ci-70",
+      "status": "cancelled",
+      "reason": "APP_VERSION default still 0.24.0"
+    },
+    {
+      "run": 50099515912,
+      "commit": "7035fc717c18cded5b6ccc8345b8e1d8601caf0b",
+      "tag": "7035fc7-ci-71",
+      "status": "failed",
+      "browser": "24/25",
+      "reason": "R24 smoke selector/regex escaping SyntaxError"
+    },
+    {
+      "run": 50101431524,
+      "commit": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+      "tag": "d25256e-ci-72",
+      "status": "success",
+      "browser": "25/25",
+      "artifact_uploaded": true
+    }
+  ],
+  "ci": [
+    {
+      "run": 50095732569,
+      "commit": "be60e2c",
+      "status": "success"
+    },
+    {
+      "run": 50097913107,
+      "commit": "83b5753",
+      "status": "success"
+    },
+    {
+      "run": 50098823243,
+      "commit": "7035fc7",
+      "status": "success"
+    },
+    {
+      "run": 50100555714,
+      "commit": "d25256e",
+      "status": "success"
+    }
+  ],
+  "docs_commit": "PENDING_DOCS_COMMIT",
+  "docs": {
+    "report": "docs/reports/R25_DEVELOPMENT_REPORT.md",
+    "design_system": "docs/reports/R25_DESIGN_SYSTEM.md",
+    "findings": "docs/reports/R25_FINDINGS.json",
+    "source_review_manifest": "docs/reports/R25_evidence/source_review/SOURCE_MANIFEST.json",
+    "source_files": 21,
+    "evidence_zip": "docs/reports/R25_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R25_UI_EVIDENCE.zip",
+    "note": "Report commit is the first docs commit; packaging/source-review/ZIPs follow in a packaging commit recorded by REPOSITORY_STATE.json."
+  },
+  "deliverables": {
+    "report": "docs/reports/R25_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R25_SUMMARY.json",
+    "findings": "docs/reports/R25_FINDINGS.json",
+    "evidence_zip": "docs/reports/R25_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R25_UI_EVIDENCE.zip",
+    "design_system": "docs/reports/R25_DESIGN_SYSTEM.md"
+  }
+}

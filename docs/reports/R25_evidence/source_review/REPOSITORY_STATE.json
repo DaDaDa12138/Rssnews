@@ -1,0 +1,15 @@
+{
+  "generated_at_utc": "2026-12-17T16:45:16.938106Z",
+  "repository": "https://github.com/DaDaDa12138/Rssnews",
+  "head_commit": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+  "head_tree": "079f661411b068a05a07971e09d9da6b0f9d865f",
+  "base_commit_r24_docs": "6caf6c637ccdbfc1fc4b1af322467bb824dc1482",
+  "r24_runtime": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "r25_runtime": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+  "commits": [
+    "d25256e73c3c14fe0905899f507bbef74d6b2ef1 fix(smoke): restore escaped selector and regex in R24 flow",
+    "7035fc717c18cded5b6ccc8345b8e1d8601caf0b chore(release): bump R25 version to 0.25.0",
+    "83b57539b3ace0394d10e51129fbad40cb9363e6 fix(r25): keep mobile research workspace within viewport and await knowledge load in smoke",
+    "be60e2c95af0526ba49f56dd0e44fff0e2ed5bf1 R25: desktop design system, unified rail, toolbar, grid and digest workflow"
+  ]
+}

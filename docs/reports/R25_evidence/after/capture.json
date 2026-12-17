@@ -1,0 +1,99 @@
+{
+  "home": {
+    "url": "https://newsblur.uhi.site/",
+    "title": "(0/62) NewsBlur",
+    "version": "0.25.0",
+    "runtime": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+    "staticVersion": "e502c360045a",
+    "overflow": 0,
+    "rail": {
+      "x": 0,
+      "y": 0,
+      "w": 184,
+      "h": 900
+    },
+    "home": {
+      "x": 482,
+      "y": 80,
+      "w": 942,
+      "h": 303
+    },
+    "feedbar": {
+      "x": 471,
+      "y": 0,
+      "w": 969,
+      "h": 56
+    },
+    "labels": [
+      "首页",
+      "所有网站的文章",
+      "搜索",
+      "主题",
+      "AI 摘要",
+      "AI 简报",
+      "研究历史",
+      "已保存的文章",
+      "划线与笔记",
+      "添加网站",
+      "主题",
+      "过滤器",
+      "偏好设置",
+      "r25probe"
+    ],
+    "groups": [
+      "阅读",
+      "AI",
+      "知识"
+    ],
+    "body": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n62\n订阅\n1\n主题\n0\n研究\n1\n主题\n全部主题\n\n暂无主题。在搜索中关注一个主题，追踪新文章。\n\n关注一个主题\n最近简报\n全部简报\nThe grid stayed stable after the storm. [1]\n2026-12-17\n研究\n研究历史\n\n已保存 1 条研究回答\n\n搜索并提问\n未读 · 最新\n所有网站的文章\nR25 Probe Feed\nR25 grid probe 1: regional briefing on power and transport\nProbe story 1. The regional operator reported stable service and routine maintenance. Crews inspected the line before dawn and published an update.\n昨天，23:00\nR25 Probe Feed\nR25 grid probe 2: regional briefing on power and transport\nProbe story 2. The regional operator reported stable service and routine maintenance. Crews inspected the line before dawn and published an update.\n昨天，22:53\nR25 Probe Feed\nR25 grid probe 3: regional briefing on power and transport\nProbe story 3. The regional operator reported stable service and routine maintenance. Crews inspected the line before dawn and published an update.\n昨天，22:46\nR25 Probe Feed\nR25 grid probe 4: regional briefing on power and transport\nProbe story 4. The regional operator reported stable service and routine maintenance. Crews inspected the line before dawn and published an update.\n昨天，22:39\nR25 Probe Feed\nR25 grid probe 5: regional briefing on power and transport\nProbe story 5"
+  },
+  "collapsed": {
+    "rail": 60,
+    "collapsed": true
+  },
+  "grid": {
+    "count": 17,
+    "columns": 3,
+    "first": {
+      "x": 493,
+      "y": 94,
+      "w": 296,
+      "h": 291
+    },
+    "radius": "10px",
+    "cover": null,
+    "overflow": 0,
+    "title": "(0/62) NewsBlur"
+  },
+  "grid1920": {
+    "count": 23,
+    "columns": 5,
+    "overflow": 0
+  },
+  "preferences": {
+    "about": "版本 0.25.0\n运行版本 d25256e73c3c14fe0905899f507bbef74d6b2ef1\n静态构建 e502c360045a\n关于\n已部署构建信息",
+    "manage": true
+  },
+  "knowledge": {
+    "url": "https://newsblur.uhi.site/saved/knowledge",
+    "text": "N\n阅读\n首页\n所有网站的文章\n搜索\n主题\nAI\nAI 摘要\nAI 简报\n研究历史\n知识\n已保存的文章\n划线与笔记\n添加网站\n主题\n过滤器\n偏好设置\nr25probe\nNewsBlur\n/\n划线与笔记\n划线与笔记\n\n搜索已保存的划线与笔记，编辑内容并跳回原文段落。\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\nr25-probe (1)\n\n已保存 1 项\n\n全库搜索\n未选择文章\n选择本页\n清除\n导出所选\nR25 probe: grid stable after storm\n\nR25 Probe Feed · 2026-12-17\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR25 probe note: verify archive export stays private by default.\n\nEngineers restored two substations before dawn.\nr25-probe",
+    "items": 1,
+    "overflow": 0
+  },
+  "archive": {
+    "preview": "将包含 1 项\n\n字段：title, original_url, source, published, saved_date\n\n仅包含你收藏的文章或你当前订阅中的文章。\n\n已省略：\n\n已排除私人笔记、划线和个人标签。\n不包含文章正文；公开摘要为可选项。\nR25 probe: grid stable after storm\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "dialog": "导出所选已保存文章\n\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\n\n包含每篇文章的简短公开摘要\n包含我的私密笔记、高亮和个人标签\n\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\n\n预览\n下载\n关闭\n预览已准备好。下载前请检查。\n\n将包含 1 项\n\n字段：title, original_url, source, published, saved_date\n\n仅包含你收藏的文章或你当前订阅中的文章。\n\n已省略：\n\n已排除私人笔记、划线和个人标签。\n不包含文章正文；公开摘要为可选项。\nR25 probe: grid stable after storm\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+  },
+  "mobile": {
+    "overflow": 0,
+    "rail": 390,
+    "visible": [
+      "dashboard",
+      "all",
+      "search",
+      "briefs",
+      "saved"
+    ]
+  },
+  "errors": []
+}

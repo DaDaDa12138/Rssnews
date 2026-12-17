@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-17T06:47:09.677Z",
+  "index": [
+    {
+      "name": "prod-14-search-archive-dialog.png",
+      "utc": "2026-12-17T06:47:09.371Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge?archive=1&hashes=52%3A2d4270%2C52%3A8eff10",
+      "action": "archive dialog from selected search results",
+      "result": "{\"selectedDisabled\":false,\"dialog\":\"导出所选已保存文章\\n\\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\\n\\n包含每篇文章的简短公开摘要\\n包含我的私密笔记、高亮和个人标签\\n\\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\\n\\n预览\\n下载\\n关闭\"}"
+    },
+    {
+      "name": "prod-15-search-archive-preview.png",
+      "utc": "2026-12-17T06:47:09.677Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge?archive=1&hashes=52%3A2d4270%2C52%3A8eff10",
+      "action": "preview selected search archive",
+      "result": "将包含 2 项\n\n字段：title, original_url, source, published, saved_date\n\nOnly stories saved by you or present in your active subscriptions are included.\n\n已省略：\n\nPrivate notes, highlights, and personal tags are excluded.\nArticle bodies are not included; public excerpts are optional.\nR23 probe: grid stable after storm\nR23 probe: crews inspect coastal line\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,93 @@
+{
+  "validated_at_utc": "2026-12-17T06:48:38.402544Z",
+  "zip": {
+    "entries": [
+      "index.md",
+      "manifest.json",
+      "articles/001-R23-probe-grid-stable-after-storm.md",
+      "articles/002-R23-probe-crews-inspect-coastal-line.md"
+    ],
+    "manifest": {
+      "export_type": "articles",
+      "generated_at": "2026-12-17T06:37:35.218417",
+      "hashes": {
+        "articles/001-R23-probe-grid-stable-after-storm.md": "d0a8f593f27a3241527e90a10e09cc2e854886a6ea6d6e90cae6161f464c1f97",
+        "articles/002-R23-probe-crews-inspect-coastal-line.md": "93149bf3ffe4bb4d872d8976884c3de851808aa0b22455f41d402ec4f44e87de",
+        "index.md": "a4a7e903f161d6198d317f054330bfafc06e3f5ddbef4d936297c0bbda6a0254"
+      },
+      "omissions": [
+        "Article bodies are not included; public excerpts are optional."
+      ],
+      "record_order": [
+        "50:2d4270",
+        "50:8eff10"
+      ],
+      "records": [
+        {
+          "file": "articles/001-R23-probe-grid-stable-after-storm.md",
+          "id": "50:2d4270",
+          "privacy": {
+            "excerpt_included": false,
+            "private_included": true
+          },
+          "refs": [
+            "50:2d4270"
+          ],
+          "scope": "saved",
+          "title": "R23 probe: grid stable after storm",
+          "type": "article"
+        },
+        {
+          "file": "articles/002-R23-probe-crews-inspect-coastal-line.md",
+          "id": "50:8eff10",
+          "privacy": {
+            "excerpt_included": false,
+            "private_included": true
+          },
+          "refs": [
+            "50:8eff10"
+          ],
+          "scope": "saved",
+          "title": "R23 probe: crews inspect coastal line",
+          "type": "article"
+        }
+      ],
+      "schema_version": 1,
+      "scope": "owner-scoped"
+    },
+    "hashes": {
+      "index.md": "a4a7e903f161d6198d317f054330bfafc06e3f5ddbef4d936297c0bbda6a0254",
+      "articles/001-R23-probe-grid-stable-after-storm.md": "d0a8f593f27a3241527e90a10e09cc2e854886a6ea6d6e90cae6161f464c1f97",
+      "articles/002-R23-probe-crews-inspect-coastal-line.md": "93149bf3ffe4bb4d872d8976884c3de851808aa0b22455f41d402ec4f44e87de"
+    },
+    "hashes_match_manifest": true,
+    "article_contains": {
+      "Personal note": true,
+      "Highlights": true,
+      "Personal tags": true,
+      "r23-probe": true,
+      "Engineers restored two substations": true
+    },
+    "index_links_articles": true
+  },
+  "markdown": {
+    "research": {
+      "contains_question": true,
+      "contains_answer": true,
+      "contains_citation": true,
+      "contains_source": true,
+      "contains_private_note": false
+    },
+    "brief": {
+      "contains_overview": true,
+      "contains_sources": true,
+      "contains_private_note": false
+    }
+  },
+  "privacy": {
+    "default_preview_omits_private": true,
+    "private_preview_includes_private": true,
+    "brief_public_excludes_private": true,
+    "research_explicit_private_includes_answer": true
+  }
+}

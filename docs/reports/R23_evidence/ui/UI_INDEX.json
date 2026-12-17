@@ -1,0 +1,249 @@
+{
+  "schema_version": "r23-ui-evidence-1",
+  "generated_at_utc": "2026-12-17T06:54:28.972234Z",
+  "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+  "count": 16,
+  "images": [
+    {
+      "file": "ui/prod-01-reader.png",
+      "sha256": "19b983e8716637c5d6263688d2dd3f2251a4491a85b01769ae937fdac8d914f7",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:36:07.281Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "open reader as probe user",
+      "result": "reader loaded"
+    },
+    {
+      "file": "ui/prod-02-topic-new.png",
+      "sha256": "32538e6f30691b327249c7fcc2ea94e195a6837ed86b2f590b2c2aa74ce3b5d6",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:36:07.696Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "open topic with two new stories",
+      "result": "{\"bar\":\"自上次查看以来新增 2 篇 · 1 个来源 · 0 个事件\\n标记 2 篇为已读\",\"checks\":2,\"selected\":\"\"}"
+    },
+    {
+      "file": "ui/prod-03-topic-seen.png",
+      "sha256": "362f163b2d4444f65263d8bad1564a4787c56570263c50796b4c9621ebfdd88a",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:36:08.163Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "mark snapshot seen",
+      "result": "自上次查看以来没有新文章。\n主题已标记为已读。"
+    },
+    {
+      "file": "ui/prod-04-topic-new-again.png",
+      "sha256": "c44fbdf6b4b4d87d25cb9480d2312f7fc28f1608ed37632e35fa15277bdc9d4f",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:32.572Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "open topic after a late story arrived",
+      "result": "{\"bar\":\"自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\\n标记 1 篇为已读\",\"checks\":3}"
+    },
+    {
+      "file": "ui/prod-05-mobile-topic-new.png",
+      "sha256": "807d15d99750e61dd8865b1e1ee504c448f0068cd308451b083741fa1ada5fec",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:33.793Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "open topic at 390px with new story",
+      "result": "{\"bar\":\"自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\\n标记 1 篇为已读\",\"width\":390,\"overflow\":0,\"button\":{\"top\":102.59375,\"bottom\":126.59375,\"height\":24}}"
+    },
+    {
+      "file": "ui/prod-06-archive-dialog.png",
+      "sha256": "6baec829cbe318e88e173837f56d68e9d85c007409d55e5614690eb186a2ed4e",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:34.532Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "open archive dialog from selected knowledge",
+      "result": "{\"excerpt\":true,\"private\":true,\"privateChecked\":false,\"title\":\"导出所选已保存文章\"}"
+    },
+    {
+      "file": "ui/prod-07-archive-preview.png",
+      "sha256": "a416edeb3ce80bc752c1f51aae7dceef1b283112325466dc633fab5d0dbc8b61",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:34.811Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "preview archive with private material off by default",
+      "result": "{\"text\":\"将包含 2 项\\n\\n字段：title, original_url, source, published, saved_date\\n\\nOnly stories saved by you or present in your active subscriptions are included.\\n\\n已省略：\\n\\nPrivate notes, highlights, and personal tags are excluded.\\nArticle bodies are not included; public excerpts are optional.\\nR23 probe: grid stable after storm\\nR23 probe: crews inspect coastal line\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\",\"downloadDisabled\":false}"
+    },
+    {
+      "file": "ui/prod-08-archive-private-preview.png",
+      "sha256": "807f6b857b326c15799f733cc9fdf2169ef9609c49929e89764ae66d4baa7760",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:35.110Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "preview archive with explicit private opt-in",
+      "result": "{\"text\":\"将包含 2 项\\n\\n字段：title, original_url, source, published, saved_date, notes, highlights, personal_tags\\n\\nOnly stories saved by you or present in your active subscriptions are included.\\n\\n已省略：\\n\\nArticle bodies are not included; public excerpts are optional.\\nR23 probe: grid stable after storm\\nR23 probe: crews inspect coastal line\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}"
+    },
+    {
+      "file": "ui/prod-09-archive-downloaded.png",
+      "sha256": "7ce5f4df20fa91d1a354f2a3af007597127d7fdec4b50b238f71d73bcd33efdf",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:35.377Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "download selected knowledge ZIP",
+      "result": "/tmp/r23-prod-downloads/prod-knowledge-private.zip"
+    },
+    {
+      "file": "ui/prod-10-research-export.png",
+      "sha256": "8872f72235bd8057958b55425d0a7add586301d11dc9e88adeb7be57ef326fee",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:36.617Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/search/?q=grid&research=175",
+      "action": "open research export with explicit private opt-in",
+      "result": "{\"researchDialog\":{\"excerptHidden\":true,\"privateLabel\":\"包含回答正文和任何私密笔记\"},\"researchPreview\":{\"text\":\"将包含 1 项\\n\\n字段：title, generated_at, answer_or_summary, sources, citations\\n\\nOnly your own digest is exported; source links are metadata, not fetched content.\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}}"
+    },
+    {
+      "file": "ui/prod-11-brief-export.png",
+      "sha256": "0e7f4acf7c86acd0169bcac3cc8952e6694efa1952761469e93026c7424e4603",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:37:37.696Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/reader/ai/brief/176",
+      "action": "open existing brief export",
+      "result": "{\"text\":\"将包含 1 项\\n\\n字段：title, generated_at, answer_or_summary, sources, citations\\n\\nOnly your own digest is exported; source links are metadata, not fetched content.\\n\\n已省略：\\n\\nPrivate notes and highlights are excluded.\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}"
+    },
+    {
+      "file": "ui/prod-12-english-dark-knowledge.png",
+      "sha256": "8484032c4bb25ec0814e94e80e9d24015aed38c3e9f9d27b10af3657dca6c630",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:45:56.857Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "en",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "knowledge page in English and dark mode",
+      "result": "{\"ls\":\"{\\\"theme\\\":\\\"dark\\\",\\\"ts\\\":1797489956786}\",\"body\":\"NB-app-body NB-dark\",\"html\":\"\",\"bg\":\"rgb(25, 27, 28)\"}"
+    },
+    {
+      "file": "ui/prod-13-english-dark-archive-dialog.png",
+      "sha256": "cd9a9122c9200ca4042f01451ad7451c446a8f075e285f10f9b0b015dbf0af22",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:45:56.991Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "en",
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "archive dialog in English and dark mode",
+      "result": "Export selected saved stories\n\nPreview what will be included before downloading. Exports are generated on the server without AI calls.\n\nInclude a short public excerpt from each article\nInclude my private notes, highlights and personal tags\n\nPrivate material is off by default. It may contain sensitiv"
+    },
+    {
+      "file": "ui/prod-14-search-archive-dialog.png",
+      "sha256": "da4ceb368c3475b553670a2c8653ca9a3f164dd353ed31907830a7be785a8bc3",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:47:09.371Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge?archive=1&hashes=52%3A2d4270%2C52%3A8eff10",
+      "action": "archive dialog from selected search results",
+      "result": "{\"selectedDisabled\":false,\"dialog\":\"导出所选已保存文章\\n\\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\\n\\n包含每篇文章的简短公开摘要\\n包含我的私密笔记、高亮和个人标签\\n\\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\\n\\n预览\\n下载\\n关闭\"}"
+    },
+    {
+      "file": "ui/prod-15-search-archive-preview.png",
+      "sha256": "10b149958263a15317bafdb28b4205d26a2d554849e22411a9de9d0c413a5bfb",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:47:09.677Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/saved/knowledge?archive=1&hashes=52%3A2d4270%2C52%3A8eff10",
+      "action": "preview selected search archive",
+      "result": "将包含 2 项\n\n字段：title, original_url, source, published, saved_date\n\nOnly stories saved by you or present in your active subscriptions are included.\n\n已省略：\n\nPrivate notes, highlights, and personal tags are excluded.\nArticle bodies are not included; public excerpts are optional.\nR23 probe: grid stable after storm\nR23 probe: crews inspect coastal line\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+    },
+    {
+      "file": "ui/prod-16-topic-scroll.png",
+      "sha256": "26dab693d212609731e4e5d9530771cf7322852aa13a7e6bdee7c2de91f5b151",
+      "runtime_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "utc": "2026-12-17T06:53:42.619Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "language": "zh-hans",
+      "url": "https://newsblur.uhi.site/",
+      "action": "scroll the topic results body to the last story",
+      "result": "{\"before\": {\"dialog\": 709, \"bodyClient\": 540, \"bodyScroll\": 1150, \"newText\": \"自上次查看以来新增 27 篇 · 1 个来源 · 0 个事件\\n标记 27 篇为已读\", \"overflow\": \"auto\"}, \"after\": {\"bodyClient\": 540, \"bodyScroll\": 1150, \"scrollTop\": 610, \"rows\": 27, \"lastVisible\": true, \"lastTop\": 716.890625, \"bodyTop\": 201.5, \"bodyBottom\": 741.5}}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-17T06:45:56.992Z",
+  "index": [
+    {
+      "name": "prod-12-english-dark-knowledge.png",
+      "utc": "2026-12-17T06:45:56.857Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "knowledge page in English and dark mode",
+      "result": "{\"ls\":\"{\\\"theme\\\":\\\"dark\\\",\\\"ts\\\":1797489956786}\",\"body\":\"NB-app-body NB-dark\",\"html\":\"\",\"bg\":\"rgb(25, 27, 28)\"}"
+    },
+    {
+      "name": "prod-13-english-dark-archive-dialog.png",
+      "utc": "2026-12-17T06:45:56.991Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "archive dialog in English and dark mode",
+      "result": "Export selected saved stories\n\nPreview what will be included before downloading. Exports are generated on the server without AI calls.\n\nInclude a short public excerpt from each article\nInclude my private notes, highlights and personal tags\n\nPrivate material is off by default. It may contain sensitiv"
+    }
+  ],
+  "errors": []
+}

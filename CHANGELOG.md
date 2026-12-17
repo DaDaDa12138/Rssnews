@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.23.0 — 知识归档 1.0：可携带的个人信息工作流（生产发布，2026-12-17）
+
+状态：**已开发、923 项 Django 测试、候选镜像 23/23 浏览器 E2E、生产知识/搜索/主题归档闭环、全量备份与隔离恢复、部署 `ae58e92-ci-65`、测试账号清理**。R23 14 个门禁 **13 PASS / 1 PARTIAL**（真实浏览器 Ctrl+Plus 缩放与完整键盘/a11y 限制见报告）；无活跃发布阻断项。
+
+### 主要变更
+
+- 知识归档服务：`apps/reader/archive_export.py` 提供 owner-scoped 预览/导出、签名缓存快照、条数/字节上限、安全 URL/Markdown/文件名、Markdown/ZIP 生成；默认仅元数据，公开摘录与私人笔记/划线/标签分别授权；研究/简报 provenance 不明时保守要求私人授权。
+- 归档 UI：知识页多选/当前页全选/清空/选中计数；主题所选资料与搜索所选资料跳转归档；共享预览/下载对话框；研究历史与简报详情导出按钮；中文/英文/暗色样式。
+- 主题修复：移除新增栏 `hidden`、异步后 `resize`、真实可见/可点击/内部滚动；快照绑定标记已查看，旧标签页/版本变化返回刷新提示；200 条新增窗口、迟到提交重叠去重；`SavedSearch.seen_overlap` 迁移 `0035_savedsearch_seen_overlap`。
+- 搜索一致性：共享 `normalize_search_text`；`MStarredStoryQuerySet` 在 save/update/bulk_create/bulk_update 刷新衍生字段；`rebuild_starred_search_index` 命令；`Feed.find_feed_stories(max_story_id=...)`；移除 SQL 分页后的证据丢弃。
+- 主题新动态/事件/研究/简报保持私有与 owner 隔离；导出/预览/主题浏览零 provider 调用；CSRF、跨账号、路径穿越、恶意标题、过期快照、条数上限有测试。
+
+### 验证与限制
+
+- 代码 `ae58e9210a08d709ec90c40aed8ec9a640d44589`；基线 `3714775a35ee8d405917d5232dfc360179f486e1`；CI `49991724041` 成功；镜像 workflow `49991733768` 成功（候选 23/23）；生产镜像 `rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65`，artifact `49991733768`。
+- 镜像 ID `sha256:53fee4bbb2779988ffa9d6d9077bb38a93b8d447ec9e9e23a3b1f6c00792ac5f`；docker inspect ID `sha256:202f98a76e239fc10dadb34fd5122c5ee1180dff6c50d14e38b55e12272e8138`；归档 SHA256 `83490744e0d93ec7e782731de1732f645109bffe8189daa5057afe434bdf0d34`；静态 manifest `3551445f6aafeea7f6bfcec4043eca72f335fce5d0b7fbbc28734a773fd28ce6`。
+- 备份 `/srv/backups/full-20261217-143253`；60 表、3,450 Redis key、6,647 媒体项；隔离恢复通过；迁移 `reader.0035_savedsearch_seen_overlap` 已应用；部署后 live/ready/worker/ai 200，restarts 0，OOM false，日志无错误。
+- 生产证据：主题 `新增 2 篇`→标记已读→迟到报道 `新增 1 篇`；27 篇滚动到底；知识默认预览 `title, original_url, source, published, saved_date`，私人预览增加 `notes, highlights, personal_tags`；ZIP 两篇、manifest 哈希匹配、Markdown 含笔记/划线/标签；研究/简报 Markdown 含答案/来源且默认不含私人笔记；搜索选中两项跳转知识归档。
+- 清理后 2 users / 44 feeds / 5,458 stories / 9 saved / 0 topics / 29 digests / 0 tags / 37 subscriptions；账本保持 4,126,551 tokens / 525 attempts，R23 增量 0。
+- 限制：真实浏览器 Ctrl+Plus 缩放未取得，200% 以页面缩放（visualViewport.scale=2）验证；键盘仅验证焦点可达，完整 a11y 未重跑；生产观察约 22.5 分钟，非 24 小时；ZIP/Markdown 未在第三方专有编辑器验证。
+
 ## v0.22.0 — 关注动态 1.0：主题追踪、事件时间线与增量简报（生产发布，2026-12-17）
 
 状态：**已开发、903 项 Django 测试、候选镜像 18/18 浏览器 E2E、生产主题/事件/研究/简报/搜索闭环、全量备份与隔离恢复、部署 `1ecbe65-ci-63`、测试账号清理**。R22 14 个门禁 **11 PASS / 3 PARTIAL**（实际浏览器 200% zoom、完整 a11y、生产 24h 观察与独立失败重试等限制见报告）；无活跃发布阻断项。

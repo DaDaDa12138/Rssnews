@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-17T06:53:42.619Z",
+  "url": "https://newsblur.uhi.site/",
+  "before": {
+    "dialog": 709,
+    "bodyClient": 540,
+    "bodyScroll": 1150,
+    "newText": "自上次查看以来新增 27 篇 · 1 个来源 · 0 个事件\n标记 27 篇为已读",
+    "overflow": "auto"
+  },
+  "after": {
+    "bodyClient": 540,
+    "bodyScroll": 1150,
+    "scrollTop": 610,
+    "rows": 27,
+    "lastVisible": true,
+    "lastTop": 716.890625,
+    "bodyTop": 201.5,
+    "bodyBottom": 741.5
+  },
+  "errors": []
+}

@@ -1,0 +1,51 @@
+Using existing test database for alias 'default' ('test_newsblur_r02')...
+test_expired_snapshot_is_rejected (apps.reader.tests_archive_export.ArchiveExportTests.test_expired_snapshot_is_rejected) ... [Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_export_post_requires_csrf (apps.reader.tests_archive_export.ArchiveExportTests.test_export_post_requires_csrf) ... [Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35manonymous[34m[1m][37m[22m [37m[41m[1m BLOCKED [49m[31m Banned UA: [1m127.0.0.1[22m[31m unknown /reader/archive/export body={}[0m[37m[49m
+ok
+test_legacy_research_without_provenance_requires_explicit_private_opt_in (apps.reader.tests_archive_export.ArchiveExportTests.test_legacy_research_without_provenance_requires_explicit_private_opt_in) ... [Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_multiple_articles_build_a_consistent_unicode_zip (apps.reader.tests_archive_export.ArchiveExportTests.test_multiple_articles_build_a_consistent_unicode_zip) ... [Dec 17 06:48:47]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_preview_and_download_are_owner_scoped (apps.reader.tests_archive_export.ArchiveExportTests.test_preview_and_download_are_owner_scoped) ... [Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_preview_defaults_to_metadata_and_export_requires_explicit_private (apps.reader.tests_archive_export.ArchiveExportTests.test_preview_defaults_to_metadata_and_export_requires_explicit_private) ... [Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_research_and_brief_exports_preserve_sources_and_provenance (apps.reader.tests_archive_export.ArchiveExportTests.test_research_and_brief_exports_preserve_sources_and_provenance) ... [Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_search_all_does_not_double_count_saved_stories (apps.reader.tests_archive_export.ArchiveExportTests.test_search_all_does_not_double_count_saved_stories) ... [Dec 17 06:48:48]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:49]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_selected_export_omits_unavailable_stories_and_marks_manifest (apps.reader.tests_archive_export.ArchiveExportTests.test_selected_export_omits_unavailable_stories_and_marks_manifest) ... [Dec 17 06:48:49]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:49]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_tag_range_is_explicitly_bounded (apps.reader.tests_archive_export.ArchiveExportTests.test_tag_range_is_explicitly_bounded) ... [Dec 17 06:48:49]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:49]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+test_unsafe_links_and_malicious_titles_are_sanitized (apps.reader.tests_archive_export.ArchiveExportTests.test_unsafe_links_and_malicious_titles_are_sanitized) ... [Dec 17 06:48:50]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive1[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+[Dec 17 06:48:50]  [34m[1m--->[37m [1m[34m[[22m[35m[34m[22m------[1m[34m[1m][37m[22m [1m[34m[[22m[35marchive2[22m[31m*[34m[1m[34m[1m][37m[22m [43m[5m[37m[1mNEW USER![22m[0m[37m[49m
+ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.297s
+
+OK
+Preserving test database for alias 'default' ('test_newsblur_r02')...
+Found 11 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: django_extensions, messages, pipeline, staticfiles, utils, vendor
+  Apply all migrations: admin, analyzer, auth, contenttypes, feed_import, profile, reader, rss_feeds, sessions, sites
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  No migrations to apply.
+System check identified no issues (0 silenced).

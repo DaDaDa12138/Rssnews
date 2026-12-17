@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-17T06:37:37.919Z",
+  "index": [
+    {
+      "name": "prod-04-topic-new-again.png",
+      "utc": "2026-12-17T06:37:32.572Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/",
+      "action": "open topic after a late story arrived",
+      "result": "{\"bar\":\"自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\\n标记 1 篇为已读\",\"checks\":3}"
+    },
+    {
+      "name": "prod-05-mobile-topic-new.png",
+      "utc": "2026-12-17T06:37:33.793Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://newsblur.uhi.site/",
+      "action": "open topic at 390px with new story",
+      "result": "{\"bar\":\"自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\\n标记 1 篇为已读\",\"width\":390,\"overflow\":0,\"button\":{\"top\":102.59375,\"bottom\":126.59375,\"height\":24}}"
+    },
+    {
+      "name": "prod-06-archive-dialog.png",
+      "utc": "2026-12-17T06:37:34.532Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "open archive dialog from selected knowledge",
+      "result": "{\"excerpt\":true,\"private\":true,\"privateChecked\":false,\"title\":\"导出所选已保存文章\"}"
+    },
+    {
+      "name": "prod-07-archive-preview.png",
+      "utc": "2026-12-17T06:37:34.811Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "preview archive with private material off by default",
+      "result": "{\"text\":\"将包含 2 项\\n\\n字段：title, original_url, source, published, saved_date\\n\\nOnly stories saved by you or present in your active subscriptions are included.\\n\\n已省略：\\n\\nPrivate notes, highlights, and personal tags are excluded.\\nArticle bodies are not included; public excerpts are optional.\\nR23 probe: grid stable after storm\\nR23 probe: crews inspect coastal line\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\",\"downloadDisabled\":false}"
+    },
+    {
+      "name": "prod-08-archive-private-preview.png",
+      "utc": "2026-12-17T06:37:35.110Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "preview archive with explicit private opt-in",
+      "result": "{\"text\":\"将包含 2 项\\n\\n字段：title, original_url, source, published, saved_date, notes, highlights, personal_tags\\n\\nOnly stories saved by you or present in your active subscriptions are included.\\n\\n已省略：\\n\\nArticle bodies are not included; public excerpts are optional.\\nR23 probe: grid stable after storm\\nR23 probe: crews inspect coastal line\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}"
+    },
+    {
+      "name": "prod-09-archive-downloaded.png",
+      "utc": "2026-12-17T06:37:35.377Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "download selected knowledge ZIP",
+      "result": "/tmp/r23-prod-downloads/prod-knowledge-private.zip"
+    },
+    {
+      "name": "prod-10-research-export.png",
+      "utc": "2026-12-17T06:37:36.617Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/search/?q=grid&research=175",
+      "action": "open research export with explicit private opt-in",
+      "result": "{\"researchDialog\":{\"excerptHidden\":true,\"privateLabel\":\"包含回答正文和任何私密笔记\"},\"researchPreview\":{\"text\":\"将包含 1 项\\n\\n字段：title, generated_at, answer_or_summary, sources, citations\\n\\nOnly your own digest is exported; source links are metadata, not fetched content.\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}}"
+    },
+    {
+      "name": "prod-11-brief-export.png",
+      "utc": "2026-12-17T06:37:37.696Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/reader/ai/brief/176",
+      "action": "open existing brief export",
+      "result": "{\"text\":\"将包含 1 项\\n\\n字段：title, generated_at, answer_or_summary, sources, citations\\n\\nOnly your own digest is exported; source links are metadata, not fetched content.\\n\\n已省略：\\n\\nPrivate notes and highlights are excluded.\\n\\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。\",\"status\":\"预览已准备好。下载前请检查。\"}"
+    }
+  ],
+  "errors": [],
+  "topicLate": {
+    "bar": "自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\n标记 1 篇为已读",
+    "checks": 3
+  },
+  "mobile": {
+    "bar": "自上次查看以来新增 1 篇 · 1 个来源 · 0 个事件\n标记 1 篇为已读",
+    "width": 390,
+    "overflow": 0,
+    "button": {
+      "top": 102.59375,
+      "bottom": 126.59375,
+      "height": 24
+    }
+  },
+  "dialog": {
+    "excerpt": true,
+    "private": true,
+    "privateChecked": false,
+    "title": "导出所选已保存文章"
+  },
+  "previewDefault": {
+    "text": "将包含 2 项\n\n字段：title, original_url, source, published, saved_date\n\nOnly stories saved by you or present in your active subscriptions are included.\n\n已省略：\n\nPrivate notes, highlights, and personal tags are excluded.\nArticle bodies are not included; public excerpts are optional.\nR23 probe: grid stable after storm\nR23 probe: crews inspect coastal line\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "status": "预览已准备好。下载前请检查。",
+    "downloadDisabled": false
+  },
+  "previewPrivate": {
+    "text": "将包含 2 项\n\n字段：title, original_url, source, published, saved_date, notes, highlights, personal_tags\n\nOnly stories saved by you or present in your active subscriptions are included.\n\n已省略：\n\nArticle bodies are not included; public excerpts are optional.\nR23 probe: grid stable after storm\nR23 probe: crews inspect coastal line\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "status": "预览已准备好。下载前请检查。"
+  },
+  "researchDialog": {
+    "excerptHidden": true,
+    "privateLabel": "包含回答正文和任何私密笔记"
+  },
+  "researchPreview": {
+    "text": "将包含 1 项\n\n字段：title, generated_at, answer_or_summary, sources, citations\n\nOnly your own digest is exported; source links are metadata, not fetched content.\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "status": "预览已准备好。下载前请检查。"
+  },
+  "briefPreview": {
+    "text": "将包含 1 项\n\n字段：title, generated_at, answer_or_summary, sources, citations\n\nOnly your own digest is exported; source links are metadata, not fetched content.\n\n已省略：\n\nPrivate notes and highlights are excluded.\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "status": "预览已准备好。下载前请检查。"
+  },
+  "files": {
+    "zip": "/tmp/r23-prod-downloads/prod-knowledge-private.zip",
+    "researchFile": "/tmp/r23-prod-downloads/prod-research.md",
+    "briefFile": "/tmp/r23-prod-downloads/prod-brief.md"
+  }
+}

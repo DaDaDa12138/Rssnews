@@ -1,0 +1,218 @@
+{
+  "round": "R23",
+  "generated_at_utc": "2026-12-17T06:58:04.740940Z",
+  "title": "知识归档 1.0：可携带的个人信息工作流",
+  "baseline_sha": "3714775a35ee8d405917d5232dfc360179f486e1",
+  "runtime_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "runtime_tree": "be8d83e0a732c559966bb4924dfd2ffbf07ecd41",
+  "image": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+  "image_id": "sha256:53fee4bbb2779988ffa9d6d9077bb38a93b8d447ec9e9e23a3b1f6c00792ac5f",
+  "docker_inspect_id": "sha256:202f98a76e239fc10dadb34fd5122c5ee1180dff6c50d14e38b55e12272e8138",
+  "archive_sha256": "83490744e0d93ec7e782731de1732f645109bffe8189daa5057afe434bdf0d34",
+  "static_manifest": "3551445f6aafeea7f6bfcec4043eca72f335fce5d0b7fbbc28734a773fd28ce6",
+  "image_workflow": 49991733768,
+  "candidate_browser": "23/23",
+  "backup": "/srv/backups/full-20261217-143253",
+  "deployed_at_utc": "2026-12-17T06:34:31Z",
+  "migration": "reader.0035_savedsearch_seen_overlap",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-17T06:34:31Z",
+    "ended_at_utc": "2026-12-17T06:56:59Z",
+    "minutes": 22.5,
+    "disk": "98G total / 37G used / 57G available (40%)",
+    "memory": "web 364.7MiB / 1GiB; node ~2.5G available earlier check",
+    "note": "Short production observation window, not 24h."
+  },
+  "release": {
+    "tag": "v0.23.0",
+    "target_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+    "published_at": "2026-12-17T06:57:27Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.23.0"
+  },
+  "tests": {
+    "django_total": 923,
+    "django_seconds": 92.2,
+    "candidate_browser": "23/23",
+    "ci_run": 49991724041,
+    "release_workflow": 49991733768,
+    "targeted_r23": 84
+  },
+  "gates": {
+    "PASS": 13,
+    "PARTIAL": 1,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 14,
+    "partial": [
+      "R23-ACCESSIBILITY"
+    ]
+  },
+  "findings": {
+    "total": 218,
+    "historical_preserved": 209,
+    "new": 9
+  },
+  "product": {
+    "topic": {
+      "production_new": {
+        "first": {
+          "new": 2,
+          "sources": 1,
+          "events": 0
+        },
+        "after_seen": {
+          "new": 0
+        },
+        "late": {
+          "new": 1
+        }
+      },
+      "scroll": {
+        "rows": 27,
+        "body_client": 540,
+        "body_scroll": 1150,
+        "scroll_top": 610,
+        "last_visible": true
+      },
+      "snapshot": {
+        "token_required": true,
+        "query_version_required": true,
+        "atomic_select_for_update": true,
+        "stale_code": -2
+      },
+      "window": 200,
+      "overlap_window": 200,
+      "mobile_390": {
+        "overflow": 0,
+        "new_bar_visible": true
+      }
+    },
+    "archive": {
+      "default_fields": [
+        "title",
+        "original_url",
+        "source",
+        "published",
+        "saved_date"
+      ],
+      "private_fields_added": [
+        "notes",
+        "highlights",
+        "personal_tags"
+      ],
+      "max_items": 100,
+      "max_markdown_chars": 60000,
+      "max_excerpt_chars": 1200,
+      "snapshot_ttl": 900,
+      "zip_entries": [
+        "index.md",
+        "manifest.json",
+        "articles/001-R23-probe-grid-stable-after-storm.md",
+        "articles/002-R23-probe-crews-inspect-coastal-line.md"
+      ],
+      "zip_hashes_match": true,
+      "private_zip_downloaded": true,
+      "search_selection_redirect": "/saved/knowledge?archive=1&hashes=52%3A2d4270%2C52%3A8eff10"
+    },
+    "research_brief": {
+      "research_exported": true,
+      "research_private_opt_in": true,
+      "research_answer_included": true,
+      "research_private_note_included": false,
+      "brief_exported": true,
+      "brief_private_opt_in_required": true,
+      "brief_private_note_included": false,
+      "provider_calls": 0
+    },
+    "search": {
+      "unified_tests": 17,
+      "normalization_shared": true,
+      "queryset_update_hooks": true,
+      "rebuild_command": "rebuild_starred_search_index",
+      "empty_body_regression": true
+    },
+    "security": {
+      "cross_account_410": true,
+      "csrf_403": true,
+      "expired_snapshot_410": true,
+      "path_traversal_tests": true,
+      "malicious_title_sanitized": true,
+      "tag_range_cap_100": true,
+      "research_legacy_provenance_conservative": true
+    },
+    "ui": {
+      "screenshots": 16,
+      "runtime_all_final_image": true,
+      "languages": [
+        "zh-hans",
+        "en"
+      ],
+      "dark_mode": true,
+      "mobile_viewports": [
+        "390x844",
+        "320x844"
+      ],
+      "zoom": "Emulation.setPageScaleFactor(2); visualViewport.scale=2, not Ctrl+Plus",
+      "keyboard": "focus on select-all only",
+      "a11y": "PARTIAL"
+    }
+  },
+  "budget": {
+    "total_tokens": 4126551,
+    "attempts": 525,
+    "r23_delta_tokens": 0,
+    "r23_delta_attempts": 0,
+    "note": "Export/preview/topic reads made no provider calls."
+  },
+  "cleanup": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5458,
+    "saved": 9,
+    "topics": 0,
+    "digests": 29,
+    "tags": 0,
+    "subscriptions": 37,
+    "probe_users": 0
+  },
+  "builds": [
+    {
+      "run": 49990962672,
+      "commit": "6540ba0033b1719874a034542af2de65d728d970",
+      "tag": "6540ba0-ci-64",
+      "status": "failed",
+      "reason": "final-image browser smoke: feed loader covered topic row; localized knowledge anchor assertion",
+      "artifact_uploaded": false
+    },
+    {
+      "run": 49991733768,
+      "commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "tag": "ae58e92-ci-65",
+      "status": "success",
+      "browser": "23/23",
+      "artifact_uploaded": true
+    }
+  ],
+  "ci": [
+    {
+      "run": 49990887890,
+      "commit": "6540ba0",
+      "status": "success"
+    },
+    {
+      "run": 49991724041,
+      "commit": "ae58e92",
+      "status": "success"
+    }
+  ],
+  "docs_commit": "recorded in docs/reports/R23_evidence/source_review/REPOSITORY_STATE.json"
+}

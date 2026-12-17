@@ -33,7 +33,7 @@
 - 归档 SHA256：`9b7c9f74b7fce52307dedcdd51aa32bdc8f9e3e75b73826e920963706a9a2ea1`
 - 静态 manifest：`c097232be4a75deeee365ac681ebb93ec2f4006b4183421d31e300ddebe794ab`
 - Tree：`1818d9571940eeaf18ec1ccb334aea1cf8f0379d`
-- CI：`49961736483` 成功；镜像 workflow：`49962260664` 成功（候选浏览器 E2E 18/18）
+- CI：`49961736483` 成功；镜像 workflow：`49962260664` 成功（候选浏览器 E2E 18/18）；artifact `17073784173`
 - 生产备份：`/srv/backups/full-20261217-105526`；60 表、3,457 Redis key、6,647 媒体项；隔离恢复通过；部署无迁移
 
 ## 三、实现

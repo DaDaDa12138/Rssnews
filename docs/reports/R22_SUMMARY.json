@@ -48,7 +48,11 @@
     "FAIL": 0,
     "NOT_RUN": 0,
     "total": 14,
-    "partial": ["R22-FOLLOW-EVENT", "R22-SECURITY", "R22-UI"]
+    "partial": [
+      "R22-FOLLOW-EVENT",
+      "R22-SECURITY",
+      "R22-UI"
+    ]
   },
   "findings": {
     "total": 209,
@@ -95,7 +99,10 @@
         "scope": "Follow-up uses the same 2 documents from the earlier answer · notes kept private",
         "status": "done"
       },
-      "failed_before_provider": [169, 170],
+      "failed_before_provider": [
+        169,
+        170
+      ],
       "failure_reason": "empty notes fingerprint mismatch on a selected document without notes; fixed in d02ac34"
     },
     "search": {
@@ -119,11 +126,29 @@
     },
     "follow": {
       "topic_id": 12,
-      "baseline": {"matching": 4, "new": 0, "sources": 0, "events": 0},
-      "after_batch3": {"matching": 6, "new": 2, "sources": 2, "events": 1},
-      "event_timeline": {"reports": 2, "sources": 2},
-      "after_mark_seen": {"new": 0},
-      "after_batch4": {"matching": 8, "new": 2},
+      "baseline": {
+        "matching": 4,
+        "new": 0,
+        "sources": 0,
+        "events": 0
+      },
+      "after_batch3": {
+        "matching": 6,
+        "new": 2,
+        "sources": 2,
+        "events": 1
+      },
+      "event_timeline": {
+        "reports": 2,
+        "sources": 2
+      },
+      "after_mark_seen": {
+        "new": 0
+      },
+      "after_batch4": {
+        "matching": 8,
+        "new": 2
+      },
       "cursor": "MStory.id monotonic",
       "baseline_explicit": true,
       "query_version_reset": true,
@@ -134,11 +159,29 @@
       "topic_id": 12,
       "paused": true,
       "preview_before": "6 new of 6 candidates; no AI call.",
-      "run_27": {"digest_id": 173, "input": 6, "new": 6, "status": "done", "notification_sent": true},
-      "run_29": {"status": "no_new_content", "new": 0, "candidates": 4, "digest_id": null, "notification_sent": false},
+      "run_27": {
+        "digest_id": 173,
+        "input": 6,
+        "new": 6,
+        "status": "done",
+        "notification_sent": true
+      },
+      "run_29": {
+        "status": "no_new_content",
+        "new": 0,
+        "candidates": 4,
+        "digest_id": null,
+        "notification_sent": false
+      },
       "preview_after": "0 new of 4 candidates; no AI call.",
       "preview_after_batch4": "2 new of 6 candidates; no AI call.",
-      "run_31": {"digest_id": 174, "input": 2, "new": 2, "status": "done", "notification_sent": true},
+      "run_31": {
+        "digest_id": 174,
+        "input": 2,
+        "new": 2,
+        "status": "done",
+        "notification_sent": true
+      },
       "brief_page_extra_ai_calls": 0
     },
     "security": {
@@ -152,24 +195,43 @@
       "private_notes_default": false
     },
     "ui": {
-      "viewports": ["390x844", "320x844", "720x450"],
+      "viewports": [
+        "390x844",
+        "320x844",
+        "720x450"
+      ],
       "overflow_390": 0,
       "overflow_320": 0,
       "overflow_720": 0,
       "dark_panel_390_width": 350,
       "dark_text_color": "rgb(232,234,238)",
       "keyboard_tab": "research checkbox -> result link",
-      "languages": ["en", "zh-hans"],
+      "languages": [
+        "en",
+        "zh-hans"
+      ],
       "screenshots": 33,
       "real_browser_zoom_200": false,
       "full_a11y_audit": false
     }
   },
   "budget": {
-    "ledger_before": {"tokens": 4104872, "attempts": 521},
-    "ledger_after": {"tokens": 4126551, "attempts": 525},
-    "r22_delta": {"tokens": 21679, "attempts": 4},
-    "failed_jobs_without_attempt": [169, 170],
+    "ledger_before": {
+      "tokens": 4104872,
+      "attempts": 521
+    },
+    "ledger_after": {
+      "tokens": 4126551,
+      "attempts": 525
+    },
+    "r22_delta": {
+      "tokens": 21679,
+      "attempts": 4
+    },
+    "failed_jobs_without_attempt": [
+      169,
+      170
+    ],
     "ai_calls_view_mark_seen_refresh_empty_brief_page": 0
   },
   "cleanup": {
@@ -198,5 +260,7 @@
     "findings": "docs/reports/R22_FINDINGS.json",
     "evidence_zip": "docs/reports/R22_EVIDENCE.zip",
     "ui_evidence_zip": "docs/reports/R22_UI_EVIDENCE.zip"
-  }
+  },
+  "artifact_id": 17073784173,
+  "artifact_digest": "sha256:8cfbf5a0604a5447f2b91eba6d0e495d54b04f815e4f1049edb766fce0fb754d"
 }

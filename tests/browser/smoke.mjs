@@ -336,6 +336,17 @@ async function clickTarget(browser, expression, describe) {
 async function resetReaderSession(browser) {
   await browser.navigate(`${BASE_URL}/account/logout/`);
   await browser.navigate(READER_URL);
+  await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
+    describe: 'the reader session to sign in',
+  });
+  await browser.waitFor(`(() => {
+    const loader = document.querySelector('.NB-feeds-list-loader');
+    if (!loader) return true;
+    const style = getComputedStyle(loader);
+    return style.display === 'none' || style.visibility === 'hidden';
+  })()`, {
+    describe: 'the feed list loader to finish',
+  });
 }
 
 async function closeModal(browser) {
@@ -913,7 +924,7 @@ if (process.env.SMOKE_R19 === '1') {
       count: document.querySelector('#NB-knowledge-count').innerText,
     }))()`);
     assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
-    assert(/Original position saved/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
+    assert(/Original position saved|已保存原始位置/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
     assert(/2 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
 
     await browser.evaluate(`(() => {

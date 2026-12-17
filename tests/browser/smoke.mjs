@@ -251,7 +251,7 @@ async function openBrowser() {
     close() {
       try { ws.close(); } catch (error) { /* already gone */ }
       child.kill('SIGKILL');
-      rmSync(profile, { recursive: true, force: true });
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (error) { /* best-effort cleanup */ }
     },
   };
 }

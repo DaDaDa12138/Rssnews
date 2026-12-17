@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-17T12:38:04.977Z",
+  "runtime": "R23",
+  "image": "ae58e92-ci-65",
+  "index": [
+    {
+      "name": "before-knowledge-saved.png",
+      "utc": "2026-12-17T12:38:04.506Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "open knowledge with one saved probe story",
+      "result": "saved item visible"
+    },
+    {
+      "name": "before-knowledge-archive-dialog.png",
+      "utc": "2026-12-17T12:38:04.656Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "select saved story and open export dialog",
+      "result": "archive dialog visible"
+    },
+    {
+      "name": "before-knowledge-archive-preview.png",
+      "utc": "2026-12-17T12:38:04.935Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "action": "preview archive with default privacy",
+      "result": "preview visible"
+    }
+  ],
+  "errors": [],
+  "saved": {
+    "url": "/saved/knowledge",
+    "title": "划线与笔记 · NewsBlur",
+    "railLabels": [],
+    "home": false,
+    "researchHistory": false,
+    "topicsPanel": false,
+    "version": null,
+    "selected": "未选择文章",
+    "text": "N\nNewsBlur\n/\n划线与笔记\n划线与笔记\n\nSearch your saved quotes and notes, edit them, and jump back to the passage.\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\n\n1 saved items\n\nSearch everything\n未选择文章\n选择本页\n清除\nExport selected\nR24 probe: grid stable after storm\n\nR24 Probe Feed · 2026-12-17\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR24 probe note: verify archive export stays private by default.\n\nEngineers restored two substations before dawn.\nr24-probe"
+  },
+  "dialog": {
+    "url": "/saved/knowledge",
+    "title": "划线与笔记 · NewsBlur",
+    "railLabels": [],
+    "home": false,
+    "researchHistory": false,
+    "topicsPanel": false,
+    "version": null,
+    "selected": "已选择 1 项",
+    "text": "N\nNewsBlur\n/\n划线与笔记\n划线与笔记\n\nSearch your saved quotes and notes, edit them, and jump back to the passage.\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\n\n1 saved items\n\nSearch everything\n已选择 1 项\n取消本页选择\n清除\nExport selected\nR24 probe: grid stable after storm\n\nR24 Probe Feed · 2026-12-17\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR24 probe note: verify archive export stays private by default.\n\nEngineers restored two substations before dawn.\nr24-probe\n导出所选已保存文章\n\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\n\n包含每篇文章的简短公开摘要\n包含我的私密笔记、高亮和个人标签\n\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\n\n预览\n下载\n关闭"
+  },
+  "preview": {
+    "url": "/saved/knowledge",
+    "title": "划线与笔记 · NewsBlur",
+    "railLabels": [],
+    "home": false,
+    "researchHistory": false,
+    "topicsPanel": false,
+    "version": null,
+    "selected": "已选择 1 项",
+    "text": "N\nNewsBlur\n/\n划线与笔记\n划线与笔记\n\nSearch your saved quotes and notes, edit them, and jump back to the passage.\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\n\n1 saved items\n\nSearch everything\n已选择 1 项\n取消本页选择\n清除\nExport selected\nR24 probe: grid stable after storm\n\nR24 Probe Feed · 2026-12-17\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR24 probe note: verify archive export stays private by default.\n\nEngineers restored two substations before dawn.\nr24-probe\n导出所选已保存文章\n\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\n\n包含每篇文章的简短公开摘要\n包含我的私密笔记、高亮和个人标签\n\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\n\n预览\n下载\n关闭\n预览已准备好。下载前请检查。\n\n将包含 1 项\n\n字段：title, original_url, source, published, saved_date\n\nOnly stories saved by you or present in your active subscriptions are included.\n\n已省略：\n\nPrivate notes, highlights, and personal tags are excluded.\nArticle bodies are not included; public excerpts are optional.\nR24 probe: grid stable after storm\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+  }
+}

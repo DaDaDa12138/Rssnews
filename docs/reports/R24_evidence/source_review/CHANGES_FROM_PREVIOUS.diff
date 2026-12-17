@@ -1,0 +1,2033 @@
+diff --git a/.github/workflows/release-image.yml b/.github/workflows/release-image.yml
+index 050f6a0..3383617 100644
+--- a/.github/workflows/release-image.yml
++++ b/.github/workflows/release-image.yml
+@@ -55,6 +55,8 @@ jobs:
+           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
+             --platform linux/amd64 \
+             --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
++            --build-arg APP_VERSION="${APP_VERSION:-0.24.0}" \
++            --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
+             --label org.opencontainers.image.title=Rssnews \
+             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
+             --label org.opencontainers.image.revision="${GITHUB_SHA}" \
+@@ -176,9 +178,13 @@ jobs:
+           curl -fsS http://127.0.0.1:18081/_health/live
+           TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+           docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
++          docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --username r24smoke --token "$TOKEN"
++          docker exec smoke-web python manage.py shell -c "from apps.reader.models import SavedSearch; SavedSearch.objects.filter(user__username='r24smoke').delete()"
++          docker exec smoke-web python manage.py shell -c "from django.contrib.auth.models import User; from apps.reader.models import StoryTag; from apps.rss_feeds.models import MStarredStory; u=User.objects.get(username='r24smoke'); MStarredStory.objects.filter(user_id=u.id).delete(); StoryTag.objects.filter(user=u).delete()"
+           STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
+-          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_R21=1 SMOKE_R22=1 SMOKE_R23=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
++          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_R21=1 SMOKE_R22=1 SMOKE_R23=1 SMOKE_R24=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+             SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
++            SMOKE_R24_AUTOLOGIN_PATH="/reader/autologin/r24smoke/$TOKEN/?next=/reader/" \
+             SMOKE_STORY_HASH="$STORY_HASH" \
+             node tests/browser/smoke.mjs
+           echo "image smoke PASS: live, ready, static/$STATIC_PATH, browser E2E"
+diff --git a/apps/profile/preferences.py b/apps/profile/preferences.py
+index f06cb7c..8118862 100644
+--- a/apps/profile/preferences.py
++++ b/apps/profile/preferences.py
+@@ -33,6 +33,7 @@ PREFERENCE_DEFAULTS = {
+     "story_pane_anchor": "west",
+     "new_window": 1,
+     "default_view": "feed",
++    "default_folder": "river:",
+     "default_order": "newest",
+     "default_read_filter": "all",
+     "default_dashboard_count": 5,
+@@ -50,6 +51,7 @@ PREFERENCE_DEFAULTS = {
+     "infrequent_stories_per_month": 30,
+     "ssl": 0,
+     "open_feed_action": "newest",
++    "fetch_interval": 0,
+     "read_story_delay": 0,
+     "feed_view_single_story": 0,
+     "animations": True,
+diff --git a/apps/profile/tests_preferences.py b/apps/profile/tests_preferences.py
+index 9b72c1a..960cac3 100644
+--- a/apps/profile/tests_preferences.py
++++ b/apps/profile/tests_preferences.py
+@@ -110,6 +110,16 @@ class SetPreferenceTests(TestCase):
+         self.assertEqual(response.json()["code"], 1)
+         self.assertEqual(self.stored()["story_measure"], "wide")
+ 
++    def test_default_folder_round_trips(self):
++        # The reader Preferences form posts the whole batch, including
++        # default_folder. Omitting it from the schema made every Save fail with
++        # "Unknown preference: default_folder" and left the language unchanged.
++        response = self.post(default_folder="river:", fetch_interval="30", language="en")
++        self.assertEqual(response.json()["code"], 1)
++        self.assertEqual(self.stored()["default_folder"], "river:")
++        self.assertEqual(self.stored()["fetch_interval"], 30)
++        self.assertEqual(self.stored()["language"], "en")
++
+     def test_story_measure_rejects_unknown_value(self):
+         response = self.post(story_measure="huge")
+         self.assertEqual(response.json()["code"], -1)
+diff --git a/apps/reader/context_processors.py b/apps/reader/context_processors.py
+index 1708c2c..e4568ca 100644
+--- a/apps/reader/context_processors.py
++++ b/apps/reader/context_processors.py
+@@ -1,7 +1,54 @@
++import hashlib
++import json
++import os
++from functools import lru_cache
++
++from django.conf import settings
++
+ from apps.reader.url_map import build_url_map
+ from utils.templatetags.utils_tags import current_domain
+ 
+ 
++@lru_cache(maxsize=1)
++def _build_identity():
++    """Read the metadata baked into the image at build time.
++
++    The values come from build args and the collected static manifest, never from
++    request input. Missing files are a normal local-development state, not a 500.
++    """
++    info = {
++        "app_version": os.environ.get("APP_VERSION", "0.24.0-dev"),
++        "runtime_commit": os.environ.get("RUNTIME_COMMIT", "unknown"),
++        "static_manifest_sha256": "unknown",
++        "static_version": "unknown",
++    }
++    build_info_path = os.path.join(settings.NEWSBLUR_DIR, "build-info.json")
++    try:
++        with open(build_info_path, encoding="utf-8") as handle:
++            stored = json.load(handle)
++        if isinstance(stored, dict):
++            for key in ("app_version", "runtime_commit", "static_manifest_sha256"):
++                value = stored.get(key)
++                if isinstance(value, str) and value:
++                    info[key] = value
++    except (OSError, ValueError):
++        pass
++
++    manifest_path = os.path.join(settings.STATIC_ROOT, "staticfiles.json")
++    try:
++        with open(manifest_path, "rb") as handle:
++            digest = hashlib.sha256(handle.read()).hexdigest()
++        info["static_manifest_sha256"] = digest
++        info["static_version"] = digest[:12]
++    except OSError:
++        pass
++    return info
++
++
++def build_identity(request):
++    return {"build_identity": dict(_build_identity())}
++
++
+ def url_map(request):
+     """Hand the generated route table to base.html, which ships it as NEWSBLUR.URLs."""
+     urls = dict(build_url_map())
+diff --git a/apps/reader/tests_app_shell.py b/apps/reader/tests_app_shell.py
+index 0aba3c2..e31d31c 100644
+--- a/apps/reader/tests_app_shell.py
++++ b/apps/reader/tests_app_shell.py
+@@ -59,9 +59,13 @@ class AppShellTests(TestCase):
+         self.assertIn("window.location.href = '/saved';", js)
+         self.assertNotIn("window.location.href = '/saved/';", js)
+ 
+-    def test_mobile_rail_keeps_saved_out_of_the_five_slots(self):
++    def test_mobile_rail_shows_five_primary_destinations_and_hides_secondary(self):
+         css = open("media/css/reader/modern.css", encoding="utf-8").read()
+-        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)
++        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] {', css)
++        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="topics"],', css)
++        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="research"],', css)
++        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="knowledge"],', css)
++        self.assertNotIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)
+ 
+     def test_story_pane_does_not_stack_above_its_own_rows(self):
+         # core/03-story-titles.css raises the pane to z-index:10. When the pane
+diff --git a/apps/reader/tests_r24_ui.py b/apps/reader/tests_r24_ui.py
+new file mode 100644
+index 0000000..479ef10
+--- /dev/null
++++ b/apps/reader/tests_r24_ui.py
+@@ -0,0 +1,131 @@
++"""R24: the reader home and discoverable navigation contracts."""
++
++import datetime
++
++from django.contrib.auth.models import User
++from django.test import TestCase
++
++from apps.reader.models import AIDigest, SavedSearch, UserSubscription
++from apps.reader.tests_greader import make_feed, make_story
++
++
++class ReaderHomeTests(TestCase):
++    def setUp(self):
++        self.user = User.objects.create_user("r24-home", "r24@example.com", "r24-pass-123")
++        self.feed = make_feed(title="Grid Desk", address="http://example.com/r24-feed.xml")
++        self.sub = UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
++        self.story = make_story(
++            self.feed,
++            suffix="r24-home",
++            title="Grid operators restore power",
++            body="<p>Engineers restored the grid after the storm.</p>",
++        )
++        self.story.story_date = datetime.datetime(2026, 10, 3, 9, 0, 0)
++        self.story.save()
++        self.client.defaults["HTTP_USER_AGENT"] = "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0"
++        self.client.force_login(self.user)
++
++    def test_home_is_a_real_dashboard_with_an_honest_empty_state(self):
++        response = self.client.get("/reader/", HTTP_ACCEPT_LANGUAGE="en")
++        self.assertEqual(response.status_code, 200)
++        html = response.content.decode()
++        self.assertIn('class="NB-home"', html)
++        self.assertIn('id="NB-home-search"', html)
++        self.assertIn("No topics yet", html)
++        self.assertIn("No briefs yet", html)
++        self.assertEqual(response.context["home"]["subscription_count"], 1)
++        self.assertEqual(response.context["home"]["topic_total"], 0)
++
++    def test_home_lists_topics_recent_briefs_and_research_counts(self):
++        SavedSearch.objects.create(
++            user=self.user,
++            name="Grid watch",
++            query="grid",
++            kind=SavedSearch.KIND_TOPIC,
++            scope=SavedSearch.SCOPE_ALL,
++            active=True,
++        )
++        brief = AIDigest.objects.create(
++            user=self.user,
++            window_hours=24,
++            overview="A brief about the restored grid.",
++            sections=[],
++            story_count=1,
++            status="done",
++        )
++        AIDigest.objects.create(
++            user=self.user,
++            window_hours=24,
++            overview="A saved research answer.",
++            sections=[],
++            story_count=1,
++            status="done",
++            input_kind="research",
++        )
++        response = self.client.get("/reader/", HTTP_ACCEPT_LANGUAGE="en")
++        self.assertEqual(response.status_code, 200)
++        html = response.content.decode()
++        self.assertIn("Grid watch", html)
++        self.assertIn("A brief about the restored grid.", html)
++        self.assertEqual(response.context["home"]["topic_total"], 1)
++        self.assertEqual(response.context["home"]["research_count"], 1)
++        self.assertEqual(response.context["home"]["recent_briefs"][0]["id"], brief.pk)
++
++    def test_search_topics_mode_lists_only_this_users_topics(self):
++        SavedSearch.objects.create(
++            user=self.user,
++            name="Grid watch",
++            query="grid",
++            kind=SavedSearch.KIND_TOPIC,
++            scope=SavedSearch.SCOPE_ALL,
++            active=True,
++        )
++        other = User.objects.create_user("r24-other", "other@example.com", "r24-pass-123")
++        SavedSearch.objects.create(
++            user=other,
++            name="Other private topic",
++            query="grid",
++            kind=SavedSearch.KIND_TOPIC,
++            scope=SavedSearch.SCOPE_ALL,
++            active=True,
++        )
++        response = self.client.get("/search/?topics=1", HTTP_ACCEPT_LANGUAGE="en")
++        self.assertEqual(response.status_code, 200)
++        html = response.content.decode()
++        self.assertTrue(response.context["show_topics"])
++        self.assertIn('id="NB-topics-panel"', html)
++        self.assertIn("Grid watch", html)
++        self.assertNotIn("Other private topic", html)
++
++    def test_research_history_is_a_direct_search_route(self):
++        response = self.client.get("/search/?research=history", HTTP_ACCEPT_LANGUAGE="en")
++        self.assertEqual(response.status_code, 200)
++        self.assertIn('id="NB-research-history"', response.content.decode())
++
++    def test_reader_exposes_version_identity_without_a_build_file(self):
++        response = self.client.get("/reader/", HTTP_ACCEPT_LANGUAGE="en")
++        self.assertEqual(response.status_code, 200)
++        html = response.content.decode()
++        self.assertIn('name="newsblur-version"', html)
++        self.assertIn('name="newsblur-runtime-commit"', html)
++        self.assertIn('name="newsblur-static-version"', html)
++        self.assertIn('id="NB-rail"', html)
++        self.assertTrue(response.context["build_identity"]["app_version"])
++
++    def test_chinese_shared_controls_are_translated(self):
++        response = self.client.get("/search/?topics=1", HTTP_ACCEPT_LANGUAGE="zh-hans")
++        self.assertEqual(response.status_code, 200)
++        html = response.content.decode()
++        self.assertIn("归档所选", html)
++        self.assertIn("NewsBlur 导航", html)
++        self.assertNotIn("Archive selected", html)
++
++        knowledge = self.client.get("/saved/knowledge", HTTP_ACCEPT_LANGUAGE="zh-hans")
++        self.assertEqual(knowledge.status_code, 200)
++        html = knowledge.content.decode()
++        self.assertIn("导出所选", html)
++        self.assertIn("未选择文章", html)
++        self.assertNotIn("Export selected", html)
++
++        reader = self.client.get("/reader/", HTTP_ACCEPT_LANGUAGE="zh-hans")
++        self.assertIn("跳到文章列表", reader.content.decode())
+diff --git a/apps/reader/url_map.py b/apps/reader/url_map.py
+index 8dbd0a5..fa44d67 100644
+--- a/apps/reader/url_map.py
++++ b/apps/reader/url_map.py
+@@ -45,7 +45,7 @@ APP_PREFIXES = ("/reader/", "/profile/", "/rss_feeds/", "/classifier/", "/analyz
+ # Root-level routes the reader's JavaScript calls. They stay out of APP_PREFIXES
+ # because they are not part of the reader URL tree, but pwa.js needs the worker
+ # path from the same generated table as every other client-side route.
+-EXTRA_ROUTES = ("pwa-service-worker", "knowledge-page")
++EXTRA_ROUTES = ("pwa-service-worker", "knowledge-page", "search-page", "index")
+ 
+ 
+ @lru_cache(maxsize=1)
+diff --git a/apps/reader/views/pages.py b/apps/reader/views/pages.py
+index 3c348fa..e98aa83 100644
+--- a/apps/reader/views/pages.py
++++ b/apps/reader/views/pages.py
+@@ -7,8 +7,12 @@ from ._base import *  # noqa: F401,F403
+ 
+ import ipaddress
+ 
++from django.db.models import Sum
+ from django.utils.http import url_has_allowed_host_and_scheme
+ 
++from apps.reader.models import AIDigest, SavedSearch
++from .saved_searches import serialize_search
++
+ 
+ def _safe_redirect_target(request, value):
+     """Only follow a ?next= that stays on this host.
+@@ -48,6 +52,31 @@ def dashboard(request, **kwargs):
+     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
+     preferences = json.decode(user.profile.preferences)
+ 
++    subscriptions = UserSubscription.objects.filter(user=user, active=True)
++    totals = subscriptions.aggregate(
++        positive=Sum("unread_count_positive"),
++        neutral=Sum("unread_count_neutral"),
++        negative=Sum("unread_count_negative"),
++    )
++    unread_count = sum(value or 0 for value in totals.values())
++    subscription_count = subscriptions.count()
++
++    topic_rows = list(
++        SavedSearch.objects.filter(user=user, kind=SavedSearch.KIND_TOPIC, active=True)
++        .order_by("name")[:4]
++    )
++    topic_total = SavedSearch.objects.filter(
++        user=user, kind=SavedSearch.KIND_TOPIC, active=True
++    ).count()
++    topics = [serialize_search(topic, user=user, with_new=True) for topic in topic_rows]
++    recent_briefs = list(
++        AIDigest.objects.filter(user=user)
++        .exclude(input_kind="research")
++        .order_by("-created_at")[:3]
++        .values("id", "created_at", "overview", "status")
++    )
++    research_count = AIDigest.objects.filter(user=user, input_kind="research").count()
++
+     logging.user(request, "~FBLoading dashboard")
+ 
+     return {
+@@ -58,6 +87,14 @@ def dashboard(request, **kwargs):
+         "account_images": list(range(1, 4)),
+         "debug": settings.DEBUG,
+         "debug_assets": settings.DEBUG_ASSETS,
++        "home": {
++            "unread_count": unread_count,
++            "subscription_count": subscription_count,
++            "topics": topics,
++            "topic_total": topic_total,
++            "recent_briefs": recent_briefs,
++            "research_count": research_count,
++        },
+     }, "reader/dashboard.xhtml"
+ 
+ 
+diff --git a/apps/reader/views/unified_search.py b/apps/reader/views/unified_search.py
+index 261364a..6c6568c 100644
+--- a/apps/reader/views/unified_search.py
++++ b/apps/reader/views/unified_search.py
+@@ -25,8 +25,9 @@ from django.views.decorators.http import require_GET
+ from ._base import *  # noqa: F401,F403
+ from .starred import _normalize_highlight
+ from apps.reader.ai_language import guess_language
+-from apps.reader.models import StoryTag, UserSubscription
++from apps.reader.models import SavedSearch, StoryTag, UserSubscription
+ from apps.rss_feeds.models import Feed, MStarredStory, MStory, normalize_search_text
++from .saved_searches import serialize_search
+ 
+ SEARCH_SCOPES = ("all", "articles", "saved", "notes")
+ MAX_QUERY = 200
+@@ -40,7 +41,20 @@ SNIPPET_CHARS = 220
+ @login_required
+ @ensure_csrf_cookie
+ def unified_search_page(request):
+-    return render(request, "reader/search_workspace.xhtml", {})
++    show_topics = request.GET.get("topics") == "1"
++    topics = []
++    if show_topics:
++        rows = list(
++            SavedSearch.objects.filter(
++                user=request.user, kind=SavedSearch.KIND_TOPIC, active=True
++            ).order_by("name")[:8]
++        )
++        topics = [serialize_search(topic, user=request.user, with_new=True) for topic in rows]
++    return render(
++        request,
++        "reader/search_workspace.xhtml",
++        {"show_topics": show_topics, "topics": topics},
++    )
+ 
+ 
+ def _terms(raw):
+diff --git a/deploy/release.sh b/deploy/release.sh
+index 02b38e0..1659055 100755
+--- a/deploy/release.sh
++++ b/deploy/release.sh
+@@ -69,6 +69,8 @@ cmd_build() {
+     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
+     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
+         --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
++        --build-arg APP_VERSION="${APP_VERSION:-0.24.0}" \
++        --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
+         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
+     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
+     printf '%s\n' "$tag"
+diff --git a/docker/app.Dockerfile b/docker/app.Dockerfile
+index 01ba1db..d14dc1a 100644
+--- a/docker/app.Dockerfile
++++ b/docker/app.Dockerfile
+@@ -16,6 +16,9 @@
+ ARG BASE_IMAGE=newsblur/newsblur_python3:latest
+ FROM ${BASE_IMAGE}
+ 
++ARG APP_VERSION=0.24.0-dev
++ARG RUNTIME_COMMIT=unknown
++
+ WORKDIR /srv/newsblur
+ ENV PYTHONPATH=/srv/newsblur
+ 
+@@ -44,9 +47,19 @@ RUN set -eux \
+        NEWSBLUR_URL=https://build.invalid \
+        python3 manage.py collectstatic --noinput --verbosity 0
+ 
++# Bake the real build identity into the image. The preferences/about UI reads this
++# file; it contains no environment values beyond the version and commit.
++RUN printf '{"app_version":"%s","runtime_commit":"%s","static_manifest_sha256":"%s"}\n' \
++    "$APP_VERSION" "$RUNTIME_COMMIT" \
++    "$(sha256sum /srv/newsblur/static/staticfiles.json | awk '{print $1}')" \
++    > /srv/newsblur/build-info.json \
++    && chown 1000:1000 /srv/newsblur/build-info.json
++
+ # Same posture the compose file asks for; the entrypoint re-checks the bundle and the
+ # manifest and does nothing when they are current.
+ ENV DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
++ENV APP_VERSION=${APP_VERSION}
++ENV RUNTIME_COMMIT=${RUNTIME_COMMIT}
+ 
+ EXPOSE 8000
+ 
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.mo b/locale/zh_Hans/LC_MESSAGES/django.mo
+index cee840a..3c99025 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/django.mo and b/locale/zh_Hans/LC_MESSAGES/django.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/django.po b/locale/zh_Hans/LC_MESSAGES/django.po
+index 4964437..95d26bb 100644
+--- a/locale/zh_Hans/LC_MESSAGES/django.po
++++ b/locale/zh_Hans/LC_MESSAGES/django.po
+@@ -7669,3 +7669,110 @@ msgstr "该研究成果或简报已不可用。"
+ #: R23
+ msgid "The selected stories are no longer available."
+ msgstr "所选新闻已不可用。"
++
++
++#: R24 navigation and home
++msgid "Today"
++msgstr "今天"
++
++#: R24 navigation and home
++msgid "Your reading"
++msgstr "你的阅读"
++
++#: R24 navigation and home
++msgid "Search all articles"
++msgstr "搜索全部文章"
++
++#: R24 navigation and home
++msgid "Search all articles, highlights and notes"
++msgstr "搜索全部文章、划线与笔记"
++
++#: R24 navigation and home
++msgid "All topics"
++msgstr "全部主题"
++
++#: R24 navigation and home
++msgid "Follow a topic"
++msgstr "关注一个主题"
++
++#: R24 navigation and home
++msgid "Recent briefs"
++msgstr "最近简报"
++
++#: R24 navigation and home
++msgid "All briefs"
++msgstr "全部简报"
++
++#: R24 navigation and home
++msgid "No briefs yet. Open AI briefs to create one from your subscriptions."
++msgstr "暂无简报。打开 AI 简报，从你的订阅创建一份。"
++
++#: R24 navigation and home
++msgid "Search and ask"
++msgstr "搜索并提问"
++
++#: R24 navigation and home
++msgid "No topics yet. Follow one from search to track new stories."
++msgstr "暂无主题。在搜索中关注一个主题，追踪新文章。"
++
++#: R24 navigation and home
++msgid "No topics yet. Follow a topic from a search to track new stories."
++msgstr "暂无主题。在搜索中关注一个主题，追踪新文章。"
++
++#: R24 navigation and home
++msgid "Theme"
++msgstr "主题"
++
++#: R24 navigation and home
++msgid "%(count)s new"
++msgid_plural "%(count)s new"
++msgstr[0] "%(count)s 篇新增"
++
++#: R24 navigation and home
++msgid "%(count)s saved research answer"
++msgid_plural "%(count)s saved research answers"
++msgstr[0] "已保存 %(count)s 条研究回答"
++
++#: R24 knowledge i18n
++msgid "Search your saved quotes and notes, edit them, and jump back to the passage."
++msgstr "搜索已保存的划线与笔记，编辑内容并跳回原文段落。"
++
++#: R24 knowledge i18n
++msgid "Title, quote or note"
++msgstr "标题、划线或笔记"
++
++#: R24 knowledge i18n
++msgid "Search everything"
++msgstr "全库搜索"
++
++#: R24 home stats
++msgid "Subscriptions"
++msgstr "订阅"
++
++#: R24 home stats
++msgid "Research"
++msgstr "研究"
++
++#: R24 remaining shared controls
++msgid "Archive selected"
++msgstr "归档所选"
++
++#: R24 remaining shared controls
++msgid "Export selected"
++msgstr "导出所选"
++
++#: R24 remaining shared controls
++msgid "No stories selected"
++msgstr "未选择文章"
++
++#: R24 remaining shared controls
++msgid "Skip to story list"
++msgstr "跳到文章列表"
++
++#: R24 remaining shared controls
++msgid "NewsBlur navigation"
++msgstr "NewsBlur 导航"
++
++#: R24 remaining shared controls
++msgid "I understand this topic searches all subscriptions and ignores the unsupported To date."
++msgstr "我明白此主题会搜索所有订阅，并忽略不支持的结束日期。"
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.mo b/locale/zh_Hans/LC_MESSAGES/djangojs.mo
+index 4aa8849..d55cafb 100644
+Binary files a/locale/zh_Hans/LC_MESSAGES/djangojs.mo and b/locale/zh_Hans/LC_MESSAGES/djangojs.mo differ
+diff --git a/locale/zh_Hans/LC_MESSAGES/djangojs.po b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+index 6402025..29ddc5d 100644
+--- a/locale/zh_Hans/LC_MESSAGES/djangojs.po
++++ b/locale/zh_Hans/LC_MESSAGES/djangojs.po
+@@ -8940,3 +8940,29 @@ msgstr "导出简报"
+ #: R23
+ msgid "No saved stories match this view."
+ msgstr "没有收藏的新闻匹配此视图。"
++
++
++#: R24 knowledge i18n
++msgid "%(count)s saved items"
++msgid_plural "%(count)s saved items"
++msgstr[0] "已保存 %(count)s 项"
++
++#: R24 about/version
++msgid "Version"
++msgstr "版本"
++
++#: R24 about/version
++msgid "Runtime"
++msgstr "运行版本"
++
++#: R24 about/version
++msgid "Static build"
++msgstr "静态构建"
++
++#: R24 about/version
++msgid "About"
++msgstr "关于"
++
++#: R24 about/version
++msgid "Deployed build identity"
++msgstr "已部署构建信息"
+diff --git a/media/css/reader/modern.css b/media/css/reader/modern.css
+index 923dadb..a0d0dad 100644
+--- a/media/css/reader/modern.css
++++ b/media/css/reader/modern.css
+@@ -9210,11 +9210,6 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
+ }
+ .NB-app-body a.NB-button:hover { text-decoration: none; filter: brightness(.97); }
+ 
+-/* R15: five destinations on the phone rail; Saved stays one tap away in the
+-   reader's own saved-stories entry. */
+-@media (max-width: 768px) {
+-    #NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }
+-}
+ .NB-ai-translation-progress {
+     margin: 0 0 14px;
+     padding: 9px 12px;
+@@ -10362,3 +10357,461 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
+     .NB-archive-actions .NB-button { flex: 1 1 auto; }
+ }
+ .NB-archive-option[hidden] { display: none; }
++
++/* R24: make the shared rail readable and expose every primary destination.
++   The rail stays the single navigation spine; the sidebar remains the reading
++   tree, not a second navigation system. */
++:root {
++    --nb-rail-w: 136px;
++}
++
++#NB-rail {
++    align-items: stretch;
++    overflow-y: auto;
++    padding: 12px 8px 8px;
++}
++
++.NB-rail-logo {
++    margin: 0 6px 12px;
++}
++
++.NB-rail-items,
++.NB-rail-footer {
++    align-items: stretch;
++}
++
++.NB-rail-item {
++    display: flex;
++    align-items: center;
++    justify-content: flex-start;
++    gap: 10px;
++    width: 100%;
++    height: 38px;
++    padding: 0 10px;
++    text-align: start;
++    color: inherit;
++    font: 600 12px/1.2 var(--nb-font);
++}
++
++.NB-rail-item img {
++    flex: 0 0 20px;
++    width: 20px;
++    height: 20px;
++}
++
++.NB-rail-label {
++    display: block;
++    flex: 1 1 auto;
++    min-width: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    font-size: 12px;
++    font-weight: 600;
++    line-height: 1.2;
++}
++
++.NB-rail-badge {
++    flex: 0 0 auto;
++    margin-inline-start: auto;
++    font-size: 10px;
++    line-height: 1;
++}
++
++.NB-rail-item-small {
++    width: 100%;
++    height: 34px;
++}
++
++.NB-rail-avatar {
++    justify-content: flex-start;
++}
++
++.NB-rail-avatar img {
++    border-radius: 50%;
++    object-fit: cover;
++}
++
++.NB-rail-item.NB-active {
++    box-shadow: inset 3px 0 0 var(--nb-accent);
++}
++
++/* The loader owns only the feed-list area. It must never become a transparent
++   click target over the reading tree or the primary navigation. */
++.NB-feeds-list-loader {
++    pointer-events: none;
++}
++
++@media (min-width: 769px) and (max-height: 760px) {
++    .NB-rail-item {
++        height: 34px;
++    }
++
++    .NB-rail-item-small {
++        height: 30px;
++    }
++}
++
++@media (max-width: 768px) {
++    :root {
++        --nb-rail-w: 0px;
++    }
++
++    #NB-rail {
++        flex-direction: row;
++        align-items: center;
++        height: 60px;
++        padding: 0 4px;
++        overflow: visible;
++    }
++
++    .NB-rail-logo,
++    .NB-rail-footer {
++        display: none;
++    }
++
++    .NB-rail-items {
++        flex-direction: row;
++        align-items: center;
++        justify-content: space-around;
++        gap: 0;
++    }
++
++    .NB-rail-item {
++        flex: 1 1 0;
++        flex-direction: column;
++        justify-content: center;
++        gap: 2px;
++        width: auto;
++        min-width: 0;
++        max-width: none;
++        height: 52px;
++        padding: 2px 0;
++        font-size: 9px;
++        line-height: 1.1;
++    }
++
++    .NB-rail-item img {
++        flex: 0 0 19px;
++        width: 19px;
++        height: 19px;
++    }
++
++    .NB-rail-label {
++        flex: 0 0 auto;
++        max-width: 100%;
++        font-size: 9px;
++        line-height: 1.1;
++    }
++
++    .NB-rail-badge {
++        display: none;
++    }
++
++    #NB-rail .NB-rail-item[data-rail-action="dashboard"],
++    #NB-rail .NB-rail-item[data-rail-action="all"],
++    #NB-rail .NB-rail-item[data-rail-action="search"],
++    #NB-rail .NB-rail-item[data-rail-action="briefs"] {
++        display: flex;
++    }
++
++    #NB-rail .NB-rail-item[data-rail-action="saved"] {
++        display: flex;
++    }
++
++    #NB-rail .NB-rail-item[data-rail-action="topics"],
++    #NB-rail .NB-rail-item[data-rail-action="research"],
++    #NB-rail .NB-rail-item[data-rail-action="knowledge"],
++    #NB-rail .NB-rail-item[data-rail-action="digest"],
++    #NB-rail .NB-rail-item[data-rail-action="add"] {
++        display: none;
++    }
++}
++
++/* R24: compact home overview for the default splash. It uses only existing
++   bounded data and never replaces the reading panes once a feed is selected. */
++.NB-home {
++    max-width: 1240px;
++    margin: 0 auto var(--nb-space-5);
++    padding: var(--nb-space-5);
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-lg);
++    background: var(--nb-surface);
++    color: var(--nb-text);
++}
++
++.NB-home-head {
++    display: flex;
++    align-items: end;
++    justify-content: space-between;
++    gap: var(--nb-space-4);
++    flex-wrap: wrap;
++    margin-bottom: var(--nb-space-4);
++}
++
++.NB-home-kicker {
++    margin: 0 0 4px;
++    color: var(--nb-accent);
++    font: 700 11px/1.2 var(--nb-font);
++    letter-spacing: .08em;
++    text-transform: uppercase;
++}
++
++.NB-home h3 {
++    margin: 0;
++    font: 700 24px/1.2 var(--nb-font);
++}
++
++.NB-home-search {
++    display: flex;
++    flex: 1 1 320px;
++    justify-content: flex-end;
++    gap: 8px;
++    max-width: 520px;
++}
++
++.NB-home-search input {
++    flex: 1 1 auto;
++    min-width: 0;
++    height: 38px;
++    padding: 0 12px;
++    border: 1px solid var(--nb-border-strong);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface-2);
++    color: var(--nb-text);
++    font: 400 13px/1.2 var(--nb-font);
++}
++
++.NB-home-stats {
++    display: grid;
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 8px;
++    margin: 0 0 var(--nb-space-4);
++}
++
++.NB-home-stats > div {
++    padding: 10px 12px;
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface-2);
++}
++
++.NB-home-stats dt {
++    color: var(--nb-meta);
++    font: 600 11px/1.2 var(--nb-font);
++}
++
++.NB-home-stats dd {
++    margin: 4px 0 0;
++    color: var(--nb-text);
++    font: 700 20px/1.2 var(--nb-font);
++    font-variant-numeric: tabular-nums;
++}
++
++.NB-home-grid {
++    display: grid;
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: var(--nb-space-4);
++}
++
++.NB-home-panel {
++    min-width: 0;
++    padding: 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++}
++
++.NB-home-panel-head {
++    display: flex;
++    align-items: baseline;
++    justify-content: space-between;
++    gap: 8px;
++    margin-bottom: 8px;
++}
++
++.NB-home-panel-head h4 {
++    margin: 0;
++    font: 700 13px/1.2 var(--nb-font);
++}
++
++.NB-home-panel-head a,
++.NB-home-cta {
++    color: var(--nb-accent);
++    font-size: 12px;
++    font-weight: 600;
++    text-decoration: none;
++}
++
++.NB-home-list {
++    display: grid;
++    gap: 6px;
++    margin: 0;
++    padding: 0;
++    list-style: none;
++}
++
++.NB-home-list li {
++    display: flex;
++    align-items: baseline;
++    justify-content: space-between;
++    gap: 8px;
++    min-width: 0;
++}
++
++.NB-home-list a {
++    min-width: 0;
++    overflow: hidden;
++    color: var(--nb-text);
++    font-size: 12px;
++    font-weight: 600;
++    text-decoration: none;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++}
++
++.NB-home-list a:hover,
++.NB-home-panel-head a:hover,
++.NB-home-cta:hover {
++    text-decoration: underline;
++}
++
++.NB-home-meta {
++    flex: 0 0 auto;
++    color: var(--nb-meta);
++    font-size: 11px;
++}
++
++.NB-home-empty {
++    margin: 0 0 8px;
++    color: var(--nb-meta);
++    font-size: 12px;
++    line-height: 1.45;
++}
++
++@media (max-width: 900px) {
++    .NB-home-grid {
++        grid-template-columns: 1fr 1fr;
++    }
++
++    .NB-home-panel:last-child {
++        grid-column: 1 / -1;
++    }
++}
++
++@media (max-width: 768px) {
++    .NB-home {
++        margin: 0 0 16px;
++        padding: 14px;
++    }
++
++    .NB-home h3 {
++        font-size: 20px;
++    }
++
++    .NB-home-search {
++        flex-basis: 100%;
++        max-width: none;
++    }
++
++    .NB-home-stats {
++        grid-template-columns: repeat(2, minmax(0, 1fr));
++    }
++
++    .NB-home-grid {
++        grid-template-columns: 1fr;
++    }
++
++    .NB-home-panel:last-child {
++        grid-column: auto;
++    }
++}
++
++/* R24: topics and direct research history on the search workspace. */
++.NB-topics-panel {
++    max-width: 920px;
++    margin: 0 0 18px;
++    padding: 16px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++}
++
++.NB-topics-head {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++    margin-bottom: 12px;
++}
++
++.NB-topics-head h2 {
++    margin: 0;
++    font: 700 18px/1.2 var(--nb-font);
++}
++
++.NB-topics-list {
++    display: grid;
++    gap: 8px;
++    margin: 0;
++    padding: 0;
++    list-style: none;
++}
++
++.NB-topic-open {
++    display: flex;
++    align-items: baseline;
++    justify-content: space-between;
++    gap: 12px;
++    width: 100%;
++    padding: 10px 12px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface-2);
++    color: var(--nb-text);
++    text-align: start;
++    cursor: pointer;
++}
++
++.NB-topic-open:hover {
++    border-color: var(--nb-accent);
++}
++
++.NB-topic-name {
++    min-width: 0;
++    overflow: hidden;
++    font: 600 13px/1.3 var(--nb-font);
++    text-overflow: ellipsis;
++    white-space: nowrap;
++}
++
++.NB-topic-meta {
++    flex: 0 0 auto;
++    color: var(--nb-meta);
++    font-size: 11px;
++}
++
++.NB-topics-empty {
++    margin: 0;
++    color: var(--nb-meta);
++    font-size: 13px;
++    line-height: 1.5;
++}
++
++.NB-about-version {
++    font-size: 12px;
++    line-height: 1.5;
++}
++
++.NB-about-meta {
++    color: var(--nb-meta);
++    font-family: var(--nb-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
++    font-size: 11px;
++    overflow-wrap: anywhere;
++}
++
++@media (max-width: 768px) {
++    .NB-topics-head {
++        align-items: flex-start;
++        flex-direction: column;
++    }
++}
+diff --git a/media/js/newsblur/reader/reader_preferences.js b/media/js/newsblur/reader/reader_preferences.js
+index 13b5f48..91433a9 100644
+--- a/media/js/newsblur/reader/reader_preferences.js
++++ b/media/js/newsblur/reader/reader_preferences.js
+@@ -62,6 +62,19 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
+                             $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
+                         ])
+                     ]),
++                    $.make('div', { className: 'NB-preference NB-preference-about' }, [
++                        $.make('div', { className: 'NB-preference-options' }, [
++                            $.make('div', { className: 'NB-about-version' }, [
++                                $.make('strong', {}, gettext('Version') + ' ' + (NEWSBLUR.Globals.version || 'unknown')),
++                                $.make('div', { className: 'NB-about-meta' }, gettext('Runtime') + ' ' + (NEWSBLUR.Globals.runtime_commit || 'unknown')),
++                                $.make('div', { className: 'NB-about-meta' }, gettext('Static build') + ' ' + (NEWSBLUR.Globals.static_version || 'unknown'))
++                            ])
++                        ]),
++                        $.make('div', { className: 'NB-preference-label' }, [
++                            gettext('About'),
++                            $.make('div', { className: 'NB-preference-sublabel' }, gettext('Deployed build identity'))
++                        ])
++                    ]),
+                     $.make('div', { className: 'NB-preference' }, [
+                         $.make('label', { className: 'NB-preference-label', 'for': 'NB-preference-language' }, gettext('Language')),
+                         $.make('div', { className: 'NB-preference-options' }, [
+diff --git a/media/js/newsblur/views/mobile_sheet.js b/media/js/newsblur/views/mobile_sheet.js
+index ca4be4d..a5d9cb4 100644
+--- a/media/js/newsblur/views/mobile_sheet.js
++++ b/media/js/newsblur/views/mobile_sheet.js
+@@ -137,8 +137,14 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
+             $('.NB-feedbar .NB-toolbar-translate').trigger('click');
+         } else if (action == 'mark-read') {
+             $('.NB-feedbar .NB-feedbar-mark-feed-read').trigger('click');
++        } else if (action == 'search') {
++            window.location.href = '/search/';
+         } else if (action == 'topics') {
+-            NEWSBLUR.Views.TopicDialog.open_editor();
++            window.location.href = '/search/?topics=1';
++        } else if (action == 'research') {
++            window.location.href = '/search/?research=history';
++        } else if (action == 'knowledge') {
++            window.location.href = '/saved/knowledge';
+         } else if (action == 'events') {
+             NEWSBLUR.Views.EventBrowser.open();
+         } else if (action == 'digest') {
+diff --git a/media/js/newsblur/views/rail_view.js b/media/js/newsblur/views/rail_view.js
+index de5c619..eeff68b 100644
+--- a/media/js/newsblur/views/rail_view.js
++++ b/media/js/newsblur/views/rail_view.js
+@@ -75,16 +75,34 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
+     update_active: function () {
+         var path = window.location.pathname;
+         var action = null;
+-
+-        if (path === '/' || path === '') {
++        var root = NEWSBLUR.URLs['index'] || '/';
++        var search_paths = [
++            NEWSBLUR.URLs['search-page'] || '/search/',
++            NEWSBLUR.URLs['unified-search']
++        ];
++        var briefs_path = NEWSBLUR.URLs['briefs-workspace'];
++        var brief_prefix = NEWSBLUR.URLs['ai-brief-page'].split('{')[0];
++
++        if (path === root || path === root + 'reader/' || path === root + 'reader') {
+             action = 'dashboard';
++        } else if (path.indexOf('/saved/knowledge') === 0) {
++            action = 'knowledge';
+         } else if (path.indexOf('/saved') === 0 || path.indexOf('/folder/saved') === 0) {
+             action = 'saved';
+         } else if (path === '/folder/everything') {
+             action = 'all';
++        } else if (_.some(search_paths, function (prefix) { return path.indexOf(prefix) === 0; })) {
++            var params = new URLSearchParams(window.location.search);
++            if (params.get('research') === 'history') {
++                action = 'research';
++            } else if (params.get('topics') === '1') {
++                action = 'topics';
++            } else {
++                action = 'search';
++            }
+         } else if (path.indexOf('/add') === 0) {
+             action = 'add';
+-        } else if (path.indexOf('/briefs') === 0 || path.indexOf('/ai/brief/') !== -1) {
++        } else if (path.indexOf(briefs_path) === 0 || path.indexOf(brief_prefix) !== -1) {
+             action = 'briefs';
+         } else if (path.indexOf('/digest') === 0) {
+             action = 'digest';
+@@ -103,6 +121,10 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
+ 
+         var action = $(e.currentTarget).data('rail-action');
+         var reader = NEWSBLUR.reader;
++        var search_url = NEWSBLUR.URLs['search-page'] || '/search/';
++        if (search_url.charAt(search_url.length - 1) !== '/') {
++            search_url += '/';
++        }
+ 
+         this.set_active(action);
+ 
+@@ -116,6 +138,18 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
+             case 'saved':
+                 reader.open_starred_stories();
+                 break;
++            case 'search':
++                window.location.href = search_url;
++                break;
++            case 'topics':
++                window.location.href = search_url + '?topics=1';
++                break;
++            case 'research':
++                window.location.href = search_url + '?research=history';
++                break;
++            case 'knowledge':
++                window.location.href = NEWSBLUR.URLs['knowledge-page'] || '/saved/knowledge';
++                break;
+             case 'digest':
+                 reader.open_ai_digest();
+                 break;
+diff --git a/media/js/newsblur/views/search_workspace.js b/media/js/newsblur/views/search_workspace.js
+index 89faaef..fb1c4e0 100644
+--- a/media/js/newsblur/views/search_workspace.js
++++ b/media/js/newsblur/views/search_workspace.js
+@@ -61,7 +61,7 @@
+         sort: 'relevance', page: 1, pageSize: 20, hasMore: false,
+         loading: false, controller: null, requestId: 0,
+         items: {}, selected: new Map(), includeNotes: false, researchId: '',
+-        hashes: [], pendingSelected: [], ask: false,
++        historyMode: false, hashes: [], pendingSelected: [], ask: false,
+         research: {
+             digestId: null, parentId: null, active: false, terminal: false,
+             raw: '', sources: [], question: '', controller: null, clientJobId: '',
+@@ -94,7 +94,9 @@
+         state.date_to = params.get('date_to') || '';
+         state.sort = params.get('sort') || 'relevance';
+         state.page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+-        state.researchId = params.get('research') || '';
++        var researchParam = params.get('research') || '';
++        state.historyMode = researchParam === 'history';
++        state.researchId = state.historyMode ? '' : researchParam;
+         var hashParam = params.get('hashes') || '';
+         state.hashes = hashParam.split(',').map(function (value) { return value.trim(); })
+             .filter(Boolean).slice(0, 20);
+@@ -123,6 +125,7 @@
+         if (state.sort !== 'relevance') { params.set('sort', state.sort); }
+         if (state.page > 1) { params.set('page', String(state.page)); }
+         if (state.researchId) { params.set('research', state.researchId); }
++        else if (state.historyMode) { params.set('research', 'history'); }
+         if (state.hashes.length) { params.set('hashes', state.hashes.join(',')); }
+         if (state.pendingSelected.length) { params.set('selected', state.pendingSelected.join(',')); }
+         if (state.ask) { params.set('ask', '1'); }
+@@ -590,6 +593,7 @@
+     }
+ 
+     function resetResearch() {
++        state.historyMode = false;
+         renderResearchBudget(0, '');
+         if (state.research.controller) {
+             try { state.research.controller.abort(); } catch (e) { /* already closed */ }
+@@ -1041,6 +1045,7 @@
+             }
+             payload.selected_hashes = selectedHashes();
+         }
++        state.historyMode = false;
+         state.research.question = question;
+         state.research.clientJobId = payload.client_job_id;
+         state.research.terminal = false;
+@@ -1146,7 +1151,21 @@
+             });
+     }
+ 
++    function showResearchHistory() {
++        state.historyMode = true;
++        showPanel();
++        if (researchHistoryEl) {
++            researchHistoryEl.open = true;
++            if (researchHistoryEl.scrollIntoView) {
++                researchHistoryEl.scrollIntoView({ block: 'nearest' });
++            }
++        }
++        loadResearchHistory();
++        writeUrl(false);
++    }
++
+     function openResearchDigest(id) {
++        state.historyMode = false;
+         showPanel();
+         clearResearchError();
+         setResearchStatus(t('Loading answer…'));
+@@ -1463,6 +1482,8 @@
+         syncControls();
+         load(false);
+         if (state.researchId) { openResearchDigest(state.researchId); }
++        else if (state.historyMode) { showResearchHistory(); }
++        else { hidePanel(); }
+     });
+ 
+     resultsEl.addEventListener('click', function (event) {
+@@ -1520,7 +1541,38 @@
+         });
+     }
+     if (researchCloseBtn) {
+-        researchCloseBtn.addEventListener('click', hidePanel);
++        researchCloseBtn.addEventListener('click', function () {
++            state.historyMode = false;
++            hidePanel();
++            writeUrl(false);
++        });
++    }
++    var searchHistoryBtn = document.getElementById('NB-search-history');
++    if (searchHistoryBtn) {
++        searchHistoryBtn.addEventListener('click', showResearchHistory);
++    }
++    var topicsPanel = document.getElementById('NB-topics-panel');
++    if (topicsPanel) {
++        topicsPanel.addEventListener('click', function (event) {
++            var open = event.target && event.target.closest ? event.target.closest('.NB-topic-open') : null;
++            if (open) {
++                var topicId = open.getAttribute('data-topic-id');
++                if (NEWSBLUR.Views.TopicDialog && NEWSBLUR.Views.TopicDialog.open_results) {
++                    NEWSBLUR.Views.TopicDialog.open_results(topicId);
++                } else {
++                    window.location.href = '/search/?q=' + encodeURIComponent(open.getAttribute('data-topic-query') || '');
++                }
++            }
++        });
++    }
++    var topicsFollowBtn = document.getElementById('NB-topics-follow');
++    if (topicsFollowBtn) {
++        topicsFollowBtn.addEventListener('click', function () {
++            if (input) {
++                input.focus();
++                input.scrollIntoView({ block: 'center', behavior: 'smooth' });
++            }
++        });
+     }
+     if (researchNotesEl) {
+         researchNotesEl.addEventListener('change', function () {
+@@ -1583,4 +1635,5 @@
+     load(false);
+     loadResearchHistory();
+     if (state.researchId) { openResearchDigest(state.researchId); }
++    else if (state.historyMode) { showResearchHistory(); }
+ }());
+diff --git a/newsblur_web/settings.py b/newsblur_web/settings.py
+index 19a746d..fdd185c 100644
+--- a/newsblur_web/settings.py
++++ b/newsblur_web/settings.py
+@@ -656,6 +656,7 @@ ESBUILD_BINARY = os.environ.get("ESBUILD_BINARY", "esbuild")
+ # apps/reader/views/pwa.py appends a hash of the built bundle URLs, so a deploy
+ # that only changes JS or CSS also retires the previous shell cache.
+ PWA_CACHE_VERSION = os.environ.get("PWA_CACHE_VERSION", "2026-11-05-1")
++APP_VERSION = os.environ.get("APP_VERSION", "0.24.0-dev")
+ 
+ # Django 5.1 replaced the single STATICFILES_STORAGE setting with STORAGES.
+ STORAGES = {
+@@ -752,6 +753,7 @@ TEMPLATES = [
+                 "django.template.context_processors.request",
+                 "apps.profile.context_processors.preference_context",
+                 "apps.reader.context_processors.url_map",
++                "apps.reader.context_processors.build_identity",
+                 "apps.profile.language.language_context",
+                 "django.contrib.messages.context_processors.messages",
+             ],
+diff --git a/templates/base.html b/templates/base.html
+index 2ecfd94..9360d8f 100644
+--- a/templates/base.html
++++ b/templates/base.html
+@@ -22,6 +22,9 @@
+       <meta name="apple-mobile-web-app-title" content="NewsBlur">
+       <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1.0">
++      <meta name="newsblur-version" content="{{ build_identity.app_version|default:'unknown' }}">
++      <meta name="newsblur-runtime-commit" content="{{ build_identity.runtime_commit|default:'unknown' }}">
++      <meta name="newsblur-static-version" content="{{ build_identity.static_version|default:'unknown' }}">
+       <!-- Feed images load straight from third-party CDNs. Many of them (ithome,
+            huxiu, ...) answer 403 when a Referer is present, which is exactly what
+            Chrome reports as ERR_BLOCKED_BY_ORB, so never leak our URL upstream.
+@@ -52,6 +55,9 @@
+       'email'                   : "{{ user.email|escapejs }}",
+       'MEDIA_URL'               : "{{ MEDIA_URL }}",
+       'debug'                   : {{ debug|yesno:"true,false" }},
++      'version'                 : "{{ build_identity.app_version|default:'unknown'|escapejs }}",
++      'runtime_commit'          : "{{ build_identity.runtime_commit|default:'unknown'|escapejs }}",
++      'static_version'          : "{{ build_identity.static_version|default:'unknown'|escapejs }}",
+       'default_days_of_unread'  : {% settings_value "DAYS_OF_UNREAD" %},
+       'default_days_of_unread_free': {% settings_value "DAYS_OF_UNREAD_FREE" %}
+     };
+diff --git a/templates/reader/_app_rail.xhtml b/templates/reader/_app_rail.xhtml
+index d6e5c2e..e292c0f 100644
+--- a/templates/reader/_app_rail.xhtml
++++ b/templates/reader/_app_rail.xhtml
+@@ -11,30 +11,56 @@ adds the active state and the reader-only actions.
+ 
+     <div class="NB-rail-items">
+         <a class="NB-rail-item" href="{% url "index" %}" data-rail-action="dashboard"
+-           title="{% trans "NewsBlur Dashboard" %}" aria-label="{% trans "NewsBlur Dashboard" %}">
++           title="{% trans "Home" %}" aria-label="{% trans "Home" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Home" %}</span>
+         </a>
+-        <a class="NB-rail-item" href="{% url "index" %}all" data-rail-action="all"
++        <a class="NB-rail-item" href="/folder/everything" data-rail-action="all"
+            title="{% trans "All Site Stories" %}" aria-label="{% trans "All Site Stories" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/all-stories.svg" alt="" />
++            <span class="NB-rail-label">{% trans "All Site Stories" %}</span>
+             <span class="NB-rail-badge NB-hidden" data-rail-badge="all"></span>
+         </a>
+-        <a class="NB-rail-item" href="{% url "index" %}saved" data-rail-action="saved"
++        <a class="NB-rail-item" href="/search/" data-rail-action="search"
++           title="{% trans "Search" %}" aria-label="{% trans "Search" %}">
++            <img src="{{ MEDIA_URL }}img/icons/nouns/search.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Search" %}</span>
++        </a>
++        <a class="NB-rail-item" href="/search/?topics=1" data-rail-action="topics"
++           title="{% trans "Topics" %}" aria-label="{% trans "Topics" %}">
++            <img src="{{ MEDIA_URL }}img/icons/nouns/tag.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Topics" %}</span>
++        </a>
++        <a class="NB-rail-item" href="{% url "briefs-workspace" %}" data-rail-action="briefs"
++           title="{% trans "AI briefs" %}" aria-label="{% trans "AI briefs" %}">
++            <img src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" alt="" />
++            <span class="NB-rail-label">{% trans "AI briefs" %}</span>
++        </a>
++        <a class="NB-rail-item" href="/search/?research=history" data-rail-action="research"
++           title="{% trans "Research history" %}" aria-label="{% trans "Research history" %}">
++            <img src="{{ MEDIA_URL }}img/icons/nouns/history.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Research history" %}</span>
++        </a>
++        <a class="NB-rail-item" href="/saved" data-rail-action="saved"
+            title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Saved Stories" %}</span>
+             <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
+         </a>
++        <a class="NB-rail-item" href="{% url "knowledge-page" %}" data-rail-action="knowledge"
++           title="{% trans "Highlights & notes" %}" aria-label="{% trans "Highlights & notes" %}">
++            <img src="{{ MEDIA_URL }}img/icons/nouns/book-open-text.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Highlights & notes" %}</span>
++        </a>
+         <a class="NB-rail-item" href="{% url "index" %}?open=digest" data-rail-action="digest"
+            title="{% trans "AI summary" %}" aria-label="{% trans "AI summary" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
+-        </a>
+-        <a class="NB-rail-item" href="{% url "briefs-workspace" %}" data-rail-action="briefs"
+-           title="{% trans "AI briefs" %}" aria-label="{% trans "AI briefs" %}">
+-            <img src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" alt="" />
++            <span class="NB-rail-label">{% trans "AI summary" %}</span>
+         </a>
+         <button type="button" class="NB-rail-item" data-rail-action="add"
+                 title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/add.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Add Site" %}</span>
+         </button>
+     </div>
+ 
+@@ -42,18 +68,22 @@ adds the active state and the reader-only actions.
+         <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="theme"
+                 title="{% trans "Toggle theme" %}" aria-label="{% trans "Toggle theme" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/moon.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Theme" %}</span>
+         </button>
+         <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="filters"
+                 title="{% trans "Filters" %}" aria-label="{% trans "Filters" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/dialog-trainer.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Filters" %}</span>
+         </button>
+         <a class="NB-rail-item NB-rail-item-small" href="{% url "index" %}?open=preferences" data-rail-action="preferences"
+            title="{% trans "Preferences" %}" aria-label="{% trans "Preferences" %}">
+             <img src="{{ MEDIA_URL }}img/icons/nouns/settings.svg" alt="" />
++            <span class="NB-rail-label">{% trans "Preferences" %}</span>
+         </a>
+         <button type="button" class="NB-rail-item NB-rail-avatar" data-rail-action="account"
+                 title="{{ user.username }}" aria-label="{{ user.username }}">
+             <img src="{{ MEDIA_URL }}img/reader/account_premium_1.jpg" alt="" />
++            <span class="NB-rail-label">{{ user.username }}</span>
+         </button>
+     </div>
+ </nav>
+diff --git a/templates/reader/dashboard.xhtml b/templates/reader/dashboard.xhtml
+index 4641165..c4eddf8 100644
+--- a/templates/reader/dashboard.xhtml
++++ b/templates/reader/dashboard.xhtml
+@@ -62,6 +62,80 @@
+ 
+ {# dashboard.xhtml: the feed list sits on the right in RTL languages, so offset the splash from that edge. #}
+ <div id="NB-splash" style="{% if ui_language_rtl %}right{% else %}left{% endif %}: {% firstof user_profile.feed_pane_size 242 %}px">
++  <section class="NB-home" id="NB-home" aria-labelledby="NB-home-title">
++    <div class="NB-home-head">
++      <div>
++        <p class="NB-home-kicker">{% trans "Today" %}</p>
++        <h3 id="NB-home-title">{% trans "Your reading" %}</h3>
++      </div>
++      <form class="NB-home-search" action="/search/" method="get" role="search">
++        <label class="NB-sr-only" for="NB-home-search">{% trans "Search all articles" %}</label>
++        <input id="NB-home-search" name="q" type="search" autocomplete="off" maxlength="200"
++               placeholder="{% trans 'Search all articles, highlights and notes' %}" />
++        <button type="submit" class="NB-button NB-button-primary">{% trans "Search" %}</button>
++      </form>
++    </div>
++
++    <dl class="NB-home-stats">
++      <div><dt>{% trans "Unread" %}</dt><dd>{{ home.unread_count }}</dd></div>
++      <div><dt>{% trans "Subscriptions" %}</dt><dd>{{ home.subscription_count }}</dd></div>
++      <div><dt>{% trans "Topics" %}</dt><dd>{{ home.topic_total }}</dd></div>
++      <div><dt>{% trans "Research" %}</dt><dd>{{ home.research_count }}</dd></div>
++    </dl>
++
++    <div class="NB-home-grid">
++      <section class="NB-home-panel" aria-labelledby="NB-home-topics-title">
++        <div class="NB-home-panel-head">
++          <h4 id="NB-home-topics-title">{% trans "Topics" %}</h4>
++          <a href="/search/?topics=1">{% trans "All topics" %}</a>
++        </div>
++        {% if home.topics %}
++        <ul class="NB-home-list">
++          {% for topic in home.topics %}
++          <li>
++            <a href="/search/?topics=1">{{ topic.name }}</a>
++            <span class="NB-home-meta">
++              {% if topic.new_count %} {% blocktrans count count=topic.new_count %}{{ count }} new{% plural %}{{ count }} new{% endblocktrans %}{% else %}{% trans "No new stories" %}{% endif %}
++            </span>
++          </li>
++          {% endfor %}
++        </ul>
++        {% else %}
++        <p class="NB-home-empty">{% trans "No topics yet. Follow one from search to track new stories." %}</p>
++        <a class="NB-home-cta" href="/search/?topics=1">{% trans "Follow a topic" %}</a>
++        {% endif %}
++      </section>
++
++      <section class="NB-home-panel" aria-labelledby="NB-home-briefs-title">
++        <div class="NB-home-panel-head">
++          <h4 id="NB-home-briefs-title">{% trans "Recent briefs" %}</h4>
++          <a href="{% url 'briefs-workspace' %}">{% trans "All briefs" %}</a>
++        </div>
++        {% if home.recent_briefs %}
++        <ul class="NB-home-list">
++          {% for brief in home.recent_briefs %}
++          <li>
++            <a href="{% url 'ai-brief-page' brief.id %}">{{ brief.overview|striptags|truncatechars:72 }}</a>
++            <span class="NB-home-meta">{{ brief.created_at|date:"Y-m-d" }}</span>
++          </li>
++          {% endfor %}
++        </ul>
++        {% else %}
++        <p class="NB-home-empty">{% trans "No briefs yet. Open AI briefs to create one from your subscriptions." %}</p>
++        {% endif %}
++      </section>
++
++      <section class="NB-home-panel" aria-labelledby="NB-home-research-title">
++        <div class="NB-home-panel-head">
++          <h4 id="NB-home-research-title">{% trans "Research" %}</h4>
++          <a href="/search/?research=history">{% trans "Research history" %}</a>
++        </div>
++        <p class="NB-home-empty">{% blocktrans count count=home.research_count %}{{ count }} saved research answer{% plural %}{{ count }} saved research answers{% endblocktrans %}</p>
++        <a class="NB-home-cta" href="/search/">{% trans "Search and ask" %}</a>
++      </section>
++    </div>
++  </section>
++
+   <div class="NB-splash-modules">
+     <div class="NB-modules-center">
+ 
+diff --git a/templates/reader/feeds_skeleton.xhtml b/templates/reader/feeds_skeleton.xhtml
+index 5d6f821..27ce991 100644
+--- a/templates/reader/feeds_skeleton.xhtml
++++ b/templates/reader/feeds_skeleton.xhtml
+@@ -329,6 +329,22 @@ reader panes. Icons come from media/img/icons/nouns/.
+                 </div>
+ 
+                 <div class="NB-sheet-group NB-sheet-rows">
++                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/" data-sheet-action="search">
++                        <span class="NB-sheet-row-label">{% trans "Search all articles" %}</span>
++                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
++                    </a>
++                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/?topics=1" data-sheet-action="topics">
++                        <span class="NB-sheet-row-label">{% trans "Topics" %}</span>
++                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
++                    </a>
++                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/?research=history" data-sheet-action="research">
++                        <span class="NB-sheet-row-label">{% trans "Research history" %}</span>
++                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
++                    </a>
++                    <a class="NB-sheet-row NB-sheet-row-link" href="/saved/knowledge" data-sheet-action="knowledge">
++                        <span class="NB-sheet-row-label">{% trans "Highlights & notes" %}</span>
++                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
++                    </a>
+                     <button type="button" class="NB-sheet-row" data-sheet-action="refresh">
+                         <span class="NB-sheet-row-label">{% trans "Refresh" %}</span>
+                     </button>
+@@ -346,18 +362,16 @@ reader panes. Icons come from media/img/icons/nouns/.
+                     <button type="button" class="NB-sheet-row" data-sheet-action="mark-read">
+                         <span class="NB-sheet-row-label">{% trans "Mark all as read" %}</span>
+                     </button>
+-                    <button type="button" class="NB-sheet-row" data-sheet-action="topics">
+-                        <span class="NB-sheet-row-label">{% trans "Topics" %}</span>
+-                    </button>
+                     <button type="button" class="NB-sheet-row" data-sheet-action="events">
+                         <span class="NB-sheet-row-label">{% trans "Events" %}</span>
+                     </button>
+                     <button type="button" class="NB-sheet-row" data-sheet-action="digest">
+                         <span class="NB-sheet-row-label">{% trans "AI summary" %}</span>
+                     </button>
+-                    <button type="button" class="NB-sheet-row" data-sheet-action="briefs">
++                    <a class="NB-sheet-row NB-sheet-row-link" href="{% url 'briefs-workspace' %}" data-sheet-action="briefs">
+                         <span class="NB-sheet-row-label">{% trans "Scheduled briefs" %}</span>
+-                    </button>
++                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
++                    </a>
+                     <button type="button" class="NB-sheet-row" data-sheet-action="notifications">
+                         <span class="NB-sheet-row-label">{% trans "Alerts" %}</span>
+                     </button>
+diff --git a/templates/reader/search_workspace.xhtml b/templates/reader/search_workspace.xhtml
+index c577730..eef6040 100644
+--- a/templates/reader/search_workspace.xhtml
++++ b/templates/reader/search_workspace.xhtml
+@@ -28,8 +28,35 @@
+     <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
+   </div>
+ 
++  <section class="NB-topics-panel" id="NB-topics-panel" aria-labelledby="NB-topics-title"{% if not show_topics %} hidden{% endif %}>
++    <header class="NB-topics-head">
++      <div>
++        <p class="NB-app-kicker">{% trans "Tracking" %}</p>
++        <h2 id="NB-topics-title">{% trans "Topics" %}</h2>
++      </div>
++      <button type="button" class="NB-button NB-button-primary" id="NB-topics-follow">{% trans "Follow a topic" %}</button>
++    </header>
++    {% if topics %}
++    <ul class="NB-topics-list">
++      {% for topic in topics %}
++      <li>
++        <button type="button" class="NB-topic-open" data-topic-id="{{ topic.id }}" data-topic-query="{{ topic.query }}">
++          <span class="NB-topic-name">{{ topic.name }}</span>
++          <span class="NB-topic-meta">
++            {% if topic.new_count %}{% blocktrans count count=topic.new_count %}{{ count }} new{% plural %}{{ count }} new{% endblocktrans %}{% else %}{% trans "No new stories" %}{% endif %}
++          </span>
++        </button>
++      </li>
++      {% endfor %}
++    </ul>
++    {% else %}
++    <p class="NB-topics-empty">{% trans "No topics yet. Follow a topic from a search to track new stories." %}</p>
++    {% endif %}
++  </section>
++
+   <div class="NB-search-follow-bar">
+     <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow">{% trans "Follow this topic" %}</button>
++    <button type="button" class="NB-button NB-button-quiet" id="NB-search-history">{% trans "Research history" %}</button>
+     <span class="NB-search-follow-hint">{% trans "Private by default. Re-runs on demand; no AI call." %}</span>
+   </div>
+   <section class="NB-search-follow-panel" id="NB-search-follow-panel" hidden aria-labelledby="NB-search-follow-title">
+diff --git a/tests/browser/smoke.mjs b/tests/browser/smoke.mjs
+index 9443ebe..9772239 100644
+--- a/tests/browser/smoke.mjs
++++ b/tests/browser/smoke.mjs
+@@ -44,6 +44,10 @@ const AUTOLOGIN_ENDPOINT = AUTOLOGIN_PATH
+ const READER_URL = AUTOLOGIN_PATH
+   ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH}`
+   : `${AUTOLOGIN_ENDPOINT}?next=${encodeURIComponent('/reader/')}`;
++const R24_AUTOLOGIN_PATH = process.env.SMOKE_R24_AUTOLOGIN_PATH || '';
++const R24_READER_URL = R24_AUTOLOGIN_PATH
++  ? `${BASE_URL}${R24_AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${R24_AUTOLOGIN_PATH}`
++  : READER_URL;
+ const VIEWPORT = { width: 1440, height: 900 };
+ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+ 
+@@ -78,6 +82,8 @@ async function openBrowser() {
+     '--disable-gpu',
+     '--disable-dev-shm-usage',
+     '--hide-scrollbars',
++    ...(process.env.SMOKE_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
++    ...(process.env.SMOKE_UNSAFE_ORIGIN ? [`--unsafely-treat-insecure-origin-as-secure=${process.env.SMOKE_UNSAFE_ORIGIN}`] : []),
+     ...(HEADLESS ? ['--headless=new'] : []),
+     'about:blank',
+   ];
+@@ -167,7 +173,7 @@ async function openBrowser() {
+     });
+     const result = reply.result && reply.result.result;
+     if (reply.result && reply.result.exceptionDetails) {
+-      throw new Failure(`page threw: ${reply.result.exceptionDetails.text} in ${expression.slice(0, 80)}`);
++      throw new Failure(`page threw: ${(reply.result.exceptionDetails.exception && reply.result.exceptionDetails.exception.description) || reply.result.exceptionDetails.text} in ${expression.slice(0, 80)}`);
+     }
+     return result ? result.value : undefined;
+   };
+@@ -180,7 +186,13 @@ async function openBrowser() {
+       if (value) return value;
+       await sleep(interval);
+     }
+-    throw new Failure(`timed out waiting for ${describe}`);
++    let where = '';
++    try {
++      where = await evaluate('location.href');
++    } catch (error) {
++      where = 'unavailable';
++    }
++    throw new Failure(`timed out waiting for ${describe} at ${where} console=${JSON.stringify(consoleErrors.slice(-3))}`);
+   };
+ 
+   const navigate = async (url) => {
+@@ -205,6 +217,10 @@ async function openBrowser() {
+     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+   };
+ 
++  const insertText = async (text) => {
++    await send('Input.insertText', { text });
++  };
++
+   const pressKey = async (key, code, modifiers = 0, virtualKeyCode = 0) => {
+     await send('Input.dispatchKeyEvent', {
+       type: 'keyDown', key, code, modifiers,
+@@ -275,6 +291,7 @@ async function openBrowser() {
+     navigate,
+     click,
+     pressKey,
++    insertText,
+     screenshot,
+     setPageScale,
+     setDownloadDir,
+@@ -333,9 +350,9 @@ async function clickTarget(browser, expression, describe) {
+   await browser.click(target.x, target.y);
+ }
+ 
+-async function resetReaderSession(browser) {
++async function resetReaderSession(browser, readerUrl = READER_URL) {
+   await browser.navigate(`${BASE_URL}/account/logout/`);
+-  await browser.navigate(READER_URL);
++  await browser.navigate(readerUrl);
+   await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
+     describe: 'the reader session to sign in',
+   });
+@@ -343,7 +360,7 @@ async function resetReaderSession(browser) {
+     const loader = document.querySelector('.NB-feeds-list-loader');
+     if (!loader) return true;
+     const style = getComputedStyle(loader);
+-    return style.display === 'none' || style.visibility === 'hidden';
++    return style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0;
+   })()`, {
+     describe: 'the feed list loader to finish',
+   });
+@@ -925,7 +942,7 @@ if (process.env.SMOKE_R19 === '1') {
+     }))()`);
+     assert(/Engineers restored two substations/.test(initial.text), 'seeded highlight quote is missing');
+     assert(/Original position saved|已保存原始位置/.test(initial.anchored), 'anchored state is missing: ' + initial.anchored);
+-    assert(/2 saved/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
++    assert(/2 saved|已保存 2 项/.test(initial.count), 'knowledge count is wrong: ' + initial.count);
+ 
+     await browser.evaluate(`(() => {
+       const input = document.querySelector('#NB-knowledge-search');
+@@ -1421,8 +1438,8 @@ if (process.env.SMOKE_R23 === '1') {
+       describe: 'the synthetic brief in the briefs workspace',
+     });
+     await clickTarget(browser, 'document.querySelector(".NB-briefs-row")', 'the brief row');
+-    await browser.waitFor('document.querySelector(".NB-brief-export")', {
+-      describe: 'the brief page export button',
++    await browser.waitFor('document.querySelector(".NB-brief-export") && window.NEWSBLUR && NEWSBLUR.ArchiveExport', {
++      describe: 'the brief page export button and archive module',
+     });
+     await clickTarget(browser, 'document.querySelector(".NB-brief-export")', 'the brief export button');
+     await browser.waitFor('document.querySelector(".NB-archive-dialog") && document.querySelector(".NB-archive-include-private")', {
+@@ -1477,6 +1494,280 @@ if (process.env.SMOKE_R23 === '1') {
+   });
+ }
+ 
++if (process.env.SMOKE_R24 === '1') {
++
++  flow('R24 normal reader entry reaches home, search, topics, research history, knowledge and version', async (browser) => {
++    await browser.setViewport(1440, 900, false);
++    await resetReaderSession(browser, R24_READER_URL);
++    // The flow creates a topic; remove earlier copies so the zero-topic home
++    // assertion is about the real empty state, not leftover browser-test data.
++    await browser.evaluate(`(async () => {
++      const data = await fetch('/reader/saved_searches/').then((response) => response.json());
++      const ids = (data.searches || [])
++        .filter((search) => /^R24 smoke topic/.test(search.name || ''))
++        .map((search) => search.id);
++      for (const id of ids) {
++        await new Promise((resolve) => $.post('/reader/delete_saved_search/', {id: id}, resolve));
++      }
++      return ids.length;
++    })()`);
++    await browser.evaluate(`new Promise((resolve) => $.post('/profile/set_preference', {language: 'zh-Hans'}, resolve))`);
++    await resetReaderSession(browser, R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
++      describe: 'the R24 home and visible rail labels',
++    });
++    const home = await browser.evaluate(`(() => {
++      const labels = Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).map((node) => node.innerText.trim());
++      const search = document.querySelector('#NB-home-search');
++      const stats = document.querySelector('.NB-home-stats');
++      return {
++        labels: labels,
++        searchVisible: Boolean(search && search.getBoundingClientRect().width > 0),
++        stats: stats ? stats.innerText : '',
++        topicsEmpty: /No topics yet|暂无主题/.test(document.body.innerText),
++        version: (document.querySelector('meta[name="newsblur-version"]') || {}).content || '',
++        staticVersion: (document.querySelector('meta[name="newsblur-static-version"]') || {}).content || '',
++      };
++    })()`);
++    const requiredRail = [['Search', '搜索'], ['Topics', '主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
++    assert(requiredRail.every((pair) => pair.some((label) => home.labels.includes(label))), 'main rail is missing visible R24 destinations: ' + JSON.stringify(home.labels));
++    assert(home.searchVisible, 'home search input is not visible');
++    assert(home.topicsEmpty, 'zero-topic home did not show the honest topics empty state: ' + home.stats);
++    assert(home.version && home.version !== 'unknown', 'home page has no real version metadata: ' + home.version);
++    assert(home.staticVersion && home.staticVersion !== 'unknown', 'home page has no static build metadata: ' + home.staticVersion);
++    await browser.screenshot('r24-home');
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"search\\"]")', 'the Search rail destination');
++    await browser.waitFor('location.pathname === "/search/" && document.querySelector("#NB-search-input")', {
++      describe: 'the search workspace after clicking Search',
++    });
++    await browser.waitFor('document.querySelector(".NB-search-result")', {
++      describe: 'the initial search results before entering the R24 query',
++    });
++    await browser.evaluate(`(() => {
++      const input = document.getElementById('NB-search-input');
++      input.focus();
++      input.value = 'grid';
++      input.dispatchEvent(new Event('input', { bubbles: true }));
++    })()`);
++    await clickTarget(browser, 'document.querySelector(".NB-search-submit")', 'the search submit button');
++    await browser.waitFor('location.search.indexOf("q=grid") !== -1 && document.querySelector(".NB-search-result")', {
++      describe: 'search results for the R24 flow',
++    });
++    await clickTarget(browser, 'document.querySelector("#NB-search-follow")', 'Follow this topic');
++    await browser.waitFor('!document.querySelector("#NB-search-follow-panel").hidden', {
++      describe: 'the follow-topic panel',
++    });
++    await browser.evaluate(`(() => {
++      const name = document.getElementById('NB-search-follow-name');
++      name.focus();
++      name.value = 'R24 smoke topic';
++      const confirm = document.getElementById('NB-search-follow-confirm');
++      const wrap = document.getElementById('NB-search-follow-confirm-wrap');
++      if (confirm && wrap && !wrap.hidden && !confirm.checked) confirm.click();
++    })()`);
++    await clickTarget(browser, 'document.querySelector("#NB-search-follow-save")', 'Save topic');
++    await browser.waitFor('document.querySelector(".NB-topic-results-dialog")', {
++      describe: 'the topic dialog after saving a topic',
++    });
++    await closeModal(browser);
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"topics\\"]")', 'the Topics rail destination');
++    await browser.waitFor('location.search.indexOf("topics=1") !== -1 && document.querySelector("#NB-topics-panel") && !document.querySelector("#NB-topics-panel").hidden && document.querySelector(".NB-topic-open")', {
++      describe: 'the topics panel after following a topic',
++    });
++    const topics = await browser.evaluate(`(() => ({
++      text: document.querySelector('#NB-topics-panel').innerText,
++      open: document.querySelectorAll('.NB-topic-open').length,
++    }))()`);
++    assert(topics.open >= 1 && /R24 smoke topic/.test(topics.text), 'saved topic is not visible in the Topics panel: ' + JSON.stringify(topics));
++    await browser.screenshot('r24-topics');
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"research\\"]")', 'the Research history rail destination');
++    await browser.waitFor('location.search.indexOf("research=history") !== -1 && document.querySelector("#NB-research-panel") && !document.querySelector("#NB-research-panel").hidden && document.querySelector("#NB-research-history") && document.querySelector("#NB-research-history").open', {
++      describe: 'research history opened directly without a selection',
++    });
++    await browser.waitFor('document.querySelector(".NB-research-history-open")', {
++      describe: 'the existing research history row',
++    });
++    await browser.screenshot('r24-research-history');
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"knowledge\\"]")', 'the Highlights & notes rail destination');
++    await browser.waitFor('location.pathname.replace(/\\/$/, "") === "/saved/knowledge" && document.querySelector("#NB-knowledge-search")', {
++      describe: 'the knowledge page after clicking its rail destination',
++    });
++    const knowledge = await browser.evaluate(`(() => ({
++      text: document.body.innerText,
++      items: document.querySelectorAll('.NB-knowledge-item').length,
++      meta: document.querySelector('meta[name="newsblur-version"]') ? document.querySelector('meta[name="newsblur-version"]').content : '',
++    }))()`);
++    assert(!/Search your saved quotes and notes/.test(knowledge.text), 'knowledge page still shows the untranslated English description');
++    assert(!/Title, quote or note/.test(knowledge.text), 'knowledge search placeholder is still English');
++    assert(!/Search everything/.test(knowledge.text), 'knowledge search link is still English');
++    assert(/搜索已保存的划线|已保存.*项|全库搜索/.test(knowledge.text), 'knowledge page has no translated Chinese controls');
++    assert(knowledge.items === 0, 'the zero-save R24 user should see the empty knowledge state: ' + knowledge.items);
++    assert(/没有收藏的新闻|No saved stories|No stories/.test(knowledge.text), 'knowledge empty state is missing: ' + knowledge.text.slice(0, 500));
++    await browser.screenshot('r24-knowledge');
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"dashboard\\"]")', 'the Home rail destination');
++    await browser.waitFor('document.querySelector(".NB-home") && Boolean(window.NEWSBLUR && NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
++      describe: 'the reader home and initialized rail after returning from knowledge',
++    });
++    await sleep(300);
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
++    await browser.waitFor('document.querySelector(".NB-preference-about")', {
++      describe: 'the About/version block in Preferences',
++    });
++    const about = await browser.evaluate('document.querySelector(".NB-preference-about").innerText');
++    assert(/Version|版本/.test(about) && /Runtime|运行版本/.test(about), 'Preferences About block has no version/runtime: ' + about);
++    await browser.screenshot('r24-preferences');
++    await closeModal(browser);
++
++    await browser.setViewport(390, 844, false);
++    await browser.navigate(R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
++      describe: 'the mobile home after reload',
++    });
++    const mobile = await browser.evaluate(`(() => {
++      const labels = Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim());
++      return {
++        labels: labels,
++        overflow: document.documentElement.scrollWidth - innerWidth,
++        railHeight: document.querySelector('#NB-rail').getBoundingClientRect().height,
++      };
++    })()`);
++    assert(mobile.labels.includes('搜索') && mobile.labels.includes('已保存的文章'), 'mobile bottom rail has no visible Chinese destination labels: ' + JSON.stringify(mobile));
++    assert(mobile.overflow <= 1, 'mobile home overflows horizontally: ' + JSON.stringify(mobile));
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"search\\"]")', 'the mobile Search destination');
++    await browser.waitFor('location.pathname === "/search/" && document.querySelector("#NB-search-input")', {
++      describe: 'the mobile search workspace',
++    });
++    await browser.screenshot('r24-mobile-search');
++
++    await browser.setViewport(320, 700, false);
++    await browser.navigate(R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
++      describe: 'the 320px home after reload',
++    });
++    const narrow = await browser.evaluate(`(() => ({
++      overflow: document.documentElement.scrollWidth - innerWidth,
++      labels: Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim()),
++    }))()`);
++    assert(narrow.overflow <= 1, '320px home overflows horizontally: ' + JSON.stringify(narrow));
++    assert(narrow.labels.length >= 5, '320px rail has fewer than five visible destinations: ' + JSON.stringify(narrow));
++    await browser.screenshot('r24-mobile-320');
++
++    await browser.waitFor('document.querySelector(".NB-toolbar-more") && document.querySelector(".NB-toolbar-more").getBoundingClientRect().width > 0', {
++      describe: 'the visible mobile More button',
++    });
++    await clickTarget(browser, 'document.querySelector(".NB-toolbar-more")', 'the mobile More button');
++    await browser.waitFor('document.querySelector("#NB-mobile-sheet.NB-sheet-visible")', {
++      describe: 'the mobile More sheet',
++    });
++    const sheet = await browser.evaluate('document.querySelector("#NB-mobile-sheet").innerText');
++    assert(/主题|Topics/.test(sheet) && /研究历史|Research history/.test(sheet) && /划线与笔记|Highlights & notes/.test(sheet), 'mobile More sheet is missing R24 destinations: ' + sheet.slice(0, 500));
++    await browser.screenshot('r24-mobile-sheet');
++    await browser.pressKey('Escape', 'Escape', 0, 27);
++    await browser.waitFor('!document.querySelector("#NB-mobile-sheet").classList.contains("NB-sheet-visible")', {
++      describe: 'the mobile More sheet to close with Escape',
++    });
++
++    await browser.setViewport(1024, 768, false);
++    await browser.navigate(R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
++      describe: 'the 1024px home after reload',
++    });
++    const narrowDesktop = await browser.evaluate(`(() => ({
++      overflow: document.documentElement.scrollWidth - innerWidth,
++      labels: Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim()),
++    }))()`);
++    assert(narrowDesktop.overflow <= 1, '1024px home overflows horizontally: ' + JSON.stringify(narrowDesktop));
++    assert(narrowDesktop.labels.length >= 5, '1024px rail has fewer than five visible destinations: ' + JSON.stringify(narrowDesktop));
++    await browser.screenshot('r24-1024');
++
++    await browser.setViewport(1440, 900, false);
++    await browser.navigate(R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-home-search")', {
++      describe: 'the 1440px home before zoom',
++    });
++    await browser.setPageScale(2);
++    const zoomed = await browser.evaluate('({ scale: visualViewport.scale, search: document.querySelector("#NB-home-search").getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth })');
++    assert(zoomed.scale > 1.9, '200% page scale did not take effect: ' + JSON.stringify(zoomed));
++    assert(zoomed.search > 0, 'home search disappeared at 200% zoom: ' + JSON.stringify(zoomed));
++    await browser.screenshot('r24-zoom-200');
++    await browser.setPageScale(1);
++
++    await browser.setViewport(720, 450, false);
++    await browser.navigate(R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-home-search")', {
++      describe: 'the 720px reflow home at an equivalent 200% desktop zoom',
++    });
++    const reflow = await browser.evaluate('({ overflow: document.documentElement.scrollWidth - innerWidth, search: document.querySelector("#NB-home-search").getBoundingClientRect().width, rail: document.querySelector("#NB-rail").getBoundingClientRect().height })');
++    assert(reflow.overflow <= 1, '720px 200%-equivalent reflow overflows: ' + JSON.stringify(reflow));
++    assert(reflow.search > 0 && reflow.rail > 0, '720px 200%-equivalent reflow lost home controls: ' + JSON.stringify(reflow));
++    await browser.screenshot('r24-zoom-720-reflow');
++    await browser.setViewport(1440, 900, false);
++  });
++
++  flow('R24 language and theme switches keep the rail readable', async (browser) => {
++    await browser.setViewport(1440, 900, false);
++    await resetReaderSession(browser, R24_READER_URL);
++    await browser.waitFor('document.querySelector(".NB-home") && Boolean(window.NEWSBLUR && NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
++      describe: 'the reader before switching language',
++      timeout: 30000,
++    });
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
++    await browser.waitFor('document.querySelector("#NB-preference-language")', {
++      describe: 'the language selector in Preferences',
++    });
++    const languages = await browser.evaluate('Array.from(document.querySelector("#NB-preference-language").options).map((option) => option.value)');
++    const english = languages.find((value) => value === 'en' || value.indexOf('en') === 0);
++    const chinese = languages.find((value) => value === 'zh-hans' || value.indexOf('zh') === 0);
++    assert(english && chinese, 'language selector is missing English or Chinese: ' + JSON.stringify(languages));
++    await browser.evaluate(`(() => { const select = document.querySelector('#NB-preference-language'); select.value = ${JSON.stringify(english)}; select.dispatchEvent(new Event('change', {bubbles: true})); })()`);
++    await browser.waitFor('!document.querySelector(".NB-modal-preferences .NB-modal-submit-button").classList.contains("NB-disabled")', {
++      describe: 'the Preferences save button to enable after changing language',
++    });
++    await clickTarget(browser, 'document.querySelector(".NB-modal-preferences .NB-modal-submit-button")', 'the Preferences save button');
++    await browser.waitFor('document.documentElement.lang.indexOf("en") === 0 && document.querySelector(".NB-home") && Boolean(NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
++      describe: 'the English reader after saving language',
++    });
++    const englishLabels = await browser.evaluate('Array.from(document.querySelectorAll("#NB-rail .NB-rail-label")).map((node) => node.innerText.trim())');
++    assert(['Home', 'Search', 'Topics', 'AI briefs', 'Research history', 'Highlights & notes'].every((label) => englishLabels.includes(label)), 'English rail is missing destinations: ' + JSON.stringify(englishLabels));
++    await browser.screenshot('r24-english');
++
++    // A failed earlier run may have left the account dark; normalize first so
++    // the toggle below proves both directions.
++    if (await browser.evaluate('document.body.classList.contains("NB-dark")')) {
++      await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle to normalize light');
++      await browser.waitFor('!document.body.classList.contains("NB-dark")', {
++        describe: 'the light theme before the toggle check',
++      });
++    }
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle');
++    await browser.waitFor('document.body.classList.contains("NB-dark")', {
++      describe: 'the dark theme after toggling',
++    });
++    await browser.screenshot('r24-english-dark');
++
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
++    await browser.waitFor('document.querySelector("#NB-preference-language")', {
++      describe: 'the language selector before restoring Chinese',
++    });
++    await browser.evaluate(`(() => { const select = document.querySelector('#NB-preference-language'); select.value = ${JSON.stringify(chinese)}; select.dispatchEvent(new Event('change', {bubbles: true})); })()`);
++    await browser.waitFor('!document.querySelector(".NB-modal-preferences .NB-modal-submit-button").classList.contains("NB-disabled")', {
++      describe: 'the Preferences save button to enable after restoring language',
++    });
++    await clickTarget(browser, 'document.querySelector(".NB-modal-preferences .NB-modal-submit-button")', 'the Preferences save button');
++    await browser.waitFor('document.documentElement.lang.indexOf("zh") === 0 && document.querySelector(".NB-home") && Boolean(NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
++      describe: 'the Chinese reader after restoring language',
++    });
++    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle to restore light');
++    await browser.waitFor('!document.body.classList.contains("NB-dark")', {
++      describe: 'the light theme after restoring',
++    });
++  });
++}
+ 
+ 
+ async function main() {
+@@ -1484,9 +1775,11 @@ async function main() {
+   const failures = [];
+   let passed = 0;
+   try {
+-    const orderedFlows = process.env.SMOKE_R23
+-      ? [...flows].sort((a, b) => Number(b.name.startsWith('R23')) - Number(a.name.startsWith('R23')))
+-      : flows;
++    const orderedFlows = process.env.SMOKE_R24
++      ? [...flows].sort((a, b) => Number(b.name.startsWith('R24')) - Number(a.name.startsWith('R24')))
++      : process.env.SMOKE_R23
++        ? [...flows].sort((a, b) => Number(b.name.startsWith('R23')) - Number(a.name.startsWith('R23')))
++        : flows;
+     for (const { name, run } of orderedFlows) {
+       const only = (process.env.SMOKE_ONLY || '').split(',').map((part) => part.trim()).filter(Boolean);
+       if (only.length && !only.some((part) => name.includes(part))) continue;

@@ -1,0 +1,18 @@
+[verify] dump: /srv/backups/full-20261217-205354/postgres.dump (16M)
+[verify] auth_user                    3 rows OK
+[verify] feeds                        45 rows OK
+[verify] stories                      5464 rows OK
+[verify] reader_usersubscription      38 rows OK
+[verify] starred_stories              10 rows OK
+[verify] story_tags                   0 rows OK
+[verify] classifier_author            0 rows OK
+[verify] reader_feedrule              0 rows OK
+[verify] reader_storysummary          56 rows OK
+[verify] django_migrations            75 rows OK
+[verify] starred digest               digest OK
+[verify] subscription digest          digest OK
+[verify] story digest                 digest OK
+[verify] redis restored keys_total=3463 rs_keys=56
+[verify] redis PASS
+[verify] media archive entries=6648
+[verify] PASS: /srv/backups/full-20261217-205354/postgres.dump restored cleanly into newsblur_restore_check_20261217205414_1052718

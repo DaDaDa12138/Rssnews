@@ -1,6 +1,6 @@
 {
   "round": "R24",
-  "generated_at_utc": "2026-12-17T13:39:00Z",
+  "generated_at_utc": "2026-12-17T13:41:30Z",
   "title": "真实读者入口、中文可读性与版本可见性",
   "baseline_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
   "code_baseline_sha": "a0b0605fc07287522b3e628fa9a862fc8a11bb72",
@@ -219,14 +219,15 @@
       "status": "success"
     }
   ],
-  "docs_commit": "recorded in docs/reports/R24_evidence/source_review/REPOSITORY_STATE.json",
+  "docs_commit": "6320de1dc7e1ce0afd5b890687ae5e779c5ea6be",
   "docs": {
     "report": "docs/reports/R24_DEVELOPMENT_REPORT.md",
-    "report_commit": "to be replaced with the initial docs commit SHA",
+    "report_commit": "6320de1dc7e1ce0afd5b890687ae5e779c5ea6be",
     "source_review_manifest": "docs/reports/R24_evidence/source_review/SOURCE_MANIFEST.json",
     "source_files": 35,
     "evidence_zip": "docs/reports/R24_EVIDENCE.zip",
-    "ui_evidence_zip": "docs/reports/R24_UI_EVIDENCE.zip"
+    "ui_evidence_zip": "docs/reports/R24_UI_EVIDENCE.zip",
+    "note": "Report commit 6320de1; source review, evidence directory and ZIPs are added in the subsequent packaging commit recorded by REPOSITORY_STATE.json."
   },
   "deliverables": {
     "report": "docs/reports/R24_DEVELOPMENT_REPORT.md",

@@ -1,0 +1,34 @@
+### Result
+{
+  "version": "0.24.0",
+  "runtime": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "static": "06f5f35ce77f",
+  "labels": [
+    "首页",
+    "所有网站的文章 2",
+    "搜索",
+    "主题",
+    "AI 简报",
+    "研究历史",
+    "已保存的文章 1",
+    "划线与笔记",
+    "AI 摘要",
+    "添加网站",
+    "主题",
+    "过滤器",
+    "偏好设置",
+    "r24probe"
+  ],
+  "overflow": 0,
+  "home": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n2\n订阅\n1\n主题\n0\n研究\n1\n主题\n全部主题\n\n暂无主题。在搜索中关注一个主题，追踪新文章。\n\n关注一个主题\n最近简报\n全部简报\nThe grid stayed stable after the storm. [1]\n2026-12-17\n研究\n研究历史\n\n已保存 1 条研究回答\n\n搜索并提问"
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({version: document.querySelector(\'meta[name=newsblur-version]\')?.content, runtime: document.querySelector(\'meta[name=newsblur-runtime-commit]\')?.content, static: document.querySelector(\'meta[name=newsblur-static-version]\')?.content, labels: [...document.querySelectorAll(\'#NB-rail .NB-rail-item\')].filter(e => getComputedStyle(e).display !== \'none\').map(e => e.innerText.replace(/\\s+/g,\' \').trim()), overflow: document.documentElement.scrollWidth - window.innerWidth, home: document.querySelector(\'.NB-home\')?.innerText.slice(0,600)})');
+```
+### Page
+- Page URL: https://newsblur.uhi.site/
+- Page Title: (0/2) NewsBlur
+- Console: 1 errors, 0 warnings
+### Events
+- New console entries: .playwright-cli/console-2026-12-17T13-18-29-911Z.log#L5-L6

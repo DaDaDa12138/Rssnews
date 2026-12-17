@@ -1,0 +1,10 @@
+### Result
+{
+  "historyOpen": true,
+  "history": "研究历史\nWhat changed on the grid?\n2026-12-17 21:16 · done\n删除",
+  "hasEnglish": false
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({historyOpen: document.querySelector(\'#NB-research-history\')?.open, history: document.querySelector(\'#NB-research-history\')?.innerText.slice(0,400), hasEnglish: /Archive selected/.test(document.body.innerText)})');
+```

@@ -1,0 +1,20 @@
+### Result
+{
+  "overflow": 0,
+  "labels": [
+    "首页",
+    "所有网站的文章",
+    "搜索",
+    "AI 简报",
+    "已保存的文章",
+    "主题",
+    "过滤器",
+    "偏好设置",
+    "r24probe"
+  ],
+  "more": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({overflow: document.documentElement.scrollWidth - window.innerWidth, labels: [...document.querySelectorAll(\'#NB-rail .NB-rail-item\')].filter(e=>getComputedStyle(e).display!==\'none\').map(e=>e.innerText.replace(/\\s+/g,\' \').trim()), more: !!document.querySelector(\'.NB-toolbar-more\')})');
+```

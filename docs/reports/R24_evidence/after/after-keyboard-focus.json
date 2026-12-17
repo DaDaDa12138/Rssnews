@@ -1,0 +1,22 @@
+### Result
+{
+  "tag": "A",
+  "text": "全部简报",
+  "href": "/reader/briefs",
+  "outline": "2px solid rgb(24, 117, 243)",
+  "boxShadow": "none",
+  "rect": {
+    "x": 1024.65625,
+    "y": 202.171875,
+    "width": 48,
+    "height": 15.59375,
+    "top": 202.171875,
+    "right": 1072.65625,
+    "bottom": 217.765625,
+    "left": 1024.65625
+  }
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => { const e=document.activeElement; const s=getComputedStyle(e); return {tag:e.tagName, text:e.innerText?.trim().slice(0,60), href:e.getAttribute(\'href\'), outline:s.outline, boxShadow:s.boxShadow, rect:e.getBoundingClientRect().toJSON()}; }');
+```

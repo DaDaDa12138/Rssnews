@@ -1,0 +1,9 @@
+### Result
+{
+  "sheet": "文章布局\n列表\n杂志\n网格\n文章视图\n原文\n订阅源\n文本\n文章\n搜索全部文章\n→\n主题\n→\n研究历史\n→\n划线与笔记\n→\n刷新\n收藏文章\n→\n翻译\n样式\n事件\nAI 摘要\n定时简报\n→\n提醒\n设置\n取消",
+  "overflow": 0
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({sheet: document.querySelector(\'#NB-mobile-sheet\')?.innerText.slice(0,500), overflow: document.documentElement.scrollWidth - window.innerWidth})');
+```

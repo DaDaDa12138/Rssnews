@@ -1,0 +1,21 @@
+{
+  "started_at_utc": "2026-12-17T13:14:56Z",
+  "ended_at_utc": "2026-12-17T13:37:18Z",
+  "minutes": 22.4,
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200
+  },
+  "restarts": 0,
+  "oom": false,
+  "log_error_lines": 0,
+  "disk": "98G total / 38G used / 56G available (41%)",
+  "memory": {
+    "web": "357.6MiB / 1GiB",
+    "node_mem": "5931M total, 2530M available"
+  },
+  "container_image": "rssnews/web:fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+  "note": "Short production observation window, not 24h."
+}

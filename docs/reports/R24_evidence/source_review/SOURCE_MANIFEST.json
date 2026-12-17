@@ -1,0 +1,252 @@
+{
+  "generated_at_utc": "2026-12-17T13:32:24Z",
+  "baseline": "a0b0605fc07287522b3e628fa9a862fc8a11bb72",
+  "runtime": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "files": [
+    {
+      "path": ".github/workflows/release-image.yml",
+      "bytes": 12708,
+      "sha256": "dafc86e21511e44b1d721461337b8b78bf5ab05a5ebdd0dd9925de256c31b73b",
+      "git_blob": "338361785437598e9d4ec380584337fe8652feb4",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/profile/preferences.py",
+      "bytes": 9496,
+      "sha256": "4c710a96d6ee8de6a062cd75a0acfabe87e1f66d7e7d99c9faa0d8b28ce5fc9f",
+      "git_blob": "8118862493f46cb0fb0c2ca66c15ec26df455b42",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/profile/tests_preferences.py",
+      "bytes": 7677,
+      "sha256": "11e605ba6238fc68f459f94dfbe1b0fc50c343b658019f875b341d8ec2e6ee22",
+      "git_blob": "960cac3a72037a0e47a514762d2bd42a058a34e9",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/context_processors.py",
+      "bytes": 1860,
+      "sha256": "18a85b48560ae50faa66a49dd779f1919d6151138699941da4ca4b5168a5d1e8",
+      "git_blob": "e4568ca79e9ae7919a5e592dacb072e18c71c4fa",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/tests_app_shell.py",
+      "bytes": 5019,
+      "sha256": "89c06a805f997f79a6a9e9fadf82ae13f5e2e0c489064f6829fad5060068a11c",
+      "git_blob": "e31d31c9cc149a413e298db37bf96d98ab1f3306",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/tests_r24_ui.py",
+      "bytes": 5677,
+      "sha256": "eb2e3580c0eaadad51945dd849eba11ddda6898b0b6e4881722a638d74129dce",
+      "git_blob": "479ef10f27f6e4e7678b7af0da2d44f236d6f36c",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/url_map.py",
+      "bytes": 3017,
+      "sha256": "963b6bebf2b3163dbc804bc2c429bafd558e84278c274335809b0a2ba9b59466",
+      "git_blob": "fa44d6797537808c6fbc24309cf3cc88966ad5bf",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/views/pages.py",
+      "bytes": 9226,
+      "sha256": "de8d06f0459d53df492b8c952223a80006cda50ad1b276309363c99385391eb8",
+      "git_blob": "e98aa831f48043614a81037fe5672bf5dc1a65af",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "apps/reader/views/pwa.py",
+      "bytes": 4182,
+      "sha256": "696204a0ac7875d30d594b0acccf59bd50c1d92003f3889b5e315860a8561cbc",
+      "git_blob": "c5420965c10f2055cf9ff14ba6ffea7298c209de",
+      "role": "context"
+    },
+    {
+      "path": "apps/reader/views/unified_search.py",
+      "bytes": 25211,
+      "sha256": "82768dfff765da73ae304b6134a3f2c8de8495ce1d529c146c306fe848826a0d",
+      "git_blob": "6c6568c3a650b121465f3a1c04f6e66c104c942e",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "deploy/release.sh",
+      "bytes": 6872,
+      "sha256": "e5e0b0705aabe51aa0f6bc834edf9bc5fd80c6f26b98ff96ceccecb49da18b1d",
+      "git_blob": "16590559703d8c6f6d2e75390e2cd71349ba530b",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "docker/app.Dockerfile",
+      "bytes": 3194,
+      "sha256": "dd784ed7b97c1f02bad5ffd43c67c05cdfcde52b967b2fe8ae91922847161a76",
+      "git_blob": "d14dc1ab6e4ab06d34cdd24a561c92429c09fb27",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/django.mo",
+      "bytes": 291581,
+      "sha256": "53beb349e24f3a47f4a2f0729247c113868e04275339612c9ec311b0653beff4",
+      "git_blob": "3c99025e9ed5fa873813f03e78b19928622747a3",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/django.po",
+      "bytes": 294788,
+      "sha256": "70c90b672e4b94f4533cf0979ecd1996970449e4569660bfa6ab0622a4707aac",
+      "git_blob": "95d26bb3a5256d70c5a18e38820a890097c16a22",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/djangojs.mo",
+      "bytes": 205168,
+      "sha256": "217ca249c55bc62a2f48f6b53d8db81332db1df2c337ab6e4c4caa399e6ab5de",
+      "git_blob": "d55cafb5cb5ecbfd34b12814ecb91ceeb1f2717c",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "bytes": 207969,
+      "sha256": "462e922a6900c705667a041fb711e704202bb5b9427820d0528a08236a15bd99",
+      "git_blob": "29ddc5da354f4794b3afa7455c32269d2ca0bc65",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "media/css/reader/modern.css",
+      "bytes": 309645,
+      "sha256": "5983b30bb11f617ac85003da9c2e4fbfec99352ecabcabffe19dec2b63453ae5",
+      "git_blob": "a0d0dad747cbd70a4899e7c66a4fcb229ae419f0",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader.js",
+      "bytes": 356717,
+      "sha256": "fc3211bd95ca1fed7c768de78eaf3be4ba383629643cf00fcffaf35eee89d668",
+      "git_blob": "9c931fe02bb66f695f4a57f0890445771dc2ccff",
+      "role": "context"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_preferences.js",
+      "bytes": 104058,
+      "sha256": "5759799fbcf6ccff22ca65a3fc35724d0864a899e7dc5ed45f5c416ff7592122",
+      "git_blob": "91433a92f56a8a2dcba22b1d110814997369ae87",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "media/js/newsblur/views/feed_list_view.js",
+      "bytes": 14314,
+      "sha256": "a1b0b9b474a274ab06d4cf57cfff43b5395f17e59f5f63a998f70b7270c79ade",
+      "git_blob": "5c62804c0e4cc93d8d8ee8008021663bf274ec90",
+      "role": "context"
+    },
+    {
+      "path": "media/js/newsblur/views/knowledge_view.js",
+      "bytes": 28617,
+      "sha256": "a8072e484f9236b2b25fbc667cc908e2d4759934d541d0fa5c73a344a6d67611",
+      "git_blob": "16182de2883ce13a257cb9404bb180154c8400c6",
+      "role": "context"
+    },
+    {
+      "path": "media/js/newsblur/views/mobile_sheet.js",
+      "bytes": 9463,
+      "sha256": "e089aa7836e62fa1da662154e4bfb43b0d916848be7083eb310867e446e8ee5d",
+      "git_blob": "a5d9cb41e98f365695082a11b59bf302e9faebcb",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "media/js/newsblur/views/rail_view.js",
+      "bytes": 7797,
+      "sha256": "5bde5eaea3c16957d5a9238d0facad7025c83e0295144bc64dda63e7e76a6f0a",
+      "git_blob": "eeff68b2e84c34ec556dd76824b5a40ad7c7c2b8",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "media/js/newsblur/views/saved_searches_view.js",
+      "bytes": 91280,
+      "sha256": "9fd57e775460159ccbe1bb0004bb675b241cda86130462f58ae3e2255055d149",
+      "git_blob": "954772b04d33f558ecbf671d1dc9c99bfe71fdfb",
+      "role": "context"
+    },
+    {
+      "path": "media/js/newsblur/views/search_workspace.js",
+      "bytes": 73142,
+      "sha256": "b1d0434b4c3220aefbbe5be4eb80c32412098afc15dd2a66171d8cb8cc19e6c7",
+      "git_blob": "fb1c4e0c35b09116eafaf2d0640817830b74db1f",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "newsblur_web/settings.py",
+      "bytes": 35057,
+      "sha256": "c529891390f42abb9955043f1ae5988211298518dc916705f04325c94fc72aad",
+      "git_blob": "fdd185c69c613f8265fc222a41dc42e2aa722735",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "templates/base.html",
+      "bytes": 10142,
+      "sha256": "e47476fd6f5e28661d466714dc7b25f14d1e40c41e09d6ed4afbde4b357276a1",
+      "git_blob": "9360d8f0e051440c70db0eb4ff69f3c3c917c8b0",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "templates/pwa/service-worker.js",
+      "bytes": 4653,
+      "sha256": "710dd072e79665d3becfe21c8be2a3402f91974e949e972924847a1c2dd3f6df",
+      "git_blob": "6d8cda3fec2d6cecc9cfc669dcc8c779c663ad7a",
+      "role": "context"
+    },
+    {
+      "path": "templates/reader/_app_rail.xhtml",
+      "bytes": 5453,
+      "sha256": "4056c4502ce580f66eefac40b915aa0720e1bfff575fa80d3af50874d30e2250",
+      "git_blob": "e292c0f1f95643d61502ff6a37b6213b73eed40f",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "templates/reader/app_shell.xhtml",
+      "bytes": 3160,
+      "sha256": "d138ef628d9f46590ed5a077ba3a7e43cae399e6e80229fe780563455271cf17",
+      "git_blob": "27f9c6bab34094e14f672d3fcc31e9352cd5e103",
+      "role": "context"
+    },
+    {
+      "path": "templates/reader/dashboard.xhtml",
+      "bytes": 6787,
+      "sha256": "652262e45dfff25331d0bc965a5428965b974f6064e5f3aedea7a70d6af2bd67",
+      "git_blob": "c4eddf8c7ad41e66afa2be8fd2aa5750a1b17767",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "templates/reader/feeds_skeleton.xhtml",
+      "bytes": 26362,
+      "sha256": "72b9f5bd486735a1a5020c9b5bb2273606716385ac1c67df63fd98d94084ede5",
+      "git_blob": "27ce991a218efc2d359f69507a148128a7517d30",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "templates/reader/knowledge.xhtml",
+      "bytes": 2518,
+      "sha256": "fe73dbaeaaa339301ce227c14704496ea6fb3366b578bc8409c37804d8bd079b",
+      "git_blob": "28fc9bf568d5bce24ea2eb78a1b85e9de7676677",
+      "role": "context"
+    },
+    {
+      "path": "templates/reader/search_workspace.xhtml",
+      "bytes": 9256,
+      "sha256": "f56aca0a90a38346a28f650040db70358e59df19223c1367ed97ef52ca1faf39",
+      "git_blob": "eef60402ae8d8b7654b618ed332c9812eaa30102",
+      "role": "changed_in_r24"
+    },
+    {
+      "path": "tests/browser/smoke.mjs",
+      "bytes": 100080,
+      "sha256": "9ce04eed17c14de3e8beb38899e8389fc79f8048b5af91f87fdc1a6a90142da8",
+      "git_blob": "97722395146c22d8f519d164b4d55e52af827472",
+      "role": "changed_in_r24"
+    }
+  ]
+}

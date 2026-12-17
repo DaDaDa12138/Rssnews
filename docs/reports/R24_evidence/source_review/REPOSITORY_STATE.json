@@ -1,0 +1,50 @@
+{
+  "generated_at_utc": "2026-12-17T13:32:24Z",
+  "repository": "DaDaDa12138/Rssnews",
+  "baseline_code_sha": "a0b0605fc07287522b3e628fa9a862fc8a11bb72",
+  "baseline_runtime_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "runtime_sha": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+  "runtime_tree": "50f99fbf8fa861450aef740a3ce42c5bb5391cfb",
+  "r24_commits": [
+    "fdbbb0b56fa77d687442acd771b33c6c208e6d5f fix(i18n): translate remaining shared reader controls",
+    "133f04748fe1bb8a7745d01af89568da76e282bb test(browser): stabilize R24 mobile and localized knowledge checks",
+    "f0e7dcd701855b2998b3edc5b9b0666c73c38aa5 R24: unify reader navigation, home, topics and build identity"
+  ],
+  "changed_files": 27,
+  "diff_sha256": "dbf54f7d4ec9d7a566157e00b0949a92a126835fded3f858506e8ba5b35fd44a",
+  "source_manifest_sha256": "4821bae3a170d816f2bff14ed426c11948856a545c3748413afa239dd115cf4f",
+  "static_manifest": "06f5f35ce77f26d120363585f2be6b79e1b4564fad84081263a71bb35f7eec",
+  "query_time_utc": "2026-12-17T13:41:30Z",
+  "remote_main_at_query": "6320de1dc7e1ce0afd5b890687ae5e779c5ea6be",
+  "remote_main_note": "At query time main was the R24 report commit 6320de1. This source-review/evidence packaging commit was created after the query; final HEAD is the commit that contains this file.",
+  "docs_commit": "6320de1dc7e1ce0afd5b890687ae5e779c5ea6be",
+  "release": {
+    "tag": "v0.24.0",
+    "target": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f",
+    "published_at": "2026-12-17T13:38:27Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.24.0"
+  },
+  "image": {
+    "tag": "rssnews/web:fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+    "id": "sha256:1da8aae6c523e76b9b74a85f9706821088c81fb4afe1fb31e9febee3e023aafe",
+    "docker_inspect_id": "sha256:1da8aae6c523e76b9b74a85f9706821088c81fb4afe1fb31e9febee3e023aafe",
+    "container_id": "b6fa35fffde1434264c9b4bafdbd4ba0f51ba8a079621a5132499719fc0e8178"
+  },
+  "workflows": {
+    "ci": 50059808893,
+    "release_image": 50059818029,
+    "docs_ci_at_query": "in_progress (report commit pushed)"
+  },
+  "source_review": {
+    "manifest": "SOURCE_MANIFEST.json",
+    "files": 35,
+    "diff": "CHANGES_FROM_PREVIOUS.diff",
+    "source_dir": "sources/"
+  },
+  "verification": {
+    "sha256": "manifest verified against copied files",
+    "git_blob": "recorded per file",
+    "exists": "all archive_path present",
+    "json": "validated"
+  }
+}

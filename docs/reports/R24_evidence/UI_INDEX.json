@@ -1,0 +1,248 @@
+{
+  "generated_at_utc": "2026-12-17T13:33:00Z",
+  "representative_user": "synthetic production probe r24probe; same fixture recreated before/after",
+  "languages": [
+    "zh-hans"
+  ],
+  "themes": [
+    "light"
+  ],
+  "screenshots": [
+    {
+      "id": "home",
+      "label": "首页/统一入口",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-home.png",
+      "after_image": "after/after-home.png",
+      "viewport": "1440x900",
+      "actions": [
+        "登录后打开 /reader/"
+      ],
+      "expected": "可见文字导航、首页搜索/概览、主题/简报/研究历史入口",
+      "actual": "首屏显示 10 个带文字 rail 入口；首页含搜索、未读/订阅/主题/研究统计与空主题说明",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "before 为 R23 真实生产；after 为最终镜像生产探针"
+    },
+    {
+      "id": "search",
+      "label": "搜索工作区",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-search.png",
+      "after_image": "after/after-search.png",
+      "viewport": "1440x900",
+      "actions": [
+        "首页 rail 点击“搜索”（1 次）"
+      ],
+      "expected": "搜索页有中文控件、范围与结果，可从首页直达",
+      "actual": "搜索页标题/按钮/范围中文可见，结果 2 条，归档所选为“归档所选”，无横向溢出",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "topics",
+      "label": "主题空态",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-topics.png",
+      "after_image": "after/after-topics.png",
+      "viewport": "1440x900",
+      "actions": [
+        "首页 rail 点击“主题”（1 次）"
+      ],
+      "expected": "零主题用户看到真实空态，并可继续关注主题",
+      "actual": "面板显示“暂无主题。在搜索中关注一个主题，追踪新文章。”和关注入口",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "after 为最终镜像，before 为旧版深链页"
+    },
+    {
+      "id": "research",
+      "label": "研究历史",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-research.png",
+      "after_image": "after/after-research.png",
+      "viewport": "1440x900",
+      "actions": [
+        "首页 rail 点击“研究历史”（1 次）"
+      ],
+      "expected": "不先选择文章即可打开研究历史并看到已有研究",
+      "actual": "直接打开研究历史面板，已有研究行可见，无需先选资料",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "knowledge",
+      "label": "划线与笔记",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-knowledge.png",
+      "after_image": "after/after-knowledge.png",
+      "viewport": "1440x900",
+      "actions": [
+        "首页 rail 点击“划线与笔记”（1 次）"
+      ],
+      "expected": "中文标题/说明/搜索控件，已保存条目和空态可用",
+      "actual": "中文控件完整，已有 1 条保存项可显示；空态文案为中文",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "R23 曾残留 Search your saved quotes and notes / Title, quote or note / Search everything / saved items 英文"
+    },
+    {
+      "id": "preferences",
+      "label": "偏好设置与版本",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-preferences.png",
+      "after_image": "after/after-preferences.png",
+      "viewport": "1440x900",
+      "actions": [
+        "首页 rail 点击“偏好设置”（1 次）"
+      ],
+      "expected": "弹窗显示当前版本/运行版本/静态构建；语言与主题保存成功",
+      "actual": "About 区显示版本 0.24.0、运行版本 fdbbb0b…、静态构建 06f5f35ce77f；语言/主题切换已实测成功",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "Preferences 保存曾因 default_folder 未知整批失败"
+    },
+    {
+      "id": "mobile_home",
+      "label": "移动首页 390",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-mobile-home.png",
+      "after_image": "after/after-mobile-home.png",
+      "viewport": "390x844",
+      "actions": [
+        "首页加载（390px）"
+      ],
+      "expected": "底部 rail 显示五个可见中文目的地，无横向溢出",
+      "actual": "首页/所有网站的文章/搜索/AI 简报/已保存的文章可见；scrollWidth 溢出 0",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "mobile_sheet",
+      "label": "移动 More 面板",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-mobile-sheet.png",
+      "after_image": "after/after-mobile-sheet.png",
+      "viewport": "390x844",
+      "actions": [
+        "点击移动端“More”按钮"
+      ],
+      "expected": "更多面板包含主题、研究历史、划线与笔记",
+      "actual": "三项目标均存在；Escape 可关闭",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "archive_dialog",
+      "label": "归档预览对话框",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-knowledge-archive-dialog.png",
+      "after_image": "after/after-knowledge-archive-dialog.png",
+      "viewport": "1440x900",
+      "actions": [
+        "知识页选择 1 项（1 次）",
+        "点击“导出所选”（1 次）"
+      ],
+      "expected": "对话框中文，默认私密内容不勾选，可预览/下载",
+      "actual": "对话框中文，默认未包含私密内容；勾选后必须重新预览",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "服务端预览 scope_note/omissions 仍返回英文，见 R24-004"
+    },
+    {
+      "id": "archive_preview",
+      "label": "归档私密字段预览",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "before/before-knowledge-archive-preview.png",
+      "after_image": "after/after-knowledge-archive-preview.png",
+      "viewport": "1440x900",
+      "actions": [
+        "勾选“包含我的私密笔记、高亮和个人标签”",
+        "点击“预览”"
+      ],
+      "expected": "预览包含 notes/highlights/personal_tags，下载按钮启用",
+      "actual": "预览显示 1 项与字段列表，下载启用；两条服务端说明为英文（已记 R24-004）",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "mobile_320",
+      "label": "320 窄屏",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "",
+      "after_image": "after/after-mobile-home-320.png",
+      "viewport": "320x700",
+      "actions": [
+        "加载 /reader/"
+      ],
+      "expected": "320px 无横向溢出，五个主要目的地可见",
+      "actual": "overflow 0；五个可见标签",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "before 未在 320px 截取；before 390px 为空壳/图标栏"
+    },
+    {
+      "id": "desktop_1024",
+      "label": "1024 桌面",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "",
+      "after_image": "after/after-home-1024.png",
+      "viewport": "1024x768",
+      "actions": [
+        "加载 /reader/"
+      ],
+      "expected": "1024px 无横向溢出，带文字 rail 可见",
+      "actual": "overflow 0；首页/所有网站的文章/搜索/主题可见",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": ""
+    },
+    {
+      "id": "keyboard_focus",
+      "label": "键盘 focus 可见",
+      "account_type": "synthetic production probe r24probe (zero topics; one saved item with note/highlight/tag; one research and brief)",
+      "before_version": "ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+      "after_version": "fdbbb0b56fa77d687442acd771b33c6c208e6d5f-ci-68",
+      "before_image": "",
+      "after_image": "after/after-keyboard-focus.png",
+      "viewport": "1440x900",
+      "actions": [
+        "Tab 到“全部简报”链接"
+      ],
+      "expected": "focus outline 可见",
+      "actual": "activeElement=A，outline 2px solid rgb(24,117,243)",
+      "loaded_stable": true,
+      "probe": true,
+      "notes": "完整键盘遍历与真实 Ctrl+Plus 未完成，见 R24-005 / 门禁 PARTIAL"
+    }
+  ]
+}

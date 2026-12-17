@@ -1,0 +1,2234 @@
+"""Digests over many feeds: the AI summary page in the rail.
+
+The page picks a set of subscriptions and a time window, and this module answers
+three questions: which feeds exist (with per-window counts), what the model makes of
+them, and what was generated before. Single-story summaries live in views/ai.py; the
+prompt and cache helpers live in apps.reader.ai_summary.
+"""
+
+import functools
+import hashlib
+import json as jsonlib
+import secrets
+import time
+from datetime import datetime as dt_datetime, timedelta, timezone as dt_timezone
+# _base does a wildcard import that brings a module named `logging` into scope, so the
+# logger has to be built from an explicitly imported symbol.
+from logging import getLogger
+
+from django.conf import settings as django_settings
+from django.http import HttpResponseNotAllowed, StreamingHttpResponse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from ._base import *  # noqa: F401,F403
+
+from apps.reader import ai_content, ai_inputs, ai_language, ai_summary, digest_stream
+from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
+
+logger = getLogger(__name__)
+
+MAX_FEEDS = 40
+MAX_WINDOW_HOURS = 24 * 90
+# The time window is the only filter a reader picks, so a digest reads every story
+# in it. These numbers are safety valves against a pathological window, not budgets.
+HARD_MAX_STORIES = 4000
+HARD_MAX_PER_FEED = 1000
+SCAN_PER_FEED = 1000
+# Below this many stories the answer is built inside the request; above it the work
+# moves to celery and the page polls, because a big window can mean thousands of
+# stories and hundreds of model calls.
+SYNC_STORY_LIMIT = 60
+SECTION_STORY_LIMIT = 400
+
+
+def _now():
+    return timezone.localtime() if django_settings.USE_TZ else timezone.now()
+
+
+PREVIEW_VERSION = 1
+PREVIEW_TTL = getattr(django_settings, "AI_DIGEST_PREVIEW_SECONDS", 900)
+
+
+def _preview_cache_key(token):
+    return "ai-digest-preview:%s" % token
+
+
+def _story_hashes(groups):
+    return sorted(
+        story.story_hash
+        for group in groups
+        for story in group.get("stories", [])
+        if getattr(story, "story_hash", None)
+    )
+
+
+def _snapshot_summary(snapshot):
+    """A bounded, safe-to-send view of a stored preview snapshot."""
+    return {
+        "preview_token": snapshot["token"],
+        "preview_version": snapshot["version"],
+        "preview_created_at": snapshot["created_at"],
+        "preview_expires_at": snapshot["expires_at"],
+        "preview_cutoff": snapshot["cutoff"],
+        "preview_manifest_key": snapshot["manifest_key"],
+    }
+
+
+def _validate_preview_token(request, payload, ctx, manifest_key):
+    """Refuse to silently generate from a different selection than the preview."""
+    from django.core.cache import cache
+
+    token = payload.get("preview_token")
+    if not token:
+        return dict(
+            code=-1,
+            error_code="preview_required",
+            preview_required=True,
+            message=_("Preview this selection before generating."),
+        )
+    snapshot = cache.get(_preview_cache_key(token))
+    if not snapshot or snapshot.get("user_id") != request.user.pk:
+        return dict(
+            code=-1,
+            error_code="preview_expired",
+            preview_changed=True,
+            message=_("That preview expired. Preview the selection again."),
+        )
+    try:
+        expires = dt_datetime.fromisoformat(snapshot["expires_at"])
+        current = timezone.now()
+        if timezone.is_naive(expires) != timezone.is_naive(current):
+            if timezone.is_naive(current):
+                expires = expires.replace(tzinfo=None)
+            else:
+                expires = expires.replace(tzinfo=dt_timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        expires = None
+    if not expires or timezone.now() >= expires:
+        return dict(
+            code=-1,
+            error_code="preview_expired",
+            preview_changed=True,
+            message=_("That preview expired. Preview the selection again."),
+        )
+    picked = _story_hashes(ctx.get("raw_groups") or [])
+    readable = _story_hashes(ctx["groups"])
+    changed = (
+        snapshot.get("manifest_key") != manifest_key
+        or snapshot.get("picked") != picked
+        or snapshot.get("readable") != readable
+    )
+    if changed:
+        old_picked = set(snapshot.get("picked") or [])
+        old_readable = set(snapshot.get("readable") or [])
+        delta = {
+            "added_picked": len(set(picked) - old_picked),
+            "removed_picked": len(old_picked - set(picked)),
+            "added_readable": len(set(readable) - old_readable),
+            "removed_readable": len(old_readable - set(readable)),
+        }
+        return dict(
+            code=-1,
+            error_code="preview_changed",
+            preview_changed=True,
+            delta=delta,
+            message=_("Stories changed since that preview. Preview the selection again."),
+        )
+    return None
+
+
+def _ai_worker_enabled():
+    """Whether this deployment actually runs a consumer for the ``ai`` queue."""
+    from apps.reader import ai_worker
+
+    return ai_worker.status()["accepting"]
+
+
+def _ai_worker_disabled_response(digest=None):
+    from apps.reader import ai_worker
+
+    state = ai_worker.status()
+    message = state.get("message") or _(
+        "AI background jobs are unavailable on this server; use a window of at "
+        "most %(limit)s stories."
+    ) % {"limit": SYNC_STORY_LIMIT}
+    if digest is not None:
+        # Only a still-pending row can be failed here. A running task may have
+        # already started (or another request may have retried it); clobbering
+        # that row would make the task center lie about its state.
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error=message[:250]
+        )
+    payload = dict(
+        code=-1,
+        message=message,
+        status="error",
+        worker_disabled=True,
+        worker_state=state["state"],
+    )
+    if digest is not None:
+        payload["digest_id"] = digest.pk
+    return payload
+
+
+def _window(payload):
+    """Return (since, until, hours, label). Presets win over explicit dates."""
+    hours = payload.get("window_hours")
+    try:
+        hours = int(hours)
+    except (TypeError, ValueError):
+        hours = 24
+    hours = max(1, min(hours, MAX_WINDOW_HOURS))
+
+    until = _now()
+    since = until - timedelta(hours=hours)
+    label = _window_label(hours)
+    return since, until, hours, label
+
+
+def _window_label(hours):
+    if hours % 24 == 0:
+        days = hours // 24
+        return _("the last %(days)s days") % {"days": days} if days > 1 else _("the last 24 hours")
+    return _("the last %(hours)s hours") % {"hours": hours}
+
+
+def _options(payload, n_feeds=1):
+    """0 means "no cap": every story of every selected source in the window."""
+    options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
+    try:
+        per_feed = max(0, min(int(options.get("per_feed") or 0), HARD_MAX_PER_FEED))
+    except (TypeError, ValueError):
+        per_feed = 0
+    try:
+        max_stories = max(0, min(int(options.get("max_stories") or 0), HARD_MAX_STORIES))
+    except (TypeError, ValueError):
+        max_stories = 0
+    depth = options.get("depth") or options.get("length") or "standard"
+    if depth == "brief":
+        depth = "standard"
+    if depth not in ("fast", "standard", "detailed"):
+        depth = "standard"
+    length = options.get("length") if options.get("length") in ("brief", "detailed") else (
+        "detailed" if depth == "detailed" else "brief"
+    )
+    source_languages = ai_language.normalize_languages(
+        options.get("source_languages") or options.get("source_language")
+    )
+    return {
+        "per_feed": per_feed,
+        "max_stories": max_stories,
+        "length": length,
+        "depth": depth,
+        "unread_only": bool(options.get("unread_only", False)),
+        "language": options.get("language") if isinstance(options.get("language"), str) else "",
+        "source_languages": source_languages,
+        "source_language": source_languages[0] if len(source_languages) == 1 else "all",
+    }
+
+
+def output_language_options(request, payload):
+    """Resolve one explicit language override, or follow the request UI locale."""
+    options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
+    explicit = payload.get("language") or options.get("language")
+    return {
+        "output_language": ai_language.resolve(request, explicit=explicit),
+        "language_policy": ai_language.policy(explicit),
+    }
+
+
+def _feed_ids_for_user(user):
+    return list(
+        UserSubscription.objects.filter(user_id=user.pk, active=True).values_list("feed_id", flat=True)
+    )
+
+
+def _folder_tree(user, feed_ids, counts, totals=None):
+    """Nested folders -> feeds, with the pick count and the window total on every feed."""
+    totals = totals or {}
+    try:
+        usf = UserSubscriptionFolders.objects.get(user=user)
+        raw = jsonlib.loads(usf.folders or "[]")
+    except (UserSubscriptionFolders.DoesNotExist, ValueError):
+        raw = []
+
+    from apps.rss_feeds.models import Feed
+
+    titles = dict(Feed.objects.filter(pk__in=feed_ids).values_list("pk", "feed_title"))
+    allowed = set(feed_ids)
+    seen = set()
+
+    def feed_node(feed_id):
+        seen.add(feed_id)
+        return {
+            "id": feed_id,
+            "title": titles.get(feed_id) or str(feed_id),
+            "count": counts.get(feed_id, 0),
+            "total": totals.get(feed_id, 0),
+        }
+
+    def walk(items):
+        folders, feeds = [], []
+        for item in items:
+            if isinstance(item, int):
+                # The folder JSON keeps ids in the order the reader shows them; a
+                # feed can only live in one place, so the first sighting wins.
+                if item in allowed and item not in seen:
+                    feeds.append(feed_node(item))
+            elif isinstance(item, dict):
+                for title, children in item.items():
+                    child_folders, child_feeds = walk(children or [])
+                    folders.append({"title": title, "folders": child_folders, "feeds": child_feeds})
+        return folders, feeds
+
+    folders, feeds = walk(raw)
+    loose = [feed_node(feed_id) for feed_id in feed_ids if feed_id not in seen]
+    return folders, feeds, loose
+
+
+def _counts_in_window(feed_ids, since):
+    """One grouped query for every feed, instead of a count per feed."""
+    if not feed_ids:
+        return {}
+    from django.db.models import Count
+
+    rows = (
+        MStory.objects.filter(story_feed_id__in=list(feed_ids), story_date__gte=since)
+        .values("story_feed_id")
+        .annotate(n=Count("pk"))
+    )
+    return {row["story_feed_id"]: row["n"] for row in rows}
+
+
+def _read_keys(user_id):
+    import redis
+
+    reader = redis.Redis(connection_pool=django_settings.REDIS_STORY_HASH_POOL)
+    return reader, "RS:%s" % user_id
+
+
+def _read_flags(reader, read_key, stories):
+    """One round trip when the client supports pipelines, one call per story otherwise."""
+    hashes = [story.story_hash for story in stories]
+    pipeline = getattr(reader, "pipeline", None)
+    if pipeline:
+        pipe = pipeline()
+        for story_hash in hashes:
+            pipe.sismember(read_key, story_hash)
+        return [bool(flag) for flag in pipe.execute()]
+    return [reader.sismember(read_key, story_hash) for story_hash in hashes]
+
+
+def _pick_stories(user_id, feed_ids, since, until, per_feed=0, unread_only=False, max_stories=0,
+                  source_language=None, source_languages=None, stats=None):
+    """Every story a feed published in the window, which is what the digest reads.
+
+    This is the single source of truth for both the picker counts and the prompt, so
+    the number shown next to a source is the number of stories that get summarised.
+    """
+    reader = None
+    if unread_only:
+        reader, read_key = _read_keys(user_id)
+
+    picks = {}
+    taken = 0
+    for feed_id in feed_ids:
+        query = MStory.objects.filter(
+            story_feed_id=feed_id, story_date__gte=since, story_date__lte=until
+        ).order_by("-story_date")
+        # The window is the filter; per_feed only exists as a safety valve now.
+        limit = per_feed or SCAN_PER_FEED
+        if max_stories:
+            limit = min(limit, max(1, max_stories - taken))
+        rows = list(query[:limit])
+        if stats is not None:
+            stats["scanned"] = stats.get("scanned", 0) + len(rows)
+            if len(rows) >= limit:
+                stats["scan_truncated"] = True
+        wanted = ai_language.normalize_languages(source_languages or source_language)
+        if wanted:
+            before = len(rows)
+            rows = [story for story in rows if ai_language.matches_source_languages(story, wanted)]
+            if stats is not None:
+                stats["language_excluded"] = stats.get("language_excluded", 0) + before - len(rows)
+        if reader is not None:
+            read_flags = _read_flags(reader, read_key, rows)
+            before = len(rows)
+            rows = [story for story, is_read in zip(rows, read_flags) if not is_read]
+            if stats is not None:
+                stats["unread_excluded"] = stats.get("unread_excluded", 0) + before - len(rows)
+        picks[feed_id] = rows
+        taken += len(rows)
+        if max_stories and taken >= max_stories:
+            break
+    return picks
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_feeds(request):
+    """The subscription tree plus how much each feed published in the window."""
+    feed_ids = _feed_ids_for_user(request.user)
+    if not feed_ids:
+        return dict(code=1, folders=[], feeds=[], loose=[], total=0, hours=24)
+
+    try:
+        hours = int(request.GET.get("hours", 24))
+    except (TypeError, ValueError):
+        hours = 24
+    hours = max(1, min(hours, MAX_WINDOW_HOURS))
+
+    try:
+        per_feed = max(0, min(int(request.GET.get("per_feed") or 0), HARD_MAX_PER_FEED))
+    except (TypeError, ValueError):
+        per_feed = 0
+    unread_only = request.GET.get("unread_only", "0") == "1"
+
+    until = _now()
+    since = until - timedelta(hours=hours)
+
+    totals = _counts_in_window(feed_ids, since)
+    picks = _pick_stories(request.user.pk, feed_ids, since, until, per_feed, unread_only)
+    counts = {feed_id: len(picks.get(feed_id) or []) for feed_id in feed_ids}
+    folders, feeds, loose = _folder_tree(request.user, feed_ids, counts, totals)
+    return dict(
+        code=1,
+        folders=folders,
+        feeds=feeds,
+        loose=loose,
+        total=len(feed_ids),
+        hours=hours,
+        per_feed=per_feed,
+        unread_only=unread_only,
+        stories=sum(counts.values()),
+        window_stories=sum(totals.values()),
+    )
+
+
+FAST_MAX_STORIES = 24
+FAST_MAX_CHARS = 9000
+
+
+def _fast_groups(groups):
+    """Pick a bounded, source-balanced core for the fast overview.
+
+    The selection is deliberately transparent: one newest story from each source,
+    then the next one, until the story or character budget is reached. It never
+    claims to have read the whole window.
+    """
+    candidate_total = sum(len(group.get("stories") or []) for group in groups)
+    queues = [list(group.get("stories") or []) for group in groups]
+    selected = [[] for _ in groups]
+    used_chars = 0
+    used_stories = 0
+    exhausted = False
+    while not exhausted:
+        progressed = False
+        for index, queue in enumerate(queues):
+            if not queue:
+                continue
+            progressed = True
+            story = queue.pop(0)
+            cost = len(ai_summary._digest_item_line(story))
+            if used_stories >= FAST_MAX_STORIES or (used_stories and used_chars + cost > FAST_MAX_CHARS):
+                exhausted = True
+                break
+            selected[index].append(story)
+            used_chars += cost
+            used_stories += 1
+            if used_stories >= FAST_MAX_STORIES or used_chars >= FAST_MAX_CHARS:
+                exhausted = True
+                break
+        if not progressed:
+            break
+    result = []
+    for group, stories in zip(groups, selected):
+        if stories:
+            result.append({**group, "stories": stories})
+    return result, {
+        "mode": "fast",
+        "strategy": "source_balanced_newest",
+        "candidate_stories": candidate_total,
+        "selected_stories": used_stories,
+        "selected_chars": used_chars,
+        "max_stories": FAST_MAX_STORIES,
+        "max_chars": FAST_MAX_CHARS,
+    }
+
+
+def collect_groups(user_id, feed_ids, since, until, options, stats=None):
+    """Everything the digest will read, grouped per source."""
+    from apps.rss_feeds.models import Feed
+
+    buckets = _pick_stories(
+        user_id,
+        feed_ids,
+        since,
+        until,
+        options.get("per_feed") or 0,
+        options.get("unread_only", False),
+        options.get("max_stories") or 0,
+        options.get("source_languages") or options.get("source_language"),
+        stats=stats,
+    )
+    titles = dict(Feed.objects.filter(pk__in=list(buckets.keys())).values_list("pk", "feed_title"))
+    groups = []
+    for feed_id in feed_ids:
+        stories = buckets.get(feed_id) or []
+        if not stories:
+            continue
+        groups.append({"feed_id": feed_id, "title": titles.get(feed_id) or str(feed_id), "stories": stories})
+    return groups
+
+
+def _prepare_digest(request, payload, preview=False):
+    """Validate a digest request and collect what it will read.
+
+    Returns (error, ctx): exactly one of them is None. Both the JSON view and the
+    streaming view go through here, so they cannot drift apart.
+    """
+    if not preview and not ai_summary.is_configured():
+        return dict(code=-1, message=_("AI summaries are not configured")), None
+
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body"), None
+
+    requested = payload.get("feed_ids")
+    if not isinstance(requested, list):
+        return dict(code=-1, message="feed_ids is required"), None
+    owned = set(_feed_ids_for_user(request.user))
+    feed_ids = [feed_id for feed_id in requested if isinstance(feed_id, int) and feed_id in owned]
+    feed_ids = list(dict.fromkeys(feed_ids))
+    if not feed_ids:
+        return dict(code=-1, message="pick at least one feed"), None
+    if len(feed_ids) > MAX_FEEDS:
+        return dict(code=-1, message="too many feeds; pick %(max)s or fewer" % {"max": MAX_FEEDS}), None
+
+    since, until, hours, label = _window(payload)
+    options = _options(payload, len(feed_ids))
+    options["output_language"] = ai_language.resolve(
+        request, explicit=options.get("language") or payload.get("language")
+    )
+    options["language_policy"] = ai_language.policy(options.get("language") or payload.get("language"))
+    refresh = bool(payload.get("refresh"))
+
+    key = ai_summary.digest_key(feed_ids, hours, None, None, options)
+    user_key = "%s:%s" % (request.user.pk, key)
+
+    scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
+    raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
+    groups, content_counts, state = ai_content.classify_selection(raw_groups)
+    if options.get("depth") == "fast":
+        candidate_readable = sum(len(group.get("stories") or []) for group in groups)
+        groups, fast_limit = _fast_groups(groups)
+        options["fast_limit"] = fast_limit
+    else:
+        candidate_readable = None
+    window_counts = _counts_in_window(feed_ids, since)
+    content_counts = dict(content_counts)
+    content_counts.update({
+        "selected_feeds": len(feed_ids),
+        "window_matched": sum(window_counts.values()),
+        "scanned": scan_stats.get("scanned", 0),
+        "language_excluded": scan_stats.get("language_excluded", 0),
+        "unread_excluded": scan_stats.get("unread_excluded", 0),
+        "scan_truncated": bool(scan_stats.get("scan_truncated")),
+        "sent": sum(len(group.get("stories") or []) for group in groups),
+    })
+    if candidate_readable is not None:
+        content_counts["candidate_readable"] = candidate_readable
+        content_counts["fast_limit"] = options["fast_limit"]
+    if not groups:
+        return dict(
+            code=-1,
+            message=ai_content.availability_message(state, content_counts),
+            state=state,
+            content=content_counts,
+            total=0,
+            feed_count=0,
+            no_content_count=content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
+        ), None
+
+    # The manifest is part of the cache identity: the same feeds and window with a
+    # different article set must not reuse an answer built from the old set.
+    manifest = ai_inputs.from_groups(
+        "feed", request.user, groups, since, until, filters={"hours": hours, **options}
+    )
+    key_options = dict(options)
+    key_options["input_kind"] = "feed"
+    key_options["manifest"] = manifest["story_hashes"]
+    key_options["manifest_key"] = ai_inputs.manifest_key(manifest)
+    key_options.update(ai_summary.cache_identity())
+    key = ai_summary.digest_key(feed_ids, hours, None, None, key_options)
+    user_key = "%s:%s" % (request.user.pk, key)
+
+    if not preview:
+        error = _validate_preview_token(request, payload, {
+            "groups": groups, "raw_groups": raw_groups,
+        }, ai_inputs.manifest_key(manifest))
+        if error:
+            return error, None
+
+        from django.core.cache import cache
+
+        cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+        if cooldown and (refresh or not ai_summary.digest_overview_cached(user_key)):
+            cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
+            if not cache.add(cooldown_key, 1, cooldown):
+                ttl = cache.ttl(cooldown_key) if hasattr(cache, "ttl") else 20
+                return dict(
+                    code=-1,
+                    message="one digest at a time, try again shortly",
+                    retry_after=ttl or 20,
+                ), None
+
+    return None, {
+        "feed_ids": feed_ids,
+        "since": since,
+        "until": until,
+        "hours": hours,
+        "label": label,
+        "options": options,
+        "refresh": refresh,
+        "key": user_key,
+        "groups": groups,
+        "raw_groups": raw_groups,
+        "manifest": manifest,
+        "no_content": content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
+        "content": content_counts,
+        "state": state,
+        "total": sum(len(group["stories"]) for group in groups),
+    }
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_preview(request):
+    """What the digest would read, without a provider call or a digest row."""
+    if request.method != "POST":
+        return dict(code=-1, message="a preview takes a POST")
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    error, ctx = _prepare_digest(request, payload, preview=True)
+    if error:
+        return error
+    by_language = {}
+    sample = []
+    for group in ctx["groups"]:
+        for story in group["stories"]:
+            code = ai_language.guess_language(
+                (story.story_title or "") + " " + (story.story_content or "")[:2000]
+            ) or "unknown"
+            by_language[code] = by_language.get(code, 0) + 1
+            if len(sample) < 5:
+                sample.append({"hash": story.story_hash, "title": story.story_title})
+    chars = sum(len(story.story_title or "") + len(story.story_content or "") for group in ctx["groups"] for story in group["stories"])
+    manifest_key = ai_inputs.manifest_key(ctx["manifest"])
+    now = timezone.now()
+    expires = now + timedelta(seconds=PREVIEW_TTL)
+    token = secrets.token_urlsafe(24)
+    snapshot = {
+        "token": token,
+        "version": PREVIEW_VERSION,
+        "user_id": request.user.pk,
+        "created_at": now.isoformat(),
+        "expires_at": expires.isoformat(),
+        "cutoff": ctx["until"].isoformat() if hasattr(ctx["until"], "isoformat") else str(ctx["until"]),
+        "manifest_key": manifest_key,
+        "picked": _story_hashes(ctx.get("raw_groups") or []),
+        "readable": _story_hashes(ctx["groups"]),
+        "counts": ctx.get("content") or {},
+        "total": ctx["total"],
+        "feed_count": len(ctx["groups"]),
+        "options": ctx["options"],
+        "state": ctx.get("state") or ai_content.NORMAL_MULTI,
+    }
+    from django.core.cache import cache
+    cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
+    config = ai_summary.get_config()
+    depth = (ctx["options"] or {}).get("depth") or "standard"
+    budget_hint = ""
+    if depth == "detailed" and (config.max_tokens or 0) < 6000:
+        budget_hint = _(
+            "Detailed analysis may need more than %(limit)s output tokens. "
+            "Raise Max tokens in AI settings (up to 8000), or use Standard."
+        ) % {"limit": config.max_tokens or 0}
+    elif depth == "standard" and (config.max_tokens or 0) < 3000:
+        budget_hint = _(
+            "Standard summaries may hit a low output limit at %(limit)s tokens. "
+            "Consider 3000 or more in AI settings."
+        ) % {"limit": config.max_tokens or 0}
+    return dict(
+        code=1,
+        preview=True,
+        output_limit=config.max_tokens or 0,
+        budget_hint=budget_hint,
+        total=ctx["total"],
+        feed_count=len(ctx["groups"]),
+        window_hours=ctx["hours"],
+        output_language=ctx["options"].get("output_language"),
+        source_languages=ctx["options"].get("source_languages") or [],
+        source_language=ctx["options"].get("source_language") or "all",
+        by_language=by_language,
+        no_content_count=ctx.get("no_content", 0),
+        content=ctx.get("content") or {},
+        state=ctx.get("state") or ai_content.NORMAL_MULTI,
+        state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
+        fast_limit=ctx["options"].get("fast_limit"),
+        estimated_tokens=max(1, chars // 4),
+        sample=sample,
+        manifest_key=manifest_key,
+        **_snapshot_summary(snapshot),
+    )
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest(request):
+    if request.method != "POST":
+        return dict(code=-1, message="a digest takes a POST")
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+
+    error, ctx = _prepare_digest(request, payload)
+    if error:
+        return error
+
+    config = ai_summary.get_config()
+
+    # A window with thousands of stories would outlive the request, so it becomes a
+    # background job and the page polls the same digest row for progress.
+    background = ctx["total"] > SYNC_STORY_LIMIT
+
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=ctx["hours"],
+        since=ctx["since"],
+        until=ctx["until"],
+        feed_ids=[group["feed_id"] for group in ctx["groups"]],
+        options=ctx["options"],
+        input_kind="feed",
+        input_manifest=ctx["manifest"],
+        story_count=ctx["total"],
+        model_name=config.model or "",
+        status="pending" if background else "running",
+    )
+
+    if background and not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+
+    if background:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+        return dict(
+            code=1,
+            digest_id=digest.pk,
+            status="pending",
+            story_count=ctx["total"],
+            feed_count=len(ctx["groups"]),
+            window_hours=ctx["hours"],
+            progress_done=0,
+            progress_total=0,
+        )
+
+    try:
+        return finish_digest(digest, ctx["groups"], ctx["label"], ctx["key"], refresh=ctx["refresh"])
+    except ai_summary.AISummaryError as error:
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
+        return dict(code=error.code, message=_(error.message))
+
+
+def build_sections(groups, result):
+    """One row per source, plus the titles it read.
+
+    The reader asked why 46 stories collapse into three lines, so every digest
+    carries the list of stories it actually read.
+    """
+    sections = []
+    for group in groups:
+        stories = group["stories"]
+        story_map = {
+            getattr(story, "story_hash", ""): {
+                "title": (story.story_title or "").strip(),
+                "permalink": (story.story_permalink or "").strip(),
+            }
+            for story in stories
+            if getattr(story, "story_hash", "")
+        }
+        line = result["lines"].get(group["title"], "")
+        # Keep the full map of stories the section actually read. The renderer
+        # resolves [[#id]] against it, and the brief page uses the same map to link
+        # theme-level citations without trusting anything outside the sent set.
+        cited = dict(story_map)
+        sections.append({
+            "feed_id": group["feed_id"],
+            "title": group["title"],
+            "count": len(stories),
+            "stories": [
+                {
+                    "hash": getattr(story, "story_hash", "") or "",
+                    "title": (story.story_title or "").strip(),
+                    "permalink": (story.story_permalink or "").strip(),
+                }
+                for story in stories[:SECTION_STORY_LIMIT]
+            ],
+            "line": line,
+            "citations": cited,
+        })
+    return sections
+
+
+class LeaseLost(Exception):
+    """The worker no longer owns the row; its result must not overwrite the new owner."""
+
+
+class DigestCancelled(Exception):
+    """The owner cancelled the digest; a late result must not turn it into success."""
+
+
+def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
+                    options_extra=None):
+    """Write a result only if this execution still owns the row."""
+    overview = ai_summary.clean_model_text(overview)
+    model_name = ai_summary.get_config().model or ""
+    options = dict(digest.options or {})
+    if options_extra:
+        options.update(options_extra)
+    if owner:
+        updated = AIDigest.objects.filter(
+            pk=digest.pk,
+            lease_owner=owner,
+            status="running",
+            cancel_requested=False,
+        ).update(
+            overview=overview,
+            bullets=bullets,
+            sections=sections,
+            story_count=story_count,
+            model_name=model_name,
+            options=options,
+            status="done",
+            error="",
+            lease_owner="",
+            lease_expires_at=None,
+        )
+        if not updated:
+            if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
+                raise DigestCancelled()
+            raise LeaseLost()
+        digest.refresh_from_db()
+        from apps.reader import scheduling
+
+        scheduling.on_digest_terminal(digest, "done")
+        return
+    if digest.cancel_requested:
+        raise DigestCancelled()
+    digest.overview = overview
+    digest.bullets = bullets
+    digest.sections = sections
+    digest.story_count = story_count
+    digest.model_name = model_name
+    digest.options = options
+    digest.status = "done"
+    digest.error = ""
+    digest.save()
+    from apps.reader import scheduling
+
+    scheduling.on_digest_terminal(digest, "done")
+
+
+def _digest_language(digest):
+    options = digest.options or {}
+    return ai_language.resolve(
+        explicit=options.get("output_language") or options.get("language"), fallback="en"
+    )
+
+
+def with_digest_language(fn):
+    @functools.wraps(fn)
+    def wrapper(digest, *args, **kwargs):
+        token = ai_language.set_output_language(_digest_language(digest))
+        try:
+            return fn(digest, *args, **kwargs)
+        finally:
+            ai_language.reset_output_language(token)
+    return wrapper
+
+
+@with_digest_language
+def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None, result=None):
+    """Summarise and persist. Shared by the request path and the celery worker."""
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise ai_summary.AISummaryError(
+            -1, ai_content.no_content_message(ai_content.NO_CONTENT)
+        )
+    if digest.input_kind == "event":
+        result = ai_summary.summarize_event(groups, label, key, refresh=refresh, progress=progress)
+        sections = [{
+            "feed_id": 0,
+            "title": "Sources",
+            "count": len(result["sources"]),
+            "stories": result["sources"],
+            "line": "",
+        }]
+        story_count = sum(len(group["stories"]) for group in groups)
+        _persist_digest(
+            digest, result["overview"], [], sections, story_count, owner=owner,
+            options_extra={
+                "sent": result.get("sent") or {},
+                "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+            },
+        )
+        return dict(
+            code=1,
+            digest_id=digest.pk,
+            status="done",
+            overview=digest.overview,
+            sources=result["sources"],
+            sections=sections,
+            story_count=digest.story_count,
+            feed_count=len(groups),
+            window_hours=digest.window_hours,
+            model=digest.model_name,
+            fallback=result["fallback"],
+        )
+    if result is None:
+        result = ai_summary.summarize_overview(
+            groups, label, key, refresh=refresh, progress=progress,
+            depth=(digest.options or {}).get("depth"),
+        )
+    sections = build_sections(groups, result)
+
+    # Citations belong on the theme lines, where the source list can resolve
+    # them. The overview is plain prose; leaving a model-invented [[#id]] there
+    # would print raw markup and imply a source the server never validated.
+    overview = ai_summary.INCOMPLETE_CITATION_RE.sub(
+        "", ai_summary.CITATION_RE.sub("", result["overview"] or "")
+    ).strip()
+    story_count = sum(len(group["stories"]) for group in groups)
+    allowed_hashes = {
+        getattr(story, "story_hash", "")
+        for group in groups
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
+    audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
+    sent = result.get("sent") or {
+        "sent_count": len(allowed_hashes),
+        "sent_story_hashes": sorted(allowed_hashes),
+        "truncated": False,
+    }
+    _persist_digest(
+        digest, overview, result.get("bullets") or [], sections, story_count, owner=owner,
+        options_extra={
+            "sent": sent,
+            "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+            "citation_audit": audit,
+            "partial": bool(result.get("partial")),
+            "finish_reason": result.get("finish_reason"),
+        },
+    )
+
+    return dict(
+        code=1,
+        digest_id=digest.pk,
+        status="done",
+        overview=digest.overview,
+        bullets=digest.bullets,
+        fallback=result["fallback"],
+        sections=sections,
+        story_count=digest.story_count,
+        feed_count=len(groups),
+        window_hours=digest.window_hours,
+        model=digest.model_name,
+        batches=result.get("batches", 1),
+        sent=sent,
+        prompt_version=ai_summary.DIGEST_PROMPT_VERSION,
+        citation_audit=audit,
+        partial=bool(result.get("partial")),
+        finish_reason=result.get("finish_reason"),
+    )
+
+
+@with_digest_language
+def finish_question(digest, groups, question, coverage, key, refresh=False, progress=None, owner=None):
+    """Answer a subscription question and persist the cited sources."""
+    groups, _no_content_count = ai_content.filter_groups(groups)
+    if not groups:
+        raise ai_summary.AISummaryError(
+            -1, ai_content.no_content_message(ai_content.NO_CONTENT)
+        )
+    result = ai_summary.summarize_question(
+        groups, question, coverage, key, refresh=refresh, progress=progress
+    )
+    sections = [{
+        "feed_id": 0,
+        "title": "Sources",
+        "count": len(result["sources"]),
+        "stories": result["sources"],
+        "line": "",
+    }]
+    story_count = sum(len(group["stories"]) for group in groups)
+    _persist_digest(
+        digest, result["answer"], [], sections, story_count, owner=owner,
+        options_extra={"sent": result.get("sent") or {}},
+    )
+    return dict(
+        code=1,
+        digest_id=digest.pk,
+        status="done",
+        answer=digest.overview,
+        sources=result["sources"],
+        fallback=result["fallback"],
+        story_count=digest.story_count,
+        feed_count=len(groups),
+        model=digest.model_name,
+        window_hours=digest.window_hours,
+        retrieval=(digest.options or {}).get("retrieval", ""),
+    )
+
+@with_digest_language
+def finish_research(digest, groups, question, coverage, key, result, owner=None):
+    """Persist a selected-document answer with its server-validated sources."""
+    sources = result.get("sources") or []
+    sections = [{
+        "feed_id": 0,
+        "title": "Sources",
+        "count": len(sources),
+        "stories": sources,
+        "line": "",
+    }]
+    story_count = sum(len(group["stories"]) for group in groups)
+    allowed = {
+        story.story_hash for group in groups for story in group["stories"]
+    }
+    audit = {
+        "themes": 1 if result.get("answer") else 0,
+        "themes_with_sources": 1 if sources else 0,
+        "source_ids": len({source.get("hash") for source in sources if source.get("hash")}),
+        "coverage": 1.0 if sources else 0.0,
+        "allowed_ids": len(allowed),
+    }
+    _persist_digest(
+        digest, result.get("answer") or "", [], sections, story_count, owner=owner,
+        options_extra={
+            "sent": result.get("sent") or {},
+            "partial": bool(result.get("partial")),
+            "finish_reason": result.get("finish_reason") or "",
+            "citation_audit": audit,
+            "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
+        },
+    )
+    return dict(
+        code=1,
+        digest_id=digest.pk,
+        status="done",
+        answer=digest.overview,
+        sources=sources,
+        fallback=result.get("fallback", not sources),
+        partial=bool(result.get("partial")),
+        story_count=digest.story_count,
+        feed_count=len(groups),
+        model=digest.model_name,
+    )
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_source(request):
+    """The expanded, per-source detail. Generated on demand and cached for hours."""
+    if request.method != "POST":
+        return dict(code=-1, message="a source summary takes a POST")
+    if not ai_summary.is_configured():
+        return dict(code=-1, message=_("AI summaries are not configured"))
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+
+    digest_id = payload.get("digest_id")
+    feed_id = payload.get("feed_id")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except (AIDigest.DoesNotExist, TypeError, ValueError):
+        return dict(code=-1, message="that digest is not available")
+    if not isinstance(feed_id, int) or feed_id not in (digest.feed_ids or []):
+        return dict(code=-1, message="that feed is not part of this digest")
+
+    since, until = digest.since, digest.until
+    options = digest.options or {}
+    if digest.input_manifest:
+        groups, _stats = ai_inputs.groups_from_manifest(digest.input_manifest, request.user)
+        stories = next(
+            (group["stories"] for group in groups if group["feed_id"] == feed_id), []
+        )
+    else:
+        picks = _pick_stories(
+            request.user.pk,
+            [feed_id],
+            since,
+            until,
+            options.get("per_feed") or 0,
+            options.get("unread_only", False),
+        )
+        stories = picks.get(feed_id) or []
+    if not stories:
+        return dict(code=-1, message="no stories for that feed any more")
+
+    from apps.rss_feeds.models import Feed
+
+    feed = Feed.objects.filter(pk=feed_id).first()
+    title = (feed.feed_title if feed else "") or str(feed_id)
+    label = _window_label(digest.window_hours)
+    key = "%s:%s:%s" % (
+        request.user.pk,
+        feed_id,
+        "%s:%s" % (
+            ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+            ai_summary.digest_key([], digest.window_hours, None, None, ai_summary.cache_identity()),
+        ),
+    )
+
+    try:
+        text = ai_summary.summarize_source(title, stories, label, key, refresh=bool(payload.get("refresh")))
+    except ai_summary.AISummaryError as error:
+        return dict(code=error.code, message=_(error.message))
+
+    return dict(code=1, feed_id=feed_id, title=title, text=text, count=len(stories))
+
+
+def _local_digest_time(user, value):
+    """Return a stable display time in the reader's profile timezone."""
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone as django_timezone
+    zone = "UTC"
+    try:
+        zone = str(user.profile.timezone or "UTC") if getattr(user, "profile", None) else "UTC"
+    except Exception:
+        zone = "UTC"
+    if django_timezone.is_naive(value):
+        from datetime import timezone as datetime_timezone
+        value = django_timezone.make_aware(value, datetime_timezone.utc)
+    try:
+        return django_timezone.localtime(value, ZoneInfo(zone)).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return django_timezone.localtime(value).strftime("%Y-%m-%d %H:%M")
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_history(request):
+    try:
+        limit = int(request.GET.get("limit", 20))
+    except (TypeError, ValueError):
+        limit = 20
+    limit = max(1, min(limit, 50))
+    kind = (request.GET.get("kind") or "").strip()
+    rows = AIDigest.objects.filter(user=request.user)
+    if kind == "research":
+        rows = rows.filter(input_kind="research")
+    else:
+        # The digest history is a reader's digest archive; research questions
+        # have their own tab and should not crowd it.
+        rows = rows.exclude(input_kind="research")
+    rows = rows[:limit]
+    return dict(code=1, digests=[
+        {
+            "id": row.pk,
+            "created_at": row.created_at.isoformat(),
+            "created_at_local": _local_digest_time(request.user, row.created_at),
+            "window_hours": row.window_hours,
+            "feed_count": len(row.feed_ids or []),
+            "story_count": row.story_count,
+            "status": row.status,
+            "error": row.error,
+            "progress_done": row.progress_done,
+            "progress_total": row.progress_total,
+            "cancel_requested": row.cancel_requested,
+            "model_name": row.model_name,
+            "input_kind": row.input_kind,
+            "question": (row.options or {}).get("question", ""),
+        }
+        for row in rows
+    ])
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_cancel(request, digest_id):
+    """Ask a queued or running digest to stop between batches.
+
+    A model call already in flight still completes and may still be billed; the
+    flag stops the remaining batches, which is the only cancellation a remote
+    provider can honour.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="cancelling a digest takes a POST")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+
+    if digest.status in ("done", "error", "cancelled"):
+        return dict(code=-1, message="that digest already finished", status=digest.status)
+    if digest.status == "pending":
+        updated = AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="cancelled", cancel_requested=True, error="cancelled before it started"
+        )
+        if updated:
+            return dict(code=1, digest_id=digest.pk, status="cancelled")
+        digest.refresh_from_db()
+        if digest.status in ("done", "error", "cancelled"):
+            return dict(code=-1, message="that digest already finished", status=digest.status)
+    updated = AIDigest.objects.filter(
+        pk=digest.pk, status="running", cancel_requested=False
+    ).update(cancel_requested=True)
+    if not updated:
+        return dict(code=-1, message="that digest is no longer running", status=digest.status)
+    return dict(code=1, digest_id=digest.pk, status="cancelling")
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_retry(request, digest_id):
+    """Re-queue a failed, cancelled or expired digest as a fresh background job."""
+    if request.method != "POST":
+        return dict(code=-1, message="retrying a digest takes a POST")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+
+    if not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+
+    if digest.status == "running" and digest.lease_expires_at:
+        from django.utils import timezone
+
+        if digest.lease_expires_at > timezone.now():
+            return dict(code=-1, message="that digest is still running", status="running")
+
+    allowed_statuses = ["error", "cancelled"]
+    if digest.status == "running":
+        allowed_statuses.append("running")
+    updated = AIDigest.objects.filter(
+        pk=digest.pk, status__in=allowed_statuses
+    ).update(
+        status="pending",
+        error="",
+        cancel_requested=False,
+        lease_owner="",
+        lease_expires_at=None,
+        progress_done=0,
+        progress_total=0,
+    )
+    if not updated:
+        digest.refresh_from_db()
+        return dict(code=-1, message="that digest changed state; refresh and retry", status=digest.status)
+    if (digest.options or {}).get("stream"):
+        digest_stream.clear(digest.pk)
+        digest_stream.publish(digest.pk, {
+            "type": "accepted", "digest_id": digest.pk, "status": "pending",
+            "story_count": digest.story_count,
+            "feed_count": len(digest.feed_ids or []),
+            "window_hours": digest.window_hours,
+        })
+    from apps.reader.tasks import TaskAIDigest
+
+    TaskAIDigest.delay(digest.pk)
+    return dict(code=1, digest_id=digest.pk, status="pending")
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_detail(request, digest_id):
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+    if request.method == "DELETE":
+        digest.delete()
+        return dict(code=1, deleted=digest_id)
+    return dict(code=1, digest=digest.summary_dict())
+
+
+# ---------------------------------------------------------------------------
+# Streaming
+# ---------------------------------------------------------------------------
+#
+# The blocking endpoints above stay for the celery path and for clients that do not
+# stream. The page itself uses these: a reader watching a 40 second digest wants to
+# see the text arrive instead of a spinner.
+
+
+def _sse(payload, seq=None):
+    lines = []
+    if seq is not None:
+        lines.append("id: %s" % seq)
+    lines.append("data: " + jsonlib.dumps(payload, ensure_ascii=False))
+    return "\n".join(lines) + "\n\n"
+
+
+def _stream(events):
+    response = StreamingHttpResponse(events, content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache, no-store"
+    # GZipMiddleware compresses text/event-stream and can hold the first chunks
+    # until its buffer fills. SSE must stay uncompressed end to end.
+    response["Content-Encoding"] = "identity"
+    # openresty sits in front of the app; without this it buffers the whole stream
+    # and the page sees one chunk at the end.
+    response["X-Accel-Buffering"] = "no"
+    return response
+
+
+@ajax_login_required
+def ai_digest_stream(request):
+    """Create a durable digest job and subscribe to its real event stream.
+
+    The provider call belongs to the Celery worker.  This request only creates
+    the job and follows its Redis event log, so closing the tab does not cancel
+    the generation or duplicate a provider call.
+    """
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        payload = {}
+
+    client_job_id = str(payload.get("client_job_id") or "")[:80] if isinstance(payload, dict) else ""
+    if client_job_id:
+        from django.core.cache import cache
+
+        existing_id = cache.get("ai-digest-client:%s:%s" % (request.user.pk, client_job_id))
+        if existing_id:
+            existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
+            if existing is not None:
+                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+
+    error, ctx = _prepare_digest(request, payload)
+    if error:
+        def failed():
+            yield _sse(dict(error, stage="error", type="failed"))
+        return _stream(failed())
+
+    if not _ai_worker_enabled():
+        def disabled():
+            yield _sse({
+                "type": "failed", "stage": "error", "code": -1,
+                "message": _("the AI worker is not running; a streaming digest needs it"),
+            })
+        return _stream(disabled())
+
+    config = ai_summary.get_config()
+    options = dict(ctx["options"])
+    options.update({
+        "stream": True,
+        "client_job_id": client_job_id,
+        "coverage": ctx.get("content") or {},
+    })
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=ctx["hours"],
+        since=ctx["since"],
+        until=ctx["until"],
+        feed_ids=[group["feed_id"] for group in ctx["groups"]],
+        options=options,
+        input_kind="feed",
+        input_manifest=ctx["manifest"],
+        story_count=ctx["total"],
+        model_name=config.model or "",
+        status="pending",
+    )
+    if client_job_id:
+        from django.core.cache import cache
+
+        cache.set("ai-digest-client:%s:%s" % (request.user.pk, client_job_id), digest.pk, 60 * 60)
+    digest_stream.clear(digest.pk)
+    digest_stream.publish(digest.pk, {
+        "type": "accepted",
+        "digest_id": digest.pk,
+        "status": "pending",
+        "story_count": ctx["total"],
+        "feed_count": len(ctx["groups"]),
+        "window_hours": ctx["hours"],
+    })
+    try:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+    except Exception:
+        logger.exception("could not enqueue streamed digest %s", digest.pk)
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error="could not start the background worker"
+        )
+        digest_stream.publish(digest.pk, {
+            "type": "failed", "digest_id": digest.pk, "status": "error",
+            "message": _("the digest could not start"),
+        })
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+
+
+@ajax_login_required
+def ai_research_stream(request):
+    """Create a selected-document research job and stream its real answer."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+
+    def failed(message, code=-1, **extra):
+        def events():
+            yield _sse(dict({
+                "type": "failed", "stage": "error", "code": code, "message": message,
+            }, **extra))
+        return _stream(events())
+
+    if not ai_summary.is_configured():
+        from apps.reader import ai_worker
+
+        state = ai_worker.status()
+        return failed(state.get("message") or _("AI summaries are not configured"))
+    if not _ai_worker_enabled():
+        return failed(_("the AI worker is not running; research needs it"))
+
+    question = payload.get("question")
+    if not isinstance(question, str):
+        return failed(_("Ask a question between 3 and 500 characters."))
+    question = question.strip()
+    if not (3 <= len(question) <= 500):
+        return failed(_("Ask a question between 3 and 500 characters."))
+
+    if "include_notes" in payload and not isinstance(payload.get("include_notes"), bool):
+        return failed(_("include_notes must be true or false."))
+    include_notes = payload.get("include_notes") is True
+
+    from apps.reader import research
+
+    parent_id = payload.get("parent_id")
+    parent = None
+    context = {
+        "parent_id": None, "previous_included": False,
+        "context_reset": False, "context_reset_reason": "",
+    }
+    if parent_id not in (None, ""):
+        if isinstance(parent_id, bool):
+            return failed(_("That research answer is not available."))
+        try:
+            parent_id = int(parent_id)
+        except (TypeError, ValueError):
+            return failed(_("That research answer is not available."))
+        if parent_id <= 0:
+            return failed(_("That research answer is not available."))
+        try:
+            parent = AIDigest.objects.get(
+                pk=parent_id, user=request.user, input_kind="research", status="done"
+            )
+        except AIDigest.DoesNotExist:
+            return failed(_("That research answer is not available."))
+
+    if parent is not None:
+        manifest = dict(parent.input_manifest or {})
+        groups, stats = research.groups_from_manifest(
+            manifest, request.user, include_notes=include_notes
+        )
+        expected_count = len(manifest.get("story_hashes") or [])
+        if stats.get("changed") or stats.get("notes_changed") or stats.get("used", 0) != expected_count:
+            return failed(_(
+                "The selected documents or your notes changed. Start a new research question to confirm the new scope."
+            ))
+        if not groups:
+            return failed(_("The selected documents are no longer available."))
+        context = research.followup_context(parent, include_notes)
+        coverage = (parent.options or {}).get("coverage") or _("selected documents")
+        selected_count = expected_count
+        manifest = research.build_manifest(
+            request.user, groups, question, include_notes, stats, context=context
+        )
+    else:
+        selected = payload.get("selected_hashes") or payload.get("hashes") or []
+        if not isinstance(selected, list):
+            return failed(_("Select at least one document."))
+        selected = [value for value in selected if isinstance(value, str) and value.strip()]
+        if not selected:
+            return failed(_("Select at least one document."))
+        if len(selected) > research.MAX_SELECTED:
+            return failed(_("Select at most %(count)s documents.") % {"count": research.MAX_SELECTED})
+        groups, stats = research.load_selected_groups(
+            request.user, selected, include_notes=include_notes
+        )
+        if not groups:
+            return failed(_("None of the selected documents are available to this account."))
+        manifest = research.build_manifest(
+            request.user, groups, question, include_notes, stats, context=context
+        )
+        coverage = _("selected documents")
+        selected_count = len(manifest.get("story_hashes") or [])
+
+    total = sum(len(group["stories"]) for group in groups)
+    if not total:
+        return failed(_("The selected documents have no readable text."))
+
+    from django.core.cache import cache
+
+    client_job_id = str(payload.get("client_job_id") or "")[:80]
+    if client_job_id:
+        idempotency = hashlib.sha256(jsonlib.dumps({
+            "question": question,
+            "parent_id": parent.pk if parent else None,
+            "selected": sorted(manifest.get("story_hashes") or []),
+            "include_notes": include_notes,
+            "refresh": bool(payload.get("refresh")),
+            "manifest_key": ai_inputs.manifest_key(manifest),
+            "context_version": research.CONTEXT_VERSION,
+            "notes_fingerprints": (manifest.get("filters") or {}).get("notes_fingerprints") or {},
+        }, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+        cache_key = "ai-research-client:%s:%s:%s" % (
+            request.user.pk, client_job_id, idempotency
+        )
+        existing_id = cache.get(cache_key)
+        if existing_id:
+            existing = AIDigest.objects.filter(
+                pk=existing_id, user=request.user, input_kind="research"
+            ).first()
+            if existing is not None:
+                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+
+    refresh = bool(payload.get("refresh"))
+    duplicate = None if refresh else _active_duplicate(request.user, "research", manifest)
+    if duplicate:
+        return _stream(_digest_event_generator(duplicate.pk, request.user.pk, 0))
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-research-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return failed(_("one question at a time, try again shortly"), retry_after=cooldown)
+
+    config = ai_summary.get_config()
+    output_limit = int(config.max_tokens or 0)
+    budget_hint = ""
+    if output_limit and output_limit < 3000:
+        budget_hint = _(
+            "The AI output limit is %(limit)s tokens; a long answer may stop early."
+        ) % {"limit": output_limit}
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=0,
+        since=_now() - timedelta(days=3650),
+        until=_now(),
+        feed_ids=[group["feed_id"] for group in groups],
+        options={
+            "question": question,
+            "coverage": coverage,
+            "include_notes": include_notes,
+            "scope": "research",
+            "parent_id": parent.pk if parent else None,
+            "context_notes_included": bool(include_notes),
+            "context_reset": bool(context.get("context_reset")),
+            "context_reset_reason": context.get("context_reset_reason") or "",
+            "previous_included": bool(context.get("previous_included")),
+            "notes_policy": research.NOTES_POLICY_VERSION,
+            "selection": stats,
+            "selected_count": selected_count,
+            "stream": True,
+            "client_job_id": client_job_id,
+            "refresh": refresh,
+            "length": "brief",
+            "output_limit": output_limit,
+            "budget_hint": budget_hint,
+            **output_language_options(request, payload),
+        },
+        input_kind="research",
+        input_manifest=manifest,
+        story_count=total,
+        model_name=config.model or "",
+        status="pending",
+    )
+    if client_job_id:
+        cache.set(cache_key, digest.pk, 60 * 60)
+    digest_stream.clear(digest.pk)
+    digest_stream.publish(digest.pk, {
+        "type": "accepted",
+        "digest_id": digest.pk,
+        "status": "pending",
+        "story_count": total,
+        "feed_count": len(groups),
+        "coverage": coverage,
+        "selection": stats,
+        "include_notes": include_notes,
+        "context_reset": bool(context.get("context_reset")),
+        "context_reset_reason": context.get("context_reset_reason") or "",
+        "output_limit": output_limit,
+        "budget_hint": budget_hint,
+        "window_hours": 0,
+    })
+    try:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+    except Exception:
+        logger.exception("could not enqueue research %s", digest.pk)
+        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
+            status="error", error="could not start the background worker"
+        )
+        digest_stream.publish(digest.pk, {
+            "type": "failed", "digest_id": digest.pk, "status": "error",
+            "message": _("the research question could not start"),
+        })
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+
+
+def _digest_event_generator(digest_id, user_id, after=0):
+    """Replay events after a cursor, then follow the worker to a terminal state.
+
+    Heartbeats are SSE comments, not progress.  A trimmed buffer produces one
+    authoritative snapshot with reset=True; a normal reconnect replays only
+    events newer than the cursor and never calls the provider.
+    """
+    cursor = max(0, int(after or 0))
+    last_heartbeat = time.monotonic()
+    while True:
+        digest = AIDigest.objects.filter(pk=digest_id, user_id=user_id).first()
+        if digest is None:
+            yield _sse({"type": "failed", "stage": "error", "code": -1,
+                        "message": _("that digest is not available")})
+            return
+        events, first_seq, last_seq = digest_stream.read_after(digest_id, cursor)
+        if cursor and first_seq and cursor < first_seq - 1:
+            snapshot = dict(digest_stream.snapshot(digest), reset=True)
+            snapshot["seq"] = max(cursor, last_seq, first_seq - 1)
+            yield _sse(snapshot, seq=snapshot["seq"] or None)
+            cursor = max(cursor, last_seq, first_seq - 1)
+            continue
+        for event in events:
+            cursor = max(cursor, int(event.get("seq") or 0))
+            yield _sse(event, seq=event.get("seq"))
+        if digest.status in ("done", "error", "cancelled"):
+            terminal = digest_stream.terminal_event(digest)
+            if terminal is not None and not any(
+                event.get("type") == terminal["type"] for event in events
+            ):
+                yield _sse(terminal, seq=cursor or None)
+            return
+        if not events:
+            now = time.monotonic()
+            if now - last_heartbeat >= 10:
+                yield ": keep-alive\n\n"
+                last_heartbeat = now
+        time.sleep(0.15)
+
+
+@ajax_login_required
+def ai_digest_events(request, digest_id):
+    """Owner-scoped reconnect/subscribe endpoint for a durable digest job."""
+    if request.method != "GET":
+        return HttpResponseNotAllowed(["GET"])
+    digest = AIDigest.objects.filter(pk=digest_id, user=request.user).first()
+    if digest is None:
+        def missing():
+            yield _sse({"type": "failed", "stage": "error", "code": -1,
+                        "message": _("that digest is not available")})
+        return _stream(missing())
+    try:
+        after = int(request.GET.get("after") or request.headers.get("Last-Event-ID") or 0)
+    except (TypeError, ValueError):
+        after = 0
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, after))
+
+
+@ajax_login_required
+def ai_digest_source_stream(request):
+    """Per-source detail, streamed so the expanded row fills in as it is written."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    if not ai_summary.is_configured():
+        def missing():
+            yield _sse({"stage": "error", "code": -1, "message": _("AI summaries are not configured")})
+        return _stream(missing())
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+
+    digest_id = payload.get("digest_id")
+    feed_id = payload.get("feed_id")
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except (AIDigest.DoesNotExist, TypeError, ValueError):
+        def unavailable():
+            yield _sse({"stage": "error", "code": -1, "message": _("that digest is not available")})
+        return _stream(unavailable())
+
+    if not isinstance(feed_id, int) or feed_id not in (digest.feed_ids or []):
+        def not_included():
+            yield _sse({"stage": "error", "code": -1, "message": _("that feed is not part of this digest")})
+        return _stream(not_included())
+
+    options = digest.options or {}
+    if digest.input_manifest:
+        groups, _stats = ai_inputs.groups_from_manifest(digest.input_manifest, request.user)
+        stories = next(
+            (group["stories"] for group in groups if group["feed_id"] == feed_id), []
+        )
+    else:
+        picks = _pick_stories(
+            request.user.pk,
+            [feed_id],
+            digest.since,
+            digest.until,
+            options.get("per_feed") or 0,
+            options.get("unread_only", False),
+        )
+        stories = picks.get(feed_id) or []
+    if not stories:
+        def empty():
+            yield _sse({"stage": "error", "code": -1, "message": _("no stories for that feed any more")})
+        return _stream(empty())
+
+    from apps.rss_feeds.models import Feed
+
+    feed = Feed.objects.filter(pk=feed_id).first()
+    title = (feed.feed_title if feed else "") or str(feed_id)
+    label = _window_label(digest.window_hours)
+    key = "%s:%s:%s" % (
+        request.user.pk,
+        feed_id,
+        "%s:%s" % (
+            ai_inputs.manifest_key(digest.input_manifest) or digest.pk,
+            ai_summary.digest_key([], digest.window_hours, None, None, ai_summary.cache_identity()),
+        ),
+    )
+    refresh = bool(payload.get("refresh"))
+
+    def events():
+        yield _sse({"stage": "start", "feed_id": feed_id, "title": title, "count": len(stories)})
+        try:
+            for event in ai_summary.summarize_source_stream(
+                title, stories, label, key, refresh=refresh
+            ):
+                yield _sse(event)
+        except ai_summary.AISummaryError as err:
+            yield _sse({"stage": "error", "code": err.code, "message": _(err.message)})
+        except Exception:
+            logger.exception("digest source stream failed for digest %s", digest_id)
+            yield _sse({"stage": "error", "code": -1, "message": _("the summary failed")})
+
+    return _stream(events())
+
+def _active_duplicate(user, kind, manifest):
+    """Return an in-flight task with the same authorized input, if one exists."""
+    wanted = ai_inputs.manifest_key(manifest)
+    if not wanted:
+        return None
+    rows = AIDigest.objects.filter(
+        user=user, input_kind=kind, status__in=("pending", "running")
+    ).only("pk", "status", "input_manifest", "story_count").order_by("-pk")[:20]
+    for row in rows:
+        if ai_inputs.manifest_key(row.input_manifest) == wanted:
+            return row
+    return None
+
+
+@ajax_login_required
+@json.json_view
+def ai_scope_digest(request):
+    """Generate a digest for one topic or one event, from a fixed article set.
+
+    The feed picker is not involved: the scope comes from a SavedSearch or an
+    EventCluster, and both are resolved with the same visibility rules as the
+    page the reader is looking at.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="a digest takes a POST")
+    if not ai_summary.is_configured():
+        return dict(code=-1, message=_("AI summaries are not configured"))
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body")
+
+    kind = payload.get("kind")
+    if kind not in ("topic", "event"):
+        return dict(code=-1, message="kind must be topic or event")
+
+    from apps.reader.models import EventClusterMember, SavedSearch
+    from apps.reader.views.saved_searches import _topic_feed_ids
+
+    groups = []
+    filters = {}
+    cluster_id = None
+    topic_id = None
+    hours = 72
+    if kind == "topic":
+        try:
+            topic_id = int(payload.get("topic_id"))
+        except (TypeError, ValueError):
+            return dict(code=-1, message="topic_id is required")
+        saved = SavedSearch.objects.filter(
+            pk=topic_id, user=request.user, kind=SavedSearch.KIND_TOPIC
+        ).first()
+        if saved is None:
+            return dict(code=-1, message="that topic is not available")
+        if not saved.active:
+            return dict(code=-1, message="activate this topic before generating a brief")
+        feed_ids = _topic_feed_ids(saved, request.user)
+        if not feed_ids:
+            return dict(code=-1, message="this topic has no subscribed sources")
+        from apps.rss_feeds.models import Feed
+
+        stories = Feed.find_feed_stories(
+            list(feed_ids), saved.query, order="newest", offset=0, limit=30, user=request.user
+        )
+        hashes = [story.get("story_hash") for story in stories if story.get("story_hash")]
+        groups, _stats = ai_inputs.groups_from_hashes(request.user, hashes, feed_ids)
+        filters = {"query": saved.query, "scope": saved.scope, "hours": 72}
+        hours = 72
+        if not groups:
+            return dict(code=-1, message="no stories match this topic right now")
+    else:
+        story_hash = (payload.get("story_hash") or "").strip()
+        member = (
+            EventClusterMember.objects.filter(story_hash=story_hash)
+            .select_related("cluster")
+            .first()
+        )
+        if member is None or member.story_feed_id not in ai_inputs.allowed_feeds(request.user):
+            return dict(code=-1, message="that event is not available")
+        from apps.reader.event_visibility import visible_clusters
+
+        visible = visible_clusters(
+            request.user,
+            [member.cluster],
+            hours=72,
+            feed_ids=ai_inputs.allowed_feeds(request.user),
+        ).get(member.cluster.pk)
+        if visible is None or len(visible["items"]) < 2 or visible["source_count"] < 2:
+            return dict(code=-1, message="that event needs at least two sources")
+        clusters = sorted(visible["items"], key=lambda pair: pair[1].story_date or pair[0].added_at)
+        groups = []
+        by_feed = {}
+        titles = {}
+        from apps.rss_feeds.models import Feed
+
+        for _member, story in clusters:
+            by_feed.setdefault(story.story_feed_id, []).append(story)
+        titles = dict(Feed.objects.filter(pk__in=by_feed).values_list("pk", "feed_title"))
+        groups = [
+            {"feed_id": feed_id, "title": titles.get(feed_id) or str(feed_id), "stories": stories}
+            for feed_id, stories in by_feed.items()
+        ]
+        cluster_id = member.cluster_id
+        filters = {"hours": 72}
+
+    total = sum(len(group["stories"]) for group in groups)
+    if not total:
+        return dict(code=-1, message="no authorized reports for this scope")
+
+    until = _now()
+    if kind == "topic":
+        # A topic query is not required to carry a date filter. Anchor the
+        # manifest to the oldest selected report instead of silently dropping
+        # matches older than the event window.
+        dates = [
+            story.story_date
+            for group in groups
+            for story in group["stories"]
+            if getattr(story, "story_date", None)
+        ]
+        since = min(dates) if dates else until
+    else:
+        since = until - timedelta(hours=hours)
+    manifest = ai_inputs.from_groups(
+        kind,
+        request.user,
+        groups,
+        since,
+        until,
+        filters=filters,
+        cluster_id=cluster_id,
+        topic_id=topic_id,
+        matched_count=len(stories) if kind == "topic" else None,
+        selection_limit=30 if kind == "topic" else None,
+    )
+    key_options = dict(filters)
+    key_options["input_kind"] = kind
+    key_options["manifest"] = manifest["story_hashes"]
+    key_options["manifest_key"] = ai_inputs.manifest_key(manifest)
+    key_options.update(ai_summary.cache_identity())
+    key = ai_summary.digest_key(
+        [group["feed_id"] for group in groups], hours, None, None, key_options
+    )
+    user_key = "%s:%s" % (request.user.pk, key)
+
+    from django.core.cache import cache
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return dict(code=-1, message="one digest at a time, try again shortly", retry_after=cooldown)
+
+    refresh = bool(payload.get("refresh"))
+    duplicate = None if refresh else _active_duplicate(request.user, kind, manifest)
+    if duplicate:
+        return dict(code=1, digest_id=duplicate.pk, status=duplicate.status,
+                    coalesced=True, story_count=duplicate.story_count)
+    background = total > SYNC_STORY_LIMIT or bool(getattr(django_settings, "AI_SCOPE_BACKGROUND", True))
+    config = ai_summary.get_config()
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=hours,
+        since=since,
+        until=until,
+        feed_ids=[group["feed_id"] for group in groups],
+        options={**filters, "length": "brief", "refresh": refresh, **output_language_options(request, payload)},
+        input_kind=kind,
+        input_manifest=manifest,
+        story_count=total,
+        model_name=config.model or "",
+        status="pending" if background else "running",
+    )
+    if background and not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+    if background:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+        return dict(
+            code=1,
+            digest_id=digest.pk,
+            status="pending",
+            input_kind=kind,
+            story_count=total,
+            source_count=len(groups),
+            input_truncated=manifest["truncated"],
+        )
+    try:
+        return finish_digest(
+            digest, groups, _window_label(hours), key, refresh=refresh, progress=None
+        )
+    except ai_summary.AISummaryError as error:
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
+        return dict(code=error.code, message=_(error.message))
+
+
+@ajax_login_required
+@json.json_view
+def ai_ask(request):
+    """One bounded, cited answer over the reader's own subscriptions.
+
+    The MVP deliberately uses the existing search and digest plumbing instead of
+    a vector store: resolve a scope, retrieve a small candidate set, freeze it in
+    a manifest, then answer from that set with the normal AI worker and budget.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="a question takes a POST")
+    if not ai_summary.is_configured():
+        from apps.reader import ai_worker
+
+        state = ai_worker.status()
+        return dict(code=-1, message=state.get("message") or _("AI summaries are not configured"))
+
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body")
+    question = (payload.get("question") or "").strip()
+    if not (3 <= len(question) <= 500):
+        return dict(code=-1, message="ask a question between 3 and 500 characters")
+
+    scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {"kind": "all"}
+    kind = scope.get("kind") or "all"
+    if kind not in ("all", "feed", "folder", "topic", "event"):
+        return dict(code=-1, message="unknown question scope")
+    try:
+        hours = int(payload.get("hours") or 72)
+    except (TypeError, ValueError):
+        hours = 72
+    hours = 24 if hours <= 24 else (168 if hours > 72 else 72)
+    until = _now()
+    since = until - timedelta(hours=hours)
+
+    from apps.reader.models import EventClusterMember, SavedSearch
+    from apps.reader.views.saved_searches import _folder_feed_ids, _topic_feed_ids
+    from apps.rss_feeds.models import Feed
+
+    allowed = ai_inputs.allowed_feeds(request.user)
+    feed_ids = set()
+    query = _question_query(question)
+    event_hashes = []
+    coverage = "your subscriptions"
+    if kind == "feed":
+        try:
+            feed_id = int(scope.get("feed_id"))
+        except (TypeError, ValueError):
+            return dict(code=-1, message="feed_id is required")
+        if feed_id not in allowed:
+            return dict(code=-1, message="that feed is not in your subscriptions")
+        feed_ids = {feed_id}
+        coverage = "one subscribed feed"
+    elif kind == "folder":
+        folder = (scope.get("folder") or "").strip()
+        if not folder:
+            return dict(code=-1, message="folder is required")
+        feed_ids = allowed & _folder_feed_ids(request.user, folder)
+        if not feed_ids:
+            return dict(code=-1, message="that folder has no subscribed feeds")
+        coverage = "one folder"
+    elif kind == "topic":
+        try:
+            topic_id = int(scope.get("topic_id"))
+        except (TypeError, ValueError):
+            return dict(code=-1, message="topic_id is required")
+        saved = SavedSearch.objects.filter(
+            pk=topic_id, user=request.user, kind=SavedSearch.KIND_TOPIC, active=True
+        ).first()
+        if saved is None:
+            return dict(code=-1, message="that topic is not available")
+        feed_ids = _topic_feed_ids(saved, request.user)
+        topic_query = (saved.query or "").strip()
+        query = " ".join(part for part in (topic_query, query) if part).strip()
+        coverage = "the topic “%s”" % saved.name
+    elif kind == "event":
+        story_hash = (scope.get("story_hash") or "").strip()
+        member = (
+            EventClusterMember.objects.filter(story_hash=story_hash)
+            .select_related("cluster")
+            .first()
+        )
+        if member is None or member.story_feed_id not in allowed:
+            return dict(code=-1, message="that event is not available")
+        from apps.reader.event_visibility import visible_clusters
+
+        visible = visible_clusters(request.user, [member.cluster], hours=hours, feed_ids=allowed).get(
+            member.cluster.pk
+        )
+        if visible is None or len(visible["items"]) < 2 or visible["source_count"] < 2:
+            return dict(code=-1, message="that event needs at least two sources")
+        event_hashes = [story.story_hash for _member, story in visible["items"]]
+        feed_ids = {story.story_feed_id for _member, story in visible["items"]}
+        coverage = "one cross-source event"
+    else:
+        feed_ids = allowed
+        coverage = "all current subscriptions"
+
+    if not feed_ids:
+        return dict(code=-1, message="there are no subscribed sources in that scope")
+
+    if event_hashes:
+        groups, stats = ai_inputs.groups_from_hashes(
+            request.user, event_hashes, feed_ids, cluster_id=member.cluster_id
+        )
+        matched_count = len(event_hashes)
+        retrieval = "event"
+    else:
+        if not query:
+            return dict(
+                code=-1,
+                message="The question did not contain searchable terms; try a more specific question.",
+                retrieval="no_match",
+                window_hours=hours,
+            )
+        stories = Feed.find_feed_stories(
+            list(feed_ids), query, order="newest", offset=0, limit=20,
+            user=request.user, since=since, until=until,
+        )
+        retrieval = "exact"
+        terms = query.split()
+        for width in (3, 2, 1):
+            if stories or len(terms) <= width:
+                continue
+            stories = Feed.find_feed_stories(
+                list(feed_ids), " ".join(terms[:width]), order="newest", offset=0, limit=20,
+                user=request.user, since=since, until=until,
+            )
+            if stories:
+                retrieval = "relaxed"
+        if not stories:
+            return dict(
+                code=-1,
+                message=_(
+                    "No relevant stories were found in the selected time range. "
+                    "Try a wider time range or a different source scope."
+                ),
+                retrieval="no_match",
+                window_hours=hours,
+                story_count=0,
+            )
+        hashes = [story.get("story_hash") if isinstance(story, dict) else story for story in stories]
+        hashes = [story_hash for story_hash in hashes if story_hash]
+        groups, stats = ai_inputs.groups_from_hashes(request.user, hashes, feed_ids)
+        matched_count = len(hashes)
+    if not groups:
+        return dict(
+            code=-1,
+            message="No authorized stories remain for that question.",
+            retrieval="no_match",
+            window_hours=hours,
+            story_count=0,
+        )
+    groups, no_content = ai_content.filter_groups(groups)
+    if not groups:
+        return dict(
+            code=-1,
+            message=ai_content.no_content_message(ai_content.NO_CONTENT),
+            retrieval="no_content",
+            window_hours=hours,
+            story_count=0,
+            no_content_count=no_content,
+        )
+
+    manifest = ai_inputs.from_groups(
+        "question",
+        request.user,
+        groups,
+        since,
+        until,
+        filters={
+            "question": question,
+            "scope": kind,
+            "query": query,
+            "hours": hours,
+            "retrieval": retrieval,
+        },
+        cluster_id=member.cluster_id if kind == "event" else None,
+        topic_id=scope.get("topic_id") if kind == "topic" else None,
+        matched_count=matched_count,
+        selection_limit=20,
+    )
+    key_options = {
+        "input_kind": "question",
+        "question": question,
+        "scope": kind,
+        "hours": hours,
+        "retrieval": retrieval,
+        "manifest": manifest["story_hashes"],
+        "manifest_key": ai_inputs.manifest_key(manifest),
+    }
+    key_options.update(ai_summary.cache_identity())
+    key = ai_summary.digest_key(list(feed_ids), hours, None, None, key_options)
+    user_key = "%s:%s" % (request.user.pk, key)
+
+    from django.core.cache import cache
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-ask-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return dict(code=-1, message="one question at a time, try again shortly", retry_after=cooldown)
+
+    total = sum(len(group["stories"]) for group in groups)
+    refresh = bool(payload.get("refresh"))
+    duplicate = None if refresh else _active_duplicate(request.user, "question", manifest)
+    if duplicate:
+        return dict(code=1, digest_id=duplicate.pk, status=duplicate.status,
+                    coalesced=True, story_count=duplicate.story_count)
+    background = total > SYNC_STORY_LIMIT or bool(getattr(django_settings, "AI_SCOPE_BACKGROUND", True))
+    config = ai_summary.get_config()
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=hours,
+        since=since,
+        until=until,
+        feed_ids=list(feed_ids),
+        options={
+            "question": question,
+            "coverage": coverage,
+            "scope": kind,
+            "hours": hours,
+            "retrieval": retrieval,
+            "refresh": refresh,
+            "length": "brief",
+            **output_language_options(request, payload),
+        },
+        input_kind="question",
+        input_manifest=manifest,
+        story_count=total,
+        model_name=config.model or "",
+        status="pending" if background else "running",
+    )
+    if background and not _ai_worker_enabled():
+        return _ai_worker_disabled_response(digest)
+    if background:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest.pk)
+        return dict(
+            code=1,
+            digest_id=digest.pk,
+            status="pending",
+            input_kind="question",
+            story_count=total,
+            source_count=len(groups),
+            input_truncated=manifest["truncated"],
+        )
+    try:
+        return finish_question(
+            digest,
+            groups,
+            question,
+            coverage,
+            key,
+            refresh=refresh,
+        )
+    except ai_summary.AISummaryError as error:
+        AIDigest.objects.filter(pk=digest.pk, status="running").update(
+            status="error", error=error.message[:250]
+        )
+        return dict(code=error.code, message=_(error.message))
+
+
+def _question_query(question):
+    """Small keyword query for the existing PostgreSQL search; no extra model call."""
+    import re
+
+    text = (question or "").lower()
+    # Chinese questions often arrive as one unspaced run.  The search backend
+    # applies every term with AND, so keeping the whole sentence makes an
+    # otherwise relevant story impossible to match.  Drop the interrogative
+    # scaffolding first; the remaining noun phrase is what the reader meant.
+    for phrase in (
+        "有什么变化", "有哪些变化", "发生了什么", "发生什么", "有什么", "有哪些",
+        "什么", "怎么", "如何", "是否", "以及", "关于", "最近", "情况",
+        "变化", "进展", "消息", "新闻",
+    ):
+        text = text.replace(phrase, " ")
+    tokens = re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", text)
+    stop = {
+        "the", "and", "for", "with", "what", "when", "where", "which", "who", "how",
+        "does", "did", "are", "was", "were", "from", "that", "this", "about", "any",
+        "is", "in", "on", "to", "of", "it", "at", "by", "be", "as", "do", "an",
+        "has", "have", "had", "can", "could", "would", "should", "will", "please",
+        "say", "says", "said", "explain", "tell", "show", "give",
+        "happen", "happened", "happens", "happening",
+        "report", "reports", "article", "articles", "story", "stories",
+        "news", "item", "items", "document", "documents", "mention", "mentions",
+        "cover", "covers", "according",
+        "有什么", "什么", "怎么", "哪些", "是否", "以及", "关于", "最近", "情况",
+    }
+    return " ".join(token for token in tokens if token not in stop)[:200]

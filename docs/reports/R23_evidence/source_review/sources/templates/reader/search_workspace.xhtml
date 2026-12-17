@@ -1,0 +1,138 @@
+{% extends "reader/app_shell.xhtml" %}
+{% load i18n %}
+
+{% block title %}{% trans "Search" %} · NewsBlur{% endblock %}
+{% block app_section %}{% trans "Search" %}{% endblock %}
+
+{% block app_content %}
+<div class="NB-search-app" id="NB-search-app" data-search-url="{% url 'unified-search' %}" data-search-page-url="{% url 'search-page' %}">
+  <header class="NB-search-head">
+    <p class="NB-app-kicker">{% trans "Your library" %}</p>
+    <h1>{% trans "Search your reading" %}</h1>
+    <p class="NB-app-lede">{% trans "Find articles, saved stories, highlights and your own notes. Search runs on your library and never calls AI." %}</p>
+  </header>
+
+  <form class="NB-search-form" id="NB-search-form" role="search" action="{% url 'search-page' %}" method="get">
+    <label class="NB-search-main" for="NB-search-input">
+      <span class="NB-sr-only">{% trans "Search" %}</span>
+      <input id="NB-search-input" name="q" type="search" autocomplete="off" maxlength="200"
+             placeholder="{% trans 'Search titles, text, highlights or notes' %}" />
+    </label>
+    <button type="submit" class="NB-button NB-button-primary NB-search-submit">{% trans "Search" %}</button>
+  </form>
+
+  <div class="NB-search-scopes" role="group" aria-label="{% trans 'Search scope' %}">
+    <button type="button" class="NB-search-scope NB-active" data-scope="all" aria-pressed="true">{% trans "All" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="articles" aria-pressed="false">{% trans "Articles" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="saved" aria-pressed="false">{% trans "Saved" %}</button>
+    <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
+  </div>
+
+  <div class="NB-search-follow-bar">
+    <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow">{% trans "Follow this topic" %}</button>
+    <span class="NB-search-follow-hint">{% trans "Private by default. Re-runs on demand; no AI call." %}</span>
+  </div>
+  <section class="NB-search-follow-panel" id="NB-search-follow-panel" hidden aria-labelledby="NB-search-follow-title">
+    <h2 id="NB-search-follow-title">{% trans "Follow this topic" %}</h2>
+    <label class="NB-search-follow-name">{% trans "Name" %}
+      <input id="NB-search-follow-name" type="text" maxlength="128" />
+    </label>
+    <p class="NB-search-follow-summary" id="NB-search-follow-query"></p>
+    <p class="NB-search-follow-summary" id="NB-search-follow-scope"></p>
+    <label class="NB-search-follow-confirm" id="NB-search-follow-confirm-wrap" hidden>
+      <input type="checkbox" id="NB-search-follow-confirm" />
+      {% trans "I understand this topic searches all subscriptions and ignores the unsupported To date." %}
+    </label>
+    <div class="NB-search-follow-actions">
+      <button type="button" class="NB-button NB-button-primary" id="NB-search-follow-save">{% trans "Save topic" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow-cancel">{% trans "Cancel" %}</button>
+      <span class="NB-search-follow-status" id="NB-search-follow-status" role="status"></span>
+    </div>
+  </section>
+
+  <details class="NB-search-filters" id="NB-search-filters">
+    <summary>{% trans "Filters" %}</summary>
+    <div class="NB-search-filter-grid">
+      <label>{% trans "Source" %}
+        <select id="NB-search-source"><option value="">{% trans "All sources" %}</option></select>
+      </label>
+      <label>{% trans "Tag" %}
+        <select id="NB-search-tag"><option value="">{% trans "All tags" %}</option></select>
+      </label>
+      <label>{% trans "From" %}
+        <input id="NB-search-from" type="date" />
+      </label>
+      <label>{% trans "To" %}
+        <input id="NB-search-to" type="date" />
+      </label>
+      <label>{% trans "Sort" %}
+        <select id="NB-search-sort">
+          <option value="relevance">{% trans "Most relevant" %}</option>
+          <option value="recent">{% trans "Most recent" %}</option>
+        </select>
+      </label>
+      <button type="button" class="NB-button NB-button-quiet NB-search-clear" id="NB-search-clear">{% trans "Clear filters" %}</button>
+    </div>
+  </details>
+
+  <p class="NB-search-count" id="NB-search-count" aria-live="polite"></p>
+  <button type="button" class="NB-button NB-button-quiet NB-search-all-saved" id="NB-search-all-saved" hidden>{% trans "Search all saved" %}</button>
+
+  <div class="NB-search-selectbar" id="NB-search-selectbar">
+    <span class="NB-search-selected-count" id="NB-search-selected-count" aria-live="polite">{% trans "No documents selected" %}</span>
+    <div class="NB-search-select-actions">
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-page">{% trans "Select page" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-select-clear">{% trans "Clear" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-archive" disabled>{% trans "Archive selected" %}</button>
+      <button type="button" class="NB-button NB-button-primary" id="NB-search-ask-open" disabled>{% trans "Ask selected" %}</button>
+    </div>
+  </div>
+
+  <section class="NB-research-panel" id="NB-research-panel" hidden aria-labelledby="NB-research-title">
+    <header class="NB-research-head">
+      <div>
+        <p class="NB-app-kicker">{% trans "AI research" %}</p>
+        <h2 id="NB-research-title">{% trans "Ask about selected documents" %}</h2>
+      </div>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-research-close">{% trans "Close" %}</button>
+    </header>
+
+    <div class="NB-research-scope" id="NB-research-scope" aria-live="polite"></div>
+    <ul class="NB-research-selected" id="NB-research-selected"></ul>
+
+    <label class="NB-research-notes">
+      <input type="checkbox" id="NB-research-notes" />
+      <span>{% trans "Include my notes and highlights" %}</span>
+    </label>
+    <p class="NB-research-notes-hint">{% trans "Private notes stay out of AI requests unless you tick this box." %}</p>
+    <p class="NB-research-budget" id="NB-research-budget" hidden></p>
+    <p class="NB-research-budget NB-research-context-notice" id="NB-research-context-notice" hidden></p>
+
+    <form class="NB-research-form" id="NB-research-form">
+      <label for="NB-research-question" id="NB-research-question-label">{% trans "Question" %}</label>
+      <textarea id="NB-research-question" rows="3" maxlength="500" placeholder="{% trans 'What do these documents say about…' %}"></textarea>
+      <div class="NB-research-actions">
+        <button type="submit" class="NB-button NB-button-primary" id="NB-research-submit">{% trans "Ask" %}</button>
+        <button type="button" class="NB-button NB-button-quiet" id="NB-research-stop" hidden>{% trans "Stop" %}</button>
+        <button type="button" class="NB-button NB-button-quiet" id="NB-research-new" hidden>{% trans "New question" %}</button>
+      </div>
+    </form>
+
+    <p class="NB-research-status" id="NB-research-status" aria-live="polite"></p>
+    <div class="NB-research-answer" id="NB-research-answer" hidden></div>
+    <div class="NB-research-sources" id="NB-research-sources" hidden></div>
+    <div class="NB-research-export" id="NB-research-export" hidden></div>
+    <p class="NB-research-error" id="NB-research-error" hidden></p>
+
+    <details class="NB-research-history" id="NB-research-history">
+      <summary>{% trans "Research history" %}</summary>
+      <div class="NB-research-history-list" id="NB-research-history-list"></div>
+    </details>
+  </section>
+
+  <div class="NB-search-results" id="NB-search-results" aria-live="polite"></div>
+  <div class="NB-search-more-wrap">
+    <button type="button" class="NB-button NB-button-quiet" id="NB-search-more" hidden>{% trans "Load more" %}</button>
+  </div>
+</div>
+{% endblock app_content %}

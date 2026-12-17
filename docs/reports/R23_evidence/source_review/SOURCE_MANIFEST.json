@@ -1,0 +1,318 @@
+{
+  "round": "R23",
+  "generated_at_utc": "2026-12-17T06:59:31Z",
+  "runtime_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "tests_commit": "396d768",
+  "docs_commit": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+  "method": "Each file copied from git show <source_commit>:<path>; sha256 of exact bytes; git blob recorded. README/CHANGELOG from docs commit.",
+  "files": [
+    {
+      "path": ".github/workflows/release-image.yml",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "050f6a046d34797c3dedfb4dee714a48e9bac460",
+      "sha256": "576992f684ddf3c244c95b90de1c144370524bcc9e125721728ea5ebaf6144f9",
+      "bytes": 11864,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/.github/workflows/release-image.yml",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/archive_export.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "64a8f3e6e5b71a3c40af7693366f20f9c41673c4",
+      "sha256": "616616f946fb4feb040c69bbb0110c86b2a49dfdd2fce90e650d47dd34922ae8",
+      "bytes": 36284,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/archive_export.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/management/commands/seed_browser_smoke.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "f1f0ba19f557b3d8cc52c631d694d2bcdb116ab8",
+      "sha256": "2b86c3c93473abaa6c909397aa7ffa14dcf1d208a38e5455ad37dc64b5446b6b",
+      "bytes": 12044,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/management/commands/seed_browser_smoke.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/migrations/0035_savedsearch_seen_overlap.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "9b7cfc48d73220ea620c5f66c806ba7200b4c4df",
+      "sha256": "ab6b631886f5922b1e7e695a6d4d944a360663e3c957c50d2773596877ac7afb",
+      "bytes": 361,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/migrations/0035_savedsearch_seen_overlap.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/models.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "070c6a5b073f6640c753d01ed5658b031710b34b",
+      "sha256": "2575b5839f66d3008ff63e2fc68806baab8e205bec931003dbc54241e90a976f",
+      "bytes": 188264,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/models.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/url_map.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "8dbd0a58e04f0900998bce1a5a0f45d82762ee99",
+      "sha256": "5ba8e27d2bcd476f392f60ead43194f79443494432e587749972d5074c8ad95e",
+      "bytes": 2993,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/url_map.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/urls.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "658890d2d75f6b086cdf7a85804ea2378bff102f",
+      "sha256": "bfcdced28ff96a09aef8c6c5931fbb08f1485bc36221da20dc208210728b9177",
+      "bytes": 13862,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/urls.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/__init__.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "9461078e8add74baacd2a5e9a3d6041fcafd65e8",
+      "sha256": "a3281d6bed0292d34ab35a499c27be5847a23719ba0622a8dd81155ee0d05c8d",
+      "bytes": 1519,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/__init__.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/archive.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "325c3bf561c7146de5da58c69225fa802b0d5a0c",
+      "sha256": "f3ebeed7132defd49f573b17f6ab1ad6b99d1828f834a009f218f72ed6cd3c4a",
+      "bytes": 3690,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/archive.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/knowledge.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "1cc7fcbdd089d53d88b40c744850aabdca7c3631",
+      "sha256": "8a13bc0e5150c316a0fc3133019b273a9319669d885ecfefa030239fae622537",
+      "bytes": 5365,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/knowledge.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/saved_searches.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "caa3dd547c7a400d8c194c7777526334964c8f29",
+      "sha256": "e4a5b6bbd87532dfab62c0d50f52182cbb03520ff7f92fe14ba55a9a439ba096",
+      "bytes": 24840,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/saved_searches.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/starred.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "f2963be5b40ebe8ad51e2fe6d033928534dcdc7c",
+      "sha256": "ccf104fd0df0162ef84379bd75249b68ef7bfa2377c75e195cbf0762b3dbbdfb",
+      "bytes": 29008,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/starred.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/unified_search.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "261364a14537e7b9cd633a29164598c76b48bc2a",
+      "sha256": "6cc1cd10fb19afb2f2e216e58dc375ca7bf44bedb5863831f401830d64e94a02",
+      "bytes": 24714,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/unified_search.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/ai_digest.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "db756525bb0b9c9cdd9423435294c93016d92d8f",
+      "sha256": "a3a2c905cabcaee37bfeb073ac9c75443a323a2d521d41858953c4fc69baf1ad",
+      "bytes": 86840,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/ai_digest.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/views/scheduled_digests.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "9771921c0e9666a26a015b85398de4d7dc0b1e1f",
+      "sha256": "d578a6a524df2a39ba5c7cba2990c6b85867589c77d0fdf9a3e2159eeffc6b21",
+      "bytes": 19992,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/views/scheduled_digests.py",
+      "exists": true
+    },
+    {
+      "path": "apps/rss_feeds/management/commands/rebuild_starred_search_index.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "41bc16b90cb43337cb180c6647c72db4047ada35",
+      "sha256": "4901b691c95f0f5526a0f3cd4b3f4addf513922df9a1587c594b0864530a9eb8",
+      "bytes": 2178,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/rss_feeds/management/commands/rebuild_starred_search_index.py",
+      "exists": true
+    },
+    {
+      "path": "apps/rss_feeds/models.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "672d81c0920cb4305f1b7dd4cd0bf8df47c9fded",
+      "sha256": "b2bf646f88f5ffa68a26dc14f1d8ecdc58adb9df5644cd2b83e084f408600cf8",
+      "bytes": 271954,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/rss_feeds/models.py",
+      "exists": true
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/django.po",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "49644379e8f646773a207b386f68084525131535",
+      "sha256": "8db1af79c4c19f8e3891d47bee3d729ad57174d0f9d4b2e9009fc00e7978d764",
+      "bytes": 292125,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/locale/zh_Hans/LC_MESSAGES/django.po",
+      "exists": true
+    },
+    {
+      "path": "locale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "64020259dd02c14d020ce81dfef5a3776e1e6da9",
+      "sha256": "5a88e8f86b4f459e3f3c918106411c9fa20b454efacde5ee0a41e1d401d27341",
+      "bytes": 207526,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/locale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "exists": true
+    },
+    {
+      "path": "media/css/reader/modern.css",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "923dadba1c37668a05e3123711e22c58acfc44b9",
+      "sha256": "c23bfc79002419bf2003bfbf554ed057f22e62e217ed39ccd4947d6c795a6248",
+      "bytes": 300987,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/media/css/reader/modern.css",
+      "exists": true
+    },
+    {
+      "path": "media/js/newsblur/views/archive_export.js",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "f52de4dc2b5c81230b64cbdd606c39fc7da832a2",
+      "sha256": "9e1725ad4b2862eb3352df2213e134e2bddf16eb3e145038b33364f64320e2ca",
+      "bytes": 12893,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/media/js/newsblur/views/archive_export.js",
+      "exists": true
+    },
+    {
+      "path": "media/js/newsblur/views/knowledge_view.js",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "16182de2883ce13a257cb9404bb180154c8400c6",
+      "sha256": "a8072e484f9236b2b25fbc667cc908e2d4759934d541d0fa5c73a344a6d67611",
+      "bytes": 28617,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/media/js/newsblur/views/knowledge_view.js",
+      "exists": true
+    },
+    {
+      "path": "media/js/newsblur/views/saved_searches_view.js",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "954772b04d33f558ecbf671d1dc9c99bfe71fdfb",
+      "sha256": "9fd57e775460159ccbe1bb0004bb675b241cda86130462f58ae3e2255055d149",
+      "bytes": 91280,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/media/js/newsblur/views/saved_searches_view.js",
+      "exists": true
+    },
+    {
+      "path": "media/js/newsblur/views/search_workspace.js",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "89faaef0f6198701a6bf6c67f0b41ac12b161dfc",
+      "sha256": "a20cc3249ec34cd538ef0e5847b3f9e19f071ed0c9f252f40ef60167a208832f",
+      "bytes": 70955,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/media/js/newsblur/views/search_workspace.js",
+      "exists": true
+    },
+    {
+      "path": "templates/reader/ai_brief.xhtml",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "bd18ee22aad974ce5e1e9f55ea8d60a1ccec9a87",
+      "sha256": "4d4faa430bf25f61c0d7c894b9f7a0d38ff681946101faeffef0b1a6ece1abac",
+      "bytes": 7459,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/templates/reader/ai_brief.xhtml",
+      "exists": true
+    },
+    {
+      "path": "templates/reader/knowledge.xhtml",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "28fc9bf568d5bce24ea2eb78a1b85e9de7676677",
+      "sha256": "fe73dbaeaaa339301ce227c14704496ea6fb3366b578bc8409c37804d8bd079b",
+      "bytes": 2518,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/templates/reader/knowledge.xhtml",
+      "exists": true
+    },
+    {
+      "path": "templates/reader/search_workspace.xhtml",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "c5777300e74ec3b337781efbabe78aa04d85a0a6",
+      "sha256": "5d43a93eae83c6eb26d2bca807d0e1f7ce964e8559216c6124fb6f1736c65098",
+      "bytes": 7937,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/templates/reader/search_workspace.xhtml",
+      "exists": true
+    },
+    {
+      "path": "tests/browser/smoke.mjs",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "9443ebee2cdf009ae8623019e9dab00e5a970ce6",
+      "sha256": "dfcb38d5e706e37fbdf15b2b615d9981e3170d67b764e625d0d33cee8ebc7adc",
+      "bytes": 79764,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/tests/browser/smoke.mjs",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/tests_archive_export.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "09e97f505a471d90f50313f8c3329090332e6e09",
+      "sha256": "0d8b83b7156636424455acf2ddd4d174414d8dd0855ec0d69676bb406bfb0e7a",
+      "bytes": 12836,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/tests_archive_export.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/tests_knowledge.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "056a40939e763852dfe2513a0b17dbe767d4b8e5",
+      "sha256": "53027da02bc015996128a615c2f133f82974de2b6382fcaff37a474003285283",
+      "bytes": 11747,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/tests_knowledge.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/tests_saved_searches.py",
+      "source_commit": "396d768",
+      "git_blob": "0766fd211b5f5ee85f0a5729a975f8bfc6ebbccb",
+      "sha256": "e7e1f5e9bd5c1aac12abc8f5b14c430f54f5353383e7d231049a70eabdc20735",
+      "bytes": 20775,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/tests_saved_searches.py",
+      "exists": true
+    },
+    {
+      "path": "apps/reader/tests_unified_search.py",
+      "source_commit": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+      "git_blob": "18aed102cc9624ebec04fb18673912d27001a3af",
+      "sha256": "693dced876f81e9b1cf41c01a0ea910f0984970b9a6b62c56f48da9b82c21f54",
+      "bytes": 20135,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/apps/reader/tests_unified_search.py",
+      "exists": true
+    },
+    {
+      "path": "README.md",
+      "source_commit": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+      "git_blob": "970fd64065605a2072fbe99eb03f044f70f1a7a6",
+      "sha256": "624dacf15f543c8580302be130703fb033073a6704a66bfb69f93b0b8b5fe081",
+      "bytes": 51491,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/README.md",
+      "exists": true
+    },
+    {
+      "path": "CHANGELOG.md",
+      "source_commit": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+      "git_blob": "6d4430f347528726e0abe7f5b9156a25d9249fc8",
+      "sha256": "5a847163fcac3cd4652b45c1849a0921e548a283d2ae2fd1a1ba3ced886b1bac",
+      "bytes": 81238,
+      "archive_path": "docs/reports/R23_evidence/source_review/sources/CHANGELOG.md",
+      "exists": true
+    }
+  ],
+  "total_files": 34,
+  "total_bytes": 2036055
+}

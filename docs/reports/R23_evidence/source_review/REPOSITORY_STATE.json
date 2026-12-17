@@ -1,0 +1,42 @@
+{
+  "round": "R23",
+  "query_time_utc": "2026-12-17T07:01:57Z",
+  "remote_main_at_query": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+  "remote_main_note": "At query time main was the report commit dbb7619. This source-review/evidence packaging commit was created after the query; final HEAD is the commit that contains this file.",
+  "baseline_sha": "3714775a35ee8d405917d5232dfc360179f486e1",
+  "runtime_sha": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+  "runtime_tree": "be8d83e0a732c559966bb4924dfd2ffbf07ecd41",
+  "docs_commit": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+  "tests_commit": "396d768",
+  "release": {
+    "tag": "v0.23.0",
+    "target": "ae58e9210a08d709ec90c40aed8ec9a640d44589",
+    "published_at": "2026-12-17T06:57:27Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.23.0"
+  },
+  "image": {
+    "tag": "rssnews/web:ae58e9210a08d709ec90c40aed8ec9a640d44589-ci-65",
+    "id": "sha256:53fee4bbb2779988ffa9d6d9077bb38a93b8d447ec9e9e23a3b1f6c00792ac5f",
+    "docker_inspect_id": "sha256:202f98a76e239fc10dadb34fd5122c5ee1180dff6c50d14e38b55e12272e8138"
+  },
+  "workflows": {
+    "ci": 49991724041,
+    "release_image": 49991733768,
+    "docs_ci_at_query": 49996670545,
+    "docs_ci_status_at_query": "in_progress"
+  },
+  "source_review": {
+    "manifest": "SOURCE_MANIFEST.json",
+    "files": 34,
+    "bytes": 2036055,
+    "diff": "CHANGES_FROM_PREVIOUS.diff",
+    "commits": "COMMITS.md",
+    "source_dir": "sources/"
+  },
+  "verification": {
+    "sha256": "manifest verified against copied files",
+    "git_blob": "recorded per file",
+    "exists": "all archive_path present"
+  },
+  "note": "Production evidence was captured on runtime ae58e92; this docs state is not a runtime commit."
+}

@@ -214,5 +214,20 @@
       "status": "success"
     }
   ],
-  "docs_commit": "recorded in docs/reports/R23_evidence/source_review/REPOSITORY_STATE.json"
+  "docs_commit": "recorded in docs/reports/R23_evidence/source_review/REPOSITORY_STATE.json",
+  "docs": {
+    "report_commit": "dbb76190b4e83541d89b1ca8c2ab641781dd8470",
+    "source_review_manifest": "docs/reports/R23_evidence/source_review/SOURCE_MANIFEST.json",
+    "source_files": 34,
+    "source_bytes": 2036055,
+    "tests_commit": "396d768",
+    "note": "Report commit dbb7619; source review and ZIPs are added in a subsequent packaging commit; remote docs HEAD at query time recorded in REPOSITORY_STATE.json."
+  },
+  "deliverables": {
+    "report": "docs/reports/R23_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R23_SUMMARY.json",
+    "findings": "docs/reports/R23_FINDINGS.json",
+    "evidence_zip": "docs/reports/R23_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R23_UI_EVIDENCE.zip"
+  }
 }

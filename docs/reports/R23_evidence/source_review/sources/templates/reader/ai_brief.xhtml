@@ -1,0 +1,140 @@
+{% extends "reader/app_shell.xhtml" %}
+{% load i18n ai_rich tz %}
+
+{% block title %}{% if schedule_name %}{{ schedule_name }}{% else %}{% trans "AI brief" %}{% endif %} · NewsBlur{% endblock %}
+{% block app_section %}{% trans "AI briefs" %}{% endblock %}
+
+{% block app_content %}
+<article class="NB-brief-page" lang="{{ brief_language }}">
+  <nav class="NB-app-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+    <a href="{% url 'briefs-workspace' %}">{% trans "AI briefs" %}</a>
+    <span aria-hidden="true">/</span>
+    <span>{% if schedule_name %}{{ schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</span>
+  </nav>
+
+  <header class="NB-brief-hero">
+    <div>
+      <h1>{% if schedule_name %}{{ schedule_name }}{% else %}{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d" }} · {{ digest.window_hours }}h{% endif %}</h1>
+      <p class="NB-app-lede">
+        {{ digest.since|timezone:user.profile.timezone|date:"Y-m-d H:i" }} – {{ digest.until|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}
+      </p>
+    </div>
+    <div class="NB-brief-hero-actions">
+      <button type="button" class="NB-button NB-button-quiet NB-brief-export" data-digest-id="{{ digest.id }}">{% trans "Export brief" %}</button>
+      <a class="NB-button NB-button-quiet" href="{% url 'briefs-workspace' %}">{% trans "Back to briefs" %}</a>
+    </div>
+  </header>
+
+  <div class="NB-brief-layout">
+    <div class="NB-brief-main">
+      {% if themes %}
+      <section class="NB-brief-themes" lang="{{ brief_language }}" aria-labelledby="NB-brief-themes-title">
+        <h2 id="NB-brief-themes-title">{% trans "What changed" %}</h2>
+        <ol class="NB-brief-theme-list">
+          {% for theme in themes %}
+          <li class="NB-brief-theme">
+            {% if theme.label %}<span class="NB-brief-theme-label">{{ theme.label }}</span>{% endif %}
+            <span class="NB-brief-theme-text">{{ theme.text|ai_rich }}</span>
+            {% if theme.sources %}
+            <span class="NB-brief-citations" aria-label="{% trans 'Sources for this claim' %}">
+              {% for source in theme.sources %}
+              {% if source.permalink %}
+              <a class="NB-brief-citation" href="{{ source.permalink }}" target="_blank" rel="noopener noreferrer" title="{{ source.title }}">[{{ source.label }}]</a>
+              {% else %}
+              <span class="NB-brief-citation NB-brief-citation-missing" title="{% trans 'This story is no longer available.' %}">[{{ source.label }}]</span>
+              {% endif %}
+              {% endfor %}
+            </span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% elif digest.overview %}
+      <section class="NB-brief-overview-card" lang="{{ brief_language }}">
+        <h2>{% trans "Overview" %}</h2>
+        <div class="NB-brief-overview">{{ digest.overview|ai_rich }}</div>
+      </section>
+      {% else %}
+      <p class="NB-app-empty">{% trans "This brief has no summary yet." %}</p>
+      {% endif %}
+
+      {% for section in sections %}
+      <section class="NB-brief-source" id="brief-section-{{ forloop.counter }}">
+        <div class="NB-brief-source-head">
+          <span class="NB-brief-source-index">{{ forloop.counter|stringformat:"02d" }}</span>
+          <h2>{{ section.title }}</h2>
+        </div>
+        {% if section.line %}<p class="NB-brief-source-line" lang="{{ brief_language }}">{{ section.line|ai_rich:section.citations }}</p>{% endif %}
+        {% if section.stories %}
+        <ul class="NB-brief-story-list">
+          {% for story in section.stories %}
+          <li>
+            <span class="NB-brief-story-dot" aria-hidden="true"></span>
+            {% if story.permalink %}
+            <a href="{{ story.permalink }}" target="_blank" rel="noopener noreferrer"{% if story.lang %} lang="{{ story.lang }}"{% endif %}>{{ story.title }}</a>
+            {% else %}{% if story.lang %}<span lang="{{ story.lang }}">{{ story.title }}</span>{% else %}{{ story.title }}{% endif %}{% endif %}
+            {% if story.feed_title %}<span class="NB-app-meta">{{ story.feed_title }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+
+    <aside class="NB-brief-aside" aria-label="{% trans 'Brief details' %}">
+      <div class="NB-brief-metrics" role="list">
+        <div role="listitem"><span class="NB-app-meta">{% trans "Stories" %}</span><strong>{{ digest.story_count }}</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Sources" %}</span><strong>{{ digest.feed_ids|length }}</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Window" %}</span><strong>{{ digest.window_hours }}h</strong></div>
+        <div role="listitem"><span class="NB-app-meta">{% trans "Language" %}</span><strong>{% if digest.options.output_language %}{{ digest.options.output_language|ai_language_label }}{% elif digest.options.language %}{{ digest.options.language|ai_language_label }}{% else %}—{% endif %}</strong></div>
+      </div>
+
+      {% if citation_audit.themes %}
+      <div class="NB-brief-aside-card NB-brief-citation-card">
+        <h3>{% trans "Claim sources" %}</h3>
+        <p class="NB-brief-citation-summary">
+          {% blocktrans with cited=citation_audit.themes_with_sources themes=citation_audit.themes %}{{ cited }} of {{ themes }} themes cite a story that was actually read.{% endblocktrans %}
+        </p>
+        {% if not citation_audit.themes_with_sources %}
+        <p class="NB-app-meta">{% trans "The model returned no source ids for this issue, so no claim can be linked." %}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <details class="NB-brief-aside-card NB-brief-details">
+        <summary>{% trans "Analysis details" %}</summary>
+        <dl>
+          <div><dt>{% trans "Generated" %}</dt><dd>{{ digest.created_at|timezone:user.profile.timezone|date:"Y-m-d H:i T" }}</dd></div>
+          <div><dt>{% trans "Model" %}</dt><dd>{{ digest.model_name|default:"—" }}</dd></div>
+          <div><dt>{% trans "Status" %}</dt><dd><span class="NB-status NB-status-{{ digest.status }}">{{ status_label }}</span></dd></div>
+          <div><dt>{% trans "Prompt" %}</dt><dd>{{ prompt_version|default:"—" }}</dd></div>
+          <div><dt>{% trans "Timezone" %}</dt><dd>{{ user.profile.timezone|default:"UTC" }}</dd></div>
+        </dl>
+      </details>
+      {% if sections %}
+      <nav class="NB-brief-aside-nav" aria-label="{% trans 'Sections' %}">
+        <h3>{% trans "Sections" %}</h3>
+        <ol>{% for section in sections %}<li><a href="#brief-section-{{ forloop.counter }}">{{ section.title }}</a></li>{% endfor %}</ol>
+      </nav>
+      {% endif %}
+    </aside>
+  </div>
+</article>
+<script nonce="{{ request.csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.NB-brief-export').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var id = parseInt(button.getAttribute('data-digest-id'), 10);
+      if (!id || !window.NEWSBLUR || !NEWSBLUR.ArchiveExport) return;
+      NEWSBLUR.ArchiveExport.open({
+        kind: 'digest',
+        digest_id: id,
+        title: window.gettext ? window.gettext('Export brief') : 'Export brief'
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

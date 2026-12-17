@@ -1592,8 +1592,8 @@ if (process.env.SMOKE_R24 === '1') {
     });
     await browser.screenshot('r24-research-history');
 
-    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\"knowledge\"]")', 'the Highlights & notes rail destination');
-    await browser.waitFor('location.pathname.replace(/\/$/, "") === "/saved/knowledge" && document.querySelector("#NB-knowledge-search")', {
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"knowledge\\"]")', 'the Highlights & notes rail destination');
+    await browser.waitFor('location.pathname.replace(/\\/$/, "") === "/saved/knowledge" && document.querySelector("#NB-knowledge-search")', {
       describe: 'the knowledge page after clicking its rail destination',
     });
     await browser.waitFor('document.querySelector("#NB-knowledge-count") && document.querySelector("#NB-knowledge-count").innerText && !/加载中|Loading/.test(document.querySelector("#NB-knowledge-list").innerText)', {

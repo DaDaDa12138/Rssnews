@@ -7438,3 +7438,162 @@ msgstr "新问题"
 
 msgid "The AI output limit is %(limit)s tokens; a long answer may stop early."
 msgstr "AI 输出上限为 %(limit)s tokens；较长回答可能提前结束。"
+
+#: R22
+msgid "Preview this selection before generating."
+msgstr "生成前请先预览此选择。"
+
+#: R22
+msgid "That preview expired. Preview the selection again."
+msgstr "该预览已过期，请重新预览所选内容。"
+
+#: R22
+msgid "Stories changed since that preview. Preview the selection again."
+msgstr "自该预览后文章已变化，请重新预览所选内容。"
+
+#: R22
+msgid "the last %(days)s days"
+msgstr "最近 %(days)s 天"
+
+#: R22
+msgid "the last 24 hours"
+msgstr "最近 24 小时"
+
+#: R22
+msgid "the last %(hours)s hours"
+msgstr "最近 %(hours)s 小时"
+
+#: R22
+msgid "the AI worker is not running; a streaming digest needs it"
+msgstr "AI 工作进程未运行；流式摘要需要它"
+
+#: R22
+msgid "the digest could not start"
+msgstr "摘要无法启动"
+
+#: R22
+msgid "the AI worker is not running; research needs it"
+msgstr "AI 工作进程未运行；研究需要它"
+
+#: R22
+msgid "Ask a question between 3 and 500 characters."
+msgstr "请输入 3 到 500 个字符的问题。"
+
+#: R22
+msgid "include_notes must be true or false."
+msgstr "include_notes 必须为 true 或 false。"
+
+#: R22
+msgid "That research answer is not available."
+msgstr "该研究回答不可用。"
+
+#: R22
+msgid "The selected documents or your notes changed. Start a new research question to confirm the new scope."
+msgstr "所选文档或你的笔记已变化。请新建研究问题以确认新的范围。"
+
+#: R22
+msgid "The selected documents are no longer available."
+msgstr "所选文档已不可用。"
+
+#: R22
+msgid "selected documents"
+msgstr "所选文档"
+
+#: R22
+msgid "Select at least one document."
+msgstr "至少选择一篇文档。"
+
+#: R22
+msgid "Select at most %(count)s documents."
+msgstr "最多选择 %(count)s 篇文档。"
+
+#: R22
+msgid "None of the selected documents are available to this account."
+msgstr "此账户无法访问任何所选文档。"
+
+#: R22
+msgid "The selected documents have no readable text."
+msgstr "所选文档没有可读文本。"
+
+#: R22
+msgid "one question at a time, try again shortly"
+msgstr "一次只能提一个问题，请稍后再试"
+
+#: R22
+msgid "the research question could not start"
+msgstr "研究问题无法启动"
+
+#: R22
+msgid "that digest is not available"
+msgstr "该摘要不可用"
+
+#: R22
+msgid "that feed is not part of this digest"
+msgstr "该订阅源不属于此摘要"
+
+#: R22
+msgid "no stories for that feed any more"
+msgstr "该订阅源已没有文章"
+
+#: R22
+msgid "the summary failed"
+msgstr "摘要失败"
+
+#: R22
+msgid "Clear"
+msgstr "清除"
+
+#: R22
+msgid "Close"
+msgstr "关闭"
+
+#: R22
+msgid "Follow this topic"
+msgstr "关注此主题"
+
+#: R22
+msgid "Name"
+msgstr "名称"
+
+#: R22
+msgid "No documents selected"
+msgstr "未选择文档"
+
+#: R22
+msgid "Private by default. Re-runs on demand; no AI call."
+msgstr "默认私密。按需重新运行；不调用 AI。"
+
+#: R22
+msgid "Question"
+msgstr "问题"
+
+#: R22
+msgid "Save topic"
+msgstr "保存主题"
+
+#: R22
+msgid "Select page"
+msgstr "选择本页"
+
+#: R22
+msgid "Stop"
+msgstr "停止"
+
+#: R22
+msgid "Search scope"
+msgstr "搜索范围"
+
+#: R22
+msgid "Search titles, text, highlights or notes"
+msgstr "搜索标题、正文、高亮或笔记"
+
+#: R22
+msgid "Briefs sections"
+msgstr "简报分区"
+
+#: R22
+msgid "read"
+msgstr "篇已读"
+
+msgid "Search all saved"
+msgstr "搜索全部收藏"

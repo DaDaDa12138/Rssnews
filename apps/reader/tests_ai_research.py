@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.reader import ai_summary
+from apps.reader import ai_summary, ai_inputs, research
 from apps.reader.models import AIDigest, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 
@@ -233,6 +233,325 @@ class ResearchTests(TestCase):
         follow = AIDigest.objects.get(pk=second[-1]["digest"]["id"])
         self.assertTrue(follow.options["include_notes"])
         self.assertEqual(follow.input_manifest["story_hashes"], [story_hash])
+
+    def test_followup_notes_off_discards_previous_context_and_private_notes(self):
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SYNTHETIC-NOTE-SENTINEL-ONLY",
+            highlights=[{"quote": "SYNTHETIC-HIGHLIGHT-SENTINEL-ONLY", "note": "SYNTHETIC-HIGHLIGHT-NOTE-SENTINEL"}],
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        first_text = "First answer SYNTHETIC-NOTE-SENTINEL-ONLY [[#%s]]." % story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model([first_text]))) as first_model:
+            first = self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash],
+                "include_notes": True,
+            })
+        self.assertEqual(first[-1]["type"], "completed")
+        self.assertIn("SYNTHETIC-NOTE-SENTINEL-ONLY", first_model.call_args[0][0])
+        parent = first[-1]["digest"]
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Second answer."]))) as second_model:
+            second = self.post_stream({
+                "question": "What next?", "parent_id": parent["id"],
+                "include_notes": False,
+            })
+        self.assertEqual(second[-1]["type"], "completed")
+        follow = AIDigest.objects.get(pk=second[-1]["digest"]["id"])
+        self.assertFalse(follow.options["include_notes"])
+        self.assertTrue(follow.options["context_reset"])
+        self.assertEqual(follow.options["context_reset_reason"], "notes_disabled")
+        self.assertFalse(follow.options["previous_included"])
+        full_input = second_model.call_args[0][0] + "\n" + (second_model.call_args[1].get("system") or "")
+        self.assertNotIn("SYNTHETIC-NOTE-SENTINEL-ONLY", full_input)
+        self.assertNotIn("SYNTHETIC-HIGHLIGHT-SENTINEL-ONLY", full_input)
+        self.assertNotIn("SYNTHETIC-HIGHLIGHT-NOTE-SENTINEL", full_input)
+        self.assertNotIn("Previous answer", full_input)
+
+    def test_old_parent_without_context_provenance_is_conservatively_reset(self):
+        story_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["First answer [[#%s]]." % story_hash]))):
+            first = self.post_stream({"question": "What happened?", "selected_hashes": [story_hash]})
+        parent = first[-1]["digest"]
+        old_options = dict(AIDigest.objects.get(pk=parent["id"]).options or {})
+        old_options.pop("context_notes_included", None)
+        AIDigest.objects.filter(pk=parent["id"]).update(options=old_options)
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Second answer."]))) as model:
+            second = self.post_stream({
+                "question": "What next?", "parent_id": parent["id"], "include_notes": False,
+            })
+        self.assertEqual(second[-1]["type"], "completed")
+        follow = AIDigest.objects.get(pk=second[-1]["digest"]["id"])
+        self.assertTrue(follow.options["context_reset"])
+        self.assertEqual(follow.options["context_reset_reason"], "notes_disabled")
+        self.assertNotIn("Previous answer", model.call_args[0][0])
+
+    def test_research_requires_strict_flags_owned_done_parent_and_unchanged_notes(self):
+        story_hash = self.stories[0].story_hash
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["First answer [[#%s]]." % story_hash]))):
+            first = self.post_stream({"question": "What happened?", "selected_hashes": [story_hash]})
+        parent = first[-1]["digest"]
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model") as model:
+            bad_flag = self.post_stream({
+                "question": "What happened?", "selected_hashes": [story_hash], "include_notes": "true",
+            })
+            self.assertEqual(bad_flag[-1]["type"], "failed")
+            model.assert_not_called()
+
+        AIDigest.objects.filter(pk=parent["id"]).update(status="pending")
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model") as model:
+            pending = self.post_stream({
+                "question": "What next?", "parent_id": parent["id"], "include_notes": False,
+            })
+            self.assertEqual(pending[-1]["type"], "failed")
+            model.assert_not_called()
+        AIDigest.objects.filter(pk=parent["id"]).update(status="done")
+
+        self.client.force_login(self.other)
+        with patch.object(ai_summary, "stream_model") as model:
+            foreign = self.post_stream({
+                "question": "What next?", "parent_id": parent["id"], "include_notes": False,
+            })
+            self.assertEqual(foreign[-1]["type"], "failed")
+            model.assert_not_called()
+
+        self.client.force_login(self.user)
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="NOTE-BEFORE",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Second answer [[#%s]]." % story_hash]))):
+            noted = self.post_stream({
+                "question": "What does my note add?", "selected_hashes": [story_hash],
+                "include_notes": True,
+            })
+        noted_parent = noted[-1]["digest"]
+        MStarredStory.objects.filter(pk=saved.pk).update(user_notes="NOTE-CHANGED-AFTER-FREEZE")
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model") as model:
+            changed = self.post_stream({
+                "question": "What now?", "parent_id": noted_parent["id"], "include_notes": True,
+            })
+            self.assertEqual(changed[-1]["type"], "failed")
+            self.assertIn("changed", changed[-1]["message"])
+            model.assert_not_called()
+
+
+
+    def test_context_reset_does_not_need_the_deleted_parent(self):
+        from apps.reader.digest_runner import _research_previous_answer
+
+        parent = AIDigest.objects.create(
+            user=self.user, window_hours=0, input_kind="research", status="done",
+            overview="OLD PRIVATE ANSWER",
+        )
+        digest = AIDigest(
+            user=self.user, input_kind="research",
+            input_manifest={
+                "filters": {"context_version": research.CONTEXT_VERSION},
+                "story_hashes": [self.stories[0].story_hash],
+            },
+        )
+        options = {"parent_id": parent.pk, "context_reset": True}
+        self.assertIsNone(
+            _research_previous_answer(digest, options, {"used": 1})
+        )
+        parent.delete()
+        self.assertIsNone(
+            _research_previous_answer(digest, options, {"used": 1})
+        )
+
+    def test_worker_rejects_notes_changed_after_submission(self):
+        from apps.reader.digest_runner import run_digest
+
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SYNTHETIC-NOTE-BEFORE",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        groups, stats = research.load_selected_groups(
+            self.user, [story_hash], include_notes=True
+        )
+        manifest = research.build_manifest(
+            self.user, groups, "What did my note say?", True, stats
+        )
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=0,
+            since=timezone.now() - timedelta(days=1),
+            until=timezone.now(),
+            feed_ids=[self.feed.pk],
+            options={
+                "question": "What did my note say?",
+                "include_notes": True,
+                "context_notes_included": True,
+                "context_version": research.CONTEXT_VERSION,
+                "stream": False,
+            },
+            input_kind="research",
+            input_manifest=manifest,
+            story_count=1,
+            status="pending",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(
+            user_notes="SYNTHETIC-NOTE-CHANGED"
+        )
+        with patch.object(ai_summary, "stream_model") as model:
+            result = run_digest(digest.pk)
+        self.assertIn("error", result)
+        self.assertIn("changed", result)
+        model.assert_not_called()
+        digest.refresh_from_db()
+        self.assertEqual(digest.status, "error")
+        self.assertNotIn("SYNTHETIC-NOTE", digest.error or "")
+
+    def test_worker_rejects_notes_added_after_submission(self):
+        from apps.reader.digest_runner import run_digest
+
+        story_hash = self.stories[0].story_hash
+        groups, stats = research.load_selected_groups(
+            self.user, [story_hash], include_notes=True
+        )
+        manifest = research.build_manifest(
+            self.user, groups, "What did my note say?", True, stats
+        )
+        digest = AIDigest.objects.create(
+            user=self.user,
+            window_hours=0,
+            since=timezone.now() - timedelta(days=1),
+            until=timezone.now(),
+            feed_ids=[self.feed.pk],
+            options={
+                "question": "What did my note say?",
+                "include_notes": True,
+                "context_notes_included": True,
+                "context_version": research.CONTEXT_VERSION,
+                "stream": False,
+            },
+            input_kind="research",
+            input_manifest=manifest,
+            story_count=1,
+            status="pending",
+        )
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SYNTHETIC-NOTE-ADDED-AFTER-SUBMIT",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        with patch.object(ai_summary, "stream_model") as model:
+            result = run_digest(digest.pk)
+        self.assertIn("error", result)
+        self.assertIn("changed", result)
+        model.assert_not_called()
+
+    def test_manifest_key_changes_when_notes_authorization_changes(self):
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SYNTHETIC-MANIFEST-NOTE",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        groups_off, stats_off = research.load_selected_groups(self.user, [story_hash], include_notes=False)
+        groups_on, stats_on = research.load_selected_groups(self.user, [story_hash], include_notes=True)
+        off = research.build_manifest(self.user, groups_off, "Q", False, stats_off)
+        on = research.build_manifest(self.user, groups_on, "Q", True, stats_on)
+        self.assertNotEqual(ai_inputs.manifest_key(off), ai_inputs.manifest_key(on))
+        self.assertNotIn("SYNTHETIC-MANIFEST-NOTE", json.dumps(on))
+
+    def test_grandchild_after_notes_reset_does_not_recover_grandparent_context(self):
+        story_hash = self.stories[0].story_hash
+        saved = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="research-0",
+            story_title="Grid report 0",
+            story_content="<p>Substantive grid report 0 with enough readable text for research.</p>",
+            story_date=timezone.now(),
+            user_notes="SYNTHETIC-GRANDPARENT-NOTE",
+        )
+        MStarredStory.objects.filter(pk=saved.pk).update(story_hash=story_hash)
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Grandparent answer SYNTHETIC-GRANDPARENT-ANSWER [[#%s]]." % story_hash]))):
+            first = self.post_stream({
+                "question": "First?", "selected_hashes": [story_hash], "include_notes": True,
+            })
+        self.assertEqual(first[-1]["type"], "completed")
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Child answer without private text."]))):
+            second = self.post_stream({
+                "question": "Second?", "parent_id": first[-1]["digest"]["id"], "include_notes": False,
+            })
+        self.assertEqual(second[-1]["type"], "completed")
+        self.clear_cooldown()
+        with patch.object(ai_summary, "stream_model", MagicMock(side_effect=self.stream_model(["Grandchild answer."]))) as model:
+            third = self.post_stream({
+                "question": "Third?", "parent_id": second[-1]["digest"]["id"], "include_notes": True,
+            })
+        self.assertEqual(third[-1]["type"], "completed")
+        prompt = model.call_args[0][0]
+        self.assertIn("Child answer without private text.", prompt)
+        self.assertNotIn("Grandparent answer", prompt)
+        self.assertNotIn("SYNTHETIC-GRANDPARENT-ANSWER", prompt)
+
+    def test_worker_rejects_changed_or_deleted_parent_answer(self):
+        from apps.reader.digest_runner import _research_previous_answer
+
+        parent = AIDigest.objects.create(
+            user=self.user, window_hours=0, input_kind="research", status="done",
+            overview="ORIGINAL PARENT ANSWER",
+        )
+        digest = AIDigest(
+            user=self.user, input_kind="research",
+            input_manifest={
+                "filters": {
+                    "context_version": research.CONTEXT_VERSION,
+                    "previous_digest": research.digest_text("ORIGINAL PARENT ANSWER"),
+                },
+                "story_hashes": [self.stories[0].story_hash],
+            },
+        )
+        options = {"parent_id": parent.pk, "context_reset": False}
+        self.assertEqual(
+            _research_previous_answer(digest, options, {"used": 1}),
+            "ORIGINAL PARENT ANSWER",
+        )
+        AIDigest.objects.filter(pk=parent.pk).update(overview="TAMPERED PARENT ANSWER")
+        with self.assertRaises(ai_summary.AISummaryError):
+            _research_previous_answer(digest, options, {"used": 1})
+        parent.delete()
+        with self.assertRaises(ai_summary.AISummaryError):
+            _research_previous_answer(digest, options, {"used": 1})
 
     def test_history_separates_research_from_digests(self):
         story_hash = self.stories[0].story_hash

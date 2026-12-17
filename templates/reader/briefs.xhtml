@@ -152,4 +152,19 @@
   </section>
   {% endif %}
 </div>
+<script nonce="{{ request.csp_nonce }}">
+(function () {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('new') !== '1' || !params.get('topic_id')) return;
+    var topicId = parseInt(params.get('topic_id'), 10);
+    if (!topicId) return;
+    var open = function () {
+        if (window.NEWSBLUR && NEWSBLUR.Views && NEWSBLUR.Views.ScheduledDigestDialog) {
+            NEWSBLUR.Views.ScheduledDigestDialog.open({new: true, topic_id: topicId});
+        }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open);
+    else window.setTimeout(open, 100);
+})();
+</script>
 {% endblock %}

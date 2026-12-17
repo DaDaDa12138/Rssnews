@@ -1099,7 +1099,7 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r21-2026-12-16"
+DIGEST_PROMPT_VERSION = "r22-2026-12-17"
 
 
 def cache_identity(config=None):

@@ -5,18 +5,23 @@ so a saved search keeps working as the syntax grows. share_token exposes a
 read-only JSON feed of the newest matches without a login.
 """
 
+import hashlib
+import json
+
 from django.http import Http404
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ._base import *
+import json as stdlib_json
 from apps.reader.event_visibility import event_counts
 from apps.reader.models import SavedSearch, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds import search as story_search
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
 
 
-def serialize_search(saved):
-    return {
+def serialize_search(saved, user=None, with_new=False):
+    data = {
         "id": saved.pk,
         "name": saved.name,
         "query": saved.query,
@@ -28,8 +33,35 @@ def serialize_search(saved):
         "feed_ids": saved.feed_ids or [],
         "folder": saved.folder,
         "active": saved.active,
+        "cursor_story_id": saved.cursor_story_id,
+        "baseline_at": saved.baseline_at.isoformat() if saved.baseline_at else None,
+        "last_viewed_at": saved.last_viewed_at.isoformat() if saved.last_viewed_at else None,
+        "query_version": saved.query_version,
+        "has_baseline": saved.cursor_story_id is not None,
         "updated": saved.updated.isoformat() if saved.updated else None,
     }
+    if with_new and user is not None and saved.kind == SavedSearch.KIND_TOPIC:
+        feed_ids = _topic_feed_ids(saved, user)
+        if saved.active and feed_ids:
+            _topic_ensure_baseline(saved, user, feed_ids)
+            stats = _topic_new_stats(saved, user, feed_ids, saved.cursor_story_id or 0)
+            data.update({
+                "cursor_story_id": saved.cursor_story_id,
+                "baseline_at": saved.baseline_at.isoformat() if saved.baseline_at else None,
+                "query_version": saved.query_version,
+                "new_count": stats["count"],
+                "new_source_count": stats["sources"],
+                "new_event_count": stats["events"],
+                "new_count_truncated": stats["truncated"],
+            })
+        else:
+            data.update({
+                "new_count": 0,
+                "new_source_count": 0,
+                "new_event_count": 0,
+                "new_count_truncated": False,
+            })
+    return data
 
 
 def _subscription_feed_ids(user):
@@ -69,12 +101,94 @@ def _parse_feed_ids(values):
 def _topic_event_map(user, story_hashes, feed_ids=None):
     return event_counts(user, story_hashes, feed_ids=feed_ids)
 
+
+def _topic_version(saved, feed_ids):
+    raw = stdlib_json.dumps(
+        {
+            "query": saved.query,
+            "order": saved.order,
+            "scope": saved.scope,
+            "folder": saved.folder,
+            "feeds": sorted(int(feed_id) for feed_id in feed_ids),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
+
+
+def _topic_queryset(saved, user, feed_ids, after_id=None, cap_id=None):
+    """Build the same SQL predicate used for listing, counting and cursors."""
+    parsed = story_search.parse(saved.query)
+    if parsed.errors:
+        return None, parsed
+    queryset = MStory.objects.filter(story_feed_id__in=list(feed_ids))
+    if after_id is not None:
+        queryset = queryset.filter(pk__gt=after_id)
+    if cap_id is not None:
+        queryset = queryset.filter(pk__lte=cap_id)
+    if parsed and user is not None:
+        queryset = story_search.build_queryset(queryset, parsed, user)
+    return queryset, parsed
+
+
+def _topic_count_rows(parsed, queryset, user, limit=200):
+    """Count and return at most ``limit`` rows, respecting read/star filters."""
+    if parsed.has_post_filters:
+        results = story_search.filter_story_queryset(
+            queryset, parsed, user, "-id", offset=0, limit=limit
+        )
+        rows = list(results)
+        return rows, bool(getattr(results, "truncated", False)) or len(rows) >= limit
+    rows = list(queryset.order_by("-id")[:limit])
+    return rows, queryset.count() > limit
+
+
+def _topic_new_stats(saved, user, feed_ids, cursor):
+    queryset, parsed = _topic_queryset(saved, user, feed_ids, after_id=cursor or 0)
+    if queryset is None:
+        return {"count": 0, "sources": 0, "events": 0, "truncated": False}
+    rows, truncated = _topic_count_rows(parsed, queryset, user, limit=200)
+    hashes = [row.story_hash for row in rows if row.story_hash]
+    event_map = _topic_event_map(user, hashes, feed_ids=list(feed_ids))
+    event_ids = {event["id"] for event in event_map.values() if event.get("id")}
+    return {
+        "count": len(rows),
+        "sources": len({row.story_feed_id for row in rows if row.story_feed_id}),
+        "events": len(event_ids),
+        "truncated": truncated,
+    }
+
+
+def _topic_max_id(saved, user, feed_ids, cap_id=None):
+    queryset, parsed = _topic_queryset(saved, user, feed_ids, cap_id=cap_id)
+    if queryset is None:
+        return 0
+    if parsed.has_post_filters:
+        rows = story_search.filter_story_queryset(queryset, parsed, user, "-id", offset=0, limit=1)
+        return rows[0].pk if rows else 0
+    return queryset.order_by("-id").values_list("id", flat=True).first() or 0
+
+
+def _topic_ensure_baseline(saved, user, feed_ids):
+    """Set an explicit first-view baseline and reset when scope/query changes."""
+    version = _topic_version(saved, feed_ids)
+    if saved.cursor_story_id is None or saved.query_version != version:
+        saved.cursor_story_id = _topic_max_id(saved, user, feed_ids)
+        saved.query_version = version
+        saved.baseline_at = timezone.now()
+        saved.save(update_fields=["cursor_story_id", "query_version", "baseline_at", "updated"])
+    return version
+
 @ajax_login_required
 @json.json_view
 def load_saved_searches(request):
     user = get_user(request)
     searches = SavedSearch.objects.filter(user=user).order_by("name")
-    return {"code": 0, "searches": [serialize_search(saved) for saved in searches]}
+    return {
+        "code": 0,
+        "searches": [serialize_search(saved, user=user, with_new=True) for saved in searches],
+    }
 
 
 @ajax_login_required
@@ -135,9 +249,11 @@ def save_saved_search(request):
             setattr(saved, key, value)
         saved.save()
         created = False
+    if saved.kind == SavedSearch.KIND_TOPIC:
+        _topic_ensure_baseline(saved, user, _topic_feed_ids(saved, user))
     return {
         "code": 0,
-        "search": serialize_search(saved),
+        "search": serialize_search(saved, user=user, with_new=True),
         "created": created,
         "message": gettext("Search saved."),
     }
@@ -228,17 +344,17 @@ def toggle_saved_search(request):
         return {"code": -1, "message": gettext("That saved search no longer exists.")}
     saved.active = request.POST.get("active", "1") in {"1", "true", "on", "yes"}
     saved.save(update_fields=["active", "updated"])
-    return {"code": 0, "search": serialize_search(saved)}
+    return {"code": 0, "search": serialize_search(saved, user=user, with_new=True)}
 
 
 @ajax_login_required
 @json.json_view
 def saved_search_results(request):
-    """Run a topic on demand and attach authorized event counts.
+    """Run a topic on demand, attach authorized event counts and a seen cursor.
 
-    A topic is a saved query plus a subscription scope; it never copies story
-    bodies and does not create a per-topic periodic task. Results are computed
-    for the current request and bounded by the same search limit.
+    ``new_count`` is computed against the user's cursor, not against the page.
+    A missing cursor is the explicit first-view baseline: old matching stories
+    are not presented as new. The cursor is only advanced by mark_saved_search_seen.
     """
     user = get_user(request)
     saved = SavedSearch.objects.filter(
@@ -247,7 +363,16 @@ def saved_search_results(request):
     if not saved:
         raise Http404("Topic not found")
     if not saved.active:
-        return {"code": 0, "topic": serialize_search(saved), "stories": [], "has_more": False}
+        return {
+            "code": 0,
+            "topic": serialize_search(saved, user=user, with_new=True),
+            "stories": [],
+            "has_more": False,
+            "new_count": 0,
+            "new_source_count": 0,
+            "new_event_count": 0,
+            "new_count_truncated": False,
+        }
 
     try:
         offset = max(int(request.GET.get("offset", 0)), 0)
@@ -257,8 +382,20 @@ def saved_search_results(request):
 
     feed_ids = _topic_feed_ids(saved, user)
     if not feed_ids:
-        return {"code": 0, "topic": serialize_search(saved), "stories": [], "has_more": False}
+        return {
+            "code": 0,
+            "topic": serialize_search(saved, user=user, with_new=True),
+            "stories": [],
+            "has_more": False,
+            "new_count": 0,
+            "new_source_count": 0,
+            "new_event_count": 0,
+            "new_count_truncated": False,
+        }
 
+    _topic_ensure_baseline(saved, user, feed_ids)
+    cursor = saved.cursor_story_id or 0
+    stats = _topic_new_stats(saved, user, feed_ids, cursor)
     stories = Feed.find_feed_stories(
         feed_ids, saved.query, order=saved.order, offset=offset, limit=limit + 1, user=user
     )
@@ -272,19 +409,67 @@ def saved_search_results(request):
         permalink = (story.get("story_permalink") or "").strip()
         if not (permalink.startswith("http://") or permalink.startswith("https://")):
             permalink = ""
+        story_db_id = story.get("story_db_id") or 0
         payload.append(
             {
                 "story_hash": story["story_hash"],
                 "story_title": story.get("story_title") or "",
                 "story_permalink": permalink,
                 "story_feed_id": story.get("story_feed_id"),
+                "story_db_id": story_db_id,
+                "is_new": story_db_id > cursor,
                 "story_date": story["story_date"].isoformat() if story.get("story_date") else None,
                 "event": event_map.get(story["story_hash"]),
             }
         )
     return {
         "code": 0,
-        "topic": serialize_search(saved),
+        "topic": serialize_search(saved, user=user, with_new=True),
         "stories": payload,
         "has_more": has_more,
+        "new_count": stats["count"],
+        "new_source_count": stats["sources"],
+        "new_event_count": stats["events"],
+        "new_count_truncated": stats["truncated"],
+        "cursor_story_id": cursor,
+        "max_story_id": _topic_max_id(saved, user, feed_ids),
+    }
+
+
+@ajax_login_required
+@require_POST
+@json.json_view
+def mark_saved_search_seen(request):
+    """Advance only this user's topic cursor. Never marks subscription stories."""
+    user = get_user(request)
+    saved = SavedSearch.objects.filter(
+        user=user, pk=request.POST.get("id"), kind=SavedSearch.KIND_TOPIC
+    ).first()
+    if not saved:
+        return {"code": -1, "message": gettext("That topic no longer exists.")}
+    if not saved.active:
+        return {"code": -1, "message": gettext("Activate this topic before marking it seen.")}
+    feed_ids = _topic_feed_ids(saved, user)
+    if not feed_ids:
+        return {"code": 0, "search": serialize_search(saved, user=user, with_new=True)}
+
+    version = _topic_ensure_baseline(saved, user, feed_ids)
+    if saved.query_version != version:
+        return {"code": 0, "search": serialize_search(saved, user=user, with_new=True)}
+    try:
+        up_to_id = int(request.POST.get("up_to_id"))
+    except (TypeError, ValueError):
+        up_to_id = None
+    if up_to_id is not None and up_to_id < 0:
+        up_to_id = None
+    max_id = _topic_max_id(saved, user, feed_ids, cap_id=up_to_id)
+    cursor = max(saved.cursor_story_id or 0, max_id)
+    saved.cursor_story_id = cursor
+    saved.last_viewed_at = timezone.now()
+    saved.save(update_fields=["cursor_story_id", "last_viewed_at", "updated"])
+    return {
+        "code": 0,
+        "search": serialize_search(saved, user=user, with_new=True),
+        "cursor_story_id": cursor,
+        "message": gettext("Topic marked as seen."),
     }

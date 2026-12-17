@@ -404,6 +404,7 @@ NEWSBLUR.Views.TopicDialog = {
         if ($('.NB-topic-results-dialog').length) return;
         var html = '<div class="NB-topic-results-dialog">' +
             '<h2 class="NB-topic-title">' + _.escape(gettext('Topic results')) + '</h2>' +
+            '<div class="NB-topic-new-bar" hidden></div>' +
             '<div class="NB-topic-results-body">' + _.escape(gettext('Loading…')) + '</div>' +
             '<div class="NB-topic-actions"><button type="button" class="NB-modal-submit-button NB-modal-submit-grey NB-topic-close">' +
             _.escape(gettext('Close')) + '</button></div></div>';
@@ -425,11 +426,63 @@ NEWSBLUR.Views.TopicDialog = {
                 return;
             }
             $body.empty();
-            $body.append($('<div class="NB-topic-results-meta"></div>').text(
-                interpolate(gettext('%(count)s matching stories · updated %(updated)s'), {
-                    count: data.stories.length, updated: (data.topic.updated || '').slice(0, 16).replace('T', ' ')
+            var topic = data.topic || {};
+            var newCount = data.new_count || 0;
+            var $newBar = $('.NB-topic-new-bar').empty();
+            if (newCount > 0) {
+                $newBar.append($('<span></span>').text(
+                    interpolate(gettext('%(count)s new since you last looked · %(sources)s sources · %(events)s events'), {
+                        count: data.new_count_truncated ? '200+' : newCount,
+                        sources: data.new_source_count || 0,
+                        events: data.new_event_count || 0
+                    }, true)
+                ));
+                if (data.new_count_truncated) {
+                    $newBar.append($('<span class="NB-topic-new-truncated"></span>').text(gettext('Showing the newest 200 new matches.')));
+                }
+                $('<button type="button" class="NB-topic-mark-seen"></button>')
+                    .text(gettext('Mark as seen'))
+                    .on('click', function () {
+                        var $button = $(this).prop('disabled', true);
+                        $.post(NEWSBLUR.URLs['saved-search-mark-seen'], {
+                            id: topic.id, up_to_id: data.max_story_id
+                        }, function (result) {
+                            if (result && result.code === 0) {
+                                data.new_count = 0;
+                                data.new_source_count = 0;
+                                data.new_event_count = 0;
+                                newCount = 0;
+                                $body.find('.NB-topic-results-meta').text(
+                                    interpolate(gettext('%(count)s matching stories · %(new)s new · updated %(updated)s'), {
+                                        count: data.stories.length,
+                                        new: 0,
+                                        updated: (topic.updated || '').slice(0, 16).replace('T', ' ')
+                                    }, true)
+                                );
+                                $newBar.empty().text(gettext('No new stories since you last looked.'));
+                                $body.find('.NB-topic-result-new').removeClass('NB-topic-result-new');
+                                $body.find('.NB-topic-new-badge').remove();
+                            } else {
+                                $button.prop('disabled', false);
+                                $newBar.append($('<span class="NB-topic-error"></span>').text((result && result.message) || gettext('Could not mark this topic as seen.')));
+                            }
+                        }).fail(function () {
+                            $button.prop('disabled', false);
+                            $newBar.append($('<span class="NB-topic-error"></span>').text(gettext('Could not mark this topic as seen.')));
+                        });
+                    })
+                    .appendTo($newBar);
+            } else {
+                $newBar.text(gettext('No new stories since you last looked.'));
+            }
+            var $meta = $('<div class="NB-topic-results-meta"></div>').text(
+                interpolate(gettext('%(count)s matching stories · %(new)s new · updated %(updated)s'), {
+                    count: data.stories.length,
+                    new: newCount,
+                    updated: (topic.updated || '').slice(0, 16).replace('T', ' ')
                 }, true)
-            ));
+            );
+            $body.append($meta);
             var $ai = $('<button type="button" class="NB-topic-ai"></button>')
                 .text(gettext('Generate AI brief'))
                 .on('click', function () {
@@ -441,7 +494,7 @@ NEWSBLUR.Views.TopicDialog = {
                         dataType: 'json',
                         contentType: 'application/json',
                         headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
-                        data: JSON.stringify({kind: 'topic', topic_id: data.topic.id})
+                        data: JSON.stringify({kind: 'topic', topic_id: topic.id})
                     }).done(function (result) {
                         $button.prop('disabled', false);
                         var $result = $('<div class="NB-topic-ai-result"></div>');
@@ -460,21 +513,22 @@ NEWSBLUR.Views.TopicDialog = {
                 $('<button type="button" class="NB-topic-ask"></button>')
                     .text(gettext('Ask about this topic'))
                     .on('click', function () {
-                        NEWSBLUR.Views.AskDialog.open({kind: 'topic', topic_id: data.topic.id});
+                        NEWSBLUR.Views.AskDialog.open({kind: 'topic', topic_id: topic.id});
                     })
             );
+            $body.append(
+                $('<a class="NB-topic-brief NB-button"></a>')
+                    .attr('href', NEWSBLUR.URLs['briefs-workspace'] + '?new=1&topic_id=' + encodeURIComponent(topic.id))
+                    .text(gettext('Configure incremental brief'))
+            );
             var $share = $('<button type="button" class="NB-topic-share"></button>')
-                .text(gettext(data.topic.shared ? 'Copy shared link' : 'Share topic'))
-                .attr('data-id', data.topic.id);
+                .text(gettext(topic.shared ? 'Copy shared link' : 'Share topic'))
+                .attr('data-id', topic.id);
             $body.append($share);
-            if (data.topic.shared) {
+            if (topic.shared) {
                 $body.append($('<button type="button" class="NB-topic-revoke"></button>')
                     .text(gettext('Stop sharing'))
-                    .attr('data-id', data.topic.id));
-            }
-            if (!data.stories.length) {
-                $body.append($('<div class="NB-topic-empty"></div>').text(gettext('No matching stories yet.')));
-                return;
+                    .attr('data-id', topic.id));
             }
             $body.off('click.topic-share').on('click.topic-share', '.NB-topic-share', function () {
                 $.post(NEWSBLUR.URLs['share-saved-search'], {id: $(this).attr('data-id')}, function (shared) {
@@ -491,20 +545,69 @@ NEWSBLUR.Views.TopicDialog = {
                     }
                 });
             });
+            if (!data.stories.length) {
+                $body.append($('<div class="NB-topic-empty"></div>').text(gettext('No matching stories yet.')));
+                return;
+            }
+            var $researchBar = $('<div class="NB-topic-research-bar"></div>');
+            var $selectAll = $('<button type="button" class="NB-topic-select-all"></button>').text(gettext('Select all visible'));
+            var $research = $('<button type="button" class="NB-topic-research" disabled></button>').text(gettext('Research selected'));
+            var updateResearch = function () {
+                var count = $body.find('.NB-topic-research-check:checked').length;
+                $research.prop('disabled', !count).text(count
+                    ? interpolate(gettext('Research %(count)s selected'), {count: count}, true)
+                    : gettext('Research selected'));
+            };
+            $selectAll.on('click', function () {
+                var $checks = $body.find('.NB-topic-research-check');
+                var all = $checks.length && $checks.filter(':checked').length === $checks.length;
+                $checks.prop('checked', !all);
+                updateResearch();
+            });
+            $research.on('click', function () {
+                var hashes = [];
+                $body.find('.NB-topic-research-check:checked').each(function () {
+                    hashes.push($(this).val());
+                });
+                if (!hashes.length) return;
+                var base = $('#NB-search-app').data('search-page-url') || '/search/';
+                var encoded = encodeURIComponent(hashes.join(','));
+                window.location.href = base + '?hashes=' + encoded + '&selected=' + encoded;
+            });
+            $researchBar.append($selectAll).append($research);
+            $body.append($researchBar);
+            $body.on('change.topic-research', '.NB-topic-research-check', updateResearch);
             var $list = $('<ul class="NB-topic-results-list"></ul>');
             _.each(data.stories, function (story) {
                 var $item = $('<li></li>');
+                if (story.is_new) $item.addClass('NB-topic-result-new');
+                var $check = $('<input type="checkbox" class="NB-topic-research-check">')
+                    .attr('value', story.story_hash)
+                    .attr('aria-label', interpolate(gettext('Select %(title)s'), {title: story.story_title || gettext('Untitled')}, true));
+                $item.append($('<label class="NB-topic-result-check"></label>').append($check));
                 var $link = $('<a target="_blank" rel="noopener noreferrer"></a>')
                     .attr('href', story.story_permalink || '#')
                     .text(story.story_title || gettext('Untitled'));
                 if (!story.story_permalink) $link.removeAttr('href');
                 $item.append($link);
+                if (story.is_new) {
+                    $item.append($('<span class="NB-topic-new-badge"></span>').text(gettext('New')));
+                }
                 if (story.event) {
                     $item.append($('<span class="NB-topic-event"></span>').text(
                         interpolate(gettext('%(count)s reports · %(sources)s sources'), {
                             count: story.event.story_count, sources: story.event.source_count
                         }, true)
                     ));
+                    $item.append($('<button type="button" class="NB-topic-event-open"></button>')
+                        .text(gettext('Event timeline'))
+                        .on('click', function () {
+                            var storyHash = story.story_hash;
+                            $.modal.close();
+                            _.delay(function () {
+                                NEWSBLUR.Views.EventBrowser.open_event(storyHash);
+                            }, 120);
+                        }));
                 }
                 $list.append($item);
             });
@@ -557,6 +660,29 @@ NEWSBLUR.Views.EventBrowser = {
                 });
                 _.defer(function () { $.modal.resize(); });
                 NEWSBLUR.Views.EventBrowser.load();
+            }
+        });
+    },
+
+    open_event: function (storyHash) {
+        if (!storyHash || $('.NB-event-browser').length) return;
+        var html = '' +
+            '<div class="NB-event-browser">' +
+            '  <h2 class="NB-topic-title">' + _.escape(gettext('Event timeline')) + '</h2>' +
+            '  <div class="NB-event-browser-list">' + _.escape(gettext('Loading…')) + '</div>' +
+            '  <div class="NB-topic-actions"><button type="button" class="NB-modal-submit-button NB-modal-submit-grey NB-event-close">' +
+            _.escape(gettext('Close')) + '</button></div>' +
+            '</div>';
+        $.modal(html, {
+            minWidth: 620, maxWidth: 620, overlayClose: true,
+            onOpen: function (dialog) {
+                dialog.container.addClass('NB-modal');
+                $(dialog.overlay[0]).show();
+                $(dialog.container[0]).show();
+                $(dialog.data[0]).show();
+                $(dialog.data[0]).on('click', '.NB-event-close', function () { $.modal.close(); });
+                _.defer(function () { $.modal.resize(); });
+                NEWSBLUR.Views.EventBrowser.open_cluster('', storyHash);
             }
         });
     },
@@ -958,8 +1084,9 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
                 $(dialog.container[0]).show();
                 $(dialog.data[0]).show();
                 self.bind(dialog);
+                if (schedule && schedule.topic_id) $(dialog.data[0]).data('prefill-topic', schedule.topic_id);
                 self.load(dialog, function () {
-                    if (schedule === 'new') self.new(dialog);
+                    if (schedule === 'new' || (schedule && schedule.new)) self.new(dialog, schedule.topic_id);
                     else if (schedule) self.edit(dialog, schedule.id || schedule);
                 });
                 _.defer(function () { $.modal.resize(); });
@@ -1040,7 +1167,7 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.find('.NB-brief-topic').toggle(kind === 'topic');
     },
 
-    new: function (dialog) {
+    new: function (dialog, topicId) {
         var $dialog = $(dialog.data[0]);
         $dialog.find('form.NB-brief-form')[0].reset();
         $dialog.find('input[name=id]').val('');
@@ -1051,9 +1178,33 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         $dialog.find('.NB-brief-submit').text(gettext('Save paused brief'));
         $dialog.find('.NB-brief-delete-form').attr('hidden', 'hidden').removeAttr('data-id');
         $dialog.find('.NB-brief-message').text('');
+        if (topicId) {
+            $dialog.data('prefill-topic', topicId);
+            $dialog.find('select[name=scope_kind]').val('topic');
+        }
         this.scope_fields($dialog);
+        this.apply_topic_prefill($dialog);
         this.show_form(dialog);
         $dialog.find('input[name=name]').trigger('focus');
+    },
+
+    apply_topic_prefill: function ($dialog) {
+        var topicId = $dialog.data('prefill-topic');
+        if (!topicId) return;
+        var $topic = $dialog.find('select[name=topic_id]');
+        var $option = $topic.find('option').filter(function () { return this.value === String(topicId); }).first();
+        if (!$option.length) return;
+        $topic.val(String(topicId));
+        $dialog.find('select[name=scope_kind]').val('topic');
+        if (!$dialog.find('input[name=name]').val()) {
+            $dialog.find('input[name=name]').val(($option.attr('data-name') || $option.text()).slice(0, 128));
+        }
+        $dialog.find('.NB-brief-form-hint').text(
+            interpolate(gettext('This brief will use the topic “%(topic)s”. It starts paused and only runs after you enable it.'), {
+                topic: $option.text()
+            }, true)
+        );
+        this.scope_fields($dialog);
     },
 
     edit: function (dialog, id) {
@@ -1179,8 +1330,13 @@ NEWSBLUR.Views.ScheduledDigestDialog = {
         var $topic = $dialog.find('select[name=topic_id]').empty().append('<option value="">' + gettext('Choose a topic') + '</option>');
         $.get(NEWSBLUR.URLs['load-saved-searches'], function (saved) {
             _.each((saved && saved.searches) || [], function (topic) {
-                if (topic.kind === 'topic') $topic.append($('<option></option>').val(topic.id).text(topic.query));
+                if (topic.kind === 'topic') {
+                    $topic.append($('<option></option>').val(topic.id)
+                        .attr('data-name', topic.name || '')
+                        .text((topic.name || topic.query) + (topic.name && topic.query ? ' · ' + topic.query : '')));
+                }
             });
+            NEWSBLUR.Views.ScheduledDigestDialog.apply_topic_prefill($dialog);
         });
     },
 

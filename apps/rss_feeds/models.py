@@ -2516,6 +2516,7 @@ class Feed(models.Model):
 
         story = {}
         story["story_hash"] = getattr(story_db, "story_hash", None)
+        story["story_db_id"] = story_db.pk
         story["story_tags"] = story_db.story_tags or []
         story_date = story_db.story_date or datetime.datetime.now()
         story["story_date"] = story_date.replace(tzinfo=None)
@@ -4448,6 +4449,13 @@ class MStarredStory(LegacyDocument):
     user_tags = models.JSONField(default=list, blank=True)
     highlights = models.JSONField(default=list, blank=True)
     image_urls = models.JSONField(default=list, blank=True)
+    # Normalized, owner-only search material derived by save().  The saved
+    # story body is compressed into story_content_z, so SQL cannot search the
+    # raw story_content column; these fields keep matching/counting/ordering on
+    # one exact predicate and are backfilled by migration 0009.
+    search_text = models.TextField(default="", blank=True)
+    search_notes = models.TextField(default="", blank=True)
+    search_tags = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "starred_stories"
@@ -4468,6 +4476,38 @@ class MStarredStory(LegacyDocument):
             username = "[deleted]"
         return "%s: %s (%s)" % (username, self.story_title[:20], self.story_feed_id)
 
+    def _search_index_values(self):
+        raw = self.story_content or ""
+        if self.story_content_z:
+            try:
+                raw = zlib.decompress(bytes(self.story_content_z)).decode("utf-8", "replace")
+            except (TypeError, ValueError, zlib.error):
+                raw = ""
+        body = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw or "")
+        body = html_module.unescape(re.sub(r"(?s)<[^>]+>", " ", body))
+        body = re.sub(r"\s+", " ", body).strip().lower()
+        note_parts = []
+        if (self.user_notes or "").strip():
+            note_parts.append(self.user_notes.strip())
+        for highlight in self.highlights or []:
+            if not isinstance(highlight, dict):
+                continue
+            quote = str(highlight.get("quote") or "").strip()
+            note = str(highlight.get("note") or "").strip()
+            if quote:
+                note_parts.append(quote)
+            if note:
+                note_parts.append(note)
+        notes = re.sub(r"\s+", " ", " ".join(note_parts)).strip().lower()
+        tags = sorted({
+            str(tag).strip().lower()[:64]
+            for tag in (self.user_tags or [])
+            if str(tag).strip()
+        })
+        title = re.sub(r"\s+", " ", self.story_title or "").strip().lower()
+        text = " ".join(piece for piece in (title, body, notes, " ".join(tags)) if piece)
+        return {"search_text": text, "search_notes": notes, "search_tags": tags}
+
     def save(self, *args, **kwargs):
         if self.story_content:
             self.story_content_z = zlib.compress(smart_bytes(self.story_content))
@@ -4477,6 +4517,12 @@ class MStarredStory(LegacyDocument):
             self.story_original_content = None
         self.story_hash = self.feed_guid_hash
         self.starred_updated = datetime.datetime.now()
+        for field, value in self._search_index_values().items():
+            setattr(self, field, value)
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+                "search_text", "search_notes", "search_tags", "story_hash", "starred_updated",
+            }
 
         return super(MStarredStory, self).save(*args, **kwargs)
 

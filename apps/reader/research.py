@@ -8,12 +8,47 @@ the feed is no longer subscribed.
 """
 
 import copy
+import hashlib
 
 from apps.reader import ai_content, ai_inputs
 
 
 MAX_SELECTED = 20
 MAX_NOTES_CHARS = 1200
+NOTES_POLICY_VERSION = "r22-notes-v1"
+CONTEXT_VERSION = "r22-context-v1"
+
+
+def digest_text(value):
+    return hashlib.sha256((value or "").encode("utf-8")).hexdigest()
+
+
+def prior_context_may_contain_notes(options):
+    """Conservative answer for old answers whose provenance is unknown."""
+    options = options or {}
+    if "context_notes_included" in options:
+        return bool(options.get("context_notes_included"))
+    return True
+
+
+def followup_context(parent, include_notes):
+    """Decide whether a parent answer may be quoted into this follow-up."""
+    parent_may_have_notes = prior_context_may_contain_notes(parent.options or {})
+    if include_notes or not parent_may_have_notes:
+        return {
+            "parent_id": parent.pk,
+            "previous_included": True,
+            "context_reset": False,
+            "context_reset_reason": "",
+            "previous_digest": digest_text(parent.overview or ""),
+        }
+    return {
+        "parent_id": parent.pk,
+        "previous_included": False,
+        "context_reset": True,
+        "context_reset_reason": "notes_disabled",
+        "previous_digest": "",
+    }
 
 
 class ResearchStory:
@@ -26,6 +61,7 @@ class ResearchStory:
 
     def __init__(self, base, note="", saved=False, in_library=True):
         self._base = base
+        self._research_notes_hash = digest_text(note) if note else ""
         self._research_base = base
         self.story_hash = getattr(base, "story_hash", "") or ""
         self.story_title = getattr(base, "story_title", "") or ""
@@ -105,6 +141,7 @@ def load_selected_groups(user, hashes, include_notes=False):
         "with_notes": 0,
         "include_notes": bool(include_notes),
         "truncated": False,
+        "notes_fingerprints": {},
     }
     ordered = []
     for story_hash in selected:
@@ -118,6 +155,8 @@ def load_selected_groups(user, hashes, include_notes=False):
         note = _note_for(saved, include_notes) if saved is not None else ""
         if note:
             stats["with_notes"] += 1
+        if include_notes:
+            stats["notes_fingerprints"][story_hash] = digest_text(note)
         wrapped = ResearchStory(
             base if base is not None else saved,
             note=note,
@@ -168,7 +207,10 @@ def groups_from_manifest(manifest, user, include_notes=None):
         user, hashes, include_notes=bool(include_notes)
     )
     expected = manifest.get("fingerprints") or {}
+    notes_expected = filters.get("notes_fingerprints") or {}
     changed = set()
+    notes_changed = set()
+    notes_added = set()
     for group in groups:
         kept = []
         for story in group["stories"]:
@@ -176,17 +218,27 @@ def groups_from_manifest(manifest, user, include_notes=None):
             if wanted and wanted != ai_inputs.content_fingerprint(story):
                 changed.add(story.story_hash)
                 continue
+            if include_notes:
+                if not isinstance(notes_expected, dict) or story.story_hash not in notes_expected:
+                    notes_added.add(story.story_hash)
+                elif notes_expected.get(story.story_hash) != story._research_notes_hash:
+                    notes_changed.add(story.story_hash)
+                    continue
             kept.append(story)
         group["stories"] = kept
     groups = [group for group in groups if group["stories"]]
     if changed:
         stats["changed"] = len(changed)
         stats["authorized"] = max(0, stats.get("authorized", 0) - len(changed))
+    if notes_changed:
+        stats["notes_changed"] = len(notes_changed)
+    if notes_added:
+        stats["notes_added"] = len(notes_added)
     stats["used"] = sum(len(group["stories"]) for group in groups)
     return groups, stats
 
 
-def build_manifest(user, groups, question, include_notes, stats):
+def build_manifest(user, groups, question, include_notes, stats, context=None):
     """Build the existing versioned manifest shape for a research selection."""
     from django.utils import timezone
 
@@ -208,6 +260,15 @@ def build_manifest(user, groups, question, include_notes, stats):
             "include_notes": bool(include_notes),
             "selected": stats.get("selected", 0),
             "saved_only": stats.get("saved_only", 0),
+            "context_version": CONTEXT_VERSION,
+            "notes_policy": NOTES_POLICY_VERSION,
+            "context_notes_included": bool(include_notes),
+            "parent_id": (context or {}).get("parent_id"),
+            "previous_included": bool((context or {}).get("previous_included")),
+            "previous_digest": (context or {}).get("previous_digest") or "",
+            "context_reset": bool((context or {}).get("context_reset")),
+            "context_reset_reason": (context or {}).get("context_reset_reason") or "",
+            "notes_fingerprints": dict(stats.get("notes_fingerprints") or {}) if include_notes else {},
         },
         matched_count=stats.get("selected", 0),
         selection_limit=MAX_SELECTED,

@@ -7,6 +7,7 @@ prompt and cache helpers live in apps.reader.ai_summary.
 """
 
 import functools
+import hashlib
 import json as jsonlib
 import secrets
 import time
@@ -1408,54 +1409,59 @@ def ai_research_stream(request):
     if not _ai_worker_enabled():
         return failed(_("the AI worker is not running; research needs it"))
 
-    question = (payload.get("question") or "").strip()
+    question = payload.get("question")
+    if not isinstance(question, str):
+        return failed(_("Ask a question between 3 and 500 characters."))
+    question = question.strip()
     if not (3 <= len(question) <= 500):
         return failed(_("Ask a question between 3 and 500 characters."))
 
-    client_job_id = str(payload.get("client_job_id") or "")[:80]
-    if client_job_id:
-        from django.core.cache import cache
-
-        existing_id = cache.get("ai-research-client:%s:%s" % (request.user.pk, client_job_id))
-        if existing_id:
-            existing = AIDigest.objects.filter(
-                pk=existing_id, user=request.user, input_kind="research"
-            ).first()
-            if existing is not None:
-                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+    if "include_notes" in payload and not isinstance(payload.get("include_notes"), bool):
+        return failed(_("include_notes must be true or false."))
+    include_notes = payload.get("include_notes") is True
 
     from apps.reader import research
 
     parent_id = payload.get("parent_id")
     parent = None
+    context = {
+        "parent_id": None, "previous_included": False,
+        "context_reset": False, "context_reset_reason": "",
+    }
     if parent_id not in (None, ""):
+        if isinstance(parent_id, bool):
+            return failed(_("That research answer is not available."))
+        try:
+            parent_id = int(parent_id)
+        except (TypeError, ValueError):
+            return failed(_("That research answer is not available."))
+        if parent_id <= 0:
+            return failed(_("That research answer is not available."))
         try:
             parent = AIDigest.objects.get(
-                pk=int(parent_id), user=request.user, input_kind="research"
+                pk=parent_id, user=request.user, input_kind="research", status="done"
             )
-        except (AIDigest.DoesNotExist, TypeError, ValueError):
+        except AIDigest.DoesNotExist:
             return failed(_("That research answer is not available."))
-        manifest = parent.input_manifest or {}
-        if "include_notes" in payload:
-            include_notes = bool(payload.get("include_notes"))
-        else:
-            include_notes = bool((parent.options or {}).get("include_notes"))
-        # The frozen story set stays fixed, but the current notes toggle must
-        # reach the worker and the prompt cache identity.
-        manifest = dict(manifest)
-        manifest["filters"] = {
-            **(manifest.get("filters") or {}), "include_notes": include_notes,
-        }
-        manifest["selection"] = {
-            **(manifest.get("selection") or {}), "include_notes": include_notes,
-        }
+
+    if parent is not None:
+        manifest = dict(parent.input_manifest or {})
         groups, stats = research.groups_from_manifest(
             manifest, request.user, include_notes=include_notes
         )
+        expected_count = len(manifest.get("story_hashes") or [])
+        if stats.get("changed") or stats.get("notes_changed") or stats.get("used", 0) != expected_count:
+            return failed(_(
+                "The selected documents or your notes changed. Start a new research question to confirm the new scope."
+            ))
         if not groups:
             return failed(_("The selected documents are no longer available."))
+        context = research.followup_context(parent, include_notes)
         coverage = (parent.options or {}).get("coverage") or _("selected documents")
-        selected_count = len(manifest.get("story_hashes") or [])
+        selected_count = expected_count
+        manifest = research.build_manifest(
+            request.user, groups, question, include_notes, stats, context=context
+        )
     else:
         selected = payload.get("selected_hashes") or payload.get("hashes") or []
         if not isinstance(selected, list):
@@ -1465,14 +1471,13 @@ def ai_research_stream(request):
             return failed(_("Select at least one document."))
         if len(selected) > research.MAX_SELECTED:
             return failed(_("Select at most %(count)s documents.") % {"count": research.MAX_SELECTED})
-        include_notes = bool(payload.get("include_notes"))
         groups, stats = research.load_selected_groups(
             request.user, selected, include_notes=include_notes
         )
         if not groups:
             return failed(_("None of the selected documents are available to this account."))
         manifest = research.build_manifest(
-            request.user, groups, question, include_notes, stats
+            request.user, groups, question, include_notes, stats, context=context
         )
         coverage = _("selected documents")
         selected_count = len(manifest.get("story_hashes") or [])
@@ -1483,15 +1488,38 @@ def ai_research_stream(request):
 
     from django.core.cache import cache
 
-    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
-    cooldown_key = "ai-research-cooldown:%s" % request.user.pk
-    if cooldown and not cache.add(cooldown_key, 1, cooldown):
-        return failed(_("one question at a time, try again shortly"), retry_after=cooldown)
+    client_job_id = str(payload.get("client_job_id") or "")[:80]
+    if client_job_id:
+        idempotency = hashlib.sha256(jsonlib.dumps({
+            "question": question,
+            "parent_id": parent.pk if parent else None,
+            "selected": sorted(manifest.get("story_hashes") or []),
+            "include_notes": include_notes,
+            "refresh": bool(payload.get("refresh")),
+            "manifest_key": ai_inputs.manifest_key(manifest),
+            "context_version": research.CONTEXT_VERSION,
+            "notes_fingerprints": (manifest.get("filters") or {}).get("notes_fingerprints") or {},
+        }, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+        cache_key = "ai-research-client:%s:%s:%s" % (
+            request.user.pk, client_job_id, idempotency
+        )
+        existing_id = cache.get(cache_key)
+        if existing_id:
+            existing = AIDigest.objects.filter(
+                pk=existing_id, user=request.user, input_kind="research"
+            ).first()
+            if existing is not None:
+                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
 
     refresh = bool(payload.get("refresh"))
     duplicate = None if refresh else _active_duplicate(request.user, "research", manifest)
     if duplicate:
         return _stream(_digest_event_generator(duplicate.pk, request.user.pk, 0))
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    cooldown_key = "ai-research-cooldown:%s" % request.user.pk
+    if cooldown and not cache.add(cooldown_key, 1, cooldown):
+        return failed(_("one question at a time, try again shortly"), retry_after=cooldown)
 
     config = ai_summary.get_config()
     output_limit = int(config.max_tokens or 0)
@@ -1512,6 +1540,11 @@ def ai_research_stream(request):
             "include_notes": include_notes,
             "scope": "research",
             "parent_id": parent.pk if parent else None,
+            "context_notes_included": bool(include_notes),
+            "context_reset": bool(context.get("context_reset")),
+            "context_reset_reason": context.get("context_reset_reason") or "",
+            "previous_included": bool(context.get("previous_included")),
+            "notes_policy": research.NOTES_POLICY_VERSION,
             "selection": stats,
             "selected_count": selected_count,
             "stream": True,
@@ -1529,9 +1562,7 @@ def ai_research_stream(request):
         status="pending",
     )
     if client_job_id:
-        cache.set(
-            "ai-research-client:%s:%s" % (request.user.pk, client_job_id), digest.pk, 60 * 60
-        )
+        cache.set(cache_key, digest.pk, 60 * 60)
     digest_stream.clear(digest.pk)
     digest_stream.publish(digest.pk, {
         "type": "accepted",
@@ -1541,6 +1572,9 @@ def ai_research_stream(request):
         "feed_count": len(groups),
         "coverage": coverage,
         "selection": stats,
+        "include_notes": include_notes,
+        "context_reset": bool(context.get("context_reset")),
+        "context_reset_reason": context.get("context_reset_reason") or "",
         "output_limit": output_limit,
         "budget_hint": budget_hint,
         "window_hours": 0,

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import zlib
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -216,6 +217,11 @@ class UnifiedSearchTests(TestCase):
                 story_hash="old:%03d" % index,
                 user_notes="unique-old-needle" if index == 0 else "",
                 highlights=[],
+                search_text=(
+                    "Archived item %03d Common archived body %03d. %s"
+                    % (index, index, "unique-old-needle" if index == 0 else "")
+                ).lower(),
+                search_notes="unique-old-needle" if index == 0 else "",
             ))
         MStarredStory.objects.bulk_create(rows)
 
@@ -233,9 +239,43 @@ class UnifiedSearchTests(TestCase):
         self.assertTrue(first["has_more"])
         self.assertEqual(first["results"][0]["story_hash"], "old:204")
 
+    def test_saved_search_handles_more_than_1000_compressed_rows_with_exact_count(self):
+        rows = []
+        base = datetime.datetime(2024, 1, 1, 9, 0, 0)
+        for index in range(1100):
+            body = "Bulkneedle compressed body %04d." % index
+            rows.append(MStarredStory(
+                user_id=self.user.pk,
+                starred_date=base + datetime.timedelta(minutes=index),
+                story_feed_id=self.feed.pk,
+                story_date=base + datetime.timedelta(minutes=index),
+                story_title="Bulk saved %04d" % index,
+                story_guid="bulk-%04d" % index,
+                story_hash="bulk:%04d" % index,
+                story_content_z=zlib.compress(body.encode("utf-8")),
+                story_content=None,
+                user_notes="bulk-unique-needle" if index == 0 else "",
+                highlights=[],
+                search_text=("Bulk saved %04d %s %s" % (
+                    index, body, "bulk-unique-needle" if index == 0 else ""
+                )).lower(),
+                search_notes="bulk-unique-needle" if index == 0 else "",
+            ))
+        MStarredStory.objects.bulk_create(rows, batch_size=200)
+
+        unique = self.search(q="bulk-unique-needle", scope="saved")
+        self.assertEqual(unique["candidate_count"], 1)
+        self.assertEqual([row["story_hash"] for row in unique["results"]], ["bulk:0000"])
+        last = self.search(q="bulkneedle", scope="saved", page_size=20, page=55)
+        self.assertEqual(last["candidate_count"], 1100)
+        self.assertEqual(len(last["results"]), 20)
+        self.assertFalse(last["has_more"])
+        self.assertTrue(last["total_is_bounded"] is False)
+
     def test_legacy_saved_tags_are_filterable(self):
         self.save(self.story)
         MStarredStory.objects.filter(user_id=self.user.pk, story_hash=self.story.story_hash).update(user_tags=["legacy-tag"])
+        MStarredStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash).save()
         data = self.search(q="substations", tag="legacy-tag")
         self.assertIn(self.story.story_hash, [row["story_hash"] for row in data["results"]])
         self.assertIn("legacy-tag", [row["tag"] for row in data["tags"]])
@@ -247,3 +287,46 @@ class UnifiedSearchTests(TestCase):
         self.assertEqual(data["results"], [])
         own = self.search(q="private", scope="all")
         self.assertEqual([row["story_hash"] for row in own["results"]], [self.private_story.story_hash])
+    def test_saved_search_reads_compressed_body_and_ignores_json_structure(self):
+        story = MStarredStory.objects.create(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_date=datetime.datetime(2026, 8, 1, 9, 0, 0),
+            story_title="Compressed saved item",
+            story_guid="compressed-saved-1",
+            story_content="<p>Compressed-body-needle lives only in zlib storage.</p>",
+            user_tags=["opaque"],
+            user_notes="",
+            highlights=[],
+        )
+        story.story_hash = "compressed:0001"
+        story.save()
+        self.assertIsNone(story.story_content)
+        self.assertTrue(story.story_content_z)
+        found = self.search(q="compressed-body-needle", scope="saved")
+        self.assertEqual(found["candidate_count"], 1)
+        self.assertEqual([row["story_hash"] for row in found["results"]], [story.story_hash])
+        self.assertNotIn("user_tags", found["results"][0]["evidence"][0]["text"])
+        structure = self.search(q="user_tags", scope="saved")
+        self.assertEqual(structure["results"], [])
+        self.assertEqual(structure["candidate_count"], 0)
+
+    def test_saved_search_terms_are_and_across_title_body_and_notes(self):
+        self.save(self.story)
+        found = self.search(q="Grid substations follow", scope="saved")
+        self.assertEqual(found["candidate_count"], 1)
+        self.assertEqual(found["results"][0]["story_hash"], self.story.story_hash)
+        missing = self.search(q="Grid substations absentterm", scope="saved")
+        self.assertEqual(missing["candidate_count"], 0)
+        self.assertEqual(missing["results"], [])
+
+    def test_explicit_hash_selection_limits_mixed_and_saved_results(self):
+        self.save(self.story)
+        selected = self.search(hashes=self.second.story_hash, scope="all")
+        self.assertEqual([row["story_hash"] for row in selected["results"]], [self.second.story_hash])
+        self.assertEqual(selected["filters"]["hashes"], [self.second.story_hash])
+        saved_selected = self.search(hashes=self.story.story_hash, scope="saved")
+        self.assertEqual([row["story_hash"] for row in saved_selected["results"]], [self.story.story_hash])
+        other_saved = self.search(hashes=self.second.story_hash, scope="saved")
+        self.assertEqual(other_saved["results"], [])
+        self.assertEqual(other_saved["candidate_count"], 0)

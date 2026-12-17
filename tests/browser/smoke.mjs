@@ -1063,6 +1063,77 @@ if (process.env.SMOKE_R21 === '1') {
   });
 }
 
+if (process.env.SMOKE_R22 === '1') {
+  flow('following a search topic opens new-topic controls and prefills its incremental brief', async (browser) => {
+    await browser.navigate(`${BASE_URL}/search/?q=grid&scope=saved`);
+    await browser.waitFor('document.querySelector(".NB-search-result")', {
+      describe: 'a saved search result before following',
+    });
+    await browser.evaluate('document.getElementById("NB-search-follow").click()');
+    await browser.waitFor('!document.getElementById("NB-search-follow-panel").hidden', {
+      describe: 'the follow-topic panel',
+    });
+    await browser.evaluate(`(() => {
+      const name = document.getElementById('NB-search-follow-name');
+      name.value = 'Smoke R22 topic';
+      document.getElementById('NB-search-follow-save').click();
+    })()`);
+    await browser.waitFor('document.querySelector(".NB-topic-results-dialog") && document.querySelector(".NB-topic-research-check")', {
+      describe: 'the saved topic dialog with a result',
+    });
+    const topic = await browser.evaluate(`(() => {
+      const dialog = document.querySelector('.NB-topic-results-dialog');
+      const brief = dialog.querySelector('.NB-topic-brief');
+      const params = brief ? new URL(brief.getAttribute('href'), location.origin).searchParams : null;
+      return {
+        newBar: (dialog.querySelector('.NB-topic-new-bar') || {}).innerText || '',
+        briefHref: brief ? brief.getAttribute('href') : '',
+        topicId: params ? params.get('topic_id') : '',
+        checks: dialog.querySelectorAll('.NB-topic-research-check').length,
+        eventButtons: dialog.querySelectorAll('.NB-topic-event-open').length,
+      };
+    })()`);
+    assert(/No new stories since you last looked|自上次查看以来没有新文章/.test(topic.newBar), 'a first topic view should have an explicit baseline: ' + topic.newBar);
+    assert(topic.topicId && /new=1/.test(topic.briefHref), 'topic brief link did not carry new=1 and topic_id: ' + topic.briefHref);
+    assert(topic.checks >= 1, 'topic results have no research selection controls');
+    await browser.evaluate('document.querySelector(".NB-topic-research-check").click()');
+    await browser.evaluate('document.querySelector(".NB-topic-research").click()');
+    await browser.waitFor('location.pathname.indexOf("/search") === 0 && /[?&]hashes=/.test(location.search) && document.querySelector(".NB-search-result")', {
+      describe: 'the search page preselected from a topic',
+    });
+    const selected = await browser.evaluate(`(() => ({
+      url: location.href,
+      selected: document.querySelectorAll('.NB-search-check:checked').length,
+      hasPanel: Boolean(document.querySelector('.NB-search-follow-panel')),
+    }))()`);
+    assert(/[?&]selected=/.test(selected.url), 'topic research redirect lost the selected hash list: ' + selected.url);
+    assert(selected.selected >= 1, 'topic research redirect did not preselect the visible document');
+
+    await browser.navigate(`${BASE_URL}${topic.briefHref}`);
+    await browser.waitFor('document.querySelector(".NB-brief-dialog") && !document.querySelector(".NB-brief-form").hidden && document.querySelector("select[name=topic_id]") && document.querySelector("select[name=topic_id]").value', {
+      describe: 'the brief form opened from a topic with its topic loaded',
+    });
+    const brief = await browser.evaluate(`(() => {
+      const form = document.querySelector('.NB-brief-form');
+      const scope = form.querySelector('select[name=scope_kind]');
+      const topicSelect = form.querySelector('select[name=topic_id]');
+      const hint = form.querySelector('.NB-brief-form-hint');
+      return {
+        scope: scope ? scope.value : '',
+        topicId: topicSelect ? topicSelect.value : '',
+        name: form.querySelector('input[name=name]') ? form.querySelector('input[name=name]').value : '',
+        hint: hint ? hint.innerText : '',
+        active: form.querySelector('input[name=active]') ? form.querySelector('input[name=active]').checked : null,
+      };
+    })()`);
+    assert(brief.scope === 'topic', 'brief prefill did not select topic scope: ' + JSON.stringify(brief));
+    assert(brief.topicId === topic.topicId, 'brief prefill did not select the followed topic: ' + JSON.stringify(brief));
+    assert(brief.name && /Smoke R22 topic/.test(brief.name), 'brief prefill did not carry the topic name: ' + brief.name);
+    assert(/starts paused|暂停状态/i.test(brief.hint), 'brief prefill did not explain that it starts paused: ' + brief.hint);
+    assert(brief.active !== true, 'topic brief prefill unexpectedly enabled a schedule');
+  });
+}
+
 
 async function main() {
   const browser = await openBrowser();

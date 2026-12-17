@@ -5,7 +5,7 @@
 {% block app_section %}{% trans "Search" %}{% endblock %}
 
 {% block app_content %}
-<div class="NB-search-app" id="NB-search-app" data-search-url="{% url 'unified-search' %}">
+<div class="NB-search-app" id="NB-search-app" data-search-url="{% url 'unified-search' %}" data-search-page-url="{% url 'search-page' %}">
   <header class="NB-search-head">
     <p class="NB-app-kicker">{% trans "Your library" %}</p>
     <h1>{% trans "Search your reading" %}</h1>
@@ -27,6 +27,24 @@
     <button type="button" class="NB-search-scope" data-scope="saved" aria-pressed="false">{% trans "Saved" %}</button>
     <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
   </div>
+
+  <div class="NB-search-follow-bar">
+    <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow">{% trans "Follow this topic" %}</button>
+    <span class="NB-search-follow-hint">{% trans "Private by default. Re-runs on demand; no AI call." %}</span>
+  </div>
+  <section class="NB-search-follow-panel" id="NB-search-follow-panel" hidden aria-labelledby="NB-search-follow-title">
+    <h2 id="NB-search-follow-title">{% trans "Follow this topic" %}</h2>
+    <label class="NB-search-follow-name">{% trans "Name" %}
+      <input id="NB-search-follow-name" type="text" maxlength="128" />
+    </label>
+    <p class="NB-search-follow-summary" id="NB-search-follow-query"></p>
+    <p class="NB-search-follow-summary" id="NB-search-follow-scope"></p>
+    <div class="NB-search-follow-actions">
+      <button type="button" class="NB-button NB-button-primary" id="NB-search-follow-save">{% trans "Save topic" %}</button>
+      <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow-cancel">{% trans "Cancel" %}</button>
+      <span class="NB-search-follow-status" id="NB-search-follow-status" role="status"></span>
+    </div>
+  </section>
 
   <details class="NB-search-filters" id="NB-search-filters">
     <summary>{% trans "Filters" %}</summary>
@@ -54,6 +72,7 @@
   </details>
 
   <p class="NB-search-count" id="NB-search-count" aria-live="polite"></p>
+  <button type="button" class="NB-button NB-button-quiet NB-search-all-saved" id="NB-search-all-saved" hidden>{% trans "Search all saved" %}</button>
 
   <div class="NB-search-selectbar" id="NB-search-selectbar">
     <span class="NB-search-selected-count" id="NB-search-selected-count" aria-live="polite">{% trans "No documents selected" %}</span>
@@ -82,6 +101,7 @@
     </label>
     <p class="NB-research-notes-hint">{% trans "Private notes stay out of AI requests unless you tick this box." %}</p>
     <p class="NB-research-budget" id="NB-research-budget" hidden></p>
+    <p class="NB-research-budget NB-research-context-notice" id="NB-research-context-notice" hidden></p>
 
     <form class="NB-research-form" id="NB-research-form">
       <label for="NB-research-question" id="NB-research-question-label">{% trans "Question" %}</label>

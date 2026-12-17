@@ -8672,3 +8672,87 @@ msgstr "另有 %(count)s 篇因字符预算未发送给模型。"
 
 msgid "%(count)s skipped (unavailable or outside your library)."
 msgstr "已跳过 %(count)s 篇（不可用或不在你的资料库中）。"
+
+#: R22
+msgid "%(count)s matching stories · %(new)s new · updated %(updated)s"
+msgstr "%(count)s 篇匹配文章 · 新增 %(new)s 篇 · 更新于 %(updated)s"
+
+#: R22
+msgid "%(count)s new since you last looked · %(sources)s sources · %(events)s events"
+msgstr "自上次查看以来新增 %(count)s 篇 · %(sources)s 个来源 · %(events)s 个事件"
+
+#: R22
+msgid "AI worker unavailable"
+msgstr "AI 工作进程不可用"
+
+#: R22
+msgid "Budget blocked"
+msgstr "预算受阻"
+
+#: R22
+msgid "Configure incremental brief"
+msgstr "配置增量简报"
+
+#: R22
+msgid "Could not load topics and events. All subscriptions and the current feed still work."
+msgstr "无法加载主题和事件。全部订阅和当前订阅源仍可用。"
+
+#: R22
+msgid "Could not mark this topic as seen."
+msgstr "无法将此主题标记为已读。"
+
+#: R22
+msgid "Event timeline"
+msgstr "事件时间线"
+
+#: R22
+msgid "Mark as seen"
+msgstr "标记为已读"
+
+#: R22
+msgid "New"
+msgstr "新"
+
+#: R22
+msgid "No new stories since you last looked."
+msgstr "自上次查看以来没有新文章。"
+
+#: R22
+msgid "Research %(count)s selected"
+msgstr "研究已选 %(count)s 篇"
+
+#: R22
+msgid "Research selected"
+msgstr "研究所选文章"
+
+#: R22
+msgid "Select all visible"
+msgstr "全选当前可见"
+
+#: R22
+msgid "Showing the newest 200 new matches."
+msgstr "仅显示最新 200 篇新匹配。"
+
+#: R22
+msgid "This brief will use the topic “%(topic)s”. It starts paused and only runs after you enable it."
+msgstr "此简报将使用主题“%(topic)s”。它初始为暂停状态，仅在你启用后运行。"
+
+#: R22
+msgid "e.g. OpenAI GPT-5"
+msgstr "例如 OpenAI GPT-5"
+
+#: R22
+msgid "e.g. giveaway"
+msgstr "例如 giveaway"
+#: R22
+msgid "Notes are off for this follow-up. Previous model context was discarded and this answer starts from public articles only; data already sent in earlier requests cannot be recalled."
+msgstr "本次追问已关闭笔记授权：上一轮模型上下文已丢弃，仅使用公开文章重新开始；此前已发送给提供方的数据无法回收。"
+
+
+#: R22
+msgid "%(shown)s shown · %(total)s+ candidates (bounded window)"
+msgstr "显示 %(shown)s 条 · 本窗口内至少 %(total)s 个候选（已截断）"
+
+#: R22
+msgid "%(shown)s shown · %(total)s candidates"
+msgstr "显示 %(shown)s 条 · %(total)s 个候选"

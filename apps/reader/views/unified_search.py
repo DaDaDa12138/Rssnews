@@ -16,8 +16,7 @@ import zlib
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, IntegerField, Q, TextField, Value, When
-from django.db.models.functions import Cast
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import render
 from django.utils.html import strip_tags
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -319,6 +318,13 @@ def unified_search(request):
     source = _parse_int(request.GET.get("source"))
     date_from, date_to = _date_bounds(request)
     tag = StoryTag.normalize(request.GET.get("tag") or "")
+    hashes = []
+    for value in (request.GET.get("hashes") or "").split(","):
+        value = value.strip()
+        if value and len(value) <= 80 and value not in hashes:
+            hashes.append(value)
+        if len(hashes) >= 20:
+            break
     bounded = False
 
     tag_rows = list(StoryTag.objects.filter(user_id=user.pk).values_list("story_hash", "tag"))
@@ -326,10 +332,14 @@ def unified_search(request):
     for story_hash, row_tag in tag_rows:
         tags_by_hash.setdefault(story_hash, []).append(row_tag)
     tagged_hashes = None
+    story_tag_hashes = set()
     if tag:
-        tagged_hashes = {story_hash for story_hash, values in tags_by_hash.items() if tag in values}
+        story_tag_hashes = {story_hash for story_hash, values in tags_by_hash.items() if tag in values}
+        tagged_hashes = set(story_tag_hashes)
         tagged_hashes.update(
-            MStarredStory.objects.filter(user_id=user.pk, user_tags__contains=tag).values_list("story_hash", flat=True)
+            MStarredStory.objects.filter(
+                user_id=user.pk, search_tags__contains=[tag]
+            ).values_list("story_hash", flat=True)
         )
 
     titles = {}
@@ -342,13 +352,15 @@ def unified_search(request):
         if source:
             feed_ids = {source} if source in feed_ids else set()
         qs = MStory.objects.filter(story_feed_id__in=feed_ids or [-1])
+        if hashes:
+            qs = qs.filter(story_hash__in=hashes)
         if date_from:
             qs = qs.filter(story_date__gte=date_from)
         if date_to:
             qs = qs.filter(story_date__lt=date_to)
         if tagged_hashes is not None:
             if tagged_hashes:
-                qs = qs.filter(story_hash__in=list(tagged_hashes)[:5000])
+                qs = qs.filter(story_hash__in=tagged_hashes)
             else:
                 qs = qs.none()
         for term in terms:
@@ -366,6 +378,8 @@ def unified_search(request):
     saved_offset = 0
     if scope in ("all", "saved", "notes"):
         qs = MStarredStory.objects.filter(user_id=user.pk)
+        if hashes:
+            qs = qs.filter(story_hash__in=hashes)
         if source:
             qs = qs.filter(story_feed_id=source)
         if date_from:
@@ -373,62 +387,46 @@ def unified_search(request):
         if date_to:
             qs = qs.filter(story_date__lt=date_to)
         if tag:
-            # Tags are already owner-scoped above.  Match the tag in SQL so an
-            # old saved row is not dropped by a pre-slice before filtering.
-            qs = qs.filter(story_hash__in=list(tagged_hashes or [])[:5000])
+            # Owner-scoped exact tag match.  search_tags is the normalized
+            # JSON list derived by save(); StoryTag preserves tags added to a
+            # saved story without rewriting the row.
+            qs = qs.filter(
+                Q(search_tags__contains=[tag])
+                | Q(story_hash__in=story_tag_hashes)
+            )
         if scope == "notes":
             qs = qs.filter(
                 Q(user_notes__isnull=False) & ~Q(user_notes="")
                 | ~Q(highlights=[])
             )
-        # Match every term in the database.  This replaces the old "take the
-        # newest 200 saved rows, then filter in Python" window that silently
-        # missed older saved stories.  JSON fields are cast for portable
-        # substring matching on PostgreSQL.
-        qs = qs.annotate(
-            _highlights_text=Cast("highlights", TextField()),
-            _user_tags_text=Cast("user_tags", TextField()),
-        )
-        if scope == "notes" and terms:
+        # One precomputed predicate covers compressed bodies, titles, notes,
+        # highlights and tags.  Matching, counting, ordering and paging all use
+        # the same rows, so post-query evidence filtering cannot remove a row
+        # after the count or page was taken.
+        if scope == "notes":
             for term in terms:
-                qs = qs.filter(
-                    Q(user_notes__icontains=term)
-                    | Q(_highlights_text__icontains=term)
-                )
+                qs = qs.filter(search_notes__icontains=term)
         else:
             for term in terms:
-                qs = qs.filter(
-                    Q(story_title__icontains=term)
-                    | Q(user_notes__icontains=term)
-                    | Q(story_content__icontains=term)
-                    | Q(_highlights_text__icontains=term)
-                    | Q(_user_tags_text__icontains=term)
-                )
-        # A database-side relevance score keeps pagination stable even when
-        # the reader chooses relevance: sorting only the current page would
-        # reshuffle results between page loads.
+                qs = qs.filter(search_text__icontains=term)
         relevance = Value(0, output_field=IntegerField())
         for term in terms:
-            if scope != "notes":
+            if scope == "notes":
+                relevance = relevance + Case(
+                    When(search_notes__icontains=term, then=Value(4)),
+                    default=Value(0), output_field=IntegerField(),
+                )
+            else:
                 relevance = relevance + Case(
                     When(story_title__icontains=term, then=Value(2)),
                     default=Value(0), output_field=IntegerField(),
                 )
                 relevance = relevance + Case(
-                    When(story_content__icontains=term, then=Value(2)),
+                    When(search_text__icontains=term, then=Value(2)),
                     default=Value(0), output_field=IntegerField(),
                 )
-            relevance = relevance + Case(
-                When(user_notes__icontains=term, then=Value(4)),
-                default=Value(0), output_field=IntegerField(),
-            )
-            relevance = relevance + Case(
-                When(_highlights_text__icontains=term, then=Value(4)),
-                default=Value(0), output_field=IntegerField(),
-            )
-            if scope != "notes":
                 relevance = relevance + Case(
-                    When(_user_tags_text__icontains=term, then=Value(2)),
+                    When(user_notes__icontains=term, then=Value(4)),
                     default=Value(0), output_field=IntegerField(),
                 )
         qs = qs.annotate(_relevance=relevance)
@@ -576,7 +574,7 @@ def unified_search(request):
         "results": page_results,
         "sources": sources,
         "tags": tags,
-        "filters": {"source": source, "date_from": request.GET.get("date_from", ""), "date_to": request.GET.get("date_to", ""), "tag": tag},
+        "filters": {"source": source, "date_from": request.GET.get("date_from", ""), "date_to": request.GET.get("date_to", ""), "tag": tag, "hashes": hashes},
         "took_ms": int((time.monotonic() - started) * 1000),
         "ai_calls": 0,
     }

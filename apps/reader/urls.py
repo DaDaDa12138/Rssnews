@@ -176,6 +176,7 @@ urlpatterns = [
     re_path(r"^delete_saved_search/?$", views.delete_saved_search, name="delete-saved-search"),
     re_path(r"^toggle_saved_search/?$", views.toggle_saved_search, name="toggle-saved-search"),
     re_path(r"^saved_search_results/?$", views.saved_search_results, name="saved-search-results"),
+    re_path(r"^saved_search_mark_seen/?$", views.mark_saved_search_seen, name="saved-search-mark-seen"),
     re_path(r"^share_saved_search/?$", views.share_saved_search, name="share-saved-search"),
     re_path(r"^revoke_saved_search/?$", views.revoke_saved_search, name="revoke-saved-search"),
     re_path(

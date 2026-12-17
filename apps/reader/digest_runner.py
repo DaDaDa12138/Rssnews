@@ -144,6 +144,40 @@ def _persist_run_extras(digest, groups):
     AIDigest.objects.filter(pk=digest.pk).update(options=options)
 
 
+def _research_previous_answer(digest, options, input_stats):
+    """Revalidate the frozen research selection and any quoted parent answer."""
+    from apps.reader import ai_summary, research
+    from apps.reader.models import AIDigest
+
+    manifest = digest.input_manifest or {}
+    filters = manifest.get("filters") or {}
+    if filters.get("context_version") != research.CONTEXT_VERSION:
+        raise ai_summary.AISummaryError(-1, "this research job uses an obsolete context policy")
+    expected = len(manifest.get("story_hashes") or [])
+    if input_stats.get("changed") or input_stats.get("notes_changed") or input_stats.get("notes_added"):
+        raise ai_summary.AISummaryError(
+            -1, "the selected documents or your notes changed; start a new research question"
+        )
+    if input_stats.get("used", 0) != expected:
+        raise ai_summary.AISummaryError(-1, "the selected documents are no longer available")
+
+    parent_id = options.get("parent_id")
+    if not parent_id:
+        return None
+    if options.get("context_reset"):
+        # The reader explicitly dropped private context. The public documents
+        # remain enough to answer even if the parent row was deleted meanwhile.
+        return None
+    parent = AIDigest.objects.filter(
+        pk=parent_id, user_id=digest.user_id, input_kind="research", status="done"
+    ).first()
+    if parent is None:
+        raise ai_summary.AISummaryError(-1, "the parent research answer is not available")
+    expected_digest = filters.get("previous_digest") or ""
+    if expected_digest and research.digest_text(parent.overview or "") != expected_digest:
+        raise ai_summary.AISummaryError(-1, "the parent research answer changed")
+    return parent.overview
+
 def run_digest(digest_id):
     from apps.reader import ai_budget, ai_inputs, ai_language, ai_summary
     from apps.reader.models import AIDigest
@@ -198,6 +232,10 @@ def run_digest(digest_id):
             else:
                 groups, input_stats = ai_inputs.groups_from_manifest(
                     digest.input_manifest, digest.user
+                )
+            if digest.input_kind == "research":
+                input_stats["previous_available"] = bool(
+                    _research_previous_answer(digest, options, input_stats)
                 )
             if input_stats:
                 options = {**options, "input_stats": input_stats}
@@ -331,11 +369,7 @@ def run_digest(digest_id):
 
             question = (options or {}).get("question") or ""
             coverage = (options or {}).get("coverage") or _window_label(digest.window_hours)
-            previous = None
-            parent_id = (options or {}).get("parent_id")
-            if parent_id:
-                parent = AIDigest.objects.filter(pk=parent_id, user_id=digest.user_id).first()
-                previous = parent.overview if parent is not None else None
+            previous = _research_previous_answer(digest, options, input_stats)
             result = None
             pending = []
             last_flush = time.monotonic()

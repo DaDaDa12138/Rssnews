@@ -23,12 +23,22 @@
     var selectPageBtn = document.getElementById('NB-search-select-page');
     var clearSelectionBtn = document.getElementById('NB-search-select-clear');
     var askOpenBtn = document.getElementById('NB-search-ask-open');
+    var followBtn = document.getElementById('NB-search-follow');
+    var followPanel = document.getElementById('NB-search-follow-panel');
+    var followNameEl = document.getElementById('NB-search-follow-name');
+    var followQueryEl = document.getElementById('NB-search-follow-query');
+    var followScopeEl = document.getElementById('NB-search-follow-scope');
+    var followSaveBtn = document.getElementById('NB-search-follow-save');
+    var followCancelBtn = document.getElementById('NB-search-follow-cancel');
+    var followStatusEl = document.getElementById('NB-search-follow-status');
     var panel = document.getElementById('NB-research-panel');
     var researchCloseBtn = document.getElementById('NB-research-close');
     var researchScopeEl = document.getElementById('NB-research-scope');
     var researchSelectedEl = document.getElementById('NB-research-selected');
     var researchNotesEl = document.getElementById('NB-research-notes');
     var researchBudgetEl = document.getElementById('NB-research-budget');
+    var researchContextNoticeEl = document.getElementById('NB-research-context-notice');
+    var allSavedBtn = document.getElementById('NB-search-all-saved');
     var researchForm = document.getElementById('NB-research-form');
     var researchQuestionEl = document.getElementById('NB-research-question');
     var researchQuestionLabel = document.getElementById('NB-research-question-label');
@@ -47,6 +57,7 @@
         sort: 'relevance', page: 1, pageSize: 20, hasMore: false,
         loading: false, controller: null, requestId: 0,
         items: {}, selected: new Map(), includeNotes: false, researchId: '',
+        hashes: [], pendingSelected: [], ask: false,
         research: {
             digestId: null, parentId: null, active: false, terminal: false,
             raw: '', sources: [], question: '', controller: null, clientJobId: '',
@@ -80,6 +91,15 @@
         state.sort = params.get('sort') || 'relevance';
         state.page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
         state.researchId = params.get('research') || '';
+        var hashParam = params.get('hashes') || '';
+        state.hashes = hashParam.split(',').map(function (value) { return value.trim(); })
+            .filter(Boolean).slice(0, 20);
+        state.pendingSelected = (params.get('selected') || '').split(',')
+            .map(function (value) { return value.trim(); }).filter(Boolean).slice(0, 20);
+        if (!state.hashes.length && state.pendingSelected.length) {
+            state.hashes = state.pendingSelected.slice();
+        }
+        state.ask = params.get('ask') === '1';
         if (['all', 'articles', 'saved', 'notes'].indexOf(state.scope) < 0) {
             state.scope = 'all';
         }
@@ -99,6 +119,9 @@
         if (state.sort !== 'relevance') { params.set('sort', state.sort); }
         if (state.page > 1) { params.set('page', String(state.page)); }
         if (state.researchId) { params.set('research', state.researchId); }
+        if (state.hashes.length) { params.set('hashes', state.hashes.join(',')); }
+        if (state.pendingSelected.length) { params.set('selected', state.pendingSelected.join(',')); }
+        if (state.ask) { params.set('ask', '1'); }
         var query = params.toString();
         var url = window.location.pathname + (query ? '?' + query : '');
         if (push) {
@@ -485,11 +508,30 @@
         var bounded = data.bounded || data.total_is_bounded;
         var shown = resultsEl.querySelectorAll('.NB-search-result').length;
         if (state.q) {
-            countEl.textContent = fmt('%(shown)s shown · %(total)s candidates in this window', { shown: shown, total: total });
+            var countKey = bounded
+                ? '%(shown)s shown · %(total)s+ candidates (bounded window)'
+                : '%(shown)s shown · %(total)s candidates';
+            countEl.textContent = fmt(countKey, { shown: shown, total: total });
         } else {
             countEl.textContent = fmt('%(shown)s shown · bounded recent window', { shown: shown });
         }
+        if (allSavedBtn) {
+            allSavedBtn.hidden = !(bounded && state.scope === 'all' && state.q);
+        }
         countEl.setAttribute('data-ai-calls', String(data.ai_calls || 0));
+        if (!append && state.pendingSelected.length) {
+            state.pendingSelected.forEach(function (hash) {
+                if (state.items[hash] && !state.selected.has(hash) && state.selected.size < MAX_SELECTED) {
+                    state.selected.set(hash, state.items[hash]);
+                }
+            });
+            state.pendingSelected = [];
+            if (state.ask) {
+                state.ask = false;
+                writeUrl(false);
+                openForSelection();
+            }
+        }
         if (!append) { restoreSearchReturn(); }
         updateSelectionUi();
     }
@@ -701,6 +743,15 @@
         researchBudgetEl.hidden = !text;
     }
 
+    function renderResearchContextNotice(options) {
+        if (!researchContextNoticeEl) { return; }
+        var reset = !!(options && options.context_reset && options.context_reset_reason === 'notes_disabled');
+        researchContextNoticeEl.textContent = reset
+            ? t('Notes are off for this follow-up. Previous model context was discarded and this answer starts from public articles only; data already sent in earlier requests cannot be recalled.')
+            : '';
+        researchContextNoticeEl.hidden = !reset;
+    }
+
     function updateScopeFromDigest(digest) {
         if (!digest || !researchScopeEl) { return; }
         var selection = (digest.options && digest.options.selection) || {};
@@ -713,6 +764,7 @@
         state.research.includeNotes = !!(digest.options && digest.options.include_notes);
         state.research.selectionInfo = selection;
         renderResearchBudget(digest.options && digest.options.output_limit, digest.options && digest.options.budget_hint);
+        renderResearchContextNotice(digest.options || {});
         var scopeKey = (digest.options && digest.options.parent_id)
             ? 'Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s'
             : 'This answer used %(count)s documents · %(notes)s';
@@ -797,6 +849,7 @@
                 ? t('notes and highlights included')
                 : t('notes kept private');
             renderResearchBudget(event.output_limit, event.budget_hint);
+            renderResearchContextNotice(event);
             if (researchScopeEl) {
                 var scopeText = fmt(
                     'Sending %(authorized)s of %(selected)s selected documents (%(skipped)s skipped) · %(notes)s',
@@ -1135,6 +1188,109 @@
         moreBtn.hidden = true;
     }
 
+    function clearHashScope() {
+        state.hashes = [];
+        state.pendingSelected = [];
+        state.ask = false;
+    }
+
+    function quoteTerm(value) {
+        return '"' + String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+    }
+
+    function topicQuery() {
+        var parts = [];
+        if (state.q.trim()) { parts.push(state.q.trim()); }
+        if (state.source) { parts.push('feed:' + state.source); }
+        if (state.tag) { parts.push('tag:' + quoteTerm(state.tag)); }
+        if (state.date_from) { parts.push('date:' + state.date_from); }
+        return parts.join(' ').trim();
+    }
+
+    function topicScope() {
+        if (state.source) {
+            return { scope: 'feeds', feed_ids: [parseInt(state.source, 10)] };
+        }
+        return { scope: 'all', feed_ids: [] };
+    }
+
+    function followScopeText() {
+        var parts = [];
+        parts.push(topicScope().scope === 'feeds' ? t('Selected source') : t('All subscriptions'));
+        if (state.tag) { parts.push(fmt('Tag: %(tag)s', { tag: state.tag })); }
+        if (state.date_from) { parts.push(fmt('From: %(date)s', { date: state.date_from })); }
+        if (state.date_to) { parts.push(t('The To date is not supported by topics; later stories may match.')); }
+        if (state.scope === 'saved' || state.scope === 'notes') {
+            parts.push(t('Saved/notes-only search scope is not applied to a topic.'));
+        }
+        return parts.join(' · ');
+    }
+
+    function openFollowPanel() {
+        if (!followPanel) { return; }
+        var query = topicQuery();
+        if (!query) {
+            if (followStatusEl) { followStatusEl.textContent = t('Enter a search term or choose a source first.'); }
+            followPanel.hidden = false;
+            return;
+        }
+        var defaultName = state.q.trim() || (state.tag ? fmt('Tag: %(tag)s', { tag: state.tag }) : t('Topic'));
+        followNameEl.value = defaultName.slice(0, 128);
+        followQueryEl.textContent = fmt('Query: %(query)s', { query: query });
+        followScopeEl.textContent = fmt('Scope: %(scope)s', { scope: followScopeText() });
+        followStatusEl.textContent = '';
+        followPanel.hidden = false;
+        followNameEl.focus();
+    }
+
+    function saveFollow() {
+        var query = topicQuery();
+        var name = (followNameEl.value || '').trim();
+        if (!name || !query) {
+            followStatusEl.textContent = t('A topic needs a name and a query.');
+            return;
+        }
+        var scope = topicScope();
+        var body = new URLSearchParams();
+        body.set('name', name.slice(0, 128));
+        body.set('query', query.slice(0, 512));
+        body.set('kind', 'topic');
+        body.set('scope', scope.scope);
+        scope.feed_ids.forEach(function (feedId) { body.append('feed_ids', String(feedId)); });
+        body.set('active', '1');
+        followSaveBtn.disabled = true;
+        followStatusEl.textContent = t('Saving…');
+        fetch(NEWSBLUR.URLs['save-saved-search'], {
+            method: 'POST', credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-CSRFToken': csrfToken()
+            },
+            body: body.toString()
+        }).then(function (response) {
+            if (!response.ok) { throw new Error('HTTP ' + response.status); }
+            return response.json();
+        }).then(function (data) {
+            followSaveBtn.disabled = false;
+            if (!data || data.code !== 0) {
+                followStatusEl.textContent = (data && data.message) || t('Could not save the topic.');
+                return;
+            }
+            followStatusEl.textContent = t('Following.');
+            if (window.NEWSBLUR && NEWSBLUR.app && NEWSBLUR.app.saved_searches) {
+                NEWSBLUR.app.saved_searches.load();
+            }
+            followPanel.hidden = true;
+            if (NEWSBLUR.Views.TopicDialog && NEWSBLUR.Views.TopicDialog.open_results) {
+                NEWSBLUR.Views.TopicDialog.open_results(data.search.id);
+            }
+        }).catch(function () {
+            followSaveBtn.disabled = false;
+            followStatusEl.textContent = t('Could not save the topic.');
+        });
+    }
+
     function load(append) {
         if (state.loading && state.controller) {
             state.controller.abort();
@@ -1146,6 +1302,7 @@
         var params = new URLSearchParams();
         params.set('q', state.q);
         params.set('scope', state.scope);
+        if (state.hashes.length) { params.set('hashes', state.hashes.join(',')); }
         if (state.source) { params.set('source', state.source); }
         if (state.tag) { params.set('tag', state.tag); }
         if (state.date_from) { params.set('date_from', state.date_from); }
@@ -1183,9 +1340,23 @@
         load(false);
     }
 
+    if (followBtn) {
+        followBtn.addEventListener('click', function () {
+            if (followPanel && !followPanel.hidden) { followPanel.hidden = true; return; }
+            openFollowPanel();
+        });
+    }
+    if (followCancelBtn) {
+        followCancelBtn.addEventListener('click', function () { followPanel.hidden = true; });
+    }
+    if (followSaveBtn) {
+        followSaveBtn.addEventListener('click', saveFollow);
+    }
+
     form.addEventListener('submit', function (event) {
         event.preventDefault();
         state.q = input.value.trim();
+        clearHashScope();
         resetAndLoad(true);
     });
 
@@ -1193,6 +1364,7 @@
         window.clearTimeout(debounceTimer);
         debounceTimer = window.setTimeout(function () {
             state.q = input.value.trim();
+            clearHashScope();
             resetAndLoad(false);
         }, 320);
     });
@@ -1200,6 +1372,7 @@
     scopeButtons.forEach(function (button) {
         button.addEventListener('click', function () {
             state.scope = button.getAttribute('data-scope') || 'all';
+            clearHashScope();
             syncControls();
             resetAndLoad(true);
         });
@@ -1212,9 +1385,19 @@
             state.date_from = fromEl.value;
             state.date_to = toEl.value;
             state.sort = sortEl.value || 'relevance';
+            clearHashScope();
             resetAndLoad(true);
         });
     });
+
+    if (allSavedBtn) {
+        allSavedBtn.addEventListener('click', function () {
+            state.scope = 'saved';
+            clearHashScope();
+            syncControls();
+            resetAndLoad(true);
+        });
+    }
 
     clearBtn.addEventListener('click', function () {
         state.source = '';
@@ -1222,6 +1405,7 @@
         state.date_from = '';
         state.date_to = '';
         state.sort = 'relevance';
+        clearHashScope();
         syncControls();
         resetAndLoad(true);
     });

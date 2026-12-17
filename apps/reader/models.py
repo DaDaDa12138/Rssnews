@@ -3814,6 +3814,12 @@ class SavedSearch(models.Model):
     folder = models.CharField(max_length=128, blank=True, default="")
     active = models.BooleanField(default=True)
     share_token = models.CharField(max_length=32, blank=True, default="", db_index=True)
+    # Per-user "new since last seen" cursor. MStory.id is monotonic, so a late
+    # article whose story_date is older still gets a larger id and is not lost.
+    cursor_story_id = models.BigIntegerField(null=True, blank=True)
+    baseline_at = models.DateTimeField(null=True, blank=True)
+    last_viewed_at = models.DateTimeField(null=True, blank=True)
+    query_version = models.CharField(max_length=64, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

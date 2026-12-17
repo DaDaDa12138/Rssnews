@@ -155,6 +155,64 @@ class Test_TopicTracking(TestCase):
         )
         self.assertEqual([story["story_title"] for story in results["stories"]], ["Python 3.14 released"])
 
+    def test_topic_new_count_baseline_and_mark_seen_are_per_user(self):
+        payload = self.save_topic(name="Follow Python", query="title:python")
+        topic = payload["search"]
+        self.assertTrue(topic["has_baseline"])
+        self.assertEqual(topic["new_count"], 0)
+
+        new_story = make_story(self.feed, "topic555", "Python 3.15 released")
+        results = body_of(self.client.get("/reader/saved_search_results", {"id": topic["id"]}))
+        self.assertEqual(results["new_count"], 1)
+        self.assertEqual(results["new_source_count"], 1)
+        fresh = next(story for story in results["stories"] if story["story_hash"] == new_story.story_hash)
+        self.assertTrue(fresh["is_new"])
+
+        # A refresh before the user marks the topic seen keeps the same new item.
+        again = body_of(self.client.get("/reader/saved_search_results", {"id": topic["id"]}))
+        self.assertEqual(again["new_count"], 1)
+
+        marked = body_of(self.client.post("/reader/saved_search_mark_seen", {
+            "id": topic["id"], "up_to_id": results["max_story_id"],
+        }))
+        self.assertEqual(marked["code"], 0)
+        self.assertEqual(marked["search"]["new_count"], 0)
+        after = body_of(self.client.get("/reader/saved_search_results", {"id": topic["id"]}))
+        self.assertEqual(after["new_count"], 0)
+        self.assertFalse(next(story for story in after["stories"] if story["story_hash"] == new_story.story_hash)["is_new"])
+
+        other = User.objects.create_user("topic-marker-other", "marker-other@example.com", "pw")
+        self.client.force_login(other)
+        denied = body_of(self.client.post("/reader/saved_search_mark_seen", {"id": topic["id"]}))
+        self.assertEqual(denied["code"], -1)
+        self.assertEqual(SavedSearch.objects.get(pk=topic["id"]).cursor_story_id, marked["cursor_story_id"])
+
+    def test_topic_query_version_change_resets_baseline(self):
+        payload = self.save_topic(name="Versioned Python", query="title:python")
+        topic_id = payload["search"]["id"]
+        make_story(self.feed, "topic556", "Python 3.16 released")
+        before = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(before["new_count"], 1)
+
+        edited = self.save_topic(id=topic_id, name="Versioned Python", query="title:python date:72h")
+        self.assertEqual(edited["code"], 0)
+        self.assertTrue(edited["search"]["has_baseline"])
+        self.assertEqual(edited["search"]["new_count"], 0)
+        after = body_of(self.client.get("/reader/saved_search_results", {"id": topic_id}))
+        self.assertEqual(after["new_count"], 0)
+
+    def test_topic_new_count_reports_events_and_sources(self):
+        from apps.reader.event_clustering import cluster_story
+
+        payload = self.save_topic(name="Event follow", query="title:python", scope="all", feed_ids="")
+        second = make_story(self.other_feed, "topic557", "Python 3.14 released today")
+        cluster_story(self.python.story_hash)
+        cluster_story(second.story_hash)
+        results = body_of(self.client.get("/reader/saved_search_results", {"id": payload["search"]["id"]}))
+        self.assertGreaterEqual(results["new_count"], 1)
+        self.assertGreaterEqual(results["new_source_count"], 1)
+        self.assertGreaterEqual(results["new_event_count"], 1)
+
     def test_topic_returns_authorized_event_counts(self):
         from apps.reader.event_clustering import cluster_story
 

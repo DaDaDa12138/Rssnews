@@ -73,6 +73,10 @@ def backfill(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    # Search fields are derived from the saved story and can be rebuilt by
+    # re-running the backfill; no user note or story content is deleted.
+    ALLOW_IRREVERSIBLE = True
+
     dependencies = [
         ("rss_feeds", "0008_story_cluster_indexes"),
     ]

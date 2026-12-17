@@ -656,6 +656,7 @@ ESBUILD_BINARY = os.environ.get("ESBUILD_BINARY", "esbuild")
 # apps/reader/views/pwa.py appends a hash of the built bundle URLs, so a deploy
 # that only changes JS or CSS also retires the previous shell cache.
 PWA_CACHE_VERSION = os.environ.get("PWA_CACHE_VERSION", "2026-11-05-1")
+APP_VERSION = os.environ.get("APP_VERSION", "0.24.0-dev")
 
 # Django 5.1 replaced the single STATICFILES_STORAGE setting with STORAGES.
 STORAGES = {
@@ -752,6 +753,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "apps.profile.context_processors.preference_context",
                 "apps.reader.context_processors.url_map",
+                "apps.reader.context_processors.build_identity",
                 "apps.profile.language.language_context",
                 "django.contrib.messages.context_processors.messages",
             ],

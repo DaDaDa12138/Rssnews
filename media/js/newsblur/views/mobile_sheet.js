@@ -137,8 +137,14 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
             $('.NB-feedbar .NB-toolbar-translate').trigger('click');
         } else if (action == 'mark-read') {
             $('.NB-feedbar .NB-feedbar-mark-feed-read').trigger('click');
+        } else if (action == 'search') {
+            window.location.href = '/search/';
         } else if (action == 'topics') {
-            NEWSBLUR.Views.TopicDialog.open_editor();
+            window.location.href = '/search/?topics=1';
+        } else if (action == 'research') {
+            window.location.href = '/search/?research=history';
+        } else if (action == 'knowledge') {
+            window.location.href = '/saved/knowledge';
         } else if (action == 'events') {
             NEWSBLUR.Views.EventBrowser.open();
         } else if (action == 'digest') {

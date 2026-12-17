@@ -110,6 +110,16 @@ class SetPreferenceTests(TestCase):
         self.assertEqual(response.json()["code"], 1)
         self.assertEqual(self.stored()["story_measure"], "wide")
 
+    def test_default_folder_round_trips(self):
+        # The reader Preferences form posts the whole batch, including
+        # default_folder. Omitting it from the schema made every Save fail with
+        # "Unknown preference: default_folder" and left the language unchanged.
+        response = self.post(default_folder="river:", fetch_interval="30", language="en")
+        self.assertEqual(response.json()["code"], 1)
+        self.assertEqual(self.stored()["default_folder"], "river:")
+        self.assertEqual(self.stored()["fetch_interval"], 30)
+        self.assertEqual(self.stored()["language"], "en")
+
     def test_story_measure_rejects_unknown_value(self):
         response = self.post(story_measure="huge")
         self.assertEqual(response.json()["code"], -1)

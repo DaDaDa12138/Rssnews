@@ -59,9 +59,13 @@ class AppShellTests(TestCase):
         self.assertIn("window.location.href = '/saved';", js)
         self.assertNotIn("window.location.href = '/saved/';", js)
 
-    def test_mobile_rail_keeps_saved_out_of_the_five_slots(self):
+    def test_mobile_rail_shows_five_primary_destinations_and_hides_secondary(self):
         css = open("media/css/reader/modern.css", encoding="utf-8").read()
-        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)
+        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="saved"] {', css)
+        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="topics"],', css)
+        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="research"],', css)
+        self.assertIn('#NB-rail .NB-rail-item[data-rail-action="knowledge"],', css)
+        self.assertNotIn('#NB-rail .NB-rail-item[data-rail-action="saved"] { display: none; }', css)
 
     def test_story_pane_does_not_stack_above_its_own_rows(self):
         # core/03-story-titles.css raises the pane to z-index:10. When the pane

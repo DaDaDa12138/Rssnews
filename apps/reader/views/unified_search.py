@@ -25,8 +25,9 @@ from django.views.decorators.http import require_GET
 from ._base import *  # noqa: F401,F403
 from .starred import _normalize_highlight
 from apps.reader.ai_language import guess_language
-from apps.reader.models import StoryTag, UserSubscription
+from apps.reader.models import SavedSearch, StoryTag, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory, normalize_search_text
+from .saved_searches import serialize_search
 
 SEARCH_SCOPES = ("all", "articles", "saved", "notes")
 MAX_QUERY = 200
@@ -40,7 +41,20 @@ SNIPPET_CHARS = 220
 @login_required
 @ensure_csrf_cookie
 def unified_search_page(request):
-    return render(request, "reader/search_workspace.xhtml", {})
+    show_topics = request.GET.get("topics") == "1"
+    topics = []
+    if show_topics:
+        rows = list(
+            SavedSearch.objects.filter(
+                user=request.user, kind=SavedSearch.KIND_TOPIC, active=True
+            ).order_by("name")[:8]
+        )
+        topics = [serialize_search(topic, user=request.user, with_new=True) for topic in rows]
+    return render(
+        request,
+        "reader/search_workspace.xhtml",
+        {"show_topics": show_topics, "topics": topics},
+    )
 
 
 def _terms(raw):

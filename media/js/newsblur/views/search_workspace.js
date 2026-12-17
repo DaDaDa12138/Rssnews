@@ -61,7 +61,7 @@
         sort: 'relevance', page: 1, pageSize: 20, hasMore: false,
         loading: false, controller: null, requestId: 0,
         items: {}, selected: new Map(), includeNotes: false, researchId: '',
-        hashes: [], pendingSelected: [], ask: false,
+        historyMode: false, hashes: [], pendingSelected: [], ask: false,
         research: {
             digestId: null, parentId: null, active: false, terminal: false,
             raw: '', sources: [], question: '', controller: null, clientJobId: '',
@@ -94,7 +94,9 @@
         state.date_to = params.get('date_to') || '';
         state.sort = params.get('sort') || 'relevance';
         state.page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
-        state.researchId = params.get('research') || '';
+        var researchParam = params.get('research') || '';
+        state.historyMode = researchParam === 'history';
+        state.researchId = state.historyMode ? '' : researchParam;
         var hashParam = params.get('hashes') || '';
         state.hashes = hashParam.split(',').map(function (value) { return value.trim(); })
             .filter(Boolean).slice(0, 20);
@@ -123,6 +125,7 @@
         if (state.sort !== 'relevance') { params.set('sort', state.sort); }
         if (state.page > 1) { params.set('page', String(state.page)); }
         if (state.researchId) { params.set('research', state.researchId); }
+        else if (state.historyMode) { params.set('research', 'history'); }
         if (state.hashes.length) { params.set('hashes', state.hashes.join(',')); }
         if (state.pendingSelected.length) { params.set('selected', state.pendingSelected.join(',')); }
         if (state.ask) { params.set('ask', '1'); }
@@ -590,6 +593,7 @@
     }
 
     function resetResearch() {
+        state.historyMode = false;
         renderResearchBudget(0, '');
         if (state.research.controller) {
             try { state.research.controller.abort(); } catch (e) { /* already closed */ }
@@ -1041,6 +1045,7 @@
             }
             payload.selected_hashes = selectedHashes();
         }
+        state.historyMode = false;
         state.research.question = question;
         state.research.clientJobId = payload.client_job_id;
         state.research.terminal = false;
@@ -1146,7 +1151,21 @@
             });
     }
 
+    function showResearchHistory() {
+        state.historyMode = true;
+        showPanel();
+        if (researchHistoryEl) {
+            researchHistoryEl.open = true;
+            if (researchHistoryEl.scrollIntoView) {
+                researchHistoryEl.scrollIntoView({ block: 'nearest' });
+            }
+        }
+        loadResearchHistory();
+        writeUrl(false);
+    }
+
     function openResearchDigest(id) {
+        state.historyMode = false;
         showPanel();
         clearResearchError();
         setResearchStatus(t('Loading answer…'));
@@ -1463,6 +1482,8 @@
         syncControls();
         load(false);
         if (state.researchId) { openResearchDigest(state.researchId); }
+        else if (state.historyMode) { showResearchHistory(); }
+        else { hidePanel(); }
     });
 
     resultsEl.addEventListener('click', function (event) {
@@ -1520,7 +1541,38 @@
         });
     }
     if (researchCloseBtn) {
-        researchCloseBtn.addEventListener('click', hidePanel);
+        researchCloseBtn.addEventListener('click', function () {
+            state.historyMode = false;
+            hidePanel();
+            writeUrl(false);
+        });
+    }
+    var searchHistoryBtn = document.getElementById('NB-search-history');
+    if (searchHistoryBtn) {
+        searchHistoryBtn.addEventListener('click', showResearchHistory);
+    }
+    var topicsPanel = document.getElementById('NB-topics-panel');
+    if (topicsPanel) {
+        topicsPanel.addEventListener('click', function (event) {
+            var open = event.target && event.target.closest ? event.target.closest('.NB-topic-open') : null;
+            if (open) {
+                var topicId = open.getAttribute('data-topic-id');
+                if (NEWSBLUR.Views.TopicDialog && NEWSBLUR.Views.TopicDialog.open_results) {
+                    NEWSBLUR.Views.TopicDialog.open_results(topicId);
+                } else {
+                    window.location.href = '/search/?q=' + encodeURIComponent(open.getAttribute('data-topic-query') || '');
+                }
+            }
+        });
+    }
+    var topicsFollowBtn = document.getElementById('NB-topics-follow');
+    if (topicsFollowBtn) {
+        topicsFollowBtn.addEventListener('click', function () {
+            if (input) {
+                input.focus();
+                input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        });
     }
     if (researchNotesEl) {
         researchNotesEl.addEventListener('change', function () {
@@ -1583,4 +1635,5 @@
     load(false);
     loadResearchHistory();
     if (state.researchId) { openResearchDigest(state.researchId); }
+    else if (state.historyMode) { showResearchHistory(); }
 }());

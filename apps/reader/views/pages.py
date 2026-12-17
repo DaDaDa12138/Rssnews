@@ -7,7 +7,11 @@ from ._base import *  # noqa: F401,F403
 
 import ipaddress
 
+from django.db.models import Sum
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from apps.reader.models import AIDigest, SavedSearch
+from .saved_searches import serialize_search
 
 
 def _safe_redirect_target(request, value):
@@ -48,6 +52,31 @@ def dashboard(request, **kwargs):
     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
     preferences = json.decode(user.profile.preferences)
 
+    subscriptions = UserSubscription.objects.filter(user=user, active=True)
+    totals = subscriptions.aggregate(
+        positive=Sum("unread_count_positive"),
+        neutral=Sum("unread_count_neutral"),
+        negative=Sum("unread_count_negative"),
+    )
+    unread_count = sum(value or 0 for value in totals.values())
+    subscription_count = subscriptions.count()
+
+    topic_rows = list(
+        SavedSearch.objects.filter(user=user, kind=SavedSearch.KIND_TOPIC, active=True)
+        .order_by("name")[:4]
+    )
+    topic_total = SavedSearch.objects.filter(
+        user=user, kind=SavedSearch.KIND_TOPIC, active=True
+    ).count()
+    topics = [serialize_search(topic, user=user, with_new=True) for topic in topic_rows]
+    recent_briefs = list(
+        AIDigest.objects.filter(user=user)
+        .exclude(input_kind="research")
+        .order_by("-created_at")[:3]
+        .values("id", "created_at", "overview", "status")
+    )
+    research_count = AIDigest.objects.filter(user=user, input_kind="research").count()
+
     logging.user(request, "~FBLoading dashboard")
 
     return {
@@ -58,6 +87,14 @@ def dashboard(request, **kwargs):
         "account_images": list(range(1, 4)),
         "debug": settings.DEBUG,
         "debug_assets": settings.DEBUG_ASSETS,
+        "home": {
+            "unread_count": unread_count,
+            "subscription_count": subscription_count,
+            "topics": topics,
+            "topic_total": topic_total,
+            "recent_briefs": recent_briefs,
+            "research_count": research_count,
+        },
     }, "reader/dashboard.xhtml"
 
 

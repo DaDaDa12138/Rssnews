@@ -329,6 +329,22 @@ reader panes. Icons come from media/img/icons/nouns/.
                 </div>
 
                 <div class="NB-sheet-group NB-sheet-rows">
+                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/" data-sheet-action="search">
+                        <span class="NB-sheet-row-label">{% trans "Search all articles" %}</span>
+                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                    </a>
+                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/?topics=1" data-sheet-action="topics">
+                        <span class="NB-sheet-row-label">{% trans "Topics" %}</span>
+                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                    </a>
+                    <a class="NB-sheet-row NB-sheet-row-link" href="/search/?research=history" data-sheet-action="research">
+                        <span class="NB-sheet-row-label">{% trans "Research history" %}</span>
+                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                    </a>
+                    <a class="NB-sheet-row NB-sheet-row-link" href="/saved/knowledge" data-sheet-action="knowledge">
+                        <span class="NB-sheet-row-label">{% trans "Highlights & notes" %}</span>
+                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                    </a>
                     <button type="button" class="NB-sheet-row" data-sheet-action="refresh">
                         <span class="NB-sheet-row-label">{% trans "Refresh" %}</span>
                     </button>
@@ -346,18 +362,16 @@ reader panes. Icons come from media/img/icons/nouns/.
                     <button type="button" class="NB-sheet-row" data-sheet-action="mark-read">
                         <span class="NB-sheet-row-label">{% trans "Mark all as read" %}</span>
                     </button>
-                    <button type="button" class="NB-sheet-row" data-sheet-action="topics">
-                        <span class="NB-sheet-row-label">{% trans "Topics" %}</span>
-                    </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="events">
                         <span class="NB-sheet-row-label">{% trans "Events" %}</span>
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="digest">
                         <span class="NB-sheet-row-label">{% trans "AI summary" %}</span>
                     </button>
-                    <button type="button" class="NB-sheet-row" data-sheet-action="briefs">
+                    <a class="NB-sheet-row NB-sheet-row-link" href="{% url 'briefs-workspace' %}" data-sheet-action="briefs">
                         <span class="NB-sheet-row-label">{% trans "Scheduled briefs" %}</span>
-                    </button>
+                        <span class="NB-sheet-row-state" aria-hidden="true">→</span>
+                    </a>
                     <button type="button" class="NB-sheet-row" data-sheet-action="notifications">
                         <span class="NB-sheet-row-label">{% trans "Alerts" %}</span>
                     </button>

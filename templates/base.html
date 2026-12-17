@@ -22,6 +22,9 @@
       <meta name="apple-mobile-web-app-title" content="NewsBlur">
       <meta http-equiv="Content-type" content="text/html; charset=utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="newsblur-version" content="{{ build_identity.app_version|default:'unknown' }}">
+      <meta name="newsblur-runtime-commit" content="{{ build_identity.runtime_commit|default:'unknown' }}">
+      <meta name="newsblur-static-version" content="{{ build_identity.static_version|default:'unknown' }}">
       <!-- Feed images load straight from third-party CDNs. Many of them (ithome,
            huxiu, ...) answer 403 when a Referer is present, which is exactly what
            Chrome reports as ERR_BLOCKED_BY_ORB, so never leak our URL upstream.
@@ -52,6 +55,9 @@
       'email'                   : "{{ user.email|escapejs }}",
       'MEDIA_URL'               : "{{ MEDIA_URL }}",
       'debug'                   : {{ debug|yesno:"true,false" }},
+      'version'                 : "{{ build_identity.app_version|default:'unknown'|escapejs }}",
+      'runtime_commit'          : "{{ build_identity.runtime_commit|default:'unknown'|escapejs }}",
+      'static_version'          : "{{ build_identity.static_version|default:'unknown'|escapejs }}",
       'default_days_of_unread'  : {% settings_value "DAYS_OF_UNREAD" %},
       'default_days_of_unread_free': {% settings_value "DAYS_OF_UNREAD_FREE" %}
     };

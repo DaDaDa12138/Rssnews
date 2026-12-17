@@ -16,6 +16,9 @@
 ARG BASE_IMAGE=newsblur/newsblur_python3:latest
 FROM ${BASE_IMAGE}
 
+ARG APP_VERSION=0.24.0-dev
+ARG RUNTIME_COMMIT=unknown
+
 WORKDIR /srv/newsblur
 ENV PYTHONPATH=/srv/newsblur
 
@@ -44,9 +47,19 @@ RUN set -eux \
        NEWSBLUR_URL=https://build.invalid \
        python3 manage.py collectstatic --noinput --verbosity 0
 
+# Bake the real build identity into the image. The preferences/about UI reads this
+# file; it contains no environment values beyond the version and commit.
+RUN printf '{"app_version":"%s","runtime_commit":"%s","static_manifest_sha256":"%s"}\n' \
+    "$APP_VERSION" "$RUNTIME_COMMIT" \
+    "$(sha256sum /srv/newsblur/static/staticfiles.json | awk '{print $1}')" \
+    > /srv/newsblur/build-info.json \
+    && chown 1000:1000 /srv/newsblur/build-info.json
+
 # Same posture the compose file asks for; the entrypoint re-checks the bundle and the
 # manifest and does nothing when they are current.
 ENV DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
+ENV APP_VERSION=${APP_VERSION}
+ENV RUNTIME_COMMIT=${RUNTIME_COMMIT}
 
 EXPOSE 8000
 

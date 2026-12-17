@@ -45,7 +45,7 @@ APP_PREFIXES = ("/reader/", "/profile/", "/rss_feeds/", "/classifier/", "/analyz
 # Root-level routes the reader's JavaScript calls. They stay out of APP_PREFIXES
 # because they are not part of the reader URL tree, but pwa.js needs the worker
 # path from the same generated table as every other client-side route.
-EXTRA_ROUTES = ("pwa-service-worker", "knowledge-page")
+EXTRA_ROUTES = ("pwa-service-worker", "knowledge-page", "search-page", "index")
 
 
 @lru_cache(maxsize=1)

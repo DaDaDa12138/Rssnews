@@ -8940,3 +8940,29 @@ msgstr "导出简报"
 #: R23
 msgid "No saved stories match this view."
 msgstr "没有收藏的新闻匹配此视图。"
+
+
+#: R24 knowledge i18n
+msgid "%(count)s saved items"
+msgid_plural "%(count)s saved items"
+msgstr[0] "已保存 %(count)s 项"
+
+#: R24 about/version
+msgid "Version"
+msgstr "版本"
+
+#: R24 about/version
+msgid "Runtime"
+msgstr "运行版本"
+
+#: R24 about/version
+msgid "Static build"
+msgstr "静态构建"
+
+#: R24 about/version
+msgid "About"
+msgstr "关于"
+
+#: R24 about/version
+msgid "Deployed build identity"
+msgstr "已部署构建信息"

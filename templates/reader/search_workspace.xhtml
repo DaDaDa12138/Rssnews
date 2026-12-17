@@ -28,8 +28,35 @@
     <button type="button" class="NB-search-scope" data-scope="notes" aria-pressed="false">{% trans "Highlights & notes" %}</button>
   </div>
 
+  <section class="NB-topics-panel" id="NB-topics-panel" aria-labelledby="NB-topics-title"{% if not show_topics %} hidden{% endif %}>
+    <header class="NB-topics-head">
+      <div>
+        <p class="NB-app-kicker">{% trans "Tracking" %}</p>
+        <h2 id="NB-topics-title">{% trans "Topics" %}</h2>
+      </div>
+      <button type="button" class="NB-button NB-button-primary" id="NB-topics-follow">{% trans "Follow a topic" %}</button>
+    </header>
+    {% if topics %}
+    <ul class="NB-topics-list">
+      {% for topic in topics %}
+      <li>
+        <button type="button" class="NB-topic-open" data-topic-id="{{ topic.id }}" data-topic-query="{{ topic.query }}">
+          <span class="NB-topic-name">{{ topic.name }}</span>
+          <span class="NB-topic-meta">
+            {% if topic.new_count %}{% blocktrans count count=topic.new_count %}{{ count }} new{% plural %}{{ count }} new{% endblocktrans %}{% else %}{% trans "No new stories" %}{% endif %}
+          </span>
+        </button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="NB-topics-empty">{% trans "No topics yet. Follow a topic from a search to track new stories." %}</p>
+    {% endif %}
+  </section>
+
   <div class="NB-search-follow-bar">
     <button type="button" class="NB-button NB-button-quiet" id="NB-search-follow">{% trans "Follow this topic" %}</button>
+    <button type="button" class="NB-button NB-button-quiet" id="NB-search-history">{% trans "Research history" %}</button>
     <span class="NB-search-follow-hint">{% trans "Private by default. Re-runs on demand; no AI call." %}</span>
   </div>
   <section class="NB-search-follow-panel" id="NB-search-follow-panel" hidden aria-labelledby="NB-search-follow-title">

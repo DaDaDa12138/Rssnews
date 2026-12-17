@@ -62,6 +62,19 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                             $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
                         ])
                     ]),
+                    $.make('div', { className: 'NB-preference NB-preference-about' }, [
+                        $.make('div', { className: 'NB-preference-options' }, [
+                            $.make('div', { className: 'NB-about-version' }, [
+                                $.make('strong', {}, gettext('Version') + ' ' + (NEWSBLUR.Globals.version || 'unknown')),
+                                $.make('div', { className: 'NB-about-meta' }, gettext('Runtime') + ' ' + (NEWSBLUR.Globals.runtime_commit || 'unknown')),
+                                $.make('div', { className: 'NB-about-meta' }, gettext('Static build') + ' ' + (NEWSBLUR.Globals.static_version || 'unknown'))
+                            ])
+                        ]),
+                        $.make('div', { className: 'NB-preference-label' }, [
+                            gettext('About'),
+                            $.make('div', { className: 'NB-preference-sublabel' }, gettext('Deployed build identity'))
+                        ])
+                    ]),
                     $.make('div', { className: 'NB-preference' }, [
                         $.make('label', { className: 'NB-preference-label', 'for': 'NB-preference-language' }, gettext('Language')),
                         $.make('div', { className: 'NB-preference-options' }, [

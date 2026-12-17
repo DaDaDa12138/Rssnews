@@ -7669,3 +7669,86 @@ msgstr "该研究成果或简报已不可用。"
 #: R23
 msgid "The selected stories are no longer available."
 msgstr "所选新闻已不可用。"
+
+
+#: R24 navigation and home
+msgid "Today"
+msgstr "今天"
+
+#: R24 navigation and home
+msgid "Your reading"
+msgstr "你的阅读"
+
+#: R24 navigation and home
+msgid "Search all articles"
+msgstr "搜索全部文章"
+
+#: R24 navigation and home
+msgid "Search all articles, highlights and notes"
+msgstr "搜索全部文章、划线与笔记"
+
+#: R24 navigation and home
+msgid "All topics"
+msgstr "全部主题"
+
+#: R24 navigation and home
+msgid "Follow a topic"
+msgstr "关注一个主题"
+
+#: R24 navigation and home
+msgid "Recent briefs"
+msgstr "最近简报"
+
+#: R24 navigation and home
+msgid "All briefs"
+msgstr "全部简报"
+
+#: R24 navigation and home
+msgid "No briefs yet. Open AI briefs to create one from your subscriptions."
+msgstr "暂无简报。打开 AI 简报，从你的订阅创建一份。"
+
+#: R24 navigation and home
+msgid "Search and ask"
+msgstr "搜索并提问"
+
+#: R24 navigation and home
+msgid "No topics yet. Follow one from search to track new stories."
+msgstr "暂无主题。在搜索中关注一个主题，追踪新文章。"
+
+#: R24 navigation and home
+msgid "No topics yet. Follow a topic from a search to track new stories."
+msgstr "暂无主题。在搜索中关注一个主题，追踪新文章。"
+
+#: R24 navigation and home
+msgid "Theme"
+msgstr "主题"
+
+#: R24 navigation and home
+msgid "%(count)s new"
+msgid_plural "%(count)s new"
+msgstr[0] "%(count)s 篇新增"
+
+#: R24 navigation and home
+msgid "%(count)s saved research answer"
+msgid_plural "%(count)s saved research answers"
+msgstr[0] "已保存 %(count)s 条研究回答"
+
+#: R24 knowledge i18n
+msgid "Search your saved quotes and notes, edit them, and jump back to the passage."
+msgstr "搜索已保存的划线与笔记，编辑内容并跳回原文段落。"
+
+#: R24 knowledge i18n
+msgid "Title, quote or note"
+msgstr "标题、划线或笔记"
+
+#: R24 knowledge i18n
+msgid "Search everything"
+msgstr "全库搜索"
+
+#: R24 home stats
+msgid "Subscriptions"
+msgstr "订阅"
+
+#: R24 home stats
+msgid "Research"
+msgstr "研究"

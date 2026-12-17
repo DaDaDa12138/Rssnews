@@ -55,6 +55,8 @@ jobs:
           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
             --platform linux/amd64 \
             --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+            --build-arg APP_VERSION="${APP_VERSION:-0.24.0}" \
+            --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
             --label org.opencontainers.image.title=Rssnews \
             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
             --label org.opencontainers.image.revision="${GITHUB_SHA}" \
@@ -176,9 +178,13 @@ jobs:
           curl -fsS http://127.0.0.1:18081/_health/live
           TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
           docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
+          docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --username r24smoke --token "$TOKEN"
+          docker exec smoke-web python manage.py shell -c "from apps.reader.models import SavedSearch; SavedSearch.objects.filter(user__username='r24smoke').delete()"
+          docker exec smoke-web python manage.py shell -c "from django.contrib.auth.models import User; from apps.reader.models import StoryTag; from apps.rss_feeds.models import MStarredStory; u=User.objects.get(username='r24smoke'); MStarredStory.objects.filter(user_id=u.id).delete(); StoryTag.objects.filter(user=u).delete()"
           STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
-          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_R21=1 SMOKE_R22=1 SMOKE_R23=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_R21=1 SMOKE_R22=1 SMOKE_R23=1 SMOKE_R24=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
             SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
+            SMOKE_R24_AUTOLOGIN_PATH="/reader/autologin/r24smoke/$TOKEN/?next=/reader/" \
             SMOKE_STORY_HASH="$STORY_HASH" \
             node tests/browser/smoke.mjs
           echo "image smoke PASS: live, ready, static/$STATIC_PATH, browser E2E"

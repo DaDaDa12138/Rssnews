@@ -44,6 +44,10 @@ const AUTOLOGIN_ENDPOINT = AUTOLOGIN_PATH
 const READER_URL = AUTOLOGIN_PATH
   ? `${BASE_URL}${AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${AUTOLOGIN_PATH}`
   : `${AUTOLOGIN_ENDPOINT}?next=${encodeURIComponent('/reader/')}`;
+const R24_AUTOLOGIN_PATH = process.env.SMOKE_R24_AUTOLOGIN_PATH || '';
+const R24_READER_URL = R24_AUTOLOGIN_PATH
+  ? `${BASE_URL}${R24_AUTOLOGIN_PATH.startsWith('/') ? '' : '/'}${R24_AUTOLOGIN_PATH}`
+  : READER_URL;
 const VIEWPORT = { width: 1440, height: 900 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -78,6 +82,8 @@ async function openBrowser() {
     '--disable-gpu',
     '--disable-dev-shm-usage',
     '--hide-scrollbars',
+    ...(process.env.SMOKE_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
+    ...(process.env.SMOKE_UNSAFE_ORIGIN ? [`--unsafely-treat-insecure-origin-as-secure=${process.env.SMOKE_UNSAFE_ORIGIN}`] : []),
     ...(HEADLESS ? ['--headless=new'] : []),
     'about:blank',
   ];
@@ -167,7 +173,7 @@ async function openBrowser() {
     });
     const result = reply.result && reply.result.result;
     if (reply.result && reply.result.exceptionDetails) {
-      throw new Failure(`page threw: ${reply.result.exceptionDetails.text} in ${expression.slice(0, 80)}`);
+      throw new Failure(`page threw: ${(reply.result.exceptionDetails.exception && reply.result.exceptionDetails.exception.description) || reply.result.exceptionDetails.text} in ${expression.slice(0, 80)}`);
     }
     return result ? result.value : undefined;
   };
@@ -180,7 +186,13 @@ async function openBrowser() {
       if (value) return value;
       await sleep(interval);
     }
-    throw new Failure(`timed out waiting for ${describe}`);
+    let where = '';
+    try {
+      where = await evaluate('location.href');
+    } catch (error) {
+      where = 'unavailable';
+    }
+    throw new Failure(`timed out waiting for ${describe} at ${where} console=${JSON.stringify(consoleErrors.slice(-3))}`);
   };
 
   const navigate = async (url) => {
@@ -203,6 +215,10 @@ async function openBrowser() {
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none' });
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+  };
+
+  const insertText = async (text) => {
+    await send('Input.insertText', { text });
   };
 
   const pressKey = async (key, code, modifiers = 0, virtualKeyCode = 0) => {
@@ -275,6 +291,7 @@ async function openBrowser() {
     navigate,
     click,
     pressKey,
+    insertText,
     screenshot,
     setPageScale,
     setDownloadDir,
@@ -333,9 +350,9 @@ async function clickTarget(browser, expression, describe) {
   await browser.click(target.x, target.y);
 }
 
-async function resetReaderSession(browser) {
+async function resetReaderSession(browser, readerUrl = READER_URL) {
   await browser.navigate(`${BASE_URL}/account/logout/`);
-  await browser.navigate(READER_URL);
+  await browser.navigate(readerUrl);
   await browser.waitFor('document.body && document.body.classList.contains("NB-is-authenticated")', {
     describe: 'the reader session to sign in',
   });
@@ -343,7 +360,7 @@ async function resetReaderSession(browser) {
     const loader = document.querySelector('.NB-feeds-list-loader');
     if (!loader) return true;
     const style = getComputedStyle(loader);
-    return style.display === 'none' || style.visibility === 'hidden';
+    return style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0;
   })()`, {
     describe: 'the feed list loader to finish',
   });
@@ -1421,8 +1438,8 @@ if (process.env.SMOKE_R23 === '1') {
       describe: 'the synthetic brief in the briefs workspace',
     });
     await clickTarget(browser, 'document.querySelector(".NB-briefs-row")', 'the brief row');
-    await browser.waitFor('document.querySelector(".NB-brief-export")', {
-      describe: 'the brief page export button',
+    await browser.waitFor('document.querySelector(".NB-brief-export") && window.NEWSBLUR && NEWSBLUR.ArchiveExport', {
+      describe: 'the brief page export button and archive module',
     });
     await clickTarget(browser, 'document.querySelector(".NB-brief-export")', 'the brief export button');
     await browser.waitFor('document.querySelector(".NB-archive-dialog") && document.querySelector(".NB-archive-include-private")', {
@@ -1477,6 +1494,277 @@ if (process.env.SMOKE_R23 === '1') {
   });
 }
 
+if (process.env.SMOKE_R24 === '1') {
+
+  flow('R24 normal reader entry reaches home, search, topics, research history, knowledge and version', async (browser) => {
+    await browser.setViewport(1440, 900, false);
+    await resetReaderSession(browser, R24_READER_URL);
+    // The flow creates a topic; remove earlier copies so the zero-topic home
+    // assertion is about the real empty state, not leftover browser-test data.
+    await browser.evaluate(`(async () => {
+      const data = await fetch('/reader/saved_searches/').then((response) => response.json());
+      const ids = (data.searches || [])
+        .filter((search) => /^R24 smoke topic/.test(search.name || ''))
+        .map((search) => search.id);
+      for (const id of ids) {
+        await new Promise((resolve) => $.post('/reader/delete_saved_search/', {id: id}, resolve));
+      }
+      return ids.length;
+    })()`);
+    await browser.evaluate(`new Promise((resolve) => $.post('/profile/set_preference', {language: 'zh-Hans'}, resolve))`);
+    await resetReaderSession(browser, R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
+      describe: 'the R24 home and visible rail labels',
+    });
+    const home = await browser.evaluate(`(() => {
+      const labels = Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).map((node) => node.innerText.trim());
+      const search = document.querySelector('#NB-home-search');
+      const stats = document.querySelector('.NB-home-stats');
+      return {
+        labels: labels,
+        searchVisible: Boolean(search && search.getBoundingClientRect().width > 0),
+        stats: stats ? stats.innerText : '',
+        topicsEmpty: /No topics yet|暂无主题/.test(document.body.innerText),
+        version: (document.querySelector('meta[name="newsblur-version"]') || {}).content || '',
+        staticVersion: (document.querySelector('meta[name="newsblur-static-version"]') || {}).content || '',
+      };
+    })()`);
+    const requiredRail = [['Search', '搜索'], ['Topics', '主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
+    assert(requiredRail.every((pair) => pair.some((label) => home.labels.includes(label))), 'main rail is missing visible R24 destinations: ' + JSON.stringify(home.labels));
+    assert(home.searchVisible, 'home search input is not visible');
+    assert(home.topicsEmpty, 'zero-topic home did not show the honest topics empty state: ' + home.stats);
+    assert(home.version && home.version !== 'unknown', 'home page has no real version metadata: ' + home.version);
+    assert(home.staticVersion && home.staticVersion !== 'unknown', 'home page has no static build metadata: ' + home.staticVersion);
+    await browser.screenshot('r24-home');
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"search\\"]")', 'the Search rail destination');
+    await browser.waitFor('location.pathname === "/search/" && document.querySelector("#NB-search-input")', {
+      describe: 'the search workspace after clicking Search',
+    });
+    await browser.waitFor('document.querySelector(".NB-search-result")', {
+      describe: 'the initial search results before entering the R24 query',
+    });
+    await browser.evaluate(`(() => {
+      const input = document.getElementById('NB-search-input');
+      input.focus();
+      input.value = 'grid';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await clickTarget(browser, 'document.querySelector(".NB-search-submit")', 'the search submit button');
+    await browser.waitFor('location.search.indexOf("q=grid") !== -1 && document.querySelector(".NB-search-result")', {
+      describe: 'search results for the R24 flow',
+    });
+    await clickTarget(browser, 'document.querySelector("#NB-search-follow")', 'Follow this topic');
+    await browser.waitFor('!document.querySelector("#NB-search-follow-panel").hidden', {
+      describe: 'the follow-topic panel',
+    });
+    await browser.evaluate(`(() => {
+      const name = document.getElementById('NB-search-follow-name');
+      name.focus();
+      name.value = 'R24 smoke topic';
+      const confirm = document.getElementById('NB-search-follow-confirm');
+      const wrap = document.getElementById('NB-search-follow-confirm-wrap');
+      if (confirm && wrap && !wrap.hidden && !confirm.checked) confirm.click();
+    })()`);
+    await clickTarget(browser, 'document.querySelector("#NB-search-follow-save")', 'Save topic');
+    await browser.waitFor('document.querySelector(".NB-topic-results-dialog")', {
+      describe: 'the topic dialog after saving a topic',
+    });
+    await closeModal(browser);
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"topics\\"]")', 'the Topics rail destination');
+    await browser.waitFor('location.search.indexOf("topics=1") !== -1 && document.querySelector("#NB-topics-panel") && !document.querySelector("#NB-topics-panel").hidden && document.querySelector(".NB-topic-open")', {
+      describe: 'the topics panel after following a topic',
+    });
+    const topics = await browser.evaluate(`(() => ({
+      text: document.querySelector('#NB-topics-panel').innerText,
+      open: document.querySelectorAll('.NB-topic-open').length,
+    }))()`);
+    assert(topics.open >= 1 && /R24 smoke topic/.test(topics.text), 'saved topic is not visible in the Topics panel: ' + JSON.stringify(topics));
+    await browser.screenshot('r24-topics');
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"research\\"]")', 'the Research history rail destination');
+    await browser.waitFor('location.search.indexOf("research=history") !== -1 && document.querySelector("#NB-research-panel") && !document.querySelector("#NB-research-panel").hidden && document.querySelector("#NB-research-history") && document.querySelector("#NB-research-history").open', {
+      describe: 'research history opened directly without a selection',
+    });
+    await browser.waitFor('document.querySelector(".NB-research-history-open")', {
+      describe: 'the existing research history row',
+    });
+    await browser.screenshot('r24-research-history');
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"knowledge\\"]")', 'the Highlights & notes rail destination');
+    await browser.waitFor('location.pathname.replace(/\\/$/, "") === "/saved/knowledge" && document.querySelector("#NB-knowledge-search")', {
+      describe: 'the knowledge page after clicking its rail destination',
+    });
+    const knowledge = await browser.evaluate(`(() => ({
+      text: document.body.innerText,
+      items: document.querySelectorAll('.NB-knowledge-item').length,
+      meta: document.querySelector('meta[name="newsblur-version"]') ? document.querySelector('meta[name="newsblur-version"]').content : '',
+    }))()`);
+    assert(!/Search your saved quotes and notes/.test(knowledge.text), 'knowledge page still shows the untranslated English description');
+    assert(!/Title, quote or note/.test(knowledge.text), 'knowledge search placeholder is still English');
+    assert(!/Search everything/.test(knowledge.text), 'knowledge search link is still English');
+    assert(/搜索已保存的划线|已保存.*项|全库搜索/.test(knowledge.text), 'knowledge page has no translated Chinese controls');
+    assert(knowledge.items === 0, 'the zero-save R24 user should see the empty knowledge state: ' + knowledge.items);
+    assert(/没有收藏的新闻|No saved stories|No stories/.test(knowledge.text), 'knowledge empty state is missing: ' + knowledge.text.slice(0, 500));
+    await browser.screenshot('r24-knowledge');
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"dashboard\\"]")', 'the Home rail destination');
+    await browser.waitFor('document.querySelector(".NB-home") && Boolean(window.NEWSBLUR && NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
+      describe: 'the reader home and initialized rail after returning from knowledge',
+    });
+    await sleep(300);
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
+    await browser.waitFor('document.querySelector(".NB-preference-about")', {
+      describe: 'the About/version block in Preferences',
+    });
+    const about = await browser.evaluate('document.querySelector(".NB-preference-about").innerText');
+    assert(/Version|版本/.test(about) && /Runtime|运行版本/.test(about), 'Preferences About block has no version/runtime: ' + about);
+    await browser.screenshot('r24-preferences');
+    await closeModal(browser);
+
+    await browser.setViewport(390, 844, false);
+    await browser.navigate(R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
+      describe: 'the mobile home after reload',
+    });
+    const mobile = await browser.evaluate(`(() => {
+      const labels = Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim());
+      return {
+        labels: labels,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        railHeight: document.querySelector('#NB-rail').getBoundingClientRect().height,
+      };
+    })()`);
+    assert(mobile.labels.includes('搜索') && mobile.labels.includes('已保存的文章'), 'mobile bottom rail has no visible Chinese destination labels: ' + JSON.stringify(mobile));
+    assert(mobile.overflow <= 1, 'mobile home overflows horizontally: ' + JSON.stringify(mobile));
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"search\\"]")', 'the mobile Search destination');
+    await browser.waitFor('location.pathname === "/search/" && document.querySelector("#NB-search-input")', {
+      describe: 'the mobile search workspace',
+    });
+    await browser.screenshot('r24-mobile-search');
+
+    await browser.setViewport(320, 700, false);
+    await browser.navigate(R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
+      describe: 'the 320px home after reload',
+    });
+    const narrow = await browser.evaluate(`(() => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      labels: Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim()),
+    }))()`);
+    assert(narrow.overflow <= 1, '320px home overflows horizontally: ' + JSON.stringify(narrow));
+    assert(narrow.labels.length >= 5, '320px rail has fewer than five visible destinations: ' + JSON.stringify(narrow));
+    await browser.screenshot('r24-mobile-320');
+
+    await clickTarget(browser, 'document.querySelector(".NB-toolbar-more")', 'the mobile More button');
+    await browser.waitFor('document.querySelector("#NB-mobile-sheet.NB-sheet-visible")', {
+      describe: 'the mobile More sheet',
+    });
+    const sheet = await browser.evaluate('document.querySelector("#NB-mobile-sheet").innerText');
+    assert(/主题|Topics/.test(sheet) && /研究历史|Research history/.test(sheet) && /划线与笔记|Highlights & notes/.test(sheet), 'mobile More sheet is missing R24 destinations: ' + sheet.slice(0, 500));
+    await browser.screenshot('r24-mobile-sheet');
+    await browser.pressKey('Escape', 'Escape', 0, 27);
+    await browser.waitFor('!document.querySelector("#NB-mobile-sheet").classList.contains("NB-sheet-visible")', {
+      describe: 'the mobile More sheet to close with Escape',
+    });
+
+    await browser.setViewport(1024, 768, false);
+    await browser.navigate(R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-rail .NB-rail-label")', {
+      describe: 'the 1024px home after reload',
+    });
+    const narrowDesktop = await browser.evaluate(`(() => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      labels: Array.from(document.querySelectorAll('#NB-rail .NB-rail-label')).filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.innerText.trim()),
+    }))()`);
+    assert(narrowDesktop.overflow <= 1, '1024px home overflows horizontally: ' + JSON.stringify(narrowDesktop));
+    assert(narrowDesktop.labels.length >= 5, '1024px rail has fewer than five visible destinations: ' + JSON.stringify(narrowDesktop));
+    await browser.screenshot('r24-1024');
+
+    await browser.setViewport(1440, 900, false);
+    await browser.navigate(R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-home-search")', {
+      describe: 'the 1440px home before zoom',
+    });
+    await browser.setPageScale(2);
+    const zoomed = await browser.evaluate('({ scale: visualViewport.scale, search: document.querySelector("#NB-home-search").getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth })');
+    assert(zoomed.scale > 1.9, '200% page scale did not take effect: ' + JSON.stringify(zoomed));
+    assert(zoomed.search > 0, 'home search disappeared at 200% zoom: ' + JSON.stringify(zoomed));
+    await browser.screenshot('r24-zoom-200');
+    await browser.setPageScale(1);
+
+    await browser.setViewport(720, 450, false);
+    await browser.navigate(R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && document.querySelector("#NB-home-search")', {
+      describe: 'the 720px reflow home at an equivalent 200% desktop zoom',
+    });
+    const reflow = await browser.evaluate('({ overflow: document.documentElement.scrollWidth - innerWidth, search: document.querySelector("#NB-home-search").getBoundingClientRect().width, rail: document.querySelector("#NB-rail").getBoundingClientRect().height })');
+    assert(reflow.overflow <= 1, '720px 200%-equivalent reflow overflows: ' + JSON.stringify(reflow));
+    assert(reflow.search > 0 && reflow.rail > 0, '720px 200%-equivalent reflow lost home controls: ' + JSON.stringify(reflow));
+    await browser.screenshot('r24-zoom-720-reflow');
+    await browser.setViewport(1440, 900, false);
+  });
+
+  flow('R24 language and theme switches keep the rail readable', async (browser) => {
+    await browser.setViewport(1440, 900, false);
+    await resetReaderSession(browser, R24_READER_URL);
+    await browser.waitFor('document.querySelector(".NB-home") && Boolean(window.NEWSBLUR && NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
+      describe: 'the reader before switching language',
+      timeout: 30000,
+    });
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
+    await browser.waitFor('document.querySelector("#NB-preference-language")', {
+      describe: 'the language selector in Preferences',
+    });
+    const languages = await browser.evaluate('Array.from(document.querySelector("#NB-preference-language").options).map((option) => option.value)');
+    const english = languages.find((value) => value === 'en' || value.indexOf('en') === 0);
+    const chinese = languages.find((value) => value === 'zh-hans' || value.indexOf('zh') === 0);
+    assert(english && chinese, 'language selector is missing English or Chinese: ' + JSON.stringify(languages));
+    await browser.evaluate(`(() => { const select = document.querySelector('#NB-preference-language'); select.value = ${JSON.stringify(english)}; select.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+    await browser.waitFor('!document.querySelector(".NB-modal-preferences .NB-modal-submit-button").classList.contains("NB-disabled")', {
+      describe: 'the Preferences save button to enable after changing language',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-modal-preferences .NB-modal-submit-button")', 'the Preferences save button');
+    await browser.waitFor('document.documentElement.lang.indexOf("en") === 0 && document.querySelector(".NB-home") && Boolean(NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
+      describe: 'the English reader after saving language',
+    });
+    const englishLabels = await browser.evaluate('Array.from(document.querySelectorAll("#NB-rail .NB-rail-label")).map((node) => node.innerText.trim())');
+    assert(['Home', 'Search', 'Topics', 'AI briefs', 'Research history', 'Highlights & notes'].every((label) => englishLabels.includes(label)), 'English rail is missing destinations: ' + JSON.stringify(englishLabels));
+    await browser.screenshot('r24-english');
+
+    // A failed earlier run may have left the account dark; normalize first so
+    // the toggle below proves both directions.
+    if (await browser.evaluate('document.body.classList.contains("NB-dark")')) {
+      await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle to normalize light');
+      await browser.waitFor('!document.body.classList.contains("NB-dark")', {
+        describe: 'the light theme before the toggle check',
+      });
+    }
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle');
+    await browser.waitFor('document.body.classList.contains("NB-dark")', {
+      describe: 'the dark theme after toggling',
+    });
+    await browser.screenshot('r24-english-dark');
+
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"preferences\\"]")', 'Preferences');
+    await browser.waitFor('document.querySelector("#NB-preference-language")', {
+      describe: 'the language selector before restoring Chinese',
+    });
+    await browser.evaluate(`(() => { const select = document.querySelector('#NB-preference-language'); select.value = ${JSON.stringify(chinese)}; select.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+    await browser.waitFor('!document.querySelector(".NB-modal-preferences .NB-modal-submit-button").classList.contains("NB-disabled")', {
+      describe: 'the Preferences save button to enable after restoring language',
+    });
+    await clickTarget(browser, 'document.querySelector(".NB-modal-preferences .NB-modal-submit-button")', 'the Preferences save button');
+    await browser.waitFor('document.documentElement.lang.indexOf("zh") === 0 && document.querySelector(".NB-home") && Boolean(NEWSBLUR.app && NEWSBLUR.app.rail && NEWSBLUR.app.feed_list)', {
+      describe: 'the Chinese reader after restoring language',
+    });
+    await clickTarget(browser, 'document.querySelector("#NB-rail [data-rail-action=\\"theme\\"]")', 'the theme toggle to restore light');
+    await browser.waitFor('!document.body.classList.contains("NB-dark")', {
+      describe: 'the light theme after restoring',
+    });
+  });
+}
 
 
 async function main() {
@@ -1484,9 +1772,11 @@ async function main() {
   const failures = [];
   let passed = 0;
   try {
-    const orderedFlows = process.env.SMOKE_R23
-      ? [...flows].sort((a, b) => Number(b.name.startsWith('R23')) - Number(a.name.startsWith('R23')))
-      : flows;
+    const orderedFlows = process.env.SMOKE_R24
+      ? [...flows].sort((a, b) => Number(b.name.startsWith('R24')) - Number(a.name.startsWith('R24')))
+      : process.env.SMOKE_R23
+        ? [...flows].sort((a, b) => Number(b.name.startsWith('R23')) - Number(a.name.startsWith('R23')))
+        : flows;
     for (const { name, run } of orderedFlows) {
       const only = (process.env.SMOKE_ONLY || '').split(',').map((part) => part.trim()).filter(Boolean);
       if (only.length && !only.some((part) => name.includes(part))) continue;

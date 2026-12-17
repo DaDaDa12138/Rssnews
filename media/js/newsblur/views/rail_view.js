@@ -75,16 +75,34 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
     update_active: function () {
         var path = window.location.pathname;
         var action = null;
+        var root = NEWSBLUR.URLs['index'] || '/';
+        var search_paths = [
+            NEWSBLUR.URLs['search-page'] || '/search/',
+            NEWSBLUR.URLs['unified-search']
+        ];
+        var briefs_path = NEWSBLUR.URLs['briefs-workspace'];
+        var brief_prefix = NEWSBLUR.URLs['ai-brief-page'].split('{')[0];
 
-        if (path === '/' || path === '') {
+        if (path === root || path === root + 'reader/' || path === root + 'reader') {
             action = 'dashboard';
+        } else if (path.indexOf('/saved/knowledge') === 0) {
+            action = 'knowledge';
         } else if (path.indexOf('/saved') === 0 || path.indexOf('/folder/saved') === 0) {
             action = 'saved';
         } else if (path === '/folder/everything') {
             action = 'all';
+        } else if (_.some(search_paths, function (prefix) { return path.indexOf(prefix) === 0; })) {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get('research') === 'history') {
+                action = 'research';
+            } else if (params.get('topics') === '1') {
+                action = 'topics';
+            } else {
+                action = 'search';
+            }
         } else if (path.indexOf('/add') === 0) {
             action = 'add';
-        } else if (path.indexOf('/briefs') === 0 || path.indexOf('/ai/brief/') !== -1) {
+        } else if (path.indexOf(briefs_path) === 0 || path.indexOf(brief_prefix) !== -1) {
             action = 'briefs';
         } else if (path.indexOf('/digest') === 0) {
             action = 'digest';
@@ -103,6 +121,10 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
 
         var action = $(e.currentTarget).data('rail-action');
         var reader = NEWSBLUR.reader;
+        var search_url = NEWSBLUR.URLs['search-page'] || '/search/';
+        if (search_url.charAt(search_url.length - 1) !== '/') {
+            search_url += '/';
+        }
 
         this.set_active(action);
 
@@ -115,6 +137,18 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
                 break;
             case 'saved':
                 reader.open_starred_stories();
+                break;
+            case 'search':
+                window.location.href = search_url;
+                break;
+            case 'topics':
+                window.location.href = search_url + '?topics=1';
+                break;
+            case 'research':
+                window.location.href = search_url + '?research=history';
+                break;
+            case 'knowledge':
+                window.location.href = NEWSBLUR.URLs['knowledge-page'] || '/saved/knowledge';
                 break;
             case 'digest':
                 reader.open_ai_digest();

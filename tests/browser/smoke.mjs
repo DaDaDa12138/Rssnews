@@ -1073,7 +1073,7 @@ if (process.env.SMOKE_R20 === '1') {
       stats: document.querySelector('.NB-digest-preview-stats').innerText,
     }))()`);
     assert(/Fast overview reads \d+ of \d+ readable stories|快速概览会从 \d+ 条可读文章中选取 \d+ 条/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
-    assert(/Mode/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
+    assert(/Mode|模式/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
     await browser.waitFor('document.querySelector(".NB-digest-running")', {
       describe: 'the collapsed running state',
@@ -1286,10 +1286,11 @@ if (process.env.SMOKE_R23 === '1') {
 
   flow('R23 shows the topic new bar, marks the snapshot seen, and opens the archive export', async (browser) => {
     await resetReaderSession(browser);
-    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
-      describe: 'the seeded R23 topic in the saved-searches list',
+    await browser.navigate(`${BASE_URL}/search/?topics=1`);
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-topic-open')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+      describe: 'the seeded R23 topic in the topics workspace',
     });
-    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the R23 topic row');
+    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-topic-open')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the R23 topic row');
     await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-new-bar') && !document.querySelector('.NB-topic-new-bar').hidden && document.querySelector('.NB-topic-mark-seen')`, {
       describe: 'a visible topic new bar with a mark-seen control',
     });
@@ -1462,10 +1463,11 @@ if (process.env.SMOKE_R23 === '1') {
 
   flow('R23 archive controls remain reachable at real 200% browser zoom', async (browser) => {
     await resetReaderSession(browser);
-    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+    await browser.navigate(`${BASE_URL}/search/?topics=1`);
+    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-topic-open')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
       describe: 'the seeded R23 topic before zooming',
     });
-    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row before zooming');
+    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-topic-open')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row before zooming');
     await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-select-all')`, {
       describe: 'the topic dialog before zooming',
     });
@@ -1529,7 +1531,7 @@ if (process.env.SMOKE_R24 === '1') {
         staticVersion: (document.querySelector('meta[name="newsblur-static-version"]') || {}).content || '',
       };
     })()`);
-    const requiredRail = [['Search', '搜索'], ['Topics', '主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
+    const requiredRail = [['Search', '搜索'], ['Topics', '关注主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
     assert(requiredRail.every((pair) => pair.some((label) => home.labels.includes(label))), 'main rail is missing visible R24 destinations: ' + JSON.stringify(home.labels));
     assert(home.searchVisible, 'home search input is not visible');
     assert(home.topicsEmpty, 'zero-topic home did not show the honest topics empty state: ' + home.stats);

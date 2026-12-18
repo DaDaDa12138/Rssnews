@@ -916,12 +916,12 @@ if (process.env.SMOKE_R19_STREAM === '1') {
       describe: 'the streaming digest before cancel',
     });
     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
-    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled|已取消/i.test(document.querySelector(".NB-digest-status").innerText)', {
+    await browser.waitFor('document.querySelector(".NB-digest-state") && /cancelled|已取消/i.test(document.querySelector(".NB-digest-state").innerText)', {
       describe: 'the cancelled digest status',
       timeout: 15000,
     });
     const cancelled = await browser.evaluate(`(() => ({
-      status: document.querySelector('.NB-digest-status').innerText,
+      status: document.querySelector('.NB-digest-state').innerText,
       active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
     }))()`);
     assert(/cancelled|已取消/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);

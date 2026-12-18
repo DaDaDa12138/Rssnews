@@ -2297,6 +2297,20 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
         yield {"stage": "progress", "done": 0, "total": 1}
         prompt = build_digest_prompt(feed_stories, window_label)
         system = full_digest_system_prompt(depth) if full else _digest_system_prompt(depth)
+        if full:
+            # A single-call JSON answer is buffered until it parses. Show the
+            # article title as an immediate live marker; the saved overview
+            # replaces it when the JSON object is complete.
+            first_title = ""
+            for group in planned:
+                for story in group["stories"]:
+                    first_title = (getattr(story, "story_title", "") or "").strip()
+                    if first_title:
+                        break
+                if first_title:
+                    break
+            if first_title:
+                yield {"stage": "delta", "text": first_title[:160]}
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 

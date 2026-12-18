@@ -118,10 +118,52 @@ class Handler(BaseHTTPRequestHandler):
 
         model = payload.get("model") or "mock-model"
         prompt_text = json.dumps(payload, ensure_ascii=False)
-        ids = re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)
+        ids = list(dict.fromkeys(re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)))
         if not ids:
-            ids = re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)
+            ids = list(dict.fromkeys(re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)))
         citation = " [[#%s]]" % ids[0] if ids else ""
+        is_digest = ('"themes"' in prompt_text and '"overview"' in prompt_text) or (
+            '"items"' in prompt_text and '"notes"' in prompt_text)
+        if is_digest:
+            items = [{"id": story_id, "summary": "Mock summary for %s." % story_id} for story_id in ids]
+            themes = []
+            if ids:
+                themes.append({"label": "Mock theme", "text": "Mock theme detail.",
+                               "sources": ids[:2]})
+            content = json.dumps({
+                "overview": "Mock digest overview.",
+                "notes": "Mock batch notes for " + " ".join(ids[:3]),
+                "themes": themes,
+                "items": items,
+            }, ensure_ascii=False)
+            if mode in ("stream", "slow_stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Connection", "close")
+                self.end_headers()
+
+                def write_digest_chunk(raw):
+                    self.wfile.write(("%x\r\n" % len(raw)).encode() + raw + b"\r\n")
+                    self.wfile.flush()
+
+                step = max(1, len(content) // 3)
+                for start in range(0, len(content), step):
+                    chunk = {
+                        "id": "chatcmpl-mock",
+                        "object": "chat.completion.chunk",
+                        "choices": [{"index": 0, "delta": {"content": content[start:start + step]}}],
+                    }
+                    write_digest_chunk(("data: " + json.dumps(chunk) + "\n\n").encode())
+                    time.sleep(1.5 if mode == "slow_stream" else 0.05)
+                write_digest_chunk(b"data: [DONE]\n\n")
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+                self.close_connection = True
+                return
+            self._send(200, _completion(model, content, usage=(mode != "no_usage")))
+            return
         if mode in ("stream", "slow_stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")

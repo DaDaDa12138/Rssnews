@@ -1,0 +1,124 @@
+{
+  "round": "R30",
+  "version": "0.30.0",
+  "runtime_sha": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "generated_at_utc": "2026-12-18T16:06:57Z",
+  "deliverables": [
+    {
+      "path": "R30_DEVELOPMENT_REPORT.md",
+      "kind": "markdown",
+      "bytes": 23094,
+      "sha256": "46dbd68acbbac878b03498303eb78520b4bd696d215d18ad947b4563b1f00cb6"
+    },
+    {
+      "path": "R30_SUMMARY.json",
+      "kind": "json",
+      "bytes": 14084,
+      "sha256": "40e9d626e081ff55a1efe2462a66e017c5edb38cd0433fa96dad836253027109"
+    },
+    {
+      "path": "R30_FINDINGS.json",
+      "kind": "json",
+      "bytes": 485116,
+      "sha256": "56e566d40140df7e8eb7c23ae6323fcb4818efde196f73e18387ef407db65145"
+    },
+    {
+      "path": "R30_DESIGN_SYSTEM.md",
+      "kind": "markdown",
+      "bytes": 13546,
+      "sha256": "d1b7d48b4b0eb307bd1d1769250bb2e2be6fd73d02dafc4ae06dc73f7a58ad39"
+    },
+    {
+      "path": "R30_EVIDENCE.zip",
+      "kind": "zip",
+      "bytes": 782581,
+      "sha256": "761c1a74e8e12c3ce0c8e20f164093b27d5fde7c256521fbdb11eb500654a5b6",
+      "integrity": "OK",
+      "entries": 107,
+      "unique_entries": 107
+    },
+    {
+      "path": "R30_UI_EVIDENCE.zip",
+      "kind": "zip",
+      "bytes": 13154567,
+      "sha256": "306020d91784a693f402bf106d68b4f22ca8791c558ba96d4fb4f6f2dc9a1dcb",
+      "integrity": "OK",
+      "entries": 88,
+      "unique_entries": 88
+    }
+  ],
+  "internal_consistency": {
+    "evidence_zip": "docs/reports/R30_EVIDENCE.zip",
+    "ui_zip": "docs/reports/R30_UI_EVIDENCE.zip",
+    "docs_compared": {
+      "R30_DEVELOPMENT_REPORT.md": {
+        "present": true,
+        "sha256": "46dbd68acbbac878b03498303eb78520b4bd696d215d18ad947b4563b1f00cb6",
+        "matches": true
+      },
+      "R30_SUMMARY.json": {
+        "present": true,
+        "sha256": "40e9d626e081ff55a1efe2462a66e017c5edb38cd0433fa96dad836253027109",
+        "matches": true
+      },
+      "R30_FINDINGS.json": {
+        "present": true,
+        "sha256": "56e566d40140df7e8eb7c23ae6323fcb4818efde196f73e18387ef407db65145",
+        "matches": true
+      },
+      "R30_DESIGN_SYSTEM.md": {
+        "present": true,
+        "sha256": "d1b7d48b4b0eb307bd1d1769250bb2e2be6fd73d02dafc4ae06dc73f7a58ad39",
+        "matches": true
+      },
+      "R30_PROD_DIGEST_130_AUDIT.json": {
+        "present": true,
+        "sha256": "ad7bf64dcc56209311060b1a12876c7ab37f2bf3a1c05e4cb8354fa07c27fc0b",
+        "matches": true
+      },
+      "R30_DIGEST_COVERAGE_TESTS.json": {
+        "present": true,
+        "sha256": "162340fae6452d5d717075865f63259b1d5ac11272b33f2b5cc30087f885f3f3",
+        "matches": true
+      },
+      "R30_UI_SCROLL_AUDIT.json": {
+        "present": true,
+        "sha256": "8c79ee78e121fab289d9f15acb046127f57e2f65b404a5b7e09c21ce1b938933",
+        "matches": true
+      },
+      "R30_PROD_FETCH_MATRIX.json": {
+        "present": true,
+        "sha256": "9811f2ec989590833f4a29fc36ffdb07d4cc98e8b55f9383dad6014b82df0c70",
+        "matches": true
+      },
+      "R30_PROXY_ROUTE_AUDIT.json": {
+        "present": true,
+        "sha256": "10b87a4b473f2d26e0c4f447fa1049e8f6e304bf99bdfc46a3ca924e714ad982",
+        "matches": true
+      },
+      "R30_PROD_IMAGE_AUDIT.json": {
+        "present": true,
+        "sha256": "f2b6ea72ca0153d6f3b68d87a4fb46ad585d2a207c83121449d4e4e5abcda8ba",
+        "matches": true
+      },
+      "R30_READER_UI_AUDIT.json": {
+        "present": true,
+        "sha256": "5c27c82abeef5a6395a61f9e687cf4513050fef583b53ebf4570d7b2c0147bde",
+        "matches": true
+      },
+      "R30_RELEASE_HEALTH.json": {
+        "present": true,
+        "sha256": "1e029640089f3ccb158fb9d4fd361c2ff731c2adc228156026f78c104cb7c95d",
+        "matches": true
+      }
+    },
+    "consistent": true,
+    "evidence_internal_manifest_present": true,
+    "ui_internal_manifest_present": true,
+    "ui_entries": 88
+  },
+  "notes": [
+    "Outer manifest lists the six deliverables; R30_ARCHIVE_MANIFEST.json is this file.",
+    "R30_EVIDENCE.zip and R30_UI_EVIDENCE.zip verified with zipfile.testzip and unique entry names; all 12 packaged report/audit docs match their outer copies."
+  ]
+}

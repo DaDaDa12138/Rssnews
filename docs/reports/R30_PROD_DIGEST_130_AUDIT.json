@@ -1,0 +1,424 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T15:39:01Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "app_version": "0.30.0",
+  "scope": "Production read-only audit after deploy; no paid provider calls and no rewriting of real user history. Synthetic probe user was isolated and removed after capture.",
+  "original_user": {
+    "user_id": 3,
+    "username": "nick",
+    "feeds": null,
+    "digest_count": 33,
+    "digest_schema_modes": [
+      [
+        1,
+        "legacy"
+      ]
+    ],
+    "max_story_count": 180,
+    "input_kinds": [
+      "feed"
+    ],
+    "has_130_item_digest": false
+  },
+  "original_user_assessment": {
+    "found": true,
+    "user_id": 3,
+    "username": "nick",
+    "feeds": 37,
+    "digests": 33,
+    "all_schema_1_legacy": true,
+    "max_story_count_seen": 180,
+    "has_130_item_digest": false,
+    "unknown": "The original user-reported 130-story/8-bullet digest row was not located in the current 33 rows; all existing rows are legacy schema 1. Original failure cannot be recreated against the exact original row."
+  },
+  "synthetic_probe": {
+    "user_id": 52,
+    "feeds": [
+      76,
+      77,
+      78
+    ],
+    "stories": 142,
+    "digest_ids": [
+      418,
+      419,
+      420,
+      421,
+      422,
+      423,
+      424,
+      425
+    ],
+    "session_key_redacted": true,
+    "probe_policy": "Synthetic fixture only; not written into user id 3 history; cleaned after evidence capture."
+  },
+  "digests": {
+    "418": {
+      "id": 418,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.893612",
+      "status": "done",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 130,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "valid": 130,
+        "listed": 130,
+        "themes": 12,
+        "matched": 130,
+        "eligible": 130,
+        "submitted": 130,
+        "historical_input_verified": true
+      },
+      "item_count": 130,
+      "item_statuses": {
+        "summarized": 130
+      },
+      "theme_count": 12,
+      "overview_chars": 95,
+      "overview_citation_tokens": 1,
+      "bullet_count": 12,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 130,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "419": {
+      "id": 419,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.902008",
+      "status": "done",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 70,
+      "schema_version": 2,
+      "digest_mode": "fast",
+      "coverage": {
+        "valid": 24,
+        "listed": 70,
+        "themes": 4,
+        "matched": 70,
+        "eligible": 70,
+        "submitted": 24,
+        "historical_input_verified": true
+      },
+      "item_count": 70,
+      "item_statuses": {
+        "summarized": 24,
+        "not_requested": 46
+      },
+      "theme_count": 4,
+      "overview_chars": 49,
+      "overview_citation_tokens": 0,
+      "bullet_count": 4,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 70,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "420": {
+      "id": 420,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.906779",
+      "status": "done",
+      "input_kind": "feed",
+      "window_hours": 48,
+      "story_count": 30,
+      "schema_version": 1,
+      "digest_mode": "legacy",
+      "coverage": {
+        "matched": 30,
+        "listed": 30,
+        "eligible": 30,
+        "submitted": 0,
+        "valid": 0,
+        "themes": 5,
+        "historical_input_verified": false
+      },
+      "item_count": 0,
+      "item_statuses": {},
+      "theme_count": 5,
+      "overview_chars": 38,
+      "overview_citation_tokens": 0,
+      "bullet_count": 5,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 30,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "421": {
+      "id": 421,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.909644",
+      "status": "done",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 6,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "valid": 6,
+        "listed": 6,
+        "themes": 0,
+        "matched": 6,
+        "eligible": 6,
+        "submitted": 6,
+        "historical_input_verified": true
+      },
+      "item_count": 6,
+      "item_statuses": {
+        "summarized": 6
+      },
+      "theme_count": 0,
+      "overview_chars": 67,
+      "overview_citation_tokens": 1,
+      "bullet_count": 0,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 6,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "422": {
+      "id": 422,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.912603",
+      "status": "done",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 9,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "valid": 2,
+        "listed": 9,
+        "themes": 2,
+        "matched": 9,
+        "eligible": 9,
+        "submitted": 5,
+        "historical_input_verified": true
+      },
+      "item_count": 5,
+      "item_statuses": {
+        "summarized": 2,
+        "failed": 3
+      },
+      "theme_count": 2,
+      "overview_chars": 39,
+      "overview_citation_tokens": 0,
+      "bullet_count": 2,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 9,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "423": {
+      "id": 423,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.915084",
+      "status": "cancelled",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 4,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "valid": 1,
+        "listed": 4,
+        "themes": 1,
+        "matched": 4,
+        "eligible": 4,
+        "submitted": 2,
+        "historical_input_verified": true
+      },
+      "item_count": 2,
+      "item_statuses": {
+        "summarized": 1,
+        "cancelled": 1
+      },
+      "theme_count": 1,
+      "overview_chars": 35,
+      "overview_citation_tokens": 0,
+      "bullet_count": 1,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 4,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "424": {
+      "id": 424,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.917707",
+      "status": "error",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 0,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "matched": 0,
+        "listed": 0,
+        "eligible": 0,
+        "submitted": 0,
+        "valid": 0,
+        "themes": 0,
+        "historical_input_verified": false
+      },
+      "item_count": 0,
+      "item_statuses": {},
+      "theme_count": 0,
+      "overview_chars": 0,
+      "overview_citation_tokens": 0,
+      "bullet_count": 0,
+      "model": "synthetic-model-r30-prod",
+      "error": "合成失败：上游超时，未生成内容。",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 0,
+        "manifest_truncated": false,
+        "progress_done": 0,
+        "progress_total": 0
+      }
+    },
+    "425": {
+      "id": 425,
+      "user_id": 52,
+      "created_at": "2026-12-18T15:29:45.918961",
+      "status": "running",
+      "input_kind": "feed",
+      "window_hours": 24,
+      "story_count": 4,
+      "schema_version": 2,
+      "digest_mode": "full",
+      "coverage": {
+        "valid": 1,
+        "listed": 4,
+        "themes": 1,
+        "matched": 4,
+        "eligible": 4,
+        "submitted": 2,
+        "historical_input_verified": true
+      },
+      "item_count": 2,
+      "item_statuses": {
+        "summarized": 2
+      },
+      "theme_count": 1,
+      "overview_chars": 28,
+      "overview_citation_tokens": 0,
+      "bullet_count": 1,
+      "model": "synthetic-model-r30-prod",
+      "error": "",
+      "options_depth": "detailed",
+      "options_length": "long",
+      "synthetic": true,
+      "warning": null,
+      "manifest": {
+        "manifest_story_hashes": 4,
+        "manifest_truncated": false,
+        "progress_done": 2,
+        "progress_total": 10
+      }
+    }
+  },
+  "capture": {
+    "runtime_commit": null,
+    "capture_file": "/opt/dsh-projects/rssnews/runs/r30-prod-after/capture.json",
+    "png_count": 33,
+    "state_shot_count": 21,
+    "errors": [],
+    "providerPosts": [],
+    "full": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "page1_items": 25,
+      "page6_items": 5,
+      "search_A130": 1,
+      "coverage": "130 of 130 articles summarized · 130 submitted · 12 themes",
+      "themes": 12
+    },
+    "fast": {
+      "items": 70,
+      "summary": 24,
+      "not_requested": 46
+    },
+    "legacy": {
+      "tabs": false,
+      "items": 0,
+      "banner": true
+    },
+    "export": {
+      "bytes": 54267,
+      "articles": 130,
+      "source_labels": 130,
+      "ai_labels": 130,
+      "raw_citations": false
+    }
+  },
+  "coverage_limitations": [
+    "Original user 130-story row absent -> R30-PROD-CASE PARTIAL",
+    "Paid provider not called -> R30-REAL-PROVIDER PARTIAL",
+    "All synthetic probe digests deterministic fixture and explicitly labelled"
+  ],
+  "evidence": [
+    "docs/reports/R30_PROD_DIGEST_130_AUDIT.json",
+    "/opt/dsh-projects/rssnews/runs/r30-prod-digest-db.json",
+    "/opt/dsh-projects/rssnews/runs/r30-prod-digest-extra.json",
+    "/opt/dsh-projects/rssnews/runs/r30-prod-after/capture.json"
+  ]
+}

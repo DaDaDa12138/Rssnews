@@ -1,0 +1,332 @@
+{
+  "generated_at_utc": "2026-12-18T15:24:18.410865+00:00",
+  "app_version": "0.30.0",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "authenticated_proxy": true,
+  "rows": [
+    {
+      "sample_id": "ars-story-13203",
+      "kind": "real",
+      "story_id": 13203,
+      "feed_id": 1,
+      "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/10/image-4.jpeg",
+      "direct": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 243418,
+        "format": "JPEG",
+        "width": 780,
+        "height": 620,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 243418,
+        "format": "JPEG",
+        "width": 780,
+        "height": 620,
+        "x_imageproxy_host": "cdn.arstechnica.net",
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "ars-story-13205",
+      "kind": "real",
+      "story_id": 13205,
+      "feed_id": 1,
+      "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/10/hst_vantor-1080x648.jpg",
+      "direct": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 106418,
+        "format": "JPEG",
+        "width": 1080,
+        "height": 648,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 106418,
+        "format": "JPEG",
+        "width": 1080,
+        "height": 648,
+        "x_imageproxy_host": "cdn.arstechnica.net",
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "ldstatic-story-290212",
+      "kind": "real",
+      "story_id": 290212,
+      "feed_id": 6,
+      "url": "https://cdn3.ldstatic.com/optimized/4X/0/0/3/00357f6acbef47fb751bcebc673ad5a229d8ba64_2_384x500.jpeg",
+      "direct": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 66217,
+        "format": "JPEG",
+        "width": 384,
+        "height": 500,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 66217,
+        "format": "JPEG",
+        "width": 384,
+        "height": 500,
+        "x_imageproxy_host": "cdn3.ldstatic.com",
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "githubpages-story-290086",
+      "kind": "real",
+      "story_id": 290086,
+      "feed_id": 21,
+      "url": "https://wym572.github.io/promo/2026-12/01-cover.jpg",
+      "direct": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 245204,
+        "format": "JPEG",
+        "width": 1600,
+        "height": 1000,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 245204,
+        "format": "JPEG",
+        "width": 1600,
+        "height": 1000,
+        "x_imageproxy_host": "wym572.github.io",
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "zhimg-story-290197",
+      "kind": "real",
+      "story_id": 290197,
+      "feed_id": 30,
+      "url": "https://picx.zhimg.com/80/v2-8d4023297c66c92306708c7e1669fd7e_1440w.webp?source=1def8aca",
+      "direct": {
+        "status": 200,
+        "content_type": "image/webp",
+        "bytes": 29928,
+        "format": "WEBP",
+        "width": 1440,
+        "height": 1015,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 200,
+        "content_type": "image/webp",
+        "bytes": 29928,
+        "format": "WEBP",
+        "width": 1440,
+        "height": 1015,
+        "x_imageproxy_host": "picx.zhimg.com",
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "invalid-html-example",
+      "kind": "invalid_html",
+      "story_id": null,
+      "feed_id": null,
+      "url": "https://example.com/",
+      "direct": {
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "bytes": 577,
+        "format": "unknown",
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:"
+      },
+      "imageproxy": {
+        "status": 502,
+        "content_type": "text/html; charset=UTF-8",
+        "bytes": 500,
+        "format": null,
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "error": "Bad Gateway",
+        "body_prefix": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-js ie8 oldie\" lang=\"en-US\"> <![endif]-->"
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "invalid-status-httpbin",
+      "kind": "invalid_http",
+      "story_id": null,
+      "feed_id": null,
+      "url": "https://httpbin.org/status/404",
+      "direct": {
+        "status": 404,
+        "content_type": "text/html; charset=utf-8",
+        "bytes": 0,
+        "format": null,
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "error": "Not Found",
+        "body_prefix": ""
+      },
+      "imageproxy": {
+        "status": 404,
+        "content_type": "application/json",
+        "bytes": 25,
+        "format": null,
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "error": "Not Found",
+        "body_prefix": "{\"error\": \"upstream 404\"}"
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "invalid-small-bytes",
+      "kind": "invalid_small",
+      "story_id": null,
+      "feed_id": null,
+      "url": "https://httpbin.org/bytes/64",
+      "direct": {
+        "status": 200,
+        "content_type": "application/octet-stream",
+        "bytes": 64,
+        "format": "unknown",
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "x_imageproxy_fallback": null,
+        "x_imageproxy_partial": null,
+        "body_prefix": null
+      },
+      "imageproxy": {
+        "status": 502,
+        "content_type": "text/html; charset=UTF-8",
+        "bytes": 500,
+        "format": null,
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "error": "Bad Gateway",
+        "body_prefix": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-js ie8 oldie\" lang=\"en-US\"> <![endif]-->"
+      },
+      "verdict": "pass"
+    },
+    {
+      "sample_id": "invalid-ssrf-loopback",
+      "kind": "invalid_ssrf",
+      "story_id": null,
+      "feed_id": null,
+      "url": "http://127.0.0.1:8080/",
+      "direct": {
+        "status": null,
+        "error": "URLError: <urlopen error [Errno 111] Connection refused>"
+      },
+      "imageproxy": {
+        "status": 403,
+        "content_type": "application/json",
+        "bytes": 76,
+        "format": null,
+        "width": null,
+        "height": null,
+        "x_imageproxy_host": null,
+        "error": "Forbidden",
+        "body_prefix": "{\"error\": \"This address points to a private or reserved network. 127.0.0.1\"}"
+      },
+      "verdict": "pass"
+    }
+  ],
+  "browser_probe": {
+    "captured_at": "2026-12-18T15:25:37.752Z",
+    "url": "https://newsblur.uhi.site/reader/",
+    "desktop": {
+      "reader": true,
+      "overflow": 0,
+      "imgs": [
+        {
+          "src": "https://newsblur.uhi.site/media/img/logo_512.png",
+          "currentSrc": "https://newsblur.uhi.site/media/img/logo_512.png",
+          "srcset": "",
+          "complete": true,
+          "naturalWidth": 512,
+          "naturalHeight": 512,
+          "visible": true,
+          "rect": {
+            "w": 512,
+            "h": 512
+          }
+        }
+      ],
+      "bodyOverflow": "hidden"
+    },
+    "mobile": {
+      "reader": true,
+      "overflow": 0,
+      "imgs": [
+        {
+          "src": "https://newsblur.uhi.site/media/img/logo_512.png",
+          "currentSrc": "https://newsblur.uhi.site/media/img/logo_512.png",
+          "srcset": "",
+          "complete": true,
+          "naturalWidth": 512,
+          "naturalHeight": 512,
+          "visible": true,
+          "rect": {
+            "w": 322,
+            "h": 322
+          }
+        }
+      ],
+      "bodyOverflow": "hidden"
+    },
+    "errors": []
+  },
+  "browser_note": "Browser probe uses the deterministic fulltext fixture image logo_512.png (resolved from https://newsblur.uhi.site/media/img/logo_512.png), 512x512 complete/visible on desktop and mobile; not a real third-party image display proof. Real third-party direct/proxy bytes and Pillow decode are in rows.",
+  "no_media": "No separate R30 no-media browser sample; grid/list cards remain normal when no image exists (R29 production capture had 16 noMedia cards). Not counted as a failed image.",
+  "gate_status": "PARTIAL — direct/proxy real-image decode and invalid-response rejection pass; missing pre-fix production problem sample, real third-party browser display, and independent no-media sample.",
+  "gate": "R30-IMAGE PARTIAL"
+}

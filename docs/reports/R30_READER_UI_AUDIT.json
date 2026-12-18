@@ -1,0 +1,48 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T15:39:01Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "shared_renderer": {
+    "grid": "media/js/newsblur/views/grid_reader_view.js content_mode_template/switch_content_mode/show_fulltext/fetch_original_text request-id stale guard",
+    "api": "apps/rss_feeds/views.py::original_text requires subscription or starred-story permission and returns original_text_meta",
+    "asset": "media/js/newsblur/common/assetmodel.js stores original_text_meta"
+  },
+  "typography": {
+    "desktop": "17px / line-height 1.72 / measure 680.73px",
+    "mobile_390": "17px / 28.56px line-height / max measure 680.73px; no horizontal overflow",
+    "rules": "media/css/reader/grid.css + modern.css prose headings/quotes/lists/pre/table/code; table/code local horizontal scroll"
+  },
+  "local_fixture": {
+    "checks": [
+      "RSS->fulltext toggle changes mode label and content",
+      "stale delayed response does not overwrite next story",
+      "Escape closes and unlocks body",
+      "desktop+mobile overflow 0"
+    ],
+    "evidence": [
+      "/opt/dsh-projects/rssnews/runs/r30-local/capture.json",
+      "/opt/dsh-projects/rssnews/runs/r30-grid-test.json"
+    ]
+  },
+  "production_fixture": {
+    "checks": [
+      "desktop reader open",
+      "fulltext image complete natural 512x512 visible",
+      "mobile reader open overflow 0",
+      "body lock during modal and reset after close"
+    ],
+    "evidence": [
+      "/opt/dsh-projects/rssnews/runs/r30-prod-after/image-browser-probe.json",
+      "/opt/dsh-projects/rssnews/runs/r30-prod-after/grid-fulltext-after-1440.png",
+      "/opt/dsh-projects/rssnews/runs/r30-prod-after/image-browser-grid-desktop.png",
+      "/opt/dsh-projects/rssnews/runs/r30-prod-after/image-browser-grid-mobile.png"
+    ]
+  },
+  "real_samples": "Production grid/list pages real RSS content were captured; R30 real fetched fulltext browser-switch evidence was not persisted because production sample fetches used skip_save=True and no real user story was modified.",
+  "gate_status": "PARTIAL — fixture fulltext and real RSS reader verified; real fetched fulltext browser display not captured.",
+  "evidence_paths": [
+    "/opt/dsh-projects/rssnews/runs/r30-prod-after/capture.json",
+    "/opt/dsh-projects/rssnews/runs/r30-prod-after/image-browser-probe.json",
+    "docs/reports/R30_PROD_FETCH_MATRIX.json"
+  ]
+}

@@ -1,0 +1,411 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T16:06:39Z",
+  "title": "R30 — 逐篇摘要全覆盖、长历史滚动、全文/图片链路、按源代理与网格正文",
+  "baseline_runtime_sha": "300afe4937ddb06d83bee64b11e59f9822f072b4",
+  "baseline_code_sha": "6b6816dfec966fc3f95446335a22cf78a8e76418",
+  "runtime_sha": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "runtime_tree": "3a3afd3a250e38b0ff57c26033cc7cb4c22aee34",
+  "version": "0.30.0",
+  "image": "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84",
+  "image_id": "sha256:3e378ea521a91fd10e27859194248f266d418086a3aa07f1cf86f04f0dd0c0fe",
+  "docker_inspect_id": "sha256:69ee3c9a7674f9b023e2276613d9155b56c26fba93350b9e7aa2ea897de1962f",
+  "container_id": "8634dd901e4abac5bb4547fce4b7f99dd7918470c11c5617a0b8bbc26544669c",
+  "archive_sha256": "12daa6c4bd769b1e59609cdc7e7009955214d790a24264d205fd0982637b2b26",
+  "static_manifest": "a3bdd094e51a04a9ba06db09e9a2b5081dae2cebdb566f1d393971aac0957823",
+  "image_workflow": {
+    "run": 50324098121,
+    "result": "success",
+    "artifact_id": 17237429594,
+    "artifact_name": "rssnews-web-776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84",
+    "built_at_utc": "2026-12-18T15:17:41Z"
+  },
+  "candidate_browser": {
+    "status": "release-image job success",
+    "note": "workflow Build and verify candidate image includes image smoke PASS; per-check output not separately archived in this round"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261218-232140",
+    "verified": true,
+    "bytes_human": "23M",
+    "postgres_tables": 61,
+    "postgres_restore": "PASS",
+    "redis_keys": 3480,
+    "media_entries": 6649,
+    "content": "newsblur_restore_check_created_from_dump; PASS per deploy log"
+  },
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-18T15:22:53.479092281Z",
+  "migration": {
+    "latest": "rss_feeds.0010_r30_route_profiles_text_meta",
+    "additive": true,
+    "applied_in_commit": "b306eee9db5d02af77d4dd8738cb5797bdc59f4d",
+    "applied_before_final_776": true,
+    "final_deploy_migrations": "No migrations to apply"
+  },
+  "health": {
+    "observation": {
+      "file": "/opt/dsh-projects/rssnews/runs/r30-prod-final/observation.jsonl",
+      "start_utc": "2026-12-18T15:33:32Z",
+      "end_utc": "2026-12-18T16:04:59Z",
+      "points": 34,
+      "minutes": 31.4,
+      "live_all_200": true,
+      "ready_all_200": true,
+      "worker_all_200": true,
+      "ai_all_200": true,
+      "restart_count_values": [
+        "0"
+      ],
+      "oom_values": [
+        "false"
+      ],
+      "log_error_counts": [
+        "0"
+      ],
+      "mem_mib_min": 371.2,
+      "mem_mib_max": 381.3,
+      "host_mem_available_mib_min": 1997,
+      "disk_free_mb_min": 49070,
+      "image_values": [
+        "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84"
+      ]
+    },
+    "final_checks": {
+      "http_live": "200",
+      "http_ready": "200",
+      "http_worker": "200",
+      "http_ai": "200",
+      "container_id": "8634dd901e4abac5bb4547fce4b7f99dd7918470c11c5617a0b8bbc26544669c",
+      "image": "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84",
+      "image_id": "sha256:3e378ea521a91fd10e27859194248f266d418086a3aa07f1cf86f04f0dd0c0fe",
+      "state_status": "running",
+      "started_at": "2026-12-18T15:22:53.479092281Z",
+      "restart_count": "0",
+      "oom": "false",
+      "health_status": "healthy",
+      "mem": "376.7MiB / 1GiB",
+      "host_mem": "Mem:            5931        3857         330         814        2860        2074",
+      "disk": "/dev/sda1         100219 46010     49074  49% /",
+      "docker_log_errors_since_30m": "0",
+      "build_info": "{\"app_version\":\"0.30.0\",\"runtime_commit\":\"776c3a788f886dd8ee5b87f983d1a13d7bbca0e0\",\"static_manifest_sha256\":\"a3bdd094e51a04a9ba06db09e9a2b5081dae2cebdb566f1d393971aac0957823\"}",
+      "backup": "present",
+      "backup_manifest": "{   \"created_at\": \"2026-12-18T15:21:53Z\",   \"postgres\": {\"database\": \"newsblur\", \"tables\": 61},   \"redis\": {\"keys_total\": 3480, \"rs_keys\": 75, \"databases\": \"redis-dbs.txt\"},   \"media\": {\"path\": \"/srv/newsblur/media\", \"entries\": 6649},   \"content\": {     \"starred_digest\": \"f739f094f6f4f6ae0fa30eda4d58cf59\",     \"subscription_digest\": \"7ae66c657a2e8ce2e008fa6ec678f001\",     \"story_digest\": \"1cedd9d396e7013d5602decbbd63eda9\"   } } ",
+      "tables": ""
+    },
+    "db_counts_after_cleanup": {
+      "users": [
+        {
+          "id": 4,
+          "username": "popular",
+          "feeds": 0,
+          "max24h": 0,
+          "maxfeed": null,
+          "digests": 0,
+          "feed_briefs": 0,
+          "research": 0
+        },
+        {
+          "id": 3,
+          "username": "nick",
+          "feeds": 37,
+          "max24h": 200,
+          "maxfeed": 36,
+          "digests": 33,
+          "feed_briefs": 33,
+          "research": 0
+        }
+      ],
+      "feeds": 44,
+      "stories": 5115,
+      "subscriptions": 37,
+      "digests": 33,
+      "statuses": [
+        {
+          "status": "error",
+          "n": 1
+        },
+        {
+          "status": "done",
+          "n": 32
+        }
+      ],
+      "kinds": [
+        {
+          "input_kind": "feed",
+          "n": 33
+        }
+      ],
+      "ledger": {
+        "tokens": 4328954,
+        "attempts": 545
+      }
+    },
+    "baseline_clean": {
+      "users": [
+        {
+          "id": 4,
+          "username": "popular",
+          "feeds": 0,
+          "max24h": 0,
+          "maxfeed": null,
+          "digests": 0,
+          "feed_briefs": 0,
+          "research": 0
+        },
+        {
+          "id": 3,
+          "username": "nick",
+          "feeds": 37,
+          "max24h": 200,
+          "maxfeed": 21,
+          "digests": 33,
+          "feed_briefs": 33,
+          "research": 0
+        }
+      ],
+      "feeds": 44,
+      "stories": 5110,
+      "subscriptions": 37,
+      "digests": 33,
+      "statuses": [
+        {
+          "status": "error",
+          "n": 1
+        },
+        {
+          "status": "done",
+          "n": 32
+        }
+      ],
+      "kinds": [
+        {
+          "input_kind": "feed",
+          "n": 33
+        }
+      ],
+      "ledger": {
+        "tokens": 4328954,
+        "attempts": 545
+      }
+    },
+    "file": "docs/reports/R30_RELEASE_HEALTH.json"
+  },
+  "observation": {
+    "file": "/opt/dsh-projects/rssnews/runs/r30-prod-final/observation.jsonl",
+    "start_utc": "2026-12-18T15:33:32Z",
+    "end_utc": "2026-12-18T16:04:59Z",
+    "points": 34,
+    "minutes": 31.4,
+    "live_all_200": true,
+    "ready_all_200": true,
+    "worker_all_200": true,
+    "ai_all_200": true,
+    "restart_count_values": [
+      "0"
+    ],
+    "oom_values": [
+      "false"
+    ],
+    "log_error_counts": [
+      "0"
+    ],
+    "mem_mib_min": 371.2,
+    "mem_mib_max": 381.3,
+    "host_mem_available_mib_min": 1997,
+    "disk_free_mb_min": 49070,
+    "image_values": [
+      "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84"
+    ]
+  },
+  "release": {
+    "tag": "v0.30.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.30.0",
+    "published_at": "2026-12-18T16:06:32Z",
+    "target_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+    "name": "v0.30.0 — 逐篇摘要全覆盖、长历史滚动、全文/图片链路与网格正文"
+  },
+  "tests": {
+    "django_full": {
+      "tests": 1017,
+      "seconds": 111.218,
+      "result": "OK",
+      "log": "runs/r30-full-test-eager.log",
+      "note": "apps newsblur_web utils; R02_TEST_EAGER=1"
+    },
+    "r30_new": {
+      "tests": 7,
+      "seconds": 3.847,
+      "result": "OK",
+      "log": "runs/r30-tests-r30-final.log"
+    },
+    "targeted": {
+      "tests": 149,
+      "runs": [
+        {
+          "seconds": 21.645,
+          "result": "OK"
+        },
+        {
+          "seconds": 21.619,
+          "result": "OK"
+        },
+        {
+          "seconds": 21.488,
+          "result": "OK"
+        }
+      ],
+      "logs": [
+        "r30-targeted-full-1.log",
+        "r30-targeted-full-2.log",
+        "r30-targeted-full-3.log"
+      ]
+    },
+    "node_digest_state": {
+      "checks": 13,
+      "result": "passed",
+      "log": "runs/r30-node-digest.log"
+    },
+    "parser_contract": {
+      "checks": 5,
+      "result": "passed",
+      "log": "runs/r30-parser-contract.log",
+      "fixture": "local/real-parser-fixture.json"
+    },
+    "deploy_scripts": 28,
+    "migration_audit": "RC=0; No changes detected",
+    "ci": {
+      "run": 50323293692,
+      "result": "success"
+    },
+    "release_image": {
+      "run": 50324098121,
+      "result": "success",
+      "job": "Build and verify candidate image (includes image smoke PASS per workflow log)",
+      "artifact_id": 17237429594
+    },
+    "subset_38": {
+      "tests": 38,
+      "seconds": 1.132,
+      "result": "OK"
+    }
+  },
+  "gates": {
+    "R30-DIGEST-130": "PASS",
+    "R30-PROD-CASE": "PARTIAL",
+    "R30-DIGEST-UX": "PARTIAL",
+    "R30-BRIEFS-SCROLL": "PARTIAL",
+    "R30-RESEARCH-SCROLL": "PARTIAL",
+    "R30-UI-AUDIT": "PARTIAL",
+    "R30-FETCH-FULLTEXT": "PASS",
+    "R30-PROXY-SECURITY": "PARTIAL",
+    "R30-REAL-PROXY": "PARTIAL",
+    "R30-IMAGE": "PARTIAL",
+    "R30-READER": "PARTIAL",
+    "R30-REGRESSION": "PASS",
+    "R30-REAL-PROVIDER": "PARTIAL",
+    "R30-RELEASE": "PASS (build/backup/deploy/identity/observation only; not all product gates)"
+  },
+  "findings": {
+    "total": 311,
+    "preserved_from_r29": 291,
+    "new_r30": 20,
+    "new_ids": [
+      "R30-001",
+      "R30-002",
+      "R30-003",
+      "R30-004",
+      "R30-005",
+      "R30-006",
+      "R30-007",
+      "R30-008",
+      "R30-009",
+      "R30-010",
+      "R30-011",
+      "R30-012",
+      "R30-013",
+      "R30-014",
+      "R30-015",
+      "R30-016",
+      "R30-017",
+      "R30-018",
+      "R30-019",
+      "R30-020"
+    ],
+    "unresolved": [
+      "R30-017 (P1 OPEN: image_proxy feed_id authorization)",
+      "R30-018 (P1 PARTIAL: proxy admin/feed UI, connection test, route-aware cache)",
+      "R30-019 (P2 PARTIAL: drag/touch/zoom/full-route UI audit)",
+      "R30-020 (P1 PARTIAL: real fetched fulltext not browser-persisted)"
+    ]
+  },
+  "root_cause": [
+    "Digest contract capped unique themes at BULLET_LIMIT=8 and had no per-item persistence/API/UI/export contract; fixed with schema v2 coverage/items/themes, full mode all eligible items, fast mode all matched listed as not_requested, legacy labelled without regeneration.",
+    "App-shell pages inherited body {height:100%; overflow:hidden}; .NB-app-body now allows normal document scroll while modal locks remain independent; history API max raised to 100.",
+    "TextImporter fetched twice and could replace good text with a thin fallback; now one cached bounded response feeds both extractors, quality comparison gates save, deep anti-AI challenge pages are blocked, and dual-stack targets pin each validated address (IPv4 first).",
+    "There was no per-feed route profile; NetworkRouteProfile adds server-side admin-managed CONNECT routing with validated target IP pinning, TLS/SNI preserved, no environment proxy and no silent direct fallback; lacks real profile/UI/cache work (R30-018).",
+    "imageproxy treated 200/byte thresholds as success; now Pillow format/dimension/decode validation and frontend currentSrc/srcset/picture cleanup with one proxy retry; real production decode audited server-side, browser display is a fixture.",
+    "Grid modal always rendered story_content; now has RSS/fulltext mode switch, request-id stale protection, original_text subscription/starred permission check, metadata, and 17px/1.72/72ch typography; real fetched fulltext browser evidence not persisted (R30-020)."
+  ],
+  "product": {
+    "deliverables": [
+      "R30_DEVELOPMENT_REPORT.md",
+      "R30_SUMMARY.json",
+      "R30_FINDINGS.json",
+      "R30_DESIGN_SYSTEM.md",
+      "R30_EVIDENCE.zip",
+      "R30_UI_EVIDENCE.zip",
+      "R30_ARCHIVE_MANIFEST.json"
+    ],
+    "design_system": "2.4 (preserves 2.3 baseline)",
+    "ui_evidence": "33 production R30 PNGs (21 capture + 12 supplement), 0 mismatches, 33 unique; 79 images across baseline/prod/local",
+    "production_capture": {
+      "shots": 21,
+      "supplement": 12,
+      "unique_pngs": 33,
+      "viewport_mismatches": 0,
+      "errors": [],
+      "provider_posts": []
+    }
+  },
+  "budget": {
+    "paid_provider_calls_authorized": false,
+    "ledger_before": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "ledger_after": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "currency_cost": "UNKNOWN (no paid calls, no invoice reconciliation)",
+    "probe_synthetic_only": true
+  },
+  "cleanup": {
+    "probe_user_absent": true,
+    "final_users": 2,
+    "feeds": 44,
+    "stories": 5115,
+    "digests": 33,
+    "subscriptions": 37,
+    "natural_story_delta_note": "Clean story count 5115 at observation end (5110 at probe cleanup; +5 from normal feed updates). Earlier baseline 5129; probe was 142 synthetic stories."
+  },
+  "evidence": {
+    "report": "docs/reports/R30_DEVELOPMENT_REPORT.md",
+    "findings": "docs/reports/R30_FINDINGS.json",
+    "design": "docs/reports/R30_DESIGN_SYSTEM.md",
+    "audits": "docs/reports/R30_*_AUDIT.json",
+    "evidence_zip": "docs/reports/R30_EVIDENCE.zip",
+    "ui_zip": "docs/reports/R30_UI_EVIDENCE.zip",
+    "manifest": "docs/reports/R30_ARCHIVE_MANIFEST.json"
+  },
+  "limitations": [
+    "Observation ~30min, not 24h; no production fault injection.",
+    "Real proxy profile absent; fulltext/image CONNECT end-to-end, route-aware cache/negative cache and UI missing.",
+    "Paid provider not authorized; real provider tokens/cost/rate-limit not measured.",
+    "Original 130-story digest record absent from user id3 history; all synthetic probe data cleaned.",
+    "UI evidence lacks dark/200% zoom, drag/touch, all-route audit and proxy settings screenshot.",
+    "Image browser evidence is fixture logo; real image decode evidence is server-side."
+  ],
+  "gate_summary": "R30-RELEASE PASS for build/backup/deploy/identity/observation; product gates retain PARTIAL where evidence is incomplete."
+}

@@ -1,0 +1,164 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T15:39:01Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "root_cause": {
+    "rule": "media/css/reader/core/01-base.css:5 body { height:100%; overflow:hidden; }",
+    "affected": "all NB-app-body pages (briefs/research history)",
+    "fix": "media/css/reader/modern.css:8963-8972 .NB-app-body { height:auto; min-height:100vh; overflow:visible; }",
+    "note": "Legacy fixed-body pages and modal locks unchanged."
+  },
+  "before": {
+    "briefs": {
+      "rows": 81,
+      "docScrollHeight": 13988,
+      "clientHeight": 900,
+      "docTopAfterWheel": 0,
+      "docTopAfterEnd": 0,
+      "bodyOverflowY": "hidden",
+      "computed": "body overflow hidden, height 100%"
+    },
+    "research": {
+      "rows": 20,
+      "docScrollHeight": 2207,
+      "clientHeight": 900,
+      "docTopAfterWheel": 0,
+      "docTopAfterEnd": 0,
+      "bodyOverflowY": "hidden"
+    }
+  },
+  "after": {
+    "production": {
+      "briefs": {
+        "rows": 87,
+        "docScrollHeight": 14955,
+        "clientHeight": 900,
+        "bodyOverflowY": "visible",
+        "wheelDelta": 700,
+        "keyEnd": {
+          "docTop": 14055,
+          "lastVisible": true,
+          "lastRect": {
+            "top": 547,
+            "bottom": 691
+          }
+        }
+      },
+      "research": {
+        "rows": 100,
+        "docScrollHeight": 9123,
+        "clientHeight": 900,
+        "bodyOverflowY": "visible",
+        "wheelDelta": 700,
+        "wheelUpSteps": 5,
+        "wheelToLast": {
+          "docTop": 5723,
+          "lastVisible": true,
+          "lastRect": {
+            "top": 412,
+            "bottom": 459
+          }
+        },
+        "keyEnd": {
+          "docTop": 8223,
+          "lastVisible": false,
+          "reason": "search results continue below research history; real wheel up reaches last row"
+        }
+      }
+    },
+    "local_fixture": {
+      "briefs": {
+        "rows": 83,
+        "docScrollHeight": 14318,
+        "endDocTop": 13418,
+        "lastVisible": true
+      },
+      "research": {
+        "rows": 100,
+        "docScrollHeight": 6447,
+        "endDocTop": 5547,
+        "lastVisible": true
+      }
+    },
+    "modal_lock": {
+      "grid_reader_open_bodyOverflow": "hidden",
+      "after_escape_or_back_bodyOverflowY": "hidden (base rule)"
+    }
+  },
+  "operations": {
+    "wheel": true,
+    "keyEnd": true,
+    "drag": false,
+    "touch": false,
+    "note": "Wheel and keyboard End tested in real browser; drag and device touch not separately automated. Research end uses exact wheelUpSteps because content continues below history."
+  },
+  "screenshots": [
+    "scroll-briefs-end-1440.png",
+    "briefs-history-top-1440.png",
+    "briefs-history-mid-1440.png",
+    "scroll-research-end-1440.png",
+    "scroll-research-last-1440.png",
+    "research-history-top-1440.png",
+    "research-history-mid-1440.png",
+    "research-history-last-1440.png"
+  ],
+  "evidence_paths": [
+    "/opt/dsh-projects/rssnews/runs/r30-prod-after/capture.json",
+    "/opt/dsh-projects/rssnews/runs/r30-local/capture.json",
+    "/opt/dsh-projects/rssnews/runs/r30-prod-after/"
+  ],
+  "status": "PARTIAL — wheel and keyboard End verified in production; drag, device touch, 200% zoom not separately automated; before side has computed metrics only (no pre-fix screenshot).",
+  "gate_status": {
+    "R30-BRIEFS-SCROLL": "PARTIAL",
+    "R30-RESEARCH-SCROLL": "PARTIAL"
+  },
+  "limitations": [
+    "Briefs: wheel+End test reaches last row; drag/touch/zoom not run.",
+    "Research: End leaves the last research row above the viewport because search results continue below; exact wheel-up steps reach the last row; drag/touch not run."
+  ],
+  "updated_at_utc": "2026-12-18T15:52:49Z",
+  "scoped_route_matrix": [
+    {
+      "route": "/reader/ (home)",
+      "coverage": "local fixture desktop/mobile capture; R29 production baseline; not re-audited for every viewport/zoom",
+      "status": "PARTIAL"
+    },
+    {
+      "route": "feed list/grid",
+      "coverage": "local R30 capture; production grid fixture (RSS/fulltext, image fixture); drag/touch/zoom not automated",
+      "status": "PARTIAL"
+    },
+    {
+      "route": "/digest, digest tabs, history, export",
+      "coverage": "production 130-item probe and 21 capture states; pagination/filter/export/search verified",
+      "status": "PASS (synthetic probe data; dark/zoom not captured)"
+    },
+    {
+      "route": "/reader/briefs?tab=history",
+      "coverage": "production 87 rows, wheel+End, last row visible; 100-row API limit; drag/touch not automated",
+      "status": "PARTIAL"
+    },
+    {
+      "route": "/search/?research=history",
+      "coverage": "production 100 rows, wheel+End and 5×wheel-up to last row; drag/touch not automated",
+      "status": "PARTIAL"
+    },
+    {
+      "route": "/reader/saved, import/export, settings",
+      "coverage": "not individually audited in R30; existing R29 coverage only",
+      "status": "NOT_RUN"
+    },
+    {
+      "route": "settings/proxy",
+      "coverage": "no proxy settings UI implemented (NetworkRouteProfile admin model only); screenshot absent; see R30-018",
+      "status": "NOT_RUN"
+    }
+  ],
+  "new_findings": [
+    "R30-017 (image_proxy feed_id authorization, P1, OPEN)",
+    "R30-018 (proxy admin/feed UI, connection test, route-aware cache, P1)",
+    "R30-019 (drag/touch/zoom/full-route UI audit gaps, P2)",
+    "R30-020 (real fetched fulltext not browser-verified, P1)"
+  ],
+  "audit_scope_note": "The route matrix records actual coverage, not a claim that all routes passed; R30-UI-AUDIT remains PARTIAL."
+}

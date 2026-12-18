@@ -1,0 +1,189 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T16:05:52Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "app_version": "0.30.0",
+  "observation": {
+    "file": "/opt/dsh-projects/rssnews/runs/r30-prod-final/observation.jsonl",
+    "start_utc": "2026-12-18T15:33:32Z",
+    "end_utc": "2026-12-18T16:04:59Z",
+    "points": 34,
+    "minutes": 31.4,
+    "live_all_200": true,
+    "ready_all_200": true,
+    "worker_all_200": true,
+    "ai_all_200": true,
+    "restart_count_values": [
+      "0"
+    ],
+    "oom_values": [
+      "false"
+    ],
+    "log_error_counts": [
+      "0"
+    ],
+    "mem_mib_min": 371.2,
+    "mem_mib_max": 381.3,
+    "host_mem_available_mib_min": 1997,
+    "disk_free_mb_min": 49070,
+    "image_values": [
+      "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84"
+    ]
+  },
+  "final_checks": {
+    "http_live": "200",
+    "http_ready": "200",
+    "http_worker": "200",
+    "http_ai": "200",
+    "container_id": "8634dd901e4abac5bb4547fce4b7f99dd7918470c11c5617a0b8bbc26544669c",
+    "image": "rssnews/web:776c3a788f886dd8ee5b87f983d1a13d7bbca0e0-ci-84",
+    "image_id": "sha256:3e378ea521a91fd10e27859194248f266d418086a3aa07f1cf86f04f0dd0c0fe",
+    "state_status": "running",
+    "started_at": "2026-12-18T15:22:53.479092281Z",
+    "restart_count": "0",
+    "oom": "false",
+    "health_status": "healthy",
+    "mem": "376.7MiB / 1GiB",
+    "host_mem": "Mem:            5931        3857         330         814        2860        2074",
+    "disk": "/dev/sda1         100219 46010     49074  49% /",
+    "docker_log_errors_since_30m": "0",
+    "build_info": "{\"app_version\":\"0.30.0\",\"runtime_commit\":\"776c3a788f886dd8ee5b87f983d1a13d7bbca0e0\",\"static_manifest_sha256\":\"a3bdd094e51a04a9ba06db09e9a2b5081dae2cebdb566f1d393971aac0957823\"}",
+    "backup": "present",
+    "backup_manifest": "{   \"created_at\": \"2026-12-18T15:21:53Z\",   \"postgres\": {\"database\": \"newsblur\", \"tables\": 61},   \"redis\": {\"keys_total\": 3480, \"rs_keys\": 75, \"databases\": \"redis-dbs.txt\"},   \"media\": {\"path\": \"/srv/newsblur/media\", \"entries\": 6649},   \"content\": {     \"starred_digest\": \"f739f094f6f4f6ae0fa30eda4d58cf59\",     \"subscription_digest\": \"7ae66c657a2e8ce2e008fa6ec678f001\",     \"story_digest\": \"1cedd9d396e7013d5602decbbd63eda9\"   } } ",
+    "tables": ""
+  },
+  "db_counts_after_cleanup": {
+    "users": [
+      {
+        "id": 4,
+        "username": "popular",
+        "feeds": 0,
+        "max24h": 0,
+        "maxfeed": null,
+        "digests": 0,
+        "feed_briefs": 0,
+        "research": 0
+      },
+      {
+        "id": 3,
+        "username": "nick",
+        "feeds": 37,
+        "max24h": 200,
+        "maxfeed": 36,
+        "digests": 33,
+        "feed_briefs": 33,
+        "research": 0
+      }
+    ],
+    "feeds": 44,
+    "stories": 5115,
+    "subscriptions": 37,
+    "digests": 33,
+    "statuses": [
+      {
+        "status": "error",
+        "n": 1
+      },
+      {
+        "status": "done",
+        "n": 32
+      }
+    ],
+    "kinds": [
+      {
+        "input_kind": "feed",
+        "n": 33
+      }
+    ],
+    "ledger": {
+      "tokens": 4328954,
+      "attempts": 545
+    }
+  },
+  "baseline_clean": {
+    "users": [
+      {
+        "id": 4,
+        "username": "popular",
+        "feeds": 0,
+        "max24h": 0,
+        "maxfeed": null,
+        "digests": 0,
+        "feed_briefs": 0,
+        "research": 0
+      },
+      {
+        "id": 3,
+        "username": "nick",
+        "feeds": 37,
+        "max24h": 200,
+        "maxfeed": 21,
+        "digests": 33,
+        "feed_briefs": 33,
+        "research": 0
+      }
+    ],
+    "feeds": 44,
+    "stories": 5110,
+    "subscriptions": 37,
+    "digests": 33,
+    "statuses": [
+      {
+        "status": "error",
+        "n": 1
+      },
+      {
+        "status": "done",
+        "n": 32
+      }
+    ],
+    "kinds": [
+      {
+        "input_kind": "feed",
+        "n": 33
+      }
+    ],
+    "ledger": {
+      "tokens": 4328954,
+      "attempts": 545
+    }
+  },
+  "cost_audit": {
+    "ledger_before": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "ledger_after": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "provider_paid_calls_authorized": false,
+    "note": "AI ledger must stay unchanged across probe/observation; ordinary user data may have moved only if production users made requests."
+  },
+  "probe_cleanup": {
+    "probe_user_absent": true,
+    "users": 2,
+    "digests": 33,
+    "feeds": 44,
+    "stories": 5115,
+    "subscriptions": 37
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261218-232140",
+    "verified": true,
+    "bytes_human": "23M",
+    "postgres_tables": 61,
+    "postgres_restore": "PASS",
+    "redis_keys": 3480,
+    "media_entries": 6649,
+    "content": "newsblur_restore_check_created_from_dump; PASS per deploy log"
+  },
+  "known_limitations": [
+    "Observation window is ~31 minutes, not 24h; no production fault injection.",
+    "Celery queue depth/retry counters not sampled separately; worker heartbeat and docker log grep only.",
+    "Probe data was synthetic; original user 130-story digest absent.",
+    "No paid provider call; no production proxy profile.",
+    "Image browser display is fixture; real image proxy decode evidence is server-side direct/proxy bytes and Pillow."
+  ],
+  "gate": "R30-RELEASE PASS after observation, identity, backup, health, cleanup and cost checks"
+}

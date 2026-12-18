@@ -1,0 +1,139 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T15:39:01Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "commands": [
+    "docker exec -e R02_TEST_EAGER=1 rssnews_test-test_web-1 timeout 300 /venv/bin/python manage.py test apps.reader.tests_r30 --noinput",
+    "docker exec -e R02_TEST_EAGER=1 rssnews_test-test_web-1 timeout 300 /venv/bin/python manage.py test apps newsblur_web utils --noinput"
+  ],
+  "results": {
+    "r30_tests": {
+      "tests": 7,
+      "seconds": 3.847,
+      "result": "OK",
+      "log": "/opt/dsh-projects/rssnews/runs/r30-tests-r30-final.log"
+    },
+    "targeted": {
+      "tests": 149,
+      "runs": 3,
+      "result": "OK ×3",
+      "logs": [
+        "/opt/dsh-projects/rssnews/runs/r30-targeted-full-1.log",
+        "/opt/dsh-projects/rssnews/runs/r30-targeted-full-2.log",
+        "/opt/dsh-projects/rssnews/runs/r30-targeted-full-3.log"
+      ]
+    },
+    "full_suite": {
+      "scope": "apps newsblur_web utils",
+      "tests": 1017,
+      "seconds": 111.218,
+      "result": "OK",
+      "env": "R02_TEST_EAGER=1",
+      "log": "/opt/dsh-projects/rssnews/runs/r30-full-test-eager.log",
+      "exit_code": 0
+    }
+  },
+  "coverage_cases": {
+    "story_counts": [
+      1,
+      8,
+      9,
+      24,
+      25,
+      39,
+      40,
+      41,
+      130,
+      400,
+      401
+    ],
+    "130_full": {
+      "items": 130,
+      "valid_ai_items": 130,
+      "themes": 12,
+      "fake_provider_calls": 5,
+      "cache_hit_calls": 5,
+      "coverage_fields": [
+        "matched",
+        "listed",
+        "eligible",
+        "submitted",
+        "valid",
+        "themes",
+        "historical_input_verified"
+      ]
+    },
+    "401": {
+      "all_listed": true,
+      "all_summarized": true,
+      "test": "R30DigestCoverageTests.test_401_stories_are_all_listed_and_summarized"
+    },
+    "fast_70": {
+      "listed": 70,
+      "submitted": 24,
+      "not_requested": 46,
+      "valid": 24,
+      "sample_bound": 24
+    },
+    "legacy": {
+      "schema_version": 1,
+      "digest_mode": "legacy",
+      "items": 0,
+      "regenerated": false
+    },
+    "partial": {
+      "listed": 9,
+      "submitted": 5,
+      "valid": 2,
+      "failed": 3
+    },
+    "cancelled": {
+      "listed": 4,
+      "submitted": 2,
+      "valid": 1,
+      "cancelled": 1
+    },
+    "error": {
+      "listed": 0,
+      "valid": 0,
+      "copy_download_disabled": true
+    },
+    "running": {
+      "listed": 4,
+      "submitted": 2,
+      "valid": 1,
+      "progress": "2/10"
+    },
+    "pagination": {
+      "page_size": 25,
+      "pages": 6,
+      "page1": 25,
+      "page6": 5,
+      "filter": "status/source/search"
+    },
+    "export": {
+      "bytes": 54267,
+      "articles": 130,
+      "source_labels": 130,
+      "ai_labels": 130,
+      "raw_citations": false
+    }
+  },
+  "fixture_provider": "Fake deterministic provider; no live paid provider call. Tests assert no automatic provider retry on waiter/cache-hit/tab/export.",
+  "ui_fixture": {
+    "local_capture": "/opt/dsh-projects/rssnews/runs/r30-local/capture.json",
+    "prod_capture": "/opt/dsh-projects/rssnews/runs/r30-prod-after/capture.json",
+    "prod_capture_runtime": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0"
+  },
+  "failures_observed": [
+    "Initial tests showed 8-bullet cap (12 expected 8) and fast mode omitted matched items; fixed and retained in regression tests.",
+    "R29 full suite initially hung because test worker was exited and R02_TEST_EAGER=0; rerun with EAGER=1 on fresh DB passed 1017.",
+    "Stale keepdb test processes/locks caused auth_user_pkey collisions; stale processes killed and full fresh test run passed."
+  ],
+  "evidence_paths": [
+    "/opt/dsh-projects/rssnews/runs/r30-tests-r30-final.log",
+    "/opt/dsh-projects/rssnews/runs/r30-full-test-eager.log",
+    "/opt/dsh-projects/rssnews/runs/r30-targeted-full-1.log",
+    "docs/reports/R30_PROD_DIGEST_130_AUDIT.json"
+  ]
+}

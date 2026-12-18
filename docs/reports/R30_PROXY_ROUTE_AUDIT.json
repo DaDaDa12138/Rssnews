@@ -1,0 +1,73 @@
+{
+  "round": "R30",
+  "generated_at_utc": "2026-12-18T15:39:01Z",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "model": {
+    "class": "NetworkRouteProfile",
+    "db_table": "network_route_profiles",
+    "fields": [
+      "name",
+      "kind=http_connect",
+      "proxy_host",
+      "proxy_port",
+      "username",
+      "secret_env",
+      "enabled",
+      "last_test_*"
+    ],
+    "feed_link": "Feed.route_profile SET_NULL",
+    "admin_managed": true,
+    "user_supplied_proxy_url": false
+  },
+  "data_plane": {
+    "feed_fetch": "utils/feed_fetcher.py::FetchFeed.route_profile -> _safe_get/_safe_http2_get",
+    "original_text": "apps/rss_feeds/text_importer.py::TextImporter.fetch_request",
+    "image_proxy": "apps/rss_feeds/views.py::image_proxy -> _image_proxy_attempt route_profile"
+  },
+  "security": [
+    "Default direct when route_profile is null",
+    "No environment HTTP(S)_PROXY trust; explicit route only",
+    "Proxy credentials loaded server-side from secret_env and sent to CONNECT only; not in URLs/logs/API",
+    "Validated target URL/public IP before CONNECT",
+    "CONNECT pins the validated target IP and preserves host/SNI and TLS certificate verification",
+    "Redirects are revalidated and routed through the same profile",
+    "Proxy refusal/disabled profile fails closed; no silent direct fallback",
+    "max_bytes and bounded timeout/retry limits"
+  ],
+  "controlled_network_tests": {
+    "command": "docker exec -e R02_TEST_EAGER=1 rssnews_test-test_web-1 timeout 300 /venv/bin/python manage.py test apps.rss_feeds.tests_r30_proxy utils.tests_url_safety --noinput",
+    "tests": [
+      "test_connect_pins_the_validated_target_ip_and_preserves_host",
+      "test_proxy_credentials_go_to_connect_only",
+      "test_proxy_refusal_has_no_direct_fallback",
+      "test_disabled_profile_fails_closed",
+      "test_feed_fetch_helpers_pass_the_feed_route",
+      "test_dual_stack_falls_back_to_next_pinned_address"
+    ],
+    "result": "R30 fetch/proxy/url safety subset 38 tests OK in 1.132s; full suite 1017 OK"
+  },
+  "production": {
+    "configured_profiles": 0,
+    "default_route": "Direct",
+    "real_profile_test": "NOT_RUN",
+    "gate": "R30-REAL-PROXY PARTIAL",
+    "reason": "No authorized valid production proxy profile/credentials configured; do not fabricate success."
+  },
+  "evidence_paths": [
+    "/opt/dsh-projects/rssnews/runs/r30-full-test-eager.log",
+    "docs/reports/R30_PROXY_ROUTE_AUDIT.json"
+  ],
+  "status": "R30-PROXY-SECURITY PARTIAL; R30-REAL-PROXY PARTIAL",
+  "gate_status": {
+    "R30-PROXY-SECURITY": "PARTIAL",
+    "R30-REAL-PROXY": "PARTIAL"
+  },
+  "gaps": [
+    "No admin connection-test endpoint/UI and no feed network-access UI; fields are admin-editable only.",
+    "No route-aware negative cache/rate-limit/circuit breaker for proxy failure.",
+    "Fulltext/image CONNECT integration not observed end-to-end under controlled proxy; shared URL-safety and feed helper are covered.",
+    "image_proxy accepts feed_id for route lookup without verifying requester subscription/starred access (R30-017).",
+    "No real production profile; REAL-PROXY not run."
+  ],
+  "updated_at_utc": "2026-12-18T15:44:36Z"
+}

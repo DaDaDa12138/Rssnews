@@ -1,0 +1,704 @@
+{
+  "generated_at_utc": "2026-12-18T15:23:57.543653+00:00",
+  "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "app_version": "0.30.0",
+  "note": "Read-only production sample; skip_save=True; one bounded request per article; no text exported.",
+  "build_info": {
+    "app_version": "0.30.0",
+    "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+    "static_manifest_sha256": "a3bdd094e51a04a9ba06db09e9a2b5081dae2cebdb566f1d393971aac0957823"
+  },
+  "rows": [
+    {
+      "sample_id": "prod-feed1-story13203",
+      "feed_id": 1,
+      "feed_title": "Ars Technica - All content",
+      "story_id": 13203,
+      "story_hash": "1:e58df0",
+      "title": "Seabirds racing home over the ocean can get jet-lagged",
+      "permalink": "https://arstechnica.com/science/2026/10/seabirds-racing-home-over-the-ocean-can-get-jet-lagged/",
+      "published_at": "2026-10-31T11:15:26",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:34.709246+00:00",
+      "rss": {
+        "chars": 1023,
+        "quality": {
+          "chars": 1023,
+          "paragraphs": 6,
+          "cjk": 0,
+          "density": 0.976,
+          "score": 1208.0
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://arstechnica.com/science/2026/10/seabirds-racing-home-over-the-ocean-can-get-jet-lagged/",
+        "content_type": "text/html; charset=UTF-8",
+        "body_bytes": 157439,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "candidate_returned",
+        "chars": 1998,
+        "paragraphs": 6,
+        "quality": {
+          "chars": 1998,
+          "paragraphs": 6,
+          "cjk": 0,
+          "density": 1.0,
+          "score": 2208.0
+        },
+        "content_kind": "latin",
+        "image_src_count": 0,
+        "title": "Seabirds racing home over the ocean can get jet-lagged - Ars Technica",
+        "url": "https://arstechnica.com/science/2026/10/seabirds-racing-home-over-the-ocean-can-get-jet-lagged/",
+        "has_table": false,
+        "has_code": false
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "full",
+      "ended_at_utc": "2026-12-18T15:23:35.503196+00:00",
+      "duration_ms": 793
+    },
+    {
+      "sample_id": "prod-feed1-story13204",
+      "feed_id": 1,
+      "feed_title": "Ars Technica - All content",
+      "story_id": 13204,
+      "story_hash": "1:58f187",
+      "title": "The FDA wants to pull its approval of a drug. It’s not so easy.",
+      "permalink": "https://arstechnica.com/science/2026/10/the-fda-wants-to-pull-its-approval-of-a-drug-its-not-so-easy/",
+      "published_at": "2026-10-31T11:02:34",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:36.503337+00:00",
+      "rss": {
+        "chars": 1100,
+        "quality": {
+          "chars": 1100,
+          "paragraphs": 5,
+          "cjk": 0,
+          "density": 0.954,
+          "score": 1224.0
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://arstechnica.com/science/2026/10/the-fda-wants-to-pull-its-approval-of-a-drug-its-not-so-easy/",
+        "content_type": "text/html; charset=UTF-8",
+        "body_bytes": 175397,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "candidate_returned",
+        "chars": 16522,
+        "paragraphs": 46,
+        "quality": {
+          "chars": 16522,
+          "paragraphs": 46,
+          "cjk": 0,
+          "density": 1.0,
+          "score": 17922.0
+        },
+        "content_kind": "latin",
+        "image_src_count": 0,
+        "title": "The FDA wants to pull its approval of a drug. It’s not so easy.",
+        "url": "https://arstechnica.com/science/2026/10/the-fda-wants-to-pull-its-approval-of-a-drug-its-not-so-easy/",
+        "has_table": false,
+        "has_code": false
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "full",
+      "ended_at_utc": "2026-12-18T15:23:37.616183+00:00",
+      "duration_ms": 1112
+    },
+    {
+      "sample_id": "prod-feed35-story288761",
+      "feed_id": 35,
+      "feed_title": "BBC News world-asia",
+      "story_id": 288761,
+      "story_hash": "35:b24424",
+      "title": "Sara Duterte says she accepts verdict ousting her as Philippines Vice President",
+      "permalink": "https://www.bbc.co.uk/news/articles/c6e9kkejj9gzo",
+      "published_at": "2026-12-18T07:05:36",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:38.620603+00:00",
+      "rss": {
+        "chars": 2734,
+        "quality": {
+          "chars": 2734,
+          "paragraphs": 20,
+          "cjk": 0,
+          "density": 1.0,
+          "score": 3434.0
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://www.bbc.co.uk/news/articles/c6e9kkejj9gzo",
+        "content_type": "text/html",
+        "body_bytes": 391652,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "candidate_returned",
+        "chars": 2740,
+        "paragraphs": 21,
+        "quality": {
+          "chars": 2740,
+          "paragraphs": 21,
+          "cjk": 0,
+          "density": 1.0,
+          "score": 3475.0
+        },
+        "content_kind": "latin",
+        "image_src_count": 0,
+        "title": "Sara Duterte: Ex-Philippines vice-president says she accepts impeachment conviction",
+        "url": "https://www.bbc.co.uk/news/articles/c6e9kkejj9gzo",
+        "has_table": false,
+        "has_code": false
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "full",
+      "ended_at_utc": "2026-12-18T15:23:38.976901+00:00",
+      "duration_ms": 356
+    },
+    {
+      "sample_id": "prod-feed35-story288762",
+      "feed_id": 35,
+      "feed_title": "BBC News world-asia",
+      "story_id": 288762,
+      "story_hash": "35:1269c0",
+      "title": "Japan lifts interest rate again, ending the year with most hikes since 1989",
+      "permalink": "https://www.bbc.co.uk/news/articles/c5y4jj91yrlyo",
+      "published_at": "2026-12-18T06:11:17",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:39.977034+00:00",
+      "rss": {
+        "chars": 3496,
+        "quality": {
+          "chars": 3496,
+          "paragraphs": 21,
+          "cjk": 0,
+          "density": 1.0,
+          "score": 4231.0
+        },
+        "image_urls": 2
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://www.bbc.co.uk/news/articles/c5y4jj91yrlyo",
+        "content_type": "text/html",
+        "body_bytes": 416595,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked_or_no_content"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "no_content",
+      "ended_at_utc": "2026-12-18T15:23:40.290796+00:00",
+      "duration_ms": 313
+    },
+    {
+      "sample_id": "prod-feed31-story289834",
+      "feed_id": 31,
+      "feed_title": "36氪 - 快讯",
+      "story_id": 289834,
+      "story_hash": "31:baeabb",
+      "title": "我国新型储能装机预计年底超1.8亿千瓦，提前一年完成目标",
+      "permalink": "https://www.36kr.com/newsflashes/4117724001685504",
+      "published_at": "2026-12-18T12:57:17",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:41.294685+00:00",
+      "rss": {
+        "chars": 175,
+        "quality": {
+          "chars": 175,
+          "paragraphs": 0,
+          "cjk": 137,
+          "density": 1.0,
+          "score": 175.0
+        },
+        "image_urls": 0
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://www.36kr.com/newsflashes/4117724001685504",
+        "content_type": "text/html",
+        "body_bytes": 25361,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked_or_no_content"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "no_content",
+      "ended_at_utc": "2026-12-18T15:23:42.479082+00:00",
+      "duration_ms": 1184
+    },
+    {
+      "sample_id": "prod-feed31-story289835",
+      "feed_id": 31,
+      "feed_title": "36氪 - 快讯",
+      "story_id": 289835,
+      "story_hash": "31:865003",
+      "title": "欧央行温施：为实现 2% 通胀目标或需进一步收紧政策",
+      "permalink": "https://www.36kr.com/newsflashes/4117703040749573",
+      "published_at": "2026-12-18T12:54:58",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:43.479230+00:00",
+      "rss": {
+        "chars": 195,
+        "quality": {
+          "chars": 195,
+          "paragraphs": 0,
+          "cjk": 168,
+          "density": 1.0,
+          "score": 195.0
+        },
+        "image_urls": 0
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://www.36kr.com/newsflashes/4117703040749573",
+        "content_type": "text/html",
+        "body_bytes": 25361,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked_or_no_content"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "no_content",
+      "ended_at_utc": "2026-12-18T15:23:44.650538+00:00",
+      "duration_ms": 1171
+    },
+    {
+      "sample_id": "prod-feed22-story278589",
+      "feed_id": 22,
+      "feed_title": "HelloGithub - 精选开源项目",
+      "story_id": 278589,
+      "story_hash": "22:7af99e",
+      "title": "mygo: 纯 Go 的跨平台桌面开发框架",
+      "permalink": "https://hellogithub.com/repository/4b8c9aea41834e31baf3ee86756850db",
+      "published_at": "2026-12-15T04:31:40.861234",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:45.653894+00:00",
+      "rss": {
+        "chars": 80,
+        "quality": {
+          "chars": 80,
+          "paragraphs": 0,
+          "cjk": 58,
+          "density": 1.0,
+          "score": 80.0
+        },
+        "image_urls": 0
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://hellogithub.com/en/repository/4b8c9aea41834e31baf3ee86756850db",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 63761,
+        "redirected": true,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "candidate_returned",
+        "chars": 605,
+        "paragraphs": 28,
+        "quality": {
+          "chars": 605,
+          "paragraphs": 28,
+          "cjk": 0,
+          "density": 0.985,
+          "score": 1576.0
+        },
+        "content_kind": "latin",
+        "image_src_count": 0,
+        "title": "egoist/mygo: A Pure Go Cross-Platform Desktop Development Framework",
+        "url": "https://hellogithub.com/repository/4b8c9aea41834e31baf3ee86756850db",
+        "has_table": true,
+        "has_code": false
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "partial",
+      "ended_at_utc": "2026-12-18T15:23:49.467336+00:00",
+      "duration_ms": 3813
+    },
+    {
+      "sample_id": "prod-feed22-story276189",
+      "feed_id": 22,
+      "feed_title": "HelloGithub - 精选开源项目",
+      "story_id": 276189,
+      "story_hash": "22:baa50f",
+      "title": "VioletToolBox: 开源的安卓刷机工具箱",
+      "permalink": "https://hellogithub.com/repository/9210d735e1b84d29b35cc82b673852ea",
+      "published_at": "2026-12-14T10:13:18.052039",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:50.467484+00:00",
+      "rss": {
+        "chars": 80,
+        "quality": {
+          "chars": 80,
+          "paragraphs": 0,
+          "cjk": 52,
+          "density": 1.0,
+          "score": 80.0
+        },
+        "image_urls": 0
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://hellogithub.com/en/repository/9210d735e1b84d29b35cc82b673852ea",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 63985,
+        "redirected": true,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": null
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "candidate_returned",
+        "chars": 618,
+        "paragraphs": 28,
+        "quality": {
+          "chars": 618,
+          "paragraphs": 28,
+          "cjk": 0,
+          "density": 0.985,
+          "score": 1589.0
+        },
+        "content_kind": "latin",
+        "image_src_count": 0,
+        "title": "Smart-Paocai/VioletToolBox: Open-Source Android Flashing Toolbox",
+        "url": "https://hellogithub.com/repository/9210d735e1b84d29b35cc82b673852ea",
+        "has_table": true,
+        "has_code": false
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "partial",
+      "ended_at_utc": "2026-12-18T15:23:53.666063+00:00",
+      "duration_ms": 3198
+    },
+    {
+      "sample_id": "prod-feed6-story290374",
+      "feed_id": 6,
+      "feed_title": "LINUX DO - Latest topics",
+      "story_id": 290374,
+      "story_hash": "6:e24eef",
+      "title": "特朗普调侃 Anthropic：五年做到两万亿美元，自己盖了一辈子楼不如鼓捣出一块破芯片来钱快",
+      "permalink": "https://linux.do/t/topic/3387594",
+      "published_at": "2026-12-18T15:16:01",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:54.670121+00:00",
+      "rss": {
+        "chars": 38,
+        "quality": {
+          "chars": 38,
+          "paragraphs": 2,
+          "cjk": 0,
+          "density": -0.816,
+          "score": 79.5
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://linux.do/t/topic/3387594",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 373799,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": "blocked"
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "blocked",
+      "ended_at_utc": "2026-12-18T15:23:55.218003+00:00",
+      "duration_ms": 547
+    },
+    {
+      "sample_id": "prod-feed6-story290375",
+      "feed_id": 6,
+      "feed_title": "LINUX DO - Latest topics",
+      "story_id": 290375,
+      "story_hash": "6:ae00da",
+      "title": "好了，这个星期的额度用完了，可以开开心心休息了。祝大家周末愉快！！！！！！",
+      "permalink": "https://linux.do/t/topic/3387579",
+      "published_at": "2026-12-18T15:13:38",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:23:56.218148+00:00",
+      "rss": {
+        "chars": 40,
+        "quality": {
+          "chars": 40,
+          "paragraphs": 2,
+          "cjk": 0,
+          "density": 0.625,
+          "score": 95.0
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://linux.do/t/topic/3387579",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 375109,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": "blocked"
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "blocked",
+      "ended_at_utc": "2026-12-18T15:23:56.543535+00:00",
+      "duration_ms": 325
+    },
+    {
+      "sample_id": "prod-feed6-story290148",
+      "feed_id": 6,
+      "feed_title": "LINUX DO - Latest topics",
+      "story_id": 290148,
+      "story_hash": "6:e08986",
+      "title": "GPT怎么监测自己号池降智呢",
+      "permalink": "https://linux.do/t/topic/3387459",
+      "published_at": "2026-12-18T14:47:31",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:24:09.395784+00:00",
+      "rss": {
+        "chars": 247,
+        "quality": {
+          "chars": 247,
+          "paragraphs": 4,
+          "cjk": 126,
+          "density": 0.939,
+          "score": 372.0
+        },
+        "image_urls": 0
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://linux.do/t/topic/3387459",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 374567,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": "blocked"
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "blocked",
+      "ended_at_utc": "2026-12-18T15:24:09.692896+00:00",
+      "duration_ms": 297,
+      "sample_note": "same story id as e759 baseline (Linux.do runtime anti-AI fix)"
+    },
+    {
+      "sample_id": "prod-feed6-story290149",
+      "feed_id": 6,
+      "feed_title": "LINUX DO - Latest topics",
+      "story_id": 290149,
+      "story_hash": "6:658ced",
+      "title": "最近还有薅gemini的渠道吗",
+      "permalink": "https://linux.do/t/topic/3387452",
+      "published_at": "2026-12-18T14:45:51",
+      "route": {
+        "mode": "direct",
+        "route_profile_id": null,
+        "route_profile_name": null
+      },
+      "started_at_utc": "2026-12-18T15:24:10.693041+00:00",
+      "rss": {
+        "chars": 109,
+        "quality": {
+          "chars": 109,
+          "paragraphs": 5,
+          "cjk": 34,
+          "density": 0.862,
+          "score": 269.0
+        },
+        "image_urls": 1
+      },
+      "http": {
+        "status": 200,
+        "final_url": "https://linux.do/t/topic/3387452",
+        "content_type": "text/html; charset=utf-8",
+        "body_bytes": 418927,
+        "redirected": false,
+        "dns_pinned_validated": true,
+        "tls_verified": false,
+        "response_fetched": true,
+        "fetch_error": "blocked"
+      },
+      "extract": {
+        "existing_original_text": false,
+        "existing_meta": null,
+        "status": "no_candidate",
+        "reason": "blocked"
+      },
+      "images": {
+        "page_image_candidates": 0
+      },
+      "status": "blocked",
+      "ended_at_utc": "2026-12-18T15:24:11.008226+00:00",
+      "duration_ms": 315,
+      "sample_note": "same story id as e759 baseline (Linux.do runtime anti-AI fix)"
+    }
+  ],
+  "counts": {
+    "blocked": 4,
+    "full": 3,
+    "no_content": 3,
+    "partial": 2
+  },
+  "sample_note": "10 current samples (3 full, 2 partial, 3 no_content, 2 blocked); plus 2 same-id baseline Linux.do stories, now blocked. Current Linux.do latest changed IDs after feed refresh.",
+  "audit_file": "docs/reports/R30_PROD_FETCH_MATRIX.json",
+  "runtime_identity_verified": {
+    "app_version": "0.30.0",
+    "runtime_commit": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+    "static_manifest_sha256": "a3bdd094e51a04a9ba06db09e9a2b5081dae2cebdb566f1d393971aac0957823"
+  },
+  "before_after": {
+    "baseline_e759": "/opt/dsh-projects/rssnews/runs/R30_PROD_FETCH_MATRIX_BEFORE_E759.json",
+    "final": "/opt/dsh-projects/rssnews/runs/R30_PROD_FETCH_MATRIX.json",
+    "e759_bug": "Linux.do 290148/149 classified full 1593ch/1p despite full-page anti-AI prompt; final classifies blocked."
+  },
+  "sample_scope": "10 current samples from 5 existing public feeds + 2 same-id baseline samples; no private URLs/article text exported; not extrapolated to all sites."
+}

@@ -308,6 +308,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $doc.data('item-query', $(this).val() || '').data('item-page', 1);
             self.draw_items($doc);
         });
+        this.$el.on('change', '.NB-digest-items-source', function () {
+            var $doc = $(this).closest('.NB-digest-doc');
+            $doc.data('item-source', $(this).val() || 'all').data('item-page', 1);
+            self.draw_items($doc);
+        });
+        this.$el.on('click', '.NB-digest-item-group-head', function () {
+            var $doc = $(this).closest('.NB-digest-doc');
+            var key = String($(this).attr('data-feed-id') || '');
+            var $body = $(this).closest('.NB-digest-item-group').find('.NB-digest-item-group-body').first();
+            var collapsed = !$body.hasClass('NB-hidden');
+            $body.toggleClass('NB-hidden', collapsed);
+            $(this).attr('aria-expanded', collapsed ? 'false' : 'true');
+            var state = $doc.data('item-collapsed') || {};
+            state[key] = collapsed;
+            $doc.data('item-collapsed', state);
+        });
         this.$el.on('click', '.NB-digest-regenerate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-latest', function () {
             self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
@@ -1957,6 +1973,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         $.make('option', { value: 'missing' }, gettext('Missing summary')),
                         $.make('option', { value: 'failed' }, gettext('Failed'))
                     ]),
+                    $.make('select', {
+                        className: 'NB-digest-items-source',
+                        'aria-label': gettext('Filter by source')
+                    }, [
+                        $.make('option', { value: 'all' }, gettext('All sources'))
+                    ]),
                     $.make('span', { className: 'NB-digest-items-count' })
                 ]),
                 $.make('div', { className: 'NB-digest-items-list' }),
@@ -2021,9 +2043,28 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (!payload) return;
         var items = payload.items || [];
         var status = $doc.data('item-status') || 'all';
+        var source = String($doc.data('item-source') || 'all');
         var query = String($doc.data('item-query') || '').trim().toLowerCase();
+        var source_counts = {};
+        _.each(items, function (item) {
+            var key = String(item.feed_id != null ? item.feed_id : (item.feed_title || 'unknown'));
+            if (!source_counts[key]) source_counts[key] = { label: item.feed_title || key, count: 0 };
+            source_counts[key].count += 1;
+        });
+        if (source !== 'all' && !source_counts[source]) {
+            source = 'all';
+            $doc.data('item-source', 'all');
+        }
+        var $source = $doc.find('.NB-digest-items-source').empty();
+        $source.append($.make('option', { value: 'all' }, gettext('All sources')));
+        _.each(_.keys(source_counts).sort(), function (key) {
+            var info = source_counts[key];
+            $source.append($.make('option', { value: key }, info.label + ' (' + info.count + ')'));
+        });
+        $source.val(source);
         var filtered = _.filter(items, function (item) {
             if (status !== 'all' && item.status !== status) return false;
+            if (source !== 'all' && String(item.feed_id != null ? item.feed_id : (item.feed_title || 'unknown')) !== source) return false;
             if (!query) return true;
             var haystack = [item.title, item.feed_title, item.ai_summary, item.source_excerpt]
                 .join(' ').toLowerCase();
@@ -2051,42 +2092,73 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else {
             $count.text(interpolate(gettext('%(total)s articles'), { total: items.length }, true));
         }
+        var groups = {}, group_order = [];
         _.each(slice, function (item) {
-            var href = self.safe_url(item.permalink);
-            var $title;
-            if (href) {
-                $title = $.make('a', {
-                    className: 'NB-digest-item-title', href: href,
-                    target: '_blank', rel: 'noopener noreferrer'
-                }, item.title || '—');
-            } else {
-                $title = $.make('span', { className: 'NB-digest-item-title' }, item.title || '—');
-            }
-            var $row = $.make('article', {
-                className: 'NB-digest-item NB-digest-item-' + (item.status || 'missing')
-            });
-            $row.append($.make('div', { className: 'NB-digest-item-head' }, [
-                $title,
-                $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status))
-            ]));
-            var meta = [];
-            if (item.feed_title) meta.push(item.feed_title);
-            if (item.date) meta.push(self.format_history_time(item.date));
-            if (meta.length) {
-                $row.append($.make('div', { className: 'NB-digest-item-meta' }, meta.join(' · ')));
-            }
-            if (item.ai_summary) {
-                var $summary = $.make('div', { className: 'NB-digest-item-summary' });
-                $summary.html(self.document_html(item.ai_summary, citations));
-                $row.append($summary);
-            }
-            if (item.source_excerpt) {
-                $row.append($.make('details', { className: 'NB-digest-item-source' }, [
-                    $.make('summary', {}, gettext('Source excerpt')),
-                    $.make('p', {}, item.source_excerpt)
+            var key = String(item.feed_id != null ? item.feed_id : (item.feed_title || 'unknown'));
+            if (!groups[key]) { groups[key] = { label: item.feed_title || key, items: [] }; group_order.push(key); }
+            groups[key].items.push(item);
+        });
+        var filtered_by_source = {};
+        _.each(filtered, function (item) {
+            var key = String(item.feed_id != null ? item.feed_id : (item.feed_title || 'unknown'));
+            if (!filtered_by_source[key]) filtered_by_source[key] = { total: 0, valid: 0 };
+            filtered_by_source[key].total += 1;
+            if (item.status === 'summarized') filtered_by_source[key].valid += 1;
+        });
+        var collapsed_state = $doc.data('item-collapsed') || {};
+        _.each(group_order, function (key) {
+            var group = groups[key];
+            var counts = filtered_by_source[key] || { total: 0, valid: 0 };
+            var collapsed = !!collapsed_state[key];
+            var $body = $.make('div', { className: 'NB-digest-item-group-body' + (collapsed ? ' NB-hidden' : '') });
+            _.each(group.items, function (item) {
+                var href = self.safe_url(item.permalink);
+                var $title;
+                if (href) {
+                    $title = $.make('a', {
+                        className: 'NB-digest-item-title', href: href,
+                        target: '_blank', rel: 'noopener noreferrer'
+                    }, item.title || '—');
+                } else {
+                    $title = $.make('span', { className: 'NB-digest-item-title' }, item.title || '—');
+                }
+                var $row = $.make('article', {
+                    className: 'NB-digest-item NB-digest-item-' + (item.status || 'missing')
+                });
+                $row.append($.make('div', { className: 'NB-digest-item-head' }, [
+                    $title,
+                    $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status))
                 ]));
-            }
-            $list.append($row);
+                var meta = [];
+                if (item.feed_title) meta.push(item.feed_title);
+                if (item.date) meta.push(self.format_history_time(item.date));
+                if (meta.length) {
+                    $row.append($.make('div', { className: 'NB-digest-item-meta' }, meta.join(' · ')));
+                }
+                if (item.ai_summary) {
+                    var $summary = $.make('div', { className: 'NB-digest-item-summary' });
+                    $summary.html(self.document_html(item.ai_summary, citations));
+                    $row.append($summary);
+                }
+                if (item.source_excerpt) {
+                    $row.append($.make('details', { className: 'NB-digest-item-source' }, [
+                        $.make('summary', {}, gettext('Source excerpt')),
+                        $.make('p', {}, item.source_excerpt)
+                    ]));
+                }
+                $body.append($row);
+            });
+            var $head = $.make('button', {
+                type: 'button', className: 'NB-digest-item-group-head',
+                'data-feed-id': key, 'aria-expanded': collapsed ? 'false' : 'true'
+            }, [
+                $.make('span', { className: 'NB-digest-item-group-name' }, group.label),
+                $.make('span', { className: 'NB-digest-item-group-count' },
+                    interpolate(gettext('%(count)s articles · %(valid)s summarized'), {
+                        count: counts.total, valid: counts.valid
+                    }, true))
+            ]);
+            $list.append($.make('section', { className: 'NB-digest-item-group' }, [$head, $body]));
         });
         if (filtered.length > page_size) {
             $pager.append($.make('button', {
@@ -2643,9 +2715,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 lines.push(item_line);
                 if (item.date) lines.push('   ' + clean(item.date));
                 if (item.ai_summary) {
-                    lines.push('   ' + resolve(clean(item.ai_summary)));
+                    lines.push('   ' + gettext('AI summary') + ': ' + resolve(clean(item.ai_summary)));
                 } else {
                     lines.push('   ' + self.item_status_label(item.status));
+                }
+                if (item.source_excerpt) {
+                    lines.push('   ' + gettext('Source excerpt') + ': ' + resolve(clean(item.source_excerpt)));
                 }
                 lines.push('');
             });

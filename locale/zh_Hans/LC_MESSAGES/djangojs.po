@@ -1074,7 +1074,7 @@ msgid "All Shared Stories"
 msgstr "所有分享的文章"
 
 msgid "All Site Stories"
-msgstr "所有网站的文章"
+msgstr "全部文章"
 
 msgid "All Stories"
 msgstr "所有文章"
@@ -8087,7 +8087,7 @@ msgid "Only new or changed stories"
 msgstr "仅使用新增或变更的文章"
 
 msgid "Toggle theme"
-msgstr "切换主题"
+msgstr "切换外观"
 
 msgid "Style"
 msgstr "样式"

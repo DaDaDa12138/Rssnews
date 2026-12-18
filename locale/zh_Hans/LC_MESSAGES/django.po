@@ -672,7 +672,7 @@ msgid "All Shared Stories"
 msgstr "所有分享的文章"
 
 msgid "All Site Stories"
-msgstr "所有网站的文章"
+msgstr "全部文章"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "所有订阅源每 5–15 分钟抓取一次"
@@ -5425,7 +5425,7 @@ msgid "Toggle dark mode"
 msgstr "切换深色模式"
 
 msgid "Toggle theme"
-msgstr "切换主题"
+msgstr "切换外观"
 
 msgid "Token already saved."
 msgstr "令牌已保存。"
@@ -7019,7 +7019,7 @@ msgid "Scheduled briefs"
 msgstr "定时简报"
 
 msgid "Topics"
-msgstr "主题"
+msgstr "关注主题"
 
 msgid "No relevant stories were found in the selected time range. Try a wider time range or a different source scope."
 msgstr "所选时间范围内没有找到相关文章。可以扩大时间范围或更换订阅源。"
@@ -7724,7 +7724,7 @@ msgstr "暂无主题。在搜索中关注一个主题，追踪新文章。"
 
 #: R24 navigation and home
 msgid "Theme"
-msgstr "主题"
+msgstr "外观"
 
 #: R24 navigation and home
 msgid "%(count)s new"

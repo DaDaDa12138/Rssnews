@@ -27,6 +27,7 @@
     }
 
     body:not(.NB-show-reader):has(#NB-home) #NB-splash > .NB-home {
+        max-width: 1400px;
         margin-inline: auto;
     }
 

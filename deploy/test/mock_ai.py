@@ -117,7 +117,10 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         model = payload.get("model") or "mock-model"
-        prompt_text = json.dumps(payload, ensure_ascii=False)
+        messages = payload.get("messages") or []
+        prompt_text = "\n".join(
+            str(m.get("content") or "") for m in messages if isinstance(m, dict)
+        ) or json.dumps(payload, ensure_ascii=False)
         ids = list(dict.fromkeys(re.findall(r"\[\[#(\d+:[^\],]+)\]\]", prompt_text)))
         if not ids:
             ids = list(dict.fromkeys(re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)))

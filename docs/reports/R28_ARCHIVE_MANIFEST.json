@@ -1,0 +1,46 @@
+{
+ "round": "R28",
+ "version": "v0.28.0",
+ "runtime_sha": "2d50fd0174195e5eac4fd58186b54c2cc8840651",
+ "generated_at_utc": "2026-12-18T08:40:00Z",
+ "deliverables": [
+  {
+   "path": "R28_DEVELOPMENT_REPORT.md",
+   "kind": "report",
+   "bytes": 18113,
+   "sha256": "7a9e772ca32c4cc3d566c926d3e626c894316f36a2c4b3c322d300c809d915fc"
+  },
+  {
+   "path": "R28_SUMMARY.json",
+   "kind": "summary",
+   "bytes": 8725,
+   "sha256": "5239278d8bd97ef5bb79480e69c98b1168557c8de3c7413584385310f2f2a6f4"
+  },
+  {
+   "path": "R28_FINDINGS.json",
+   "kind": "findings",
+   "bytes": 403335,
+   "sha256": "bc1f0e6a733eecb90afe54be799166f8bcb3dc1aea8e98bd0af41604ccf4843f"
+  },
+  {
+   "path": "R28_DESIGN_SYSTEM.md",
+   "kind": "design_system",
+   "bytes": 10689,
+   "sha256": "3e5b23f0fceaa418061898c825064de9e679044525263631d678e997a4cb2e8d"
+  },
+  {
+   "path": "R28_EVIDENCE.zip",
+   "kind": "evidence_zip",
+   "bytes": 577050,
+   "sha256": "01628db1f98c6c66a4044d614baf83ac632a687c4b00a184d4237335e1ff34c9",
+   "entries": 55
+  },
+  {
+   "path": "R28_UI_EVIDENCE.zip",
+   "kind": "ui_evidence_zip",
+   "bytes": 12938945,
+   "sha256": "ee07d1765b9ee6bcee5d94b9bc2e026ff3f31335f295d32ea99c5509ea29d240",
+   "entries": 69
+  }
+ ]
+}

@@ -585,3 +585,20 @@ R26 只读生产审计覆盖部署后 15.9 分钟窗口（`2026-12-18T02:08:01Z`
 | Existing account data | CHECKED | 2 users / 44 feeds / 5,315 stories / 10 saved / 31 digests / 0 topics / 0 tags / 37 subscriptions after probe cleanup |
 | Provider currency cost | UNKNOWN | ledger tokens/attempts only; invoice not reconciled |
 | Fault injection | N/A | out of scope |
+
+## R28 更新（2026-12-18，生产 2d50fd0-ci-78）
+
+R28 只读生产审计覆盖部署后窗口（`2026-12-18T08:09:06Z` 起，约 29.6 分钟观察）；完整证据见 `docs/reports/R28_EVIDENCE.zip`、`docs/reports/R28_DEVELOPMENT_REPORT.md` 与 `/opt/dsh-projects/rssnews/runs/r28-prod-final/`。本轮未新增生产 `PROD-NNN`；15 条摘要/测试/证据发现记录在 `docs/reports/R28_FINDINGS.json`（全部 `VERIFIED_CLOSED`）。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready 200; 观察期日志错误 0；静态 manifest `5c8deb5a28bf` |
+| PostgreSQL | CHECKED | ready database ok；完整备份 60 张表；隔离恢复 PASS |
+| Redis/cache | CHECKED | ready redis ok；备份 3456 keys；恢复 PASS；来源/生成单飞锁依赖共享缓存 |
+| Core worker/beat | CHECKED | worker health 200；无 restart；日志错误 0 |
+| AI worker/provider | CHECKED | AI health 200；未调用付费 provider；账本 4,268,868 tokens / 539 attempts 不变 |
+| Backups/images/disk | CHECKED | `/srv/backups/full-20261218-160042` 验证；磁盘 53G+ 可用（45% used） |
+| Existing account data | CHECKED | 探针清理后 2 users / 44 feeds / 5222 stories / 10 saved / 31 digests / 0 topics / 0 tags / 37 subscriptions |
+| Reading/grid evidence | CHECKED | 合成只读探针 214–220；34 张截图；无 provider POST；无页面错误 |
+| Provider currency cost | UNKNOWN | 只有 ledger tokens/attempts；未对账 provider 发票 |
+| Fault injection | N/A | 本轮范围外 |

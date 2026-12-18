@@ -1152,6 +1152,7 @@ def ai_digest_history(request):
             "feed_count": len(row.feed_ids or []),
             "story_count": row.story_count,
             "status": row.status,
+            "partial": bool((row.options or {}).get("partial")),
             "error": row.error,
             "progress_done": row.progress_done,
             "progress_total": row.progress_total,

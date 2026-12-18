@@ -115,7 +115,7 @@
         <ul class="NB-home-list">
           {% for brief in home.recent_briefs %}
           <li>
-            <a href="{% url 'ai-brief-page' brief.id %}">{{ brief.overview|striptags|truncatechars:72 }}</a>
+            <a href="{% url 'ai-brief-page' brief.id %}" aria-label="{% trans 'Open brief' %} {{ brief.created_at|date:'Y-m-d' }}">{% if brief.overview %}{{ brief.overview|striptags|truncatechars:72 }}{% else %}{% trans "Brief" %}{% endif %}</a>
             <span class="NB-home-meta">{{ brief.created_at|date:"Y-m-d" }}</span>
           </li>
           {% endfor %}

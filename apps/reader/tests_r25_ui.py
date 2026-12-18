@@ -72,7 +72,8 @@ class R25DesignSystemTests(SimpleTestCase):
 
     def test_digest_has_single_primary_action_and_direct_history_tabs(self):
         js = read("media/js/newsblur/reader/reader_ai_digest.js")
-        self.assertNotIn("this.$preview", js)
+        self.assertIn("this.$preview", js)
+        self.assertIn("this.$history_detail", js)
         self.assertIn("data-digest-tab': 'new'", js)
         self.assertIn("data-digest-tab': 'history'", js)
         self.assertIn("set_mode: function", js)

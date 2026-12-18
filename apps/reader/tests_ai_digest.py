@@ -645,6 +645,44 @@ class SourceAndHistoryTests(DigestBase):
         payload = self.post("/reader/ai/digest/source", {"digest_id": digest_id, "feed_id": self.feed_b.pk})
         self.assertEqual(payload["code"], -1)
 
+    def test_source_stream_is_owner_scoped_and_checks_the_feed(self):
+        digest_id = self.make_digest()
+        outside = self.client.post(
+            "/reader/ai/digest/source/stream",
+            data=json.dumps({"digest_id": digest_id, "feed_id": self.feed_b.pk}),
+            content_type="application/json",
+        )
+        self.assertIn("not part of this digest", sse_events(outside)[0]["message"])
+
+        stranger = User.objects.create_user("source-stranger", "ss@example.com", "x")
+        self.client.force_login(stranger)
+        denied = self.client.post(
+            "/reader/ai/digest/source/stream",
+            data=json.dumps({"digest_id": digest_id, "feed_id": self.feed_a.pk}),
+            content_type="application/json",
+        )
+        self.assertIn("not available", sse_events(denied)[0]["message"])
+
+    def test_source_stream_reuses_the_cache_without_a_second_provider_call(self):
+        digest_id = self.make_digest()
+        def fake(prompt, system=None, config=None, style="brief"):
+            yield "Cached source detail."
+        model = MagicMock(side_effect=fake)
+        with patch.object(ai_summary, "stream_model", model):
+            first = sse_events(self.client.post(
+                "/reader/ai/digest/source/stream",
+                data=json.dumps({"digest_id": digest_id, "feed_id": self.feed_a.pk}),
+                content_type="application/json",
+            ))
+            second = sse_events(self.client.post(
+                "/reader/ai/digest/source/stream",
+                data=json.dumps({"digest_id": digest_id, "feed_id": self.feed_a.pk}),
+                content_type="application/json",
+            ))
+        self.assertEqual(first[-1]["text"], "Cached source detail.")
+        self.assertEqual(second[-1]["text"], "Cached source detail.")
+        self.assertEqual(model.call_count, 1)
+
     def test_history_lists_only_own_digests(self):
         self.make_digest()
         stranger = User.objects.create_user("stranger3", "s3@example.com", "x")
@@ -898,6 +936,7 @@ class PartialDigestTests(SimpleTestCase):
 class HistoryStatusJsTests(SimpleTestCase):
     def test_cancelled_history_is_rendered_as_cancelled_not_completed(self):
         js = (Path(settings.BASE_DIR) / "media/js/newsblur/reader/reader_ai_digest.js").read_text()
-        self.assertIn("status: payload.digest.status", js)
+        self.assertIn("status_info: function", js)
+        self.assertIn("if (info.cancelled)", js)
         self.assertIn("Generation cancelled. No summary was saved.", js)
-        self.assertIn("NB-digest-state-' + digest_status", js)
+        self.assertIn("NB-digest-state-' + (info.status || 'unknown')", js)

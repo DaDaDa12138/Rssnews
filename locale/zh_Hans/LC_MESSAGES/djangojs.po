@@ -5678,6 +5678,9 @@ msgstr "文章聚类"
 msgid "Story Layout - Grid Columns"
 msgstr "文章布局 - 网格列数"
 
+msgid "Story Layout - Grid"
+msgstr "文章布局 - 网格"
+
 msgid "Story Layout - Split"
 msgstr "文章布局 - 分栏"
 
@@ -7591,13 +7594,13 @@ msgid "Window changed — generate again."
 msgstr "时间范围已变更，请重新生成。"
 
 msgid "%(feeds)s selected · %(stories)s stories"
-msgstr "已选 %(feeds)s 个源 · %(stories)s 条"
+msgstr "已选 %(feeds)s 个订阅源 · %(stories)s 条"
 
 msgid "%(feeds)s sources · %(stories)s stories · %(hours)s h"
-msgstr "%(feeds)s 个源 · %(stories)s 条 · %(hours)s 小时"
+msgstr "%(feeds)s 个订阅源 · %(stories)s 条 · %(hours)s 小时"
 
 msgid "%(feeds)s feeds · %(stories)s stories"
-msgstr "%(feeds)s 个源 · %(stories)s 条"
+msgstr "%(feeds)s 个订阅源 · %(stories)s 条"
 
 msgid "%(message)s (%(seconds)s s)"
 msgstr "%(message)s（%(seconds)s 秒）"
@@ -7618,16 +7621,19 @@ msgid "Analysing %(done)s of %(total)s batches…"
 msgstr "正在分析第 %(done)s/%(total)s 批…"
 
 msgid "%(feeds)s sources · %(stories)s stories"
-msgstr "%(feeds)s 个源 · %(stories)s 条"
+msgstr "%(feeds)s 个订阅源 · %(stories)s 条"
+
+msgid "%(hours)s h · %(mode)s · %(feeds)s sources"
+msgstr "%(hours)s 小时 · %(mode)s · %(feeds)s 个订阅源"
 
 msgid "%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h"
-msgstr "%(themes)s 个主题 · %(feeds)s 个源 · %(stories)s 条 · %(hours)s 小时"
+msgstr "%(themes)s 个主题 · %(feeds)s 个订阅源 · %(stories)s 条 · %(hours)s 小时"
 
 msgid "%(count)s stories read for this source"
 msgstr "该源共读了 %(count)s 条"
 
 msgid "Reading %(stories)s stories from %(feeds)s sources…"
-msgstr "正在读取 %(feeds)s 个源共 %(stories)s 条…"
+msgstr "正在读取 %(feeds)s 个订阅源共 %(stories)s 条…"
 
 msgid "Analysing batch %(done)s of %(total)s…"
 msgstr "正在分析第 %(done)s/%(total)s 批…"
@@ -9010,6 +9016,9 @@ msgstr "停止生成"
 msgid "Previewing…"
 msgstr "预览中…"
 
+msgid "Preview again"
+msgstr "重新预览"
+
 msgid "Brief settings"
 msgstr "摘要设置"
 
@@ -9102,3 +9111,139 @@ msgstr "正在等待任务确认后停止…"
 
 msgid "Highlights"
 msgstr "高亮"
+
+msgid "Delete this digest? This cannot be undone."
+msgstr "删除这份摘要？此操作无法撤销。"
+
+
+msgid "Queued: %(stories)s stories from %(feeds)s sources"
+msgstr "已排队：%(stories)s 篇文章，来自 %(feeds)s 个订阅源"
+
+msgid "Preparing %(stories)s stories from %(feeds)s sources…"
+msgstr "正在准备 %(stories)s 篇文章，来自 %(feeds)s 个订阅源…"
+
+msgid "Accepted — waiting for the worker…"
+msgstr "已受理，正在等待后台任务…"
+
+msgid "Analysed %(done)s of %(total)s batches…"
+msgstr "已分析 %(done)s/%(total)s 批…"
+
+msgid "Analysing the first of %(total)s batches…"
+msgstr "正在分析首批，共 %(total)s 批…"
+
+msgid "Asking the worker to stop…"
+msgstr "正在请求后台停止…"
+
+msgid "Batch %(done)s of %(total)s"
+msgstr "第 %(done)s/%(total)s 批"
+
+msgid "Batch 0 of %(total)s"
+msgstr "第 0/%(total)s 批"
+
+msgid "Cancelled — this partial text is not a complete digest."
+msgstr "已取消——这段文本不是完整摘要。"
+
+msgid "Cancelling — waiting for the worker to stop…"
+msgstr "正在取消，等待后台停止…"
+
+msgid "Cancelling…"
+msgstr "正在取消…"
+
+msgid "Checking citations and saving the result…"
+msgstr "正在核对引用并保存结果…"
+
+msgid "Connection lost — reconnecting…"
+msgstr "连接中断，正在重连…"
+
+msgid "Connection lost — retrying…"
+msgstr "连接中断，正在重试…"
+
+msgid "Could not cancel that digest."
+msgstr "取消该摘要失败。"
+
+msgid "Could not copy the digest."
+msgstr "复制摘要失败。"
+
+msgid "Could not delete that digest."
+msgstr "删除该摘要失败。"
+
+msgid "Could not retry that digest."
+msgstr "重试该摘要失败。"
+
+msgid "Delete this digest"
+msgstr "删除这份摘要"
+
+msgid "Generating the digest…"
+msgstr "正在生成摘要…"
+
+msgid "Generating — live text is arriving…"
+msgstr "正在生成，实时文本正在返回…"
+
+msgid "Generating — the task is still running…"
+msgstr "正在生成，任务仍在运行…"
+
+msgid "Generation cancelled."
+msgstr "生成已取消。"
+
+msgid "Generation failed: %(error)s"
+msgstr "生成失败：%(error)s"
+
+msgid "Generation was cancelled."
+msgstr "生成已取消。"
+
+msgid "Hide settings"
+msgstr "隐藏设置"
+
+msgid "Insufficient text"
+msgstr "文本不足"
+
+msgid "Jump to latest"
+msgstr "跳到最新"
+
+msgid "No article text"
+msgstr "没有文章正文"
+
+msgid "Preview again before generating."
+msgstr "生成前请重新预览。"
+
+msgid "Queued for the background worker…"
+msgstr "已排队，等待后台任务…"
+
+msgid "Receiving text from the model"
+msgstr "正在接收模型文本"
+
+msgid "Reconnected to the digest task."
+msgstr "已重新连接摘要任务。"
+
+msgid "Resuming the background digest…"
+msgstr "正在恢复后台摘要…"
+
+msgid "Synthesis"
+msgstr "综合"
+
+msgid "Synthesising themes from %(total)s batches…"
+msgstr "正在综合 %(total)s 批内容的主题…"
+
+msgid "Text appears here as the model writes it. You can leave this page and come back."
+msgstr "模型输出会显示在这里。你可以离开页面后再回来。"
+
+msgid "That digest is not available."
+msgstr "该摘要不可用。"
+
+msgid "The digest failed."
+msgstr "摘要生成失败。"
+
+msgid "The source analysis failed. Nothing was retried."
+msgstr "来源分析失败，没有自动重试。"
+
+msgid "This browser cannot show live text. Use a current browser to generate a digest."
+msgstr "此浏览器无法显示实时文本，请使用新版浏览器生成摘要。"
+
+msgid "This story is no longer available."
+msgstr "这篇文章已不可用。"
+
+msgid "Why stories were skipped"
+msgstr "跳过文章的原因"
+
+msgid "Writing the response"
+msgstr "正在写入回复"

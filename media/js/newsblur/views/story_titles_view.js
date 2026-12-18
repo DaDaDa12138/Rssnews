@@ -287,7 +287,6 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         if (story_layout != 'grid') return;
 
-        var columns = NEWSBLUR.assets.preference('grid_columns');
         var height = NEWSBLUR.assets.preference('grid_height');
         var $layout = this.$story_titles;
         $layout.removeClass('NB-grid-columns-1')
@@ -301,9 +300,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             .removeClass('NB-grid-height-l')
             .removeClass('NB-grid-height-xl');
 
-        if (columns > 0) {
-            $layout.addClass('NB-grid-columns-' + columns);
-        }
+        // Columns are always derived from the real story-titles container;
+        // the old grid_columns preference must not freeze a narrow layout.
         $layout.addClass('NB-grid-height-' + height);
     },
 

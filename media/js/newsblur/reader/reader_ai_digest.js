@@ -33,8 +33,15 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.viewed_digest_id = null;
     this.history_detail = false;
     this.active_result = null;
-    this.deferred_notice = null;
+    this.active_result_id = null;
+    this.history_result = null;
+    this.history_digest_id = null;
+    this.preview_payload = null;
+    this.run_feed_count = 0;
+    this.run_story_count = 0;
+    this.run_window_hours = 0;
     this.history_request_id = 0;
+    this.stream_epoch = 0;
     this.last_seq = 0;
     this.client_job_id = null;
     this.stream_controller = null;
@@ -208,9 +215,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$status = $.make('div', { className: 'NB-digest-status' });
         this.$intro = this.render_intro();
         this.$result = $.make('div', { className: 'NB-digest-result' });
+        this.$preview_status = $.make('div', { className: 'NB-digest-status NB-digest-preview-status' });
+        this.$preview_content = $.make('div', { className: 'NB-digest-preview-content' });
+        this.$preview = $.make('div', { className: 'NB-digest-preview-view NB-hidden' }, [
+            this.$preview_status, this.$preview_content
+        ]);
+        this.$active_view = $.make('div', { className: 'NB-digest-active-view NB-hidden' }, [
+            this.$status, this.$result
+        ]);
+        this.$new_view = $.make('div', { className: 'NB-digest-new-view' }, [
+            this.$intro, this.$preview, this.$active_view
+        ]);
         this.$history = $.make('div', { className: 'NB-digest-history NB-hidden' });
+        this.$history_detail = $.make('div', { className: 'NB-digest-history-detail-view NB-hidden' });
         this.$main.attr({ id: 'NB-digest-main', role: 'tabpanel', 'aria-labelledby': 'NB-digest-tab-new' });
-        this.$main.append(this.$setup, this.$status, this.$intro, this.$result, this.$history);
+        this.$main.append(this.$setup, this.$new_view, this.$history, this.$history_detail);
 
         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
         this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
@@ -219,7 +238,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
         this.$el.on('click', '.NB-digest-tab', function () { self.set_mode($(this).data('digest-tab')); });
+        // Some embedded browsers do not synthesize a click for Enter/Space on
+        // buttons. Make every digest button keyboard-operable explicitly.
+        this.$el.on('keydown', 'button', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (this.classList.contains('NB-digest-tab')) return;
+            e.preventDefault();
+            $(this).trigger('click');
+        });
         this.$el.on('keydown', '.NB-digest-tab', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                self.set_mode($(this).data('digest-tab'));
+                return;
+            }
             if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
             e.preventDefault();
             var $tabs = self.$('.NB-digest-tab');
@@ -248,14 +280,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             self.analyze_source($(this).closest('.NB-digest-source'));
         });
         this.$el.on('click', '.NB-digest-history-back', function () {
+            var return_id = self.history_digest_id;
             self.history_detail = false;
+            self.history_focus_id = return_id;
             self.$el.removeClass('NB-digest-history-detail');
+            self.$history_detail.addClass('NB-hidden');
             self.$history.removeClass('NB-hidden');
             self.load_history(self.history_loaded);
         });
-        this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown(); });
-        this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
-        this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
+        this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown($(this).attr('data-doc-scope')); });
+        this.$el.on('click', '.NB-digest-download', function () { self.download_markdown($(this).attr('data-doc-scope')); });
+        this.$el.on('click', '.NB-digest-regenerate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-latest', function () {
             self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
             self.$latest.addClass('NB-hidden');
@@ -267,9 +302,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
         this.restore_active_job();
         this.apply_source_languages();
-        this.$el.on('click', '.NB-digest-history-row', function (e) {
-            if ($(e.target).closest('button').length) return;
-            self.open_history_item($(this).data('id'));
+        this.$el.on('click', '.NB-digest-history-open', function (e) {
+            e.stopPropagation();
+            self.open_history_item($(this).closest('.NB-digest-history-row').data('id'));
         });
         this.$el.on('click', '.NB-digest-history-cancel', function (e) {
             e.stopPropagation();
@@ -625,11 +660,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$run_meta.text(interpolate(
             gettext('%(hours)s h · %(mode)s · %(feeds)s sources'),
             { hours: this.hours, mode: this.depth_label(), feeds: ids.length }, true));
-        this.$run_meta.toggleClass('NB-hidden', !this.loading);
+        this.$run_meta.toggleClass('NB-hidden', !(this.loading || this.active_result));
     },
 
     toggle_running_settings: function () {
-        if (!this.loading) return;
+        if (!this.loading && !this.active_result) return;
         var open = this.$el.toggleClass('NB-digest-config-open').hasClass('NB-digest-config-open');
         this.$config_toggle.attr('aria-expanded', open ? 'true' : 'false')
             .text(open ? gettext('Hide settings') : gettext('View settings'));
@@ -650,10 +685,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
     },
 
+    parse_server_time: function (value) {
+        if (!value) return null;
+        if (typeof value === 'string' && !/([zZ]|[+-]\d\d:?\d\d)$/.test(value)) {
+            // Django's preview payload is UTC without an offset; Date.parse
+            // would otherwise read it as local time and expire it instantly
+            // for readers east of UTC.
+            value += 'Z';
+        }
+        var parsed = new Date(value);
+        return isNaN(parsed.getTime()) ? null : parsed;
+    },
+
     preview_expired: function () {
         if (!this.preview_expires_at) return false;
-        var expires = Date.parse(this.preview_expires_at);
-        return !isNaN(expires) && expires <= Date.now();
+        var expires = this.parse_server_time(this.preview_expires_at);
+        return expires && expires.getTime() <= Date.now();
     },
 
     primary_action: function () {
@@ -664,7 +711,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (this.preview_token && this.preview_ready) {
             if (this.preview_expired()) {
                 this.invalidate_preview();
-                this.$status.addClass('NB-error').text(gettext('Preview expired. Preview the selection again.'));
+                this.show_preview_error(gettext('Preview expired. Preview the selection again.'));
                 return;
             }
             this.generate(false);
@@ -680,6 +727,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_expires_at = null;
         this.preview_manifest_key = null;
         this.preview_ready = false;
+        this.preview_payload = null;
+        if (this.$preview) {
+            this.$preview_content.empty();
+            this.$preview.addClass('NB-hidden');
+        }
+        if (this.$intro && this.$active_view) this.show_new_workspace();
         this.update_primary();
     },
 
@@ -700,6 +753,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.save_selection();
         this.fetch_feeds();
         this.update_setup_range();
+        if (this.preview_token || this.previewing) {
+            this.invalidate_preview();
+            this.$preview_content.empty();
+        }
+        this.show_new_workspace();
         if (this.result) this.$status.text(gettext('Window changed — generate again.'));
     },
 
@@ -753,13 +811,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
 
         if (this.mode === 'history') this.set_mode('new');
+        this.run_feed_count = ids.length;
+        this.run_window_hours = this.hours;
+        this.run_story_count = (this.preview_payload && this.preview_payload.content &&
+            this.preview_payload.content.sent) ||
+            (this.preview_payload && this.preview_payload.total) || 0;
         this.loading = true;
         this.cancelling = false;
         this.cancel_requested = false;
         this.active_result = null;
-        this.deferred_notice = null;
+        this.active_result_id = null;
         this.digest_id = null;
-        this.viewed_digest_id = null;
         this.result = null;
         this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
         this.update_run_meta();
@@ -769,6 +831,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.client_job_id = this.new_client_job_id();
         this.save_active_job();
         if (this.$intro) this.$intro.addClass('NB-hidden');
+        this.$preview.addClass('NB-hidden');
+        this.$active_view.removeClass('NB-hidden');
         this.update_primary();
         this.$status.removeClass('NB-error').text(gettext('Accepted — waiting for the worker…'));
         this.$result.empty();
@@ -827,6 +891,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             this.last_seq = saved.last_seq || 0;
             this.finished = false;
             this.update_primary();
+            this.$el.addClass('NB-digest-has-result');
+            this.$intro.addClass('NB-hidden');
+            this.$preview.addClass('NB-hidden');
+            this.$active_view.removeClass('NB-hidden');
+            this.update_run_meta();
             this.$status.removeClass('NB-error').text(gettext('Resuming the background digest…'));
             this.$result.empty();
             this.render_stream_shell();
@@ -841,6 +910,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     resume_by_client_id: function () {
         var self = this;
         if (!this.loading || !this.client_job_id) return;
+        this.stream_epoch += 1;
+        var epoch = this.stream_epoch;
         fetch(NEWSBLUR.URLs['ai-digest-stream'], {
             method: 'POST',
             credentials: 'same-origin',
@@ -851,8 +922,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             body: JSON.stringify({ client_job_id: this.client_job_id })
         }).then(function (response) {
             if (!response.ok || !response.body) throw new Error('stream unavailable');
-            return self.read_stream(response, function (event) { self.handle_stream_event(event); });
+            return self.read_stream(response, function (event) {
+                if (epoch !== self.stream_epoch) return;
+                self.handle_stream_event(event);
+            });
         }).catch(function () {
+            if (epoch !== self.stream_epoch) return;
             if (self.loading) {
                 self.$status.removeClass('NB-error').text(gettext('Connection lost — retrying…'));
                 self.reconnect_timer = setTimeout(function () { self.resume_by_client_id(); }, 1500);
@@ -875,8 +950,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     show_intro: function () {
+        if (this.$preview) this.$preview.addClass('NB-hidden');
+        if (this.$active_view) this.$active_view.addClass('NB-hidden');
         if (this.$intro) this.$intro.removeClass('NB-hidden');
-        if (this.$result) this.$result.empty();
     },
 
     preview: function () {
@@ -888,10 +964,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var epoch = this.preview_epoch;
         var key = this.config_key();
         this.previewing = true;
+        this.$el.removeClass('NB-digest-has-result');
         this.update_primary();
         this.$intro.addClass('NB-hidden');
-        this.$result.empty();
-        this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
+        this.$active_view.addClass('NB-hidden');
+        this.$preview.removeClass('NB-hidden');
+        this.$preview_content.empty();
+        this.$preview_status.removeClass('NB-error').text(gettext('Checking the selection…'));
         $.ajax({
             url: NEWSBLUR.URLs['ai-digest-preview'],
             type: 'POST',
@@ -913,7 +992,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 if (!payload || payload.code !== 1) {
                     self.update_primary();
                     if (payload && payload.state) {
-                        self.$status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
+                        self.$preview_status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
                         self.render_preview({
                             state: payload.state,
                             state_message: payload.message,
@@ -925,14 +1004,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         });
                         return;
                     }
-                    self.show_error(payload && payload.message);
+                    self.show_preview_error(payload && payload.message);
                     return;
                 }
                 self.preview_token = payload.preview_token || null;
                 self.preview_expires_at = payload.preview_expires_at || null;
                 self.preview_manifest_key = payload.preview_manifest_key || null;
                 self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story';
-                self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
+                self.preview_payload = payload;
+                self.$preview_status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
                 self.render_preview(payload);
                 self.update_primary();
             },
@@ -940,7 +1020,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 if (epoch !== self.preview_epoch) return;
                 self.previewing = false;
                 self.update_primary();
-                self.show_error(gettext('Preview failed.'));
+                self.show_preview_error(gettext('Preview failed.'));
             }
         });
     },
@@ -1004,9 +1084,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-budget-hint' }, payload.budget_hint));
         }
         if (payload.preview_created_at) {
-            var snapshot_at = new Date(payload.preview_created_at);
+            var snapshot_at = this.parse_server_time(payload.preview_created_at);
             $body.append($.make('p', { className: 'NB-digest-preview-note NB-digest-snapshot-note' },
-                gettext('Preview snapshot') + ': ' + (isNaN(snapshot_at.getTime()) ? payload.preview_created_at : snapshot_at.toLocaleString()) +
+                gettext('Preview snapshot') + ': ' + (!snapshot_at ? payload.preview_created_at : snapshot_at.toLocaleString()) +
                 ' — ' + gettext('live picker counts may differ as feeds update.')));
         }
         if (skipped) {
@@ -1062,7 +1142,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         ]);
         this.update_foot();
 
-        this.$result.empty().append($.make('section', {
+        this.$preview_content.empty().append($.make('section', {
             className: 'NB-digest-preview-card',
             'aria-live': 'polite'
         }, [$head, $stats, $body, $actions]));
@@ -1105,6 +1185,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             return;
         }
         this.stop_stream();
+        this.stream_epoch += 1;
+        var epoch = this.stream_epoch;
         this.stream_controller = window.AbortController ? new AbortController() : null;
         fetch(NEWSBLUR.URLs['ai-digest-stream'], {
             method: 'POST',
@@ -1118,13 +1200,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }).then(function (response) {
             if (!response.ok || !response.body) throw new Error('stream unavailable');
             return self.read_stream(response, function (event) {
+                if (epoch !== self.stream_epoch) return;
                 self.handle_stream_event(event);
             });
         }).then(function () {
-            self.on_stream_lost();
+            if (epoch === self.stream_epoch) self.on_stream_lost();
         }).catch(function (error) {
             if (error && error.name === 'AbortError') return;
-            self.on_stream_lost();
+            if (epoch === self.stream_epoch) self.on_stream_lost();
         });
     },
 
@@ -1132,6 +1215,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var self = this;
         if (!this.digest_id || this.finished || !this.loading) return;
         this.stop_stream();
+        this.stream_epoch += 1;
+        var epoch = this.stream_epoch;
         this.stream_controller = window.AbortController ? new AbortController() : null;
         var url = NEWSBLUR.URLs['ai-digest-events'].replace('{digest_id}', this.digest_id);
         fetch(url + '?after=' + encodeURIComponent(this.last_seq || 0), {
@@ -1142,13 +1227,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }).then(function (response) {
             if (!response.ok || !response.body) throw new Error('stream unavailable');
             return self.read_stream(response, function (event) {
+                if (epoch !== self.stream_epoch) return;
                 self.handle_stream_event(event);
             });
         }).then(function () {
-            self.on_stream_lost();
+            if (epoch === self.stream_epoch) self.on_stream_lost();
         }).catch(function (error) {
             if (error && error.name === 'AbortError') return;
-            self.on_stream_lost();
+            if (epoch === self.stream_epoch) self.on_stream_lost();
         });
     },
 
@@ -1244,23 +1330,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     deliver_active_result: function (digest) {
         this.active_result = digest;
+        this.active_result_id = digest && digest.id ? digest.id : null;
         if (digest && digest.id) {
             this.digest_id = digest.id;
         }
-        // A history view stays readable while the background task finishes.
-        // Its result becomes available when the user returns to New summary.
-        if (this.mode === 'history') return;
-        if (digest && digest.id) this.viewed_digest_id = digest.id;
-        this.mode = 'new';
-        this.history_detail = false;
-        this.$el.removeClass('NB-digest-history-mode NB-digest-history-detail');
-        this.sync_digest_tabs('new');
-        this.$history.addClass('NB-hidden');
-        this.render_result(digest);
+        // The active result always belongs to the active view. Opening history
+        // hides that view, it does not change which document is active.
+        if (this.mode !== 'history' && digest && digest.id) {
+            this.viewed_digest_id = digest.id;
+        }
+        this.render_result(digest, this.$result, {});
     },
 
     handle_stream_event: function (event) {
-        if (!event) return;
+        if (!event || !this.loading) return;
         if (event.seq) {
             if (event.seq <= (this.last_seq || 0)) return;
             this.last_seq = event.seq;
@@ -1355,12 +1438,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             this.finish_generate();
             this.clear_active_job();
             this.$status.removeClass('NB-error').text(gettext('Generation cancelled.'));
-            if (this.history_detail) {
-                this.deferred_notice = { message: gettext('Generation cancelled.') };
-            } else {
-                this.$result.prepend($.make('div', { className: 'NB-digest-partial-warning' },
-                    gettext('Cancelled — this partial text is not a complete digest.')));
-            }
+            // A cancelled run still has whatever text arrived before the
+            // worker stopped. Render it as a real cancelled document instead
+            // of leaving the streaming placeholder on screen.
+            this.deliver_active_result(event.digest || {
+                id: this.digest_id || event.digest_id,
+                status: 'cancelled',
+                overview: this.stream_buffer || '',
+                bullets: [],
+                sections: [],
+                fallback: true,
+                feed_count: this.run_feed_count,
+                story_count: this.run_story_count,
+                window_hours: this.run_window_hours,
+                options: {}
+            });
             return;
         }
         if (type === 'failed' || type === 'error') {
@@ -1505,21 +1597,25 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     finish_generate: function () {
         this.loading = false;
+        this.stream_epoch += 1;
         this.cancelling = false;
         this.cancel_requested = false;
         this.stop_stream();
         this.$el.removeClass('NB-digest-running NB-digest-config-open');
         if (this.$config_toggle) this.$config_toggle.attr('aria-expanded', 'false').text(gettext('View settings'));
-        if (this.$run_meta) this.$run_meta.addClass('NB-hidden');
+        this.update_run_meta();
+        this.show_new_workspace();
         this.update_foot();
         this.update_primary();
     },
 
+    show_preview_error: function (message) {
+        this.$preview.removeClass('NB-hidden');
+        this.$preview_content.empty();
+        this.$preview_status.addClass('NB-error').text(message || gettext('Preview failed.'));
+    },
+
     show_error: function (message, retry_after, payload) {
-        if (this.history_detail) {
-            this.deferred_notice = { message: message, retry_after: retry_after, payload: payload };
-            return;
-        }
         if (payload && payload.preview_changed) {
             this.invalidate_preview();
             this.$result.empty();
@@ -1535,74 +1631,127 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$status.addClass('NB-error').text(text);
     },
 
-    render_result: function (payload) {
+    status_info: function (payload) {
+        var status = String((payload && payload.status) || '').toLowerCase();
+        var partial = !!(payload && (payload.partial || (payload.options && payload.options.partial)));
+        var cancelled = status === 'cancelled' || status === 'canceled';
+        var failed = status === 'error' || status === 'failed';
+        var known = {
+            pending: gettext('Queued'),
+            queued: gettext('Queued'),
+            running: gettext('Running'),
+            finalizing: gettext('Finalizing'),
+            cancelling: gettext('Cancelling'),
+            done: gettext('Completed'),
+            completed: gettext('Completed')
+        };
+        var label;
+        if (cancelled) label = gettext('Cancelled');
+        else if (failed) label = gettext('Failed');
+        else if (known[status] && !(partial && (status === 'done' || status === 'completed'))) label = known[status];
+        else if (partial) label = gettext('Partial');
+        else if (known[status]) label = known[status];
+        else if (status) label = status.charAt(0).toUpperCase() + status.slice(1);
+        else label = gettext('Unknown');
+        return {
+            status: status,
+            partial: partial,
+            cancelled: cancelled,
+            failed: failed,
+            label: label
+        };
+    },
+
+    render_result: function (payload, $target, options) {
         var self = this;
-        if (this.$intro) this.$intro.addClass('NB-hidden');
-        // Export reads from here, so every path that paints a digest — generation
-        // and history alike — must record it.
-        this.result = payload;
-        if (payload.id) this.viewed_digest_id = payload.id;
+        options = options || {};
+        var is_history = !!options.history;
+        if (!is_history) {
+            this.result = payload;
+            this.active_result = payload;
+            this.active_result_id = payload && payload.id ? payload.id : null;
+            if (payload && payload.id && this.mode !== 'history') this.viewed_digest_id = payload.id;
+            this.$el.addClass('NB-digest-has-result');
+            this.$intro.addClass('NB-hidden');
+            this.$preview.addClass('NB-hidden');
+            this.$active_view.removeClass('NB-hidden');
+            this.update_run_meta();
+            $target = this.$result;
+        } else {
+            this.history_result = payload;
+            this.history_digest_id = payload && payload.id ? payload.id : null;
+            $target = this.$history_detail;
+        }
         var bullets = _.filter(payload.bullets || [], function (bullet) {
             var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
-            var label = typeof bullet === 'string' ? '' : (bullet.label || '');
-            return text.trim() && (label || text.trim().split(/\s+/).length > 1);
+            return text.trim().length > 0;
         });
-        this.$status.removeClass('NB-error').text(interpolate(
-            gettext('%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h'),
-            {
-                themes: bullets.length,
-                feeds: payload.feed_count,
-                stories: payload.story_count,
-                hours: payload.window_hours
-            }, true));
+        if (!is_history) {
+            this.$status.removeClass('NB-error').text(interpolate(
+                gettext('%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h'),
+                {
+                    themes: bullets.length,
+                    feeds: payload.feed_count != null ? payload.feed_count : this.run_feed_count,
+                    stories: payload.story_count != null ? payload.story_count : this.run_story_count,
+                    hours: payload.window_hours != null ? payload.window_hours : this.run_window_hours
+                }, true));
+        }
 
-        var partial_state = !!(payload.partial || (payload.options && payload.options.partial));
-        var digest_status = payload.status || '';
-        var cancelled_state = digest_status === 'cancelled';
-        var failed_state = digest_status === 'error' || digest_status === 'failed';
-        var state_label = cancelled_state ? gettext('Cancelled')
-            : (failed_state ? gettext('Failed')
-            : (partial_state ? gettext('Partial')
-            : ({ pending: gettext('Queued'), queued: gettext('Queued'), running: gettext('Running'),
-                 finalizing: gettext('Finalizing'), cancelling: gettext('Cancelling') }[digest_status]
-                || gettext('Completed'))));
+        var info = this.status_info(payload);
         var result_mode = (payload.options && (payload.options.depth || payload.options.length)) || '';
         var $tool_children = [];
-        if (this.history_detail) {
+        var has_overview = !!(payload.overview && String(payload.overview).trim().length);
+        var can_export = !!(bullets.length || has_overview);
+        if (is_history) {
             $tool_children.push($.make('button', {
                 type: 'button', className: 'NB-digest-history-back'
             }, gettext('Back to history')));
         }
-        $tool_children.push($.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label));
+        $tool_children.push($.make('span', {
+            className: 'NB-digest-state NB-digest-state-' + (info.status || 'unknown')
+        }, info.label));
         if (result_mode) {
             $tool_children.push($.make('span', { className: 'NB-digest-mode-chip' },
                 this.mode_label_for(result_mode === 'brief' ? 'standard' : result_mode)));
         }
         $tool_children.push(
-            $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
-            $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download'))
+            $.make('button', {
+                type: 'button', className: 'NB-digest-copy',
+                'data-doc-scope': is_history ? 'history' : 'active',
+                disabled: can_export ? null : 'disabled'
+            }, gettext('Copy')),
+            $.make('button', {
+                type: 'button', className: 'NB-digest-download',
+                'data-doc-scope': is_history ? 'history' : 'active',
+                disabled: can_export ? null : 'disabled'
+            }, gettext('Download'))
         );
-        if (!this.history_detail) {
-            $tool_children.push($.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate')));
+        if (!is_history) {
+            $tool_children.push($.make('button', {
+                type: 'button', className: 'NB-digest-regenerate'
+            }, gettext('Preview again')));
         }
         var $tools = $.make('div', { className: 'NB-digest-tools' }, $tool_children);
 
         var $bullets = $.make('ul', { className: 'NB-digest-bullets' });
+        var citations = this.citation_index(payload);
         _.each(bullets, function (bullet) {
-            $bullets.append(self.render_bullet(bullet));
+            $bullets.append(self.render_bullet(bullet, payload, citations));
         });
 
         var $overview;
-        if (payload.fallback) {
-            $overview = $.make('div', { className: 'NB-digest-overview NB-digest-fallback' });
-            NEWSBLUR.ai_summary.render_into($overview, payload.overview);
+        if (payload.fallback || (!bullets.length && has_overview)) {
+            $overview = $.make('div', {
+                className: 'NB-digest-overview' + (payload.fallback ? ' NB-digest-fallback' : '')
+            });
+            NEWSBLUR.ai_summary.render_into($overview, this.format_citations(payload.overview, citations));
         } else {
             $overview = $bullets;
         }
 
         var $sources = $.make('div', { className: 'NB-digest-sources' });
         _.each(payload.sections || [], function (section) {
-            $sources.append(self.render_source_row(section));
+            $sources.append(self.render_source_row(section, payload.id));
         });
 
         var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
@@ -1622,19 +1771,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 run_parts.push(payload.model);
             }
             $doc.append($.make('div', { className: 'NB-digest-run-meta' }, run_parts.join(' · ')));
+        } else if (payload.model) {
+            $doc.append($.make('div', { className: 'NB-digest-run-meta' }, payload.model));
         }
         $doc.append($summary);
-        var partial = !!(payload.partial || (payload.options && payload.options.partial));
-        if (cancelled_state) {
+        if (info.cancelled) {
             $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
                 bullets.length || payload.overview
                     ? gettext('Generation cancelled. This is the text saved before cancellation; it is not a complete digest.')
                     : gettext('Generation cancelled. No summary was saved.')));
-        } else if (failed_state) {
+        } else if (info.failed) {
             $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
                 payload.error ? interpolate(gettext('Generation failed: %(error)s'), { error: payload.error }, true)
                     : gettext('Generation failed. No summary was saved.')));
-        } else if (partial) {
+        } else if (info.partial) {
             $doc.prepend($.make('div', { className: 'NB-digest-partial-warning' },
                 gettext('Partial result — the model reached its output limit. The summary is readable but not complete.')));
         }
@@ -1645,10 +1795,43 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $sources
         ]);
         $doc.append($source_details);
-        this.$result.empty().append($doc);
+        $target.empty().append($doc);
     },
 
-    render_bullet: function (bullet) {
+    citation_index: function (payload) {
+        var stories = {};
+        _.each((payload && payload.sections) || [], function (section) {
+            _.each(section.stories || [], function (story) {
+                if (story.hash && !stories[story.hash]) stories[story.hash] = story;
+            });
+        });
+        var numbers = {};
+        var ordered = [];
+        var next = 1;
+        var add = function (hash) {
+            if (!stories[hash] || numbers[hash]) return;
+            numbers[hash] = next++;
+            ordered.push(stories[hash]);
+        };
+        var scan = function (value) {
+            String(value || '').replace(/\[\[(.+?)\]\]/g, function (match, hash) {
+                add(hash);
+                return match;
+            });
+        };
+        if (payload && payload.overview) scan(payload.overview);
+        _.each((payload && payload.bullets) || [], function (bullet) {
+            if (typeof bullet === 'string') {
+                scan(bullet);
+                return;
+            }
+            scan(bullet.text);
+            _.each(bullet.sources || [], add);
+        });
+        return { numbers: numbers, ordered: ordered, stories: stories };
+    },
+
+    render_bullet: function (bullet, payload, citations) {
         var self = this;
         // Older digests stored plain strings; new ones carry a topic label.
         var label = typeof bullet === 'string' ? '' : (bullet.label || '');
@@ -1658,15 +1841,25 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $li.append($.make('span', { className: 'NB-digest-bullet-label' }, label));
         }
         var $text = $.make('span', { className: 'NB-digest-bullet-text' });
-        NEWSBLUR.ai_summary.render_into($text, text);
+        citations = citations || self.citation_index(payload);
+        // Keep the prose clean. Inline [[hash]] markers become clickable
+        // citation chips at the end of this bullet, in the same order as the
+        // Markdown serializer.
+        var inline_hashes = self.marker_hashes(text);
+        NEWSBLUR.ai_summary.render_into($text, String(text).replace(/\[\[(.+?)\]\]/g, ''));
         $li.append($text);
         var sources = (typeof bullet === 'object' && bullet.sources) || [];
-        if (sources.length) {
+        var hashes = [];
+        _.each(inline_hashes.concat(sources), function (hash) {
+            if (hashes.indexOf(hash) === -1) hashes.push(hash);
+        });
+        if (hashes.length) {
             var $cites = $.make('span', { className: 'NB-digest-citations' });
-            _.each(sources, function (hash, index) {
-                var story = self.find_section_story(hash);
-                var cite_label = '[' + (index + 1) + ']';
-                if (story && story.permalink) {
+            _.each(hashes, function (hash) {
+                var story = self.find_section_story(hash, payload);
+                var number = citations.numbers[hash];
+                var cite_label = number ? '[' + number + ']' : '[?]';
+                if (story && story.permalink && number) {
                     $cites.append($.make('a', {
                         className: 'NB-digest-citation',
                         href: story.permalink,
@@ -1686,9 +1879,25 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return $li;
     },
 
-    find_section_story: function (hash) {
+    marker_hashes: function (value) {
+        var hashes = [];
+        String(value || '').replace(/\[\[(.+?)\]\]/g, function (match, hash) {
+            hashes.push(hash);
+            return match;
+        });
+        return hashes;
+    },
+
+    format_citations: function (value, citations) {
+        return String(value || '').replace(/\[\[(.+?)\]\]/g, function (match, hash) {
+            var number = citations && citations.numbers[hash];
+            return number ? '[' + number + ']' : '[?]';
+        });
+    },
+
+    find_section_story: function (hash, payload) {
         var found = null;
-        _.each((this.result && this.result.sections) || [], function (section) {
+        _.each((payload && payload.sections) || [], function (section) {
             if (found) return;
             _.each(section.stories || [], function (story) {
                 if (!found && story.hash === hash) found = story;
@@ -1697,7 +1906,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return found;
     },
 
-    render_source_row: function (section) {
+    render_source_row: function (section, digest_id) {
         var $head = $.make('div', { className: 'NB-digest-source-head', tabindex: 0 }, [
             $.make('span', { className: 'NB-digest-source-caret' }, '▸'),
             $.make('span', { className: 'NB-digest-source-title' }, section.title),
@@ -1713,7 +1922,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         var $row = $.make('div', {
             className: 'NB-digest-source',
-            'data-feed': section.feed_id
+            'data-feed': section.feed_id,
+            'data-digest-id': digest_id || ''
         });
         $row.data('section', section);
         $row.append($head).append($.make('div', { className: 'NB-digest-source-detail NB-hidden' }));
@@ -1748,7 +1958,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     analyze_source: function ($row) {
         if (!$row || !$row.length) return;
-        var digest_id = this.viewed_digest_id || this.digest_id;
+        var digest_id = $row.attr('data-digest-id');
         if (!digest_id) {
             NEWSBLUR.utils.show_message(gettext('Open a saved digest before analysing a source.'));
             return;
@@ -1757,14 +1967,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $detail = $row.find('.NB-digest-source-detail');
         var feed_id = $row.data('feed');
         $detail.empty().data('loaded', true).append($.make('div', { className: 'NB-loading' }));
-        this.stream_source(feed_id, $detail, $row);
+        this.stream_source(feed_id, $detail, $row, digest_id);
     },
 
-    stream_source: function (feed_id, $detail, $row) {
+    stream_source: function (feed_id, $detail, $row, digest_id) {
         var self = this;
-        var body = { digest_id: this.viewed_digest_id || this.digest_id, feed_id: feed_id };
+        var body = { digest_id: digest_id, feed_id: feed_id };
         if (!window.fetch || !window.ReadableStream) {
-            this.load_source(body, $detail, $row);
+            this.render_source_error($detail,
+                gettext('This browser cannot show live text. Use a current browser to generate a digest.'));
             return;
         }
 
@@ -1798,38 +2009,23 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     return;
                 }
                 if (event.stage === 'error') {
-                    $detail.empty().append($.make('div', { className: 'NB-digest-empty' },
-                        event.message || gettext('That source is not available.')));
+                    self.render_source_error($detail, event.message || gettext('That source is not available.'));
                 }
             });
         }).catch(function () {
-            self.load_source(body, $detail, $row);
+            // A failed stream may have reached the paid provider. Never retry
+            // automatically; the reader decides whether to ask again.
+            self.render_source_error($detail, gettext('The source analysis failed. Nothing was retried.'));
         });
     },
 
-    load_source: function (body, $detail, $row) {
-        var self = this;
-        $.ajax({
-            url: NEWSBLUR.URLs['ai-digest-source'],
-            type: 'POST',
-            dataType: 'json',
-            contentType: 'application/json',
-            data: JSON.stringify(body),
-            success: function (payload) {
-                $detail.empty();
-                if (payload && payload.code === 1) {
-                    $detail.data('loaded', true);
-                    self.render_source_detail($detail, payload.text, $row.data('section'));
-                } else {
-                    $detail.append($.make('div', { className: 'NB-digest-empty' },
-                        (payload && payload.message) || gettext('That source is not available.')));
-                }
-            },
-            error: function () {
-                $detail.empty().append($.make('div', { className: 'NB-digest-empty' },
-                    gettext('That source is not available.')));
-            }
-        });
+    render_source_error: function ($detail, message) {
+        $detail.empty().append(
+            $.make('div', { className: 'NB-digest-empty' }, message),
+            $.make('button', {
+                type: 'button', className: 'NB-digest-source-analyze'
+            }, gettext('Analyze this source'))
+        );
     },
 
     render_source_detail: function ($detail, text, section) {
@@ -1870,58 +2066,51 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     // = Export & history =
     // ====================
 
-    markdown: function () {
-        if (!this.result) return '';
-        var self = this;
-        var payload = this.result;
+    markdown: function (scope) {
+        if (!scope) {
+            scope = this.mode === 'history' && this.history_detail ? 'history' : 'active';
+        }
+        var payload = scope === 'history' ? this.history_result : this.result;
+        if (!payload) return '';
+        if (!(payload.bullets || []).length && !payload.overview) return '';
         var lines = ['# ' + gettext('AI digest'), ''];
         var clean = function (value) {
             return $('<div>').html(String(value || '')).text();
         };
-        var status = payload.status || '';
-        var partial = !!(payload.partial || (payload.options && payload.options.partial));
-        var status_label = status === 'cancelled' ? gettext('Cancelled')
-            : ((status === 'error' || status === 'failed') ? gettext('Failed')
-            : (partial ? gettext('Partial') : gettext('Completed')));
-        lines.push('**' + gettext('Status') + ':** ' + status_label);
+        var info = this.status_info(payload);
+        lines.push('**' + gettext('Status') + ':** ' + info.label);
         var coverage = payload.options && payload.options.coverage;
         if (coverage) {
             var sent = coverage.sent || 0;
             var picked = coverage.picked || 0;
-            lines.push('**' + gettext('Coverage') + ':** ' + interpolate(
-                gettext('Sent %(sent)s of %(picked)s picked stories'),
-                { sent: sent, picked: picked }, true));
+            var skipped = Math.max(0, picked - sent);
+            var coverage_text = interpolate(gettext('Sent %(sent)s of %(picked)s picked stories'),
+                { sent: sent, picked: picked }, true);
+            if (skipped) coverage_text += ' · ' + interpolate(gettext('%(skipped)s skipped'), { skipped: skipped }, true);
+            lines.push('**' + gettext('Coverage') + ':** ' + coverage_text);
         }
         if (payload.model) lines.push('**' + gettext('Model') + ':** ' + clean(payload.model));
         lines.push('');
-        if (status === 'cancelled') {
+        if (info.cancelled) {
             lines.push('> ' + gettext('Generation cancelled. This is the text saved before cancellation; it is not a complete digest.'));
             lines.push('');
-        } else if (status === 'error' || status === 'failed') {
+        } else if (info.failed) {
             lines.push('> ' + (payload.error
                 ? interpolate(gettext('Generation failed: %(error)s'), { error: clean(payload.error) }, true)
                 : gettext('Generation failed. No summary was saved.')));
             lines.push('');
-        } else if (partial) {
+        } else if (info.partial) {
             lines.push('> ' + gettext('Partial result — the model reached its output limit. The summary is readable but not complete.'));
             lines.push('');
         }
 
-        // Citation numbers are stable across the exported document and every
-        // citation points at the real story URL from the sent manifest.
-        var stories_by_hash = {};
-        var citation_numbers = {};
-        var next_citation = 1;
-        _.each(payload.sections || [], function (section) {
-            _.each(section.stories || [], function (story) {
-                if (story.hash && !stories_by_hash[story.hash]) stories_by_hash[story.hash] = story;
-            });
-        });
+        var citations = this.citation_index(payload);
+        var citation_numbers = citations.numbers;
+        var cited_stories = citations.ordered;
         var citation = function (hash) {
-            if (!stories_by_hash[hash]) return '[?]';
-            if (!citation_numbers[hash]) citation_numbers[hash] = next_citation++;
+            var story = citations.stories[hash];
             var number = citation_numbers[hash];
-            var story = stories_by_hash[hash];
+            if (!story || !number) return '[?]';
             return story.permalink ? '[' + number + '](' + story.permalink + ')' : '[' + number + ']';
         };
         var resolve = function (value) {
@@ -1929,43 +2118,53 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 return citation(hash);
             });
         };
+        var marker_hashes = function (value) {
+            var hashes = [];
+            String(value || '').replace(/\[\[(.+?)\]\]/g, function (match, hash) {
+                hashes.push(hash);
+                return match;
+            });
+            return hashes;
+        };
 
-        if (payload.fallback && payload.overview) {
+        if ((payload.fallback || !(payload.bullets || []).length) && payload.overview) {
             lines.push('## ' + gettext('Overview'));
             lines.push(resolve(clean(payload.overview)));
             lines.push('');
         }
         _.each(payload.bullets || [], function (bullet) {
             if (typeof bullet === 'string') {
+                if (!bullet.trim()) return;
                 lines.push('• ' + resolve(clean(bullet)));
                 return;
             }
             var label = clean(bullet.label || '');
-            var text = resolve(clean(bullet.text || ''));
+            var raw_text = String(bullet.text || '');
+            var text = resolve(clean(raw_text));
             if (!text.trim() && !label) return;
-            lines.push('• ' + (label ? label + ': ' : '') + text);
+            var in_text = marker_hashes(raw_text);
+            var extra = [];
+            _.each(bullet.sources || [], function (hash) {
+                if (in_text.indexOf(hash) === -1) extra.push(citation(hash));
+            });
+            lines.push('• ' + (label ? label + ': ' : '') + text + (extra.length ? ' ' + extra.join(' ') : ''));
         });
         lines.push('');
-        _.each(payload.sections || [], function (section) {
-            lines.push('## ' + clean(section.title || '—'));
-            if (section.line) lines.push(resolve(clean(section.line)));
-            var stories = section.stories || [];
-            if (stories.length) {
-                lines.push('');
-                _.each(stories, function (story) {
-                    var title = clean(story.title || '—');
-                    lines.push(story.permalink
-                        ? '- [' + title + '](' + story.permalink + ')'
-                        : '- ' + title);
-                });
-            }
+        if (cited_stories.length) {
+            lines.push('## ' + gettext('Sources'));
+            _.each(cited_stories, function (story, index) {
+                var title = clean(story.title || '—');
+                lines.push((index + 1) + '. ' + (story.permalink
+                    ? '[' + title + '](' + story.permalink + ')'
+                    : title));
+            });
             lines.push('');
-        });
+        }
         return lines.join('\n');
     },
 
-    copy_markdown: function () {
-        var text = this.markdown();
+    copy_markdown: function (scope) {
+        var text = this.markdown(scope);
         if (!text) return;
         var done = function () {
             NEWSBLUR.utils.show_message(gettext('Digest copied as Markdown'));
@@ -1984,62 +2183,62 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
     },
 
-    download_markdown: function () {
-        var text = this.markdown();
+    download_markdown: function (scope) {
+        var text = this.markdown(scope);
         if (!text) return;
+        var payload = (scope === 'history' ? this.history_result : this.result) || {};
         var blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
         var link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'digest.md';
+        link.download = 'digest-' + (payload.id || 'draft') + '.md';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(link.href);
     },
 
+    show_new_workspace: function () {
+        if (this.previewing || (this.preview_token && this.preview_ready)) {
+            this.$el.removeClass('NB-digest-has-result');
+            this.$intro.addClass('NB-hidden');
+            this.$active_view.addClass('NB-hidden');
+            this.$preview.removeClass('NB-hidden');
+            return;
+        }
+        this.$preview.addClass('NB-hidden');
+        if (this.loading || this.active_result) {
+            this.$el.addClass('NB-digest-has-result');
+            this.$intro.addClass('NB-hidden');
+            this.$active_view.removeClass('NB-hidden');
+            return;
+        }
+        this.$el.removeClass('NB-digest-has-result');
+        this.$active_view.addClass('NB-hidden');
+        this.$intro.removeClass('NB-hidden');
+    },
+
     set_mode: function (mode) {
         if (mode !== 'history') mode = 'new';
-        if (this.mode === mode && !this.history_detail) return;
-        var was_history = this.mode === 'history';
+        if (mode === 'history' && this.mode === 'history' && this.history_detail) {
+            this.history_detail = false;
+        }
         this.mode = mode;
-        this.history_detail = false;
-        this.$el.toggleClass('NB-digest-history-mode', mode === 'history')
-            .removeClass('NB-digest-history-detail');
+        this.$el.toggleClass('NB-digest-history-mode', mode === 'history');
         this.sync_digest_tabs(mode);
         if (mode === 'history') {
-            // A preview response that arrives after opening history must not
-            // paint over the history workspace or re-arm a stale token.
-            this.invalidate_preview();
-            this.$history.removeClass('NB-hidden');
-            this.load_history(this.history_loaded);
+            this.$new_view.addClass('NB-hidden');
+            this.$history_detail.toggleClass('NB-hidden', !this.history_detail);
+            this.$history.toggleClass('NB-hidden', this.history_detail);
+            this.$el.toggleClass('NB-digest-history-detail', this.history_detail);
+            if (!this.history_detail) this.load_history(this.history_loaded);
             return;
         }
+        this.history_detail = false;
+        this.$el.removeClass('NB-digest-history-detail');
         this.$history.addClass('NB-hidden');
-        this.history_request_id += 1;
-        if (this.loading) {
-            // Keep the live task and its stream visible; never clear an active
-            // job just because the history tab was opened.
-            return;
-        }
-        if (was_history && this.active_result) {
-            this.render_result(this.active_result);
-            this.update_primary();
-            return;
-        }
-        // A fresh draft must not inherit a hidden preview token from before
-        // the history visit (R26-DIGEST-WORKFLOW).
-        this.invalidate_preview();
-        this.$result.empty();
-        this.$status.empty();
-        this.result = null;
-        this.digest_id = null;
-        this.viewed_digest_id = null;
-        if (this.$intro) this.$intro.removeClass('NB-hidden');
-        if (this.deferred_notice) {
-            var notice = this.deferred_notice;
-            this.deferred_notice = null;
-            this.show_error(notice.message, notice.retry_after, notice.payload);
-        }
+        this.$history_detail.addClass('NB-hidden');
+        this.$new_view.removeClass('NB-hidden');
+        this.show_new_workspace();
         this.update_primary();
     },
 
@@ -2050,6 +2249,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     load_history: function (reload) {
         var self = this;
         if (this.history_loaded && !reload) return;
+        var request_id = ++this.history_request_id;
         this.history_loaded = false;
         this.$history.empty()
             .append($.make('div', { className: 'NB-digest-history-head' }, [
@@ -2063,6 +2263,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             url: NEWSBLUR.URLs['ai-digest-history'],
             dataType: 'json',
             success: function (payload) {
+                if (request_id !== self.history_request_id || self.mode !== 'history' || self.history_detail) return;
                 self.$history.empty().append($.make('div', { className: 'NB-digest-history-head' }, [
                     $.make('h2', {}, gettext('Generation history')),
                     $.make('span', { className: 'NB-digest-history-count' },
@@ -2084,7 +2285,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         pending: gettext('Queued'),
                         running: gettext('Running'),
                         cancelling: gettext('Cancelling'),
-                        done: gettext('Done'),
+                        done: (row.partial || (row.options && row.options.partial))
+                            ? gettext('Partial') : gettext('Completed'),
                         error: gettext('Failed'),
                         cancelled: gettext('Cancelled')
                     }[status] || status;
@@ -2099,9 +2301,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             type: 'button', className: 'NB-digest-history-retry'
                         }, gettext('Retry')));
                     }
-                    self.$history.append($.make('div', {
-                        className: 'NB-digest-history-row NB-digest-status-' + status,
-                        'data-id': row.id
+                    var $open = $.make('button', {
+                        type: 'button', className: 'NB-digest-history-open'
                     }, [
                         $.make('span', { className: 'NB-digest-history-date' },
                             self.format_history_time(row.created_at_local || row.created_at)),
@@ -2110,9 +2311,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             (row.question ? row.question.slice(0, 48) + ' · ' : '') +
                             (row.feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(feeds)s feeds'), { feeds: row.feed_count }, true)) +
                             ' · ' +
-                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true))),
+                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true)))
+                    ]);
+                    self.$history.append($.make('div', {
+                        className: 'NB-digest-history-row NB-digest-status-' + status,
+                        'data-id': row.id
+                    }, [
+                        $open,
                         $actions,
-                        $.make('button', { type: 'button', className: 'NB-digest-history-delete' }, '×')
+                        $.make('button', { type: 'button', className: 'NB-digest-history-delete', 'aria-label': gettext('Delete this digest') }, '×')
                     ]));
                     if (row.error && (status === 'error' || status === 'cancelled')) {
                         self.$history.append($.make('div', {
@@ -2120,8 +2327,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         }, row.error));
                     }
                 });
+                if (self.history_focus_id) {
+                    self.$history.find('.NB-digest-history-row[data-id="' + self.history_focus_id + '"] .NB-digest-history-open').focus();
+                    self.history_focus_id = null;
+                }
             },
             error: function () {
+                if (request_id !== self.history_request_id || self.mode !== 'history' || self.history_detail) return;
                 self.$history.empty().append($.make('div', { className: 'NB-digest-empty' },
                     gettext('History is not available.')));
             }
@@ -2144,32 +2356,38 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             dataType: 'json',
             success: function (payload) {
                 if (request_id !== self.history_request_id || self.mode !== 'history') return;
-                if (!payload || payload.code !== 1) return;
+                if (!payload || payload.code !== 1) {
+                    self.show_history_error(gettext('That digest is not available.'));
+                    return;
+                }
+                var digest = payload.digest || {};
+                digest.fallback = !(digest.bullets || []).length;
                 // Viewing history is read-only. It must not overwrite the active
                 // job id or clear the new-summary draft/preview.
-                self.viewed_digest_id = payload.digest.id;
                 self.history_detail = true;
+                self.history_digest_id = digest.id || id;
                 self.mode = 'history';
                 self.$el.addClass('NB-digest-history-mode NB-digest-history-detail');
                 self.sync_digest_tabs('history');
                 self.$history.addClass('NB-hidden');
-                var bullets = payload.digest.bullets || [];
-                self.render_result({
-                    id: payload.digest.id,
-                    bullets: bullets,
-                    overview: payload.digest.overview,
-                    fallback: !bullets.length,
-                    sections: payload.digest.sections,
-                    feed_count: payload.digest.feed_count,
-                    story_count: payload.digest.story_count,
-                    window_hours: payload.digest.window_hours,
-                    options: payload.digest.options || {},
-                    status: payload.digest.status,
-                    error: payload.digest.error,
-                    partial: !!(payload.digest.options && payload.digest.options.partial)
-                });
+                self.$history_detail.removeClass('NB-hidden');
+                self.render_result(digest, self.$history_detail, { history: true });
+                self.$history_detail.find('.NB-digest-history-back').first().focus();
+            },
+            error: function () {
+                if (request_id !== self.history_request_id || self.mode !== 'history') return;
+                self.show_history_error(gettext('That digest is not available.'));
             }
         });
+    },
+
+    show_history_error: function (message) {
+        this.history_detail = false;
+        this.$el.removeClass('NB-digest-history-detail');
+        this.$history_detail.addClass('NB-hidden');
+        this.$history.removeClass('NB-hidden').empty().append(
+            $.make('div', { className: 'NB-digest-empty' }, message)
+        );
     },
 
     cancel_history_item: function ($row) {
@@ -2178,7 +2396,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             url: NEWSBLUR.URLs['ai-digest-cancel'].replace('{digest_id}', $row.data('id')),
             type: 'POST',
             dataType: 'json',
-            success: function () { self.load_history(true); },
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
+                    return;
+                }
+                self.load_history(true);
+            },
             error: function () {
                 NEWSBLUR.utils.show_message(gettext('Could not cancel that digest.'));
             }
@@ -2191,7 +2415,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             url: NEWSBLUR.URLs['ai-digest-retry'].replace('{digest_id}', $row.data('id')),
             type: 'POST',
             dataType: 'json',
-            success: function () { self.load_history(true); },
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    NEWSBLUR.utils.show_message(gettext('Could not retry that digest.'));
+                    return;
+                }
+                self.load_history(true);
+            },
             error: function () {
                 NEWSBLUR.utils.show_message(gettext('Could not retry that digest.'));
             }
@@ -2201,11 +2431,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     delete_history_item: function ($row) {
         var self = this;
         var id = $row.data('id');
+        if (!window.confirm(gettext('Delete this digest? This cannot be undone.'))) return;
         $.ajax({
             url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', id),
             type: 'DELETE',
             dataType: 'json',
-            success: function () { $row.remove(); }
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    NEWSBLUR.utils.show_message(gettext('Could not delete that digest.'));
+                    return;
+                }
+                $row.remove();
+                self.load_history(true);
+            },
+            error: function () {
+                NEWSBLUR.utils.show_message(gettext('Could not delete that digest.'));
+            }
         });
     }
 });

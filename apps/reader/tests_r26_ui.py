@@ -27,7 +27,7 @@ class R26UIRegressionTests(SimpleTestCase):
         css = read("media/css/reader/r25.css")
         self.assertIn("container-type: inline-size", css)
         self.assertIn("@container story-titles (min-width: 860px)", css)
-        self.assertIn("@container story-titles (min-width: 1460px)", css)
+        self.assertIn("@container story-titles (min-width: 1800px)", css)
         self.assertIn("aspect-ratio: 16 / 9", css)
         self.assertIn("object-fit: cover", css)
         self.assertIn("#story_titles.NB-layout-grid .NB-grid-card-actions", css)
@@ -47,7 +47,8 @@ class R26UIRegressionTests(SimpleTestCase):
             "storage_key: function",
             "request_id !== self.history_request_id",
             "analyze_source: function",
-            "this.viewed_digest_id || this.digest_id",
+            "var digest_id = $row.attr('data-digest-id');",
+            "this.stream_source(feed_id, $detail, $row, digest_id);",
             "preview_expired: function",
             "cancel_requested",
             "event.seq <= (this.last_seq || 0)",
@@ -65,7 +66,8 @@ class R26UIRegressionTests(SimpleTestCase):
         self.assertIn("data-digest-tab': 'new'", js)
         self.assertIn("data-digest-tab': 'history'", js)
         self.assertIn("aria-controls': 'NB-digest-main'", js)
-        self.assertNotIn("this.$preview =", js)
+        self.assertIn("this.$preview =", js)
+        self.assertIn("this.$history_detail =", js)
         self.assertNotIn("NB-digest-history-button", js)
         self.assertIn("this.$setup", js)
 

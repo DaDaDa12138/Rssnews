@@ -988,29 +988,7 @@ body.NB-dark {
    above still apply) so the grid stays on one rhythm; the text starts at the top
    and the footer stays pinned to the bottom. */
 #story_titles .NB-grid-card.NB-grid-card-no-media .NB-grid-card-body {
-    /* Clears the hover action pill that floats at the card's top-right corner. */
-    padding-top: 46px;
-}
-
-/* Without a cover the body owns the whole card, so the summary can run longer
-   instead of leaving a hole above the footer. */
-#story_titles.NB-grid-height-xs .NB-grid-card.NB-grid-card-no-media .NB-storytitles-content-preview {
-    display: -webkit-box;
-    -webkit-line-clamp: 7;
-}
-
-#story_titles.NB-grid-height-s .NB-grid-card.NB-grid-card-no-media .NB-storytitles-content-preview {
-    -webkit-line-clamp: 11;
-}
-
-#story_titles.NB-grid-height-m .NB-grid-card.NB-grid-card-no-media .NB-storytitles-content-preview {
-    -webkit-line-clamp: 13;
-}
-
-#story_titles.NB-grid-height-l .NB-grid-card.NB-grid-card-no-media .NB-storytitles-content-preview {
-    -webkit-line-clamp: 17;
-}
-
-#story_titles.NB-grid-height-xl .NB-grid-card.NB-grid-card-no-media .NB-storytitles-content-preview {
-    -webkit-line-clamp: 18;
+    /* No cover does not reserve a media hole or an old hover pill. The card
+       keeps the same title/summary rhythm as a card with a cover. */
+    padding-top: 13px;
 }

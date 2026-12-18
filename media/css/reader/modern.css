@@ -9458,7 +9458,7 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
     }
     /* Keep a usable reading measure: the story list gives up 60px and the
        article takes the rest, with tighter gutters than the desktop layout. */
-    .content-pane {
+    .content-pane:not(:has(> #story_titles.NB-layout-grid)) {
         grid-template-columns: 300px 5px minmax(0, 1fr) !important;
     }
     .NB-story-content-container,

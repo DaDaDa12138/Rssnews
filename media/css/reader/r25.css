@@ -559,6 +559,13 @@
 }
 
 /* ---- Grid: columns follow the real main-pane width --------------------- */
+/* The 769–1100 split layout keeps a 300px story column for the reading pane.
+   Grid has no reading pane, so the fixed column would leave most of the
+   workspace empty. Let the grid own the whole content pane at every width. */
+body.NB-show-reader .content-pane:has(> #story_titles.NB-layout-grid) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 #story_titles.NB-layout-grid {
     container-type: inline-size;
     container-name: story-titles;
@@ -567,6 +574,14 @@
 @container story-titles (max-width: 559px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 16px;
+    }
+}
+
+@container story-titles (min-width: 560px) {
+    #story_titles.NB-layout-grid > .NB-story-titles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         padding: 16px;
     }
@@ -594,7 +609,7 @@
     }
 }
 
-@container story-titles (min-width: 1460px) {
+@container story-titles (min-width: 1800px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 20px;
@@ -602,7 +617,7 @@
     }
 }
 
-@container story-titles (min-width: 1760px) {
+@container story-titles (min-width: 2000px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
@@ -670,6 +685,24 @@
     font-size: 13px;
     line-height: 1.55;
     -webkit-line-clamp: 3;
+}
+
+/* Explicit density choices may lengthen the card; the default stays at the
+   2–3 line title / 3 line summary rhythm above. */
+#story_titles.NB-layout-grid.NB-grid-height-l .NB-grid-card .NB-storytitles-title {
+    -webkit-line-clamp: 4;
+}
+
+#story_titles.NB-layout-grid.NB-grid-height-l .NB-grid-card .NB-storytitles-content-preview {
+    -webkit-line-clamp: 5;
+}
+
+#story_titles.NB-layout-grid.NB-grid-height-xl .NB-grid-card .NB-storytitles-title {
+    -webkit-line-clamp: 4;
+}
+
+#story_titles.NB-layout-grid.NB-grid-height-xl .NB-grid-card .NB-storytitles-content-preview {
+    -webkit-line-clamp: 6;
 }
 
 #story_titles.NB-layout-grid .NB-grid-card-footer {
@@ -807,7 +840,8 @@
     display: none;
 }
 
-.NB-digest-running .NB-digest-config-toggle {
+.NB-digest-running .NB-digest-config-toggle,
+.NB-digest-has-result .NB-digest-config-toggle {
     display: inline-flex;
 }
 
@@ -880,7 +914,18 @@
     display: none;
 }
 
-.NB-digest-running.NB-digest-config-open .NB-digest-setup {
+.NB-digest-running.NB-digest-config-open .NB-digest-setup,
+.NB-digest-has-result.NB-digest-config-open .NB-digest-setup {
+    display: flex;
+}
+
+.NB-digest-page.NB-digest-has-result:not(.NB-digest-history-mode) .NB-digest-picker,
+.NB-digest-page.NB-digest-has-result:not(.NB-digest-history-mode) .NB-digest-setup {
+    display: none;
+}
+
+.NB-digest-page.NB-digest-has-result.NB-digest-config-open:not(.NB-digest-history-mode) .NB-digest-picker,
+.NB-digest-page.NB-digest-has-result.NB-digest-config-open:not(.NB-digest-history-mode) .NB-digest-setup {
     display: flex;
 }
 
@@ -923,8 +968,10 @@
 }
 
 .NB-digest-intro,
+.NB-digest-preview-view,
 .NB-digest-result,
-.NB-digest-history {
+.NB-digest-history,
+.NB-digest-history-detail-view {
     max-width: 900px;
 }
 
@@ -936,7 +983,8 @@
 }
 
 .NB-digest-preview-card,
-.NB-digest-result {
+.NB-digest-result,
+.NB-digest-history-detail-view {
     border-radius: var(--nb-radius-md);
     box-shadow: var(--nb-shadow-sm);
 }
@@ -958,24 +1006,46 @@
     border-radius: var(--nb-radius-sm);
 }
 
-.NB-digest-page.NB-digest-history-mode .NB-digest-intro,
-.NB-digest-page.NB-digest-history-mode .NB-digest-result {
-    display: none;
+.NB-digest-history-open {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--nb-space-3);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.NB-digest-history-open .NB-digest-history-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .NB-digest-page.NB-digest-history-mode .NB-digest-history {
     display: block;
 }
 
-.NB-digest-page .NB-digest-history.NB-hidden {
+.NB-digest-page .NB-digest-history.NB-hidden,
+.NB-digest-page .NB-digest-history-detail-view.NB-hidden {
     display: none;
 }
 
-.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-result {
+.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-history {
+    display: none;
+}
+
+.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-history-detail-view {
     display: block;
 }
 
-.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-history {
+.NB-digest-page.NB-digest-history-mode .NB-digest-new-view {
     display: none;
 }
 
@@ -1126,4 +1196,46 @@
     #story_taskbar .NB-toolbar-search-workspace {
         display: none;
     }
+}
+
+/* Grid is a card field, not a place for a full-width fetching row. Keep the
+   spinner as an overlay so it never consumes a card cell or leaves a hole. */
+#story_titles.NB-layout-grid > .NB-story-titles {
+    position: relative;
+}
+
+#story_titles.NB-layout-grid > .NB-story-titles > .NB-feed-fetching-indicator {
+    position: absolute;
+    z-index: 5;
+    top: 88px;
+    left: 50%;
+    width: max-content;
+    max-height: none;
+    padding: 12px 18px;
+    transform: translateX(-50%);
+    border-radius: 10px;
+    background: var(--nb-surface);
+    box-shadow: var(--nb-shadow-md, 0 4px 16px rgba(15, 23, 42, 0.12));
+}
+
+#story_titles.NB-layout-grid > .NB-story-titles > .NB-feed-fetching-indicator.NB-active {
+    max-height: none;
+    padding: 12px 18px;
+}
+
+/* R27: the digest is a document first. Keep a measured reading column and
+   collapse the source/config workspace once there is a result to read. */
+.NB-digest-doc {
+    max-width: 48rem;
+    margin-inline: auto;
+}
+
+.NB-digest-bullet-text,
+.NB-digest-overview {
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+.NB-digest-overview p {
+    margin: 0 0 1em;
 }

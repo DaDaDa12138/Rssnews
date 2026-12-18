@@ -1,0 +1,46 @@
+{
+ "round": "R29",
+ "version": "v0.29.0",
+ "runtime_sha": "300afe4937ddb06d83bee64b11e59f9822f072b4",
+ "generated_at_utc": "2026-12-18T11:40:02Z",
+ "deliverables": [
+  {
+   "path": "R29_DEVELOPMENT_REPORT.md",
+   "kind": "report",
+   "bytes": 17654,
+   "sha256": "08475f8b4d351078af1c4a819549c85a258d8991935b64cd1ecdae3fda036e62"
+  },
+  {
+   "path": "R29_SUMMARY.json",
+   "kind": "summary",
+   "bytes": 7923,
+   "sha256": "4e4014d540b50b025248ac63b4b4114a628561e4544793e75440fe40ce027ead"
+  },
+  {
+   "path": "R29_FINDINGS.json",
+   "kind": "findings",
+   "bytes": 442704,
+   "sha256": "0fc8a4aece70c745a7cfb72c5faa63d455bdd3d27f51c816e7ca5ee9b509a176"
+  },
+  {
+   "path": "R29_DESIGN_SYSTEM.md",
+   "kind": "design_system",
+   "bytes": 13322,
+   "sha256": "b918f85991e8f21977748613beb57be6203bdf79deef048db68d894824b1fd0c"
+  },
+  {
+   "path": "R29_EVIDENCE.zip",
+   "kind": "evidence_zip",
+   "bytes": 20892838,
+   "sha256": "bd2416637381d1a35c40fe2f21b08c4f7e731331941f39c231f0006de6feac83",
+   "entries": 52
+  },
+  {
+   "path": "R29_UI_EVIDENCE.zip",
+   "kind": "ui_evidence_zip",
+   "bytes": 20553575,
+   "sha256": "21d845e4d24ed672a90116bb40d08722013d5fb986354185a809b139eac3a5a8",
+   "entries": 103
+  }
+ ]
+}

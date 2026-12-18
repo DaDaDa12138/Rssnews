@@ -602,3 +602,23 @@ R28 只读生产审计覆盖部署后窗口（`2026-12-18T08:09:06Z` 起，约 2
 | Reading/grid evidence | CHECKED | 合成只读探针 214–220；34 张截图；无 provider POST；无页面错误 |
 | Provider currency cost | UNKNOWN | 只有 ledger tokens/attempts；未对账 provider 发票 |
 | Fault injection | N/A | 本轮范围外 |
+
+## R29 更新（2026-12-18，生产 300afe4-ci-79）
+
+R29 只读生产审计覆盖部署后窗口（`2026-12-18T11:08:22Z`–`2026-12-18T11:37:57Z`，约 29.6 分钟观察）；完整证据见 `docs/reports/R29_EVIDENCE.zip`、`docs/reports/R29_DEVELOPMENT_REPORT.md` 与 `/opt/dsh-projects/rssnews/runs/r29-prod-after/`、`r29-prod-final/`。本轮未新增生产 `PROD-NNN`；12 条锁/流/终态/引用/证据发现记录在 `docs/reports/R29_FINDINGS.json`（全部 `VERIFIED_CLOSED`）。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready 200；观察期日志错误 0；静态 manifest `14e32ec5cc45`；版本 v0.29.0 |
+| PostgreSQL | CHECKED | ready database ok；完整备份 60 张表；隔离恢复 PASS；无迁移 |
+| Redis/cache | CHECKED | ready redis ok；备份 3463 keys（隔离恢复 3459 keys）PASS；来源/生成锁使用 SET NX + Lua compare-delete/renew；流 publish/read 使用 Lua 原子脚本 |
+| Core worker/beat | CHECKED | worker health 200；无 restart；观察期日志错误 0 |
+| AI worker/provider | CHECKED | AI health 200；未调用付费 provider；账本 4,268,868 tokens / 539 attempts 不变；探针只用缓存来源与合成文档 |
+| Backups/images/disk | CHECKED | `/srv/backups/full-20261218-190149` 验证；磁盘 52G+ 可用（45% used） |
+| Existing account data | CHECKED | 探针清理后 2 users / 44 feeds / 5127 stories / 10 saved / 31 digests / 0 topics / 0 tags / 37 subscriptions |
+| Idempotency/stream evidence | CHECKED | 24 R29 tests；996 full；120 targeted ×3；Node 13；真实 parser 5；共享 Redis 并发/独立事务；生产只读探针 221–227 |
+| Reading/grid evidence | CHECKED | 33 张生产截图 + 33 张本地截图；视口/PNG 0 不一致；800–2560 网格 18 卡；长文 2026/1254 中心主题 1/3/6；无 provider POST、无页面错误 |
+| Provider currency cost | UNKNOWN | 只有 ledger tokens/attempts；未对账 provider 发票 |
+| Fault injection | N/A | 本轮范围外；并发竞争由本地确定性 barrier 测试复现，不在生产注入故障 |
+
+状态说明：R29 修复了来源/生成延迟取锁、snapshot 文本与游标分裂、取消/失败终态竞争、多引用第二 hash、锁所有权释放、来源 owner 失败自动二次调用、缓存驱逐/ pending 恢复、空数组序列化和 UI 证据尺寸；R28 的 `PROD-*` 旧状态不变，R29 没有新增生产级 `PROD-NNN`。`R29-REAL-PROVIDER` 因本轮零付费调用保留 PARTIAL，不能用合成探针、mock provider 或共享 Redis 测试替代真实 provider 账单/限流证据。

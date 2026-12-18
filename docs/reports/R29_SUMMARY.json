@@ -1,0 +1,287 @@
+{
+ "round": "R29",
+ "generated_at_utc": "2026-12-18T11:39:18Z",
+ "title": "幂等锁延迟获取、原子流边界、取消终态与多引用修正",
+ "baseline_runtime_sha": "2d50fd0174195e5eac4fd58186b54c2cc8840651",
+ "baseline_code_sha": "ce8e2d01e33192f15f4b45fcd9755479be65e819",
+ "runtime_sha": "300afe4937ddb06d83bee64b11e59f9822f072b4",
+ "runtime_tree": "1ab565cc297c5b5a3469eb590be8f811be37fcd7",
+ "version": "v0.29.0",
+ "image": "rssnews/web:300afe4937ddb06d83bee64b11e59f9822f072b4-ci-79",
+ "image_id": "sha256:0d5164c1ee5a7f6f8124c9977af893d6c78c388189daa53ec067d36f0d653543",
+ "docker_inspect_id": "sha256:20aaa1369b90b0d4dce9e7a93a8f7f912bf0bbf8b77e20690584b769904907a0",
+ "container_id": "6f5d92ae651a198b1619002dc6a1c6e591e18a858e683c2edc067e1863b03703",
+ "archive_sha256": "475d608bf327bb2661913c80339f444dc69bae5b4814982bf324fcc895151331",
+ "static_manifest": "14e32ec5cc4531510a403fc1d16f71a3f672ae650ac5d3c97bdb6f50aba99e7b",
+ "image_workflow": "50280302971",
+ "candidate_browser": "25/25",
+ "backup": "/srv/backups/full-20261218-190149",
+ "backup_verified": true,
+ "deployed_at_utc": "2026-12-18T11:03:45Z",
+ "migration": "none; no new migrations, models or queues",
+ "health": {
+  "captured_at_utc": "2026-12-18T11:38:22Z",
+  "live": 200,
+  "ready": 200,
+  "worker": 200,
+  "ai": 200,
+  "container": "running",
+  "restarts": 0
+ },
+ "observation": {
+  "start_utc": "2026-12-18T11:08:22Z",
+  "end_utc": "2026-12-18T11:37:57Z",
+  "minutes": 29.6,
+  "points": 32,
+  "health_all_200": true,
+  "restarts": 0,
+  "oom": false,
+  "log_errors": 0,
+  "mem_samples": [
+   "357.5MiB / 1GiB",
+   "366.1MiB / 1GiB"
+  ],
+  "host_mem_samples": [
+   "Mem: 5931 total / 2373M available",
+   "Mem: 5931 total / 2574M available"
+  ],
+  "disk_samples": [
+   "52311M available",
+   "52068M available"
+  ],
+  "window_note": "short post-deploy window, not 24h; no fault injection; no paid provider call"
+ },
+ "release": {
+  "isDraft": false,
+  "isPrerelease": false,
+  "name": "v0.29.0 — 幂等锁延迟获取、原子流边界、取消终态与多引用修正",
+  "publishedAt": "2026-12-18T11:38:43Z",
+  "tagName": "v0.29.0",
+  "targetCommitish": "300afe4937ddb06d83bee64b11e59f9822f072b4",
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.29.0",
+  "target_commit": "300afe4937ddb06d83bee64b11e59f9822f072b4",
+  "status": "published"
+ },
+ "tests": {
+  "django_full": {
+   "scope": "apps newsblur_web utils",
+   "tests": 996,
+   "seconds": 102.503,
+   "result": "OK",
+   "env": "R02_TEST_EAGER=1",
+   "log": "/opt/dsh-projects/rssnews/runs/r29-full-test-1.log"
+  },
+  "targeted": {
+   "scope": "apps.reader.tests_ai_digest tests_r29 tests_r28_ui tests_r27_ui tests_r26_ui tests_r25_ui",
+   "tests": 120,
+   "runs": [
+    17.011,
+    17.081,
+    17.16
+   ],
+   "result": "OK",
+   "logs": [
+    "/opt/dsh-projects/rssnews/runs/r29-targeted-1.log",
+    "/opt/dsh-projects/rssnews/runs/r29-targeted-2.log",
+    "/opt/dsh-projects/rssnews/runs/r29-targeted-3.log"
+   ]
+  },
+  "r29_tests": 24,
+  "node_digest_contract": 13,
+  "real_parser_contract": 5,
+  "deploy_script_tests": 28,
+  "migration_audit": "RC=0 on rssnews_test",
+  "candidate_smoke": "25/25",
+  "ci_run": "50280259712",
+  "release_workflow": "50280302971",
+  "local_browser": "33 production + 33 local screenshots, 0 viewport/PNG mismatches, 33 unique hashes each, errors=[]; 100 unique images in R29_UI_EVIDENCE.zip",
+  "eager_note": "local test container sets R02_TEST_EAGER=0; TestCase rows uncommitted and Celery worker cannot see them; eager mode is required for stream tests"
+ },
+ "gates": {
+  "PASS": 8,
+  "PARTIAL": 1,
+  "FAIL": 0,
+  "NOT_RUN": 0,
+  "total": 9,
+  "partial": [
+   "R29-REAL-PROVIDER"
+  ],
+  "items": {
+   "R29-BASELINE": "PASS",
+   "R29-IDEMPOTENCY": "PASS",
+   "R29-REPLAY": "PASS",
+   "R29-TERMINAL": "PASS",
+   "R29-CITATIONS": "PASS",
+   "R29-EVIDENCE-UI": "PASS",
+   "R29-REGRESSION": "PASS",
+   "R29-PRODUCTION": "PASS",
+   "R29-REAL-PROVIDER": "PARTIAL"
+  }
+ },
+ "findings": {
+  "total": 291,
+  "historical_preserved": 279,
+  "new": 12,
+  "r29_open": 0
+ },
+ "root_cause": {
+  "summary": "来源和生成在 cache miss 后取锁但不在锁内重读缓存/持久行；生成映射只在 3600s 缓存；snapshot 文本与游标分两次读 Redis；worker 失败分支先查 cancel 再无条件写状态；多引用第二个 hash 未去前导 #；R28 截图记录请求视口而非实际 PNG。",
+  "secondary": [
+   "锁释放用 get-then-delete 非原子",
+   "来源 owner 失败后等待者可能自动再次调用 provider",
+   "来源 owner 固定 TTL，慢 chunk 不续期/不设上限",
+   "生成映射缓存驱逐或 pending 未入队无恢复路径",
+   "Lua cjson 往返把空数组变成对象",
+   "R28 截图脚本未校验浏览器视口与 PNG"
+  ]
+ },
+ "product": {
+  "grid": {
+   "container_breakpoints": [
+    559,
+    560,
+    600,
+    860,
+    1160,
+    1800,
+    2000
+   ],
+   "production_columns": {
+    "800": 2,
+    "900": 2,
+    "1024": 2,
+    "1280": 2,
+    "1440": 3,
+    "1920": 4,
+    "2560": 6
+   },
+   "production_cards": 18,
+   "inline_detail": 0,
+   "selected": 0,
+   "images": {
+    "loaded": 20,
+    "broken": 0,
+    "no_media": 16
+   },
+   "overflow": 0,
+   "default_clamp": {
+    "title": 3,
+    "preview": 3
+   },
+   "explicit_height_clamp": {
+    "l": {
+     "title": 4,
+     "preview": 5
+    },
+    "m": {
+     "title": 3,
+     "preview": 3
+    }
+   },
+   "pane_widths": {
+    "800": 616,
+    "900": 716,
+    "1024": 840,
+    "1280": 809,
+    "1440": 969,
+    "1920": 1449,
+    "2560": 2089
+   },
+   "card_sizes": {
+    "800": "280x386",
+    "900": "330x414",
+    "1024": "392x449",
+    "1280": "377x440",
+    "1440": "296x395",
+    "1920": "338x418",
+    "2560": "324x410"
+   },
+   "local_cards_note": "100-card stress remains R27 baseline; no CSS change in R29"
+  },
+  "digest": {
+   "rich_bullets": 8,
+   "rich_citations": 16,
+   "missing_citations": 1,
+   "entities": [
+    "日本央行",
+    "503亿美元"
+   ],
+   "raw_markers": 0,
+   "export_bytes": 8039,
+   "export_copy_equals_download": true,
+   "source_local_only": true,
+   "provider_posts": 0,
+   "long_scroll": {
+    "1440": "sh2026/ch772/max1254 centers 主题1/主题3/主题6",
+    "800": "sh2499/max1727 centers 主题3/主题6"
+   },
+   "overview_multi_citation": "2 citations, 0 missing, 2 entities",
+   "statuses": {
+    "overview": "已完成",
+    "partial": "部分完成",
+    "cancelled": "已取消",
+    "failed": "失败 (copy disabled)",
+    "running": "生成中"
+   }
+  },
+  "shell": {
+   "mobile_overflow_390_320": 0,
+   "mobile_390": "390x844 PNG=390x844",
+   "mobile_320": "320x700 PNG=320x700",
+   "history_refresh": "GET 8→9 while detail 7→7"
+  }
+ },
+ "budget": {
+  "r28_end": {
+   "tokens": 4268868,
+   "attempts": 539
+  },
+  "r29_start": {
+   "tokens": 4268868,
+   "attempts": 539
+  },
+  "r29_end": {
+   "tokens": 4268868,
+   "attempts": 539
+  },
+  "delta": {
+   "tokens": 0,
+   "attempts": 0
+  },
+  "note": "No paid production provider calls; synthetic probe read-only; ledger unchanged."
+ },
+ "cleanup": {
+  "before": {
+   "users": 3,
+   "feeds": 47,
+   "stories": 5157,
+   "saved": 10,
+   "digests": 38,
+   "topics": 0,
+   "tags": 0,
+   "subscriptions": 40
+  },
+  "after": {
+   "users": 2,
+   "feeds": 44,
+   "stories": 5127,
+   "saved": 10,
+   "digests": 31,
+   "topics": 0,
+   "tags": 0,
+   "subscriptions": 37
+  },
+  "note": "Probe user 50, feeds 70–72, digests 221–227 and one session removed; existing account data restored."
+ },
+ "evidence": {
+  "ui_zip": "docs/reports/R29_UI_EVIDENCE.zip",
+  "ui_zip_entries": 103,
+  "ui_images": 100,
+  "ui_unique_hashes": 100,
+  "ui_zip_bytes": 20553575,
+  "capture_scripts": "runs/r29-prod-scripts/capture.mjs",
+  "production_dir": "/opt/dsh-projects/rssnews/runs/r29-prod-after/",
+  "local_dir": "/opt/dsh-projects/rssnews/runs/r29-local/",
+  "ui_zip_sha256": "21d845e4d24ed672a90116bb40d08722013d5fb986354185a809b139eac3a5a8"
+ }
+}

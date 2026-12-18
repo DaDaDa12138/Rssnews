@@ -132,6 +132,25 @@ check('citations beyond the visible stories limit still resolve and number', () 
   assert.ok(md.includes('1. [Beyond the visible 400]'), md);
 });
 
+check('multi-citation tokens normalize every hash in overview and export', () => {
+  const payload = {
+    overview: '[[日本央行]] 政策 [[#h1, #h2]] 与 [[# h1,#h2 ]] 保持一致。',
+    bullets: [], fallback: true,
+    sections: [{ feed_id: 1, title: 'Feed', count: 2, line: '', stories: [stories.h1, stories.h2], citations: { h1: stories.h1, h2: stories.h2 } }]
+  };
+  const d = make({ mode: 'new', result: payload });
+  const idx = d.citation_index(payload);
+  assert.equal(JSON.stringify(idx.numbers), JSON.stringify({ h1: 1, h2: 2 }));
+  const html = d.text_html(payload.overview, idx, {});
+  assert.ok(html.includes('href="https://example.test/1"'), html);
+  assert.ok(html.includes('href="https://example.test/2"'), html);
+  assert.ok(!html.includes('source unavailable'), html);
+  const md = d.markdown('active');
+  assert.ok(md.includes('[1](https://example.test/1)'), md);
+  assert.ok(md.includes('[2](https://example.test/2)'), md);
+  assert.ok(!md.includes('[['), md);
+});
+
 check('unknown citations stay explicit and never become entity words', () => {
   const payload = {
     bullets: [{ text: 'Claim [[#missing]]', sources: [] }],

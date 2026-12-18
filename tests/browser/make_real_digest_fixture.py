@@ -30,7 +30,7 @@ payload = {
     "story_count": 3,
     "options": {"coverage": {"sent": 3, "picked": 3}, "depth": "detailed", "length": "brief"},
     "bullets": bullets,
-    "overview": "Hidden overview [[#h1]] [[日本央行]]",
+    "overview": "Hidden overview [[#h1,#h2]] [[日本央行]]",
     "sections": [{
         "feed_id": 1,
         "title": "Source",

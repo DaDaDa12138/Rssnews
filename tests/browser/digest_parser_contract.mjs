@@ -97,4 +97,16 @@ check('real parser output exports entities, sources and metadata', () => {
   assert.ok(!md.includes('hidden overview'), md);
 });
 
+
+check('real parser overview multi-citation resolves both hashes', () => {
+  const idx = d.citation_index(fixture);
+  assert.equal(idx.numbers.h1, 1);
+  assert.equal(idx.numbers.h2, 2);
+  const html = d.text_html(fixture.overview, idx, {});
+  assert.ok(html.includes('href="https://example.test/1"'), html);
+  assert.ok(html.includes('href="https://example.test/2"'), html);
+  assert.ok(html.includes('日本央行'), html);
+  assert.ok(!html.includes('source unavailable'), html);
+});
+
 console.log(checks + ' checks passed');

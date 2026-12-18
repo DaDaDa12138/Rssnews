@@ -1921,12 +1921,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var ordered = [];
         var next = 1;
         var add = function (hash) {
+            hash = this.normalize_citation_hash(hash);
             if (!stories[hash] || numbers[hash]) return;
             numbers[hash] = next++;
             ordered.push(stories[hash]);
         };
         var scan = function (value) {
-            _.each(this.citation_hashes(value), add);
+            _.each(this.citation_hashes(value), add, this);
         };
         var has_bullets = ((payload && payload.bullets) || []).some(function (bullet) {
             return String(typeof bullet === 'string' ? bullet : (bullet.text || '')).trim().length > 0;
@@ -1942,17 +1943,33 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 return;
             }
             scan.call(this, bullet.text);
-            _.each(bullet.sources || [], add);
+            _.each(bullet.sources || [], add, this);
         }, this);
         return { numbers: numbers, ordered: ordered, stories: stories };
     },
 
+    normalize_citation_hash: function (hash) {
+        hash = $.trim(String(hash == null ? '' : hash));
+        while (hash.charAt(0) === '#') hash = $.trim(hash.slice(1));
+        return hash;
+    },
+
+    citation_items: function (inner) {
+        var self = this;
+        var items = [];
+        _.each(String(inner || '').split(','), function (hash) {
+            hash = self.normalize_citation_hash(hash);
+            if (hash) items.push(hash);
+        });
+        return items;
+    },
+
     citation_hashes: function (value) {
+        var self = this;
         var hashes = [];
         String(value || '').replace(/\[\[#([^\[\]]*)\]\]/g, function (match, inner) {
-            _.each(String(inner || '').split(','), function (hash) {
-                hash = $.trim(hash);
-                if (hash && hashes.indexOf(hash) === -1) hashes.push(hash);
+            _.each(self.citation_items(inner), function (hash) {
+                if (hashes.indexOf(hash) === -1) hashes.push(hash);
             });
             return match;
         });
@@ -1983,6 +2000,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     citation_html: function (hash, citations) {
+        hash = this.normalize_citation_hash(hash);
         var story = citations && citations.stories ? citations.stories[hash] : null;
         var number = citations && citations.numbers ? citations.numbers[hash] : 0;
         var label = number ? '[' + number + ']' : gettext('source unavailable');
@@ -2003,9 +2021,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return _.map(parts, function (part) {
             if (!part) return '';
             if (/^\[\[#/.test(part)) {
-                return _.map(String(part.slice(3, -2)).split(','), function (hash) {
-                    hash = $.trim(hash);
-                    if (!hash) return '';
+                return _.map(self.citation_items(part.slice(3, -2)), function (hash) {
                     if (used) used[hash] = true;
                     return self.citation_html(hash, citations);
                 }).join(' ');
@@ -2080,16 +2096,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     format_citations: function (value, citations) {
+        var self = this;
         return String(value || '').replace(/\[\[#([^\[\]]*)\]\]/g, function (match, inner) {
-            return _.map(String(inner || '').split(','), function (hash) {
-                hash = $.trim(hash);
-                var number = hash && citations && citations.numbers[hash];
+            return _.map(self.citation_items(inner), function (hash) {
+                var number = citations && citations.numbers[hash];
                 return number ? '[' + number + ']' : gettext('source unavailable');
             }).join(' ');
         });
     },
 
     find_section_story: function (hash, payload) {
+        hash = this.normalize_citation_hash(hash);
         var found = null;
         _.each((payload && payload.sections) || [], function (section) {
             if (found) return;
@@ -2354,6 +2371,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var citation_numbers = citations.numbers;
         var cited_stories = citations.ordered;
         var citation = function (hash) {
+            hash = self.normalize_citation_hash(hash);
             var story = citations.stories[hash];
             var number = citation_numbers[hash];
             if (!story || !number) return gettext('source unavailable');
@@ -2362,9 +2380,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         };
         var resolve = function (value) {
             var text = String(value || '').replace(/\[\[#([^\[\]]*)\]\]/g, function (match, inner) {
-                return _.map(String(inner || '').split(','), function (hash) {
-                    hash = $.trim(hash);
-                    return hash ? citation(hash) : '';
+                return _.map(self.citation_items(inner), function (hash) {
+                    return citation(hash);
                 }).join(' ');
             });
             return self.render_markup(text);

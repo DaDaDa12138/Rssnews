@@ -238,6 +238,41 @@ def run_digest(digest_id):
             "options": partial_options,
         }
 
+    def terminal_failure(error_message):
+        """Atomically prefer a reader cancel over a late provider failure.
+
+        The cancel flag can arrive between the check and the write.  Both
+        updates therefore carry a predicate on cancel_requested; if the error
+        update loses that predicate, the loop retries and the cancel update
+        wins instead of rewriting the reader's intent as an error.
+        """
+        for _attempt in range(4):
+            cancelled_fields = partial_fields("cancelled")
+            if AIDigest.objects.filter(
+                pk=digest.pk, lease_owner=owner, status="running",
+                cancel_requested=True,
+            ).update(
+                status="cancelled", error="cancelled by the reader",
+                lease_owner="", lease_expires_at=None, **cancelled_fields
+            ):
+                return "cancelled"
+            error_fields = partial_fields("error")
+            if AIDigest.objects.filter(
+                pk=digest.pk, lease_owner=owner, status="running",
+                cancel_requested=False,
+            ).update(
+                status="error", error=error_message[:250],
+                lease_owner="", lease_expires_at=None, **error_fields
+            ):
+                return "error"
+            row = AIDigest.objects.filter(pk=digest.pk).values(
+                "status", "lease_owner"
+            ).first()
+            if (not row or row["status"] != "running"
+                    or row["lease_owner"] != owner):
+                return None
+        return None
+
     language_token = ai_language.set_output_language(
         ai_language.resolve(explicit=options.get("output_language") or options.get("language"), fallback="en")
     )
@@ -508,21 +543,12 @@ def run_digest(digest_id):
         # Another worker took the expired lease; this run must not write its result.
         return "lease lost"
     except ai_summary.AISummaryError as error:
-        # A cancellation can win while the provider is failing. The reader's
-        # terminal intent must not be rewritten into an error by the late callback.
-        cancel_requested = AIDigest.objects.filter(
-            pk=digest.pk, cancel_requested=True
-        ).exists()
-        status = "cancelled" if cancel_requested else "error"
-        message = "cancelled by the reader" if cancel_requested else error.message[:250]
-        fields = partial_fields(status)
-        updated = AIDigest.objects.filter(
-            pk=digest.pk, lease_owner=owner, status="running"
-        ).update(
-            status=status, error=message, lease_owner="", lease_expires_at=None, **fields
-        )
-        if not updated:
+        # A cancellation can win while the provider is failing. The conditional
+        # update in terminal_failure makes the reader's terminal intent win.
+        status = terminal_failure(str(error.message))
+        if status is None:
             return "lease lost"
+        message = "cancelled by the reader" if status == "cancelled" else str(error.message)[:250]
         digest.refresh_from_db()
         from apps.reader import scheduling
 
@@ -543,20 +569,10 @@ def run_digest(digest_id):
         return ("%s: %s" % (status, error.message))[:300]
     except Exception as error:  # noqa: BLE001 - the page must see a reason, not a 500
         logger.exception("digest %s failed", digest_id)
-        cancel_requested = AIDigest.objects.filter(
-            pk=digest.pk, cancel_requested=True
-        ).exists()
-        status = "cancelled" if cancel_requested else "error"
-        message = "cancelled by the reader" if cancel_requested else "the digest failed"
-        fields = partial_fields(status)
-        updated = AIDigest.objects.filter(
-            pk=digest.pk, lease_owner=owner, status="running"
-        ).update(
-            status=status, error=str(error)[:250] if status == "error" else message,
-            lease_owner="", lease_expires_at=None, **fields
-        )
-        if not updated:
+        status = terminal_failure("the digest failed")
+        if status is None:
             return "lease lost"
+        message = "cancelled by the reader" if status == "cancelled" else "the digest failed"
         digest.refresh_from_db()
         from apps.reader import scheduling
 

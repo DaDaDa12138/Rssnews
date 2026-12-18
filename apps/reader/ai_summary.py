@@ -1872,40 +1872,211 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
 def summarize_source_stream(feed_title, stories, window_label, key, refresh=False):
     """Per-source detail, streamed. Same events as summarize_overview_stream.
 
-    A cache hit is free. On a miss one request owns a short Redis lock: another tab
-    asking for the same digest/source waits for that result instead of starting a
-    second paid provider call. An explicit refresh (a new instruction from the
-    reader) is not coalesced with the old result.
+    A cache hit is free. On a miss one request owns a short Redis lock; other
+    callers wait for that result, a durable failure marker, or a released lock
+    without a result. They never turn a failed owner into a second paid call.
+    A caller that acquires the lock late re-reads the cache before the provider.
+    Explicit refresh is a new paid intent, but concurrent duplicates of that
+    same refresh wait for the fresh result/failure instead of starting a
+    second call. The lock value records the kind, so a waiter can distinguish
+    a duplicate refresh owner from an older normal request.
     """
+    import json as _json
+
     from django.core.cache import cache
+
+    from apps.reader import cache_locks
 
     cache_key = f"ai-digest:v1:source:{key}"
     lock_key = cache_key + ":lock"
-    lock_owner = uuid.uuid4().hex
+    failed_key = cache_key + ":failed"
+    fresh_key = cache_key + ":fresh"
+    lock_token = ("refresh:" if refresh else "normal:") + uuid.uuid4().hex
+    lock_ttl = 300
     owns_lock = False
+    lock_started = time.monotonic()
+    max_lock_hold = 30 * 60
+    refresh_started = time.time() if refresh else 0.0
+    waited_on_refresh = False
     category = ai_budget.current_category()
-    if not refresh:
+
+    def cached_result():
         cached = cache.get(cache_key)
         if cached is not None:
-            yield {"stage": "result", "text": cached, "cached": True}
-            return
-        owns_lock = bool(cache.add(lock_key, lock_owner, 300))
-        if not owns_lock:
-            deadline = time.monotonic() + 150
-            while time.monotonic() < deadline:
-                cached = cache.get(cache_key)
-                if cached is not None:
-                    yield {"stage": "result", "text": cached, "cached": True}
-                    return
-                if cache.get(lock_key) is None:
-                    owns_lock = bool(cache.add(lock_key, lock_owner, 300))
-                    if owns_lock:
-                        break
+            return {"stage": "result", "text": cached, "cached": True}
+        return None
+
+    def fresh_result():
+        if not refresh:
+            return cached_result()
+        try:
+            fresh_at = float(cache.get(fresh_key) or 0)
+        except (TypeError, ValueError):
+            fresh_at = 0.0
+        if fresh_at >= refresh_started:
+            return cached_result()
+        return None
+
+    def failed_result():
+        raw = cache.get(failed_key)
+        if raw is None:
+            return None
+        try:
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8", "replace")
+            data = _json.loads(raw)
+            at = float(data.get("at") or 0)
+        except (TypeError, ValueError, _json.JSONDecodeError):
+            at = 0.0
+        return at
+
+    def raise_if_failed():
+        failed_at = failed_result()
+        if failed_at is not None and (not refresh or failed_at >= refresh_started):
+            raise AISummaryError(
+                -1,
+                "the previous source summary attempt failed; retry explicitly",
+            )
+
+    def renew_lock():
+        if time.monotonic() - lock_started >= max_lock_hold:
+            raise AISummaryError(-1, "the source summary lock exceeded its bounded lifetime")
+        if not cache_locks.renew(cache, lock_key, lock_token, lock_ttl):
+            raise AISummaryError(-1, "the source summary lock was lost")
+        return time.monotonic()
+
+    def lock_kind():
+        value = cache_locks.peek(cache, lock_key)
+        if isinstance(value, bytes):
+            value = value.decode("utf-8", "replace")
+        return str(value or "")
+
+    def wait_for_normal_owner(deadline):
+        """Wait for a non-refresh owner; never become a second provider owner."""
+        last_note = 0.0
+        while time.monotonic() < deadline:
+            result = cached_result()
+            if result is not None:
+                return result
+            raise_if_failed()
+            if lock_kind() == "":
+                # The owner may be between cache.set and lock release. Recheck
+                # once, then report an unconfirmed outcome instead of paying
+                # for an automatic retry.
+                time.sleep(0.05)
+                result = cached_result()
+                if result is not None:
+                    return result
+                raise_if_failed()
+                raise AISummaryError(
+                    -1,
+                    "the previous source summary did not confirm a result; retry explicitly",
+                )
+            if time.monotonic() - last_note >= 5:
+                last_note = time.monotonic()
+                yield {"stage": "waiting"}
+            time.sleep(0.25)
+        raise AISummaryError(
+            -1,
+            "that source summary is still being generated; retry in a moment",
+        )
+
+    def wait_for_refresh_owner(deadline):
+        """Wait for a duplicate refresh, or acquire once an older owner ends.
+
+        Returns a cached result when the in-flight refresh produced one. Returns
+        None after this caller becomes the refresh owner. It never turns a
+        failed or vanished refresh owner into another automatic provider call.
+        """
+        nonlocal owns_lock, waited_on_refresh
+        last_note = 0.0
+        while time.monotonic() < deadline:
+            result = fresh_result()
+            if result is not None:
+                return result
+            raise_if_failed()
+            kind = lock_kind()
+            if kind.startswith("refresh:"):
+                waited_on_refresh = True
+                if time.monotonic() - last_note >= 5:
+                    last_note = time.monotonic()
+                    yield {"stage": "waiting"}
                 time.sleep(0.25)
-            if not owns_lock:
-                raise AISummaryError(-1, "that source summary is already being generated; retry in a moment")
+                continue
+            if kind:
+                # A normal request is generating a fresh-enough result. Let it
+                # finish, then this explicit refresh may run once.
+                if time.monotonic() - last_note >= 5:
+                    last_note = time.monotonic()
+                    yield {"stage": "waiting"}
+                time.sleep(0.25)
+                continue
+            if waited_on_refresh:
+                time.sleep(0.05)
+                result = fresh_result()
+                if result is not None:
+                    return result
+                raise_if_failed()
+                raise AISummaryError(
+                    -1,
+                    "the previous source summary did not confirm a result; retry explicitly",
+                )
+            if cache_locks.acquire(cache, lock_key, lock_token, lock_ttl):
+                owns_lock = True
+                return None
+            time.sleep(0.25)
+        raise AISummaryError(
+            -1,
+            "that source summary is still being generated; retry in a moment",
+        )
 
     try:
+        if not refresh:
+            result = cached_result()
+            if result is not None:
+                yield result
+                return
+            raise_if_failed()
+            if cache_locks.acquire(cache, lock_key, lock_token, lock_ttl):
+                owns_lock = True
+                # A delayed acquire can land after the previous owner saved
+                # its result, or after that owner published a failure marker.
+                result = cached_result()
+                if result is not None:
+                    yield result
+                    return
+                raise_if_failed()
+            else:
+                result = yield from wait_for_normal_owner(time.monotonic() + 60)
+                if result is not None:
+                    yield result
+                    return
+        else:
+            # Explicit refresh is a new paid intent, but a duplicate refresh
+            # waits for the first one's result/failure instead of stacking a
+            # second provider call.
+            if cache_locks.acquire(cache, lock_key, lock_token, lock_ttl):
+                owns_lock = True
+            else:
+                result = yield from wait_for_refresh_owner(time.monotonic() + 60)
+                if result is not None:
+                    yield result
+                    return
+                if not owns_lock:
+                    raise AISummaryError(
+                        -1,
+                        "that source summary is still being generated; retry in a moment",
+                    )
+            # A delayed refresh acquire may land after an earlier refresh
+            # already saved a result that is fresh for this request.
+            result = fresh_result()
+            if result is not None:
+                yield result
+                return
+            # A delayed refresh acquire can also land after the duplicate
+            # refresh owner failed; do not turn that into another paid call.
+            raise_if_failed()
+
         group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
 
         if len(group["chunks"]) <= 1:
@@ -1931,19 +2102,41 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                     ): index
                     for index, chunk in enumerate(group["chunks"])
                 }
-                for future in as_completed(futures):
-                    notes[(key, futures[future])] = future.result()
-                    done += 1
-                    yield {"stage": "progress", "done": done, "total": total}
+                pending = set(futures)
+                last_renew = time.monotonic()
+                while pending:
+                    try:
+                        for future in as_completed(pending, timeout=30):
+                            pending.discard(future)
+                            notes[(key, futures[future])] = future.result()
+                            done += 1
+                            yield {"stage": "progress", "done": done, "total": total}
+                    except TimeoutError:
+                        if time.monotonic() - last_renew >= 60:
+                            last_renew = renew_lock()
             prompt = build_merge_prompt([group], notes, window_label)
 
+        if not cache_locks.owned(cache, lock_key, lock_token):
+            raise AISummaryError(-1, "the source summary lock was lost")
         text = ""
+        last_renew = time.monotonic()
         for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest"):
+            if time.monotonic() - last_renew >= 60:
+                last_renew = renew_lock()
             text += delta
             yield {"stage": "delta", "text": delta}
 
+        if not cache_locks.owned(cache, lock_key, lock_token):
+            raise AISummaryError(-1, "the source summary lock expired before the result was saved")
         cache.set(cache_key, text, 60 * 60 * 6)
+        cache.set(fresh_key, time.time(), 60 * 60 * 6)
         yield {"stage": "result", "text": text}
+    except Exception:
+        if owns_lock and cache_locks.owned(cache, lock_key, lock_token):
+            # Waiters must not turn an owner failure into an automatic second
+            # paid call. Only an explicit retry may start again.
+            cache.set(failed_key, _json.dumps({"at": time.time()}), 60)
+        raise
     finally:
-        if owns_lock and cache.get(lock_key) == lock_owner:
-            cache.delete(lock_key)
+        if owns_lock:
+            cache_locks.release(cache, lock_key, lock_token)

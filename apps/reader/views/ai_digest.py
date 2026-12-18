@@ -9,14 +9,19 @@ prompt and cache helpers live in apps.reader.ai_summary.
 import functools
 import hashlib
 import json as jsonlib
+import re
 import secrets
 import time
+import uuid
+from contextlib import contextmanager, nullcontext
 from datetime import datetime as dt_datetime, timedelta, timezone as dt_timezone
 # _base does a wildcard import that brings a module named `logging` into scope, so the
 # logger has to be built from an explicitly imported symbol.
 from logging import getLogger
 
 from django.conf import settings as django_settings
+from django.contrib.auth import get_user_model
+from django.db import connection, transaction
 from django.http import HttpResponseNotAllowed, StreamingHttpResponse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -1294,13 +1299,108 @@ def _stream(events):
     return response
 
 
+CLIENT_JOB_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
+CLIENT_JOB_WAIT_SECONDS = 6.0
+
+
+def _client_job_fingerprint(payload):
+    """Stable request identity for one client job, ignoring one-time tokens."""
+    if not isinstance(payload, dict):
+        return ""
+    body = {
+        key: value for key, value in payload.items()
+        if key not in ("client_job_id", "preview_token")
+    }
+    feed_ids = body.get("feed_ids")
+    if isinstance(feed_ids, list):
+        body["feed_ids"] = sorted({
+            item for item in feed_ids if isinstance(item, int) and not isinstance(item, bool)
+        })
+    raw = jsonlib.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _find_client_job(user, client_job_id):
+    if not client_job_id:
+        return None
+    return (
+        AIDigest.objects.filter(
+            user=user, input_kind="feed", options__client_job_id=client_job_id
+        ).order_by("-pk").first()
+    )
+
+
+@contextmanager
+def _generation_db_lock(user_id, client_job_id):
+    """Serialize the durable lookup-and-create step for one client job.
+
+    PostgreSQL uses a transaction-scoped advisory lock keyed by user and job, so
+    different jobs remain independent. Other databases fall back to locking the
+    owner row; that is coarser but still prevents a second paid job.
+    """
+    if connection.vendor == "postgresql":
+        digest = hashlib.sha256(("%s:%s" % (user_id, client_job_id)).encode("utf-8")).digest()
+        key = int.from_bytes(digest[:8], "big", signed=True)
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [key])
+            yield
+    else:
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=user_id)
+            yield
+
+
+def _enqueue_digest_job(digest_id):
+    """Enqueue one durable job; a duplicate delivery is harmless to the worker."""
+    try:
+        from apps.reader.tasks import TaskAIDigest
+
+        TaskAIDigest.delay(digest_id)
+        return True
+    except Exception:
+        logger.exception("could not enqueue streamed digest %s", digest_id)
+        AIDigest.objects.filter(pk=digest_id, status="pending").update(
+            status="error", error="could not start the background worker"
+        )
+        digest_stream.publish(digest_id, {
+            "type": "failed", "digest_id": digest_id, "status": "error",
+            "message": _("the digest could not start"),
+        })
+        return False
+
+
+def _existing_client_response(request, digest, fingerprint):
+    """Reuse one durable job, rejecting a conflicting request on the same id."""
+    options = dict(digest.options or {})
+    saved = options.get("client_job_fingerprint")
+    if saved and saved != fingerprint:
+        def conflict():
+            yield _sse({
+                "type": "failed", "stage": "error", "code": -1,
+                "message": _("this digest job was already started with different settings"),
+            })
+        return _stream(conflict())
+    if not saved:
+        # Jobs created before R29 only stored client_job_id. Reuse the durable
+        # row (never a second paid call) and record its identity from now on.
+        options["client_job_fingerprint"] = fingerprint
+        AIDigest.objects.filter(pk=digest.pk).update(options=options)
+    if digest.status == "pending" and digest.started_at is None:
+        # Recover the narrow create/commit -> first enqueue crash window. A
+        # duplicate Celery delivery is filtered by the worker's lease claim.
+        _enqueue_digest_job(digest.pk)
+    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+
+
 @ajax_login_required
 def ai_digest_stream(request):
     """Create a durable digest job and subscribe to its real event stream.
 
-    The provider call belongs to the Celery worker.  This request only creates
-    the job and follows its Redis event log, so closing the tab does not cancel
-    the generation or duplicate a provider call.
+    The provider call belongs to the Celery worker. This request only creates the
+    job and follows its Redis event log. A client_job_id is idempotent: the
+    durable AIDigest row is authoritative, while a unique-owner cache lock keeps
+    the common path fast and serializes the lookup-and-create step.
     """
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
@@ -1309,60 +1409,151 @@ def ai_digest_stream(request):
         payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
     except (UnicodeDecodeError, ValueError):
         payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
 
-    client_job_id = str(payload.get("client_job_id") or "")[:80] if isinstance(payload, dict) else ""
+    def failed(message, code=-1):
+        def events():
+            yield _sse({
+                "type": "failed", "stage": "error", "code": code,
+                "message": message,
+            })
+        return _stream(events())
+
+    raw_job = payload.get("client_job_id")
+    client_job_id = ""
+    if raw_job not in (None, ""):
+        if not isinstance(raw_job, str) or not CLIENT_JOB_RE.match(raw_job):
+            return failed(_("that digest job id is not valid"))
+        client_job_id = raw_job
+
+    fingerprint = _client_job_fingerprint(payload)
+    cache = None
     cache_key = ""
     lock_key = ""
+    lock_owner = ""
     lock_owned = False
-    cache = None
-    if client_job_id:
-        from django.core.cache import cache
+    cache_locks = None
 
+    if client_job_id:
+        from django.core.cache import cache as django_cache
+
+        from apps.reader import cache_locks as cache_lock_helpers
+
+        cache = django_cache
+        cache_locks = cache_lock_helpers
         cache_key = "ai-digest-client:%s:%s" % (request.user.pk, client_job_id)
         lock_key = cache_key + ":lock"
-        existing_id = cache.get(cache_key)
+        lock_owner = uuid.uuid4().hex
+
+        existing = _find_client_job(request.user, client_job_id)
+        if existing is not None:
+            return _existing_client_response(request, existing, fingerprint)
+        try:
+            existing_id = cache.get(cache_key)
+        except Exception:
+            existing_id = None
         if existing_id:
-            existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
+            existing = AIDigest.objects.filter(
+                pk=existing_id, user=request.user, input_kind="feed"
+            ).first()
             if existing is not None:
-                return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
-        # A plain get/create/set lets two tabs or a retried request both pass the
-        # lookup and both pay for a generation. The short owner lock makes the
-        # lookup-and-create step atomic; the loser waits for the winner's mapping
-        # and then replays the same durable job.
-        lock_owned = bool(cache.add(lock_key, "starting", timeout=120))
+                return _existing_client_response(request, existing, fingerprint)
+            try:
+                cache.delete(cache_key)
+            except Exception:
+                pass
+
+        try:
+            lock_owned = cache_locks.acquire(cache, lock_key, lock_owner, 120)
+        except Exception:
+            lock_owned = False
         if not lock_owned:
-            for _attempt in range(120):
-                existing_id = cache.get(cache_key)
+            deadline = time.monotonic() + CLIENT_JOB_WAIT_SECONDS
+            while time.monotonic() < deadline:
+                existing = _find_client_job(request.user, client_job_id)
+                if existing is not None:
+                    return _existing_client_response(request, existing, fingerprint)
+                try:
+                    existing_id = cache.get(cache_key)
+                except Exception:
+                    existing_id = None
                 if existing_id:
-                    existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
+                    existing = AIDigest.objects.filter(
+                        pk=existing_id, user=request.user, input_kind="feed"
+                    ).first()
                     if existing is not None:
-                        return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
-                time.sleep(0.05)
-            def starting():
-                yield _sse({
-                    "type": "failed", "stage": "error", "code": -1,
-                    "message": _("this digest is already starting; retry in a moment"),
-                })
-            return _stream(starting())
+                        return _existing_client_response(request, existing, fingerprint)
+                try:
+                    if cache_locks.acquire(cache, lock_key, lock_owner, 120):
+                        lock_owned = True
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.1)
+            if not lock_owned:
+                return failed(_("this digest is already starting; retry in a moment"))
 
-    error, ctx = _prepare_digest(request, payload)
-    if error:
-        if lock_owned and cache is not None:
-            cache.delete(lock_key)
-        def failed():
-            yield _sse(dict(error, stage="error", type="failed"))
-        return _stream(failed())
+    digest = None
+    try:
+        if client_job_id:
+            # Recheck inside the lock: the previous owner may have created the
+            # row while this request was waiting for its delayed acquire.
+            existing = _find_client_job(request.user, client_job_id)
+            if existing is not None:
+                return _existing_client_response(request, existing, fingerprint)
 
-    if not _ai_worker_enabled():
-        if lock_owned and cache is not None:
-            cache.delete(lock_key)
-        def disabled():
-            yield _sse({
-                "type": "failed", "stage": "error", "code": -1,
-                "message": _("the AI worker is not running; a streaming digest needs it"),
-            })
-        return _stream(disabled())
+            # The advisory lock is held only for durable lookup, prepare, create
+            # and mapping. Enqueue happens after commit so the worker can see the
+            # row immediately, including in eager test mode.
+            with _generation_db_lock(request.user.pk, client_job_id):
+                existing = _find_client_job(request.user, client_job_id)
+                if existing is not None:
+                    return _existing_client_response(request, existing, fingerprint)
+                error, ctx = _prepare_digest(request, payload)
+                if error:
+                    return _stream(_sse_error_events(error))
+                if not _ai_worker_enabled():
+                    return failed(_("the AI worker is not running; a streaming digest needs it"))
+                digest = _create_stream_digest(
+                    request, ctx, client_job_id, fingerprint
+                )
+                if cache is not None:
+                    try:
+                        cache.set(cache_key, digest.pk, 60 * 60)
+                    except Exception:
+                        logger.warning("could not cache digest mapping for job %s", client_job_id)
+        else:
+            error, ctx = _prepare_digest(request, payload)
+            if error:
+                return _stream(_sse_error_events(error))
+            if not _ai_worker_enabled():
+                return failed(_("the AI worker is not running; a streaming digest needs it"))
+            digest = _create_stream_digest(request, ctx, "", "")
 
+        digest_stream.clear(digest.pk)
+        digest_stream.publish(digest.pk, {
+            "type": "accepted",
+            "digest_id": digest.pk,
+            "status": "pending",
+            "story_count": digest.story_count,
+            "feed_count": len(digest.feed_ids or []),
+            "window_hours": digest.window_hours,
+        })
+        _enqueue_digest_job(digest.pk)
+        return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
+    finally:
+        if lock_owned and cache is not None and cache_locks is not None:
+            cache_locks.release(cache, lock_key, lock_owner)
+
+
+def _sse_error_events(error):
+    def failed():
+        yield _sse(dict(error, stage="error", type="failed"))
+    return failed()
+
+
+def _create_stream_digest(request, ctx, client_job_id, fingerprint):
     config = ai_summary.get_config()
     options = dict(ctx["options"])
     options.update({
@@ -1370,7 +1561,9 @@ def ai_digest_stream(request):
         "client_job_id": client_job_id,
         "coverage": ctx.get("content") or {},
     })
-    digest = AIDigest.objects.create(
+    if client_job_id:
+        options["client_job_fingerprint"] = fingerprint
+    return AIDigest.objects.create(
         user=request.user,
         window_hours=ctx["hours"],
         since=ctx["since"],
@@ -1383,33 +1576,6 @@ def ai_digest_stream(request):
         model_name=config.model or "",
         status="pending",
     )
-    if client_job_id and cache is not None:
-        cache.set(cache_key, digest.pk, 60 * 60)
-        if lock_owned:
-            cache.delete(lock_key)
-    digest_stream.clear(digest.pk)
-    digest_stream.publish(digest.pk, {
-        "type": "accepted",
-        "digest_id": digest.pk,
-        "status": "pending",
-        "story_count": ctx["total"],
-        "feed_count": len(ctx["groups"]),
-        "window_hours": ctx["hours"],
-    })
-    try:
-        from apps.reader.tasks import TaskAIDigest
-
-        TaskAIDigest.delay(digest.pk)
-    except Exception:
-        logger.exception("could not enqueue streamed digest %s", digest.pk)
-        AIDigest.objects.filter(pk=digest.pk, status="pending").update(
-            status="error", error="could not start the background worker"
-        )
-        digest_stream.publish(digest.pk, {
-            "type": "failed", "digest_id": digest.pk, "status": "error",
-            "message": _("the digest could not start"),
-        })
-    return _stream(_digest_event_generator(digest.pk, request.user.pk, 0))
 
 
 @ajax_login_required
@@ -1641,12 +1807,12 @@ def _digest_event_generator(digest_id, user_id, after=0):
             yield _sse({"type": "failed", "stage": "error", "code": -1,
                         "message": _("that digest is not available")})
             return
-        events, first_seq, last_seq = digest_stream.read_after(digest_id, cursor)
-        if first_seq and cursor < first_seq - 1:
-            snapshot = dict(digest_stream.snapshot(digest), reset=True)
+        events, first_seq, last_seq, running = digest_stream.read_after_state(digest_id, cursor)
+        if (first_seq and cursor < first_seq - 1) or (not events and last_seq > cursor):
+            snapshot = dict(digest_stream.snapshot(digest, text=running), reset=True)
             snapshot["seq"] = max(cursor, last_seq, first_seq - 1)
             yield _sse(snapshot, seq=snapshot["seq"] or None)
-            cursor = max(cursor, last_seq, first_seq - 1)
+            cursor = max(cursor, snapshot["seq"])
             continue
         for event in events:
             cursor = max(cursor, int(event.get("seq") or 0))

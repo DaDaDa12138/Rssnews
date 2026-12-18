@@ -85,8 +85,12 @@ BOT_CHALLENGE_MARKUP = (
     b"cf-challenge",
     b"challenge-platform",
     b"anubis-challenge",
-    # Linux.do serves a 200 anti-AI prompt page to automated clients; it is not an article.
-    b"strictly prohibits all ai-generated content. this policy is enforced with zero tolerance",
+)
+# Linux.do serves a 200 anti-AI prompt embedded deep in a large HTML page. It is not an
+# article; both sentences are checked over the body, not just the first 4 KB markup window.
+ANTI_AI_PROMPT_MARKERS = (
+    b"strictly prohibits all ai-generated content",
+    b"this policy is enforced with zero tolerance",
 )
 BOT_CHALLENGE_TITLES = (
     "just a moment...",
@@ -115,8 +119,12 @@ def is_blocked_response(response):
         return True
     if response.status_code != 200:
         return False
-    content_start = (response.content or b"")[:4096].lower()
+    content = (response.content or b"")[:2_000_000]
+    content_start = content[:4096].lower()
     if any(marker in content_start for marker in BOT_CHALLENGE_MARKUP):
+        return True
+    lowered = content.lower()
+    if all(marker in lowered for marker in ANTI_AI_PROMPT_MARKERS):
         return True
     title = PAGE_TITLE_RE.search(content_start)
     return bool(title) and is_bot_challenge_title(title.group(1))

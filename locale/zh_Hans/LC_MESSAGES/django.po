@@ -7841,3 +7841,9 @@ msgstr "收起侧栏"
 
 msgid "Manage"
 msgstr "管理"
+
+msgid "source unavailable"
+msgstr "来源不可用"
+
+msgid "This story is no longer available."
+msgstr "该文章已不可用。"

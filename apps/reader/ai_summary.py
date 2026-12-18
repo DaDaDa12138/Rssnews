@@ -1773,8 +1773,8 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
     return text
 
 
-def _digest_payload(text, titles, batches, finish_reason=None):
-    bullets, lines = parse_digest(text, titles)
+def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=None):
+    bullets, lines = parse_digest(text, titles, allowed_hashes)
     return {
         "overview": text,
         "bullets": bullets,
@@ -1808,6 +1808,12 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
         raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
 
     planned = plan_chunks(feed_stories)
+    allowed_hashes = {
+        getattr(story, "story_hash", "")
+        for group in planned
+        for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
     total_batches = sum(len(group["chunks"]) for group in planned)
     titles = [group["title"] for group in planned]
     total_stories = sum(len(group["stories"]) for group in planned)
@@ -1855,58 +1861,89 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
         text += delta
         yield {"stage": "delta", "text": delta}
 
-    result = _digest_payload(text, titles, 1 if single_call else total_batches, last_finish_reason())
+    result = _digest_payload(
+        text, titles, 1 if single_call else total_batches, last_finish_reason(),
+        allowed_hashes=allowed_hashes,
+    )
     cache.set(cache_key, result, 60 * 30)
     yield {"stage": "result", "result": result}
 
 
 def summarize_source_stream(feed_title, stories, window_label, key, refresh=False):
-    """Per-source detail, streamed. Same events as summarize_overview_stream."""
+    """Per-source detail, streamed. Same events as summarize_overview_stream.
+
+    A cache hit is free. On a miss one request owns a short Redis lock: another tab
+    asking for the same digest/source waits for that result instead of starting a
+    second paid provider call. An explicit refresh (a new instruction from the
+    reader) is not coalesced with the old result.
+    """
     from django.core.cache import cache
 
     cache_key = f"ai-digest:v1:source:{key}"
+    lock_key = cache_key + ":lock"
+    lock_owner = uuid.uuid4().hex
+    owns_lock = False
     category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
-        if cached:
+        if cached is not None:
             yield {"stage": "result", "text": cached, "cached": True}
             return
+        owns_lock = bool(cache.add(lock_key, lock_owner, 300))
+        if not owns_lock:
+            deadline = time.monotonic() + 150
+            while time.monotonic() < deadline:
+                cached = cache.get(cache_key)
+                if cached is not None:
+                    yield {"stage": "result", "text": cached, "cached": True}
+                    return
+                if cache.get(lock_key) is None:
+                    owns_lock = bool(cache.add(lock_key, lock_owner, 300))
+                    if owns_lock:
+                        break
+                time.sleep(0.25)
+            if not owns_lock:
+                raise AISummaryError(-1, "that source summary is already being generated; retry in a moment")
 
-    group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
+    try:
+        group = plan_chunks([{"feed_id": key, "title": feed_title, "stories": stories}])[0]
 
-    if len(group["chunks"]) <= 1:
-        yield {"stage": "progress", "done": 0, "total": 1}
-        prompt = build_digest_prompt([{"title": feed_title, "stories": stories}], window_label)
-    else:
-        from concurrent.futures import ThreadPoolExecutor, as_completed
+        if len(group["chunks"]) <= 1:
+            yield {"stage": "progress", "done": 0, "total": 1}
+            prompt = build_digest_prompt([{"title": feed_title, "stories": stories}], window_label)
+        else:
+            from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        notes, total, done = {}, len(group["chunks"]), 0
-        yield {"stage": "progress", "done": 0, "total": total}
-        with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
-            futures = {
-                pool.submit(
-                    _chunk_note,
-                    {**group, "stories": chunk},
-                    index,
-                    total,
-                    window_label,
-                    f"ai-digest:v1:chunk:{key}:source:{index}",
-                    refresh,
-                    category,
-                    _ATTEMPT_JOB.get(),
-                ): index
-                for index, chunk in enumerate(group["chunks"])
-            }
-            for future in as_completed(futures):
-                notes[(key, futures[future])] = future.result()
-                done += 1
-                yield {"stage": "progress", "done": done, "total": total}
-        prompt = build_merge_prompt([group], notes, window_label)
+            notes, total, done = {}, len(group["chunks"]), 0
+            yield {"stage": "progress", "done": 0, "total": total}
+            with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
+                futures = {
+                    pool.submit(
+                        _chunk_note,
+                        {**group, "stories": chunk},
+                        index,
+                        total,
+                        window_label,
+                        f"ai-digest:v1:chunk:{key}:source:{index}",
+                        refresh,
+                        category,
+                        _ATTEMPT_JOB.get(),
+                    ): index
+                    for index, chunk in enumerate(group["chunks"])
+                }
+                for future in as_completed(futures):
+                    notes[(key, futures[future])] = future.result()
+                    done += 1
+                    yield {"stage": "progress", "done": done, "total": total}
+            prompt = build_merge_prompt([group], notes, window_label)
 
-    text = ""
-    for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest"):
-        text += delta
-        yield {"stage": "delta", "text": delta}
+        text = ""
+        for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest"):
+            text += delta
+            yield {"stage": "delta", "text": delta}
 
-    cache.set(cache_key, text, 60 * 60 * 6)
-    yield {"stage": "result", "text": text}
+        cache.set(cache_key, text, 60 * 60 * 6)
+        yield {"stage": "result", "text": text}
+    finally:
+        if owns_lock and cache.get(lock_key) == lock_owner:
+            cache.delete(lock_key)

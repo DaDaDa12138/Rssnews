@@ -209,6 +209,35 @@ def run_digest(digest_id):
     )
     attempt_token = ai_summary.set_attempt_job(digest.pk)
     options = digest.options or {}
+    partial_buffer = []
+
+    def partial_fields(status):
+        """Keep the text the reader already saw when a run stops mid-stream.
+
+        It is deliberately stored as an overview-only fallback: a partial stream
+        has no trustworthy bullet/citation structure, and inventing one would be
+        worse than showing exactly what arrived. Entities are preserved.
+        """
+        text = "".join(partial_buffer)
+        text = ai_summary.INCOMPLETE_CITATION_RE.sub(
+            "", ai_summary.CITATION_RE.sub("", text or "")
+        )
+        text = ai_summary.clean_model_text(text)
+        if not text:
+            return {}
+        partial_options = dict(digest.options or {})
+        partial_options.update({
+            "partial": True,
+            "fallback": True,
+            "finish_reason": status,
+        })
+        return {
+            "overview": text,
+            "bullets": [],
+            "sections": [],
+            "options": partial_options,
+        }
+
     language_token = ai_language.set_output_language(
         ai_language.resolve(explicit=options.get("output_language") or options.get("language"), fallback="en")
     )
@@ -338,7 +367,9 @@ def run_digest(digest_id):
                         "story_count": sent_count,
                     })
                 elif stage == "delta":
-                    pending.append(event.get("text") or "")
+                    piece = event.get("text") or ""
+                    pending.append(piece)
+                    partial_buffer.append(piece)
                     if sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
                         flush_delta()
                 elif stage == "result":
@@ -401,7 +432,9 @@ def run_digest(digest_id):
                 if stage == "progress":
                     progress(event.get("done", 0), event.get("total", 1))
                 elif stage == "delta":
-                    pending.append(event.get("text") or "")
+                    piece = event.get("text") or ""
+                    pending.append(piece)
+                    partial_buffer.append(piece)
                     if sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
                         flush_research()
                 elif stage == "result":
@@ -450,10 +483,12 @@ def run_digest(digest_id):
         )
         return "done"
     except DigestCancelled:
+        fields = partial_fields("cancelled")
         updated = AIDigest.objects.filter(
             pk=digest.pk, lease_owner=owner, status="running"
         ).update(
-            status="cancelled", error="cancelled by the reader", lease_owner="", lease_expires_at=None
+            status="cancelled", error="cancelled by the reader", lease_owner="",
+            lease_expires_at=None, **fields
         )
         if not updated:
             return "lease lost"
@@ -466,51 +501,79 @@ def run_digest(digest_id):
 
             digest_stream.publish(digest.pk, {
                 "type": "canceled", "digest_id": digest.pk, "status": "cancelled",
+                "digest": digest.summary_dict(),
             })
         return "cancelled"
     except LeaseLost:
         # Another worker took the expired lease; this run must not write its result.
         return "lease lost"
     except ai_summary.AISummaryError as error:
+        # A cancellation can win while the provider is failing. The reader's
+        # terminal intent must not be rewritten into an error by the late callback.
+        cancel_requested = AIDigest.objects.filter(
+            pk=digest.pk, cancel_requested=True
+        ).exists()
+        status = "cancelled" if cancel_requested else "error"
+        message = "cancelled by the reader" if cancel_requested else error.message[:250]
+        fields = partial_fields(status)
         updated = AIDigest.objects.filter(
             pk=digest.pk, lease_owner=owner, status="running"
         ).update(
-            status="error", error=error.message[:250], lease_owner="", lease_expires_at=None
+            status=status, error=message, lease_owner="", lease_expires_at=None, **fields
         )
         if not updated:
             return "lease lost"
         digest.refresh_from_db()
         from apps.reader import scheduling
 
-        scheduling.on_digest_terminal(digest, "error")
+        scheduling.on_digest_terminal(digest, status)
         if options.get("stream"):
             from apps.reader import digest_stream
 
-            digest_stream.publish(digest.pk, {
-                "type": "failed", "digest_id": digest.pk, "status": "error",
-                "message": error.message[:250],
-            })
-        return "error: %s" % error.message
+            if status == "cancelled":
+                digest_stream.publish(digest.pk, {
+                    "type": "canceled", "digest_id": digest.pk, "status": "cancelled",
+                    "digest": digest.summary_dict(),
+                })
+            else:
+                digest_stream.publish(digest.pk, {
+                    "type": "failed", "digest_id": digest.pk, "status": "error",
+                    "message": message, "digest": digest.summary_dict(),
+                })
+        return ("%s: %s" % (status, error.message))[:300]
     except Exception as error:  # noqa: BLE001 - the page must see a reason, not a 500
         logger.exception("digest %s failed", digest_id)
+        cancel_requested = AIDigest.objects.filter(
+            pk=digest.pk, cancel_requested=True
+        ).exists()
+        status = "cancelled" if cancel_requested else "error"
+        message = "cancelled by the reader" if cancel_requested else "the digest failed"
+        fields = partial_fields(status)
         updated = AIDigest.objects.filter(
             pk=digest.pk, lease_owner=owner, status="running"
         ).update(
-            status="error", error=str(error)[:250], lease_owner="", lease_expires_at=None
+            status=status, error=str(error)[:250] if status == "error" else message,
+            lease_owner="", lease_expires_at=None, **fields
         )
         if not updated:
             return "lease lost"
         digest.refresh_from_db()
         from apps.reader import scheduling
 
-        scheduling.on_digest_terminal(digest, "error")
+        scheduling.on_digest_terminal(digest, status)
         if options.get("stream"):
             from apps.reader import digest_stream
 
-            digest_stream.publish(digest.pk, {
-                "type": "failed", "digest_id": digest.pk, "status": "error",
-                "message": "the digest failed",
-            })
+            if status == "cancelled":
+                digest_stream.publish(digest.pk, {
+                    "type": "canceled", "digest_id": digest.pk, "status": "cancelled",
+                    "digest": digest.summary_dict(),
+                })
+            else:
+                digest_stream.publish(digest.pk, {
+                    "type": "failed", "digest_id": digest.pk, "status": "error",
+                    "message": message, "digest": digest.summary_dict(),
+                })
         return "error: %s" % error
     finally:
         ai_language.reset_output_language(language_token)

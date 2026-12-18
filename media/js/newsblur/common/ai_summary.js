@@ -54,21 +54,7 @@ NEWSBLUR.ai_summary = {
             return $('<div>').text(line).html();
         }
 
-        // The prompts ask the model to wrap people, organisations and numbers in
-        // [[double brackets]]. Anything left unmarked still gets numbers highlighted,
-        // so a model that ignores the instruction does not lose the styling.
-        function decorate(escaped) {
-            var marked = escaped.replace(/\[\[([^\[\]]{1,60})\]\]/g, function (m, inner) {
-                if (inner.charAt(0) === '#') return '';
-                var cls = 'NB-ai-entity' + (/\d/.test(inner) ? ' NB-ai-entity-num' : '');
-                return '<mark class="' + cls + '">' + inner + '</mark>';
-            });
-            if (marked.indexOf('NB-ai-entity') !== -1) return marked;
-            return marked.replace(
-                /(\d[\d,.]*\s*(?:%|％|亿|万|千|美元|元|日元|欧元|倍|家|人|条|个|辆|吨|兆))/g,
-                '<mark class="NB-ai-entity NB-ai-entity-num">$1</mark>'
-            );
-        }
+        var self = this;
 
         _.each(lines, function (line) {
             var trimmed = line.replace(/\s+$/, '');
@@ -77,14 +63,30 @@ NEWSBLUR.ai_summary = {
                 if (!$list) {
                     $list = $('<ul class="NB-ai-summary-points">').appendTo($el);
                 }
-                $list.append($('<li>').html(decorate(escape(bullet[1]))));
+                $list.append($('<li>').html(self.decorate(escape(bullet[1]))));
                 return;
             }
             $list = null;
             if (!trimmed) return;
-            $el.append($('<div class="NB-ai-summary-p">').html(decorate(escape(trimmed))));
+            $el.append($('<div class="NB-ai-summary-p">').html(self.decorate(escape(trimmed))));
         });
         return $el;
+    },
+
+    // The prompts ask the model to wrap people, organisations and numbers in
+    // [[double brackets]]. Anything left unmarked still gets numbers highlighted,
+    // so a model that ignores the instruction does not lose the styling.
+    decorate: function (escaped) {
+        var marked = String(escaped || '').replace(/\[\[([^\[\]]{1,60})\]\]/g, function (m, inner) {
+            if (inner.charAt(0) === '#') return '';
+            var cls = 'NB-ai-entity' + (/\d/.test(inner) ? ' NB-ai-entity-num' : '');
+            return '<mark class="' + cls + '">' + inner + '</mark>';
+        });
+        if (marked.indexOf('NB-ai-entity') !== -1) return marked;
+        return marked.replace(
+            /(\d[\d,.]*\s*(?:%|％|亿|万|千|美元|元|日元|欧元|倍|家|人|条|个|辆|吨|兆))/g,
+            '<mark class="NB-ai-entity NB-ai-entity-num">$1</mark>'
+        );
     },
 
     attach: function (view) {

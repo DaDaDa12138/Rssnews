@@ -28,9 +28,14 @@ def _seq_key(digest_id):
     return "ai-digest:seq:%s" % digest_id
 
 
+def _text_key(digest_id):
+    """Full streamed text, kept even when the bounded event list trims its head."""
+    return "ai-digest:text:%s" % digest_id
+
+
 def clear(digest_id):
     try:
-        _client().delete(_list_key(digest_id), _seq_key(digest_id))
+        _client().delete(_list_key(digest_id), _seq_key(digest_id), _text_key(digest_id))
     except Exception:  # noqa: BLE001 - best effort cleanup must not hide the job
         pass
 
@@ -45,6 +50,9 @@ def publish(digest_id, event):
     pipe = client.pipeline()
     pipe.rpush(_list_key(digest_id), json.dumps(payload, ensure_ascii=False))
     pipe.ltrim(_list_key(digest_id), -MAX_EVENTS, -1)
+    if payload.get("type") in ("content_delta", "delta") and payload.get("text"):
+        pipe.append(_text_key(digest_id), payload["text"])
+        pipe.expire(_text_key(digest_id), EVENT_TTL)
     pipe.expire(_list_key(digest_id), EVENT_TTL)
     pipe.expire(_seq_key(digest_id), EVENT_TTL)
     pipe.execute()
@@ -81,6 +89,17 @@ def read_after(digest_id, after=0):
     return events, first_seq, last_seq
 
 
+def running_text(digest_id):
+    """Full streamed text accumulated outside the bounded event list."""
+    try:
+        value = _client().get(_text_key(digest_id))
+    except Exception:  # noqa: BLE001 - snapshot falls back to the persisted row
+        return ""
+    if value is None:
+        return ""
+    return value.decode("utf-8") if isinstance(value, bytes) else str(value)
+
+
 def snapshot(digest):
     """A compact authoritative state for reconnects and expired buffers."""
     terminal = digest.status in ("done", "error", "cancelled")
@@ -88,7 +107,7 @@ def snapshot(digest):
         "type": "snapshot",
         "digest_id": digest.pk,
         "status": digest.status,
-        "overview": digest.overview or "",
+        "overview": (digest.overview or "") if terminal else (running_text(digest.pk) or digest.overview or ""),
         "progress_done": digest.progress_done,
         "progress_total": digest.progress_total,
         "error": digest.error or "",
@@ -102,7 +121,14 @@ def terminal_event(digest):
     if digest.status == "done":
         return {"type": "completed", "digest": digest.summary_dict(), "partial": bool((digest.options or {}).get("partial"))}
     if digest.status == "cancelled":
-        return {"type": "canceled", "digest_id": digest.pk, "status": "cancelled"}
+        return {
+            "type": "canceled", "digest_id": digest.pk, "status": "cancelled",
+            "digest": digest.summary_dict(),
+        }
     if digest.status == "error":
-        return {"type": "failed", "digest_id": digest.pk, "status": "error", "message": digest.error or "the digest failed"}
+        return {
+            "type": "failed", "digest_id": digest.pk, "status": "error",
+            "message": digest.error or "the digest failed",
+            "digest": digest.summary_dict(),
+        }
     return None

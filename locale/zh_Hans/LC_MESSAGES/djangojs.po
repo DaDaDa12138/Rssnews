@@ -9247,3 +9247,18 @@ msgstr "跳过文章的原因"
 
 msgid "Writing the response"
 msgstr "正在写入回复"
+
+msgid "source unavailable"
+msgstr "来源不可用"
+
+msgid "Reconnecting"
+msgstr "正在重新连接"
+
+msgid "The connection ended before the result was confirmed. The saved text on this page may be incomplete."
+msgstr "连接在确认结果前结束，本页保存的文本可能不完整。"
+
+msgid "The connection ended before the source result was confirmed. Nothing was retried."
+msgstr "连接在来源结果确认前结束，没有自动重试。"
+
+msgid "Retry runs this digest again as a new AI request and may use your AI budget. Continue?"
+msgstr "重试会作为新的 AI 请求重新生成这份摘要，可能消耗你的 AI 额度。继续吗？"

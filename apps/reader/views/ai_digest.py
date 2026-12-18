@@ -909,11 +909,12 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         )
     sections = build_sections(groups, result)
 
-    # Citations belong on the theme lines, where the source list can resolve
-    # them. The overview is plain prose; leaving a model-invented [[#id]] there
-    # would print raw markup and imply a source the server never validated.
+    # Keep complete citation tokens in the overview: an overview-only / fallback
+    # document must be able to resolve the same validated source map in the UI and
+    # Markdown export. Unknown ids are never trusted by the renderer; a truncated
+    # token at the tail is still removed so raw markup cannot leak.
     overview = ai_summary.INCOMPLETE_CITATION_RE.sub(
-        "", ai_summary.CITATION_RE.sub("", result["overview"] or "")
+        "", result["overview"] or ""
     ).strip()
     story_count = sum(len(group["stories"]) for group in groups)
     allowed_hashes = {
@@ -1310,22 +1311,51 @@ def ai_digest_stream(request):
         payload = {}
 
     client_job_id = str(payload.get("client_job_id") or "")[:80] if isinstance(payload, dict) else ""
+    cache_key = ""
+    lock_key = ""
+    lock_owned = False
+    cache = None
     if client_job_id:
         from django.core.cache import cache
 
-        existing_id = cache.get("ai-digest-client:%s:%s" % (request.user.pk, client_job_id))
+        cache_key = "ai-digest-client:%s:%s" % (request.user.pk, client_job_id)
+        lock_key = cache_key + ":lock"
+        existing_id = cache.get(cache_key)
         if existing_id:
             existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
             if existing is not None:
                 return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+        # A plain get/create/set lets two tabs or a retried request both pass the
+        # lookup and both pay for a generation. The short owner lock makes the
+        # lookup-and-create step atomic; the loser waits for the winner's mapping
+        # and then replays the same durable job.
+        lock_owned = bool(cache.add(lock_key, "starting", timeout=120))
+        if not lock_owned:
+            for _attempt in range(120):
+                existing_id = cache.get(cache_key)
+                if existing_id:
+                    existing = AIDigest.objects.filter(pk=existing_id, user=request.user).first()
+                    if existing is not None:
+                        return _stream(_digest_event_generator(existing.pk, request.user.pk, 0))
+                time.sleep(0.05)
+            def starting():
+                yield _sse({
+                    "type": "failed", "stage": "error", "code": -1,
+                    "message": _("this digest is already starting; retry in a moment"),
+                })
+            return _stream(starting())
 
     error, ctx = _prepare_digest(request, payload)
     if error:
+        if lock_owned and cache is not None:
+            cache.delete(lock_key)
         def failed():
             yield _sse(dict(error, stage="error", type="failed"))
         return _stream(failed())
 
     if not _ai_worker_enabled():
+        if lock_owned and cache is not None:
+            cache.delete(lock_key)
         def disabled():
             yield _sse({
                 "type": "failed", "stage": "error", "code": -1,
@@ -1353,10 +1383,10 @@ def ai_digest_stream(request):
         model_name=config.model or "",
         status="pending",
     )
-    if client_job_id:
-        from django.core.cache import cache
-
-        cache.set("ai-digest-client:%s:%s" % (request.user.pk, client_job_id), digest.pk, 60 * 60)
+    if client_job_id and cache is not None:
+        cache.set(cache_key, digest.pk, 60 * 60)
+        if lock_owned:
+            cache.delete(lock_key)
     digest_stream.clear(digest.pk)
     digest_stream.publish(digest.pk, {
         "type": "accepted",
@@ -1612,7 +1642,7 @@ def _digest_event_generator(digest_id, user_id, after=0):
                         "message": _("that digest is not available")})
             return
         events, first_seq, last_seq = digest_stream.read_after(digest_id, cursor)
-        if cursor and first_seq and cursor < first_seq - 1:
+        if first_seq and cursor < first_seq - 1:
             snapshot = dict(digest_stream.snapshot(digest), reset=True)
             snapshot["seq"] = max(cursor, last_seq, first_seq - 1)
             yield _sse(snapshot, seq=snapshot["seq"] or None)
@@ -1692,11 +1722,16 @@ def ai_digest_source_stream(request):
             (group["stories"] for group in groups if group["feed_id"] == feed_id), []
         )
     else:
+        # Older/imported digests may not have stored window edges. Never pass
+        # None into a date filter: derive the same bounded window the digest
+        # used so an existing source can still be expanded without a new call.
+        until = digest.until or digest.created_at or timezone.now()
+        since = digest.since or (until - timedelta(hours=digest.window_hours or 24))
         picks = _pick_stories(
             request.user.pk,
             [feed_id],
-            digest.since,
-            digest.until,
+            since,
+            until,
             options.get("per_feed") or 0,
             options.get("unread_only", False),
         )

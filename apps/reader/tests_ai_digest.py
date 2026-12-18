@@ -2,6 +2,7 @@
 
 import json
 import time
+import threading
 from pathlib import Path
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
@@ -10,7 +11,8 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.db import connections
+from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from apps.reader import ai_summary
@@ -663,6 +665,22 @@ class SourceAndHistoryTests(DigestBase):
         )
         self.assertIn("not available", sse_events(denied)[0]["message"])
 
+    def test_source_stream_handles_a_digest_without_stored_window_dates(self):
+        digest_id = self.make_digest()
+        AIDigest.objects.filter(pk=digest_id).update(since=None, until=None)
+
+        def fake(prompt, system=None, config=None, style="brief"):
+            yield "Source with missing dates."
+
+        with patch.object(ai_summary, "stream_model", fake):
+            events = sse_events(self.client.post(
+                "/reader/ai/digest/source/stream",
+                data=json.dumps({"digest_id": digest_id, "feed_id": self.feed_a.pk}),
+                content_type="application/json",
+            ))
+        self.assertEqual(events[-1]["stage"], "result")
+        self.assertEqual(events[-1]["text"], "Source with missing dates.")
+
     def test_source_stream_reuses_the_cache_without_a_second_provider_call(self):
         digest_id = self.make_digest()
         def fake(prompt, system=None, config=None, style="brief"):
@@ -940,3 +958,304 @@ class HistoryStatusJsTests(SimpleTestCase):
         self.assertIn("if (info.cancelled)", js)
         self.assertIn("Generation cancelled. No summary was saved.", js)
         self.assertIn("NB-digest-state-' + (info.status || 'unknown')", js)
+
+
+@override_settings(
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+    CACHES=LOCO_MEM,
+)
+class R28TerminalAndIdempotencyTests(DigestBase):
+    def test_partial_provider_failure_is_persisted_and_returned_in_history(self):
+        self.story(self.feed_a, "Rates hold")
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
+        story_hash = MStory.objects.get(story_feed_id=self.feed_a.pk).story_hash
+
+        def cut_off(prompt, system=None, config=None, style="brief"):
+            yield "• 政策：[[日本央行]] 维持 [[#%s]] 利率\n" % story_hash
+            raise ai_summary.AISummaryError(-1, "the provider stopped")
+
+        with patch.object(ai_summary, "stream_model", cut_off):
+            response = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token)),
+                content_type="application/json",
+            )
+            events = sse_events(response)
+
+        self.assertEqual(events[-1]["type"], "failed")
+        self.assertIn("provider stopped", events[-1]["message"])
+        digest_payload = events[-1]["digest"]
+        self.assertEqual(digest_payload["status"], "error")
+        self.assertIn("日本央行", digest_payload["overview"])
+        self.assertNotIn("[[#", digest_payload["overview"])
+        self.assertTrue(digest_payload["options"]["partial"])
+        self.assertTrue(digest_payload["options"]["fallback"])
+        digest_id = digest_payload["id"]
+        stored = AIDigest.objects.get(pk=digest_id)
+        self.assertEqual(stored.status, "error")
+        self.assertTrue(stored.options["partial"])
+        self.assertIn("日本央行", stored.overview)
+
+        history = json.loads(self.client.get("/reader/ai/digest/history").content)
+        row = [item for item in history["digests"] if item["id"] == digest_id][0]
+        self.assertEqual(row["status"], "error")
+        self.assertTrue(row["partial"])
+        detail = json.loads(self.client.get("/reader/ai/digest/%s" % digest_id).content)
+        self.assertEqual(detail["digest"]["status"], "error")
+        self.assertIn("日本央行", detail["digest"]["overview"])
+
+    def test_overview_only_stream_keeps_valid_citations_for_ui_and_export(self):
+        self.story(self.feed_a, "Rates hold")
+        story_hash = MStory.objects.get(story_feed_id=self.feed_a.pk).story_hash
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
+
+        def overview_only(prompt, system=None, config=None, style="brief"):
+            yield "央行[[日本央行]]维持[[#%s]]利率\n" % story_hash
+
+        with patch.object(ai_summary, "stream_model", overview_only):
+            response = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token)),
+                content_type="application/json",
+            )
+            events = sse_events(response)
+
+        digest_payload = events[-1]["digest"]
+        self.assertEqual(digest_payload["status"], "done")
+        self.assertEqual(digest_payload["bullets"], [])
+        self.assertIn("[[日本央行]]", digest_payload["overview"])
+        self.assertIn("[[#%s]]" % story_hash, digest_payload["overview"])
+        stored = AIDigest.objects.get(pk=digest_payload["id"])
+        self.assertIn("[[#%s]]" % story_hash, stored.overview)
+
+    def test_late_provider_failure_does_not_overwrite_requested_cancel(self):
+        self.story(self.feed_a, "Rates hold")
+        payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
+        token = self.preview_token(payload)
+
+        def cut_off_after_cancel(prompt, system=None, config=None, style="brief"):
+            yield "• 政策：[[日本央行]] 先写出的一段"
+            AIDigest.objects.filter(user=self.user).update(cancel_requested=True)
+            raise ai_summary.AISummaryError(-1, "provider failed after cancel")
+
+        with patch.object(ai_summary, "stream_model", cut_off_after_cancel):
+            response = self.client.post(
+                "/reader/ai/digest/stream",
+                data=json.dumps(dict(payload, preview_token=token)),
+                content_type="application/json",
+            )
+            events = sse_events(response)
+
+        self.assertEqual(events[-1]["type"], "canceled")
+        self.assertEqual(events[-1]["status"], "cancelled")
+        digest_payload = events[-1]["digest"]
+        self.assertEqual(digest_payload["status"], "cancelled")
+        self.assertIn("日本央行", digest_payload["overview"])
+        self.assertIn("先写出的一段", digest_payload["overview"])
+        stored = AIDigest.objects.get(pk=digest_payload["id"])
+        self.assertEqual(stored.status, "cancelled")
+        self.assertEqual(stored.error, "cancelled by the reader")
+        self.assertTrue(stored.options["partial"])
+
+
+@override_settings(CACHES=LOCO_MEM)
+class R28StreamReplayTests(DigestBase):
+    def test_running_snapshot_uses_streamed_text_even_when_events_are_trimmed(self):
+        digest = AIDigest.objects.create(
+            user=self.user, window_hours=24, feed_ids=[self.feed_a.pk],
+            status="running", options={},
+        )
+        from apps.reader import digest_stream
+        digest_stream.clear(digest.pk)
+        digest_stream.publish(digest.pk, {"type": "content_delta", "text": "第一段"})
+        digest_stream.publish(digest.pk, {"type": "delta", "text": "第二段"})
+        self.assertEqual(digest_stream.snapshot(digest)["overview"], "第一段第二段")
+        # Drop the head of the event list as a long job would; the full text key
+        # must still let a zero-cursor reconnect rebuild the document.
+        self.redis.ltrim(digest_stream._list_key(digest.pk), -1, -1)
+        self.assertEqual(digest_stream.snapshot(digest)["overview"], "第一段第二段")
+        digest_stream.clear(digest.pk)
+
+    def test_zero_cursor_after_trimmed_log_resets_instead_of_skipping_prefix(self):
+        digest = AIDigest.objects.create(
+            user=self.user, window_hours=24, feed_ids=[self.feed_a.pk],
+            status="done", overview="最终正文", options={},
+        )
+        from apps.reader import digest_stream
+        digest_stream.clear(digest.pk)
+        for text in ("一", "二", "三"):
+            digest_stream.publish(digest.pk, {"type": "content_delta", "text": text})
+        self.redis.ltrim(digest_stream._list_key(digest.pk), -1, -1)
+        response = self.client.get("/reader/ai/digest/%s/events?after=0" % digest.pk)
+        events = sse_events(response)
+        self.assertEqual(events[0]["type"], "snapshot")
+        self.assertTrue(events[0].get("reset"))
+        self.assertEqual(events[0]["digest"]["overview"], "最终正文")
+        self.assertIn("completed", [event.get("type") for event in events])
+        digest_stream.clear(digest.pk)
+
+
+@override_settings(CACHES=LOCO_MEM)
+class R28SourceLockTests(SimpleTestCase):
+    def test_concurrent_source_requests_pay_for_one_provider_call(self):
+        started = threading.Event()
+        release = threading.Event()
+        calls = []
+
+        def slow_model(prompt, system=None, config=None, style="brief"):
+            calls.append(prompt)
+            started.set()
+            release.wait(5)
+            yield "one source detail"
+
+        stories = [{
+            "story_hash": "1:one", "story_title": "One", "story_content": "Body",
+            "feed_title": "Alpha", "story_date": "2026-01-01T00:00:00+00:00",
+        }]
+        results = []
+
+        def consume():
+            events = list(ai_summary.summarize_source_stream(
+                "Alpha", stories, "24h", "r28-lock-%s" % time.time_ns()
+            ))
+            results.append(events[-1])
+
+        with patch.object(ai_summary, "plan_chunks", lambda groups: [{
+            "feed_id": stories[0].get("feed_id", 1), "title": "Alpha",
+            "stories": stories, "chunks": [stories],
+        }]), patch.object(ai_summary, "build_digest_prompt", return_value="prompt"), \
+                patch.object(ai_summary, "stream_model", slow_model):
+            # Both threads must use the same cache key, so wrap the unique key once.
+            key = "r28-lock-%s" % time.time_ns()
+            original = ai_summary.summarize_source_stream
+            first = threading.Thread(target=lambda: results.append(list(original(
+                "Alpha", stories, "24h", key))[-1]))
+            first.start()
+            self.assertTrue(started.wait(5), "first request never reached the provider")
+            second = threading.Thread(target=lambda: results.append(list(original(
+                "Alpha", stories, "24h", key))[-1]))
+            second.start()
+            time.sleep(0.3)
+            self.assertEqual(len(calls), 1)
+            release.set()
+            first.join(5)
+            second.join(5)
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(item.get("text") == "one source detail" for item in results))
+
+
+@override_settings(
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+    CACHES=LOCO_MEM,
+)
+class R28GenerationConcurrencyTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        cache.clear()
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
+        self.user = User.objects.create_user("r28-owner", "r28@example.com", "x")
+        self.feed = Feed.objects.create(feed_address="http://r28.example.com/feed", feed_title="R28")
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        UserSubscriptionFolders.objects.create(
+            user=self.user, folders=json.dumps([{"Tech": [self.feed.pk]}])
+        )
+        MStory.objects.create(
+            story_hash="%s:r28" % self.feed.pk, story_guid="r28-guid", story_feed_id=self.feed.pk,
+            story_title="R28 story", story_content="<p>A substantive body for the digest.</p>",
+            story_date=timezone.now() - timedelta(hours=1),
+        )
+        self.client = Client()
+        self.client.force_login(self.user)
+        self.client.defaults["HTTP_USER_AGENT"] = BROWSER_UA
+        self.second = Client()
+        self.second.force_login(self.user)
+        self.second.defaults["HTTP_USER_AGENT"] = BROWSER_UA
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
+
+    def test_two_tabs_with_the_same_job_create_one_digest_and_call_the_provider_once(self):
+        from apps.reader.views import ai_digest as _ai_digest_view
+        import importlib
+
+        ai_digest_views = importlib.import_module("apps.reader.views.ai_digest")
+
+        payload = {"feed_ids": [self.feed.pk], "options": {"unread_only": False}}
+        preview = json.loads(self.client.post(
+            "/reader/ai/digest/preview", data=json.dumps(payload), content_type="application/json"
+        ).content)
+        body = json.dumps(dict(payload, preview_token=preview["preview_token"], client_job_id="same-job"))
+        original_prepare = ai_digest_views._prepare_digest
+        entered = threading.Event()
+        proceed = threading.Event()
+        first_prepare = [True]
+
+        def delayed_prepare(request, data):
+            # Hold the first request after it has claimed the client-job lock,
+            # so the second request is guaranteed to contend for the same job.
+            if first_prepare[0]:
+                first_prepare[0] = False
+                entered.set()
+                proceed.wait(5)
+            return original_prepare(request, data)
+
+        calls = []
+
+        def fake_stream(prompt, system=None, config=None, style="brief"):
+            calls.append(prompt)
+            yield "• 政策：利率保持不变\n"
+
+        results = []
+        errors = []
+
+        def post(client):
+            try:
+                response = client.post(
+                    "/reader/ai/digest/stream", data=body, content_type="application/json"
+                )
+                results.append(sse_events(response))
+            except Exception as exc:  # pragma: no cover - shows up as a failed test
+                errors.append(exc)
+            finally:
+                connections.close_all()
+
+        with patch.object(ai_digest_views, "_prepare_digest", delayed_prepare), \
+                patch.object(ai_summary, "stream_model", fake_stream):
+            first = threading.Thread(target=post, args=(self.client,))
+            first.start()
+            self.assertTrue(entered.wait(5), "first request did not reach prepare")
+            # The lock belongs to the first request before we start the second.
+            lock_key = "ai-digest-client:%s:same-job:lock" % self.user.pk
+            self.assertIsNotNone(cache.get(lock_key))
+            second = threading.Thread(target=post, args=(self.second,))
+            second.start()
+            time.sleep(0.3)
+            proceed.set()
+            first.join(10)
+            second.join(10)
+
+        self.assertFalse(first.is_alive() or second.is_alive(), "concurrent streams did not finish")
+        self.assertEqual(errors, [])
+        self.assertEqual(len(results), 2)
+        for events in results:
+            self.assertEqual(events[-1]["type"], "completed", events[-1])
+        ids = {events[-1]["digest"]["id"] for events in results}
+        self.assertEqual(len(ids), 1)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(AIDigest.objects.filter(user=self.user).count(), 1)

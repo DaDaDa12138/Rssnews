@@ -7469,6 +7469,14 @@ body.NB-density-comfortable {
        the title without stretching to the full pane width. */
     display: grid;
     grid-template-columns: auto auto 1fr;
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    appearance: none;
     align-items: baseline;
     column-gap: var(--nb-space-2);
     padding: var(--nb-space-3) 0;
@@ -7614,8 +7622,14 @@ body.NB-density-comfortable {
 }
 
 .NB-digest-citation {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5em;
+    min-height: 1.5em;
     margin-left: 2px;
+    padding: 0 3px;
+    border-radius: 3px;
     font-size: var(--nb-fs-0, 11px);
     color: var(--nb-accent);
     text-decoration: none;
@@ -7627,9 +7641,15 @@ body.NB-density-comfortable {
     text-decoration: underline;
 }
 
+.NB-digest-citation:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+}
+
 .NB-digest-citation-missing {
     color: var(--nb-meta);
     cursor: help;
+    text-decoration: underline dotted;
 }
 
 .NB-digest-history {

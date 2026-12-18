@@ -2310,7 +2310,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                 if first_title:
                     break
             if first_title:
-                yield {"stage": "delta", "text": first_title[:160]}
+                yield {"stage": "delta", "text": first_title[:160], "flush": True}
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -2403,7 +2403,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
             # the transient stream text when the digest is saved.
             preview = next((note for note in notes.values() if note), "")
             if preview:
-                yield {"stage": "delta", "text": preview[:240]}
+                yield {"stage": "delta", "text": preview[:240], "flush": True}
 
     text = ""
     if not full:

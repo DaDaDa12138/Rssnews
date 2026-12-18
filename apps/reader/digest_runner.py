@@ -440,7 +440,7 @@ def run_digest(digest_id):
                     piece = event.get("text") or ""
                     pending.append(piece)
                     partial_buffer.append(piece)
-                    if sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
+                    if event.get("flush") or sum(len(piece) for piece in pending) >= 120 or time.monotonic() - last_flush >= 0.12:
                         flush_delta()
                 elif stage == "result":
                     result = event.get("result")

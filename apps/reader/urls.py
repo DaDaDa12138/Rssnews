@@ -125,6 +125,7 @@ urlpatterns = [
             name="ai-digest-source-stream"),
     re_path(r"^ai/digest/source/?$", views.ai_digest_source, name="ai-digest-source"),
     re_path(r"^ai/digest/history/?$", views.ai_digest_history, name="ai-digest-history"),
+    re_path(r"^ai/digest/(?P<digest_id>\d+)/items/?$", views.ai_digest_items, name="ai-digest-items"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/events/?$", views.ai_digest_events, name="ai-digest-events"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/cancel/?$", views.ai_digest_cancel, name="ai-digest-cancel"),
     re_path(r"^ai/digest/(?P<digest_id>\d+)/retry/?$", views.ai_digest_retry, name="ai-digest-retry"),

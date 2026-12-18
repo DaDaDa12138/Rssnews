@@ -1157,6 +1157,216 @@ def build_digest_prompt(feed_stories, window_label):
 
 BULLET_LIMIT = 8
 BULLET_LABEL_CHARS = 12
+DIGEST_SCHEMA_VERSION = 2
+DIGEST_MODE_FULL = "full"
+DIGEST_MODE_FAST = "fast"
+DIGEST_MODE_LEGACY = "legacy"
+ITEM_STATUS_SUMMARIZED = "summarized"
+ITEM_STATUS_MISSING = "missing"
+
+
+def full_digest_system_prompt(depth, merge=False, chunk=False):
+    """Structured full-coverage contract: themes + a summary for every input id."""
+    if chunk:
+        return (
+            "You compress a batch of stories from one source for a reader's digest. "
+            "Return ONLY one JSON object, no markdown or prose, in this shape: "
+            '{"notes":"facts, numbers and names the merge can cite, with [[#id]] markers",'
+            '"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}]}. '
+            "Every bracketed input id in this batch must appear exactly once in items; "
+            "never invent ids. Each item summary must state what this article says, not "
+            "repeat its headline, preserve specific entities as [[entity]] markup, and "
+            "contain no citation markers. Keep notes concise and factual."
+        )
+    if merge:
+        return (
+            "You write the overview and themes for a reader's digest using compressed "
+            "batch notes. Return ONLY one JSON object, no markdown or prose, in this "
+            'shape: {"overview":"one short paragraph", "themes":[{"label":"topic",'
+            '"text":"one concrete factual sentence","sources":["input-id"]}]}. '
+            "Write as many distinct themes as the notes support; there is no fixed eight-line "
+            "cap. Every theme must cite only ids present in the notes; never invent an id. "
+            "Mark specific people, organisations and digit-bearing amounts as [[entity]]."
+        )
+    detail = " in-depth" if depth == "detailed" else ""
+    return (
+        f"You write a{detail} full-coverage digest of the articles in this window. "
+        "Return ONLY one JSON object, no markdown or prose, in this shape: "
+        '{"overview":"one short paragraph", "themes":[{"label":"topic",'
+        '"text":"one concrete factual sentence","sources":["input-id"]}],'
+        '"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}]}. '
+        "Every bracketed input id in the prompt must appear exactly once in items; never "
+        "omit or invent an id. Never compress several articles into one item. Item summaries "
+        "must describe that specific article and must not repeat the headline. Themes must "
+        "cover the material, with no fixed eight-line cap, and cite only input ids. Mark "
+        "specific people, organisations and digit-bearing amounts as [[entity]]."
+    )
+
+
+def _extract_json_object(text):
+    """Read the first JSON object from a plain or fenced model answer."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("```"):
+        raw = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw).strip()
+    start = raw.find("{")
+    if start < 0:
+        return None
+    try:
+        obj, _end = json.JSONDecoder().raw_decode(raw[start:])
+    except (ValueError, TypeError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def _clean_item_summary(value):
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    text = CITATION_RE.sub("", text)
+    text = INCOMPLETE_CITATION_RE.sub("", text)
+    text = clean_model_text(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:1600]
+
+
+def _item_entries(raw_items):
+    if isinstance(raw_items, list):
+        for entry in raw_items:
+            if isinstance(entry, str):
+                continue
+            if isinstance(entry, dict):
+                yield entry.get("id") or entry.get("story_hash") or entry.get("hash") or entry.get("story_id") or entry.get("item_id"), entry
+    elif isinstance(raw_items, dict):
+        for key, entry in raw_items.items():
+            if isinstance(entry, str):
+                yield key, {"summary": entry}
+            elif isinstance(entry, dict):
+                yield entry.get("id") or entry.get("story_hash") or entry.get("hash") or key, entry
+
+
+def parse_item_summaries(raw_items, allowed_hashes=None):
+    allowed = set(allowed_hashes) if allowed_hashes is not None else None
+    out = {}
+    for story_id, entry in _item_entries(raw_items):
+        story_id = str(story_id or "").strip().lstrip("#")
+        if not story_id or (allowed is not None and story_id not in allowed):
+            continue
+        if story_id in out:
+            continue
+        summary = _clean_item_summary(
+            entry.get("summary") or entry.get("ai_summary") or entry.get("text") or entry.get("content") or ""
+        )
+        if not summary:
+            continue
+        out[story_id] = {
+            "summary": summary,
+            "status": ITEM_STATUS_SUMMARIZED,
+            "batch_id": entry.get("batch_id") or "",
+        }
+    return out
+
+
+def _sources_from_value(value, allowed):
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, (list, tuple, set)):
+        return []
+    out = []
+    for item in value:
+        story_id = str(item or "").strip().lstrip("#").strip("[] ")
+        if story_id and (allowed is None or story_id in allowed) and story_id not in out:
+            out.append(story_id)
+    return out
+
+
+def _parse_theme_entries(raw, allowed_hashes):
+    bullets = []
+    if isinstance(raw, dict):
+        raw = [{"label": key, "text": value} for key, value in raw.items()]
+    if isinstance(raw, str):
+        parsed, _lines = parse_digest(raw, [], allowed_hashes, limit=None)
+        return parsed
+    for entry in raw or []:
+        if isinstance(entry, str):
+            cleaned, sources = _strip_citations(entry, allowed_hashes)
+            bullet = _parse_bullet(cleaned)
+            if sources:
+                bullet["sources"] = sources
+            if bullet.get("text"):
+                bullets.append(bullet)
+            continue
+        if not isinstance(entry, dict):
+            continue
+        label = str(entry.get("label") or entry.get("topic") or "").strip().strip("*#「」[] ")
+        text = str(entry.get("text") or entry.get("summary") or entry.get("sentence") or "").strip()
+        text, sources = _strip_citations(text, allowed_hashes)
+        extra = _sources_from_value(entry.get("sources") or entry.get("citations") or entry.get("ids"), allowed_hashes)
+        for source in extra:
+            if source not in sources:
+                sources.append(source)
+        if not text:
+            continue
+        if label:
+            bullet = {"label": label[:BULLET_LABEL_CHARS], "text": text}
+        else:
+            bullet = _parse_bullet(text)
+        if sources:
+            bullet["sources"] = sources
+        bullets.append(bullet)
+    return bullets
+
+
+def _parse_structured_final(text, titles, allowed_hashes, allowed_items=None, full=False):
+    limit = None if full else BULLET_LIMIT
+    obj = _extract_json_object(text) if full else None
+    if obj is None:
+        bullets, lines = parse_digest(text, titles, allowed_hashes, limit=limit)
+        return {"overview": text, "bullets": bullets, "lines": lines,
+                "items": {}, "structured": False}
+    overview = obj.get("overview") or obj.get("notes") or obj.get("summary") or ""
+    if not isinstance(overview, str):
+        overview = json.dumps(overview, ensure_ascii=False)
+    themes = obj.get("themes")
+    if themes is None:
+        themes = obj.get("bullets") or []
+    bullets = _parse_theme_entries(themes, allowed_hashes)
+    lines = {}
+    raw_lines = obj.get("lines") or obj.get("sources")
+    if isinstance(raw_lines, dict):
+        by_title = {_title_key(title): title for title in titles if title}
+        for name, sentence in raw_lines.items():
+            cleaned, _sources = _strip_citations(str(sentence or ""), allowed_hashes)
+            matched = _match_title(str(name), by_title)
+            if matched:
+                lines[matched] = cleaned.strip()
+            elif str(name).strip() and cleaned.strip():
+                lines[str(name).strip()] = cleaned.strip()
+    if not bullets and not lines and overview:
+        parsed, parsed_lines = parse_digest(overview, titles, allowed_hashes, limit=limit)
+        if parsed or parsed_lines:
+            bullets, lines = parsed, parsed_lines
+    items = parse_item_summaries(
+        obj.get("items") if "items" in obj else obj.get("summaries"),
+        allowed_items if allowed_items is not None else allowed_hashes,
+    )
+    return {"overview": overview, "bullets": bullets, "lines": lines,
+            "items": items, "structured": True}
+
+
+def _parse_chunk_output(text, allowed_hashes):
+    obj = _extract_json_object(text)
+    if obj is None:
+        return text, {}, False
+    notes = obj.get("notes") or obj.get("overview") or obj.get("summary") or ""
+    if not isinstance(notes, str):
+        notes = json.dumps(notes, ensure_ascii=False)
+    items = parse_item_summaries(obj.get("items") or obj.get("summaries"), allowed_hashes)
+    return notes, items, True
 
 
 def _parse_bullet(line):
@@ -1258,7 +1468,7 @@ def citation_audit(bullets, allowed_hashes):
     }
 
 
-def parse_digest(text, titles, allowed_hashes=None):
+def parse_digest(text, titles, allowed_hashes=None, limit=None):
     """Split the model answer into theme bullets and one line per source.
 
     Models drift, so a line that matches no known source title still becomes a
@@ -1291,7 +1501,9 @@ def parse_digest(text, titles, allowed_hashes=None):
                 if 0 < len(name) <= 40 and cleaned:
                     lines.setdefault(name, cleaned)
                 break
-    return bullets[:BULLET_LIMIT], lines
+    if limit is not None:
+        bullets = bullets[:max(0, int(limit))]
+    return bullets, lines
 
 
 def digest_overview_cached(key):
@@ -1343,7 +1555,7 @@ def plan_chunks(feed_stories):
     return planned
 
 
-def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None):
+def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None, full=False):
     """Run one map chunk with the caller's budget category and job attribution.
 
     ThreadPoolExecutor does not copy contextvars into workers. Without this
@@ -1357,7 +1569,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
         category_token = None
     job_token = set_attempt_job(job_id) if job_id else None
     try:
-        return _chunk_note_inner(group, index, total, window_label, cache_key, refresh)
+        return _chunk_note_inner(group, index, total, window_label, cache_key, refresh, full=full)
     finally:
         if category_token is not None:
             ai_budget.reset_category(category_token)
@@ -1365,7 +1577,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
             reset_attempt_job(job_token)
 
 
-def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
+def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, full=False):
     from django.core.cache import cache
 
     if not refresh:
@@ -1373,12 +1585,13 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh):
         if cached:
             return cached
     prompt = build_chunk_prompt(group, window_label, index + 1, total)
-    text = call_model(prompt, system=DIGEST_CHUNK_SYSTEM_PROMPT, style="digest")
+    system = full_digest_system_prompt("standard", chunk=True) if full else DIGEST_CHUNK_SYSTEM_PROMPT
+    text = call_model(prompt, system=system, style="digest")
     cache.set(cache_key, text, 60 * 30)
     return text
 
 
-def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None):
+def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None, full=False):
     """Read every story in the window, then merge.
 
     One source with a handful of stories is a single call. Anything larger becomes a
@@ -1413,23 +1626,37 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     # window is bigger than a single call can hold.
     single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
 
+    item_summaries = {}
     if single_call:
         prompt = build_digest_prompt(feed_stories, window_label)
-        system = _digest_system_prompt(depth)
+        system = full_digest_system_prompt(depth) if full else _digest_system_prompt(depth)
         text = call_model(prompt, system=system, style="digest")
         if progress:
             progress(1, 1)
-        bullets, lines = parse_digest(text, titles, allowed_hashes)
+        if full:
+            parsed = _parse_structured_final(text, titles, allowed_hashes, full=True)
+            overview = parsed["overview"]
+            bullets, lines = parsed["bullets"], parsed["lines"]
+            item_summaries = parsed["items"]
+        else:
+            overview = text
+            bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
         notes = {}
         done = 0
         jobs = []
+        batch_hashes = {}
         for group in planned:
             for index in range(len(group["chunks"])):
                 batch = {**group, "stories": group["chunks"][index]}
                 chunk_key = f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"
+                batch_hashes[(group["feed_id"], index)] = {
+                    getattr(story, "story_hash", "")
+                    for story in group["chunks"][index]
+                    if getattr(story, "story_hash", "")
+                }
                 jobs.append((group, index, batch, chunk_key))
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
@@ -1443,18 +1670,38 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                     refresh,
                     category,
                     _ATTEMPT_JOB.get(),
+                    full,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
             for future in as_completed(futures):
                 feed_id, index = futures[future]
-                notes[(feed_id, index)] = future.result()
+                raw = future.result()
+                if full:
+                    note, found, _structured = _parse_chunk_output(raw, batch_hashes[(feed_id, index)])
+                    notes[(feed_id, index)] = note
+                    for story_id, row in found.items():
+                        if story_id not in item_summaries:
+                            item_summaries[story_id] = {
+                                "summary": row["summary"],
+                                "status": row["status"],
+                                "batch_id": f"{feed_id}:{index}",
+                            }
+                else:
+                    notes[(feed_id, index)] = raw
                 done += 1
                 if progress:
                     progress(done, total_batches)
         prompt = build_merge_prompt(planned, notes, window_label)
-        text = call_model(prompt, system=_digest_system_prompt(depth, merge=True), style="digest")
-        bullets, lines = parse_digest(text, titles, allowed_hashes)
+        system = full_digest_system_prompt(depth, merge=True) if full else _digest_system_prompt(depth, merge=True)
+        text = call_model(prompt, system=system, style="digest")
+        if full:
+            parsed = _parse_structured_final(text, titles, allowed_hashes, allowed_items=set(), full=True)
+            overview = parsed["overview"]
+            bullets, lines = parsed["bullets"], parsed["lines"]
+        else:
+            overview = text
+            bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
 
     sent_hashes = [
         story.story_hash
@@ -1463,10 +1710,13 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         if getattr(story, "story_hash", "")
     ]
     result = {
-        "overview": text,
+        "overview": overview,
         "bullets": bullets,
         "lines": lines,
-        "fallback": not bullets and not lines,
+        "fallback": not bullets and not lines and not item_summaries,
+        "schema_version": DIGEST_SCHEMA_VERSION if full else 1,
+        "digest_mode": DIGEST_MODE_FULL if full else DIGEST_MODE_LEGACY,
+        "item_summaries": item_summaries,
         "batches": 1 if single_call else total_batches,
         "sent": {
             "sent_story_hashes": sent_hashes,
@@ -1773,20 +2023,35 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
     return text
 
 
-def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=None):
-    bullets, lines = parse_digest(text, titles, allowed_hashes)
+def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=None,
+                    full=False, allowed_items=None):
+    if full:
+        parsed = _parse_structured_final(
+            text, titles, allowed_hashes,
+            allowed_items=allowed_hashes if allowed_items is None else allowed_items,
+            full=True,
+        )
+        overview = parsed["overview"]
+        bullets, lines, items = parsed["bullets"], parsed["lines"], parsed["items"]
+    else:
+        overview = text
+        bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
+        items = {}
     return {
-        "overview": text,
+        "overview": overview,
         "bullets": bullets,
         "lines": lines,
-        "fallback": not bullets and not lines,
+        "fallback": not bullets and not lines and not items,
+        "schema_version": DIGEST_SCHEMA_VERSION if full else 1,
+        "digest_mode": DIGEST_MODE_FULL if full else DIGEST_MODE_LEGACY,
+        "item_summaries": items,
         "batches": batches,
         "finish_reason": finish_reason,
         "partial": finish_reason == "length",
     }
 
 
-def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None):
+def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None, full=False):
     """Same map-reduce as summarize_overview, yielding events while text arrives.
 
     Events: {"stage": "progress", done, total} while batches are read,
@@ -1820,10 +2085,12 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
     single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
 
+    item_summaries = {}
+    batch_hashes = {}
     if single_call:
         yield {"stage": "progress", "done": 0, "total": 1}
         prompt = build_digest_prompt(feed_stories, window_label)
-        system = _digest_system_prompt(depth)
+        system = full_digest_system_prompt(depth) if full else _digest_system_prompt(depth)
     else:
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -1833,6 +2100,11 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
         for group in planned:
             for index in range(len(group["chunks"])):
                 batch = {**group, "stories": group["chunks"][index]}
+                batch_hashes[(group["feed_id"], index)] = {
+                    getattr(story, "story_hash", "")
+                    for story in group["chunks"][index]
+                    if getattr(story, "story_hash", "")
+                }
                 jobs.append((group, index, batch, f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"))
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
@@ -1846,25 +2118,69 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                     refresh,
                     category,
                     _ATTEMPT_JOB.get(),
+                    full,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
             for future in as_completed(futures):
                 feed_id, index = futures[future]
-                notes[(feed_id, index)] = future.result()
+                raw = future.result()
+                if full:
+                    note, found, _structured = _parse_chunk_output(raw, batch_hashes[(feed_id, index)])
+                    notes[(feed_id, index)] = note
+                    for story_id, row in found.items():
+                        if story_id not in item_summaries:
+                            item_summaries[story_id] = {
+                                "summary": row["summary"],
+                                "status": row["status"],
+                                "batch_id": f"{feed_id}:{index}",
+                            }
+                else:
+                    notes[(feed_id, index)] = raw
                 done += 1
                 yield {"stage": "progress", "done": done, "total": total_batches}
-        prompt, system = build_merge_prompt(planned, notes, window_label), _digest_system_prompt(depth, merge=True)
+        prompt = build_merge_prompt(planned, notes, window_label)
+        system = full_digest_system_prompt(depth, merge=True) if full else _digest_system_prompt(depth, merge=True)
 
     text = ""
-    for delta in stream_model(prompt, system=system, style="digest"):
-        text += delta
-        yield {"stage": "delta", "text": delta}
+    if not full:
+        for delta in stream_model(prompt, system=system, style="digest"):
+            text += delta
+            yield {"stage": "delta", "text": delta}
+        json_mode = False
+    else:
+        json_mode = None
+        prefix = ""
+        for delta in stream_model(prompt, system=system, style="digest"):
+            text += delta
+            if json_mode is False:
+                yield {"stage": "delta", "text": delta}
+                continue
+            if json_mode is None:
+                prefix += delta
+                stripped = prefix.lstrip()
+                if not stripped:
+                    continue
+                if stripped.startswith("{") or stripped.startswith("```"):
+                    json_mode = True
+                    continue
+                json_mode = False
+                yield {"stage": "delta", "text": prefix}
+                prefix = ""
+            # JSON mode suppresses raw object fragments until the parsed overview
+            # is available; plain-text fallbacks keep streaming as before.
 
     result = _digest_payload(
         text, titles, 1 if single_call else total_batches, last_finish_reason(),
-        allowed_hashes=allowed_hashes,
+        allowed_hashes=allowed_hashes, full=full,
+        allowed_items=allowed_hashes if single_call else set(),
     )
+    if full and json_mode is True and result.get("item_summaries"):
+        for story_id, row in item_summaries.items():
+            if story_id not in result["item_summaries"]:
+                result["item_summaries"][story_id] = row
+    if full and json_mode is True and result.get("overview"):
+        yield {"stage": "delta", "text": result["overview"]}
     cache.set(cache_key, result, 60 * 30)
     yield {"stage": "result", "result": result}
 

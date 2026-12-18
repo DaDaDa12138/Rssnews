@@ -1732,6 +1732,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             story_hash: story_hash
         }, function (data) {
             story.set('original_text', data.original_text);
+            story.set('original_text_meta', data.original_text_meta || {});
             story.set('image_urls', data.image_urls);
             story.set('secure_image_urls', data.secure_image_urls);
             callback(data);

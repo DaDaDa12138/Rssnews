@@ -4034,6 +4034,25 @@ class AIDigest(models.Model):
         indexes = [models.Index(fields=["user", "-created_at"])]
 
     def summary_dict(self):
+        opts = self.options or {}
+        mode = opts.get("digest_mode") or "legacy"
+        try:
+            schema = int(opts.get("schema_version") or (2 if mode in ("full", "fast") else 1))
+        except (TypeError, ValueError):
+            schema = 1
+        bullets = self.bullets or []
+        coverage = opts.get("coverage")
+        if not isinstance(coverage, dict):
+            coverage = {
+                "matched": self.story_count or 0,
+                "listed": self.story_count or 0,
+                "eligible": self.story_count or 0,
+                "submitted": 0,
+                "valid": 0,
+                "themes": len(bullets),
+                "historical_input_verified": False,
+            }
+        items = opts.get("items") if schema >= 2 and isinstance(opts.get("items"), list) else []
         return {
             "id": self.pk,
             "created_at": self.created_at.isoformat(),
@@ -4041,9 +4060,17 @@ class AIDigest(models.Model):
             "feed_count": len(self.feed_ids or []),
             "story_count": self.story_count,
             "overview": self.overview,
-            "bullets": self.bullets or [],
+            "bullets": bullets,
+            "themes": bullets,
             "sections": self.sections or [],
-            "options": {key: value for key, value in (self.options or {}).items() if key != "manifest"},
+            "schema_version": schema,
+            "digest_mode": mode,
+            "coverage": coverage,
+            "items": items,
+            "options": {
+                key: value for key, value in opts.items()
+                if key not in ("manifest", "items", "coverage_input")
+            },
             "input_kind": self.input_kind,
             "input_count": len((self.input_manifest or {}).get("story_hashes") or []),
             "input_truncated": bool((self.input_manifest or {}).get("truncated")),

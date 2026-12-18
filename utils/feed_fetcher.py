@@ -243,6 +243,13 @@ class FetchFeed:
         self.options = options
         self.fpf = None
         self.raw_feed = None
+        self.route_profile = getattr(self.feed, "route_profile", None)
+
+    def _safe_get(self, url, **kwargs):
+        return safe_requests_get(url, route_profile=self.route_profile, **kwargs)
+
+    def _safe_http2_get(self, url, **kwargs):
+        return safe_http2_get(url, route_profile=self.route_profile, **kwargs)
 
     def openrss_corrected_address(self, address):
         """Rewrite a legacy Open RSS preview address to its actual /feed/ form.
@@ -453,7 +460,7 @@ class FetchFeed:
                     headers["A-IM"] = "feed"
                 upgraded_to_https = False
                 try:
-                    raw_feed = safe_requests_get(address, headers=headers, timeout=15)
+                    raw_feed = self._safe_get(address, headers=headers, timeout=15)
                 except (UnsafeUrlError, requests.adapters.ConnectionError, TimeoutError):
                     raw_feed = None
                 refused_http1 = raw_feed is not None and raw_feed.status_code == 426
@@ -462,7 +469,7 @@ class FetchFeed:
                 plain_http_address = address.startswith("http://") and not self.options.get("archive_page")
                 # The direct retries further down switch to HTTP/2 once the site has answered
                 # over it, or each of them would get the same 426 and hide the real status.
-                direct_get = safe_requests_get
+                direct_get = self._safe_get
                 retry_address = self.feed.feed_address
                 if refused_http1 and not plain_http_address and raw_feed.url.startswith("https://"):
                     # Forum #13858: dumbingofage.com answers every HTTP/1.1 request with 426
@@ -475,8 +482,8 @@ class FetchFeed:
                     # since a 426 on plain http is the server asking for TLS.
                     # utils/feed_fetcher.py
                     try:
-                        raw_feed = safe_http2_get(address, headers=headers, timeout=15)
-                        direct_get = safe_http2_get
+                        raw_feed = self._safe_http2_get(address, headers=headers, timeout=15)
+                        direct_get = self._safe_http2_get
                         logging.debug(
                             "   ---> [%-30s] ~FBHTTP/1.1 refused with 426, retry over %s answered %s"
                             % (
@@ -507,7 +514,7 @@ class FetchFeed:
                         for name, value in headers.items()
                         if name not in ("If-None-Match", "If-Modified-Since", "A-IM")
                     }
-                    fetch_https = safe_http2_get if refused_http1 else safe_requests_get
+                    fetch_https = self._safe_http2_get if refused_http1 else self._safe_get
                     try:
                         https_feed = fetch_https(https_address, headers=probe_headers, timeout=15)
                     except (UnsafeUrlError, requests.RequestException, TimeoutError):
@@ -534,7 +541,7 @@ class FetchFeed:
                             # https copy over HTTP/2. Its address is saved only when a retry
                             # there parses to a feed with stories, see the upgraded_to_https
                             # gate below.
-                            direct_get = safe_http2_get
+                            direct_get = self._safe_http2_get
                             retry_address = https_address
                             address = https_address
                             upgraded_to_https = True
@@ -746,7 +753,7 @@ class FetchFeed:
                 # intranet after our pre-flight check passed. Fetch the bytes ourselves
                 # and parse those. utils/feed_fetcher.py
                 if _is_http_url(address):
-                    response = safe_requests_get(address, timeout=15)
+                    response = self._safe_get(address, timeout=15)
                     self.fpf = feedparser.parse(response.content, response_headers=response.headers)
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
@@ -761,7 +768,7 @@ class FetchFeed:
                     "   ***> [%-30s] ~FRTurning off headers: %s" % (self.feed.log_title[:30], address)
                 )
                 if _is_http_url(address):
-                    response = safe_requests_get(address, timeout=15)
+                    response = self._safe_get(address, timeout=15)
                     self.fpf = feedparser.parse(response.content, response_headers=response.headers)
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
@@ -845,7 +852,7 @@ class FetchFeed:
         # incorrectly marked forbidden because the browser UA triggered a
         # bot challenge (e.g., Anubis), while the plain feed fetcher UA works fine.
         try:
-            plain_resp = safe_requests_get(
+            plain_resp = self._safe_get(
                 self.feed.feed_address,
                 headers=self.feed.fetch_headers(plain=True),
                 timeout=15,

@@ -1,7 +1,12 @@
+import base64
+import gzip
+import http.client
 import ipaddress
 import logging
 import os
 import socket
+import ssl
+import zlib
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -203,6 +208,7 @@ def safe_requests_request(method, url, **kwargs):
     # body cap, and both must travel with the request rather than be re-derived.
     allowed_networks = kwargs.pop("allowed_networks", None)
     max_bytes = kwargs.pop("max_bytes", None)
+    route_profile = kwargs.pop("route_profile", None)
     url = validate_public_url(url, allowed_networks=allowed_networks)
 
     # validate_public_url resolves the hostname, but the HTTP client resolves it again
@@ -218,10 +224,21 @@ def safe_requests_request(method, url, **kwargs):
     if forced_stream:
         kwargs["stream"] = True
 
+    def request_once(method, target_url, **request_kwargs):
+        request_kwargs.pop("allow_redirects", None)
+        if route_profile is not None:
+            return _proxy_route_request(
+                method, target_url, route_profile, max_bytes=max_bytes,
+                allowed_networks=allowed_networks, **request_kwargs
+            )
+        return _browser_request(
+            method, target_url, allow_redirects=False, max_bytes=max_bytes,
+            allowed_networks=allowed_networks, **request_kwargs
+        )
+
     if not allow_redirects:
-        response = _browser_request(
-            method, url, allow_redirects=False, max_bytes=max_bytes,
-            allowed_networks=allowed_networks, **kwargs
+        response = request_once(
+            method, url, allow_redirects=False, **kwargs
         )
         _verify_peer_address(response, url, allowed_networks=allowed_networks)
         if forced_stream:
@@ -234,9 +251,8 @@ def safe_requests_request(method, url, **kwargs):
     request_kwargs = dict(kwargs)
 
     for _ in range(max_redirects + 1):
-        response = _browser_request(
-            current_method, current_url, allow_redirects=False, max_bytes=max_bytes,
-            allowed_networks=allowed_networks, **request_kwargs
+        response = request_once(
+            current_method, current_url, allow_redirects=False, **request_kwargs
         )
         _verify_peer_address(response, current_url, allowed_networks=allowed_networks)
         if forced_stream:
@@ -283,7 +299,7 @@ def safe_requests_request(method, url, **kwargs):
     raise requests.TooManyRedirects("Exceeded %s redirects for %s" % (max_redirects, url))
 
 
-def safe_http2_get(url, headers=None, timeout=15, max_redirects=MAX_REDIRECTS):
+def safe_http2_get(url, headers=None, timeout=15, max_redirects=MAX_REDIRECTS, route_profile=None):
     """GET a URL that may require HTTP/2, without giving up connection pinning.
 
     The original implementation used httpx because plain requests only speaks
@@ -295,6 +311,11 @@ def safe_http2_get(url, headers=None, timeout=15, max_redirects=MAX_REDIRECTS):
     still checks the peer address after connecting and refuses a private one.
     utils/url_safety.py
     """
+    if route_profile is not None:
+        return safe_requests_request(
+            "GET", url, headers=headers, timeout=timeout, max_redirects=max_redirects,
+            route_profile=route_profile,
+        )
     if curl_cffi_requests is not None and _impersonate_target():
         return safe_requests_request(
             "GET", url, headers=headers, timeout=timeout, max_redirects=max_redirects
@@ -475,3 +496,157 @@ def _validate_public_ip(address, allowed_networks=None):
         or address.is_unspecified
     ):
         raise UnsafeUrlError("%s %s" % (BLOCKED_PRIVATE_URL_MESSAGE, address))
+
+
+class ProxyRouteError(requests.ConnectionError):
+    pass
+
+
+def _profile_value(profile, name, default=None):
+    if isinstance(profile, dict):
+        return profile.get(name, default)
+    return getattr(profile, name, default)
+
+
+def _proxy_route_config(profile):
+    """Validate an admin-configured route before any socket is opened."""
+    if profile is None:
+        raise ProxyRouteError("No proxy route profile configured.")
+    if not _profile_value(profile, "enabled", True):
+        raise ProxyRouteError("The selected proxy route is disabled.")
+    kind = _profile_value(profile, "kind", "http_connect")
+    if kind != "http_connect":
+        raise ProxyRouteError("Only HTTP CONNECT proxy routes are supported.")
+    host = (_profile_value(profile, "proxy_host", "") or "").strip()
+    try:
+        port = int(_profile_value(profile, "proxy_port", 0) or 0)
+    except (TypeError, ValueError):
+        port = 0
+    if not host or not (0 < port <= 65535):
+        raise ProxyRouteError("The selected proxy route is incomplete.")
+    username = _profile_value(profile, "username", "") or ""
+    secret_env = (_profile_value(profile, "secret_env", "") or "").strip()
+    password = os.environ.get(secret_env, "") if secret_env else ""
+    if username and not password:
+        raise ProxyRouteError("The selected proxy route has no configured secret.")
+    return {
+        "name": _profile_value(profile, "name", "proxy"),
+        "host": host,
+        "port": port,
+        "username": username,
+        "password": password,
+    }
+
+
+def _proxy_tunnel_socket(config, target_host, target_port, target_ip, timeout):
+    """Open an HTTP CONNECT tunnel to the validated target IP.
+
+    The target address is pinned to the public IP validated above; the proxy is
+    never asked to resolve the target hostname. TLS is still negotiated with the
+    target hostname for SNI and certificate verification.
+    """
+    try:
+        raw = socket.create_connection((config["host"], config["port"]), timeout=timeout)
+    except OSError as e:
+        raise ProxyRouteError("Could not connect to the proxy route: %s" % e) from e
+    raw.settimeout(timeout)
+    try:
+        lines = [
+            "CONNECT %s:%s HTTP/1.1" % (target_ip, target_port),
+            "Host: %s:%s" % (target_ip, target_port),
+        ]
+        if config.get("username"):
+            token = base64.b64encode(
+                ("%s:%s" % (config["username"], config.get("password", ""))).encode("utf-8")
+            ).decode("ascii")
+            lines.append("Proxy-Authorization: Basic %s" % token)
+        raw.sendall(("\r\n".join(lines) + "\r\n\r\n").encode("ascii"))
+        received = b""
+        while b"\r\n\r\n" not in received and len(received) < 16384:
+            chunk = raw.recv(4096)
+            if not chunk:
+                break
+            received += chunk
+        header = received.split(b"\r\n\r\n", 1)[0]
+        first_line = header.split(b"\r\n", 1)[0]
+        if b" 200" not in first_line:
+            raise ProxyRouteError("The proxy refused CONNECT: %s" % first_line.decode("latin-1", "replace"))
+        return raw
+    except Exception:
+        raw.close()
+        raise
+
+
+def _proxy_route_request(method, url, profile, max_bytes=None, allowed_networks=None,
+                         headers=None, timeout=15, **kwargs):
+    """Perform one bounded HTTP(S) request through an explicit CONNECT route.
+
+    No environment proxy, no direct fallback, no TLS verification disablement.
+    The target is validated and pinned to an IP before CONNECT is sent.
+    """
+    config = _proxy_route_config(profile)
+    host, port, addresses = resolve_public_address(url, allowed_networks=allowed_networks)
+    if not addresses:
+        raise ProxyRouteError("No validated target address.")
+    target_ip = str(addresses[0])
+    parsed = urlparse(url)
+    sock = _proxy_tunnel_socket(config, host, port, target_ip, timeout)
+    conn = None
+    try:
+        if parsed.scheme == "https":
+            context = ssl.create_default_context()
+            sock = context.wrap_socket(sock, server_hostname=host)
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
+        conn.sock = sock
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+        request_headers = dict(headers or {})
+        request_headers["Host"] = host if port in (80, 443) else "%s:%s" % (host, port)
+        request_headers.setdefault("Connection", "close")
+        conn.request(method, path, headers=request_headers)
+        upstream = conn.getresponse()
+        if max_bytes:
+            body = upstream.read(int(max_bytes) + 1)
+            if len(body) > int(max_bytes):
+                raise ProxyRouteError("The proxy response exceeded the configured size limit.")
+        else:
+            body = upstream.read()
+        encoding = (upstream.getheader("Content-Encoding") or "").lower()
+        if encoding == "gzip":
+            body = gzip.decompress(body)
+        elif encoding == "deflate":
+            try:
+                body = zlib.decompress(body)
+            except zlib.error:
+                body = zlib.decompress(body, -zlib.MAX_WBITS)
+        if max_bytes and len(body) > int(max_bytes):
+            raise ProxyRouteError("The proxy response exceeded the configured size limit.")
+        response = requests.Response()
+        response.status_code = upstream.status
+        response.reason = upstream.reason
+        response.headers = CaseInsensitiveDict(
+            (key, value) for key, value in upstream.getheaders()
+        )
+        response._content = body
+        response._content_consumed = True
+        response.url = url
+        response.encoding = get_encoding_from_headers(response.headers)
+        response._peer_ip = target_ip
+        response._route_profile = config["name"]
+        return response
+    except ProxyRouteError:
+        raise
+    except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+        raise ProxyRouteError("Proxy route failed: %s" % e) from e
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        else:
+            try:
+                sock.close()
+            except Exception:
+                pass

@@ -292,6 +292,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
         this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown($(this).attr('data-doc-scope')); });
         this.$el.on('click', '.NB-digest-download', function () { self.download_markdown($(this).attr('data-doc-scope')); });
+        this.$el.on('click', '.NB-digest-result-tab', function () { self.switch_result_tab($(this)); });
+        this.$el.on('click', '.NB-digest-items-page', function () {
+            var $doc = $(this).closest('.NB-digest-doc');
+            $doc.data('item-page', parseInt($(this).attr('data-item-page'), 10) || 1);
+            self.draw_items($doc);
+        });
+        this.$el.on('change', '.NB-digest-items-status', function () {
+            var $doc = $(this).closest('.NB-digest-doc');
+            $doc.data('item-status', $(this).val() || 'all').data('item-page', 1);
+            self.draw_items($doc);
+        });
+        this.$el.on('input', '.NB-digest-items-search', function () {
+            var $doc = $(this).closest('.NB-digest-doc');
+            $doc.data('item-query', $(this).val() || '').data('item-page', 1);
+            self.draw_items($doc);
+        });
         this.$el.on('click', '.NB-digest-regenerate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-latest', function () {
             self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
@@ -1802,7 +1818,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var result_mode = (payload.options && (payload.options.depth || payload.options.length)) || '';
         var $tool_children = [];
         var has_overview = !!(payload.overview && String(payload.overview).trim().length);
-        var can_export = !!(bullets.length || has_overview);
+        var can_export = !!(bullets.length || has_overview || (payload.items || []).length);
         if (is_history) {
             $tool_children.push($.make('button', {
                 type: 'button', className: 'NB-digest-history-back'
@@ -1861,9 +1877,27 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
 
         var $summary = $.make('div', { className: 'NB-digest-summary' }, [$overview]);
-        var $doc = $.make('div', { className: 'NB-digest-doc' }, [$tools]);
-        var coverage = payload.options && payload.options.coverage;
-        if (coverage) {
+        var $doc = $.make('div', {
+            className: 'NB-digest-doc',
+            'data-doc-scope': is_history ? 'history' : 'active'
+        }, [$tools]);
+        var coverage = payload.coverage || (payload.options && payload.options.coverage);
+        if (payload.coverage) {
+            var cov = payload.coverage;
+            var cov_parts = [interpolate(gettext('%(valid)s of %(matched)s articles summarized'), {
+                valid: cov.valid || 0, matched: cov.matched || 0
+            }, true)];
+            if (cov.submitted != null) {
+                cov_parts.push(interpolate(gettext('%(submitted)s submitted'), { submitted: cov.submitted }, true));
+            }
+            if (cov.themes != null) {
+                cov_parts.push(interpolate(gettext('%(themes)s themes'), { themes: cov.themes }, true));
+            }
+            if (payload.digest_mode === 'fast') cov_parts.push(gettext('Fast mode'));
+            if (payload.model) cov_parts.push(payload.model);
+            $doc.append($.make('div', { className: 'NB-digest-run-meta NB-digest-coverage-line' },
+                cov_parts.join(' · ')));
+        } else if (coverage) {
             var sent = coverage.sent || 0;
             var picked = coverage.picked || 0;
             var skipped = Math.max(0, picked - sent);
@@ -1880,7 +1914,56 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else if (payload.model) {
             $doc.append($.make('div', { className: 'NB-digest-run-meta' }, payload.model));
         }
-        $doc.append($summary);
+        var is_legacy = payload.digest_mode === 'legacy' || (!payload.items && (payload.schema_version || 1) < 2);
+        var items = payload.items || [];
+        if (is_legacy) {
+            $doc.append($.make('div', { className: 'NB-digest-legacy-banner' },
+                gettext('Legacy digest: this saved summary has no per-article coverage and was not regenerated.')));
+            $doc.append($summary);
+        } else {
+            var $result_tabs = $.make('div', {
+                className: 'NB-digest-result-tabs', role: 'tablist',
+                'aria-label': gettext('Digest view')
+            });
+            $result_tabs.append($.make('button', {
+                type: 'button', className: 'NB-digest-result-tab NB-active',
+                role: 'tab', 'aria-selected': 'true', 'data-result-tab': 'themes'
+            }, gettext('Themes')));
+            $result_tabs.append($.make('button', {
+                type: 'button', className: 'NB-digest-result-tab',
+                role: 'tab', 'aria-selected': 'false', 'data-result-tab': 'articles'
+            }, interpolate(gettext('Articles (%(count)s)'), { count: items.length }, true)));
+            var $themes_panel = $.make('div', {
+                className: 'NB-digest-tab-panel', 'data-result-panel': 'themes',
+                role: 'tabpanel'
+            }, [$summary]);
+            var $articles_panel = $.make('div', {
+                className: 'NB-digest-tab-panel NB-digest-articles NB-hidden',
+                'data-result-panel': 'articles', role: 'tabpanel'
+            }, [
+                $.make('div', { className: 'NB-digest-items-toolbar' }, [
+                    $.make('input', {
+                        type: 'search', className: 'NB-digest-items-search',
+                        placeholder: gettext('Search articles'),
+                        'aria-label': gettext('Search articles')
+                    }),
+                    $.make('select', {
+                        className: 'NB-digest-items-status',
+                        'aria-label': gettext('Article summary status')
+                    }, [
+                        $.make('option', { value: 'all' }, gettext('All articles')),
+                        $.make('option', { value: 'summarized' }, gettext('Summarized')),
+                        $.make('option', { value: 'not_requested' }, gettext('Not summarized')),
+                        $.make('option', { value: 'missing' }, gettext('Missing summary')),
+                        $.make('option', { value: 'failed' }, gettext('Failed'))
+                    ]),
+                    $.make('span', { className: 'NB-digest-items-count' })
+                ]),
+                $.make('div', { className: 'NB-digest-items-list' }),
+                $.make('div', { className: 'NB-digest-items-pager' })
+            ]);
+            $doc.append($result_tabs, $themes_panel, $articles_panel);
+        }
         if (info.cancelled) {
             $doc.prepend($.make('div', { className: 'NB-digest-cancelled-warning' },
                 bullets.length || payload.overview
@@ -1900,8 +1983,123 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }, true)),
             $sources
         ]);
-        $doc.append($source_details);
+        if (is_legacy) {
+            $doc.append($source_details);
+        } else {
+            $doc.find('[data-result-panel="themes"]').append($source_details);
+        }
         $target.empty().append($doc);
+        if (!is_legacy) this.draw_items($doc);
+    },
+
+    item_status_label: function (status) {
+        return {
+            summarized: gettext('Summarized'),
+            not_requested: gettext('Not summarized (fast mode)'),
+            missing: gettext('Missing summary'),
+            failed: gettext('Failed')
+        }[status] || status || gettext('Missing summary');
+    },
+
+    switch_result_tab: function ($tab) {
+        var $doc = $tab.closest('.NB-digest-doc');
+        var name = $tab.attr('data-result-tab');
+        $doc.find('.NB-digest-result-tab').each(function () {
+            var active = $(this).attr('data-result-tab') === name;
+            $(this).toggleClass('NB-active', active).attr('aria-selected', active ? 'true' : 'false');
+        });
+        $doc.find('.NB-digest-tab-panel').each(function () {
+            $(this).toggleClass('NB-hidden', $(this).attr('data-result-panel') !== name);
+        });
+        if (name === 'articles') this.draw_items($doc);
+    },
+
+    draw_items: function ($doc) {
+        var self = this;
+        var scope = $doc.attr('data-doc-scope') || 'active';
+        var payload = scope === 'history' ? this.history_result : this.result;
+        if (!payload) return;
+        var items = payload.items || [];
+        var status = $doc.data('item-status') || 'all';
+        var query = String($doc.data('item-query') || '').trim().toLowerCase();
+        var filtered = _.filter(items, function (item) {
+            if (status !== 'all' && item.status !== status) return false;
+            if (!query) return true;
+            var haystack = [item.title, item.feed_title, item.ai_summary, item.source_excerpt]
+                .join(' ').toLowerCase();
+            return haystack.indexOf(query) !== -1;
+        });
+        var page_size = 25;
+        var pages = Math.max(1, Math.ceil(filtered.length / page_size));
+        var page = Math.max(1, Math.min(pages, parseInt($doc.data('item-page'), 10) || 1));
+        $doc.data('item-page', page);
+        var start = (page - 1) * page_size;
+        var slice = filtered.slice(start, start + page_size);
+        var citations = this.citation_index(payload);
+        var $list = $doc.find('.NB-digest-items-list').empty();
+        var $count = $doc.find('.NB-digest-items-count').empty();
+        var $pager = $doc.find('.NB-digest-items-pager').empty();
+        if (!items.length) {
+            $list.append($.make('p', { className: 'NB-digest-empty' }, gettext('No article summaries were saved for this digest.')));
+        } else if (!filtered.length) {
+            $list.append($.make('p', { className: 'NB-digest-empty' }, gettext('No articles match this filter.')));
+        }
+        if (filtered.length) {
+            $count.text(interpolate(gettext('Showing %(from)s–%(to)s of %(total)s'), {
+                from: start + 1, to: Math.min(filtered.length, start + page_size), total: filtered.length
+            }, true));
+        } else {
+            $count.text(interpolate(gettext('%(total)s articles'), { total: items.length }, true));
+        }
+        _.each(slice, function (item) {
+            var href = self.safe_url(item.permalink);
+            var $title;
+            if (href) {
+                $title = $.make('a', {
+                    className: 'NB-digest-item-title', href: href,
+                    target: '_blank', rel: 'noopener noreferrer'
+                }, item.title || '—');
+            } else {
+                $title = $.make('span', { className: 'NB-digest-item-title' }, item.title || '—');
+            }
+            var $row = $.make('article', {
+                className: 'NB-digest-item NB-digest-item-' + (item.status || 'missing')
+            });
+            $row.append($.make('div', { className: 'NB-digest-item-head' }, [
+                $title,
+                $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status))
+            ]));
+            var meta = [];
+            if (item.feed_title) meta.push(item.feed_title);
+            if (item.date) meta.push(self.format_history_time(item.date));
+            if (meta.length) {
+                $row.append($.make('div', { className: 'NB-digest-item-meta' }, meta.join(' · ')));
+            }
+            if (item.ai_summary) {
+                var $summary = $.make('div', { className: 'NB-digest-item-summary' });
+                $summary.html(self.document_html(item.ai_summary, citations));
+                $row.append($summary);
+            }
+            if (item.source_excerpt) {
+                $row.append($.make('details', { className: 'NB-digest-item-source' }, [
+                    $.make('summary', {}, gettext('Source excerpt')),
+                    $.make('p', {}, item.source_excerpt)
+                ]));
+            }
+            $list.append($row);
+        });
+        if (filtered.length > page_size) {
+            $pager.append($.make('button', {
+                type: 'button', className: 'NB-digest-items-page NB-digest-items-prev',
+                'data-item-page': page - 1, disabled: page <= 1 ? 'disabled' : null
+            }, gettext('Previous')));
+            $pager.append($.make('span', { className: 'NB-digest-items-page-label' },
+                interpolate(gettext('Page %(page)s of %(pages)s'), { page: page, pages: pages }, true)));
+            $pager.append($.make('button', {
+                type: 'button', className: 'NB-digest-items-page NB-digest-items-next',
+                'data-item-page': page + 1, disabled: page >= pages ? 'disabled' : null
+            }, gettext('Next')));
+        }
     },
 
     citation_index: function (payload) {
@@ -2311,7 +2509,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
         var payload = scope === 'history' ? this.history_result : this.result;
         if (!payload) return '';
-        if (!(payload.bullets || []).length && !payload.overview) return '';
+        if (!(payload.bullets || []).length && !payload.overview && !(payload.items || []).length) return '';
         var lines = ['# ' + gettext('AI digest'), ''];
         var clean = function (value) {
             return $('<div>').html(String(value || '')).text();
@@ -2342,15 +2540,29 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (run_options.length) {
             lines.push('**' + gettext('Length') + ':** ' + (length_labels[run_options.length] || clean(run_options.length)));
         }
-        var coverage = payload.options && payload.options.coverage;
-        if (coverage) {
-            var sent = coverage.sent || 0;
-            var picked = coverage.picked || 0;
-            var skipped = Math.max(0, picked - sent);
-            var coverage_text = interpolate(gettext('Sent %(sent)s of %(picked)s picked stories'),
-                { sent: sent, picked: picked }, true);
-            if (skipped) coverage_text += ' · ' + interpolate(gettext('%(skipped)s skipped'), { skipped: skipped }, true);
+        if (payload.coverage) {
+            var cov = payload.coverage;
+            var coverage_text = interpolate(gettext('%(valid)s of %(matched)s articles summarized'), {
+                valid: cov.valid || 0, matched: cov.matched || 0
+            }, true);
+            if (cov.submitted != null) {
+                coverage_text += ' · ' + interpolate(gettext('%(submitted)s submitted'), { submitted: cov.submitted }, true);
+            }
+            if (cov.themes != null) {
+                coverage_text += ' · ' + interpolate(gettext('%(themes)s themes'), { themes: cov.themes }, true);
+            }
             lines.push('**' + gettext('Coverage') + ':** ' + coverage_text);
+        } else {
+            var coverage = payload.options && payload.options.coverage;
+            if (coverage) {
+                var sent = coverage.sent || 0;
+                var picked = coverage.picked || 0;
+                var skipped = Math.max(0, picked - sent);
+                var legacy_coverage_text = interpolate(gettext('Sent %(sent)s of %(picked)s picked stories'),
+                    { sent: sent, picked: picked }, true);
+                if (skipped) legacy_coverage_text += ' · ' + interpolate(gettext('%(skipped)s skipped'), { skipped: skipped }, true);
+                lines.push('**' + gettext('Coverage') + ':** ' + legacy_coverage_text);
+            }
         }
         if (payload.model) lines.push('**' + gettext('Model') + ':** ' + clean(payload.model));
         lines.push('');
@@ -2364,6 +2576,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             lines.push('');
         } else if (info.partial) {
             lines.push('> ' + gettext('Partial result — the model reached its output limit. The summary is readable but not complete.'));
+            lines.push('');
+        }
+        if (payload.digest_mode === 'legacy') {
+            lines.push('> ' + gettext('Legacy digest: this saved summary has no per-article coverage and was not regenerated.'));
+            lines.push('');
+        } else if (payload.digest_mode === 'fast') {
+            lines.push('> ' + gettext('Fast mode: only a bounded sample of the window was summarized.'));
             lines.push('');
         }
 
@@ -2411,6 +2630,26 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             lines.push('• ' + (label ? label + ': ' : '') + text + (extra.length ? ' ' + extra.join(' ') : ''));
         });
         lines.push('');
+        var items = payload.items || [];
+        if (items.length) {
+            lines.push('## ' + gettext('Articles'));
+            _.each(items, function (item, index) {
+                var title = clean(item.title || '—').replace(/[\\\[\]]/g, '\\$&');
+                var href = self.safe_url(item.permalink);
+                var item_line = (index + 1) + '. ' + (href
+                    ? '[' + title + '](' + href.replace(/\)/g, '%29').replace(/ /g, '%20') + ')'
+                    : title);
+                if (item.feed_title) item_line += ' — ' + clean(item.feed_title);
+                lines.push(item_line);
+                if (item.date) lines.push('   ' + clean(item.date));
+                if (item.ai_summary) {
+                    lines.push('   ' + resolve(clean(item.ai_summary)));
+                } else {
+                    lines.push('   ' + self.item_status_label(item.status));
+                }
+                lines.push('');
+            });
+        }
         if (cited_stories.length) {
             lines.push('## ' + gettext('Sources'));
             _.each(cited_stories, function (story, index) {
@@ -2589,6 +2828,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             type: 'button', className: 'NB-digest-history-retry'
                         }, gettext('Retry')));
                     }
+                    var mode_meta = '';
+                    if (row.digest_mode === 'legacy') {
+                        mode_meta = ' · ' + gettext('Legacy');
+                    } else if (row.digest_mode === 'fast') {
+                        mode_meta = ' · ' + gettext('Fast');
+                    } else if (row.digest_mode === 'full' && row.coverage) {
+                        mode_meta = ' · ' + interpolate(gettext('Full %(valid)s/%(matched)s'), {
+                            valid: row.coverage.valid || 0, matched: row.coverage.matched || 0
+                        }, true);
+                    }
                     var $open = $.make('button', {
                         type: 'button', className: 'NB-digest-history-open'
                     }, [
@@ -2599,7 +2848,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             (row.question ? row.question.slice(0, 48) + ' · ' : '') +
                             (row.feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(feeds)s feeds'), { feeds: row.feed_count }, true)) +
                             ' · ' +
-                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true)))
+                            (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true)) +
+                            mode_meta)
                     ]);
                     self.$history.append($.make('div', {
                         className: 'NB-digest-history-row NB-digest-status-' + status,

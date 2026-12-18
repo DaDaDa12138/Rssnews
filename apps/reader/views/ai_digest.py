@@ -221,11 +221,15 @@ def _options(payload, n_feeds=1):
     source_languages = ai_language.normalize_languages(
         options.get("source_languages") or options.get("source_language")
     )
+    digest_mode = options.get("digest_mode") or payload.get("digest_mode") or ""
+    if digest_mode not in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST):
+        digest_mode = ai_summary.DIGEST_MODE_FAST if depth == "fast" else ai_summary.DIGEST_MODE_FULL
     return {
         "per_feed": per_feed,
         "max_stories": max_stories,
         "length": length,
         "depth": depth,
+        "digest_mode": digest_mode,
         "unread_only": bool(options.get("unread_only", False)),
         "language": options.get("language") if isinstance(options.get("language"), str) else "",
         "source_languages": source_languages,
@@ -524,8 +528,10 @@ def _prepare_digest(request, payload, preview=False):
     scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
     raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
     groups, content_counts, state = ai_content.classify_selection(raw_groups)
+    fast_rows = None
     if options.get("depth") == "fast":
         candidate_readable = sum(len(group.get("stories") or []) for group in groups)
+        fast_rows = _coverage_rows(groups)
         groups, fast_limit = _fast_groups(groups)
         options["fast_limit"] = fast_limit
     else:
@@ -544,6 +550,17 @@ def _prepare_digest(request, payload, preview=False):
     if candidate_readable is not None:
         content_counts["candidate_readable"] = candidate_readable
         content_counts["fast_limit"] = options["fast_limit"]
+    options["coverage_input"] = {
+        "window_matched": content_counts.get("window_matched", 0),
+        "picked": content_counts.get("picked", 0),
+        "readable": content_counts.get("readable", 0),
+        "candidate_readable": content_counts.get("candidate_readable", content_counts.get("readable", 0)),
+        "sampled": sum(len(group.get("stories") or []) for group in groups),
+        "scan_truncated": bool(content_counts.get("scan_truncated")),
+        "fast_limit": content_counts.get("fast_limit", 0),
+    }
+    if fast_rows is not None:
+        options["coverage_input"]["rows"] = fast_rows
     if not groups:
         return dict(
             code=-1,
@@ -800,6 +817,107 @@ class DigestCancelled(Exception):
     """The owner cancelled the digest; a late result must not turn it into success."""
 
 
+def _coverage_rows(groups):
+    """Compact story metadata for every matched item in a fast-mode window."""
+    rows = []
+    for group in groups:
+        for story in group.get("stories") or []:
+            story_hash = getattr(story, "story_hash", "") or ""
+            if not story_hash:
+                continue
+            body = ai_content.normalize_text(ai_content.decode_body(story))[:240].strip()
+            title = (story.story_title or "").strip()
+            date = getattr(story, "story_date", None)
+            rows.append({
+                "hash": story_hash,
+                "story_hash": story_hash,
+                "feed_id": group.get("feed_id"),
+                "feed_title": group.get("title") or "",
+                "title": title,
+                "permalink": (story.story_permalink or "").strip(),
+                "date": date.isoformat() if date else "",
+                "source_excerpt": body or title,
+                "excerpt_kind": "body" if body else "title",
+                "content_kind": ai_content.story_quality(story),
+            })
+    return rows
+
+
+def _digest_items_and_coverage(groups, result, digest):
+    """Build the v2 per-article list and its transparent coverage ledger.
+
+    Full mode has one item per submitted story. Fast mode lists the whole
+    matched window with ``not_requested`` rows while its coverage ledger keeps
+    the smaller submitted count, so a sample can never look like full coverage.
+    """
+    opts = digest.options or {}
+    mode = opts.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
+    summaries = result.get("item_summaries") or {}
+    coverage_input = opts.get("coverage_input") or {}
+    items = []
+    submitted = 0
+    if mode == ai_summary.DIGEST_MODE_FAST and isinstance(coverage_input.get("rows"), list):
+        for row in coverage_input["rows"]:
+            item = dict(row)
+            item.update({
+                "ai_summary": "",
+                "status": "not_requested",
+                "batch_id": "",
+            })
+            items.append(item)
+        submitted = int(coverage_input.get("sampled") or 0)
+    elif mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST):
+        for group in groups:
+            for story in group.get("stories") or []:
+                story_hash = getattr(story, "story_hash", "") or ""
+                if not story_hash:
+                    continue
+                row = summaries.get(story_hash) or {}
+                summary = str(row.get("summary") or "").strip()
+                if mode == ai_summary.DIGEST_MODE_FAST:
+                    status = "not_requested"
+                else:
+                    status = ai_summary.ITEM_STATUS_SUMMARIZED if summary else ai_summary.ITEM_STATUS_MISSING
+                body = ai_content.normalize_text(
+                    ai_content.decode_body(story)
+                )[:240].strip()
+                title = (story.story_title or "").strip()
+                date = getattr(story, "story_date", None)
+                items.append({
+                    "hash": story_hash,
+                    "story_hash": story_hash,
+                    "feed_id": group.get("feed_id"),
+                    "feed_title": group.get("title") or "",
+                    "title": title,
+                    "permalink": (story.story_permalink or "").strip(),
+                    "date": date.isoformat() if date else "",
+                    "source_excerpt": body or title,
+                    "excerpt_kind": "body" if body else "title",
+                    "content_kind": ai_content.story_quality(story),
+                    "ai_summary": summary,
+                    "status": status,
+                    "batch_id": row.get("batch_id") or "",
+                })
+        submitted = len(items)
+    validated = sum(1 for item in items if item["status"] == ai_summary.ITEM_STATUS_SUMMARIZED)
+    manifest = digest.input_manifest or {}
+    historical = bool(
+        isinstance(manifest, dict) and manifest.get("version")
+        == getattr(ai_inputs, "MANIFEST_VERSION", manifest.get("version"))
+        and manifest.get("story_hashes") is not None
+    )
+    coverage = {
+        "matched": int(coverage_input.get("window_matched") or digest.story_count or 0),
+        "listed": len(items),
+        "eligible": int(coverage_input.get("readable") or submitted or 0),
+        "submitted": submitted,
+        "valid": validated,
+        "themes": len(result.get("bullets") or []),
+        "historical_input_verified": historical,
+    }
+    return items, coverage
+
+
 def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
                     options_extra=None):
     """Write a result only if this execution still owns the row."""
@@ -907,12 +1025,16 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             model=digest.model_name,
             fallback=result["fallback"],
         )
+    digest_options = digest.options or {}
+    mode = digest_options.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
+    full = mode == ai_summary.DIGEST_MODE_FULL
     if result is None:
         result = ai_summary.summarize_overview(
             groups, label, key, refresh=refresh, progress=progress,
-            depth=(digest.options or {}).get("depth"),
+            depth=digest_options.get("depth"), full=full,
         )
     sections = build_sections(groups, result)
+    items, coverage = _digest_items_and_coverage(groups, result, digest)
 
     # Keep complete citation tokens in the overview: an overview-only / fallback
     # document must be able to resolve the same validated source map in the UI and
@@ -942,6 +1064,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "citation_audit": audit,
             "partial": bool(result.get("partial")),
             "finish_reason": result.get("finish_reason"),
+            "schema_version": ai_summary.DIGEST_SCHEMA_VERSION if mode != ai_summary.DIGEST_MODE_LEGACY else 1,
+            "digest_mode": mode,
+            "coverage": coverage,
+            "items": items,
         },
     )
 
@@ -951,6 +1077,11 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         status="done",
         overview=digest.overview,
         bullets=digest.bullets,
+        themes=digest.bullets,
+        items=items,
+        coverage=coverage,
+        schema_version=ai_summary.DIGEST_SCHEMA_VERSION if mode != ai_summary.DIGEST_MODE_LEGACY else 1,
+        digest_mode=mode,
         fallback=result["fallback"],
         sections=sections,
         story_count=digest.story_count,
@@ -1136,10 +1267,10 @@ def _local_digest_time(user, value):
 @json.json_view
 def ai_digest_history(request):
     try:
-        limit = int(request.GET.get("limit", 20))
+        limit = int(request.GET.get("limit", 100))
     except (TypeError, ValueError):
-        limit = 20
-    limit = max(1, min(limit, 50))
+        limit = 100
+    limit = max(1, min(limit, 100))
     kind = (request.GET.get("kind") or "").strip()
     rows = AIDigest.objects.filter(user=request.user)
     if kind == "research":
@@ -1166,6 +1297,12 @@ def ai_digest_history(request):
             "model_name": row.model_name,
             "input_kind": row.input_kind,
             "question": (row.options or {}).get("question", ""),
+            "schema_version": int((row.options or {}).get("schema_version") or (
+                2 if (row.options or {}).get("digest_mode") in ("full", "fast") else 1
+            )),
+            "digest_mode": (row.options or {}).get("digest_mode") or "legacy",
+            "coverage": (row.options or {}).get("coverage") or {},
+            "has_items": bool((row.options or {}).get("items")),
         }
         for row in rows
     ])
@@ -1255,6 +1392,56 @@ def ai_digest_retry(request, digest_id):
 
     TaskAIDigest.delay(digest.pk)
     return dict(code=1, digest_id=digest.pk, status="pending")
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_items(request, digest_id):
+    """Paginated v2 per-article list; pagination never starts generation."""
+    try:
+        digest = AIDigest.objects.get(pk=digest_id, user=request.user)
+    except AIDigest.DoesNotExist:
+        return dict(code=-1, message="that digest is not available")
+    if request.method != "GET":
+        return dict(code=-1, message="digest items are read with GET")
+    data = digest.summary_dict()
+    items = data.get("items") or []
+    status = (request.GET.get("status") or "").strip()
+    if status:
+        items = [item for item in items if item.get("status") == status]
+    feed_id = request.GET.get("feed_id")
+    if feed_id:
+        try:
+            feed_value = int(feed_id)
+        except (TypeError, ValueError):
+            feed_value = None
+        if feed_value is not None:
+            items = [item for item in items if item.get("feed_id") == feed_value]
+    try:
+        page = max(1, int(request.GET.get("page") or 1))
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        page_size = int(request.GET.get("page_size") or request.GET.get("per_page") or 50)
+    except (TypeError, ValueError):
+        page_size = 50
+    page_size = max(1, min(page_size, 200))
+    total = len(items)
+    start = (page - 1) * page_size
+    page_items = items[start:start + page_size]
+    return dict(
+        code=1,
+        digest_id=digest_id,
+        items=page_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        has_next=start + len(page_items) < total,
+        has_previous=page > 1,
+        schema_version=data.get("schema_version", 1),
+        digest_mode=data.get("digest_mode", "legacy"),
+        coverage=data.get("coverage") or {},
+    )
 
 
 @ajax_login_required

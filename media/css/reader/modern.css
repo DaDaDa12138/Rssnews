@@ -8963,6 +8963,12 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 .NB-app-body {
     background: var(--nb-bg);
     color: var(--nb-text);
+    /* App-shell pages (briefs, brief detail, search, digest) scroll the
+       document. The legacy reader keeps its panes inside a fixed viewport,
+       so undo only the body-level lock that base.css applies to every page. */
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
 }
 .NB-app-body .NB-body-inner { min-height: 100vh; }
 .NB-app-shell {
@@ -10834,4 +10840,141 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+/* R30: per-article coverage inside a digest, below the theme summary. */
+.NB-digest-result-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--nb-border);
+    margin: 0 0 var(--nb-space-3);
+}
+
+.NB-digest-result-tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    padding: 8px 12px;
+    color: var(--nb-meta);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+
+.NB-digest-result-tab.NB-active {
+    color: var(--nb-text);
+    border-bottom-color: var(--nb-accent);
+    font-weight: 600;
+}
+
+.NB-digest-result-tab:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+}
+
+.NB-digest-legacy-banner {
+    margin: 0 0 var(--nb-space-3);
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    line-height: 1.5;
+}
+
+.NB-digest-items-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.NB-digest-items-search,
+.NB-digest-items-status {
+    padding: 6px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+}
+
+.NB-digest-items-search { flex: 1 1 240px; min-width: 0; }
+.NB-digest-items-count { color: var(--nb-meta); font-size: var(--nb-fs-1); }
+.NB-digest-items-list { display: grid; gap: 10px; }
+
+.NB-digest-item {
+    padding: 12px 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    min-width: 0;
+}
+
+.NB-digest-item-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.NB-digest-item-title {
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--nb-text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underline; }
+
+.NB-digest-item-status {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border: 1px solid var(--nb-border);
+    border-radius: 999px;
+    color: var(--nb-meta);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.NB-digest-item-summarized .NB-digest-item-status { color: var(--nb-accent); border-color: currentColor; }
+.NB-digest-item-meta { margin: 4px 0 8px; color: var(--nb-meta); font-size: var(--nb-fs-0, 11px); }
+.NB-digest-item-summary { line-height: 1.6; overflow-wrap: anywhere; }
+.NB-digest-item-summary p { margin: 0 0 6px; }
+.NB-digest-item-source { margin-top: 8px; color: var(--nb-meta); font-size: var(--nb-fs-1); }
+.NB-digest-item-source summary { cursor: pointer; }
+.NB-digest-item-source p { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+
+.NB-digest-items-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.NB-digest-items-page {
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.NB-digest-items-page[disabled] { opacity: .45; cursor: default; }
+.NB-digest-items-page-label { color: var(--nb-meta); font-size: var(--nb-fs-1); }
+
+@media (max-width: 640px) {
+    .NB-digest-items-toolbar { align-items: stretch; }
+    .NB-digest-items-search { flex-basis: 100%; }
+    .NB-digest-item-head { flex-direction: column; gap: 6px; }
 }

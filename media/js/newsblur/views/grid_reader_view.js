@@ -16,7 +16,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         'click .NB-grid-reader-save': 'toggle_save',
         'click .NB-grid-reader-train': 'train_story',
         'click .NB-grid-reader-prev': 'open_previous',
-        'click .NB-grid-reader-next': 'open_next'
+        'click .NB-grid-reader-next': 'open_next',
+        'click .NB-grid-reader-content-mode': 'switch_content_mode'
     },
 
     template: _.template('\
@@ -46,6 +47,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.story = null;
         this.origin_view = null;
         this.detail_view = null;
+        this.content_mode = 'rss';
+        this.content_request_id = 0;
         this.$el.attr({ 'aria-hidden': 'true' });
     },
 
@@ -91,6 +94,79 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     // = Rendering =
     // ============
 
+    content_mode_template: function () {
+        return $('<div class="NB-grid-reader-content-toolbar" role="group" aria-label="' +
+            _.escape(gettext('Reading content')) + '">' +
+            '<button type="button" class="NB-grid-reader-content-mode" data-content-mode="rss" aria-pressed="true">' +
+            _.escape(gettext('RSS summary')) + '</button>' +
+            '<button type="button" class="NB-grid-reader-content-mode" data-content-mode="fulltext" aria-pressed="false">' +
+            _.escape(gettext('Full text')) + '</button>' +
+            '<span class="NB-grid-reader-content-status" role="status" aria-live="polite"></span>' +
+            '</div>');
+    },
+
+    set_content_status: function (message) {
+        this.$('.NB-grid-reader-content-status').text(message || '');
+    },
+
+    update_content_mode_ui: function () {
+        var mode = this.content_mode || 'rss';
+        this.$('.NB-grid-reader-content-mode').each(function () {
+            $(this).attr('aria-pressed', $(this).data('content-mode') === mode ? 'true' : 'false');
+        });
+    },
+
+    switch_content_mode: function (e) {
+        e.preventDefault();
+        var self = this;
+        var mode = $(e.currentTarget).data('content-mode');
+        if (!this.story || !this.detail_view || (mode !== 'rss' && mode !== 'fulltext')) return;
+        if (mode === this.content_mode) return;
+        if (mode === 'rss') {
+            this.content_mode = 'rss';
+            this.content_request_id += 1;
+            this.detail_view.$('.NB-feed-story-content').html(this.story.story_content());
+            this.detail_view.attach_handlers();
+            this.set_content_status('');
+            this.update_content_mode_ui();
+            return;
+        }
+        this.content_mode = 'fulltext';
+        this.update_content_mode_ui();
+        if (this.story.get('original_text')) {
+            this.show_fulltext();
+            return;
+        }
+        var request_id = ++this.content_request_id;
+        var story = this.story;
+        this.set_content_status(gettext('Fetching full text…'));
+        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data) {
+            if (request_id !== self.content_request_id || self.story !== story || self.content_mode !== 'fulltext') return;
+            if (!data || data.failed || !story.get('original_text')) {
+                var meta = story.get('original_text_meta') || {};
+                self.content_mode = 'rss';
+                self.set_content_status(meta.reason ?
+                    gettext('Full text unavailable (%(reason)s). Showing the RSS content.').replace('%(reason)s', meta.reason) :
+                    gettext('Full text unavailable. Showing the RSS content.'));
+                self.update_content_mode_ui();
+                return;
+            }
+            self.show_fulltext();
+        }, function () {
+            if (request_id !== self.content_request_id || self.story !== story || self.content_mode !== 'fulltext') return;
+            self.content_mode = 'rss';
+            self.set_content_status(gettext('Full text unavailable. Showing the RSS content.'));
+            self.update_content_mode_ui();
+        });
+    },
+
+    show_fulltext: function () {
+        this.detail_view.$('.NB-feed-story-content').html(this.story.original_text());
+        this.detail_view.attach_handlers();
+        this.set_content_status('');
+        this.update_content_mode_ui();
+    },
+
     render_chrome: function (story) {
         var feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
         this.$el.html(this.template({
@@ -130,6 +206,10 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         $body.append(this.detail_view.el);
         this.detail_view.render();
         this.detail_view.$el.addClass('NB-grid-reader-story');
+        this.content_mode = 'rss';
+        this.content_request_id += 1;
+        $body.prepend(this.content_mode_template());
+        this.update_content_mode_ui();
         // The overlay opens whatever card was clicked, which is not necessarily the
         // selected story, so translate it here instead of relying on the selection.
         if (NEWSBLUR.app.translation) {
@@ -139,6 +219,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     },
 
     teardown_detail: function () {
+        this.content_request_id += 1;
         $(document).off('keydown.NB-grid-reader');
         if (this.story) this.stopListening(this.story);
         if (this.detail_view) {

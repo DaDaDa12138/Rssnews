@@ -8,6 +8,7 @@ exceptions (address changes, duplicate detection).
 import base64
 import datetime
 import hashlib
+import io
 import ipaddress
 import re
 import socket
@@ -17,6 +18,7 @@ import redis
 import requests
 import urllib3
 from django.conf import settings
+from PIL import Image, UnidentifiedImageError
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
@@ -26,7 +28,7 @@ from django.views.decorators.http import condition, require_POST
 
 from apps.analyzer.models import get_classifiers_for_user
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory
+from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStarredStory, MStory
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince, relative_timeuntil
@@ -644,6 +646,17 @@ def original_text(request):
         logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRstory not found")
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
+    from apps.reader.models import UserSubscription
+
+    allowed = UserSubscription.objects.filter(
+        user=request.user, feed_id=story.story_feed_id
+    ).exists() or MStarredStory.objects.filter(
+        user_id=request.user.pk, story_hash=story.story_hash
+    ).exists()
+    if not allowed:
+        logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRnot subscribed")
+        return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
+
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
 
     return {
@@ -653,6 +666,7 @@ def original_text(request):
         "image_urls": story.image_urls,
         "secure_image_urls": Feed.secure_image_urls(story.image_urls),
         "original_text": original_text,
+        "original_text_meta": story.original_text_meta or {},
         "failed": not original_text or len(original_text) < 100,
     }
 
@@ -749,7 +763,7 @@ def _image_proxy_thumb_twin(target):
     return twin.geturl()
 
 
-def _image_proxy_get(target, referer=None):
+def _image_proxy_get(target, referer=None, route_profile=None):
     headers = {"User-Agent": IMAGE_PROXY_USER_AGENT, "Accept": IMAGE_PROXY_ACCEPT}
     if referer:
         headers["Referer"] = referer
@@ -766,6 +780,7 @@ def _image_proxy_get(target, referer=None):
             allow_redirects=False,
             allowed_networks=[IMAGE_PROXY_ALLOWED_NETWORK],
             max_bytes=IMAGE_PROXY_MAX_BYTES + 1,
+            route_profile=route_profile,
         )
         location = response.headers.get("Location")
         if response.is_redirect and location:
@@ -797,7 +812,7 @@ def _image_proxy_read_body(response):
     return b"".join(chunks), truncated
 
 
-def _image_proxy_attempt(target):
+def _image_proxy_attempt(target, route_profile=None):
     try:
         parsed = _image_proxy_validate(target)
     except UnsafeUrlError as e:
@@ -805,14 +820,14 @@ def _image_proxy_attempt(target):
 
     response = None
     try:
-        response = _image_proxy_get(target)
+        response = _image_proxy_get(target, route_profile=route_profile)
         if response.status_code in IMAGE_PROXY_REFERER_RETRY_STATUSES:
             logging.debug(
                 "[imageproxy] %s for %s, retrying with its own referer"
                 % (response.status_code, parsed.netloc)
             )
             response.close()
-            response = _image_proxy_get(target, referer="%s://%s/" % (parsed.scheme, parsed.netloc))
+            response = _image_proxy_get(target, referer="%s://%s/" % (parsed.scheme, parsed.netloc), route_profile=route_profile)
     except (UnsafeUrlError, requests.RequestException, OSError, ValueError) as e:
         if response is not None:
             response.close()
@@ -836,18 +851,59 @@ def _image_proxy_attempt(target):
                 pass
 
         body, truncated = _image_proxy_read_body(response)
-        if len(body) < IMAGE_PROXY_MIN_BYTES:
-            reason = "truncated before any pixels" if truncated else "empty response"
-            return {"ok": False, "status": 502, "reason": reason}
+        if truncated:
+            return {"ok": False, "status": 502, "reason": "truncated image response"}
+        decoded = _image_proxy_validate_body(body)
+        if not decoded["ok"]:
+            return {"ok": False, "status": 502, "reason": decoded["reason"]}
         return {
             "ok": True,
             "body": body,
-            "content_type": content_type,
-            "truncated": truncated,
+            "content_type": decoded["content_type"],
+            "truncated": False,
             "host": parsed.netloc,
         }
     finally:
         response.close()
+
+
+def _image_proxy_validate_body(body):
+    """Decode the real image, not just its Content-Type or byte count.
+
+    Small valid images are allowed; HTML challenge pages, SVG/active content,
+    truncated files, oversized pixel bombs and unsupported formats are refused
+    before anything is cached as a successful image.
+    """
+    if not body:
+        return {"ok": False, "reason": "empty image response"}
+    try:
+        with Image.open(io.BytesIO(body)) as probe:
+            image_format = (probe.format or "").upper()
+            if image_format not in ("JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF"):
+                return {"ok": False, "reason": "unsupported image format (%s)" % (image_format or "unknown")}
+            width, height = probe.size
+            if width <= 0 or height <= 0:
+                return {"ok": False, "reason": "invalid image dimensions"}
+            if width * height > 50_000_000:
+                return {"ok": False, "reason": "image dimensions exceed the decode limit"}
+            probe.verify()
+        with Image.open(io.BytesIO(body)) as decoded:
+            decoded.load()
+            width, height = decoded.size
+            if width <= 0 or height <= 0:
+                return {"ok": False, "reason": "invalid decoded image dimensions"}
+            image_format = (decoded.format or image_format).upper()
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as e:
+        return {"ok": False, "reason": "image decode failed: %s" % type(e).__name__}
+    content_type = {
+        "JPEG": "image/jpeg",
+        "PNG": "image/png",
+        "WEBP": "image/webp",
+        "GIF": "image/gif",
+        "BMP": "image/bmp",
+        "TIFF": "image/tiff",
+    }.get(image_format, "application/octet-stream")
+    return {"ok": True, "content_type": content_type, "format": image_format, "width": width, "height": height}
 
 
 def _image_proxy_error(status, message):
@@ -862,6 +918,16 @@ def image_proxy(request):
     if not target:
         return _image_proxy_error(400, "missing url")
 
+    route_profile = None
+    feed_id = request.GET.get("feed_id")
+    if feed_id:
+        try:
+            feed = Feed.objects.filter(pk=int(feed_id)).first()
+        except (TypeError, ValueError):
+            feed = None
+        if feed is not None:
+            route_profile = feed.route_profile
+
     candidates = [target]
     twin = _image_proxy_thumb_twin(target)
     if twin and twin != target:
@@ -869,7 +935,7 @@ def image_proxy(request):
 
     failure = None
     for candidate in candidates:
-        result = _image_proxy_attempt(candidate)
+        result = _image_proxy_attempt(candidate, route_profile=route_profile)
         if result["ok"]:
             response = HttpResponse(result["body"], content_type=result["content_type"])
             response["Content-Length"] = str(len(result["body"]))

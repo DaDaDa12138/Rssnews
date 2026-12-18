@@ -2,12 +2,20 @@
 fake-IP allowance. These tests pin the boundary: the allowance is per request, the
 body is capped, and a refused hop never reaches the caller as a 200."""
 
+import io
 from unittest import mock
 
 from django.test import SimpleTestCase
+from PIL import Image
 
 from apps.rss_feeds import views
 from utils.url_safety import UnsafeUrlError
+
+
+def _png_bytes(size=(8, 8)):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, (12, 34, 56)).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 class _Response:
@@ -91,8 +99,30 @@ class ImageProxyFetchTests(SimpleTestCase):
         self.assertEqual(result["status"], 502)
 
     def test_valid_image_is_returned(self):
-        response = _Response(headers={"Content-Type": "image/png"}, body=b"x" * 4096)
+        response = _Response(headers={"Content-Type": "image/png"}, body=_png_bytes())
         with mock.patch.object(views, "_image_proxy_get", return_value=response):
             result = views._image_proxy_attempt("http://198.18.0.7/a.png")
         self.assertTrue(result["ok"])
-        self.assertEqual(len(result["body"]), 4096)
+        self.assertEqual(result["content_type"], "image/png")
+        self.assertEqual(len(result["body"]), len(_png_bytes()))
+
+    def test_small_valid_image_is_not_rejected_by_byte_count(self):
+        response = _Response(headers={"Content-Type": "image/png"}, body=_png_bytes((2, 2)))
+        with mock.patch.object(views, "_image_proxy_get", return_value=response):
+            result = views._image_proxy_attempt("http://198.18.0.7/a.png")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["body"], _png_bytes((2, 2)))
+
+    def test_html_page_with_image_content_type_is_refused(self):
+        response = _Response(headers={"Content-Type": "image/png"}, body=b"<html>challenge</html>")
+        with mock.patch.object(views, "_image_proxy_get", return_value=response):
+            result = views._image_proxy_attempt("http://198.18.0.7/a.png")
+        self.assertFalse(result["ok"])
+        self.assertIn("decode", result["reason"])
+
+    def test_truncated_image_is_refused(self):
+        png = _png_bytes()
+        response = _Response(headers={"Content-Type": "image/png"}, body=png[: len(png) // 2])
+        with mock.patch.object(views, "_image_proxy_get", return_value=response):
+            result = views._image_proxy_attempt("http://198.18.0.7/a.png")
+        self.assertFalse(result["ok"])

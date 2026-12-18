@@ -44,15 +44,34 @@
 
     NEWSBLUR.handle_image_error = function (img) {
         if (!img || img.tagName !== 'IMG') return;
-        var src = img.getAttribute('src');
-        if (!src) return;
-
-        if (!img.getAttribute(TRIED_ATTRIBUTE) && is_proxyable(src)) {
-            img.setAttribute(TRIED_ATTRIBUTE, '1');
-            img.setAttribute('src', NEWSBLUR.image_proxy_url(src));
+        // currentSrc is what the browser actually chose from srcset/picture.
+        // Swapping only src leaves the failed srcset candidate in place and the
+        // browser keeps selecting it. Use the real candidate, then clear every
+        // competing responsive source before trying the server-side proxy once.
+        var candidate = img.currentSrc || img.getAttribute('src') || '';
+        if (!candidate) return;
+        if (/^\/imageproxy\?/i.test(candidate)) {
+            img.setAttribute('data-nb-image-failed', '1');
+            $(img).trigger(FAILED_EVENT);
             return;
         }
 
+        if (!img.getAttribute(TRIED_ATTRIBUTE) && is_proxyable(candidate)) {
+            img.setAttribute(TRIED_ATTRIBUTE, '1');
+            img.setAttribute('data-nb-image-original-src', candidate);
+            img.removeAttribute('srcset');
+            img.removeAttribute('sizes');
+            if (img.parentElement && img.parentElement.tagName === 'PICTURE') {
+                _.each(img.parentElement.querySelectorAll('source'), function (source) {
+                    source.removeAttribute('srcset');
+                    source.removeAttribute('sizes');
+                });
+            }
+            img.setAttribute('src', NEWSBLUR.image_proxy_url(candidate));
+            return;
+        }
+
+        img.setAttribute('data-nb-image-failed', '1');
         $(img).trigger(FAILED_EVENT);
     };
 

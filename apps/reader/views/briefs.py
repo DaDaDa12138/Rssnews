@@ -18,7 +18,8 @@ def briefs_workspace(request):
     digests = list(
         AIDigest.objects.filter(user=request.user)
         .exclude(status="cancelled")
-        .order_by("-created_at")[:24]
+        .exclude(input_kind="research")
+        .order_by("-created_at")[:100]
     )
     schedules = list(
         ScheduledDigest.objects.filter(user=request.user)

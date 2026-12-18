@@ -9268,3 +9268,81 @@ msgstr "时间窗"
 
 msgid "%(hours)s hours"
 msgstr "%(hours)s 小时"
+
+msgid "Articles (%(count)s)"
+msgstr "文章（%(count)s）"
+
+msgid "Article summary status"
+msgstr "文章摘要状态"
+
+msgid "All articles"
+msgstr "全部文章"
+
+msgid "Search articles"
+msgstr "搜索文章"
+
+msgid "Not summarized (fast mode)"
+msgstr "未摘要（快速模式）"
+
+msgid "Not summarized"
+msgstr "未摘要"
+
+msgid "Summarized"
+msgstr "已摘要"
+
+msgid "Missing summary"
+msgstr "缺少摘要"
+
+msgid "Showing %(from)s–%(to)s of %(total)s"
+msgstr "显示第 %(from)s–%(to)s 条，共 %(total)s 条"
+
+msgid "%(total)s articles"
+msgstr "共 %(total)s 篇文章"
+
+msgid "Page %(page)s of %(pages)s"
+msgstr "第 %(page)s 页，共 %(pages)s 页"
+
+msgid "Source excerpt"
+msgstr "原源摘要"
+
+msgid "No articles match this filter."
+msgstr "没有文章符合此筛选条件。"
+
+msgid "No article summaries were saved for this digest."
+msgstr "此摘要未保存逐篇摘要。"
+
+msgid "Legacy digest: this saved summary has no per-article coverage and was not regenerated."
+msgstr "旧版摘要：此保存的摘要没有逐篇覆盖，且未重新生成。"
+
+msgid "Fast mode: only a bounded sample of the window was summarized."
+msgstr "快速模式：仅对窗口内的一小部分样本进行了摘要。"
+
+msgid "Articles"
+msgstr "文章"
+
+msgid "Digest view"
+msgstr "摘要视图"
+
+msgid "Full %(valid)s/%(matched)s"
+msgstr "完整 %(valid)s/%(matched)s"
+
+msgid "Legacy"
+msgstr "旧版"
+
+msgid "Reading content"
+msgstr "阅读内容"
+
+msgid "RSS summary"
+msgstr "RSS 摘要"
+
+msgid "Full text"
+msgstr "全文"
+
+msgid "Fetching full text…"
+msgstr "正在获取全文…"
+
+msgid "Full text unavailable. Showing the RSS content."
+msgstr "无法获取全文，显示 RSS 内容。"
+
+msgid "Full text unavailable (%(reason)s). Showing the RSS content."
+msgstr "无法获取全文（%(reason)s），显示 RSS 内容。"

@@ -407,15 +407,15 @@ class GenerateTests(DigestBase):
         self.assertEqual(payload["bullets"][1]["label"], "硬件")
         self.assertTrue(payload["bullets"][1]["text"].startswith("华为"))
 
-    def test_more_than_eight_bullets_are_trimmed(self):
-        """The prompt asks for 3 to 8; a model that overruns is capped, not dumped."""
+    def test_full_digest_keeps_every_theme_past_eight(self):
+        """R30: the summary covers the material and older eight-line cap is gone."""
         self.story(self.feed_a, "Rates hold")
         answer = "\n".join("• Theme %s: fact %s" % (i, i) for i in range(12)) + "\nAlpha: line"
         with patch.object(ai_summary, "call_model", return_value=answer):
             payload = self.post("/reader/ai/digest", {
                 "feed_ids": [self.feed_a.pk], "options": {"unread_only": False},
             })
-        self.assertEqual(len(payload["bullets"]), 8)
+        self.assertEqual(len(payload["bullets"]), 12)
 
     def test_sections_list_the_stories_they_read(self):
         """The page shows every title behind a count, so 46 stories are not three lines."""

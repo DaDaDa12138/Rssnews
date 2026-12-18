@@ -70,4 +70,5 @@ class R28UISourceTests(SimpleTestCase):
         js = read("media/js/newsblur/reader/reader_ai_digest.js")
         self.assertIn("this.$main = $.make('main', { className: 'NB-digest-main' });", js)
         self.assertIn("this.$main.attr({ id: 'NB-digest-main', 'aria-labelledby': 'NB-digest-tab-new' });", js)
-        self.assertNotIn("role: 'tabpanel'", js)
+        self.assertIn("role: 'tablist'", js)
+        self.assertIn("role: 'tabpanel'", js)

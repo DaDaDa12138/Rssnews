@@ -362,6 +362,7 @@ def run_digest(digest_id):
             from apps.reader import digest_stream
 
             label = _window_label(digest.window_hours)
+            digest_mode = options.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
             result = None
             pending = []
             last_flush = time.monotonic()
@@ -386,6 +387,7 @@ def run_digest(digest_id):
             for event in ai_summary.summarize_overview_stream(
                 groups, label, key, refresh=bool(options.get("refresh")),
                 depth=options.get("depth"),
+                full=digest_mode == ai_summary.DIGEST_MODE_FULL,
             ):
                 if cancelled.is_set():
                     flush_delta()

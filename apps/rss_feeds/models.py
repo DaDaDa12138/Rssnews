@@ -148,6 +148,39 @@ def story_text_for_search(content):
     return text[:MAX_STORY_SEARCH_TEXT_CHARS]
 
 
+class NetworkRouteProfile(models.Model):
+    """Admin-controlled outbound proxy profile.
+
+    Credentials are referenced through an environment variable name; the secret
+    itself is never stored in the database or returned to a browser. Only the
+    bounded HTTP CONNECT transport is enabled in this release.
+    """
+
+    KIND_HTTP_CONNECT = "http_connect"
+    KIND_CHOICES = [(KIND_HTTP_CONNECT, "HTTP CONNECT")]
+
+    name = models.CharField(max_length=120, unique=True)
+    kind = models.CharField(max_length=32, choices=KIND_CHOICES, default=KIND_HTTP_CONNECT)
+    proxy_host = models.CharField(max_length=255)
+    proxy_port = models.PositiveIntegerField(default=8080)
+    username = models.CharField(max_length=255, blank=True, default="")
+    secret_env = models.CharField(max_length=128, blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_test_at = models.DateTimeField(null=True, blank=True)
+    last_test_ok = models.BooleanField(null=True, blank=True)
+    last_test_ms = models.PositiveIntegerField(null=True, blank=True)
+    last_test_error = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "network_route_profiles"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Feed(models.Model):
     feed_address = models.URLField(max_length=764, db_index=True)
     feed_address_locked = models.BooleanField(default=False, blank=True, null=True)
@@ -206,6 +239,10 @@ class Feed(models.Model):
     )
     is_forbidden = models.BooleanField(blank=True, null=True)
     date_forbidden = models.DateTimeField(blank=True, null=True)
+    # Admin-managed network route for this shared feed. Null means Direct.
+    route_profile = models.ForeignKey(
+        "NetworkRouteProfile", null=True, blank=True, on_delete=models.SET_NULL, related_name="feeds"
+    )
 
     class Meta:
         db_table = "feeds"
@@ -3585,6 +3622,7 @@ class MStory(LegacyDocument):
     story_latest_content_z = models.BinaryField(null=True, blank=True)
     original_text_z = models.BinaryField(null=True, blank=True)
     original_page_z = models.BinaryField(null=True, blank=True)
+    original_text_meta = models.JSONField(default=dict, blank=True)
     story_content_type = models.CharField(max_length=255, null=True, blank=True)
     story_author_name = models.TextField(null=True, blank=True)
     story_permalink = models.TextField(null=True, blank=True)

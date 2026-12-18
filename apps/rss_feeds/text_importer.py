@@ -1,3 +1,4 @@
+import datetime
 import re
 import ssl
 import zlib
@@ -133,6 +134,12 @@ class TextImporter:
         self.feed = feed
         self.request = request
         self.debug = debug
+        # One bounded HTTP response is shared by every extractor for this import.
+        # Without this, a thin trafilatura result made readability download the
+        # same article a second time (R30-FETCH-FULLTEXT).
+        self._response = None
+        self._response_fetched = False
+        self._fetch_error = None
 
     @property
     def headers(self):
@@ -147,35 +154,108 @@ class TextImporter:
             ),
         }
 
+    def record_original_text_meta(self, status, reason, candidate=None, existing=None):
+        """Persist why the fetched text was kept or refused for reader status."""
+        if not self.story:
+            return
+        meta = {
+            "status": status,
+            "reason": reason,
+            "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        if candidate:
+            meta["candidate"] = candidate
+        if existing:
+            meta["existing"] = existing
+        self.story.original_text_meta = meta
+        if not self._skip_meta_save:
+            try:
+                self.story.save()
+            except NotUniqueError:
+                logging.debug("   ---> ~SN~FRNotUniqueError saving original text meta")
+
+    _skip_meta_save = False
+
     def fetch(self, skip_save=False, return_document=False):
+        self._skip_meta_save = bool(skip_save)
         if self.story_url and any(broken_url in self.story_url for broken_url in BROKEN_URLS):
             logging.user(self.request, "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: banned")
+            self.record_original_text_meta("failed", "banned_url")
             return
 
-        results = self.fetch_trafilatura(skip_save=skip_save, return_document=return_document)
+        # Both extractors read the same bounded response. A thin or failed
+        # trafilatura pass must not turn readability into a second HTTP request.
+        candidates = []
+        trafilatura_candidate = self.fetch_trafilatura(
+            skip_save=True, return_document=True, raw_candidate=True
+        )
+        if trafilatura_candidate:
+            candidates.append(trafilatura_candidate)
 
-        # A paywall stub, a cookie wall or a photo caption page extracts a few
-        # hundred characters and stops. Treat anything under the floor as a miss so
-        # the readability pass gets a chance at the same URL; it is slower but
-        # often finds the article body trafilatura's boilerplate filter dropped.
-        if results and not self.is_thin_content(results):
-            return results
+        manual_candidate = self.fetch_manually(
+            skip_save=True, return_document=True, raw_candidate=True
+        )
+        if manual_candidate:
+            candidates.append(manual_candidate)
 
-        if results:
+        if not candidates:
+            self.record_original_text_meta("failed", self._fetch_error or "no_candidates")
+            return None
+
+        # Prefer the candidate with more article text and paragraphs; a shorter
+        # but denser extraction beats a long navigation-heavy one. This is a
+        # comparison between two real candidates, not a fixed length cutoff.
+        best = max(candidates, key=lambda item: self.content_quality(item.get("content"))["score"])
+        if len(candidates) > 1:
             logging.user(
                 self.request,
-                "~SN~FRThin~FY original text (%d chars) from trafilatura, trying readability..."
-                % len(results if isinstance(results, str) else str(results)),
+                "~SN~FYCompared ~SB%d~FY extraction candidates; selected ~SB%s~FY chars"
+                % (len(candidates), self.content_quality(best.get("content"))["chars"]),
                 warn_color=False,
             )
-        else:
-            logging.user(
-                self.request,
-                "~SN~FRFailed~FY to fetch ~FGoriginal text~FY with trafilatura, trying readability...",
-                warn_color=False,
-            )
-        fallback = self.fetch_manually(skip_save=skip_save, return_document=return_document)
-        return fallback or results
+
+        return self.process_content(
+            best.get("content"),
+            best.get("title"),
+            best.get("url"),
+            best.get("image"),
+            skip_save=skip_save,
+            return_document=return_document,
+            original_text_doc=best.get("doc"),
+        )
+
+    def content_quality(self, content):
+        """Comparable quality metrics for a fetched candidate.
+
+        HTML markup length is not article length: a page full of layout tags can
+        beat a complete readable article. Compare visible paragraphs and text,
+        discount link-heavy navigation and keep CJK characters as meaningful text.
+        """
+        if isinstance(content, dict):
+            content = content.get("content") or content.get("text") or ""
+        soup = BeautifulSoup(content or "", "lxml")
+        for tag in soup(["script", "style", "noscript", "template"]):
+            tag.decompose()
+        link_chars = sum(len(node.get_text(" ", strip=True)) for node in soup.find_all("a"))
+        paragraphs = [
+            node.get_text(" ", strip=True)
+            for node in soup.find_all(["p", "li", "blockquote", "pre", "h2", "h3"])
+        ]
+        paragraphs = [p for p in paragraphs if p]
+        text = " ".join(paragraphs) if paragraphs else soup.get_text(" ", strip=True)
+        text = re.sub(r"\s+", " ", text).strip()
+        cjk = len(re.findall(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]", text))
+        visible_chars = len(text)
+        density = (visible_chars - link_chars) / max(visible_chars, 1)
+        paragraph_bonus = min(len(paragraphs), 40) * 35
+        score = max(0, visible_chars * max(0.25, density)) + paragraph_bonus
+        return {
+            "chars": visible_chars,
+            "paragraphs": len(paragraphs),
+            "cjk": cjk,
+            "density": round(density, 3),
+            "score": round(score, 2),
+        }
 
     # Below this many characters the extraction is a stub, not an article. Chinese
     # and Japanese text carries far more meaning per character, so the floor is
@@ -195,7 +275,7 @@ class TextImporter:
         floor = self.MIN_CONTENT_CHARS_CJK if cjk >= len(text) * 0.2 else self.MIN_CONTENT_CHARS
         return len(text) < floor
 
-    def fetch_trafilatura(self, skip_save=False, return_document=False):
+    def fetch_trafilatura(self, skip_save=False, return_document=False, raw_candidate=False):
         # text_importer.py: trafilatura replaced the Mercury sidecar. It runs in process,
         # needs no extra service, and benchmarks better than readability on article pages.
         try:
@@ -208,9 +288,11 @@ class TextImporter:
             return
 
         if resp is None or is_blocked_response(resp) or resp.status_code >= 400:
+            self._fetch_error = "blocked" if resp is not None and is_blocked_response(resp) else "http_error"
             return
 
         if is_google_consent_url(getattr(resp, "url", None)):
+            self._fetch_error = "consent_wall"
             logging.user(
                 self.request,
                 "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: Google consent wall at %s" % resp.url,
@@ -259,11 +341,14 @@ class TextImporter:
             logging.user(self.request, "~SN~FRRemoving broken image from text: %s" % image)
             image = None
 
+        if raw_candidate:
+            return dict(content=content, title=title, url=url, image=image, doc=None)
+
         return self.process_content(
             content, title, url, image, skip_save=skip_save, return_document=return_document
         )
 
-    def fetch_manually(self, skip_save=False, return_document=False):
+    def fetch_manually(self, skip_save=False, return_document=False, raw_candidate=False):
         try:
             resp = self.fetch_request()
         except TimeoutError:
@@ -279,6 +364,7 @@ class TextImporter:
             return
 
         if is_blocked_response(resp):
+            self._fetch_error = "blocked"
             # Forum #13832: TMZ's CDN answers every article-page request from NewsBlur's
             # servers with a 403. The feed fetcher already rescues the feed through the paid
             # proxy, but Text view (and the thumbnails MStory.extract_image_urls saves from it)
@@ -294,6 +380,7 @@ class TextImporter:
             return
 
         if is_google_consent_url(getattr(resp, "url", None)):
+            self._fetch_error = "consent_wall"
             logging.user(
                 self.request,
                 "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: Google consent wall at %s" % resp.url,
@@ -369,6 +456,9 @@ class TextImporter:
 
         url = resp.url
 
+        if raw_candidate:
+            return dict(content=content, title=title, url=url, image=None, doc=original_text_doc)
+
         return self.process_content(
             content,
             title,
@@ -395,15 +485,28 @@ class TextImporter:
         if content:
             content = self.rewrite_content(content, base_url=url)
 
+        candidate_quality = self.content_quality(content)
+        existing_quality = self.content_quality(original_story_content)
         full_content_is_longer = False
         if self.feed and self.feed.is_newsletter:
             full_content_is_longer = True
-        elif len(content) > len(original_story_content):
+        elif not original_story_content:
+            full_content_is_longer = bool(content)
+        elif candidate_quality["score"] > existing_quality["score"]:
             full_content_is_longer = True
 
         if content and full_content_is_longer:
             if self.story and not skip_save:
                 self.story.original_text_z = zlib.compress(smart_bytes(content))
+                self.story.original_text_meta = {
+                    "status": "saved",
+                    "reason": "newsletter" if self.feed and self.feed.is_newsletter else (
+                        "empty_rss" if not existing_quality["chars"] else "quality_better"
+                    ),
+                    "candidate": candidate_quality,
+                    "existing": existing_quality,
+                    "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                }
                 try:
                     self.story.save()
                 except NotUniqueError as e:
@@ -413,17 +516,34 @@ class TextImporter:
             logging.user(
                 self.request,
                 (
-                    "~SN~FYFetched ~FGoriginal text~FY: now ~SB%s bytes~SN vs. was ~SB%s bytes"
-                    % (len(content), len(original_story_content))
+                    "~SN~FYFetched ~FGoriginal text~FY: ~SB%s chars/%s paragraphs~SN vs. was ~SB%s chars/%s paragraphs~SN"
+                    % (
+                        candidate_quality["chars"],
+                        candidate_quality["paragraphs"],
+                        existing_quality["chars"],
+                        existing_quality["paragraphs"],
+                    )
                 ),
                 warn_color=False,
             )
         else:
+            if self.story and not skip_save:
+                self.story.original_text_meta = {
+                    "status": "rss_kept",
+                    "reason": "quality_not_better",
+                    "candidate": candidate_quality,
+                    "existing": existing_quality,
+                    "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                }
+                try:
+                    self.story.save()
+                except NotUniqueError:
+                    pass
             logging.user(
                 self.request,
                 (
-                    "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: was ~SB%s bytes"
-                    % (len(original_story_content))
+                    "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: was ~SB%s chars~SN, candidate ~SB%s chars~SN"
+                    % (existing_quality["chars"], candidate_quality["chars"])
                 ),
                 warn_color=False,
             )
@@ -477,18 +597,23 @@ class TextImporter:
 
     @timelimit(10)
     def fetch_request(self):
+        if self._response_fetched:
+            return self._response
+        self._response_fetched = True
+
         headers = self.headers
         url = self.story_url
 
         try:
             validate_public_url(url)
         except UnsafeUrlError as e:
+            self._fetch_error = "unsafe_url"
             logging.user(self.request, "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: %s" % e)
             return
 
-
         try:
-            r = safe_requests_get(url, headers=headers, timeout=15)
+            route_profile = getattr(self.feed, "route_profile", None)
+            r = safe_requests_get(url, headers=headers, timeout=15, route_profile=route_profile)
             if getattr(r, "connection", None):
                 r.connection.close()
         except (
@@ -507,6 +632,8 @@ class TextImporter:
             LocationParseError,
             ssl.SSLError,
         ) as e:
+            self._fetch_error = "network_error"
             logging.user(self.request, "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: %s" % e)
             return
+        self._response = r
         return r

@@ -164,7 +164,8 @@ check('unsafe URLs are rendered as text, not links', () => {
 check('markdown uses visible citations, only cited stories and no raw markers', () => {
   const payload = {
     id: 7, status: 'cancelled', partial: true, model: 'mock-model',
-    options: { coverage: { sent: 2, picked: 3 } },
+    window_hours: 168, feed_count: 2, story_count: 5,
+    options: { coverage: { sent: 2, picked: 3 }, depth: 'detailed', length: 'brief' },
     bullets: [
       { label: 'Theme [[日本央行]]', text: 'First [[#h2]] and second [[#h1]]', sources: ['h2', 'h1'] },
       { label: 'Second', text: 'Extra [[#h3]]', sources: ['h3'] }
@@ -174,6 +175,11 @@ check('markdown uses visible citations, only cited stories and no raw markers', 
   const d = make({ mode: 'history', history_detail: true, history_result: payload });
   const md = d.markdown('history');
   assert.match(md, /\*\*Status:\*\* Cancelled/);
+  assert.match(md, /\*\*Window:\*\* 168 hours/);
+  assert.match(md, /\*\*Sources:\*\* 2/);
+  assert.match(md, /\*\*Stories:\*\* 5/);
+  assert.match(md, /\*\*Depth:\*\* Detailed/);
+  assert.match(md, /\*\*Length:\*\* Brief/);
   assert.match(md, /\*\*Coverage:\*\* Sent 2 of 3 picked stories · 1 skipped/);
   assert.match(md, /\*\*Model:\*\* mock-model/);
   assert.ok(!md.includes('[['), 'raw markers leaked');

@@ -46,3 +46,28 @@ class R28UISourceTests(SimpleTestCase):
         self.assertIn("this.render_source_detail($detail, (section && section.line) || '', section || {})", js)
         self.assertIn("Retry runs this digest again as a new AI request and may use your AI budget. Continue?", js)
         self.assertIn("$row.data('retrying', true)", js)
+
+    def test_markdown_exports_the_real_window_and_run_configuration(self):
+        js = read("media/js/newsblur/reader/reader_ai_digest.js")
+        self.assertIn("var run_window = payload.window_hours != null ? payload.window_hours : this.run_window_hours;", js)
+        self.assertIn("gettext('Window')", js)
+        self.assertIn("gettext('%(hours)s hours')", js)
+        self.assertIn("gettext('Sources') + ':** ' + clean(payload.feed_count)", js)
+        self.assertIn("gettext('Stories') + ':** ' + clean(payload.story_count)", js)
+        self.assertIn("gettext('Depth') + ':** ' + (depth_labels[run_options.depth] || clean(run_options.depth))", js)
+        self.assertIn("gettext('Length') + ':** ' + (length_labels[run_options.length] || clean(run_options.length))", js)
+
+    def test_running_history_refreshes_without_another_generation(self):
+        js = read("media/js/newsblur/reader/reader_ai_digest.js")
+        self.assertIn("this.history_has_running = false;", js)
+        self.assertIn("self.history_has_running = _.filter(payload.digests, function (row) {", js)
+        self.assertIn("if (!this.history_has_running || this.mode !== 'history' || this.history_detail) return;", js)
+        self.assertIn("self.load_history(true);", js)
+        self.assertIn("className: 'NB-digest-history-refresh'", js)
+        self.assertIn("self.open_history_item(self.history_digest_id);", js)
+
+    def test_digest_main_is_a_landmark_and_tabs_keep_their_control(self):
+        js = read("media/js/newsblur/reader/reader_ai_digest.js")
+        self.assertIn("this.$main = $.make('main', { className: 'NB-digest-main' });", js)
+        self.assertIn("this.$main.attr({ id: 'NB-digest-main', 'aria-labelledby': 'NB-digest-tab-new' });", js)
+        self.assertNotIn("role: 'tabpanel'", js)

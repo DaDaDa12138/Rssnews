@@ -9262,3 +9262,9 @@ msgstr "连接在来源结果确认前结束，没有自动重试。"
 
 msgid "Retry runs this digest again as a new AI request and may use your AI budget. Continue?"
 msgstr "重试会作为新的 AI 请求重新生成这份摘要，可能消耗你的 AI 额度。继续吗？"
+
+msgid "Window"
+msgstr "时间窗"
+
+msgid "%(hours)s hours"
+msgstr "%(hours)s 小时"

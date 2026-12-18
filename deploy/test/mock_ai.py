@@ -139,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                 "themes": themes,
                 "items": items,
             }, ensure_ascii=False)
-            if mode in ("stream", "slow_stream"):
+            if payload.get("stream"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-cache")
@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(200, _completion(model, content, usage=(mode != "no_usage")))
             return
-        if mode in ("stream", "slow_stream"):
+        if payload.get("stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")

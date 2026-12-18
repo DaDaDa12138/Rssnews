@@ -2382,6 +2382,14 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                 yield {"stage": "progress", "done": done, "total": total_batches}
         prompt = build_merge_prompt(planned, notes, window_label)
         system = full_digest_system_prompt(depth, merge=True) if full else _digest_system_prompt(depth, merge=True)
+        if full and notes:
+            # JSON answers cannot be streamed as prose without showing object
+            # fragments. Give the reader a real, already-verified batch note
+            # while the merge call is still running; the final overview replaces
+            # the transient stream text when the digest is saved.
+            preview = next((note for note in notes.values() if note), "")
+            if preview:
+                yield {"stage": "delta", "text": preview[:240]}
 
     text = ""
     if not full:

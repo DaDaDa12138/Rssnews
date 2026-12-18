@@ -1,0 +1,352 @@
+{
+  "round": "R27",
+  "generated_at_utc": "2026-12-18T05:23:00Z",
+  "title": "桌面阅读器 2.2：摘要任务状态闭合、可读结果与网格真实排版",
+  "baseline_runtime_sha": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+  "baseline_code_sha": "aace4a4b0cc84180a7d73181b7c12f975d646c3d",
+  "runtime_sha": "ebdc246c13cd801bc09f7e2b485bba659d89f753",
+  "runtime_tree": "5465139c9523655efdfd30f1fdc0d0ec2c5ccb19",
+  "version": "v0.27.0",
+  "image": "rssnews/web:ebdc246c13cd801bc09f7e2b485bba659d89f753-ci-76",
+  "image_id": "sha256:b4f0ec78b0288dcc74e0d34517d2a8086f044cf9397d8b4c2d1c3ce136ec2374",
+  "docker_inspect_id": "sha256:b4f0ec78b0288dcc74e0d34517d2a8086f044cf9397d8b4c2d1c3ce136ec2374",
+  "container_id": "273f0eddf3e368a376c1fe65fb1c613d7b674730e4c1e160e12ce871062be610",
+  "archive_sha256": "6967ddf306e426e5cb51dd5db747ad7eaf844dd490fcd35874140bf507b9294d",
+  "static_manifest": "3b8d541e94c18067736de03928fb109838d07c6a71277425ca43f3ba1d148ded",
+  "image_workflow": 50226366786,
+  "candidate_browser": "25/25",
+  "backup": "/srv/backups/full-20261218-124915",
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-18T04:51:17Z",
+  "migration": "none",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-18T04:55:19Z",
+    "ended_at_utc": "2026-12-18T05:10:32Z",
+    "minutes": 15.2,
+    "points": 16,
+    "health_all_200": true,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0,
+    "disk": "98G total / 40G used / 54G available (43%)",
+    "memory": "web 349.9MiB / 1GiB; host 5931M total, 2293M available",
+    "note": "Short production observation window, not 24h; deploy at 04:51:17Z."
+  },
+  "release": {
+    "tag": "v0.27.0",
+    "target_sha": "ebdc246c13cd801bc09f7e2b485bba659d89f753",
+    "published_at": "2026-12-18T05:11:24Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.27.0"
+  },
+  "tests": {
+    "django_total": 958,
+    "django_seconds": 103.021,
+    "django_scope": "apps newsblur_web utils",
+    "django_log": "/opt/dsh-projects/rssnews/runs/r27-full-test-final2.log",
+    "r26_full_total": 894,
+    "utils_omitted_in_r26": 55,
+    "r26_adjusted_total": 949,
+    "r27_added": 9,
+    "targeted_total": 88,
+    "targeted_note": "recorded before final full run; targeted rerun after deploy hung in test_digest_stream_reports_a_model_failure and was terminated",
+    "node_digest_checks": 11,
+    "deploy_tests": 28,
+    "migration_audit": "exit 0 on test_newsblur_r02",
+    "candidate_browser": "25/25",
+    "ci_run": 50226360401,
+    "release_workflow": 50226366786,
+    "initial_candidate_workflow": {
+      "id": 50225778698,
+      "result": "failed 24/25 due stale cancel label selector"
+    },
+    "local_browser_flows": [
+      "ab",
+      "resume",
+      "source",
+      "source_failure",
+      "keyboard",
+      "rich",
+      "preview_expiry",
+      "cancel",
+      "grid_widths",
+      "containers",
+      "variants",
+      "real_zoom",
+      "a11y",
+      "100_card"
+    ],
+    "axe_serious_critical": 0,
+    "axe_residual": [
+      "aria-allowed-role (minor)",
+      "landmark-one-main",
+      "region",
+      "page-has-heading-one"
+    ]
+  },
+  "gates": {
+    "PASS": 10,
+    "PARTIAL": 1,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 11,
+    "partial": [
+      "R27-DIGEST-REAL-PROVIDER"
+    ],
+    "items": {
+      "R27-BASELINE": "PASS",
+      "R27-DIGEST-ISOLATION": "PASS",
+      "R27-PREVIEW-RESUME": "PASS",
+      "R27-DIGEST-DOCUMENT": "PASS",
+      "R27-AI-BUDGET": "PASS",
+      "R27-DIGEST-REAL-PROVIDER": "PARTIAL",
+      "R27-GRID-PURE": "PASS",
+      "R27-GRID-LAYOUT": "PASS",
+      "R27-SHELL-A11Y": "PASS",
+      "R27-REGRESSION": "PASS",
+      "R27-PRODUCTION": "PASS"
+    }
+  },
+  "findings": {
+    "total": 264,
+    "historical_preserved": 246,
+    "new": 18,
+    "r27_open": 0
+  },
+  "root_cause": {
+    "summary": "摘要的 active/history/preview 共用一个 result/DOM/status 与全局 digest_id；无时区时间戳被当作本地时间；导出状态与引用各自实现；来源流失败自动 fallback 到第二个付费 POST。网格在 769–1100px 被固定 300px 故事列规则压窄，列数偏好与无图 clamp 覆盖默认密度。测试范围少传 utils 导致 R26 少跑 55 项。",
+    "secondary": [
+      "history detail 重组 payload 丢失 model/partial",
+      "history list partial 被当 completed",
+      "取消状态只留占位符",
+      "digest buttons 在嵌入式 Chromium 不合成 Enter/Space click",
+      "候选 smoke 仍断言旧取消标签位置"
+    ]
+  },
+  "product": {
+    "grid": {
+      "container_thresholds": [
+        559,
+        560,
+        600,
+        860,
+        1160,
+        1800,
+        2000
+      ],
+      "production_columns": {
+        "1280": 2,
+        "1440": 3,
+        "1920": 4,
+        "2560": 6
+      },
+      "local_columns": {
+        "800": 2,
+        "900": 2,
+        "1024": 2,
+        "1280": 2,
+        "1440": 3,
+        "1920": 4,
+        "2560": 6
+      },
+      "production_cards": 18,
+      "local_cards": 100,
+      "inline_detail": 0,
+      "selected": 0,
+      "overlay_preserves_scroll": 430,
+      "overlay_restores_focus": true,
+      "production_pane_widths": {
+        "1280": 1019,
+        "1440": 1176,
+        "1920": 1450,
+        "2560": 1450
+      },
+      "local_pane_widths": {
+        "800": 616,
+        "900": 716,
+        "1024": 840,
+        "1280": 809,
+        "1440": 969,
+        "1920": 1449,
+        "2560": 2089
+      },
+      "production_images": {
+        "loaded": 20,
+        "broken": 0,
+        "no_media": 16
+      },
+      "default_clamp": {
+        "title": 3,
+        "preview": 3
+      },
+      "explicit_height_clamp": {
+        "l": {
+          "title": 4,
+          "preview": 5
+        },
+        "xl": {
+          "title": 4,
+          "preview": 6
+        }
+      },
+      "zoom": {
+        "100": 3,
+        "125": 2,
+        "150": 2,
+        "200": 2
+      },
+      "hundred_card": {
+        "load_ms": 6970,
+        "scroll_frame_avg_ms": 15.76,
+        "scroll_frame_max_ms": 17,
+        "images_loaded": 110,
+        "images_broken": 0
+      }
+    },
+    "digest": {
+      "tabs": [
+        "新建摘要",
+        "生成历史"
+      ],
+      "production_history_rows": 6,
+      "rich_detail": {
+        "bullets": 5,
+        "sources": 3,
+        "citations": 8,
+        "missing": 1
+      },
+      "states": [
+        "queued",
+        "pending",
+        "running",
+        "finalizing",
+        "cancelling",
+        "done",
+        "completed",
+        "partial",
+        "cancelled",
+        "failed",
+        "error"
+      ],
+      "export_scopes": [
+        "active",
+        "history"
+      ],
+      "source_retry": "explicit only; no automatic paid fallback"
+    },
+    "shell": {
+      "rail": 184,
+      "rail_collapsed": 60,
+      "routes": 9,
+      "unique_aria_current": true,
+      "mobile_overflow_390_320": 0,
+      "dark_home_body": "rgb(24,30,40)"
+    }
+  },
+  "budget": {
+    "r26_end": {
+      "tokens": 4268868,
+      "attempts": 539
+    },
+    "r27_start": {
+      "tokens": 4268868,
+      "attempts": 539
+    },
+    "r27_end": {
+      "tokens": 4268868,
+      "attempts": 539
+    },
+    "delta": {
+      "tokens": 0,
+      "attempts": 0
+    },
+    "note": "No paid production provider calls; probe and ordinary account activity separated; ledger unchanged."
+  },
+  "cleanup": {
+    "before": {
+      "users": 3,
+      "feeds": 47,
+      "stories": 5348,
+      "saved": 10,
+      "digests": 37,
+      "topics": 0,
+      "tags": 0,
+      "subscriptions": 40
+    },
+    "after": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5318,
+      "saved": 10,
+      "digests": 31,
+      "topics": 0,
+      "tags": 0,
+      "subscriptions": 37
+    },
+    "probe": {
+      "user_id": 47,
+      "feed_ids": [
+        61,
+        62,
+        63
+      ],
+      "digests": [
+        201,
+        202,
+        203,
+        204,
+        205,
+        206
+      ],
+      "deleted": {
+        "digests": 6,
+        "subscriptions": 3,
+        "sessions": 1,
+        "feeds": 3,
+        "stories": 30
+      }
+    },
+    "story_count_note": "5317 pre-deploy baseline -> 5318 after ordinary feed refresh; probe removed 30 synthetic stories."
+  },
+  "builds": [
+    {
+      "workflow": 50225778698,
+      "commit": "c629d4c3081f540f674d5fb4e02b97b477ca0628",
+      "result": "failed 24/25; cancel label selector mismatch"
+    },
+    {
+      "workflow": 50226366786,
+      "commit": "ebdc246c13cd801bc09f7e2b485bba659d89f753",
+      "result": "success 25/25"
+    }
+  ],
+  "ci": [
+    {
+      "run": 50225527158,
+      "commit": "c629d4c3081f540f674d5fb4e02b97b477ca0628",
+      "result": "success"
+    },
+    {
+      "run": 50226360401,
+      "commit": "ebdc246c13cd801bc09f7e2b485bba659d89f753",
+      "result": "success"
+    }
+  ],
+  "deliverables": {
+    "report": "docs/reports/R27_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R27_SUMMARY.json",
+    "findings": "docs/reports/R27_FINDINGS.json",
+    "design_system": "docs/reports/R27_DESIGN_SYSTEM.md",
+    "evidence_zip": "docs/reports/R27_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R27_UI_EVIDENCE.zip"
+  },
+  "archive_manifest": "docs/reports/R27_ARCHIVE_MANIFEST.json"
+}

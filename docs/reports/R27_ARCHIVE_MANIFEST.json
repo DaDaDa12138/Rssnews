@@ -1,0 +1,40 @@
+{
+  "round": "R27",
+  "version": "v0.27.0",
+  "runtime_sha": "ebdc246c13cd801bc09f7e2b485bba659d89f753",
+  "generated_at_utc": "2026-12-18T05:25:00Z",
+  "deliverables": [
+    {
+      "path": "R27_DEVELOPMENT_REPORT.md",
+      "bytes": 23398,
+      "sha256": "cb31eb9e3f28638bec1b554f68d7d02648751cbd8c597f58c4cf3026fc7c07b6"
+    },
+    {
+      "path": "R27_SUMMARY.json",
+      "bytes": 9345,
+      "sha256": "b9a5393ecf3c781392cdaf855c326f608d8c0020790ce127c4c0d9056af4414c"
+    },
+    {
+      "path": "R27_FINDINGS.json",
+      "bytes": 394132,
+      "sha256": "cfc7bec4630fdb651cb02e2a6096fc1d4efc3de6b113a8406fef4a735a0d598d"
+    },
+    {
+      "path": "R27_DESIGN_SYSTEM.md",
+      "bytes": 11430,
+      "sha256": "7f122e87ddbe31e5bcf53f75a0b0b2f3b77e404079c42584664d6554d507ea0a"
+    },
+    {
+      "path": "R27_EVIDENCE.zip",
+      "bytes": 880796,
+      "sha256": "8eeaecfa925487dd9f4b7bb2851ab9a75efa0dfc696193167d441d8dc0fdb465",
+      "entries": 103
+    },
+    {
+      "path": "R27_UI_EVIDENCE.zip",
+      "bytes": 10665579,
+      "sha256": "e5580c0f491e59344f837acbfd9f28c273fc2f03a040c8a667b8e454885b941e",
+      "entries": 77
+    }
+  ]
+}

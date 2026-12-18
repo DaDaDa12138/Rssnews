@@ -1,6 +1,6 @@
 {
   "round": "R26",
-  "generated_at_utc": "2026-12-18T02:26:00Z",
+  "generated_at_utc": "2026-12-18T02:27:21Z",
   "title": "桌面阅读器 2.1：纯网格、摘要状态闭合与共享壳精修",
   "baseline_runtime_sha": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
   "code_baseline_sha": "e8f3bdcfd729d8a7a37e19e7f12831c6d4fb46c7",
@@ -328,7 +328,7 @@
       "status": "success"
     }
   ],
-  "docs_commit": "PENDING",
+  "docs_commit": "9b0250bdb4481fa0ce8360c7e5555a53230d26cd",
   "docs": {
     "report": "docs/reports/R26_DEVELOPMENT_REPORT.md",
     "design_system": "docs/reports/R26_DESIGN_SYSTEM.md",

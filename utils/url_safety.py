@@ -87,37 +87,51 @@ def _browser_request(method, url, max_bytes=None, allowed_networks=None, **kwarg
     # after the check and a rebinding DNS answer could point at a private address.
     # utils/url_safety.py
     host, port, addresses = resolve_public_address(url, allowed_networks=allowed_networks)
-    session = curl_cffi_requests.Session(impersonate=impersonate, trust_env=False)
-    try:
-        session.curl.setopt(
-            CurlOpt.RESOLVE,
-            ["%s:%s:%s" % (host, port, str(address)) for address in addresses],
-        )
-        if max_bytes:
-            # curl aborts the transfer at the cap instead of buffering an unbounded
-            # body first. The image proxy is the caller that needs this.
-            session.curl.setopt(CurlOpt.MAXFILESIZE, int(max_bytes))
-        response = session.request(method, url, allow_redirects=False, **cffi_kwargs)
-    except CurlCffiTimeout:
-        raise
-    except CurlCffiRequestException as e:
-        # Retrying with plain requests would drop the pin and send the request to
-        # whatever the second DNS answer says. That is the exact rebinding window
-        # this module exists to close, so the retry is opt-in only.
-        if not getattr(settings, "SSRF_ALLOW_UNPINNED_FALLBACK", False):
-            raise UnsafeUrlError(
-                "The pinned transport failed; refusing an unpinned retry."
-            ) from e
-        logger.warning("curl_cffi failed for %s (%s); SSRF_ALLOW_UNPINNED_FALLBACK is on", url, e)
-        kwargs.setdefault("proxies", {})
-        return requests.request(method, url, **kwargs)
-    finally:
-        session.close()
+    # Try each already-validated address as its own pinned connection. Passing a
+    # dual-stack list to CURLOPT_RESOLVE makes curl fail fast when one family is
+    # unavailable (for example an IPv4-only container with an AAAA answer), even
+    # though another validated address is reachable. The loop never re-resolves
+    # and never drops the pin; each entry is bracketed for curl's IPv6 syntax.
+    ordered = sorted(addresses, key=lambda a: (getattr(a, "version", 4) != 4, str(a)))
+    last_error = None
+    for address in ordered:
+        session = curl_cffi_requests.Session(impersonate=impersonate, trust_env=False)
+        try:
+            address_text = str(address)
+            if getattr(address, "version", 4) == 6:
+                address_text = "[%s]" % address_text
+            session.curl.setopt(
+                CurlOpt.RESOLVE,
+                ["%s:%s:%s" % (host, port, address_text)],
+            )
+            if max_bytes:
+                # curl aborts the transfer at the cap instead of buffering an unbounded
+                # body first. The image proxy is the caller that needs this.
+                session.curl.setopt(CurlOpt.MAXFILESIZE, int(max_bytes))
+            response = session.request(method, url, allow_redirects=False, **cffi_kwargs)
+        except CurlCffiTimeout:
+            raise
+        except CurlCffiRequestException as e:
+            last_error = e
+            continue
+        finally:
+            session.close()
 
-    peer_ip = getattr(response, "primary_ip", None)
-    converted = _requests_response_from_cffi(response)
-    converted._peer_ip = peer_ip
-    return converted
+        peer_ip = getattr(response, "primary_ip", None)
+        converted = _requests_response_from_cffi(response)
+        converted._peer_ip = peer_ip
+        return converted
+
+    # Retrying with plain requests would drop the pin and send the request to
+    # whatever the second DNS answer says. That is the exact rebinding window
+    # this module exists to close, so the retry is opt-in only.
+    if not getattr(settings, "SSRF_ALLOW_UNPINNED_FALLBACK", False):
+        raise UnsafeUrlError(
+            "The pinned transport failed; refusing an unpinned retry."
+        ) from last_error
+    logger.warning("curl_cffi failed for %s (%s); SSRF_ALLOW_UNPINNED_FALLBACK is on", url, last_error)
+    kwargs.setdefault("proxies", {})
+    return requests.request(method, url, **kwargs)
 
 
 def _requests_response_from_cffi(cffi_response):

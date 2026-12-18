@@ -137,6 +137,44 @@ class PinnedResolveTests(SimpleTestCase):
         self.assertTrue(calls["closed"])
         self.assertEqual(response._peer_ip, None)
 
+    def test_dual_stack_falls_back_to_next_pinned_address(self):
+        calls = []
+
+        class _Curl:
+            def setopt(self, option, value):
+                self.value = value
+
+        class _Session:
+            def __init__(self, **kwargs):
+                self.curl = _Curl()
+                self.index = len(calls)
+
+            def request(self, method, url, **kwargs):
+                calls.append(self.curl.value)
+                if self.index == 0:
+                    raise url_safety.CurlCffiRequestException("IPv4 route unavailable")
+                return object()
+
+            def close(self):
+                pass
+
+        with mock.patch.object(url_safety, "curl_cffi_requests") as cffi:
+            cffi.Session = _Session
+            with mock.patch.object(
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [
+                    url_safety.ipaddress.ip_address("2606:4700:10::6814:179a"),
+                    url_safety.ipaddress.ip_address("93.184.216.34"),
+                ]),
+            ):
+                with mock.patch.object(
+                    url_safety, "_requests_response_from_cffi", return_value=_FakeResponse(address=("93.184.216.34", 443))
+                ):
+                    response = url_safety._browser_request("GET", "https://example.com/feed")
+        self.assertEqual(calls, [["example.com:443:93.184.216.34"], ["example.com:443:[2606:4700:10::6814:179a]"]])
+        self.assertIsInstance(response, _FakeResponse)
+
     def test_resolve_returns_only_validated_addresses(self):
         with mock.patch.object(
             url_safety, "_resolve_hostname", return_value={url_safety.ipaddress.ip_address("93.184.216.34")}

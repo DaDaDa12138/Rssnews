@@ -1,0 +1,323 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T19:23:59+00:00",
+  "title": "R31 — 真实多批流式、覆盖、路由安全与全文/图片读取",
+  "baseline_runtime_sha": "776c3a788f886dd8ee5b87f983d1a13d7bbca0e0",
+  "baseline_code_sha": "deb8afae8239575f00bf0ef73397c9ad695bcb90",
+  "runtime_sha": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "runtime_tree": "ea421b41e3780c7e1b55c5423ac9153f636fff9a",
+  "version": "0.31.0",
+  "image": "rssnews/web:63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92",
+  "image_id": "sha256:51c31f0b875f7ba6c36ae659120545aae76146492c4122d670e4e574e4629066",
+  "docker_inspect_id": "sha256:c6142672d5e6e3a377d77dea598b7e122881f6a305853d729fe5d8008474259d",
+  "container_id": "a1f3ebba750138e0ae1ebf664c3bac69e607df711e9b8b2fb698e6c01513f0c2",
+  "archive_sha256": "650d90a25e417e28435f1ed238d994c0bb94d9f0e7d3c4ab609e5db6e5fb7dc8",
+  "static_manifest": "a6483168443e226d7c6563e90f98d07f3fbd2538233a837173b3c3e39abda3bb",
+  "image_workflow": {
+    "run": 50362214993,
+    "result": "success",
+    "artifact_id": 17255138505,
+    "artifact_name": "rssnews-web-63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92",
+    "size_bytes": 505045941,
+    "built_at_utc": "2026-12-18T18:39:53Z"
+  },
+  "candidate_browser": {
+    "status": "success",
+    "note": "Local fake-provider candidate: real 130/fast generation through worker/SSE; 7 UI screenshots; production capture 22 states + 3 real reader shots."
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261219-024335",
+    "verified": true,
+    "bytes_human": "23M",
+    "postgres_tables": 61,
+    "postgres_restore": "PASS (newsblur_restore_check_20261219024349_2046287)",
+    "redis_keys": 3451,
+    "media_entries": 6649,
+    "content": "PostgreSQL + Redis + media"
+  },
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-18T18:44:54.332078289Z",
+  "migration": {
+    "latest": "rss_feeds.0012_starred_original_text_meta",
+    "additive": true,
+    "applied_in_commit": true,
+    "applied_before_final": "rss_feeds.0011_route_profile_protect, rss_feeds.0012_starred_original_text_meta",
+    "final_deploy_migrations": [
+      "rss_feeds.0011_route_profile_protect",
+      "rss_feeds.0012_starred_original_text_meta"
+    ]
+  },
+  "health": {
+    "observation": "34 points, 2026-12-18T18:51:16Z → 2026-12-18T19:22:44Z (31.5 min), all health 200, restart ['0'], OOM ['false'], errors {'min': 0, 'max': 0}, probe cleaned",
+    "final_checks": {
+      "live": "200",
+      "ready": "200",
+      "worker": "200",
+      "ai": "200"
+    },
+    "db_counts_after_cleanup": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5175,
+      "subscriptions": 37,
+      "starred": 10,
+      "digests": 33
+    },
+    "baseline_clean": true,
+    "file": "/opt/dsh-projects/rssnews/docs/reports/R31_RELEASE_HEALTH.json"
+  },
+  "observation": {
+    "file": "/opt/dsh-projects/rssnews/runs/r31-prod-final/observation.jsonl",
+    "start_utc": "2026-12-18T18:51:16Z",
+    "end_utc": "2026-12-18T19:22:44Z",
+    "points": 34,
+    "minutes": 31.5,
+    "live_all_200": true,
+    "ready_all_200": true,
+    "worker_all_200": true,
+    "ai_all_200": true,
+    "restart_count_values": [
+      "0"
+    ],
+    "oom_values": [
+      "false"
+    ],
+    "status_values": [
+      "running"
+    ],
+    "log_error_counts": {
+      "min": 0,
+      "max": 0
+    },
+    "container_mem_mib": {
+      "min": 393.5,
+      "max": 406.4
+    },
+    "host_available_mib": {
+      "min": 2135,
+      "max": 2461
+    },
+    "disk_free_mib": {
+      "min": 48224,
+      "max": 48364
+    },
+    "image_values": [
+      "rssnews/web:63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92"
+    ]
+  },
+  "release": {
+    "tag": "v0.31.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.31.0",
+    "published_at": "2026-12-18T19:24:46Z",
+    "target_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+    "name": "v0.31.0 — R31 真实多批流式、覆盖、路由安全与全文/图片读取"
+  },
+  "tests": {
+    "django_full": {
+      "tests": 1153,
+      "seconds": 140.964,
+      "result": "OK",
+      "log": "runs/r31-full-test-final.log",
+      "note": "apps newsblur_web utils; R02_TEST_EAGER=1"
+    },
+    "r31_new": {
+      "tests": 14,
+      "result": "OK",
+      "log": "runs/r31-targeted-final.log",
+      "note": "apps.reader.tests_r31"
+    },
+    "r31_reader": {
+      "tests": 50,
+      "result": "OK",
+      "log": "runs/r31-targeted-final.log",
+      "note": "apps.rss_feeds.tests_r31_reader"
+    },
+    "network_subset": {
+      "tests": 110,
+      "seconds": 6.194,
+      "result": "OK",
+      "log": "runs/r31-network-tests-final.log"
+    },
+    "targeted": {
+      "tests": 286,
+      "seconds": 45.367,
+      "result": "OK",
+      "log": "runs/r31-targeted-final.log"
+    },
+    "node_digest_state": {
+      "checks": 14,
+      "result": "passed",
+      "log": "runs/r31-node-digest.log"
+    },
+    "node_ui_contract": {
+      "checks": 6,
+      "result": "passed",
+      "log": "runs/r31-node-ui.log"
+    },
+    "parser_contract": {
+      "checks": 5,
+      "result": "passed",
+      "log": "runs/r31-node-parser.log",
+      "fixture": "/tmp/r30-real-parser.json"
+    },
+    "deploy_scripts": 28,
+    "migration_audit": "RC=0; No changes detected",
+    "ci": {
+      "run": 50362213876,
+      "result": "success"
+    },
+    "release_image": {
+      "run": 50362214993,
+      "result": "success",
+      "artifact_id": 17255138505,
+      "job": "25-flow browser smoke PASS"
+    }
+  },
+  "gates": {
+    "R31-STREAM-130": "PASS",
+    "R31-COVERAGE": "PASS",
+    "R31-INPUT-QUALITY": "PASS (input preference/budget/parser/cache mechanics; real model quality PARTIAL)",
+    "R31-NETWORK-SAFETY": "PASS (fixtures + direct production; real proxy profile absent)",
+    "R31-IMAGE-ROUTE-AUTH": "PASS (auth/fail-closed; real proxy CONNECT not verified)",
+    "R31-PROXY-UI": "PARTIAL",
+    "R31-FULLTEXT-CACHE": "PASS",
+    "R31-REAL-READ-IMAGE": "PASS (direct route only)",
+    "R31-SCROLL-UI": "PARTIAL",
+    "R31-REGRESSION": "PASS",
+    "R31-RELEASE": "PASS (deploy + 31.5min observation + health 200 + v0.31.0 release published)",
+    "R31-REAL-PROVIDER": "PARTIAL",
+    "R31-REAL-PROXY": "PARTIAL",
+    "R31-PROD-CASE": "PARTIAL",
+    "R30-DIGEST-130": "CORRECTED/PARTIAL (R30 evidence was hand-seeded; R31 real worker evidence is local fake-provider; production real 130 not authorized)"
+  },
+  "findings": {
+    "total": 332,
+    "preserved_from_r30": 311,
+    "new_r31": 21,
+    "new_ids": [
+      "R31-001",
+      "R31-002",
+      "R31-003",
+      "R31-004",
+      "R31-005",
+      "R31-006",
+      "R31-007",
+      "R31-008",
+      "R31-009",
+      "R31-010",
+      "R31-011",
+      "R31-012",
+      "R31-013",
+      "R31-014",
+      "R31-015",
+      "R31-016",
+      "R31-017",
+      "R31-018",
+      "R31-019",
+      "R31-020",
+      "R31-021"
+    ],
+    "unresolved": [
+      "R31-003 (PARTIAL: R30 seeded 130 gate corrected; production real 130 absent)",
+      "R31-009 (PARTIAL: proxy UI/lifecycle no real enabled profile)",
+      "R31-011 (PARTIAL: real direct image; proxy CONNECT absent)",
+      "R31-012 (PARTIAL: UI drag/touch/zoom/dark/full-route)",
+      "R31-013 (PARTIAL: production 130/fast seeded display; no real user 130)",
+      "R31-015 (PARTIAL: paid provider probe not run)",
+      "R31-016 (OPEN: research End at 100 rows)",
+      "R31-017 (PARTIAL: mobile resize needs reopen)",
+      "R31-018 (PARTIAL: GET-only route test; no real CONNECT)",
+      "R31-019 (OPEN: image redirect not forced to candidate set)",
+      "R31-020 (PARTIAL: page_importer/add-site preview route)"
+    ]
+  },
+  "root_cause": [
+    "Multi-batch stream merge dropped all map item summaries when merge JSON had no items; fixed by unconditional merge + per-batch reports, partial tracking, strict parser/cache v2, dynamic input budget and original_text preference.",
+    "Coverage listed only readable rows and fast ignored sampled summaries; fixed by full matched-row snapshot with content_missing/not_requested/failed/cancelled and explicit full+depth reject.",
+    "DNS/proxy path could use unvalidated pool/direct fallback; fixed by resolve-once immutable targets, per-hop revalidation, strict CONNECT, bounded streams, no direct fallback and secret env allowlist.",
+    "image_proxy trusted caller feed_id/arbitrary URL; fixed by story authorization + server candidate binding + fail-closed route, frontend same-origin routing.",
+    "Fulltext lacked quality ladder/single persist; fixed and verified by real fetch/reader/image direct path.",
+    "Release smoke mock returned plain text and streamed SSE on non-stream calls; fixed plus flushable early preview for JSON mode."
+  ],
+  "product": {
+    "deliverables": [
+      "R31_DEVELOPMENT_REPORT.md",
+      "R31_SUMMARY.json",
+      "R31_FINDINGS.json",
+      "R31_DESIGN_SYSTEM.md",
+      "R31_EVIDENCE.zip",
+      "R31_UI_EVIDENCE.zip",
+      "R31_ARCHIVE_MANIFEST.json"
+    ],
+    "design_system": "2.5 (preserves 2.4 baseline)",
+    "ui_evidence": "production 22 capture shots + 6 supplement (3 real reader + 3 grid fulltext) = 28 PNG (26 unique); local 7 PNG; 0 mismatches; errors []; providerPosts []",
+    "production_capture": {
+      "shots": 22,
+      "supplement": 6,
+      "unique_pngs": 26,
+      "viewport_mismatches": 0,
+      "errors": [],
+      "provider_posts": []
+    }
+  },
+  "budget": {
+    "paid_provider_calls_authorized": false,
+    "ledger_before": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "ledger_after": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "currency_cost": "UNKNOWN (no paid calls, no invoice reconciliation)",
+    "probe_synthetic_only": true,
+    "resources": {
+      "container_memory_mib": {
+        "min": 393.5,
+        "max": 406.4
+      },
+      "host_available_mib": {
+        "min": 2135,
+        "max": 2461
+      },
+      "disk_free_mib": {
+        "min": 48224,
+        "max": 48364
+      }
+    }
+  },
+  "cleanup": {
+    "probe_user_absent": true,
+    "final_users": 2,
+    "feeds": 44,
+    "stories": 5175,
+    "digests": 33,
+    "subscriptions": 37,
+    "natural_story_delta_note": "Cleanup before 5317 → after 5175; final audit 5175. Saved/starred=10 reported separately from subscriptions=37."
+  },
+  "evidence": {
+    "report": "docs/reports/R31_DEVELOPMENT_REPORT.md",
+    "findings": "docs/reports/R31_FINDINGS.json",
+    "design": "docs/reports/R31_DESIGN_SYSTEM.md",
+    "audits": [
+      "docs/reports/R31_STREAM_COVERAGE_AUDIT.json",
+      "docs/reports/R31_PROXY_SECURITY_AUDIT.json",
+      "docs/reports/R31_PROD_FETCH_READER_IMAGE_AUDIT.json",
+      "docs/reports/R31_UI_INTERACTION_AUDIT.json",
+      "docs/reports/R31_RELEASE_HEALTH.json"
+    ],
+    "evidence_zip": "docs/reports/R31_EVIDENCE.zip",
+    "ui_zip": "docs/reports/R31_UI_EVIDENCE.zip",
+    "manifest": "docs/reports/R31_ARCHIVE_MANIFEST.json"
+  },
+  "limitations": [
+    "No paid production provider call; real provider quality/cost UNKNOWN.",
+    "No real production proxy profile/CONNECT evidence; protocol only fixtures.",
+    "Production 130/fast/partial/cancel/error/running states are seeded display fixtures, not worker generation; real user history remains 33 legacy digests.",
+    "UI interaction matrix lacks drag/touch/200% zoom/dark/full-route automation; research End and mobile resize limitations remain.",
+    "Observation ~31min, not 24h; no production fault injection.",
+    "Real fetched images verified on direct route only; redirect target not forced into story candidate set."
+  ],
+  "gate_summary": "R31 product/regression/deploy gates pass except honest PARTIAL/OPEN where real provider, real proxy, seeded production cases, and some UI interaction evidence are absent."
+}

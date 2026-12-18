@@ -1,0 +1,189 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T19:23:59+00:00",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "app_version": "0.31.0",
+  "image": "rssnews/web:63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92",
+  "container_id": "a1f3ebba750138e0ae1ebf664c3bac69e607df711e9b8b2fb698e6c013f0c2",
+  "build_info": {
+    "app_version": "0.31.0",
+    "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+    "static_manifest_sha256": "a6483168443e226d7c6563e90f98d07f3fbd2538233a837173b3c3e39abda3bb"
+  },
+  "deploy": {
+    "method": "deploy/release.sh",
+    "release_workflow_run": 50362214993,
+    "release_tag": "v0.31.0",
+    "deploy_started_utc": "2026-12-18T18:44:53Z",
+    "deployed_at_utc": "2026-12-18T18:44:54Z",
+    "backup": "/srv/backups/full-20261219-024335",
+    "backup_verified": true,
+    "migrations": [
+      "rss_feeds.0011_route_profile_protect",
+      "rss_feeds.0012_starred_original_text_meta"
+    ],
+    "deploy_log": "/opt/dsh-projects/rssnews/runs/r31-deploy.log"
+  },
+  "observation": {
+    "file": "/opt/dsh-projects/rssnews/runs/r31-prod-final/observation.jsonl",
+    "start_utc": "2026-12-18T18:51:16Z",
+    "end_utc": "2026-12-18T19:22:44Z",
+    "points": 34,
+    "minutes": 31.5,
+    "live_all_200": true,
+    "ready_all_200": true,
+    "worker_all_200": true,
+    "ai_all_200": true,
+    "restart_count_values": [
+      "0"
+    ],
+    "oom_values": [
+      "false"
+    ],
+    "status_values": [
+      "running"
+    ],
+    "log_error_counts": {
+      "min": 0,
+      "max": 0
+    },
+    "container_mem_mib": {
+      "min": 393.5,
+      "max": 406.4
+    },
+    "host_available_mib": {
+      "min": 2135,
+      "max": 2461
+    },
+    "disk_free_mib": {
+      "min": 48224,
+      "max": 48364
+    },
+    "image_values": [
+      "rssnews/web:63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92"
+    ]
+  },
+  "final_checks": {
+    "live": "200",
+    "ready": "200",
+    "worker": "200",
+    "ai": "200",
+    "restart_count": "0",
+    "oom": "false",
+    "status": "running",
+    "image": "rssnews/web:63680cec6ee5dc244227648dd7200bd5ecee2e14-ci-92",
+    "mem": "403.7MiB / 1GiB",
+    "host_mem": "Mem:            5931        3479         283         567        3027        2452",
+    "disk": "/dev/sda1         100219 46840     48244  50% /",
+    "err": "0"
+  },
+  "db_counts_after_cleanup": {
+    "users": [
+      {
+        "id": 4,
+        "username": "popular",
+        "feeds": 0,
+        "max24h": 0,
+        "maxfeed": null,
+        "digests": 0,
+        "feed_briefs": 0,
+        "research": 0
+      },
+      {
+        "id": 3,
+        "username": "nick",
+        "feeds": 37,
+        "max24h": 200,
+        "maxfeed": 6,
+        "digests": 33,
+        "feed_briefs": 33,
+        "research": 0
+      }
+    ],
+    "feeds": 44,
+    "stories": 5175,
+    "subscriptions": 37,
+    "starred": 10,
+    "digests": 33,
+    "statuses": [
+      {
+        "status": "error",
+        "n": 1
+      },
+      {
+        "status": "done",
+        "n": 32
+      }
+    ],
+    "kinds": [
+      {
+        "input_kind": "feed",
+        "n": 33
+      }
+    ],
+    "ledger": {
+      "tokens": 4328954,
+      "attempts": 545
+    }
+  },
+  "cleanup": {
+    "probe_user_absent": true,
+    "before": {
+      "users": 3,
+      "feeds": 47,
+      "stories": 5317,
+      "subscriptions": 45,
+      "digests": 221
+    },
+    "after": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5175,
+      "subscriptions": 37,
+      "digests": 33
+    },
+    "starred_after": 10,
+    "note": "Cleanup script field saved=subscriptions; final audit reports subscriptions=37 and starred=10 separately."
+  },
+  "digest_history": {
+    "schema_counts": {
+      "None": 33
+    },
+    "mode_counts": {
+      "None": 33
+    },
+    "max_persisted_items": 0,
+    "digests_with_100_items": 0,
+    "probe_user_exists": false
+  },
+  "cost_audit": {
+    "ledger_before": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "ledger_after": {
+      "tokens": 4328954,
+      "attempts": 545
+    },
+    "delta_tokens": 0,
+    "delta_attempts": 0,
+    "paid_provider_calls_authorized": 0,
+    "currency_cost": "UNKNOWN (no paid calls; no invoice reconciliation)",
+    "ordinary_user_activity_note": "No probe POST and unchanged ledger do not prove no ordinary user activity; they only show no paid AI attempts during this window."
+  },
+  "known_limitations": [
+    "R31-REAL-PROVIDER PARTIAL: no paid production provider call/quality/cost evidence",
+    "R31-REAL-PROXY PARTIAL: no real proxy profile/CONNECT e2e",
+    "R31-PROD-CASE PARTIAL: production 130/fast/partial/cancel/error/running are seeded display states; real worker 130 evidence is isolated fake-provider",
+    "R31-SCROLL-UI PARTIAL: drag/touch/zoom/dark full matrix not automated; research End/mobile resize limits recorded",
+    "image redirect candidate-set residual; page_importer/add-site preview route-aware residual; route test GET-only"
+  ],
+  "gate": "R31-RELEASE PASS; R31-REAL-PROVIDER/R31-REAL-PROXY/R31-PROD-CASE PARTIAL; no paid production AI probe",
+  "release": {
+    "tag": "v0.31.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.31.0",
+    "published_at": "2026-12-18T19:24:46Z",
+    "target_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+    "name": "v0.31.0 — R31 真实多批流式、覆盖、路由安全与全文/图片读取"
+  }
+}

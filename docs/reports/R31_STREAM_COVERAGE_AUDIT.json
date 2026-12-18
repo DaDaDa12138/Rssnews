@@ -1,0 +1,330 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T18:57:15Z",
+  "title": "R31 real multi-batch digest generation, coverage, partial/cache and input audit",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "app_version": "0.31.0",
+  "scope": "real Django worker + Redis + SSE + deterministic local fake provider; production paid provider not called",
+  "before": {
+    "r30_implementation": "apps/reader/ai_summary.py::summarize_overview_stream only merged map item_summaries when merge result had non-empty item_summaries; normal 130 merge JSON (overview/themes only) dropped all map items. R30 tests patched SYNC_STORY_LIMIT=200/500 and stream test used 3 stories.",
+    "r30_production_130": "Production R30 digest was inserted directly with AIDigest.objects.create and hand-seeded items/coverage (probe r30probe); it was display evidence, not worker generation. R30-DIGEST-130 must be read with that correction.",
+    "defect_evidence": "R31 tests_r31.py::test_real_130_stream_keeps_all_map_items_when_merge_has_no_items and 401 counterpart exercise the unpatched SYNC_STORY_LIMIT=60 path and fail on the old code path."
+  },
+  "after": {
+    "fixes": [
+      "stream merge always merges map item_summaries for multi-batch full mode",
+      "partial reasons/missing ids tracked; failed batches do not discard other items",
+      "only complete, non-partial results cached (v2 keys)",
+      "dynamic batch limits from real max_tokens/max_input_chars",
+      "strict string-only item parser; JSON-looking malformed merge is parse_failed, not raw overview",
+      "input prefers readable original_text_z when >=80% RSS length; RSS fallback; explicit content_kind/chars",
+      "stream emits flushable early preview before JSON merge; single-call emits title preview",
+      "digest_runner flushes preview events; cancel/error preserves verified batch items"
+    ],
+    "local_candidate_worker": {
+      "database": "r31_candidate (isolated PostgreSQL on test stack)",
+      "provider": "deterministic fake http://r31-fake-ai:8897/v1 model mock-r31",
+      "full": {
+        "digest_id": 1,
+        "status": "done",
+        "schema_version": 2,
+        "digest_mode": "full",
+        "items": 130,
+        "coverage": {
+          "valid": 130,
+          "failed": 0,
+          "listed": 130,
+          "themes": 1,
+          "matched": 130,
+          "missing": 0,
+          "partial": false,
+          "eligible": 130,
+          "selected": 130,
+          "cancelled": 0,
+          "submitted": 130,
+          "parse_failed": false,
+          "not_requested": 0,
+          "content_missing": 0,
+          "partial_reasons": [],
+          "raw_window_total": 130,
+          "submitted_cached": 0,
+          "submitted_network": 130,
+          "theme_cited_unique": 1,
+          "themes_unreferenced": 0,
+          "historical_input_verified": true
+        },
+        "partial": false,
+        "partial_reasons": [],
+        "input_audit_sent": 130,
+        "batch_count": 9,
+        "batch_sizes": [
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          10,
+          15
+        ],
+        "batch_valid_ids": 130,
+        "batch_sources": [
+          "provider"
+        ],
+        "finish_reason": "stop",
+        "sse_events": 15,
+        "sse_event_types": [
+          "accepted",
+          "preparing",
+          "progress x10",
+          "content_delta",
+          "finalizing",
+          "completed"
+        ],
+        "api_route": "/reader/ai/digest/stream/",
+        "worker": "r31-candidate-worker (Celery container, task ai-digest-run, queue ai); exited 1 after completion on corrupt broker message, digest 1 already done",
+        "client_job_id": "r31-local-130",
+        "job_id_sha256": "c9683c8f4a2e09e2da126684b0e42a0bac3f6bf2103974dc0c8b2aa4f4466b4f",
+        "input_ids_count": 130,
+        "input_ids_sha256": "9201604949eb07dae6e8acddc93addb005692ad9d43dc214c69530985f1cbdee",
+        "input_ids_sample": [
+          "1:004a6e",
+          "1:017e1b",
+          "1:01bfd4",
+          "1:01d796",
+          "1:0bc042"
+        ],
+        "content_kinds": {
+          "rss_full": 130
+        },
+        "story_has_original_text_z": 0,
+        "content_chars_min": 99,
+        "content_chars_max": 99,
+        "budget": {
+          "max_tokens": 1500,
+          "max_input_chars": 6000,
+          "item_limit": 15,
+          "char_limit": 5100,
+          "merge_notes_reserve": 900
+        },
+        "map_items": 130,
+        "merge_items": 0,
+        "final_items": 130,
+        "batch_input_ids_total": 130,
+        "batch_valid_ids_total": 130,
+        "db_items": 130,
+        "api_items": "130 (history/detail/items paginated)",
+        "browser_full_rows": 25,
+        "browser_page6_rows": 5,
+        "export_bytes_local": 35925,
+        "export_items_local": 130
+      },
+      "fast": {
+        "digest_id": 2,
+        "status": "done",
+        "digest_mode": "fast",
+        "items": 130,
+        "coverage": {
+          "valid": 24,
+          "failed": 0,
+          "listed": 130,
+          "themes": 1,
+          "matched": 130,
+          "missing": 0,
+          "partial": false,
+          "eligible": 130,
+          "selected": 24,
+          "cancelled": 0,
+          "submitted": 24,
+          "parse_failed": false,
+          "not_requested": 106,
+          "content_missing": 0,
+          "partial_reasons": [],
+          "raw_window_total": 130,
+          "submitted_cached": 0,
+          "submitted_network": 24,
+          "theme_cited_unique": 1,
+          "themes_unreferenced": 0,
+          "historical_input_verified": true
+        },
+        "partial": false,
+        "batch_count": 2,
+        "batch_sizes": [
+          15,
+          9
+        ],
+        "batch_valid_ids": 24,
+        "sse_events": 8,
+        "api_route": "/reader/ai/digest/stream/",
+        "selected": 24,
+        "not_requested": 106
+      },
+      "evidence_paths": [
+        "/tmp/r31_stream.out",
+        "/tmp/r31_stream_fast.out",
+        "/tmp/r31_stream_result.json",
+        "/opt/dsh-projects/rssnews/runs/r31-local/ui/capture.json",
+        "/opt/dsh-projects/rssnews/runs/r31-candidate-input-audit.json",
+        "/tmp/r31_candidate_digest1.json",
+        "/tmp/r31_candidate_digest1_ia.json"
+      ],
+      "note": "fake provider proves generation mechanics, not real model quality; all 130 map outputs reached DB/API/UI/export in local candidate."
+    },
+    "production_display": {
+      "probe_user_id": 53,
+      "digest_ids": [
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613
+      ],
+      "full_130": {
+        "digest_id": 606,
+        "items": 130,
+        "coverage": "130 of 130 articles summarized · 130 submitted · 12 themes · synthetic-model-r31-prod",
+        "source": "hand-seeded synthetic display fixture; NOT worker generation"
+      },
+      "fast_130": {
+        "digest_id": 607,
+        "items": 130,
+        "summarized": 24,
+        "not_requested": 106,
+        "coverage": "24 of 130 articles summarized · 24 submitted · 106 篇未请求摘要"
+      },
+      "legacy": {
+        "digest_id": 608,
+        "schema": 1,
+        "items": 0,
+        "coverage": "0 of 30"
+      },
+      "unreadable": {
+        "digest_id": 609,
+        "items": 6,
+        "content_missing": 6
+      },
+      "partial": {
+        "digest_id": 610,
+        "items": 9,
+        "valid": 6
+      },
+      "cancelled": {
+        "digest_id": 611,
+        "items": 4,
+        "valid": 2
+      },
+      "error": {
+        "digest_id": 612,
+        "items": 0
+      },
+      "running": {
+        "digest_id": 613,
+        "items": 2,
+        "valid": 2
+      },
+      "capture": "/opt/dsh-projects/rssnews/runs/r31-prod-after/capture.json; 22 shots, 0 mismatches, errors [], providerPosts []",
+      "ui_export": {
+        "full_page1_items": 25,
+        "full_page6_items": 5,
+        "full_page6_count": "126–130",
+        "search_A-130": 1,
+        "export_bytes": 73761,
+        "export_articles": 130,
+        "export_coverage": true,
+        "export_raw_markers": false,
+        "fast_selected": 24,
+        "fast_not_requested": 106
+      },
+      "note": "Production 130/70 display is seeded; real worker generation was proven in the isolated candidate and by tests, not by calling the production paid provider."
+    },
+    "tests": {
+      "apps.reader.tests_r31": "14 tests OK (real 130/401 stream, merge no-items/unknown/plain/malformed, failed batch partial, unreadable/all-unreadable, fast 24/70, full+fast reject, cache v2, input budget/original_text, cancel-after-map, redelivery)",
+      "targeted_final": "286 tests OK in 45.367s (/opt/dsh-projects/rssnews/runs/r31-targeted-final.log)",
+      "full_final": "1153 tests OK in 140.964s (/opt/dsh-projects/rssnews/runs/r31-full-test-final.log)",
+      "node_digest": "14 checks OK (/opt/dsh-projects/rssnews/runs/r31-node-digest.log)",
+      "node_parser": "5 checks OK (/opt/dsh-projects/rssnews/runs/r31-node-parser.log)",
+      "node_ui": "6 checks OK (/opt/dsh-projects/rssnews/runs/r31-node-ui.log)",
+      "ci": "CI 50362213876 success and Release image 50362214993 success for final commit 63680ce (release-image includes 25-flow smoke, all pass)",
+      "deploy_tests": "28 tests OK in 5.899s",
+      "migration_audit": "No changes detected; 0011/0012 applied in production",
+      "r31_test_names": [
+        "test_real_130_stream_keeps_all_map_items_when_merge_has_no_items",
+        "test_401_stories_are_all_generated_without_raising_the_sync_limit",
+        "test_merge_unknown_ids_do_not_replace_map_items",
+        "test_plain_text_merge_keeps_map_items_and_marks_structured_fallback",
+        "test_failed_map_batch_is_partial_and_keeps_other_items",
+        "test_malformed_merge_is_not_persisted_as_overview_or_cached",
+        "test_full_lists_unreadable_rows_as_content_missing",
+        "test_fast_mode_summarizes_only_selected_24_and_lists_all_70",
+        "test_full_with_fast_depth_is_rejected",
+        "test_cache_contract_is_v2_and_rejects_incomplete_entries",
+        "test_cancel_after_map_batches_keeps_verified_items_and_marks_partial",
+        "test_completed_digest_redelivery_is_a_noop",
+        "test_digest_input_prefers_cached_original_text_and_stays_under_budget",
+        "test_all_unreadable_full_window_lists_rows_without_a_provider_call"
+      ]
+    },
+    "gates": {
+      "R31-STREAM-130": "PASS (real worker + fake provider 130/401, unpatched limit; production display seeded separately)",
+      "R31-COVERAGE": "PASS (all matched rows, full/fast/unreadable/partial/cancel/legacy statuses; UI/export from stored coverage)",
+      "R31-INPUT-QUALITY": "PASS for input preference/budget/parser/cache mechanics; real model quality PARTIAL because no paid provider",
+      "R31-REAL-PROVIDER": "PARTIAL (zero paid production probes; production AISettings enabled but not called)",
+      "R31-PROD-CASE": "PARTIAL (original real user 130 history absent; production probe seeded, not generation)"
+    },
+    "limitations": [
+      "No paid production provider call or quality claim.",
+      "Production probe is synthetic and was cleaned after evidence; production 130 is display-only.",
+      "R30 original user history has 33 legacy digests and no 130-item digest.",
+      "Fast/partial/cancel/error/running production states are seeded fixtures; mechanics covered by tests and local candidate."
+    ],
+    "fake_provider": {
+      "endpoint": "http://r31-fake-ai:8897/v1",
+      "model": "mock-r31",
+      "deterministic": true,
+      "recorded_full_calls": 9,
+      "recorded_fast_calls": 2,
+      "recorded_total_calls": 11,
+      "input_source": "synthetic feed 1 (r31probe seed in isolated r31_candidate DB): 130 stories, all rss_full, 99 chars each, original_text_z 0; no real private/user content",
+      "cache_source": "candidate cache empty for v2 before run; batch sources all provider; submitted_cached 0",
+      "note": "Fake provider calls prove generation/merge mechanics and item preservation only; no real-provider quality claim."
+    },
+    "coverage_layers": {
+      "130_full": {
+        "status": "PASS",
+        "evidence": "candidate digest 1 + tests_r31::test_real_130_stream..."
+      },
+      "401_full": {
+        "status": "PASS",
+        "evidence": "tests_r31::test_401_stories_are_all_generated_without_raising_the_sync_limit"
+      },
+      "incomplete": {
+        "status": "PASS",
+        "evidence": "test_failed_map_batch_is_partial_and_keeps_other_items; coverage partial reasons"
+      },
+      "fast": {
+        "status": "PASS",
+        "evidence": "candidate digest 2 + test_fast_mode_summarizes_only_selected_24_and_lists_all_70"
+      },
+      "reconnect": {
+        "status": "PASS",
+        "evidence": "test_completed_digest_redelivery_is_a_noop; events endpoint replay/DB-backed events"
+      },
+      "cache_failure": {
+        "status": "PASS",
+        "evidence": "test_cache_contract_is_v2_and_rejects_incomplete_entries; malformed merge not cached"
+      },
+      "all_unreadable": {
+        "status": "PASS",
+        "evidence": "test_all_unreadable_full_window_lists_rows_without_a_provider_call"
+      },
+      "cancel": {
+        "status": "PASS",
+        "evidence": "test_cancel_after_map_batches_keeps_verified_items_and_marks_partial"
+      }
+    }
+  }
+}

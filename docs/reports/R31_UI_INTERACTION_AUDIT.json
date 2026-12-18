@@ -1,0 +1,962 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T18:57:15Z",
+  "title": "R31 production UI interaction, scroll, digest states and real reader audit",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "app_version": "0.31.0",
+  "production": {
+    "capture_file": "r31-prod-after/capture.json",
+    "shots": 22,
+    "unique_hashes": 22,
+    "mismatches": [],
+    "errors": [],
+    "providerPosts": [],
+    "initial": {
+      "url": "https://newsblur.uhi.site/digest",
+      "title": "(0/147) NewsBlur",
+      "body": "NB-body-main NB-staff NB-narrow-content NB-extra-narrow-content NB-is-authenticated NB-pref-sticky-story-sideoptions NB-theme-sans-serif NB-theme-size-m NB-theme-feed-size-m NB-theme-feed-font-whitney NB-line-spacing-m NB-measure-normal NB-density-comfortable NB-content-preview-true NB-image-preview-small-right NB-show-reader NB-digest-open NB-intelligence-neutral NB-pref-story-position-center NB-dashboard-columns-double",
+      "version": "0.31.0",
+      "runtime": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+      "static": "a6483168443e"
+    },
+    "digest_states": {
+      "full": {
+        "tabs": [
+          "主题",
+          "文章（130）"
+        ],
+        "items": 25,
+        "count": "显示第 1–25 条，共 130 条",
+        "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 12 themes · synthetic-model-r31-prod",
+        "page6_items": 5,
+        "page6_count": "显示第 126–130 条，共 130 条",
+        "search": 1,
+        "source_filter": {
+          "url": "https://newsblur.uhi.site/digest",
+          "state": "已完成",
+          "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 12 themes · synthetic-model-r31-prod",
+          "tabs": [
+            "主题",
+            "文章（130）"
+          ],
+          "activeTab": "文章（130）",
+          "items": 25,
+          "count": "显示第 1–25 条，共 130 条",
+          "page": "Previous",
+          "groups": [
+            "R31 Probe A 130 篇文章 · 130 篇已生成"
+          ],
+          "legacy": "",
+          "warning": "",
+          "copyDisabled": false,
+          "downloadDisabled": false,
+          "docText": "返回历史\n已完成\n详细分析\n复制\n下载\n130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 12 themes · synthetic-model-r31-prod\n主题\n文章（130）\n全部文章\n已摘要\n未摘要\n没有文章正文\n缺少摘要\n失败\n已取消\n全部来源\nR31 Probe A (130)\n显示第 1–25 条，共 130 条\nR31 Probe A\n130 篇文章 · 130 篇已生成\nR31 合成探针 A-001：130 篇真实多批生成与覆盖检查\n已摘要\nR31 Probe A · 2026-12-18 10:42 · 原始\nAI 逐篇摘要 1：文章说明了一个具体事件、参与方与关键数字，并保留了必要的不确定性。\n\n这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于合成探针数据中，不会发送给任何真实付费模型。\n\nR31 合成探针 A-002：130 篇真实多批生成与覆盖检查\n已摘要\nR31 Probe",
+          "rawMarkers": 0,
+          "overflow": 0,
+          "themeText": "主题 1主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]主题 2主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]主题 3主题概览 3：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 3 篇。[3]主题 4主题概览 4：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 4 篇。[4]主题 5主题概览 5：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 "
+        }
+      },
+      "fast": {
+        "items": 25,
+        "coverage": "24 of 130 articles summarized · 24 submitted · 已选 24 篇交给模型 · 106 篇未请求摘要 · 4 themes · Fast mode · synthetic-model-r31-prod",
+        "not_requested": {
+          "url": "https://newsblur.uhi.site/digest",
+          "state": "已完成",
+          "coverage": "24 of 130 articles summarized · 24 submitted · 已选 24 篇交给模型 · 106 篇未请求摘要 · 4 themes · Fast mode · synthetic-model-r31-prod",
+          "tabs": [
+            "主题",
+            "文章（130）"
+          ],
+          "activeTab": "文章（130）",
+          "items": 25,
+          "count": "显示第 1–25 条，共 106 条",
+          "page": "Previous",
+          "groups": [
+            "R31 Probe A 106 篇文章 · 0 篇已生成"
+          ],
+          "legacy": "",
+          "warning": "",
+          "copyDisabled": false,
+          "downloadDisabled": false,
+          "docText": "返回历史\n已完成\n详细分析\n复制\n下载\n24 of 130 articles summarized · 24 submitted · 已选 24 篇交给模型 · 106 篇未请求摘要 · 4 themes · Fast mode · synthetic-model-r31-prod\n主题\n文章（130）\n全部文章\n已摘要\n未摘要\n没有文章正文\n缺少摘要\n失败\n已取消\n全部来源\nR31 Probe A (130)\n显示第 1–25 条，共 106 条\nR31 Probe A\n106 篇文章 · 0 篇已生成\nR31 合成探针 A-025：130 篇真实多批生成与覆盖检查\n未摘要\nR31 Probe A · 2026-12-18 09:30 · 原始\n\n这是 R31 合成只读探针文章 A-025。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于合成探针数据中，不会发送给任何真实付费模型。\n\nR31 合成探针 A-026：130 篇真实多批生成与覆盖检查\n未摘要\nR31 Probe A · 2026-12-18 09:27 · 原",
+          "rawMarkers": 0,
+          "overflow": 0,
+          "themeText": "主题 1主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]主题 2主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]主题 3主题概览 3：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 3 篇。[3]主题 4主题概览 4：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 4 篇。[4]"
+        }
+      },
+      "legacy": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "已完成",
+        "coverage": "0 of 30 articles summarized · 0 submitted · 已选 0 篇交给模型 · 5 themes · synthetic-model-r31-prod",
+        "tabs": [],
+        "activeTab": "",
+        "items": 0,
+        "count": "",
+        "page": "",
+        "groups": [],
+        "legacy": "旧版摘要：此保存的摘要没有逐篇覆盖，且未重新生成。",
+        "warning": "",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "返回历史\n已完成\n详细分析\n复制\n下载\n0 of 30 articles summarized · 0 submitted · 已选 0 篇交给模型 · 5 themes · synthetic-model-r31-prod\n旧版摘要：此保存的摘要没有逐篇覆盖，且未重新生成。\n主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n主题 2\n主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]\n主题 3\n主题概览 3：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 3 篇。[3]\n主题 4\n主题概览 4：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 4 篇。[4]\n主题 5\n主题概览 5：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 5 篇。[5]\n来源（1）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": "主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n主题 2\n主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]\n主题 3\n主题概览 3：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 3 篇。[3]\n主题 4\n主题概览 4：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 4 篇。[4]\n主题 5\n主题概览 5：跨文章归纳的主要事实、差异与限制。日本央行 "
+      },
+      "unreadable": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "已完成",
+        "coverage": "0 of 6 articles summarized · 0 submitted · 已选 0 篇交给模型 · 6 篇无正文 · 0 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（6）"
+        ],
+        "activeTab": "主题",
+        "items": 6,
+        "count": "显示第 1–6 条，共 6 条",
+        "page": "",
+        "groups": [
+          "R31 Probe A6 篇文章 · 0 篇已生成"
+        ],
+        "legacy": "",
+        "warning": "",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "返回历史\n已完成\n详细分析\n复制\n下载\n0 of 6 articles summarized · 0 submitted · 已选 0 篇交给模型 · 6 篇无正文 · 0 themes · synthetic-model-r31-prod\n主题\n文章（6）\nR31 无可读正文合成探针：匹配 6 篇但均无可读正文，不调用模型，不伪造摘要。\n来源（0）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": ""
+      },
+      "partial": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "部分完成",
+        "coverage": "6 of 9 articles summarized · 9 submitted · 已选 9 篇交给模型 · 1 篇失败 · 2 篇缺失 · 2 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（9）"
+        ],
+        "activeTab": "主题",
+        "items": 9,
+        "count": "显示第 1–9 条，共 9 条",
+        "page": "",
+        "groups": [
+          "R31 Probe A9 篇文章 · 6 篇已生成"
+        ],
+        "legacy": "",
+        "warning": "部分结果——某个批次失败。已显示可用摘要；本摘要并不完整。",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "部分结果——某个批次失败。已显示可用摘要；本摘要并不完整。\n返回历史\n部分完成\n详细分析\n复制\n下载\n6 of 9 articles summarized · 9 submitted · 已选 9 篇交给模型 · 1 篇失败 · 2 篇缺失 · 2 themes · synthetic-model-r31-prod\n主题\n文章（9）\n主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n主题 2\n主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]\n来源（1）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": "主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n主题 2\n主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]"
+      },
+      "cancelled": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "已取消",
+        "coverage": "2 of 4 articles summarized · 2 submitted · 已选 4 篇交给模型 · 1 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（4）"
+        ],
+        "activeTab": "主题",
+        "items": 4,
+        "count": "显示第 1–4 条，共 4 条",
+        "page": "",
+        "groups": [
+          "R31 Probe A4 篇文章 · 2 篇已生成"
+        ],
+        "legacy": "",
+        "warning": "生成已取消。这是取消前保存的文本，不是完整摘要。",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "生成已取消。这是取消前保存的文本，不是完整摘要。\n返回历史\n已取消\n详细分析\n复制\n下载\n2 of 4 articles summarized · 2 submitted · 已选 4 篇交给模型 · 1 themes · synthetic-model-r31-prod\n主题\n文章（4）\n主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n来源（1）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": "主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]"
+      },
+      "error": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "失败",
+        "coverage": "0 of 0 articles summarized · 0 submitted · 0 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（0）"
+        ],
+        "activeTab": "主题",
+        "items": 0,
+        "count": "共 0 篇文章",
+        "page": "",
+        "groups": [],
+        "legacy": "",
+        "warning": "生成失败：合成失败：上游超时，未生成内容。",
+        "copyDisabled": true,
+        "downloadDisabled": true,
+        "docText": "生成失败：合成失败：上游超时，未生成内容。\n返回历史\n失败\n详细分析\n复制\n下载\n0 of 0 articles summarized · 0 submitted · 0 themes · synthetic-model-r31-prod\n主题\n文章（0）\n来源（0）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": ""
+      },
+      "running": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "生成中",
+        "coverage": "2 of 4 articles summarized · 2 submitted · 已选 4 篇交给模型 · 1 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（2）"
+        ],
+        "activeTab": "主题",
+        "items": 2,
+        "count": "显示第 1–2 条，共 2 条",
+        "page": "",
+        "groups": [
+          "R31 Probe A2 篇文章 · 2 篇已生成"
+        ],
+        "legacy": "",
+        "warning": "部分结果——running。已显示可用摘要；本摘要并不完整。",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "部分结果——running。已显示可用摘要；本摘要并不完整。\n返回历史\n刷新\n生成中\n详细分析\n复制\n下载\n2 of 4 articles summarized · 2 submitted · 已选 4 篇交给模型 · 1 themes · synthetic-model-r31-prod\n主题\n文章（2）\n主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]\n来源（1）",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": "主题 1\n主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]"
+      }
+    },
+    "scroll": {
+      "briefs": {
+        "label": "briefs",
+        "before": {
+          "docSH": 14955,
+          "docCH": 900,
+          "docTop": 0,
+          "bodyOverflowY": "visible",
+          "bodyHeight": "14955.4px",
+          "chain": [
+            {
+              "tag": "SECTION",
+              "cls": "NB-briefs-history",
+              "overflowY": "visible",
+              "height": "14429.8px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14430,
+              "clientH": 14430,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-briefs-workspace",
+              "overflowY": "visible",
+              "height": "14659.4px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14779,
+              "clientH": 14779,
+              "scrollTop": 0
+            },
+            {
+              "tag": "MAIN",
+              "cls": "NB-app-content",
+              "overflowY": "visible",
+              "height": "14899.4px",
+              "maxHeight": "none",
+              "flex": "1 1 0%",
+              "scrollH": 14899,
+              "clientH": 14899,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-app-shell",
+              "overflowY": "visible",
+              "height": "14955.4px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14955,
+              "clientH": 14955,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-body-inner",
+              "overflowY": "visible",
+              "height": "14955.4px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14955,
+              "clientH": 14955,
+              "scrollTop": 0
+            },
+            {
+              "tag": "BODY",
+              "cls": "NB-app-body NB-staff",
+              "overflowY": "visible",
+              "height": "14955.4px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14955,
+              "clientH": 14955,
+              "scrollTop": 0
+            },
+            {
+              "tag": "HTML",
+              "cls": "",
+              "overflowY": "visible",
+              "height": "14955.4px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 14955,
+              "clientH": 900,
+              "scrollTop": 0
+            }
+          ],
+          "rows": 87,
+          "lastText": "✦\n2026-12-18 · 24h\n2026-12-18 11:55 · 10 篇文章 · 24h · —\nDone\n→"
+        },
+        "wheel": 700,
+        "keyEnd": {
+          "docSH": 14955,
+          "docCH": 900,
+          "docTop": 14055,
+          "lastVisible": true,
+          "lastRect": {
+            "top": 547,
+            "bottom": 691
+          },
+          "bodyOverflowY": "visible",
+          "rows": 87
+        },
+        "wheelUpSteps": 0,
+        "wheelToLast": null,
+        "shot": {
+          "file": "scroll-briefs-end-1440.png",
+          "sha256": "a1710b07ac9cdfaa73c9a1f1c9151825ba8f52d089416e4c057fd03c1ae011e9"
+        }
+      },
+      "research": {
+        "label": "research",
+        "before": {
+          "docSH": 9123,
+          "docCH": 900,
+          "docTop": 0,
+          "bodyOverflowY": "visible",
+          "bodyHeight": "9123.06px",
+          "chain": [
+            {
+              "tag": "DETAILS",
+              "cls": "NB-research-history",
+              "overflowY": "visible",
+              "height": "5322.8px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 5335,
+              "clientH": 5335,
+              "scrollTop": 0
+            },
+            {
+              "tag": "SECTION",
+              "cls": "NB-research-panel",
+              "overflowY": "visible",
+              "height": "5658.45px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 5690,
+              "clientH": 5690,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-search-app NB-research-open",
+              "overflowY": "visible",
+              "height": "8899.06px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 8947,
+              "clientH": 8947,
+              "scrollTop": 0
+            },
+            {
+              "tag": "MAIN",
+              "cls": "NB-app-content",
+              "overflowY": "visible",
+              "height": "9067.06px",
+              "maxHeight": "none",
+              "flex": "1 1 0%",
+              "scrollH": 9067,
+              "clientH": 9067,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-app-shell",
+              "overflowY": "visible",
+              "height": "9123.06px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 9123,
+              "clientH": 9123,
+              "scrollTop": 0
+            },
+            {
+              "tag": "DIV",
+              "cls": "NB-body-inner",
+              "overflowY": "visible",
+              "height": "9123.06px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 9123,
+              "clientH": 9123,
+              "scrollTop": 0
+            },
+            {
+              "tag": "BODY",
+              "cls": "NB-app-body NB-staff",
+              "overflowY": "visible",
+              "height": "9123.06px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 9123,
+              "clientH": 9123,
+              "scrollTop": 0
+            },
+            {
+              "tag": "HTML",
+              "cls": "",
+              "overflowY": "visible",
+              "height": "9123.06px",
+              "maxHeight": "none",
+              "flex": "0 1 auto",
+              "scrollH": 9123,
+              "clientH": 900,
+              "scrollTop": 0
+            }
+          ],
+          "rows": 100,
+          "lastText": "未命名问题\n2026-12-18 09:25 · done\n删除"
+        },
+        "wheel": 700,
+        "keyEnd": {
+          "docSH": 9123,
+          "docCH": 900,
+          "docTop": 8223,
+          "lastVisible": false,
+          "lastRect": {
+            "top": -2088,
+            "bottom": -2041
+          },
+          "bodyOverflowY": "visible",
+          "rows": 100
+        },
+        "wheelUpSteps": 5,
+        "wheelToLast": {
+          "docSH": 9123,
+          "docCH": 900,
+          "docTop": 5723,
+          "lastVisible": true,
+          "lastRect": {
+            "top": 412,
+            "bottom": 459
+          },
+          "bodyOverflowY": "visible",
+          "rows": 100
+        },
+        "shot": {
+          "file": "scroll-research-end-1440.png",
+          "sha256": "a4e70b09aac9b63957d09b831bf6be7f72a48102ec808efee167b73440caff7c"
+        }
+      }
+    },
+    "proxy_ui": {
+      "text": "Source network access Fetch this feed and its images via Direct (no proxy) R31 disabled route — disabled 保存Test route",
+      "options": [
+        {
+          "value": "direct",
+          "text": "Direct (no proxy)",
+          "disabled": false
+        },
+        {
+          "value": "profile:1",
+          "text": "R31 disabled route — disabled",
+          "disabled": false
+        }
+      ],
+      "buttons": [
+        {
+          "text": "保存",
+          "disabled": false
+        },
+        {
+          "text": "Test route",
+          "disabled": false
+        }
+      ],
+      "role": null
+    },
+    "grid_fixture": {
+      "before": {
+        "modes": [
+          {
+            "mode": "rss",
+            "pressed": "true"
+          },
+          {
+            "mode": "fulltext",
+            "pressed": "false"
+          }
+        ],
+        "content": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于合成探针数据中，不会发送给任何真实付费模型。",
+        "status": "",
+        "font": "17px",
+        "line": "29.24px",
+        "maxw": "680.73px",
+        "bodyOverflow": "auto",
+        "scrollH": 1159,
+        "hasTable": false,
+        "hasImg": true,
+        "imgCount": 1,
+        "imgs": [
+          {
+            "src": "https://newsblur.uhi.site/media/img/logo_512.png",
+            "complete": true,
+            "naturalWidth": 512,
+            "naturalHeight": 512,
+            "visible": true
+          }
+        ],
+        "locked": true,
+        "overflow": 0
+      },
+      "after": {
+        "modes": [
+          {
+            "mode": "rss",
+            "pressed": "false"
+          },
+          {
+            "mode": "fulltext",
+            "pressed": "true"
+          }
+        ],
+        "content": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于合成探针数据中，不会发送给任何真实付费模型。",
+        "status": "正在获取全文…",
+        "font": "17px",
+        "line": "29.24px",
+        "maxw": "680.73px",
+        "bodyOverflow": "auto",
+        "scrollH": 1159,
+        "hasTable": false,
+        "hasImg": true,
+        "imgCount": 1,
+        "imgs": [
+          {
+            "src": "https://newsblur.uhi.site/media/img/logo_512.png",
+            "complete": true,
+            "naturalWidth": 512,
+            "naturalHeight": 512,
+            "visible": true
+          }
+        ],
+        "locked": true,
+        "overflow": 0
+      },
+      "mobile": {
+        "readerOpen": true,
+        "overflow": 0,
+        "scrollW": 390,
+        "innerWidth": 390,
+        "modes": [
+          {
+            "mode": "rss",
+            "pressed": "false"
+          },
+          {
+            "mode": "fulltext",
+            "pressed": "true"
+          }
+        ],
+        "content": "DeepSeek\n\nHangzhou DeepSeek Artificial Intelligence Basic Technology Research Co., Ltd.\t\n\n\nNative name\n\n\t杭州深度求索人工智能基础技术研究有限公司\nType\tPrivate\nIndustry\tInformation technology\nArtificia",
+        "font": "17px",
+        "line": "28.56px",
+        "maxw": "680.73px"
+      },
+      "after_close": {
+        "locked": false,
+        "overflowY": "hidden",
+        "readerOpen": false
+      }
+    },
+    "mobile": {
+      "digest390": {
+        "url": "https://newsblur.uhi.site/digest",
+        "state": "已完成",
+        "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 12 themes · synthetic-model-r31-prod",
+        "tabs": [
+          "主题",
+          "文章（130）"
+        ],
+        "activeTab": "文章（130）",
+        "items": 25,
+        "count": "显示第 1–25 条，共 130 条",
+        "page": "Previous",
+        "groups": [
+          "R31 Probe A 130 篇文章 · 130 篇已生成"
+        ],
+        "legacy": "",
+        "warning": "",
+        "copyDisabled": false,
+        "downloadDisabled": false,
+        "docText": "返回历史\n已完成\n详细分析\n复制\n下载\n130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 12 themes · synthetic-model-r31-prod\n主题\n文章（130）\n全部文章\n已摘要\n未摘要\n没有文章正文\n缺少摘要\n失败\n已取消\n全部来源\nR31 Probe A (130)\n显示第 1–25 条，共 130 条\nR31 Probe A\n130 篇文章 · 130 篇已生成\nR31 合成探针 A-001：130 篇真实多批生成与覆盖检查\n已摘要\nR31 Probe A · 2026-12-18 10:42 · 原始\nAI 逐篇摘要 1：文章说明了一个具体事件、参与方与关键数字，并保留了必要的不确定性。\n\n这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于合成探针数据中，不会发送给任何真实付费模型。\n\nR31 合成探针 A-002：130 篇真实多批生成与覆盖检查\n已摘要\nR31 Probe",
+        "rawMarkers": 0,
+        "overflow": 0,
+        "themeText": "主题 1主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 1 篇。[1] 多引用示例：[1] [2]主题 2主题概览 2：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 2 篇。[2]主题 3主题概览 3：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 3 篇。[3]主题 4主题概览 4：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体；引用来自第 4 篇。[4]主题 5主题概览 5：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 "
+      },
+      "overflow": {
+        "scrollW": 390,
+        "innerW": 390,
+        "overflow": false
+      },
+      "digest320": {
+        "scrollW": 320,
+        "innerW": 320,
+        "overflow": false
+      }
+    },
+    "export": {
+      "bytes": 73761,
+      "articles": 130,
+      "sourceLabels": 130,
+      "aiLabels": 130,
+      "hasCoverage": true,
+      "rawCitation": false,
+      "head": "# AI 摘要\n\n**状态:** 已完成\n**时间窗:** 24 小时\n**来源:** 3\n**文章:** 130\n**深度:** 详细分析\n**档位:** long\n**覆盖情况:** 130 of 130 articles summarized · 130 submitted · 12 themes\n**模型:** synthetic-model-r31-prod\n\n覆盖：130 篇文章中已摘要 130 篇；已选 130 篇；未请求 0 篇；无正文 0 篇；失败 0 篇；缺失 0 篇。\n\n• 主题 1: 主题概览 1：跨文章归纳的主要事实、差异与限制。日本央行 与 503亿美元 是普通实体",
+      "path": "/opt/dsh-projects/rssnews/runs/r31-prod-after/export-130.md"
+    },
+    "total_pngs": 28,
+    "unique_png_hashes": 26,
+    "supplement": {
+      "count": 6,
+      "real_reader": 3,
+      "grid_fulltext_before_after_mobile": 3
+    }
+  },
+  "real_reader": {
+    "grid_probe": "r31-prod-after/real-grid-probe.json",
+    "classic_probe": "r31-prod-after/real-reader-probe.json",
+    "screenshots": [
+      "real-reader-1-9e2add-1440.png",
+      "real-grid-fulltext-1440.png",
+      "real-grid-fulltext-390.png"
+    ],
+    "grid": {
+      "rss_chars": 773,
+      "fulltext_chars": 10615,
+      "font": "17px",
+      "line": "29.24px",
+      "maxw": "680.73px",
+      "image": {
+        "src": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+        "complete": true,
+        "naturalWidth": 1024,
+        "naturalHeight": 648,
+        "visible": true
+      },
+      "mobile": {
+        "readerOpen": true,
+        "overflow": 0,
+        "scrollW": 390,
+        "innerWidth": 390,
+        "modes": [
+          {
+            "mode": "rss",
+            "pressed": "false"
+          },
+          {
+            "mode": "fulltext",
+            "pressed": "true"
+          }
+        ],
+        "contentLen": 10615,
+        "font": "17px",
+        "line": "28.56px",
+        "maxw": "680.73px",
+        "imgs": [
+          {
+            "src": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+            "complete": true,
+            "naturalWidth": 1024,
+            "naturalHeight": 648
+          }
+        ]
+      }
+    }
+  },
+  "local_capture": {
+    "file": "r31-local/ui/capture.json",
+    "shots": 7,
+    "unique": 7,
+    "full_top": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "主题",
+      "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 1 themes · mock-r31",
+      "items": 25,
+      "count": "显示第 1–25 条，共 130 条",
+      "page": "Previous",
+      "firstTitle": "R31 合成探针 A-001：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A29b8d0",
+      "firstPermalink": "https://example.test/r31/a/1",
+      "firstSummary": "Synthetic summary for article 1:29b8d0.",
+      "firstSource": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 916,
+      "innerH": 900
+    },
+    "full_page1": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "文章（130）",
+      "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 1 themes · mock-r31",
+      "items": 25,
+      "count": "显示第 1–25 条，共 130 条",
+      "page": "Previous",
+      "firstTitle": "R31 合成探针 A-001：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A29b8d0",
+      "firstPermalink": "https://example.test/r31/a/1",
+      "firstSummary": "Synthetic summary for article 1:29b8d0.",
+      "firstSource": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 916,
+      "innerH": 900
+    },
+    "full_page6": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "文章（130）",
+      "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 1 themes · mock-r31",
+      "items": 5,
+      "count": "显示第 126–130 条，共 130 条",
+      "page": "Previous",
+      "firstTitle": "R31 合成探针 A-126：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A863a2c",
+      "firstPermalink": "https://example.test/r31/a/126",
+      "firstSummary": "Synthetic summary for article 1:863a2c.",
+      "firstSource": "这是 R31 合成只读探针文章 A-126。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 916,
+      "innerH": 900
+    },
+    "search": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "文章（130）",
+      "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 1 themes · mock-r31",
+      "items": 1,
+      "count": "显示第 1–1 条，共 1 条",
+      "page": "",
+      "firstTitle": "R31 合成探针 A-130：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A5da000",
+      "firstPermalink": "https://example.test/r31/a/130",
+      "firstSummary": "Synthetic summary for article 1:5da000.",
+      "firstSource": "这是 R31 合成只读探针文章 A-130。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 916,
+      "innerH": 900
+    },
+    "fast": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "文章（130）",
+      "coverage": "24 of 130 articles summarized · 24 submitted · 已选 24 篇交给模型 · 106 篇未请求摘要 · 1 themes · Fast mode · mock-r31",
+      "items": 25,
+      "count": "显示第 1–25 条，共 130 条",
+      "page": "Previous",
+      "firstTitle": "R31 合成探针 A-001：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A29b8d0",
+      "firstPermalink": "https://example.test/r31/a/1",
+      "firstSummary": "Synthetic summary for article 1:29b8d0.",
+      "firstSource": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "未摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 916,
+      "innerH": 900
+    },
+    "mobile": {
+      "tabs": [
+        "主题",
+        "文章（130）"
+      ],
+      "active": "文章（130）",
+      "coverage": "130 of 130 articles summarized · 130 submitted · 已选 130 篇交给模型 · 1 themes · mock-r31",
+      "items": 25,
+      "count": "显示第 1–25 条，共 130 条",
+      "page": "Previous",
+      "firstTitle": "R31 合成探针 A-001：130 篇真实多批生成与覆盖检查",
+      "firstTitleHref": "/site/1/?story=1%3A29b8d0",
+      "firstPermalink": "https://example.test/r31/a/1",
+      "firstSummary": "Synthetic summary for article 1:29b8d0.",
+      "firstSource": "这是 R31 合成只读探针文章 A-001。用于验证 130 篇多批 map-reduce、逐篇摘要、覆盖统计和 SSE 完成后的持久化。这段正文只存在于隔离测试数据库，不会发送给任何真实付费模型。",
+      "statusTexts": [
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要",
+        "已摘要"
+      ],
+      "overflow": 0,
+      "scrollH": 860,
+      "innerH": 844
+    },
+    "proxy": {
+      "text": "Source network access\nFetch this feed and its images via\nDirect (no proxy)\nR31 disabled route — disabled\n保存Test route",
+      "select": true,
+      "buttons": [
+        "保存",
+        "Test route"
+      ],
+      "options": [
+        "Direct (no proxy)",
+        "R31 disabled route — disabled"
+      ],
+      "status": "Fetch this feed and its images via\nDirect (no proxy)\nR31 disabled route — disabled"
+    },
+    "export": {
+      "bytes": 35925,
+      "articles": 0,
+      "coverage": true,
+      "rawMarker": false,
+      "head": "# AI 摘要\n\n**状态:** 已完成\n**时间窗:** 24 小时\n**来源:** 1\n**文章:** 130\n**深度:** 标准摘要\n**档位:** 简要\n**覆盖情况:** 130 of 130 articles summarized · 130 submitted · 1 themes\n**模型:** mock-r31\n\n覆盖：130 篇文章中已"
+    }
+  },
+  "gates": {
+    "R31-SCROLL-UI": "PARTIAL — production 87 brief rows End reaches last visible; 100 research rows End lands before following search results, wheel-up 5 reaches last visible; wheel/keyboard verified; drag/touch/zoom/dark not separately automated; mobile resize closes grid reader and requires reopen",
+    "R31-UI-AUDIT": "PARTIAL — 22 capture states + 6 supplement (3 real reader + 3 grid fulltext) = 28 PNG, 26 unique hashes; 0 mismatches/errors; real fetched fulltext/image desktop+mobile; proxy settings UI is disabled-profile only, no real CONNECT profile",
+    "R31-REAL-READ-IMAGE": "PASS (real fetched fulltext/image in browser, direct route)",
+    "R31-IMAGE-ROUTE-AUTH": "PASS for auth/fail-closed matrix; real CONNECT PARTIAL"
+  },
+  "limitations": [
+    "No touch/drag/zoom/dark full matrix in this round; not claimed PASS.",
+    "Research End lands at document bottom of the history region but search results continue below; wheel-up reaches final row.",
+    "Proxy UI production profile is disabled; Save/Test controls exist but real proxy end-to-end not run.",
+    "Production digest states are synthetic fixtures; real fetched reader evidence uses public Ars Technica story 1:9e2add."
+  ]
+}

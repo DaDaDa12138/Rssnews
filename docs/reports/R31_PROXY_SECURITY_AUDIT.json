@@ -1,0 +1,267 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T18:57:15Z",
+  "title": "R31 DNS pin, outbound proxy, image route authorization and per-source UI audit",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "app_version": "0.31.0",
+  "before": {
+    "dns": "R30 _browser_request passed a dual-stack IPv4+IPv6 list to CURLOPT_RESOLVE; on an IPv4-only host curl failed immediately, and mixed validated/unvalidated pools were not guaranteed to pin only validated addresses.",
+    "image_proxy": "R30 image_proxy trusted caller-supplied feed_id/url route context and frontend call sites did not all use one story/route context.",
+    "proxy_ui": "R30 had no per-feed route UI, connection test, lifecycle protection or secret-configured display."
+  },
+  "after": {
+    "network_safety": {
+      "files": [
+        "utils/url_safety.py",
+        "utils/tests_url_safety.py",
+        "apps/rss_feeds/tests_r30_proxy.py",
+        "apps/rss_feeds/tests_r30_fetch.py",
+        "utils/tests_r31_network.py"
+      ],
+      "mechanisms": [
+        "single DNS resolution + validation into immutable ValidatedTarget per hop",
+        "mixed public/private or IPv4/IPv6 pools fail closed; only validated addresses are pinned",
+        "redirects re-resolve and revalidate",
+        "peer check against validated address pool",
+        "strict CONNECT target parsing, IPv6 brackets, TLS SNI/Host, no direct fallback",
+        "sensitive headers stripped on origin change",
+        "bounded body and gzip/deflate decompression; secret env allowlist; no secret values in DB/UI"
+      ],
+      "tests": "110 network/url/proxy tests OK in 6.194s (/opt/dsh-projects/rssnews/runs/r31-network-tests-final.log)",
+      "residual": [
+        "_proxy_route_request is GET-only",
+        "raw CurlCffiTimeout is surfaced without a richer timeout taxonomy",
+        "opt-in unpinned fallback helper remains for explicit non-proxy fetch path",
+        "no real production proxy CONNECT exercised"
+      ],
+      "test_count": 57,
+      "pre_connect_rejection_tests": [
+        "test_mixed_public_and_private_pool_is_rejected_before_transport",
+        "test_resolver_returning_only_private_address_is_rejected",
+        "test_ipv4_mapped_private_address_is_rejected",
+        "test_redirect_to_host_resolving_private_is_blocked_before_second_transport",
+        "test_userinfo_control_chars_and_dangerous_schemes_are_rejected",
+        "test_tls_verification_cannot_be_disabled"
+      ],
+      "pre_connect_note": "Controlled unit tests assert refusal before transport for the listed cases; no production exploit or pre-connect counter was run. Production only exercised direct/disabled route and authorized image proxy."
+    },
+    "image_auth": {
+      "files": [
+        "apps/rss_feeds/views.py",
+        "apps/rss_feeds/models.py",
+        "apps/rss_feeds/urls.py",
+        "apps/rss_feeds/admin.py",
+        "media/js/newsblur/common/image_fallback.js",
+        "media/js/newsblur/views/story_title_view.js",
+        "media/js/newsblur/views/story_detail_view.js",
+        "media/js/newsblur/views/grid_reader_view.js",
+        "media/js/newsblur/views/text_tab_view.js",
+        "media/js/newsblur/common/assetmodel.js",
+        "media/js/newsblur/models/stories.js",
+        "media/js/newsblur/reader/reader_network_route.js"
+      ],
+      "contract": "image_proxy is story_hash-bound and checks subscription or starred authorization; only server candidate media URLs are accepted; unauthorized/wrong story/deleted/disabled route returns without outbound request; legacy ?url= is mapped through an authorized story route and ignores caller feed_id; response Cache-Control private, no-store, max-age=0; route unavailable fails closed (503).",
+      "production_checks": [
+        {
+          "case": "anonymous_proxy_denied",
+          "response": {
+            "status": 403,
+            "content_type": "text/html; charset=utf-8",
+            "bytes": 0,
+            "cache_control": null,
+            "body_prefix": ""
+          }
+        },
+        {
+          "case": "wrong_story_for_url_denied",
+          "response": {
+            "status": 403,
+            "content_type": "application/json",
+            "bytes": 32,
+            "cache_control": "private, no-store, max-age=0",
+            "body_prefix": "{\"error\": \"image not available\"}"
+          }
+        },
+        {
+          "case": "feed_id_mismatch_denied",
+          "response": {
+            "status": 403,
+            "content_type": "application/json",
+            "bytes": 32,
+            "cache_control": "private, no-store, max-age=0",
+            "body_prefix": "{\"error\": \"image not available\"}"
+          }
+        },
+        {
+          "case": "legacy_url_authorized_story",
+          "response": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 114225,
+            "format": "JPEG",
+            "width": 1024,
+            "height": 648,
+            "cache_control": "private, no-store, max-age=0",
+            "vary": "Cookie, Accept-Language, Accept-Encoding",
+            "nosniff": "nosniff",
+            "body_prefix": null
+          }
+        },
+        {
+          "case": "disabled_route_fail_closed",
+          "response": {
+            "status": 503,
+            "content_type": "application/json",
+            "bytes": 36,
+            "cache_control": "private, no-store, max-age=0",
+            "body_prefix": "{\"error\": \"image route unavailable\"}"
+          }
+        }
+      ],
+      "real_images": [
+        {
+          "story_hash": "1:9e2add",
+          "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+          "direct": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 114225,
+            "format": "JPEG",
+            "width": 1024,
+            "height": 648,
+            "cache_control": "public, max-age=31536000",
+            "vary": null,
+            "nosniff": "nosniff",
+            "body_prefix": null
+          },
+          "proxy": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 114225,
+            "format": "JPEG",
+            "width": 1024,
+            "height": 648,
+            "cache_control": "private, no-store, max-age=0",
+            "vary": "Cookie, Accept-Language, Accept-Encoding",
+            "nosniff": "nosniff",
+            "body_prefix": null
+          },
+          "verdict": "pass"
+        },
+        {
+          "story_hash": "1:964c09",
+          "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GREYSHARK-with-dolphins-1152x648.jpg",
+          "direct": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 142102,
+            "format": "JPEG",
+            "width": 1152,
+            "height": 648,
+            "cache_control": "public, max-age=31536000",
+            "vary": null,
+            "nosniff": "nosniff",
+            "body_prefix": null
+          },
+          "proxy": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 142102,
+            "format": "JPEG",
+            "width": 1152,
+            "height": 648,
+            "cache_control": "private, no-store, max-age=0",
+            "vary": "Cookie, Accept-Language, Accept-Encoding",
+            "nosniff": "nosniff",
+            "body_prefix": null
+          },
+          "verdict": "pass"
+        },
+        {
+          "story_hash": "35:b24424",
+          "url": "https://ichef.bbci.co.uk/ace/standard/1008/cpsprodpb/3008/live/96aaff20-faa6-11f1-85a8-35c443523bff.jpg",
+          "direct": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 57260,
+            "format": "JPEG",
+            "width": 1008,
+            "height": 566,
+            "cache_control": "max-age=31536000",
+            "vary": null,
+            "nosniff": null,
+            "body_prefix": null
+          },
+          "proxy": {
+            "status": 200,
+            "content_type": "image/jpeg",
+            "bytes": 57260,
+            "format": "JPEG",
+            "width": 1008,
+            "height": 566,
+            "cache_control": "private, no-store, max-age=0",
+            "vary": "Cookie, Accept-Language, Accept-Encoding",
+            "nosniff": "nosniff",
+            "body_prefix": null
+          },
+          "verdict": "pass"
+        }
+      ],
+      "note": "anonymous 403 can be Cloudflare or app edge; wrong-story/feed-mismatch 403 and disabled-route 503 are app responses; no unauthorized outbound was observed in tests."
+    },
+    "proxy_ui": {
+      "production": {
+        "text": "Source network access Fetch this feed and its images via Direct (no proxy) R31 disabled route — disabled 保存Test route",
+        "options": [
+          {
+            "value": "direct",
+            "text": "Direct (no proxy)",
+            "disabled": false
+          },
+          {
+            "value": "profile:1",
+            "text": "R31 disabled route — disabled",
+            "disabled": false
+          }
+        ],
+        "buttons": [
+          {
+            "text": "保存",
+            "disabled": false
+          },
+          {
+            "text": "Test route",
+            "disabled": false
+          }
+        ],
+        "role": null
+      },
+      "permissions": "staff can save/test; subscribers read-only; CSRF/session auth; test endpoint uses feed.feed_address only, 10s timeout/64KiB cap/3s rate limit",
+      "lifecycle": "Feed.route_profile on_delete=PROTECT; profile save/delete invalidates route cache; disabled/unavailable fail closed; secrets only via env name; admin displays secret_configured only",
+      "tests": "apps.rss_feeds.tests_r31_reader 50 tests OK; image_proxy/r30 proxy/page images 43 tests OK; 286 targeted/full 1153 OK"
+    },
+    "real_proxy": {
+      "configured": false,
+      "production_profile": "R31 disabled route (disabled, no secret); no real HTTP CONNECT proxy configured",
+      "status": "PARTIAL"
+    },
+    "gates": {
+      "R31-NETWORK-SAFETY": "PASS for bounded local fixtures, DNS/CONNECT/redirect/size/decompression/SSRF and secret handling; no production exploit and no real proxy",
+      "R31-IMAGE-ROUTE-AUTH": "PASS for story/route authorization and fail-closed matrix; browser route matrix verified on direct/disabled route; real CONNECT path PARTIAL",
+      "R31-PROXY-UI": "PARTIAL (staff UI/save/test/lifecycle and permissions verified with disabled profile; no real proxy end-to-end profile)",
+      "R31-REAL-PROXY": "PARTIAL (no real proxy profile/credential configured; no production CONNECT)",
+      "R31-NETWORK-SAFETY-NOTE": "P0 code is gated; enabling a real proxy remains blocked until a real profile is configured and exercised."
+    },
+    "limitations": [
+      "No production exploit or real proxy credentials used.",
+      "Network safety tests use controlled local fixtures/mocks; real proxy CONNECT is not verified.",
+      "page_importer not route-aware for original_page; add_site_view preview not route-aware; image redirects validate public/route but are not forced to candidate set; legacy ?url= only matches image_urls.",
+      "Test endpoint is GET-only; bodyless GET proxy helper."
+    ],
+    "local_network_e2e": {
+      "status": "PASS for fixtures",
+      "evidence": "utils/tests_r31_network.py (57 tests) + apps/rss_feeds/tests_r30_proxy.py/r30_fetch.py; controlled local resolver/transport mocks assert DNS pin, redirect revalidation, CONNECT/SNI, size/decompression limits and secret redaction",
+      "production_exploit": false
+    }
+  }
+}

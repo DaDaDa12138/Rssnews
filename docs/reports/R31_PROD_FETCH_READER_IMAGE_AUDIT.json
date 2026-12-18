@@ -1,0 +1,495 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T18:57:15Z",
+  "title": "R31 production real fetch -> persist -> browser reader/image audit",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "app_version": "0.31.0",
+  "production_baseline": "v0.30.0/776 before deploy; v0.31.0/63680ce after deploy",
+  "route_mode": "direct for all saved samples; disabled profile route unavailable for feed 80",
+  "samples": [
+    {
+      "story_hash": "1:9e2add",
+      "feed_id": 1,
+      "host": "arstechnica.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "saved",
+      "reason": "quality_better",
+      "before_chars": 0,
+      "after_chars": 10572,
+      "paragraphs": 42,
+      "image_count": 1,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "1:964c09",
+      "feed_id": 1,
+      "host": "arstechnica.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "saved",
+      "reason": "quality_better",
+      "before_chars": 0,
+      "after_chars": 1825,
+      "paragraphs": 6,
+      "image_count": 1,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "35:b24424",
+      "feed_id": 35,
+      "host": "www.bbc.co.uk",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "saved",
+      "reason": "quality_better",
+      "before_chars": 0,
+      "after_chars": 2824,
+      "paragraphs": 20,
+      "image_count": 1,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "35:1269c0",
+      "feed_id": 35,
+      "host": "www.bbc.co.uk",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "failed",
+      "reason": "quality_not_better",
+      "before_chars": 0,
+      "after_chars": 0,
+      "paragraphs": 0,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "22:7af99e",
+      "feed_id": 22,
+      "host": "hellogithub.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "saved",
+      "reason": "quality_better",
+      "before_chars": 0,
+      "after_chars": 812,
+      "paragraphs": 3,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "22:baa50f",
+      "feed_id": 22,
+      "host": "hellogithub.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "saved",
+      "reason": "quality_better",
+      "before_chars": 0,
+      "after_chars": 824,
+      "paragraphs": 2,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "31:baeabb",
+      "feed_id": 31,
+      "host": "www.36kr.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "failed",
+      "reason": "quality_not_better",
+      "before_chars": 0,
+      "after_chars": 0,
+      "paragraphs": 0,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "31:865003",
+      "feed_id": 31,
+      "host": "www.36kr.com",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "failed",
+      "reason": "quality_not_better",
+      "before_chars": 0,
+      "after_chars": 0,
+      "paragraphs": 0,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "6:06e993",
+      "feed_id": 6,
+      "host": "linux.do",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "failed",
+      "reason": "blocked",
+      "before_chars": 0,
+      "after_chars": 0,
+      "paragraphs": 0,
+      "image_count": 0,
+      "kept_existing": false
+    },
+    {
+      "story_hash": "6:764d28",
+      "feed_id": 6,
+      "host": "linux.do",
+      "subscribed": true,
+      "route": {
+        "mode": "direct",
+        "profile_id": null,
+        "profile_name": null,
+        "available": true,
+        "reason": "",
+        "revision": "direct"
+      },
+      "status": "failed",
+      "reason": "blocked",
+      "before_chars": 0,
+      "after_chars": 0,
+      "paragraphs": 0,
+      "image_count": 0,
+      "kept_existing": false
+    }
+  ],
+  "sample_denominator": {
+    "current_unique_samples": 10,
+    "duplicate_control": "Linux.do same IDs 290148/290149 from R30 were not mixed into this run; current 10 are unique story IDs"
+  },
+  "summary": {
+    "saved": 5,
+    "failed_quality_not_better": 3,
+    "blocked": 2,
+    "saved_chars": [
+      10572,
+      1825,
+      2824,
+      812,
+      824
+    ],
+    "saved_paragraphs": [
+      42,
+      6,
+      20,
+      3,
+      2
+    ],
+    "saved_images": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ]
+  },
+  "image_decode": {
+    "rows": [
+      {
+        "sample_id": "1:9e2add",
+        "feed_id": 1,
+        "story_hash": "1:9e2add",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+        "direct": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 114225,
+          "format": "JPEG",
+          "width": 1024,
+          "height": 648,
+          "cache_control": "public, max-age=31536000",
+          "vary": null,
+          "nosniff": "nosniff",
+          "body_prefix": null
+        },
+        "imageproxy": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 114225,
+          "format": "JPEG",
+          "width": 1024,
+          "height": 648,
+          "cache_control": "private, no-store, max-age=0",
+          "vary": "Cookie, Accept-Language, Accept-Encoding",
+          "nosniff": "nosniff",
+          "body_prefix": null
+        },
+        "verdict": "pass"
+      },
+      {
+        "sample_id": "1:964c09",
+        "feed_id": 1,
+        "story_hash": "1:964c09",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GREYSHARK-with-dolphins-1152x648.jpg",
+        "direct": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 142102,
+          "format": "JPEG",
+          "width": 1152,
+          "height": 648,
+          "cache_control": "public, max-age=31536000",
+          "vary": null,
+          "nosniff": "nosniff",
+          "body_prefix": null
+        },
+        "imageproxy": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 142102,
+          "format": "JPEG",
+          "width": 1152,
+          "height": 648,
+          "cache_control": "private, no-store, max-age=0",
+          "vary": "Cookie, Accept-Language, Accept-Encoding",
+          "nosniff": "nosniff",
+          "body_prefix": null
+        },
+        "verdict": "pass"
+      },
+      {
+        "sample_id": "35:b24424",
+        "feed_id": 35,
+        "story_hash": "35:b24424",
+        "url": "https://ichef.bbci.co.uk/ace/standard/1008/cpsprodpb/3008/live/96aaff20-faa6-11f1-85a8-35c443523bff.jpg",
+        "direct": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 57260,
+          "format": "JPEG",
+          "width": 1008,
+          "height": 566,
+          "cache_control": "max-age=31536000",
+          "vary": null,
+          "nosniff": null,
+          "body_prefix": null
+        },
+        "imageproxy": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 57260,
+          "format": "JPEG",
+          "width": 1008,
+          "height": 566,
+          "cache_control": "private, no-store, max-age=0",
+          "vary": "Cookie, Accept-Language, Accept-Encoding",
+          "nosniff": "nosniff",
+          "body_prefix": null
+        },
+        "verdict": "pass"
+      }
+    ],
+    "security_checks": [
+      {
+        "case": "anonymous_proxy_denied",
+        "response": {
+          "status": 403,
+          "content_type": "text/html; charset=utf-8",
+          "bytes": 0,
+          "cache_control": null,
+          "body_prefix": ""
+        }
+      },
+      {
+        "case": "wrong_story_for_url_denied",
+        "response": {
+          "status": 403,
+          "content_type": "application/json",
+          "bytes": 32,
+          "cache_control": "private, no-store, max-age=0",
+          "body_prefix": "{\"error\": \"image not available\"}"
+        }
+      },
+      {
+        "case": "feed_id_mismatch_denied",
+        "response": {
+          "status": 403,
+          "content_type": "application/json",
+          "bytes": 32,
+          "cache_control": "private, no-store, max-age=0",
+          "body_prefix": "{\"error\": \"image not available\"}"
+        }
+      },
+      {
+        "case": "legacy_url_authorized_story",
+        "response": {
+          "status": 200,
+          "content_type": "image/jpeg",
+          "bytes": 114225,
+          "format": "JPEG",
+          "width": 1024,
+          "height": 648,
+          "cache_control": "private, no-store, max-age=0",
+          "vary": "Cookie, Accept-Language, Accept-Encoding",
+          "nosniff": "nosniff",
+          "body_prefix": null
+        }
+      },
+      {
+        "case": "disabled_route_fail_closed",
+        "response": {
+          "status": 503,
+          "content_type": "application/json",
+          "bytes": 36,
+          "cache_control": "private, no-store, max-age=0",
+          "body_prefix": "{\"error\": \"image route unavailable\"}"
+        }
+      }
+    ],
+    "verdict": "3 real public CDN images direct==proxy bytes/dimensions; invalid/unauthorized/disabled route checks pass",
+    "generated_at_utc": "2026-12-18T18:50:45.872441+00:00"
+  },
+  "browser_real_reader": {
+    "story_hash": "1:9e2add",
+    "classic_reader": {
+      "screenshot": "real-reader-1-9e2add-1440.png",
+      "content_chars": 773,
+      "first_image": {
+        "src": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+        "complete": true,
+        "w": 1024,
+        "h": 648,
+        "visible": true
+      },
+      "errors": []
+    },
+    "grid_reader": {
+      "screenshot_desktop": "real-grid-fulltext-1440.png",
+      "screenshot_mobile": "real-grid-fulltext-390.png",
+      "rss_content_chars": 773,
+      "fulltext_content_chars": 10615,
+      "modes": [
+        {
+          "mode": "rss",
+          "pressed": "false"
+        },
+        {
+          "mode": "fulltext",
+          "pressed": "true"
+        }
+      ],
+      "font": "17px",
+      "line": "29.24px",
+      "maxw": "680.73px",
+      "image": {
+        "src": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+        "complete": true,
+        "naturalWidth": 1024,
+        "naturalHeight": 648,
+        "visible": true
+      },
+      "overflow": 0,
+      "mobile": {
+        "readerOpen": true,
+        "overflow": 0,
+        "scrollW": 390,
+        "innerWidth": 390,
+        "modes": [
+          {
+            "mode": "rss",
+            "pressed": "false"
+          },
+          {
+            "mode": "fulltext",
+            "pressed": "true"
+          }
+        ],
+        "contentLen": 10615,
+        "font": "17px",
+        "line": "28.56px",
+        "maxw": "680.73px",
+        "imgs": [
+          {
+            "src": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2298642711-1024x648.jpg",
+            "complete": true,
+            "naturalWidth": 1024,
+            "naturalHeight": 648
+          }
+        ]
+      },
+      "errors": []
+    }
+  },
+  "production_display": {
+    "probe_digests": "606-613 synthetic fixtures (full130/fast130/legacy/unreadable/partial/cancelled/error/running) cleaned after capture",
+    "capture": "r31-prod-after/capture.json; 22 shots, 0 mismatches, errors [], providerPosts []"
+  },
+  "gates": {
+    "R31-FULLTEXT-CACHE": "PASS for quality ladder, single conditional persist, force-failure preservation, route unavailable, sanitization; production 3 quality_not_better and 2 blocked did not overwrite; tests 50 reader + 286 targeted",
+    "R31-REAL-READ-IMAGE": "PASS (real public article fetched and persisted, API/reader/grid fulltext and real image displayed in browser; direct route, not a seed/logo)",
+    "R31-REAL-PROXY": "PARTIAL (no real CONNECT proxy; image proxy decode uses authorized direct route)",
+    "R31-REAL-PROVIDER": "PARTIAL (no paid provider; real model quality unverified)",
+    "R31-PROD-CASE": "PARTIAL (production digest 130 is seeded display; original real 130 history absent)"
+  },
+  "limitations": [
+    "Production fetch samples are public real articles; no private/feed data included in this audit.",
+    "3 BBC/36kr quality_not_better and 2 Linux.do blocked are real-source limitations, not forced saves.",
+    "Browser images use direct route; image_proxy real-image decode is server-side and matches bytes/dims, while browser display via proxy with a real CONNECT profile is not exercised.",
+    "Mobile real reader required reopening after viewport resize; documented in UI audit."
+  ]
+}

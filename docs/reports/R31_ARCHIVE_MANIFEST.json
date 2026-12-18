@@ -1,0 +1,362 @@
+{
+  "round": "R31",
+  "generated_at_utc": "2026-12-18T19:25:06Z",
+  "runtime_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+  "version": "0.31.0",
+  "release": {
+    "tag": "v0.31.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.31.0",
+    "published_at": "2026-12-18T19:24:46Z",
+    "target_commit": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+    "name": "v0.31.0 — R31 真实多批流式、覆盖、路由安全与全文/图片读取"
+  },
+  "outer_six": {
+    "R31_DEVELOPMENT_REPORT.md": {
+      "bytes": 16637,
+      "sha256": "15f33e106060958d1dea42c62febcaa0925fb8f00a01a5494340196f0828324b"
+    },
+    "R31_SUMMARY.json": {
+      "bytes": 11701,
+      "sha256": "cb62d2a5c20410a39fd92d83fbd8369c32c833513793f0c15dae3ee36b9f394d"
+    },
+    "R31_FINDINGS.json": {
+      "bytes": 525612,
+      "sha256": "4a98c291723c8da7fdac2a423f64ec00b7648bac74c3d828d624d9071dc9cc7c"
+    },
+    "R31_DESIGN_SYSTEM.md": {
+      "bytes": 16983,
+      "sha256": "79abac73ca2c8ff32f672e245764d2914b90892ff40443736aa35a3a9450362a"
+    },
+    "R31_EVIDENCE.zip": {
+      "bytes": 318499,
+      "sha256": "059e89ad936791cdd68320f24bc4315d6035ec61f2a11280cb556603c5cf7793"
+    },
+    "R31_UI_EVIDENCE.zip": {
+      "bytes": 5294080,
+      "sha256": "27ee538c18daa50384977fde79931107756197384ca1f2c8739edad6f7d7d238"
+    }
+  },
+  "report_crosscheck": {
+    "report_lists_all_outer_six": true,
+    "report_lists_audits": true,
+    "present_outer_six": [
+      "R31_DEVELOPMENT_REPORT.md",
+      "R31_SUMMARY.json",
+      "R31_FINDINGS.json",
+      "R31_DESIGN_SYSTEM.md",
+      "R31_EVIDENCE.zip",
+      "R31_UI_EVIDENCE.zip"
+    ]
+  },
+  "deliverables": {
+    "R31_DEVELOPMENT_REPORT.md": {
+      "bytes": 16637,
+      "sha256": "15f33e106060958d1dea42c62febcaa0925fb8f00a01a5494340196f0828324b"
+    },
+    "R31_SUMMARY.json": {
+      "bytes": 11701,
+      "sha256": "cb62d2a5c20410a39fd92d83fbd8369c32c833513793f0c15dae3ee36b9f394d"
+    },
+    "R31_FINDINGS.json": {
+      "bytes": 525612,
+      "sha256": "4a98c291723c8da7fdac2a423f64ec00b7648bac74c3d828d624d9071dc9cc7c"
+    },
+    "R31_DESIGN_SYSTEM.md": {
+      "bytes": 16983,
+      "sha256": "79abac73ca2c8ff32f672e245764d2914b90892ff40443736aa35a3a9450362a"
+    },
+    "R31_EVIDENCE.zip": {
+      "bytes": 318499,
+      "sha256": "059e89ad936791cdd68320f24bc4315d6035ec61f2a11280cb556603c5cf7793"
+    },
+    "R31_UI_EVIDENCE.zip": {
+      "bytes": 5294080,
+      "sha256": "27ee538c18daa50384977fde79931107756197384ca1f2c8739edad6f7d7d238"
+    },
+    "R31_STREAM_COVERAGE_AUDIT.json": {
+      "bytes": 13383,
+      "sha256": "659cfb6036dbd6c6c94fbe11a95f9e9942bbae489e6dc8a3c58b5c338da931bc"
+    },
+    "R31_PROXY_SECURITY_AUDIT.json": {
+      "bytes": 11656,
+      "sha256": "6840d78845a83ce7da3c7f82041482e517d1b79e44ff89bd8b7ec808f6fdd8bf"
+    },
+    "R31_PROD_FETCH_READER_IMAGE_AUDIT.json": {
+      "bytes": 14118,
+      "sha256": "3efa5e358e7eaf1dc4749621016ae5ead20c67a1bb2d589eaffb7508eee2886b"
+    },
+    "R31_UI_INTERACTION_AUDIT.json": {
+      "bytes": 41729,
+      "sha256": "4fcaedce9221a77dd47b8e6930c159050700e390a244d246b023ec6252721ae4"
+    },
+    "R31_RELEASE_HEALTH.json": {
+      "bytes": 5360,
+      "sha256": "8c23dd693fd340eb5002b2354dc99a6383b70fb31c5584f14a5e36c13df4e26a"
+    }
+  },
+  "zips": {
+    "R31_EVIDENCE.zip": {
+      "bytes": 318499,
+      "sha256": "059e89ad936791cdd68320f24bc4315d6035ec61f2a11280cb556603c5cf7793",
+      "entries": 39,
+      "uncompressed_bytes": 2158392,
+      "entry_names": [
+        "docs/reports/R31_DEVELOPMENT_REPORT.md",
+        "docs/reports/R31_SUMMARY.json",
+        "docs/reports/R31_FINDINGS.json",
+        "docs/reports/R31_DESIGN_SYSTEM.md",
+        "docs/reports/R31_STREAM_COVERAGE_AUDIT.json",
+        "docs/reports/R31_PROXY_SECURITY_AUDIT.json",
+        "docs/reports/R31_PROD_FETCH_READER_IMAGE_AUDIT.json",
+        "docs/reports/R31_UI_INTERACTION_AUDIT.json",
+        "docs/reports/R31_RELEASE_HEALTH.json",
+        "logs/r31-full-test-final.log",
+        "logs/r31-targeted-final.log",
+        "logs/r31-network-tests-final.log",
+        "logs/r31-deploy-tests.log",
+        "logs/r31-migration-audit.log",
+        "logs/r31-js-final.log",
+        "logs/r31-deploy.log",
+        "logs/r31-capture.log",
+        "logs/r31-reader-tests.log",
+        "data/r31-prod-seed-public.json",
+        "data/r31-prod-fetch.json",
+        "data/r31-prod-db-final.json",
+        "data/r31-prod-digest-audit.json",
+        "data/r31-candidate-input-audit.json",
+        "data/prod-capture.json",
+        "data/observation.jsonl",
+        "data/local-capture.json",
+        "data/local-export-130.md",
+        "data/local-stream-result.json",
+        "data/local-stream.out",
+        "data/local-stream-fast.out",
+        "data/local-digest1.json",
+        "data/local-digest1-input-audit.json",
+        "build/build-manifest.json",
+        "scripts/r31_prod_seed.py",
+        "scripts/r31_prod_fetch.py",
+        "scripts/r31_image_audit.py",
+        "scripts/r31_prod_cleanup.py",
+        "scripts/capture.mjs",
+        "code/r31-code.diff"
+      ],
+      "internal_manifest": {
+        "docs/reports/R31_DEVELOPMENT_REPORT.md": {
+          "bytes": 16637,
+          "sha256": "15f33e106060958d1dea42c62febcaa0925fb8f00a01a5494340196f0828324b"
+        },
+        "docs/reports/R31_SUMMARY.json": {
+          "bytes": 11701,
+          "sha256": "cb62d2a5c20410a39fd92d83fbd8369c32c833513793f0c15dae3ee36b9f394d"
+        },
+        "docs/reports/R31_FINDINGS.json": {
+          "bytes": 525612,
+          "sha256": "4a98c291723c8da7fdac2a423f64ec00b7648bac74c3d828d624d9071dc9cc7c"
+        },
+        "docs/reports/R31_DESIGN_SYSTEM.md": {
+          "bytes": 16983,
+          "sha256": "79abac73ca2c8ff32f672e245764d2914b90892ff40443736aa35a3a9450362a"
+        },
+        "docs/reports/R31_STREAM_COVERAGE_AUDIT.json": {
+          "bytes": 13383,
+          "sha256": "659cfb6036dbd6c6c94fbe11a95f9e9942bbae489e6dc8a3c58b5c338da931bc"
+        },
+        "docs/reports/R31_PROXY_SECURITY_AUDIT.json": {
+          "bytes": 11656,
+          "sha256": "6840d78845a83ce7da3c7f82041482e517d1b79e44ff89bd8b7ec808f6fdd8bf"
+        },
+        "docs/reports/R31_PROD_FETCH_READER_IMAGE_AUDIT.json": {
+          "bytes": 14118,
+          "sha256": "3efa5e358e7eaf1dc4749621016ae5ead20c67a1bb2d589eaffb7508eee2886b"
+        },
+        "docs/reports/R31_UI_INTERACTION_AUDIT.json": {
+          "bytes": 41729,
+          "sha256": "4fcaedce9221a77dd47b8e6930c159050700e390a244d246b023ec6252721ae4"
+        },
+        "docs/reports/R31_RELEASE_HEALTH.json": {
+          "bytes": 5360,
+          "sha256": "8c23dd693fd340eb5002b2354dc99a6383b70fb31c5584f14a5e36c13df4e26a"
+        },
+        "logs/r31-full-test-final.log": {
+          "bytes": 214388,
+          "sha256": "a8d640def02829e8db006e52c0796e6c0dccae97cde25fadb6132c7c16597cfc"
+        },
+        "logs/r31-targeted-final.log": {
+          "bytes": 55587,
+          "sha256": "57a9b1b56f0a4e608b1a6b2532a89b50e669bf6c75173f901848be51847ad635"
+        },
+        "logs/r31-network-tests-final.log": {
+          "bytes": 378,
+          "sha256": "2e44384926525694473407f682723b598b60cfb1b2e78538a8fcfe9dd9b15b75"
+        },
+        "logs/r31-deploy-tests.log": {
+          "bytes": 4051,
+          "sha256": "4c499fead1c428d66a1414e362da72b9d988c125c7082c93ad05ae3cdacf7b0b"
+        },
+        "logs/r31-migration-audit.log": {
+          "bytes": 20,
+          "sha256": "a2bfa7b376c38062f77ce2b1e703876aaa04662f96355cdf5dc9d0d075302b05"
+        },
+        "logs/r31-js-final.log": {
+          "bytes": 2181,
+          "sha256": "18e0a6ea16bb4f80b62600685e17dbea33d6f4b80934a457f9b7af13b01d61cc"
+        },
+        "logs/r31-deploy.log": {
+          "bytes": 2963,
+          "sha256": "d699bce5dcbe384cf7a3ee87aba4352867c573b58a56138db5a102d0c8ef17bd"
+        },
+        "logs/r31-capture.log": {
+          "bytes": 8803,
+          "sha256": "761acb5020424926d71c0fe756c414f72b9cbd21bd53b995e7023fa15af55dc5"
+        },
+        "logs/r31-reader-tests.log": {
+          "bytes": 139267,
+          "sha256": "c387d5ea96bfdec6a53cd1fad059000572b58489a1c42b48fae3c0d43e738ddd"
+        },
+        "data/r31-prod-seed-public.json": {
+          "bytes": 1418,
+          "sha256": "16a782db5797668d2ff711450a11726b8db4b05e4198dd58b18827ca307667a2"
+        },
+        "data/r31-prod-fetch.json": {
+          "bytes": 9210,
+          "sha256": "4bf64ad6ad72dfec10a98f9c8aa1712a9b7e094793251efe6d26ec01aef04a2c"
+        },
+        "data/r31-prod-db-final.json": {
+          "bytes": 502,
+          "sha256": "673559973d4d1bd21ba63e16c6dd4a3fa4ab3773863d1c7a91438b233b6618ea"
+        },
+        "data/r31-prod-digest-audit.json": {
+          "bytes": 144,
+          "sha256": "c3d7bc508adc6f641c4c5ed7e47e9b8ad5e472cd964303e131461287821ca213"
+        },
+        "data/r31-candidate-input-audit.json": {
+          "bytes": 2826,
+          "sha256": "b1c59cbbf0ac3a8a6e4e8cd7d698984b5a4d4f6fd4a45fd51f30525041bd7e23"
+        },
+        "data/prod-capture.json": {
+          "bytes": 79078,
+          "sha256": "41d6a459c943104b607ec7ddf97dc9638af6f54d3a6ceead6bd6dd262e4817de"
+        },
+        "data/local-capture.json": {
+          "bytes": 11507,
+          "sha256": "1038fce4ea8cb7a8aca2cfb478be92c1c4985a42b01b091fe77699d3e31351a2"
+        },
+        "data/local-export-130.md": {
+          "bytes": 59763,
+          "sha256": "a570b366d89dd0d9f98e512cdd7c697903cc8eb250d90d66c6d26f2f8643ab0b"
+        },
+        "data/local-stream-result.json": {
+          "bytes": 139153,
+          "sha256": "17e3f513ffdaca1ad492b794168b21b3d079efb7af5302ed57e5b84d55db14a0"
+        },
+        "data/local-digest1.json": {
+          "bytes": 714,
+          "sha256": "c103d68b222beb47a69db4847a61fd3016ea71f598c5701fd21ab8940f4443af"
+        },
+        "data/local-digest1-input-audit.json": {
+          "bytes": 6912,
+          "sha256": "8d9b690111c73a06d482de8dfabbe47db4b94400ea32d871aede14e001ecb616"
+        },
+        "build/build-manifest.json": {
+          "bytes": 849,
+          "sha256": "8f365b36439ef33fabf7fd3297ed8e02fcb3f2d3d787b11fbd53b27b4d689c1e"
+        }
+      }
+    },
+    "R31_UI_EVIDENCE.zip": {
+      "bytes": 5294080,
+      "sha256": "27ee538c18daa50384977fde79931107756197384ca1f2c8739edad6f7d7d238",
+      "entries": 43,
+      "uncompressed_bytes": 5752088,
+      "entry_names": [
+        "production/briefs-history-top-1440.png",
+        "production/capture.json",
+        "production/digest-cancelled-1440.png",
+        "production/digest-error-1440.png",
+        "production/digest-fast-not-requested-1440.png",
+        "production/digest-fast-page1-1440.png",
+        "production/digest-full-mobile320.png",
+        "production/digest-full-mobile390.png",
+        "production/digest-full-page1-1440.png",
+        "production/digest-full-page6-1440.png",
+        "production/digest-full-search-1440.png",
+        "production/digest-full-source-filter-1440.png",
+        "production/digest-history-1440.png",
+        "production/digest-legacy-1440.png",
+        "production/digest-partial-1440.png",
+        "production/digest-running-1440.png",
+        "production/digest-unreadable-1440.png",
+        "production/export-130.md",
+        "production/grid-fulltext-after-1440.png",
+        "production/grid-fulltext-before-1440.png",
+        "production/grid-fulltext-mobile390.png",
+        "production/grid-mobile-state-390.png",
+        "production/proxy-staff-1440.png",
+        "production/real-grid-fulltext-1440.png",
+        "production/real-grid-fulltext-390.png",
+        "production/real-grid-probe.json",
+        "production/real-reader-1-9e2add-1440.png",
+        "production/real-reader-probe.json",
+        "production/research-history-1440.png",
+        "production/scroll-briefs-end-1440.png",
+        "production/scroll-research-end-1440.png",
+        "production/scroll-research-last-1440.png",
+        "local-candidate/capture.json",
+        "local-candidate/export-130.md",
+        "local-candidate/local-fast-1440.png",
+        "local-candidate/local-full-articles-1440.png",
+        "local-candidate/local-full-mobile390.png",
+        "local-candidate/local-full-page6-1440.png",
+        "local-candidate/local-full-search-1440.png",
+        "local-candidate/local-full-top-1440.png",
+        "local-candidate/local-proxy-staff-1440.png",
+        "docs/R31_UI_INTERACTION_AUDIT.json",
+        "docs/R31_DESIGN_SYSTEM.md"
+      ],
+      "internal_manifest": {
+        "production/capture.json": {
+          "bytes": 79078,
+          "sha256": "41d6a459c943104b607ec7ddf97dc9638af6f54d3a6ceead6bd6dd262e4817de"
+        },
+        "production/export-130.md": {
+          "bytes": 73761,
+          "sha256": "191bbae93965803da56d5946260eee5e5fa64c37bdc71e9314252b43e14708b9"
+        },
+        "production/real-grid-probe.json": {
+          "bytes": 2614,
+          "sha256": "3ef1e67eea96ea5b21e8db79cc7f83c4f50d4f054decc0e90bc4a29525368ed7"
+        },
+        "production/real-reader-probe.json": {
+          "bytes": 3492,
+          "sha256": "725074f49e8c913ec242da889cd3c95d0432cc78fe6b375e555e8176aea91bef"
+        },
+        "local-candidate/capture.json": {
+          "bytes": 11507,
+          "sha256": "1038fce4ea8cb7a8aca2cfb478be92c1c4985a42b01b091fe77699d3e31351a2"
+        },
+        "local-candidate/export-130.md": {
+          "bytes": 59763,
+          "sha256": "a570b366d89dd0d9f98e512cdd7c697903cc8eb250d90d66c6d26f2f8643ab0b"
+        },
+        "docs/R31_UI_INTERACTION_AUDIT.json": {
+          "bytes": 41729,
+          "sha256": "4fcaedce9221a77dd47b8e6930c159050700e390a244d246b023ec6252721ae4"
+        },
+        "docs/R31_DESIGN_SYSTEM.md": {
+          "bytes": 16983,
+          "sha256": "79abac73ca2c8ff32f672e245764d2914b90892ff40443736aa35a3a9450362a"
+        }
+      }
+    }
+  },
+  "ui_evidence": {
+    "production_pngs": 28,
+    "local_pngs": 7
+  },
+  "notes": [
+    "Sanitized seed/public data only; no password, session key, API key, private feed URL or full image tarball included.",
+    "Production 130/fast/partial/cancel/error/running digest rows are seeded display fixtures; real worker 130/fast was run in isolated candidate with a deterministic local fake provider.",
+    "No paid production provider call; R31-REAL-PROVIDER / R31-REAL-PROXY / R31-PROD-CASE remain PARTIAL."
+  ]
+}

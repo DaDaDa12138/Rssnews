@@ -85,6 +85,8 @@ BOT_CHALLENGE_MARKUP = (
     b"cf-challenge",
     b"challenge-platform",
     b"anubis-challenge",
+    # Linux.do serves a 200 anti-AI prompt page to automated clients; it is not an article.
+    b"strictly prohibits all ai-generated content. this policy is enforced with zero tolerance",
 )
 BOT_CHALLENGE_TITLES = (
     "just a moment...",

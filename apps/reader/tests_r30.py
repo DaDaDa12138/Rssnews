@@ -30,9 +30,13 @@ class R30DigestCoverageTests(DigestBase):
         from django.utils import timezone
         from datetime import timedelta
         for index in range(count):
-            guid = "r30-%s-%s" % (index, uuid.uuid4().hex[:10])
+            while True:
+                guid = "r30-%s-%s" % (index, uuid.uuid4().hex[:10])
+                story_hash = MStory.feed_guid_hash_unsaved(self.feed_a.pk, guid)
+                if not MStory.objects.filter(story_hash=story_hash).exists():
+                    break
             MStory.objects.create(
-                story_hash="%s:%s" % (self.feed_a.pk, guid),
+                story_hash=story_hash,
                 story_guid=guid,
                 story_feed_id=self.feed_a.pk,
                 story_title="Article %s" % index,

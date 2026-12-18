@@ -25,6 +25,8 @@ HASH_RE = re.compile(r"\[\[#([^\]]+)\]\]")
     AI_BASE_URL="http://ai.invalid/v1",
     AI_API_KEY="k",
     AI_MODEL="test-model",
+    AI_MAX_TOKENS=512,
+    AI_MAX_INPUT_CHARS=6000,
     AI_DIGEST_COOLDOWN_SECONDS=0,
     CACHES=LOCO_MEM,
 )

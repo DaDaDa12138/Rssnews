@@ -13,6 +13,8 @@ from django.test import SimpleTestCase, override_settings
 
 from utils import feedfinder_pilgrim, url_safety
 
+PUBLIC_IP = "93.184.216.34"
+
 
 class _Sock:
     def __init__(self, address):
@@ -59,24 +61,82 @@ class _FakeResponse:
         self.closed = True
 
 
+class _FakeCffiResponse:
+    """Minimal curl_cffi streaming response stand-in."""
+
+    def __init__(
+        self,
+        chunks=(b"<html></html>",),
+        status_code=200,
+        headers=None,
+        url="https://example.com/feed",
+        primary_ip=None,
+    ):
+        self.status_code = status_code
+        self.reason = "OK"
+        self.headers = headers or {}
+        self.url = url
+        self.primary_ip = primary_ip
+        self.http_version = "HTTP/1.1"
+        self._chunks = list(chunks)
+        self.closed = False
+
+    def iter_content(self):
+        for chunk in self._chunks:
+            yield chunk
+
+    @property
+    def content(self):
+        return b"".join(self._chunks)
+
+    def close(self):
+        self.closed = True
+
+
+class _PlainSession:
+    """Minimal requests.Session stand-in that records how it was configured."""
+
+    instances = []
+
+    def __init__(self):
+        self.trust_env = True
+        self.proxies = {}
+        self.requests = []
+        self.closed = False
+        _PlainSession.instances.append(self)
+
+    def request(self, method, url, **kwargs):
+        self.requests.append((method, url, kwargs))
+        return _FakeResponse()
+
+    def close(self):
+        self.closed = True
+
+
+@mock.patch.object(
+    url_safety,
+    "_resolve_hostname",
+    return_value={url_safety.ipaddress.ip_address(PUBLIC_IP)},
+)
 class PeerAddressTests(SimpleTestCase):
-    def test_private_peer_is_rejected_and_closed(self):
+    def test_private_peer_is_rejected_and_closed(self, _resolve):
         response = _FakeResponse(address=("10.0.0.5", 443))
         with self.assertRaises(url_safety.UnsafeUrlError):
             url_safety._verify_peer_address(response, "https://example.com/")
         self.assertTrue(response.closed)
 
-    def test_metadata_peer_is_rejected(self):
+    def test_metadata_peer_is_rejected(self, _resolve):
         response = _FakeResponse(address=("169.254.169.254", 80))
         with self.assertRaises(url_safety.UnsafeUrlError):
             url_safety._verify_peer_address(response, "http://example.com/")
+        self.assertTrue(response.closed)
 
-    def test_public_peer_is_accepted(self):
-        response = _FakeResponse(address=("93.184.216.34", 443))
+    def test_public_peer_is_accepted(self, _resolve):
+        response = _FakeResponse(address=(PUBLIC_IP, 443))
         url_safety._verify_peer_address(response, "https://example.com/")
         self.assertFalse(response.closed)
 
-    def test_transport_without_socket_fails_closed(self):
+    def test_transport_without_socket_fails_closed(self, _resolve):
         response = _FakeResponse()
         self.assertIsNone(url_safety._peer_ip_from_response(response))
         with self.assertRaises(url_safety.UnsafeUrlError):
@@ -84,19 +144,19 @@ class PeerAddressTests(SimpleTestCase):
         self.assertTrue(response.closed)
 
     @override_settings(SSRF_VERIFY_PEER_ADDRESS=False)
-    def test_transport_without_socket_is_skipped_only_when_opted_out(self):
+    def test_transport_without_socket_is_skipped_only_when_opted_out(self, _resolve):
         response = _FakeResponse()
         url_safety._verify_peer_address(response, "https://example.com/")
         self.assertFalse(response.closed)
 
-    def test_safe_request_checks_the_connected_peer(self):
+    def test_safe_request_checks_the_connected_peer(self, _resolve):
         response = _FakeResponse(address=("127.0.0.1", 8000))
         with mock.patch.object(url_safety, "_browser_request", return_value=response):
             with self.assertRaises(url_safety.UnsafeUrlError):
                 url_safety.safe_requests_get("http://example.com/feed")
 
-    def test_safe_request_returns_public_peer(self):
-        response = _FakeResponse(address=("93.184.216.34", 443))
+    def test_safe_request_returns_public_peer(self, _resolve):
+        response = _FakeResponse(address=(PUBLIC_IP, 443))
         with mock.patch.object(url_safety, "_browser_request", return_value=response):
             result = url_safety.safe_requests_get("https://example.com/feed")
         self.assertIs(result, response)
@@ -112,13 +172,16 @@ class PinnedResolveTests(SimpleTestCase):
                 calls["option"] = option
                 calls["value"] = value
 
+        cffi_response = _FakeCffiResponse(primary_ip=PUBLIC_IP)
+
         class _Session:
             def __init__(self, **kwargs):
                 calls["session_kwargs"] = kwargs
                 self.curl = _Curl()
 
             def request(self, method, url, **kwargs):
-                return object()
+                calls["request_kwargs"] = kwargs
+                return cffi_response
 
             def close(self):
                 calls["closed"] = True
@@ -126,16 +189,19 @@ class PinnedResolveTests(SimpleTestCase):
         with mock.patch.object(url_safety, "curl_cffi_requests") as cffi:
             cffi.Session = _Session
             with mock.patch.object(
-                url_safety, "resolve_public_address", return_value=("example.com", 443, ["93.184.216.34"])
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [PUBLIC_IP]),
             ):
-                with mock.patch.object(
-                    url_safety, "_requests_response_from_cffi", return_value=_FakeResponse(address=("93.184.216.34", 443))
-                ):
-                    response = url_safety._browser_request("GET", "https://example.com/feed")
+                response = url_safety._browser_request("GET", "https://example.com/feed")
         self.assertIn("example.com:443:93.184.216.34", calls["value"])
         self.assertFalse(calls["session_kwargs"]["trust_env"])
         self.assertTrue(calls["closed"])
-        self.assertEqual(response._peer_ip, None)
+        self.assertTrue(calls["request_kwargs"]["stream"])
+        self.assertFalse(calls["request_kwargs"]["allow_redirects"])
+        self.assertEqual(response._peer_ip, PUBLIC_IP)
+        self.assertEqual(response.content, b"<html></html>")
+        self.assertTrue(cffi_response.closed)
 
     def test_dual_stack_falls_back_to_next_pinned_address(self):
         calls = []
@@ -153,7 +219,7 @@ class PinnedResolveTests(SimpleTestCase):
                 calls.append(self.curl.value)
                 if self.index == 0:
                     raise url_safety.CurlCffiRequestException("IPv4 route unavailable")
-                return object()
+                return _FakeCffiResponse(primary_ip="93.184.216.34")
 
             def close(self):
                 pass
@@ -163,25 +229,34 @@ class PinnedResolveTests(SimpleTestCase):
             with mock.patch.object(
                 url_safety,
                 "resolve_public_address",
-                return_value=("example.com", 443, [
-                    url_safety.ipaddress.ip_address("2606:4700:10::6814:179a"),
-                    url_safety.ipaddress.ip_address("93.184.216.34"),
-                ]),
+                return_value=(
+                    "example.com",
+                    443,
+                    [
+                        url_safety.ipaddress.ip_address("2606:4700:10::6814:179a"),
+                        url_safety.ipaddress.ip_address(PUBLIC_IP),
+                    ],
+                ),
             ):
-                with mock.patch.object(
-                    url_safety, "_requests_response_from_cffi", return_value=_FakeResponse(address=("93.184.216.34", 443))
-                ):
-                    response = url_safety._browser_request("GET", "https://example.com/feed")
-        self.assertEqual(calls, [["example.com:443:93.184.216.34"], ["example.com:443:[2606:4700:10::6814:179a]"]])
-        self.assertIsInstance(response, _FakeResponse)
+                response = url_safety._browser_request("GET", "https://example.com/feed")
+        self.assertEqual(
+            calls,
+            [
+                ["example.com:443:93.184.216.34"],
+                ["example.com:443:[2606:4700:10::6814:179a]"],
+            ],
+        )
+        self.assertEqual(response.status_code, 200)
 
     def test_resolve_returns_only_validated_addresses(self):
         with mock.patch.object(
-            url_safety, "_resolve_hostname", return_value={url_safety.ipaddress.ip_address("93.184.216.34")}
+            url_safety,
+            "_resolve_hostname",
+            return_value={url_safety.ipaddress.ip_address(PUBLIC_IP)},
         ):
             host, port, addresses = url_safety.resolve_public_address("https://example.com/")
         self.assertEqual((host, port), ("example.com", 443))
-        self.assertEqual([str(a) for a in addresses], ["93.184.216.34"])
+        self.assertEqual([str(a) for a in addresses], [PUBLIC_IP])
 
 
 class ValidatePublicUrlTests(SimpleTestCase):
@@ -216,10 +291,15 @@ class ValidatePublicUrlTests(SimpleTestCase):
         )
 
 
+@mock.patch.object(
+    url_safety,
+    "_resolve_hostname",
+    return_value={url_safety.ipaddress.ip_address(PUBLIC_IP)},
+)
 class NoPrivateRequestTests(SimpleTestCase):
     """A refused hop must never reach the transport for the private target."""
 
-    def test_redirect_to_loopback_never_calls_the_transport_twice(self):
+    def test_redirect_to_loopback_never_calls_the_transport_twice(self, _resolve):
         redirect = _FakeResponse(
             status_code=302,
             headers={"Location": "http://127.0.0.1:9/secret"},
@@ -231,7 +311,7 @@ class NoPrivateRequestTests(SimpleTestCase):
         self.assertEqual(transport.call_count, 1)
         self.assertTrue(redirect.closed)
 
-    def test_private_peer_is_closed_before_the_body_is_read(self):
+    def test_private_peer_is_closed_before_the_body_is_read(self, _resolve):
         response = _FakeResponse(address=("127.0.0.1", 80))
         with mock.patch.object(url_safety, "_browser_request", return_value=response):
             with self.assertRaises(url_safety.UnsafeUrlError):
@@ -239,8 +319,13 @@ class NoPrivateRequestTests(SimpleTestCase):
         self.assertTrue(response.closed)
 
 
+@mock.patch.object(
+    url_safety,
+    "_resolve_hostname",
+    return_value={url_safety.ipaddress.ip_address(PUBLIC_IP)},
+)
 class RedirectRevalidationTests(SimpleTestCase):
-    def test_redirect_to_private_address_is_blocked(self):
+    def test_redirect_to_private_address_is_blocked(self, _resolve):
         redirect = _FakeResponse(
             status_code=302,
             headers={"Location": "http://127.0.0.1:8000/secret"},
@@ -274,10 +359,6 @@ class RobotsGatekeeperTests(SimpleTestCase):
             self.assertTrue(gatekeeper.can_fetch("https://example.com/feed"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TransportDowngradeTests(SimpleTestCase):
     """A failed pinned transport must not silently become an unpinned request."""
 
@@ -299,42 +380,67 @@ class TransportDowngradeTests(SimpleTestCase):
         return _Session
 
     def test_cffi_failure_is_refused_by_default(self):
+        _PlainSession.instances = []
         with mock.patch.object(url_safety, "curl_cffi_requests") as cffi:
             cffi.Session = self._cffi_session_that_fails()
             with mock.patch.object(
-                url_safety, "resolve_public_address", return_value=("example.com", 443, ["93.184.216.34"])
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [PUBLIC_IP]),
             ):
-                with mock.patch.object(url_safety.requests, "request") as plain:
+                with mock.patch.object(url_safety.requests, "Session", _PlainSession):
                     with self.assertRaises(url_safety.UnsafeUrlError):
                         url_safety._browser_request("GET", "https://example.com/feed")
-        plain.assert_not_called()
+        self.assertEqual(_PlainSession.instances, [])
 
     @override_settings(SSRF_ALLOW_UNPINNED_FALLBACK=True)
     def test_cffi_failure_falls_back_only_when_opted_in(self):
+        _PlainSession.instances = []
         with mock.patch.object(url_safety, "curl_cffi_requests") as cffi:
             cffi.Session = self._cffi_session_that_fails()
             with mock.patch.object(
-                url_safety, "resolve_public_address", return_value=("example.com", 443, ["93.184.216.34"])
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [PUBLIC_IP]),
             ):
-                with mock.patch.object(url_safety.requests, "request", return_value=_FakeResponse()) as plain:
+                with mock.patch.object(url_safety.requests, "Session", _PlainSession):
                     url_safety._browser_request("GET", "https://example.com/feed")
-        plain.assert_called_once()
-        self.assertEqual(plain.call_args.kwargs["proxies"], {})
+        self.assertEqual(len(_PlainSession.instances), 1)
+        session = _PlainSession.instances[0]
+        self.assertFalse(session.trust_env)
+        self.assertEqual(len(session.requests), 1)
+        self.assertTrue(session.requests[0][2]["stream"])
+        self.assertNotIn("proxies", session.requests[0][2])
 
     def test_missing_curl_cffi_is_refused_by_default(self):
+        _PlainSession.instances = []
         with mock.patch.object(url_safety, "curl_cffi_requests", None):
-            with mock.patch.object(url_safety.requests, "request") as plain:
-                with self.assertRaises(url_safety.UnsafeUrlError):
-                    url_safety._browser_request("GET", "https://example.com/feed")
-        plain.assert_not_called()
+            with mock.patch.object(
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [PUBLIC_IP]),
+            ):
+                with mock.patch.object(url_safety.requests, "Session", _PlainSession):
+                    with self.assertRaises(url_safety.UnsafeUrlError):
+                        url_safety._browser_request("GET", "https://example.com/feed")
+        self.assertEqual(_PlainSession.instances, [])
 
     @override_settings(SSRF_ALLOW_UNPINNED_TRANSPORT=True)
     def test_missing_curl_cffi_is_allowed_only_when_opted_in(self):
+        _PlainSession.instances = []
         with mock.patch.object(url_safety, "curl_cffi_requests", None):
-            with mock.patch.object(url_safety.requests, "request", return_value=_FakeResponse()) as plain:
-                url_safety._browser_request("GET", "https://example.com/feed")
-        plain.assert_called_once()
-        self.assertEqual(plain.call_args.kwargs["proxies"], {})
+            with mock.patch.object(
+                url_safety,
+                "resolve_public_address",
+                return_value=("example.com", 443, [PUBLIC_IP]),
+            ):
+                with mock.patch.object(url_safety.requests, "Session", _PlainSession):
+                    url_safety._browser_request("GET", "https://example.com/feed")
+        self.assertEqual(len(_PlainSession.instances), 1)
+        session = _PlainSession.instances[0]
+        self.assertFalse(session.trust_env)
+        self.assertEqual(len(session.requests), 1)
+        self.assertTrue(session.requests[0][2]["stream"])
 
     def test_per_request_allowed_network_does_not_widen_the_global_setting(self):
         self.assertEqual(
@@ -364,7 +470,9 @@ class Http2TransportTests(SimpleTestCase):
 
 
 @mock.patch.object(
-    url_safety, "_resolve_hostname", return_value={url_safety.ipaddress.ip_address("93.184.216.34")}
+    url_safety,
+    "_resolve_hostname",
+    return_value={url_safety.ipaddress.ip_address(PUBLIC_IP)},
 )
 class RedirectCredentialTests(SimpleTestCase):
     def test_cross_host_redirect_drops_authorization_and_cookie(self, _resolve):
@@ -372,9 +480,9 @@ class RedirectCredentialTests(SimpleTestCase):
             status_code=302,
             headers={"Location": "https://other.example.org/feed"},
             url="https://example.com/feed",
-            address=("93.184.216.34", 443),
+            address=(PUBLIC_IP, 443),
         )
-        final = _FakeResponse(url="https://other.example.org/feed", address=("93.184.216.34", 443))
+        final = _FakeResponse(url="https://other.example.org/feed", address=(PUBLIC_IP, 443))
         calls = []
 
         def transport(method, url, **kwargs):
@@ -396,9 +504,9 @@ class RedirectCredentialTests(SimpleTestCase):
             status_code=302,
             headers={"Location": "/feed2"},
             url="https://example.com/feed",
-            address=("93.184.216.34", 443),
+            address=(PUBLIC_IP, 443),
         )
-        final = _FakeResponse(url="https://example.com/feed2", address=("93.184.216.34", 443))
+        final = _FakeResponse(url="https://example.com/feed2", address=(PUBLIC_IP, 443))
         calls = []
 
         def transport(method, url, **kwargs):
@@ -410,3 +518,7 @@ class RedirectCredentialTests(SimpleTestCase):
                 "https://example.com/feed", headers={"Authorization": "Basic abc"}
             )
         self.assertEqual(calls[1]["Authorization"], "Basic abc")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1099,7 +1099,7 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r22-2026-12-17"
+DIGEST_PROMPT_VERSION = "r31-2026-12-19"
 
 
 def cache_identity(config=None):
@@ -1134,14 +1134,51 @@ def digest_key(feed_ids, window_hours, since, until, options):
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:24]
 
 
+def _story_digest_text(story, snippet_chars=200):
+    """Pick the best server-side text for the model and say what was used.
+
+    A saved original is preferred when it is readable and at least as substantial
+    as the RSS body. The RSS body is the fallback; an unavailable body never
+    silently becomes a title-only "source excerpt".
+    """
+    rss_raw = ai_content.decode_body(story)
+    rss = ai_content.normalize_text(rss_raw)
+    original = ""
+    compressed = getattr(story, "original_text_z", None)
+    if compressed:
+        try:
+            raw = zlib.decompress(compressed)
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8", "ignore")
+            original = ai_content.normalize_text(raw)
+        except (zlib.error, TypeError, ValueError):
+            original = ""
+    if original and len(original) >= 20:
+        if not rss or len(original) >= max(20, int(len(rss) * 0.8)):
+            return original[:snippet_chars], "original_full", len(original), len(original) > snippet_chars
+    if rss:
+        return rss[:snippet_chars], "rss_full", len(rss), len(rss) > snippet_chars
+    return "", "unavailable", 0, False
+
+
 def _digest_item_line(story, snippet_chars=200):
     title = (story.story_title or "").strip()
-    body = _plain_text(story_html(story))[:snippet_chars]
+    body, _kind, _length, _truncated = _story_digest_text(story, snippet_chars)
     # The id lets the model cite the exact item it used; the server drops any id
     # that was not in this batch, so a hallucinated citation cannot survive.
     story_id = getattr(story, "story_hash", "") or ""
     line = f"- {title} — {body}" if body else f"- {title}"
     return f"{line} [[#{story_id}]]" if story_id else line
+
+
+def _digest_item_meta(story, snippet_chars=200):
+    body, kind, length, truncated = _story_digest_text(story, snippet_chars)
+    return {
+        "content_kind": kind,
+        "content_chars": length,
+        "content_truncated": truncated,
+        "content_excerpt_chars": len(body),
+    }
 
 
 def build_digest_prompt(feed_stories, window_label):
@@ -1256,9 +1293,18 @@ def parse_item_summaries(raw_items, allowed_hashes=None):
             continue
         if story_id in out:
             continue
-        summary = _clean_item_summary(
-            entry.get("summary") or entry.get("ai_summary") or entry.get("text") or entry.get("content") or ""
-        )
+        raw_summary = entry.get("summary")
+        if raw_summary is None:
+            raw_summary = entry.get("ai_summary")
+        if raw_summary is None:
+            raw_summary = entry.get("text")
+        if raw_summary is None:
+            raw_summary = entry.get("content")
+        # Structured output must be a string. Coercing dicts/lists/numbers with
+        # str() used to count malformed objects as valid per-article summaries.
+        if not isinstance(raw_summary, str):
+            continue
+        summary = _clean_item_summary(raw_summary)
         if not summary:
             continue
         out[story_id] = {
@@ -1324,10 +1370,18 @@ def _parse_theme_entries(raw, allowed_hashes):
 def _parse_structured_final(text, titles, allowed_hashes, allowed_items=None, full=False):
     limit = None if full else BULLET_LIMIT
     obj = _extract_json_object(text) if full else None
+    raw = (text or "").strip()
     if obj is None:
+        looks_json = raw.startswith("{") or raw.startswith("```") or '"overview"' in raw or '"themes"' in raw
+        if looks_json:
+            # A malformed structured answer is a failed parse, not an overview.
+            # Returning raw JSON fragments as prose and caching them as success
+            # was the R30 failure mode this guard closes.
+            return {"overview": "", "bullets": [], "lines": {}, "items": {},
+                    "structured": False, "parse_failed": True}
         bullets, lines = parse_digest(text, titles, allowed_hashes, limit=limit)
         return {"overview": text, "bullets": bullets, "lines": lines,
-                "items": {}, "structured": False}
+                "items": {}, "structured": False, "parse_failed": False}
     overview = obj.get("overview") or obj.get("notes") or obj.get("summary") or ""
     if not isinstance(overview, str):
         overview = json.dumps(overview, ensure_ascii=False)
@@ -1355,7 +1409,7 @@ def _parse_structured_final(text, titles, allowed_hashes, allowed_items=None, fu
         allowed_items if allowed_items is not None else allowed_hashes,
     )
     return {"overview": overview, "bullets": bullets, "lines": lines,
-            "items": items, "structured": True}
+            "items": items, "structured": True, "parse_failed": False}
 
 
 def _parse_chunk_output(text, allowed_hashes):
@@ -1506,11 +1560,30 @@ def parse_digest(text, titles, allowed_hashes=None, limit=None):
     return bullets, lines
 
 
+def _valid_cached_digest(cached, full):
+    """A cache entry is reusable only when it is complete, not just present."""
+    if not isinstance(cached, dict):
+        return False
+    if cached.get("partial") or cached.get("parse_failed"):
+        return False
+    if not cached.get("overview") and not cached.get("bullets") and not cached.get("item_summaries"):
+        return False
+    if full:
+        reports = cached.get("batch_results")
+        if not isinstance(reports, list) or not reports:
+            return False
+        if any(report.get("error") or report.get("missing_ids") for report in reports):
+            return False
+        if cached.get("missing_item_ids"):
+            return False
+    return True
+
+
 def digest_overview_cached(key):
     """True when this exact request already has an answer waiting."""
     from django.core.cache import cache
 
-    return bool(cache.get(f"ai-digest:v1:overview:{key}"))
+    return bool(cache.get(f"ai-digest:v2:overview:{key}"))
 
 
 def build_chunk_prompt(group, window_label, index, total):
@@ -1524,27 +1597,68 @@ def build_chunk_prompt(group, window_label, index, total):
 
 
 def build_merge_prompt(feed_stories, notes, window_label):
-    """notes: {(feed_id, index): text}; one source can have several batches."""
+    """Build a bounded merge prompt from batch notes.
+
+    Every batch contributes a bounded excerpt. With hundreds of batches the
+    per-note allowance shrinks so the merge prompt stays inside the configured
+    input budget; the complete per-item summaries remain in the map results.
+    """
+    try:
+        max_input = int(getattr(get_config(), "max_input_chars", 0) or 0) or 6000
+    except Exception:
+        max_input = 6000
+    note_count = sum(len(group.get("chunks") or []) for group in feed_stories)
+    header = f"Window: {window_label}.\n\nCompressed notes by source:\n"
+    group_overhead = sum(len(group.get("title") or "") + 32 for group in feed_stories)
+    allowance = max(24, (max_input - len(header) - group_overhead - 900) // max(1, note_count))
     lines = [f"Window: {window_label}.", "", "Compressed notes by source:", ""]
+    truncated_any = False
     for group in feed_stories:
         lines.append(f"## {group['title']} ({len(group['stories'])} stories)")
         for index in range(len(group["chunks"])):
             text = notes.get((group["feed_id"], index)) or ""
             if text:
+                if len(text) > allowance:
+                    text = text[:max(0, allowance - 1)].rstrip() + "…"
+                    truncated_any = True
                 lines.append(text)
         lines.append("")
+    if truncated_any:
+        lines.append("(Batch notes were truncated to fit the merge budget; item summaries are complete.)")
     return "\n".join(lines)
 
 
+def _digest_batch_limits():
+    """Bound each map call by both the configured context and output budget.
+
+    A full-coverage batch returns JSON with an id and a one/two-sentence summary
+    for every item. Forty items can exceed the production 1500-token output cap,
+    so the story count is derived from the actual configured output allowance.
+    """
+    try:
+        config = get_config()
+        max_tokens = int(getattr(config, "max_tokens", 0) or 0) or 400
+        max_input = int(getattr(config, "max_input_chars", 0) or 0) or 6000
+    except Exception:
+        max_tokens, max_input = 400, 6000
+    # ~80 output tokens per item: id, JSON punctuation, 1-2 sentences. Keep a
+    # reserve for notes/overview and the JSON envelope.
+    item_limit = max(1, min(CHUNK_STORIES, (max_tokens - 250) // 80))
+    # Leave room for the system contract, headers and citation markers.
+    char_limit = max(300, min(CHUNK_CHARS, max_input - 900))
+    return item_limit, char_limit
+
+
 def plan_chunks(feed_stories):
-    """Split every source into batches of CHUNK_STORIES stories / CHUNK_CHARS chars."""
+    """Split sources into budget-bounded batches using actual configured limits."""
+    item_limit, char_limit = _digest_batch_limits()
     planned = []
     for group in feed_stories:
         chunks = []
         current, chars = [], 0
         for story in group["stories"]:
             line_chars = len(_digest_item_line(story))
-            if current and (len(current) >= CHUNK_STORIES or chars + line_chars > CHUNK_CHARS):
+            if current and (len(current) >= item_limit or chars + line_chars > char_limit):
                 chunks.append(current)
                 current, chars = [], 0
             current.append(story)
@@ -1600,16 +1714,28 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     """
     from django.core.cache import cache
 
-    cache_key = f"ai-digest:v1:overview:{key}"
+    cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
-        if cached:
+        if cached and _valid_cached_digest(cached, full):
             return cached
+        if cached:
+            cache.delete(cache_key)
 
     feed_stories, no_content_count = ai_content.filter_groups(feed_stories)
     if not feed_stories:
-        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
+        return {
+            "overview": "", "bullets": [], "lines": [], "fallback": False,
+            "schema_version": DIGEST_SCHEMA_VERSION if full else 1,
+            "digest_mode": DIGEST_MODE_FULL if full else DIGEST_MODE_LEGACY,
+            "item_summaries": {}, "batches": 0, "batch_results": [],
+            "partial": False, "partial_reasons": [], "missing_item_ids": [],
+            "parse_failed": False,
+            "sent": {"sent_story_hashes": [], "sent_count": 0, "omitted_count": 0,
+                     "no_content_count": no_content_count, "sent_chars": 0, "truncated": False,
+                     "truncation_reason": ""},
+        }
 
     planned = plan_chunks(feed_stories)
     allowed_hashes = {
@@ -1624,9 +1750,12 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
     # Several small feeds still fit one prompt: batching only pays off once the whole
     # window is bigger than a single call can hold.
-    single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
+    item_limit, char_limit = _digest_batch_limits()
+    single_call = total_stories <= item_limit and total_chars <= char_limit
 
     item_summaries = {}
+    batch_reports = []
+    failed_batches = 0
     if single_call:
         prompt = build_digest_prompt(feed_stories, window_label)
         system = full_digest_system_prompt(depth) if full else _digest_system_prompt(depth)
@@ -1638,6 +1767,14 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             overview = parsed["overview"]
             bullets, lines = parsed["bullets"], parsed["lines"]
             item_summaries = parsed["items"]
+            returned = set(item_summaries)
+            batch_reports.append({
+                "feed_id": planned[0]["feed_id"] if planned else None, "index": 0,
+                "input_ids": sorted(allowed_hashes), "returned_ids": sorted(returned),
+                "valid_ids": sorted(returned), "missing_ids": sorted(allowed_hashes - returned),
+                "invalid_count": 0, "structured": bool(parsed.get("structured")),
+                "error": "", "source": "provider",
+            })
         else:
             overview = text
             bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
@@ -1648,15 +1785,22 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         done = 0
         jobs = []
         batch_hashes = {}
+        cached_batches = set()
         for group in planned:
             for index in range(len(group["chunks"])):
                 batch = {**group, "stories": group["chunks"][index]}
-                chunk_key = f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"
+                chunk_key = f"ai-digest:v2:chunk:{key}:{group['feed_id']}:{index}"
                 batch_hashes[(group["feed_id"], index)] = {
                     getattr(story, "story_hash", "")
                     for story in group["chunks"][index]
                     if getattr(story, "story_hash", "")
                 }
+                if not refresh:
+                    try:
+                        if cache.get(chunk_key):
+                            cached_batches.add((group["feed_id"], index))
+                    except Exception:
+                        pass
                 jobs.append((group, index, batch, chunk_key))
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
@@ -1676,10 +1820,26 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             }
             for future in as_completed(futures):
                 feed_id, index = futures[future]
-                raw = future.result()
+                input_ids = sorted(batch_hashes.get((feed_id, index), set()))
+                try:
+                    raw = future.result()
+                except Exception as exc:
+                    failed_batches += 1
+                    notes[(feed_id, index)] = ""
+                    batch_reports.append({
+                        "feed_id": feed_id, "index": index, "input_ids": input_ids,
+                        "returned_ids": [], "valid_ids": [], "missing_ids": input_ids,
+                        "invalid_count": 0, "structured": False,
+                        "error": type(exc).__name__, "source": "cache" if (feed_id, index) in cached_batches else "provider",
+                    })
+                    done += 1
+                    if progress:
+                        progress(done, total_batches)
+                    continue
                 if full:
                     note, found, _structured = _parse_chunk_output(raw, batch_hashes[(feed_id, index)])
                     notes[(feed_id, index)] = note
+                    valid_ids = []
                     for story_id, row in found.items():
                         if story_id not in item_summaries:
                             item_summaries[story_id] = {
@@ -1687,6 +1847,14 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                                 "status": row["status"],
                                 "batch_id": f"{feed_id}:{index}",
                             }
+                            valid_ids.append(story_id)
+                    batch_reports.append({
+                        "feed_id": feed_id, "index": index, "input_ids": input_ids,
+                        "returned_ids": sorted(found), "valid_ids": sorted(valid_ids),
+                        "missing_ids": sorted(set(input_ids) - set(found)),
+                        "invalid_count": 0, "structured": bool(_structured),
+                        "error": "", "source": "cache" if (feed_id, index) in cached_batches else "provider",
+                    })
                 else:
                     notes[(feed_id, index)] = raw
                 done += 1
@@ -1699,6 +1867,8 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             parsed = _parse_structured_final(text, titles, allowed_hashes, allowed_items=set(), full=True)
             overview = parsed["overview"]
             bullets, lines = parsed["bullets"], parsed["lines"]
+            if parsed.get("parse_failed"):
+                failed_batches += 1
         else:
             overview = text
             bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
@@ -1709,6 +1879,13 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         for story in group["stories"]
         if getattr(story, "story_hash", "")
     ]
+    missing_after = sorted(allowed_hashes - set(item_summaries)) if full else []
+    partial_reasons = []
+    if full and failed_batches:
+        partial_reasons.append("batch_failed_or_parse_failed")
+    if full and missing_after:
+        partial_reasons.append("items_missing")
+    partial = bool(partial_reasons) or (full and bool(locals().get("parsed", {}).get("partial")))
     result = {
         "overview": overview,
         "bullets": bullets,
@@ -1718,6 +1895,11 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
         "digest_mode": DIGEST_MODE_FULL if full else DIGEST_MODE_LEGACY,
         "item_summaries": item_summaries,
         "batches": 1 if single_call else total_batches,
+        "batch_results": batch_reports,
+        "partial": partial,
+        "partial_reasons": partial_reasons,
+        "missing_item_ids": missing_after,
+        "parse_failed": bool(locals().get("parsed", {}).get("parse_failed")),
         "sent": {
             "sent_story_hashes": sent_hashes,
             "sent_count": len(sent_hashes),
@@ -1728,7 +1910,8 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             "truncation_reason": "",
         },
     }
-    cache.set(cache_key, result, 60 * 30)
+    if not partial and not failed_batches:
+        cache.set(cache_key, result, 60 * 30)
     return result
 
 
@@ -2004,7 +2187,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                     index,
                     total,
                     window_label,
-                    f"ai-digest:v1:chunk:{key}:source:{index}",
+                    f"ai-digest:v2:chunk:{key}:source:{index}",
                     refresh,
                     category,
                     _ATTEMPT_JOB.get(),
@@ -2033,10 +2216,14 @@ def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=No
         )
         overview = parsed["overview"]
         bullets, lines, items = parsed["bullets"], parsed["lines"], parsed["items"]
+        parse_failed = bool(parsed.get("parse_failed"))
+        structured = bool(parsed.get("structured"))
     else:
         overview = text
         bullets, lines = parse_digest(text, titles, allowed_hashes, limit=BULLET_LIMIT)
         items = {}
+        parse_failed = False
+        structured = False
     return {
         "overview": overview,
         "bullets": bullets,
@@ -2047,7 +2234,9 @@ def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=No
         "item_summaries": items,
         "batches": batches,
         "finish_reason": finish_reason,
-        "partial": finish_reason == "length",
+        "partial": finish_reason == "length" or parse_failed,
+        "parse_failed": parse_failed,
+        "structured": structured,
     }
 
 
@@ -2060,17 +2249,30 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     """
     from django.core.cache import cache
 
-    cache_key = f"ai-digest:v1:overview:{key}"
+    cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
         cached = cache.get(cache_key)
-        if cached:
+        if cached and _valid_cached_digest(cached, full):
             yield {"stage": "result", "result": cached, "cached": True}
             return
+        if cached:
+            cache.delete(cache_key)
 
     feed_stories, no_content_count = ai_content.filter_groups(feed_stories)
     if not feed_stories:
-        raise AISummaryError(-1, ai_content.no_content_message(ai_content.NO_CONTENT))
+        yield {"stage": "result", "result": {
+            "overview": "", "bullets": [], "lines": [], "fallback": False,
+            "schema_version": DIGEST_SCHEMA_VERSION if full else 1,
+            "digest_mode": DIGEST_MODE_FULL if full else DIGEST_MODE_LEGACY,
+            "item_summaries": {}, "batches": 0, "batch_results": [],
+            "partial": False, "partial_reasons": [], "missing_item_ids": [],
+            "parse_failed": False,
+            "sent": {"sent_story_hashes": [], "sent_count": 0, "omitted_count": 0,
+                     "no_content_count": no_content_count, "sent_chars": 0, "truncated": False,
+                     "truncation_reason": ""},
+        }}
+        return
 
     planned = plan_chunks(feed_stories)
     allowed_hashes = {
@@ -2083,10 +2285,14 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     titles = [group["title"] for group in planned]
     total_stories = sum(len(group["stories"]) for group in planned)
     total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
-    single_call = total_stories <= CHUNK_STORIES and total_chars <= CHUNK_CHARS
+    item_limit, char_limit = _digest_batch_limits()
+    single_call = total_stories <= item_limit and total_chars <= char_limit
 
     item_summaries = {}
     batch_hashes = {}
+    cached_batches = set()
+    batch_reports = []
+    failed_batches = 0
     if single_call:
         yield {"stage": "progress", "done": 0, "total": 1}
         prompt = build_digest_prompt(feed_stories, window_label)
@@ -2105,7 +2311,14 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                     for story in group["chunks"][index]
                     if getattr(story, "story_hash", "")
                 }
-                jobs.append((group, index, batch, f"ai-digest:v1:chunk:{key}:{group['feed_id']}:{index}"))
+                chunk_key = f"ai-digest:v2:chunk:{key}:{group['feed_id']}:{index}"
+                if not refresh:
+                    try:
+                        if cache.get(chunk_key):
+                            cached_batches.add((group["feed_id"], index))
+                    except Exception:
+                        pass
+                jobs.append((group, index, batch, chunk_key))
         with ThreadPoolExecutor(max_workers=_chunk_workers()) as pool:
             futures = {
                 pool.submit(
@@ -2124,10 +2337,27 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
             }
             for future in as_completed(futures):
                 feed_id, index = futures[future]
-                raw = future.result()
+                input_ids = sorted(batch_hashes.get((feed_id, index), set()))
+                try:
+                    raw = future.result()
+                except Exception as exc:  # one bad batch must not discard earlier work
+                    failed_batches += 1
+                    notes[(feed_id, index)] = ""
+                    failed_report = {
+                        "feed_id": feed_id, "index": index, "input_ids": input_ids,
+                        "returned_ids": [], "valid_ids": [], "missing_ids": input_ids,
+                        "invalid_count": 0, "structured": False,
+                        "error": type(exc).__name__, "source": "provider",
+                    }
+                    batch_reports.append(failed_report)
+                    yield {"stage": "batch", "batch": dict(failed_report, items={})}
+                    done += 1
+                    yield {"stage": "progress", "done": done, "total": total_batches}
+                    continue
                 if full:
-                    note, found, _structured = _parse_chunk_output(raw, batch_hashes[(feed_id, index)])
+                    note, found, structured = _parse_chunk_output(raw, batch_hashes[(feed_id, index)])
                     notes[(feed_id, index)] = note
+                    valid_ids = []
                     for story_id, row in found.items():
                         if story_id not in item_summaries:
                             item_summaries[story_id] = {
@@ -2135,6 +2365,17 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                                 "status": row["status"],
                                 "batch_id": f"{feed_id}:{index}",
                             }
+                            valid_ids.append(story_id)
+                    returned = set(found)
+                    report = {
+                        "feed_id": feed_id, "index": index, "input_ids": input_ids,
+                        "returned_ids": sorted(returned), "valid_ids": sorted(valid_ids),
+                        "missing_ids": sorted(set(input_ids) - returned),
+                        "invalid_count": 0, "structured": bool(structured),
+                        "error": "", "source": "provider",
+                    }
+                    batch_reports.append(report)
+                    yield {"stage": "batch", "batch": dict(report, items=found)}
                 else:
                     notes[(feed_id, index)] = raw
                 done += 1
@@ -2170,18 +2411,54 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
             # JSON mode suppresses raw object fragments until the parsed overview
             # is available; plain-text fallbacks keep streaming as before.
 
+    finish_reason = last_finish_reason()
     result = _digest_payload(
-        text, titles, 1 if single_call else total_batches, last_finish_reason(),
+        text, titles, 1 if single_call else total_batches, finish_reason,
         allowed_hashes=allowed_hashes, full=full,
         allowed_items=allowed_hashes if single_call else set(),
     )
-    if full and json_mode is True and result.get("item_summaries"):
-        for story_id, row in item_summaries.items():
-            if story_id not in result["item_summaries"]:
-                result["item_summaries"][story_id] = row
+    if full:
+        if single_call:
+            returned = set(result.get("item_summaries") or {})
+            report = {
+                "feed_id": planned[0]["feed_id"] if planned else None,
+                "index": 0, "input_ids": sorted(allowed_hashes),
+                "returned_ids": sorted(returned), "valid_ids": sorted(returned),
+                "missing_ids": sorted(allowed_hashes - returned),
+                "invalid_count": 0, "structured": bool(result.get("structured", True)),
+                "error": "", "source": "provider", "finish_reason": finish_reason,
+            }
+            batch_reports.append(report)
+            yield {"stage": "batch", "batch": dict(report, items=dict(result.get("item_summaries") or {}))}
+        else:
+            # The merge call is allowed to contribute overview/themes only. Every
+            # verified map item survives regardless of whether the merge returned
+            # an items field or fell back to plain text. The R30 branch required
+            # result["item_summaries"] to be truthy first, which dropped all 130
+            # items on the normal merge response.
+            result["item_summaries"] = dict(item_summaries)
+        result["batch_results"] = batch_reports
+        missing_after = sorted(allowed_hashes - set(result.get("item_summaries") or {}))
+        reasons = []
+        if finish_reason == "length":
+            reasons.append("merge_length")
+        if failed_batches:
+            reasons.append("map_batch_failed")
+        if missing_after:
+            reasons.append("items_missing")
+        if result.get("parse_failed"):
+            reasons.append("merge_parse_failed")
+        if any(r.get("missing_ids") for r in batch_reports):
+            reasons.append("map_items_missing")
+        result["partial_reasons"] = reasons
+        result["partial"] = bool(result.get("partial") or reasons)
+        result["missing_item_ids"] = missing_after
+        if not result.get("overview") and result.get("parse_failed"):
+            result["fallback"] = True
     if full and json_mode is True and result.get("overview"):
         yield {"stage": "delta", "text": result["overview"]}
-    cache.set(cache_key, result, 60 * 30)
+    if not result.get("parse_failed") and not failed_batches and not result.get("partial"):
+        cache.set(cache_key, result, 60 * 30)
     yield {"stage": "result", "result": result}
 
 
@@ -2411,7 +2688,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                         index,
                         total,
                         window_label,
-                        f"ai-digest:v1:chunk:{key}:source:{index}",
+                        f"ai-digest:v2:chunk:{key}:source:{index}",
                         refresh,
                         category,
                         _ATTEMPT_JOB.get(),

@@ -10958,6 +10958,7 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
 .NB-digest-item-summary { line-height: 1.6; overflow-wrap: anywhere; }
 .NB-digest-item-summary p { margin: 0 0 6px; }
 .NB-digest-item-source { margin-top: 8px; color: var(--nb-meta); font-size: var(--nb-fs-1); }
+.NB-digest-item-source-preview { margin: 6px 0 0; color: var(--nb-meta); font-size: var(--nb-fs-1); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .NB-digest-item-source summary { cursor: pointer; }
 .NB-digest-item-source p { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 

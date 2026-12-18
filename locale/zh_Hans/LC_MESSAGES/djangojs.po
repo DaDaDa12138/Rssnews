@@ -9352,3 +9352,51 @@ msgstr "按来源筛选"
 
 msgid "%(count)s articles · %(valid)s summarized"
 msgstr "%(count)s 篇文章 · %(valid)s 篇已生成"
+
+msgid "%(selected)s selected for the model"
+msgstr "已选 %(selected)s 篇交给模型"
+
+msgid "%(count)s not requested"
+msgstr "%(count)s 篇未请求摘要"
+
+msgid "%(count)s without article text"
+msgstr "%(count)s 篇无正文"
+
+msgid "%(count)s failed"
+msgstr "%(count)s 篇失败"
+
+msgid "%(count)s missing"
+msgstr "%(count)s 篇缺失"
+
+msgid "a batch failed"
+msgstr "某个批次失败"
+
+msgid "a batch omitted article summaries"
+msgstr "某个批次漏掉了文章摘要"
+
+msgid "some article summaries are missing"
+msgstr "部分文章摘要缺失"
+
+msgid "the final merge could not be parsed"
+msgstr "最终合并结果无法解析"
+
+msgid "the output limit was reached"
+msgstr "达到了输出上限"
+
+msgid "a batch or the final merge failed"
+msgstr "某个批次或最终合并失败"
+
+msgid "Partial result — %(reasons)s. Available summaries are shown; this digest is not complete."
+msgstr "部分结果——%(reasons)s。已显示可用摘要；本摘要并不完整。"
+
+msgid "Partial result — some summaries are missing. Available summaries are shown; this digest is not complete."
+msgstr "部分结果——部分摘要缺失。已显示可用摘要；本摘要并不完整。"
+
+msgid "Partial result — some batches or article summaries are missing. This digest is not complete."
+msgstr "部分结果——部分批次或文章摘要缺失。本摘要并不完整。"
+
+msgid "Coverage: %(valid)s of %(matched)s articles summarized; %(selected)s selected; %(not_requested)s not requested; %(content_missing)s without article text; %(failed)s failed; %(missing)s missing."
+msgstr "覆盖：%(matched)s 篇文章中已摘要 %(valid)s 篇；已选 %(selected)s 篇；未请求 %(not_requested)s 篇；无正文 %(content_missing)s 篇；失败 %(failed)s 篇；缺失 %(missing)s 篇。"
+
+msgid "Full source excerpt"
+msgstr "完整原源摘要"

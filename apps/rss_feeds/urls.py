@@ -26,4 +26,15 @@ urlpatterns = [
     re_path(r"^original_story", views.original_story, name="original-story"),
     re_path(r"^story_changes", views.story_changes, name="story-changes"),
     re_path(r"^feed_autocomplete/?$", views.feed_autocomplete, name="feed-autocomplete-legacy"),
+    re_path(r"^feed_network_route/?$", views.feed_network_route, name="feed-network-route"),
+    re_path(
+        r"^save_feed_network_route/?$",
+        views.save_feed_network_route,
+        name="save-feed-network-route",
+    ),
+    re_path(
+        r"^test_feed_network_route/?$",
+        views.test_feed_network_route,
+        name="test-feed-network-route",
+    ),
 ]

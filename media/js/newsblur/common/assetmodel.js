@@ -1731,10 +1731,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request(NEWSBLUR.URLs['original-text'], {
             story_hash: story_hash
         }, function (data) {
-            story.set('original_text', data.original_text);
+            if (!story) return callback(data);
+            if (data.original_text) {
+                story.set('original_text', data.original_text);
+            }
             story.set('original_text_meta', data.original_text_meta || {});
-            story.set('image_urls', data.image_urls);
-            story.set('secure_image_urls', data.secure_image_urls);
+            if (data.image_urls) story.set('image_urls', data.image_urls);
+            if (data.secure_image_urls) story.set('secure_image_urls', data.secure_image_urls);
+            if (data.feed_route && data.feed_route.mode) {
+                story.set('feed_route', data.feed_route);
+                var feed = story.feed();
+                if (feed) feed.set('network_route', data.feed_route);
+            }
             callback(data);
         }, error_callback, {
             request_type: 'GET',

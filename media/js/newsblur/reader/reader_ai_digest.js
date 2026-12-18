@@ -1073,7 +1073,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 self.preview_token = payload.preview_token || null;
                 self.preview_expires_at = payload.preview_expires_at || null;
                 self.preview_manifest_key = payload.preview_manifest_key || null;
-                self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story';
+                self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story' ||
+                    !!(payload.preview_token && payload.content && payload.content.matched > 0);
                 self.preview_payload = payload;
                 self.$preview_status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
                 self.render_preview(payload);
@@ -1766,7 +1767,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     status_info: function (payload) {
         var status = String((payload && payload.status) || '').toLowerCase();
-        var partial = !!(payload && (payload.partial || (payload.options && payload.options.partial)));
+        var partial = !!(payload && (payload.partial || (payload.options && payload.options.partial) ||
+            (payload.coverage && payload.coverage.partial)));
         var cancelled = status === 'cancelled' || status === 'canceled';
         var failed = status === 'error' || status === 'failed';
         var known = {
@@ -1906,6 +1908,27 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (cov.submitted != null) {
                 cov_parts.push(interpolate(gettext('%(submitted)s submitted'), { submitted: cov.submitted }, true));
             }
+            if (cov.selected != null) {
+                cov_parts.push(interpolate(gettext('%(selected)s selected for the model'), {
+                    selected: cov.selected
+                }, true));
+            }
+            if (cov.not_requested) {
+                cov_parts.push(interpolate(gettext('%(count)s not requested'), {
+                    count: cov.not_requested
+                }, true));
+            }
+            if (cov.content_missing) {
+                cov_parts.push(interpolate(gettext('%(count)s without article text'), {
+                    count: cov.content_missing
+                }, true));
+            }
+            if (cov.failed) {
+                cov_parts.push(interpolate(gettext('%(count)s failed'), { count: cov.failed }, true));
+            }
+            if (cov.missing) {
+                cov_parts.push(interpolate(gettext('%(count)s missing'), { count: cov.missing }, true));
+            }
             if (cov.themes != null) {
                 cov_parts.push(interpolate(gettext('%(themes)s themes'), { themes: cov.themes }, true));
             }
@@ -1970,8 +1993,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         $.make('option', { value: 'all' }, gettext('All articles')),
                         $.make('option', { value: 'summarized' }, gettext('Summarized')),
                         $.make('option', { value: 'not_requested' }, gettext('Not summarized')),
+                        $.make('option', { value: 'content_missing' }, gettext('No article text')),
                         $.make('option', { value: 'missing' }, gettext('Missing summary')),
-                        $.make('option', { value: 'failed' }, gettext('Failed'))
+                        $.make('option', { value: 'failed' }, gettext('Failed')),
+                        $.make('option', { value: 'cancelled' }, gettext('Cancelled'))
                     ]),
                     $.make('select', {
                         className: 'NB-digest-items-source',
@@ -1996,8 +2021,20 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 payload.error ? interpolate(gettext('Generation failed: %(error)s'), { error: payload.error }, true)
                     : gettext('Generation failed. No summary was saved.')));
         } else if (info.partial) {
+            var reasons = (payload.coverage && payload.coverage.partial_reasons) || payload.partial_reasons || [];
+            var reason_labels = {
+                map_batch_failed: gettext('a batch failed'),
+                map_items_missing: gettext('a batch omitted article summaries'),
+                items_missing: gettext('some article summaries are missing'),
+                merge_parse_failed: gettext('the final merge could not be parsed'),
+                batch_failed_or_parse_failed: gettext('a batch or the final merge failed'),
+                output_limit: gettext('the output limit was reached')
+            };
+            var reason_text = _.map(reasons, function (reason) { return reason_labels[reason] || reason; }).join('; ');
             $doc.prepend($.make('div', { className: 'NB-digest-partial-warning' },
-                gettext('Partial result — the model reached its output limit. The summary is readable but not complete.')));
+                reason_text
+                    ? interpolate(gettext('Partial result — %(reasons)s. Available summaries are shown; this digest is not complete.'), { reasons: reason_text }, true)
+                    : gettext('Partial result — some summaries are missing. Available summaries are shown; this digest is not complete.')));
         }
         var $source_details = $.make('details', { className: 'NB-digest-source-disclosure' }, [
             $.make('summary', {}, interpolate(gettext('Sources (%(count)s)'), {
@@ -2017,9 +2054,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     item_status_label: function (status) {
         return {
             summarized: gettext('Summarized'),
-            not_requested: gettext('Not summarized (fast mode)'),
+            not_requested: gettext('Not summarized'),
+            content_missing: gettext('No article text'),
             missing: gettext('Missing summary'),
-            failed: gettext('Failed')
+            failed: gettext('Failed'),
+            cancelled: gettext('Cancelled')
         }[status] || status || gettext('Missing summary');
     },
 
@@ -2113,10 +2152,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             var $body = $.make('div', { className: 'NB-digest-item-group-body' + (collapsed ? ' NB-hidden' : '') });
             _.each(group.items, function (item) {
                 var href = self.safe_url(item.permalink);
+                var story_hash = item.story_hash || item.hash || '';
+                var readerHref = item.feed_id && story_hash ?
+                    '/site/' + item.feed_id + '/?story=' + encodeURIComponent(story_hash) : '';
                 var $title;
-                if (href) {
+                if (readerHref || href) {
                     $title = $.make('a', {
-                        className: 'NB-digest-item-title', href: href,
+                        className: 'NB-digest-item-title', href: readerHref || href,
                         target: '_blank', rel: 'noopener noreferrer'
                     }, item.title || '—');
                 } else {
@@ -2132,8 +2174,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 var meta = [];
                 if (item.feed_title) meta.push(item.feed_title);
                 if (item.date) meta.push(self.format_history_time(item.date));
-                if (meta.length) {
-                    $row.append($.make('div', { className: 'NB-digest-item-meta' }, meta.join(' · ')));
+                if (meta.length || (readerHref && href)) {
+                    var $meta = $.make('div', { className: 'NB-digest-item-meta' }, meta.join(' · '));
+                    if (readerHref && href) {
+                        if (meta.length) $meta.append(document.createTextNode(' · '));
+                        $meta.append($.make('a', {
+                            className: 'NB-digest-item-permalink', href: href,
+                            target: '_blank', rel: 'noopener noreferrer'
+                        }, gettext('Original')));
+                    }
+                    $row.append($meta);
                 }
                 if (item.ai_summary) {
                     var $summary = $.make('div', { className: 'NB-digest-item-summary' });
@@ -2141,10 +2191,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     $row.append($summary);
                 }
                 if (item.source_excerpt) {
-                    $row.append($.make('details', { className: 'NB-digest-item-source' }, [
-                        $.make('summary', {}, gettext('Source excerpt')),
-                        $.make('p', {}, item.source_excerpt)
-                    ]));
+                    var excerpt = String(item.source_excerpt);
+                    var preview = excerpt.length > 180 ? excerpt.slice(0, 180).trim() + '…' : excerpt;
+                    $row.append($.make('p', { className: 'NB-digest-item-source-preview' }, preview));
+                    if (excerpt.length > 180) {
+                        $row.append($.make('details', { className: 'NB-digest-item-source' }, [
+                            $.make('summary', {}, gettext('Full source excerpt')),
+                            $.make('p', {}, excerpt)
+                        ]));
+                    }
                 }
                 $body.append($row);
             });
@@ -2647,7 +2702,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 : gettext('Generation failed. No summary was saved.')));
             lines.push('');
         } else if (info.partial) {
-            lines.push('> ' + gettext('Partial result — the model reached its output limit. The summary is readable but not complete.'));
+            lines.push('> ' + gettext('Partial result — some batches or article summaries are missing. This digest is not complete.'));
             lines.push('');
         }
         if (payload.digest_mode === 'legacy') {
@@ -2679,6 +2734,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }.bind(this);
         var marker_hashes = this.marker_hashes.bind(this);
 
+        var export_coverage = payload.coverage || {};
+        if (export_coverage.matched != null) {
+            lines.push(interpolate(gettext('Coverage: %(valid)s of %(matched)s articles summarized; %(selected)s selected; %(not_requested)s not requested; %(content_missing)s without article text; %(failed)s failed; %(missing)s missing.'), {
+                valid: export_coverage.valid || 0, matched: export_coverage.matched || 0,
+                selected: export_coverage.selected || 0, not_requested: export_coverage.not_requested || 0,
+                content_missing: export_coverage.content_missing || 0, failed: export_coverage.failed || 0,
+                missing: export_coverage.missing || 0
+            }, true));
+            lines.push('');
+        }
         if ((payload.fallback || !(payload.bullets || []).length) && payload.overview) {
             lines.push('## ' + gettext('Overview'));
             lines.push(resolve(clean(payload.overview)));

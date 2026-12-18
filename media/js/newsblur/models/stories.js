@@ -73,17 +73,40 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return url;
     },
 
+    feed_route: function () {
+        var route = this.get('feed_route');
+        if (route && route.mode) return route;
+        var feed = this.feed();
+        return (feed && feed.get && feed.get('network_route')) || null;
+    },
+
+    image_route_mode: function () {
+        var route = this.feed_route();
+        return (route && route.mode) || '';
+    },
+
     image_url: function (index) {
         if (!index) index = 0;
         if (this.get('image_urls') && this.get('image_urls').length >= index + 1) {
             var url = this.get('image_urls')[index];
+            if (!url || !/^(https?:\/\/|data:image\/)/i.test(url)) return undefined;
+            var route_mode = this.image_route_mode();
+            if (route_mode == 'unavailable') {
+                // Fail closed: no publisher request while the feed's route is broken.
+                return /^data:image\//i.test(url) ? url : undefined;
+            }
+            if (route_mode == 'proxy' && NEWSBLUR.image_proxy_url &&
+                /^https?:\/\//i.test(url)) {
+                // Proxy-required feeds go straight to the validated proxy; never
+                // swap in a signed direct URL first.
+                return NEWSBLUR.image_proxy_url(url, this.get('story_hash'));
+            }
             if (window.location.protocol == 'https:' &&
                 _.str.startsWith(url, "http://")) {
                 var secure_urls = this.get('secure_image_urls');
                 var secure_url = secure_urls && secure_urls[url];
                 if (secure_url) url = secure_url;
             }
-            if (!url || !/^(https?:\/\/|data:image\/)/i.test(url)) return undefined;
             return url;
         }
     },
@@ -98,6 +121,21 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
 
     secure_content: function (content_attr) {
         var content = this.get(content_attr);
+        if (!content) return content;
+
+        var route_mode = this.image_route_mode();
+        if (route_mode == 'proxy' || route_mode == 'unavailable') {
+            // Rewrite the publisher's original URLs BEFORE the signed-URL swap:
+            // a proxy-required feed must not turn http:// images into a direct
+            // same-origin signed URL that skips the selected route.
+            if (NEWSBLUR.image_rewrite_html) {
+                content = NEWSBLUR.image_rewrite_html(content, {
+                    story_hash: this.get('story_hash'),
+                    route: route_mode
+                });
+            }
+            return content;
+        }
 
         if (window.location.protocol == 'https:') {
             _.each(this.get('secure_image_urls'), function (secure_url, url) {

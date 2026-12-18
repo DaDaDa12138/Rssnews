@@ -176,6 +176,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
         }));
         this.$st = this.$(".NB-story-title");
+        // Every image error handler inside this title (card image, offscreen probe)
+        // needs the story context so image_fallback.js can authorize proxy retries
+        // and honour the server-selected route (direct | proxy | unavailable).
+        var image_context = {
+            'data-nb-story-hash': this.model.get('story_hash') || '',
+            'data-nb-image-route': this.model.image_route_mode() || ''
+        };
+        this.$el.attr(image_context);
+        if (this.$st) this.$st.attr(image_context);
         this.render_event_link();
         this.toggle_classes();
         if (this.options.is_grid) {
@@ -838,34 +847,70 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (!index && this.load_youtube_embeds()) {
             return;
         }
-        if (!this.model.image_url(index)) {
+        var image_url = this.model.image_url(index);
+        if (!image_url) {
             // console.log(["no more image urls", index, this.model.get('story_title').substr(0, 30)]);
             return;
         }
-        // console.log(["watch_grid_image", index, this.model.image_url(index), this.model.get('story_title').substr(0, 30)]);
-        // this.model == NEWSBLUR.assets.stories.at(5) && console.log(["Watching images", index, this.model.image_url(index), this.model.get('story_title').substr(0, 30)]);
-        var $img = $("<img>").attr('referrerpolicy', 'no-referrer');
-        // Publishers that guard hotlinks reject this probe as well, so a failed load
-        // is retried through the image proxy before the picture is given up on.
-        $img.on('error', function () {
-            var src = $img.attr('src');
-            if (!src || $img.attr('data-nb-image-proxy-tried')) return;
-            if (!NEWSBLUR.image_should_proxy(src)) return;
-            $img.attr('data-nb-image-proxy-tried', '1').attr('src', NEWSBLUR.image_proxy_url(src));
+        var finished = false;
+        var $img = $("<img>").attr({
+            'referrerpolicy': 'no-referrer',
+            'data-nb-story-hash': this.model.get('story_hash') || '',
+            'data-nb-image-route': this.model.image_route_mode() || ''
         });
-        $img.imagesLoaded(function () {
-            // console.log(["Loaded", index, $img[0].width, $img.attr('src'), self.model.get('story_title').substr(0, 30)]);
+        var show = function () {
+            if (finished) return true;
             if ($img[0].width > 60 && $img[0].height > 60) {
+                finished = true;
                 self.$(".NB-storytitles-story-image").css({
                     'background-image': "none, url(\'" + $img.attr('src') + "\')",
                     'display': 'block'
                 });
-            } else {
-                self.watch_grid_image(index + 1);
+                return true;
             }
-        }).attr('src', this.model.image_url(index)).each(function () {
+            return false;
+        };
+        var advance = function () {
+            if (finished) return;
+            finished = true;
+            self.watch_grid_image(index + 1);
+        };
+        // Publishers that guard hotlinks reject this probe as well, so a failed load
+        // is retried through the image proxy (with the story context) before the
+        // picture is given up on. Proxy-route feeds already hand us a proxy URL, and
+        // unavailable routes hand us none, so this never tries the publisher first.
+        $img.on('load', function () {
+            if (show()) return;
+            advance();
+        });
+        $img.on('error', function () {
+            if (NEWSBLUR.handle_image_error) {
+                NEWSBLUR.handle_image_error(this);
+            } else {
+                var src = $img.attr('src');
+                if (!src || $img.attr('data-nb-image-proxy-tried')) return;
+                if (!NEWSBLUR.image_should_proxy(src)) return;
+                $img.attr('data-nb-image-proxy-tried', '1').attr(
+                    'src', NEWSBLUR.image_proxy_url(src, self.model.get('story_hash'))
+                );
+            }
+            if (finished) return;
+            if ($img.attr('data-nb-image-failed') === '1') {
+                advance();
+            }
+            // Otherwise the proxy retry is still loading; its load/error handler
+            // decides whether to show it or move on to the next candidate.
+        });
+        $img.imagesLoaded(function () {
+            if (show()) return;
+            if (finished) return;
+            if ($img.attr('data-nb-image-proxy-tried') && $img.attr('data-nb-image-failed') !== '1') return;
+            advance();
+        }).attr('src', image_url).each(function () {
             // fail-safe for cached images which sometimes don't trigger "load" events
-            if (this.complete) $(this).trigger('load');
+            if (!this.complete) return;
+            if (this.naturalWidth === 0) $(this).trigger('error');
+            else $(this).trigger('load');
         });
     },
 

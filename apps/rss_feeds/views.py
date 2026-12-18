@@ -12,29 +12,49 @@ import io
 import ipaddress
 import re
 import socket
+import time
+import zlib
 from urllib.parse import urljoin, urlparse
 
 import redis
 import requests
 import urllib3
 from django.conf import settings
+from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import condition, require_POST
 
 from apps.analyzer.models import get_classifiers_for_user
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStarredStory, MStory
+from apps.rss_feeds.models import (
+    DIRECT_ROUTE,
+    Feed,
+    MFeedIcon,
+    MFetchHistory,
+    MStarredStory,
+    MStory,
+    NetworkRouteProfile,
+    extract_media_urls_from_html,
+    invalidate_route_cache,
+    normalize_media_html,
+)
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince, relative_timeuntil
 from utils.ratelimit import ratelimit
+from utils.story_functions import sanitize_story_html
 from utils.url_safety import (
     BLOCKED_PRIVATE_URL_MESSAGE,
+    ProxyRouteError,
+    ResponseTooLargeError,
     UnsafeUrlError,
     safe_requests_request,
     validate_public_url,
@@ -623,6 +643,7 @@ def status(request):
 
 
 @ratelimit(minutes=1, requests=30)
+@never_cache
 @json.json_view
 @ajax_login_required
 def original_text(request):
@@ -631,7 +652,7 @@ def original_text(request):
     story_id = GET_POST.get("story_id")
     feed_id = GET_POST.get("feed_id")
     story_hash = GET_POST.get("story_hash", None)
-    force = GET_POST.get("force", False)
+    force = is_true(GET_POST.get("force", False))
     debug = GET_POST.get("debug", False)
 
     if not story_hash and not story_id:
@@ -658,6 +679,15 @@ def original_text(request):
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
+    if original_text:
+        # Fulltext is stored as fetched; sanitize + resolve lazy/srcset/picture media
+        # on the way out so the reader never injects raw publisher markup.
+        original_text = sanitize_story_html(
+            normalize_media_html(original_text, story.story_permalink)
+        ) or ""
+    meta = story.original_text_meta or {}
+    feed = Feed.get_for_route(story.story_feed_id)
+    feed_route = feed.route_status() if feed is not None else dict(DIRECT_ROUTE, mode="unavailable", available=False, reason="feed_missing")
 
     return {
         "feed_id": story.story_feed_id,
@@ -666,23 +696,35 @@ def original_text(request):
         "image_urls": story.image_urls,
         "secure_image_urls": Feed.secure_image_urls(story.image_urls),
         "original_text": original_text,
-        "original_text_meta": story.original_text_meta or {},
+        "original_text_meta": meta,
+        "refresh_failed": meta.get("status") == "refresh_failed",
+        "feed_route": feed_route,
         "failed": not original_text or len(original_text) < 100,
     }
 
 
+@never_cache
 @required_params("story_hash", method="GET")
 @ajax_login_required
 def original_story(request):
     story_hash = request.GET.get("story_hash")
-    force = request.GET.get("force", False)
-    debug = request.GET.get("debug", False)
+    force = is_true(request.GET.get("force", False))
+    debug = is_true(request.GET.get("debug", False))
 
     story, _ = MStory.find_story(story_hash=story_hash)
 
     if not story:
         logging.user(request, "~FYFetching ~FGoriginal~FY story page: ~FRstory not found")
-        # return {'code': -1, 'message': 'Story not found.', 'original_page': None, 'failed': True}
+        raise Http404
+
+    # Same authorization as original_text: a logged-in account may only fetch the
+    # original page of a story in its subscriptions or starred stories. Missing
+    # and unauthorized stories both 404 so existence is not leaked.
+    allowed = (
+        UserSubscription.objects.filter(user=request.user, feed_id=story.story_feed_id).exists()
+        or MStarredStory.objects.filter(user_id=request.user.pk, story_hash=story.story_hash).exists()
+    )
+    if not allowed:
         raise Http404
 
     original_page = story.fetch_original_page(force=force, request=request, debug=debug)
@@ -700,26 +742,39 @@ def story_changes(request):
     if not story:
         logging.user(request, "~FYFetching ~FGoriginal~FY story page: ~FRstory not found")
         return {"code": -1, "message": gettext("Story not found."), "original_page": None, "failed": True}
+    # Same authorization as original_text/original_story: story content is only
+    # returned for a subscription or a starred copy, not for any logged-in account.
+    allowed = (
+        UserSubscription.objects.filter(user=request.user, feed_id=story.story_feed_id).exists()
+        or MStarredStory.objects.filter(user_id=request.user.pk, story_hash=story.story_hash).exists()
+    )
+    if not allowed:
+        return {"code": -1, "message": gettext("Story not found."), "original_page": None, "failed": True}
 
     return {"story": Feed.format_story(story, show_changes=show_changes)}
 
 
 # --- Image proxy --------------------------------------------------------------
 #
-# Story images load straight from the publisher's CDN (IMAGES_URL is empty in the
-# personal edition), and many CDNs refuse hotlinked requests: they answer 403/418
-# unless the Referer is missing or points at their own origin. The browser always
-# sends this app's origin, so those images never render. The frontend retries a
-# failed <img> through GET /imageproxy?url=<encoded>; this view re-fetches the
-# image server side with no Referer first and, when the CDN still refuses, with
-# the image's own origin as the Referer.
+# Story images load through the server so CDNs that refuse hotlinked requests
+# (403/418 without a matching Referer) still render, and so feeds whose admin
+# selected a proxy route never leak the reader's IP to the publisher.
 #
-# Two upstream failure modes are tolerated on purpose. A body shorter than its
-# Content-Length: the bytes that did arrive are still a valid partial image, so
-# they are served as they are. And a dead /media/ twin: the Telegram-to-RSS
-# bridge stores every attachment at both /media/<id>/<index> and /thumb/<id>/<index>,
-# and /media/ expires long before /thumb/, so the thumb twin is tried when the
-# media URL fails. apps/rss_feeds/views.py
+# Authorization is story-bound: the client sends story_hash + the image URL (and
+# optionally a candidate index) from the story payload. The server rebuilds the
+# trusted candidate list from that story's own image_urls + content + fulltext,
+# verifies the current user subscribes to the feed (or starred the story), checks
+# the URL is one of those candidates, and uses the feed's server-side route
+# (Direct / profile / unavailable) -- a caller-supplied feed_id is only a
+# consistency check and never selects the route. Legacy GET /imageproxy?url=
+# still works, but only when the URL belongs to a story the user can read, and it
+# uses that story's feed route so it cannot bypass a selected proxy.
+#
+# Redirects are followed one hop at a time with the shared SSRF validator and
+# the feed's route re-checked before every hop. Disabled/unavailable routes fail
+# closed with 503 and make zero outbound requests. Every response is private and
+# no-store: route/identity decisions must never be reused from a shared cache.
+# apps/rss_feeds/views.py
 
 IMAGE_PROXY_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -731,6 +786,7 @@ IMAGE_PROXY_MAX_BYTES = 16 * 1024 * 1024
 IMAGE_PROXY_MIN_BYTES = 1024
 IMAGE_PROXY_MAX_REDIRECTS = 5
 IMAGE_PROXY_REFERER_RETRY_STATUSES = (401, 403, 418, 451)
+IMAGE_PROXY_CACHE_CONTROL = "private, no-store, max-age=0"
 # 198.18.0.0/15 is allowed on purpose: this host runs a Clash-style fake-ip
 # resolver, so public sites resolve into that benchmarking range and a guard
 # there would reject exactly the images the proxy exists to rescue.
@@ -763,12 +819,173 @@ def _image_proxy_thumb_twin(target):
     return twin.geturl()
 
 
-def _image_proxy_get(target, referer=None, route_profile=None):
+def _image_proxy_normalize_url(url):
+    """Canonical form used to compare a requested image with story candidates."""
+    if not url or not isinstance(url, str):
+        return None
+    url = url.strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme.lower() not in ("http", "https") or not hostname:
+        return None
+    scheme = parsed.scheme.lower()
+    host = hostname.lower()
+    if ":" in host and not host.startswith("["):
+        host = "[%s]" % host
+    if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
+        netloc = "%s:%s" % (host, port)
+    else:
+        netloc = host
+    path = parsed.path or "/"
+    return parsed._replace(scheme=scheme, netloc=netloc, path=path, fragment="").geturl()
+
+
+def _image_proxy_scheme_variants(url):
+    if not url:
+        return []
+    variants = [url]
+    if url.startswith("http://"):
+        variants.append("https://" + url[len("http://") :])
+    elif url.startswith("https://"):
+        variants.append("http://" + url[len("https://") :])
+    return variants
+
+
+def _image_proxy_story_html_sources(story):
+    """HTML blobs that may hold this story's images (RSS content + cached fulltext)."""
+    sources = []
+    if hasattr(story, "story_content_str"):
+        try:
+            sources.append(story.story_content_str or "")
+        except Exception:
+            pass
+    else:
+        if getattr(story, "story_content", None):
+            sources.append(story.story_content)
+        elif getattr(story, "story_content_z", None):
+            try:
+                sources.append(zlib.decompress(story.story_content_z))
+            except Exception:
+                pass
+    if getattr(story, "original_text_z", None):
+        try:
+            sources.append(zlib.decompress(story.original_text_z))
+        except Exception:
+            pass
+    decoded = []
+    for source in sources:
+        if isinstance(source, bytes):
+            source = source.decode("utf-8", "ignore")
+        if source:
+            decoded.append(source)
+    return decoded
+
+
+def _image_proxy_story_candidates(story):
+    """Server-trusted image candidates for a story, including /thumb/ twins."""
+    from apps.rss_feeds.models import _resolve_media_url
+
+    base_url = getattr(story, "story_permalink", None)
+    raw_urls = list(getattr(story, "image_urls", None) or [])
+    for source in _image_proxy_story_html_sources(story):
+        raw_urls.extend(extract_media_urls_from_html(source, base_url=base_url))
+
+    ordered = []
+    seen = set()
+
+    def add(url):
+        normalized = _image_proxy_normalize_url(url)
+        if not normalized or normalized in seen:
+            return
+        seen.add(normalized)
+        ordered.append(normalized)
+        twin = _image_proxy_thumb_twin(normalized)
+        if twin:
+            twin_normalized = _image_proxy_normalize_url(twin)
+            if twin_normalized and twin_normalized not in seen:
+                seen.add(twin_normalized)
+                ordered.append(twin_normalized)
+
+    for raw_url in raw_urls:
+        if not raw_url:
+            continue
+        resolved = _resolve_media_url(raw_url, base_url) if base_url else raw_url
+        if resolved:
+            add(resolved)
+    return ordered
+
+
+def _image_proxy_user_can_read(user, story):
+    if not getattr(user, "is_authenticated", False):
+        return False
+    story_feed_id = getattr(story, "story_feed_id", None)
+    story_hash = getattr(story, "story_hash", None)
+    if story_feed_id and UserSubscription.objects.filter(user=user, feed_id=story_feed_id).exists():
+        return True
+    if story_hash and MStarredStory.objects.filter(user_id=user.pk, story_hash=story_hash).exists():
+        return True
+    return False
+
+
+def _image_proxy_find_story_for_url(user, url):
+    """Legacy ?url= path: resolve the URL to a story the user is allowed to read.
+
+    Returns None unless the URL is in a subscribed or starred story's trusted
+    candidates, so a caller-supplied URL can never pick another feed's route or
+    turn the proxy into an arbitrary URL fetcher.
+    """
+    normalized = _image_proxy_normalize_url(url)
+    if not normalized:
+        return None
+    variants = []
+    for value in [url] + _image_proxy_scheme_variants(normalized):
+        if value and value not in variants:
+            variants.append(value)
+
+    def matches(story):
+        allowed = set()
+        for candidate in _image_proxy_story_candidates(story):
+            allowed.update(_image_proxy_scheme_variants(candidate))
+        return normalized in allowed
+
+    query = Q()
+    for variant in variants:
+        query |= Q(image_urls__contains=[variant])
+
+    subscribed_ids = list(
+        UserSubscription.objects.filter(user=user).values_list("feed_id", flat=True)
+    )
+    if subscribed_ids:
+        for story in MStory.objects.filter(story_feed_id__in=subscribed_ids).filter(query)[:10]:
+            if matches(story):
+                return story
+
+    for story in MStarredStory.objects.filter(user_id=user.pk).filter(query)[:10]:
+        if matches(story):
+            return story
+    return None
+
+
+def _image_proxy_get(target, referer=None, route_profile=None, route_guard=None):
     headers = {"User-Agent": IMAGE_PROXY_USER_AGENT, "Accept": IMAGE_PROXY_ACCEPT}
     if referer:
         headers["Referer"] = referer
     url = target
+    # Validate the first hop here and every redirect target below, so a redirect to
+    # a private host or a non-HTTP scheme is refused before it is requested.
+    current_parsed = _image_proxy_validate(url)
     for _ in range(IMAGE_PROXY_MAX_REDIRECTS + 1):
+        if route_guard is not None:
+            # Re-resolve the feed route before every hop: a profile disabled or a
+            # feed switched to another route mid-fetch must fail closed, not finish
+            # over the old path.
+            route_profile = route_guard()
         # safe_requests_request pins the connection to the address it validated and
         # caps the body with CURLOPT_MAXFILESIZE, so a redirect to a private host or
         # an endless image is refused before it reaches the reader.
@@ -785,7 +1002,18 @@ def _image_proxy_get(target, referer=None, route_profile=None):
         location = response.headers.get("Location")
         if response.is_redirect and location:
             response.close()
-            url = urljoin(url, location)
+            next_url = urljoin(url, location)
+            # Revalidate every redirect target against the SSRF policy before it is
+            # requested; unsafe redirects abort the fetch instead of being followed.
+            next_parsed = _image_proxy_validate(next_url)
+            if (
+                current_parsed.scheme.lower() != next_parsed.scheme.lower()
+                or current_parsed.netloc.lower() != next_parsed.netloc.lower()
+            ):
+                # Never forward the publisher's Referer across origins.
+                headers.pop("Referer", None)
+            current_parsed = next_parsed
+            url = next_url
             continue
         return response
     raise requests.TooManyRedirects("Exceeded %s redirects for %s" % (IMAGE_PROXY_MAX_REDIRECTS, target))
@@ -812,22 +1040,36 @@ def _image_proxy_read_body(response):
     return b"".join(chunks), truncated
 
 
-def _image_proxy_attempt(target, route_profile=None):
-    try:
-        parsed = _image_proxy_validate(target)
-    except UnsafeUrlError as e:
-        return {"ok": False, "status": 403, "reason": str(e)}
+def _image_proxy_attempt(target, route_profile=None, route_guard=None):
+    parsed = urlparse(target)
 
     response = None
     try:
-        response = _image_proxy_get(target, route_profile=route_profile)
+        response = _image_proxy_get(
+            target, route_profile=route_profile, route_guard=route_guard
+        )
         if response.status_code in IMAGE_PROXY_REFERER_RETRY_STATUSES:
             logging.debug(
                 "[imageproxy] %s for %s, retrying with its own referer"
                 % (response.status_code, parsed.netloc)
             )
             response.close()
-            response = _image_proxy_get(target, referer="%s://%s/" % (parsed.scheme, parsed.netloc), route_profile=route_profile)
+            response = _image_proxy_get(
+                target,
+                referer="%s://%s/" % (parsed.scheme, parsed.netloc),
+                route_profile=route_profile,
+                route_guard=route_guard,
+            )
+    except ResponseTooLargeError as e:
+        if response is not None:
+            response.close()
+        logging.debug("[imageproxy] oversize response for %s: %s" % (parsed.netloc, e))
+        return {"ok": False, "status": 502, "reason": "image larger than the proxy limit"}
+    except ProxyRouteError as e:
+        if response is not None:
+            response.close()
+        logging.debug("[imageproxy] route unavailable for %s: %s" % (parsed.netloc, e))
+        return {"ok": False, "status": 503, "reason": "image route unavailable"}
     except (UnsafeUrlError, requests.RequestException, OSError, ValueError) as e:
         if response is not None:
             response.close()
@@ -906,49 +1148,332 @@ def _image_proxy_validate_body(body):
     return {"ok": True, "content_type": content_type, "format": image_format, "width": width, "height": height}
 
 
-def _image_proxy_error(status, message):
-    response = JsonResponse({"error": message}, status=status)
-    response["Cache-Control"] = "no-store"
+def _image_proxy_private_headers(response):
+    response["Cache-Control"] = IMAGE_PROXY_CACHE_CONTROL
+    response["Pragma"] = "no-cache"
+    response["Vary"] = "Cookie"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 
+def _image_proxy_error(status, message):
+    response = JsonResponse({"error": message}, status=status)
+    return _image_proxy_private_headers(response)
+
+
 @ajax_login_required
+@ratelimit(minutes=1, requests=240)
 def image_proxy(request):
     target = (request.GET.get("url") or "").strip()
-    if not target:
+    story_hash = (request.GET.get("story_hash") or "").strip()
+    candidate_param = (request.GET.get("candidate") or "").strip()
+    requested_feed_id = request.GET.get("feed_id")
+
+    if not target and not candidate_param:
         return _image_proxy_error(400, "missing url")
 
-    route_profile = None
-    feed_id = request.GET.get("feed_id")
-    if feed_id:
-        try:
-            feed = Feed.objects.filter(pk=int(feed_id)).first()
-        except (TypeError, ValueError):
-            feed = None
-        if feed is not None:
-            route_profile = feed.route_profile
+    story = None
+    if story_hash:
+        if not MStory.RE_STORY_HASH.match(story_hash):
+            return _image_proxy_error(403, "image not available")
+        story = MStory.objects.filter(story_hash=story_hash).first()
+        if story is None:
+            return _image_proxy_error(403, "image not available")
+        if requested_feed_id not in (None, ""):
+            if str(requested_feed_id) != str(story.story_feed_id):
+                # feed_id is never trusted for routing; a mismatch is simply rejected.
+                return _image_proxy_error(403, "image not available")
+    else:
+        # Legacy ?url= compatibility: resolve the URL to a story this user can read
+        # and use that story's feed route. Never trust a caller-supplied feed_id.
+        story = _image_proxy_find_story_for_url(request.user, target)
+        if story is None:
+            return _image_proxy_error(403, "image not available")
 
-    candidates = [target]
-    twin = _image_proxy_thumb_twin(target)
-    if twin and twin != target:
-        candidates.append(twin)
+    if not _image_proxy_user_can_read(request.user, story):
+        return _image_proxy_error(403, "image not available")
 
-    failure = None
+    feed = Feed.get_for_route(story.story_feed_id)
+    if feed is None:
+        return _image_proxy_error(503, "image route unavailable")
+    route = feed.route_status()
+    if route["mode"] == "unavailable":
+        # Disabled/invalid profile fails closed: no direct fallback, no outbound.
+        return _image_proxy_error(503, "image route unavailable")
+    expected_mode = route["mode"]
+
+    candidates = _image_proxy_story_candidates(story)
+    if not candidates:
+        return _image_proxy_error(403, "image not authorized for this story")
+    allowed = set()
     for candidate in candidates:
-        result = _image_proxy_attempt(candidate, route_profile=route_profile)
+        allowed.update(_image_proxy_scheme_variants(candidate))
+
+    chosen_index = None
+    if candidate_param:
+        try:
+            chosen_index = int(candidate_param)
+        except (TypeError, ValueError):
+            return _image_proxy_error(403, "image not authorized for this story")
+        if chosen_index < 0 or chosen_index >= len(candidates):
+            return _image_proxy_error(403, "image not authorized for this story")
+        if not target:
+            target = candidates[chosen_index]
+
+    normalized_target = _image_proxy_normalize_url(target)
+    if normalized_target is None or normalized_target not in allowed:
+        return _image_proxy_error(403, "image not authorized for this story")
+    if chosen_index is not None:
+        chosen_variants = _image_proxy_scheme_variants(candidates[chosen_index])
+        if normalized_target not in chosen_variants:
+            return _image_proxy_error(403, "image not authorized for this story")
+
+    fetch_targets = [normalized_target]
+    twin = _image_proxy_thumb_twin(normalized_target)
+    if twin:
+        twin_normalized = _image_proxy_normalize_url(twin)
+        if twin_normalized and twin_normalized in allowed and twin_normalized not in fetch_targets:
+            fetch_targets.append(twin_normalized)
+
+    feed_id = story.story_feed_id
+
+    def route_guard():
+        current_feed = Feed.get_for_route(feed_id)
+        if current_feed is None:
+            raise ProxyRouteError("The selected feed route is no longer available.")
+        current_route = current_feed.route_status()
+        if current_route["mode"] != expected_mode or current_route["mode"] == "unavailable":
+            raise ProxyRouteError("The selected feed route changed while fetching.")
+        if current_route["mode"] == "proxy":
+            if current_feed.route_profile is None:
+                raise ProxyRouteError("The selected proxy route is not configured.")
+            return current_feed.route_profile
+        return None
+
+    initial_profile = feed.route_profile if expected_mode == "proxy" else None
+    failure = None
+    for index, fetch_target in enumerate(fetch_targets):
+        result = _image_proxy_attempt(
+            fetch_target, route_profile=initial_profile, route_guard=route_guard
+        )
         if result["ok"]:
             response = HttpResponse(result["body"], content_type=result["content_type"])
             response["Content-Length"] = str(len(result["body"]))
-            response["Cache-Control"] = "public, max-age=86400"
+            _image_proxy_private_headers(response)
             response["X-Imageproxy-Host"] = result["host"]
-            if candidate != target:
+            response["X-Imageproxy-Route"] = expected_mode
+            if index > 0:
                 response["X-Imageproxy-Fallback"] = "thumb"
-            if result["truncated"]:
-                response["X-Imageproxy-Partial"] = "1"
             return response
-        logging.debug("[imageproxy] %s for %s" % (result["reason"], candidate))
+        logging.debug("[imageproxy] %s for %s" % (result["reason"], fetch_target))
         failure = result
+        if result["status"] == 503:
+            break
 
     if failure is None:
         failure = {"status": 502, "reason": "fetch failed"}
+    if failure["status"] == 503:
+        return _image_proxy_error(503, "image route unavailable")
     return _image_proxy_error(failure["status"], failure["reason"])
+
+
+# --- Feed network route settings ----------------------------------------------
+
+
+def _network_route_profiles_payload():
+    return [
+        profile.canonical(include_admin_fields=True)
+        for profile in NetworkRouteProfile.objects.all()
+    ]
+
+
+@never_cache
+@ajax_login_required
+@json.json_view
+def feed_network_route(request):
+    """Route + (for staff) profile choices for one feed.
+
+    Ordinary subscribers may read the status of feeds they subscribe to; they get
+    no profile list and can_edit is false. Non-subscribers get the same generic
+    "Feed not found." answer as a missing feed.
+    """
+    feed_id = normalize_feed_id(request.GET.get("feed_id") or request.POST.get("feed_id"))
+    feed = Feed.get_for_route(feed_id) if feed_id else None
+    if feed is None:
+        return {"code": -1, "message": gettext("Feed not found.")}
+    is_staff = bool(request.user.is_staff)
+    if not is_staff and not UserSubscription.objects.filter(user=request.user, feed_id=feed.pk).exists():
+        return {"code": -1, "message": gettext("Feed not found.")}
+    route = feed.route_status()
+    return {
+        "code": 1,
+        "feed_id": feed.pk,
+        "is_staff": is_staff,
+        "can_edit": is_staff,
+        "network_route": route,
+        "selected_profile_id": feed.route_profile_id,
+        "profiles": _network_route_profiles_payload() if is_staff else [],
+    }
+
+
+@never_cache
+@ajax_login_required
+@require_POST
+@json.json_view
+def save_feed_network_route(request):
+    """Staff-only: bind a feed to Direct or a trusted proxy profile.
+
+    Only route_profile changes; fetch intervals and scheduled updates are untouched,
+    so switching routes does not trigger a refetch or any paid work.
+    """
+    if not request.user.is_staff:
+        return {
+            "code": -1,
+            "message": gettext("You do not have permission to change shared network routing."),
+        }
+    feed_id = normalize_feed_id(request.POST.get("feed_id"))
+    mode = (request.POST.get("mode") or "").strip().lower()
+    profile_id = request.POST.get("profile_id")
+    if not feed_id:
+        return {"code": -1, "message": gettext("Feed not found.")}
+    if mode not in ("direct", "profile"):
+        return {"code": -1, "message": gettext("Choose Direct or a network route profile.")}
+
+    with transaction.atomic():
+        feed = Feed.objects.select_for_update().filter(pk=feed_id).first()
+        if feed is None:
+            return {"code": -1, "message": gettext("Feed not found.")}
+        if mode == "direct":
+            profile = None
+        else:
+            try:
+                profile_pk = int(profile_id)
+            except (TypeError, ValueError):
+                return {"code": -1, "message": gettext("Choose a network route profile.")}
+            profile = NetworkRouteProfile.objects.filter(pk=profile_pk).first()
+            if profile is None:
+                return {"code": -1, "message": gettext("Network route profile not found.")}
+        changed = feed.route_profile_id != (profile.pk if profile is not None else None)
+        if changed:
+            feed.route_profile = profile
+            feed.save(update_fields=["route_profile"])
+        route = feed.route_status()
+        invalidate_route_cache()
+
+    if route["mode"] == "unavailable":
+        message = gettext(
+            "Saved, but this network route is unavailable. The feed will not fetch until it is fixed."
+        )
+    elif profile is not None:
+        message = gettext("Saved. This feed now uses the %(profile)s network route.") % {
+            "profile": profile.name
+        }
+    else:
+        message = gettext("Saved. This feed now connects directly.")
+    return {
+        "code": 1,
+        "feed_id": feed.pk,
+        "message": message,
+        "changed": changed,
+        "network_route": route,
+        "selected_profile_id": feed.route_profile_id,
+        "profiles": _network_route_profiles_payload(),
+    }
+
+
+@never_cache
+@ajax_login_required
+@require_POST
+@json.json_view
+def test_feed_network_route(request):
+    """Staff-only: bounded connectivity test against the feed's own address.
+
+    The caller cannot pass a URL: the target is always the authorized feed's
+    feed_address. One test per user+feed every 3 seconds; 10s timeout, one
+    non-redirecting GET, at most 64 KiB read, using the feed's selected route.
+    """
+    if not request.user.is_staff:
+        return {
+            "code": -1,
+            "message": gettext("You do not have permission to test network routing."),
+        }
+    feed_id = normalize_feed_id(request.POST.get("feed_id"))
+    feed = Feed.get_for_route(feed_id) if feed_id else None
+    if feed is None:
+        return {"code": -1, "message": gettext("Feed not found.")}
+
+    route = feed.route_status()
+    if route["mode"] == "unavailable":
+        return {
+            "code": 1,
+            "feed_id": feed.pk,
+            "ok": False,
+            "status": None,
+            "elapsed_ms": 0,
+            "error": gettext("This network route is unavailable."),
+            "reason": route["reason"],
+            "network_route": route,
+        }
+
+    rate_key = "rss_feeds:network_route_test:%s:%s" % (request.user.pk, feed.pk)
+    try:
+        allowed_to_test = cache.add(rate_key, 1, timeout=3)
+    except Exception:
+        allowed_to_test = True
+    if not allowed_to_test:
+        return {
+            "code": -1,
+            "message": gettext("Please wait a few seconds before testing this route again."),
+        }
+
+    target = feed.feed_address
+    profile = feed.route_profile if route["mode"] == "proxy" else None
+    started = time.monotonic()
+    ok = False
+    status_code = None
+    error = ""
+    try:
+        response = safe_requests_request(
+            "GET",
+            target,
+            headers={"User-Agent": IMAGE_PROXY_USER_AGENT, "Accept": "*/*"},
+            timeout=10,
+            allow_redirects=False,
+            max_bytes=65536,
+            route_profile=profile,
+        )
+        status_code = response.status_code
+        response.close()
+        ok = 200 <= status_code < 400
+        if not ok:
+            error = "upstream status %s" % status_code
+    except ProxyRouteError as e:
+        error = "route unavailable: %s" % str(e)[:200]
+    except UnsafeUrlError as e:
+        error = "blocked url: %s" % str(e)[:200]
+    except requests.RequestException as e:
+        error = "network error: %s" % str(e)[:200]
+    except (OSError, ValueError) as e:
+        error = "network error: %s" % str(e)[:200]
+
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    tested_at = datetime.datetime.now(datetime.timezone.utc)
+    if profile is not None:
+        profile.last_test_at = tested_at
+        profile.last_test_ok = ok
+        profile.last_test_ms = elapsed_ms
+        profile.last_test_error = error[:255]
+        profile.save(update_fields=["last_test_at", "last_test_ok", "last_test_ms", "last_test_error"])
+
+    return {
+        "code": 1,
+        "feed_id": feed.pk,
+        "ok": ok,
+        "status": status_code,
+        "elapsed_ms": elapsed_ms,
+        "error": error,
+        "tested_at": tested_at.isoformat(),
+        "url_host": urlparse(target).hostname or "",
+        "route": route["mode"],
+        "network_route": route,
+    }

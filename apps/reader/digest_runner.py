@@ -184,6 +184,7 @@ def run_digest(digest_id):
     from apps.reader.views.ai_digest import (
         DigestCancelled,
         LeaseLost,
+        _digest_items_and_coverage,
         _window_label,
         collect_groups,
         finish_digest,
@@ -210,6 +211,8 @@ def run_digest(digest_id):
     attempt_token = ai_summary.set_attempt_job(digest.pk)
     options = digest.options or {}
     partial_buffer = []
+    groups = []
+    batch_events = []
 
     def partial_fields(status):
         """Keep the text the reader already saw when a run stops mid-stream.
@@ -223,20 +226,42 @@ def run_digest(digest_id):
             "", ai_summary.CITATION_RE.sub("", text or "")
         )
         text = ai_summary.clean_model_text(text)
-        if not text:
-            return {}
         partial_options = dict(digest.options or {})
         partial_options.update({
             "partial": True,
             "fallback": True,
             "finish_reason": status,
         })
-        return {
-            "overview": text,
-            "bullets": [],
-            "sections": [],
-            "options": partial_options,
-        }
+        fields = {"overview": text, "bullets": [], "sections": []}
+        mode = partial_options.get("digest_mode") or ""
+        rows = (partial_options.get("coverage_input") or {}).get("rows") or []
+        if digest.input_kind == "feed" and mode in ("full", "fast") and rows:
+            summaries = {}
+            reports = []
+            for batch in batch_events:
+                for story_hash, row in (batch.get("items") or {}).items():
+                    if story_hash not in summaries:
+                        summaries[story_hash] = row
+                reports.append({k: v for k, v in batch.items() if k != "items"})
+            result = {
+                "overview": text, "bullets": [], "lines": [], "fallback": True,
+                "item_summaries": summaries, "batch_results": reports,
+                "partial": True, "partial_reasons": [status], "parse_failed": False,
+            }
+            items, coverage = _digest_items_and_coverage(
+                groups, result, digest, terminal_status=status
+            )
+            partial_options.update({
+                "items": items, "coverage": coverage,
+                "input_audit": {
+                    "sent_ids": sorted({h for batch in reports for h in (batch.get("input_ids") or [])}),
+                    "batch_results": reports, "partial_reasons": [status],
+                },
+            })
+        if not text and not partial_options.get("items"):
+            return {}
+        fields["options"] = partial_options
+        return fields
 
     def terminal_failure(error_message):
         """Atomically prefer a reader cancel over a late provider failure.
@@ -311,7 +336,13 @@ def run_digest(digest_id):
             groups = collect_groups(digest.user_id, digest.feed_ids, digest.since, digest.until, options)
         if cancelled.is_set():
             raise DigestCancelled()
-        if not groups:
+        rows = (options.get("coverage_input") or {}).get("rows") or []
+        empty_full = (
+            digest.input_kind == "feed"
+            and options.get("digest_mode") in ("full", "fast")
+            and bool(rows)
+        )
+        if not groups and not empty_full:
             updated = AIDigest.objects.filter(
                 pk=digest.pk, lease_owner=owner, status="running"
             ).update(
@@ -387,7 +418,7 @@ def run_digest(digest_id):
             for event in ai_summary.summarize_overview_stream(
                 groups, label, key, refresh=bool(options.get("refresh")),
                 depth=options.get("depth"),
-                full=digest_mode == ai_summary.DIGEST_MODE_FULL,
+                full=digest_mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST),
             ):
                 if cancelled.is_set():
                     flush_delta()
@@ -403,6 +434,8 @@ def run_digest(digest_id):
                         "done": done, "total": total_batches,
                         "story_count": sent_count,
                     })
+                elif stage == "batch":
+                    batch_events.append(event.get("batch") or {})
                 elif stage == "delta":
                     piece = event.get("text") or ""
                     pending.append(piece)

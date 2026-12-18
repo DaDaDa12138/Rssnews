@@ -4066,6 +4066,8 @@ class AIDigest(models.Model):
             "schema_version": schema,
             "digest_mode": mode,
             "coverage": coverage,
+            "partial": bool(opts.get("partial")),
+            "partial_reasons": list((opts.get("input_audit") or {}).get("partial_reasons") or []),
             "items": items,
             "options": {
                 key: value for key, value in opts.items()

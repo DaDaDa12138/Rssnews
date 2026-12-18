@@ -299,4 +299,29 @@ check('preview expiry is evaluated from the server UTC timestamp', () => {
   assert.equal(d.preview_expired(), false);
 });
 
+check('R31 partial coverage and item statuses are visible in UI and export', () => {
+  const d = make({});
+  assert.equal(d.status_info({ status: 'done', coverage: { partial: true } }).label, 'Partial');
+  assert.equal(d.item_status_label('content_missing'), 'No article text');
+  assert.equal(d.item_status_label('cancelled'), 'Cancelled');
+  d.mode = 'active';
+  d.result = {
+    digest_mode: 'full', status: 'done', overview: '', bullets: [], sections,
+    coverage: {
+      matched: 4, valid: 2, selected: 3, not_requested: 1, content_missing: 1,
+      failed: 0, missing: 0, partial: true, partial_reasons: ['map_batch_failed']
+    },
+    items: [
+      { hash: 'h1', title: 'One', status: 'summarized', ai_summary: 'Summary one' },
+      { hash: 'h2', title: 'Two', status: 'content_missing', ai_summary: '' },
+      { hash: 'h3', title: 'Three', status: 'failed', ai_summary: '' },
+      { hash: 'h900', title: 'Four', status: 'not_requested', ai_summary: '' }
+    ]
+  };
+  const md = d.markdown('active');
+  assert.ok(md.includes('Coverage: 2 of 4 articles summarized; 3 selected; 1 not requested; 1 without article text; 0 failed; 0 missing.'), md);
+  assert.ok(md.includes('Partial result'), md);
+  assert.ok(md.includes('No article text'), md);
+});
+
 console.log(`\n${checks} checks passed`);

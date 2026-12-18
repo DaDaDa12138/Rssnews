@@ -124,6 +124,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             '<img loading="lazy" decoding="async" '
         );
         this.$el.html(story_html);
+        this.apply_story_image_context();
 
         if (this.feed) {
             this.$el.toggleClass('NB-inverse', this.feed.is_light());
@@ -630,9 +631,20 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return title;
     },
 
+    apply_story_image_context: function () {
+        var route = this.model.image_route_mode ? this.model.image_route_mode() : '';
+        var attrs = {
+            'data-nb-story-hash': this.model.get('story_hash') || '',
+            'data-nb-image-route': route || ''
+        };
+        this.$el.attr(attrs);
+        this.$('.NB-feed-story-content').attr(attrs);
+    },
+
     render_story_content: function () {
         this.$(".NB-feed-story-show-changes-text").text(this.model.get('showing_diff') ? gettext("Hide story changes") : gettext("Show story changes"));
         this.$(".NB-feed-story-content").html(this.model.story_content());
+        this.apply_story_image_context();
 
         this.attach_handlers();
     },

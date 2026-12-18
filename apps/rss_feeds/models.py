@@ -13,6 +13,7 @@ import difflib
 import hashlib
 import html as html_module
 import math
+import os
 import random
 import re
 import threading
@@ -27,6 +28,7 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.postgres.indexes import GinIndex
+from django.core.cache import cache
 from django.db import IntegrityError, connection, models, transaction
 from django.db.models.query import QuerySet
 from django.db.utils import DatabaseError
@@ -102,6 +104,311 @@ IMAGE_URL_PLACEHOLDER_TAIL = re.compile(r"/(?:undefined|null|nan|none)$", re.IGN
 def is_placeholder_image_url(url):
     """True for image src values that end in a JavaScript placeholder segment."""
     return bool(url) and bool(IMAGE_URL_PLACEHOLDER_TAIL.search(url))
+
+
+# Lazy-loading attributes used by publishers instead of (or alongside) a real src.
+# The order matters: a real lazy URL is preferred over a data:/blank placeholder src.
+IMAGE_LAZY_ATTRS = (
+    "data-src",
+    "data-original",
+    "data-lazy-src",
+    "data-lazy",
+    "data-actualsrc",
+    "data-original-src",
+    "data-url",
+)
+IMAGE_SRCSET_ATTRS = ("srcset", "data-srcset", "data-lazy-srcset")
+IMAGE_YOUTUBE_RE = re.compile(r"(?:embed/|v/|vi/|watch\?v=)([A-Za-z0-9_-]{6,})")
+
+# Route decisions are cached under a generation counter. Feed.route_profile saves,
+# profile saves and profile deletes bump the generation, so every process stops
+# serving a stale Direct/proxy decision without scanning cache keys. Only positive
+# (direct/proxy) decisions are cached; unavailable is recomputed every time so a
+# late-arriving environment secret is picked up immediately. apps/rss_feeds/models.py
+ROUTE_CACHE_KEY = "rss_feeds:network_route:feed:%s"
+ROUTE_CACHE_GENERATION_KEY = "rss_feeds:network_route:generation"
+ROUTE_CACHE_TIMEOUT = 60
+
+DIRECT_ROUTE = {
+    "mode": "direct",
+    "profile_id": None,
+    "profile_name": None,
+    "available": True,
+    "reason": "",
+    "revision": "direct",
+}
+
+
+def invalidate_route_cache():
+    """Advance the route-cache generation after a feed or profile route change."""
+    try:
+        cache.incr(ROUTE_CACHE_GENERATION_KEY)
+    except ValueError:
+        try:
+            cache.set(ROUTE_CACHE_GENERATION_KEY, 1, timeout=None)
+        except Exception:
+            pass
+    except Exception:
+        try:
+            cache.delete(ROUTE_CACHE_GENERATION_KEY)
+        except Exception:
+            pass
+
+
+def _route_cache_generation():
+    try:
+        generation = cache.get(ROUTE_CACHE_GENERATION_KEY)
+        if generation is None:
+            cache.set(ROUTE_CACHE_GENERATION_KEY, 1, timeout=None)
+            generation = 1
+        return int(generation)
+    except Exception:
+        return None
+
+
+def _route_cache_get(feed_id, generation):
+    if generation is None:
+        return None
+    try:
+        cached = cache.get(ROUTE_CACHE_KEY % feed_id)
+    except Exception:
+        return None
+    if isinstance(cached, dict) and cached.get("generation") == generation:
+        route = cached.get("route")
+        if isinstance(route, dict):
+            return route
+    return None
+
+
+def _route_cache_set(feed_id, generation, route):
+    if generation is None:
+        return
+    try:
+        cache.set(
+            ROUTE_CACHE_KEY % feed_id,
+            {"generation": generation, "route": route},
+            timeout=ROUTE_CACHE_TIMEOUT,
+        )
+    except Exception:
+        pass
+
+
+def _srcset_urls(value):
+    """URLs from a srcset attribute, ignoring width/density descriptors."""
+    if not value:
+        return []
+    urls = []
+    for candidate in str(value).split(","):
+        candidate = candidate.strip()
+        if not candidate:
+            continue
+        url = candidate.split()[0].strip()
+        if url:
+            urls.append(url)
+    return urls
+
+
+def _resolve_media_url(url, base_url=None):
+    """Absolute http(s) image URL for a raw attribute value, or None if unusable."""
+    if not url or not isinstance(url, str):
+        return None
+    url = url.strip()
+    if not url:
+        return None
+    if url.lower().startswith(("data:", "blob:", "javascript:", "about:", "mailto:", "tel:")):
+        return None
+    if url.startswith("//"):
+        url = "https:" + url
+    elif not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url):
+        if not base_url:
+            return None
+        try:
+            url = urllib.parse.urljoin(base_url, url)
+        except ValueError:
+            return None
+    if not url.lower().startswith(("http://", "https://")):
+        return None
+    if len(url) >= IMAGE_URL_MAX_LENGTH:
+        return None
+    if "feedburner.com" in url:
+        return None
+    if is_placeholder_image_url(url):
+        return None
+    return url
+
+
+def _img_primary_url(img, base_url=None):
+    """The URL a browser should load for an <img>, preferring real lazy attributes."""
+    candidates = []
+    for attr in IMAGE_LAZY_ATTRS:
+        value = img.get(attr)
+        if value:
+            candidates.append(value)
+    if img.get("src"):
+        candidates.append(img.get("src"))
+    for attr in IMAGE_SRCSET_ATTRS:
+        candidates.extend(_srcset_urls(img.get(attr)))
+    for raw in candidates:
+        resolved = _resolve_media_url(raw, base_url)
+        if resolved:
+            return resolved
+    return None
+
+
+def extract_media_urls_from_html(content, base_url=None, include_youtube=True):
+    """Ordered, resolved image URLs from HTML.
+
+    Covers plain img src, lazy-loading attributes (data-src, data-original,
+    data-lazy-src, ...), srcset/data-srcset on img and <picture><source>, images
+    inside <noscript>, and YouTube iframe thumbnails. Used both for story image
+    extraction and for the server-trusted candidate list the image proxy checks
+    requests against.
+    """
+    urls = []
+    if not content:
+        return urls
+    try:
+        soup = BeautifulSoup(content, "html.parser")
+    except Exception:
+        return urls
+
+    seen = set()
+
+    def add(raw):
+        resolved = _resolve_media_url(raw, base_url)
+        if resolved and resolved not in seen:
+            seen.add(resolved)
+            urls.append(resolved)
+
+    for tag in soup.find_all(["img", "source", "iframe", "noscript"]):
+        if tag.name == "noscript":
+            # With html.parser the inner tags are already children; if a feed
+            # escaped the markup as text, parse the text so its images still count.
+            if tag.find() is None:
+                inner = tag.decode_contents() or tag.get_text()
+                if inner and inner.strip():
+                    for url in extract_media_urls_from_html(
+                        inner, base_url=base_url, include_youtube=include_youtube
+                    ):
+                        if url not in seen:
+                            seen.add(url)
+                            urls.append(url)
+            continue
+        if tag.name == "source":
+            if tag.find_parent("picture") is None:
+                continue
+            for attr in IMAGE_SRCSET_ATTRS:
+                for raw in _srcset_urls(tag.get(attr)):
+                    add(raw)
+            add(tag.get("src"))
+            continue
+        if tag.name == "iframe":
+            if not include_youtube:
+                continue
+            src = tag.get("src") or ""
+            if "youtube.com" in src or "ytimg.com" in src:
+                match = IMAGE_YOUTUBE_RE.search(src)
+                if match:
+                    add("https://img.youtube.com/vi/%s/0.jpg" % match.group(1))
+            continue
+        for attr in IMAGE_LAZY_ATTRS:
+            add(tag.get(attr))
+        add(tag.get("src"))
+        for attr in IMAGE_SRCSET_ATTRS:
+            for raw in _srcset_urls(tag.get(attr)):
+                add(raw)
+    return urls
+
+
+def normalize_media_html(content, base_url=None):
+    """Turn lazy/responsive image markup into plain absolute <img src="...">.
+
+    Runs before sanitize_story_html: feedparser's sanitizer strips data-* attrs,
+    srcset and <source>, so resolving them first is what keeps lazy images
+    visible and prevents relative URLs from breaking. Direct markup without any
+    of these constructs is returned untouched.
+    """
+    if not content or not isinstance(content, str):
+        return content
+    lower = content.lower()
+    if not any(
+        token in lower
+        for token in ("<img", "<picture", "<noscript", "srcset", "data-src", "data-original", "data-lazy")
+    ):
+        return content
+    try:
+        soup = BeautifulSoup(content, "html.parser")
+    except Exception:
+        return content
+
+    changed = False
+    for noscript in list(soup.find_all("noscript")):
+        inner = noscript.decode_contents()
+        if not inner or not inner.strip():
+            continue
+        if noscript.find() is not None:
+            # Already parsed children: unwrap them into the surrounding document.
+            nodes = list(noscript.contents)
+            noscript.replace_with(*nodes)
+            changed = True
+            continue
+        try:
+            parsed = BeautifulSoup(inner, "html.parser")
+        except Exception:
+            continue
+        if parsed.contents:
+            noscript.replace_with(*list(parsed.contents))
+            changed = True
+
+    for picture in list(soup.find_all("picture")):
+        source_urls = []
+        for source in picture.find_all("source"):
+            for attr in IMAGE_SRCSET_ATTRS:
+                source_urls.extend(_srcset_urls(source.get(attr)))
+            if source.get("src"):
+                source_urls.append(source.get("src"))
+        img = picture.find("img")
+        if img is None:
+            resolved = next((u for u in (_resolve_media_url(raw, base_url) for raw in source_urls) if u), None)
+            if resolved:
+                img = soup.new_tag("img")
+                img["src"] = resolved
+                picture.append(img)
+                changed = True
+        elif _img_primary_url(img, base_url) is None:
+            resolved = next((u for u in (_resolve_media_url(raw, base_url) for raw in source_urls) if u), None)
+            if resolved:
+                img["src"] = resolved
+                changed = True
+        for source in picture.find_all("source"):
+            source.decompose()
+            changed = True
+        if img is not None and img.parent is picture:
+            # <picture> exists only to switch sources; once the winning URL is on
+            # the <img>, unwrap it so the sanitizer sees plain <img> markup.
+            picture.replace_with(img)
+            changed = True
+        elif img is None and picture.parent is not None:
+            picture.decompose()
+            changed = True
+
+    for img in soup.find_all("img"):
+        best = _img_primary_url(img, base_url)
+        if best:
+            if img.get("src") != best:
+                img["src"] = best
+                changed = True
+        else:
+            src = img.get("src") or ""
+            if src.strip().lower().startswith(("data:", "blob:", "javascript:", "about:")):
+                del img["src"]
+                changed = True
+        for attr in ("srcset", "sizes") + IMAGE_SRCSET_ATTRS + IMAGE_LAZY_ATTRS:
+            if img.has_attr(attr):
+                del img[attr]
+                changed = True
+
+    return str(soup) if changed else content
 # Feed.task_feeds marks and publishes feeds this many at a time, which caps how many feeds a
 # failed publish can leave counted as tasked without a fetch. apps/rss_feeds/models.py
 TASK_FEEDS_CHUNK_SIZE = 100
@@ -180,6 +487,136 @@ class NetworkRouteProfile(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def revision(self):
+        """Stable identity for this route config; changes on every route-affecting edit."""
+        raw = "|".join(
+            str(value if value is not None else "")
+            for value in (
+                self.pk,
+                self.name,
+                self.kind,
+                self.proxy_host,
+                self.proxy_port,
+                self.username,
+                self.secret_env,
+                self.enabled,
+            )
+        )
+        return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+    @property
+    def secret_configured(self):
+        """Whether the referenced environment variable holds a secret (never the value)."""
+        secret_env = (self.secret_env or "").strip()
+        if not secret_env:
+            return False
+        try:
+            from utils.url_safety import _proxy_secret_env_allowed
+
+            if not _proxy_secret_env_allowed(secret_env):
+                return False
+        except Exception:
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", secret_env):
+                return False
+        return bool(os.environ.get(secret_env, ""))
+
+    def availability(self):
+        """(available, reason) for this profile without opening any socket.
+
+        Mirrors utils.url_safety._proxy_route_config so the UI and the image proxy
+        agree on what is usable. Disabled or invalid profiles fail closed.
+        """
+        try:
+            from utils.url_safety import ProxyRouteError, _proxy_route_config
+        except Exception:
+            ProxyRouteError = None
+            _proxy_route_config = None
+        if _proxy_route_config is not None:
+            try:
+                _proxy_route_config(self)
+                return True, ""
+            except Exception as error:
+                if ProxyRouteError is not None and not isinstance(error, ProxyRouteError):
+                    raise
+                message = str(error)
+                if "disabled" in message:
+                    reason = "disabled"
+                elif "Only HTTP CONNECT" in message:
+                    reason = "unsupported_kind"
+                elif "host is invalid" in message:
+                    reason = "invalid_host"
+                elif "incomplete" in message:
+                    reason = "incomplete"
+                elif "username is invalid" in message:
+                    reason = "invalid_username"
+                elif "secret reference" in message:
+                    reason = "secret_env_not_allowed"
+                elif "no configured secret" in message:
+                    reason = "secret_not_configured"
+                else:
+                    reason = "invalid_config"
+                return False, reason
+        if not self.enabled:
+            return False, "disabled"
+        if self.kind != self.KIND_HTTP_CONNECT:
+            return False, "unsupported_kind"
+        host = (self.proxy_host or "").strip()
+        if not host or any(ch in host for ch in " \t\r\n/@?#\\") or "://" in host:
+            return False, "invalid_host"
+        try:
+            port = int(self.proxy_port or 0)
+        except (TypeError, ValueError):
+            port = 0
+        if not host or not (0 < port <= 65535):
+            return False, "incomplete"
+        username = self.username or ""
+        if any(ch in username for ch in ("\r", "\n", "\x00")):
+            return False, "invalid_username"
+        secret_env = (self.secret_env or "").strip()
+        password = ""
+        if secret_env:
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", secret_env):
+                return False, "secret_env_not_allowed"
+            password = os.environ.get(secret_env, "")
+        if username and not password:
+            return False, "secret_not_configured"
+        return True, ""
+
+    def canonical(self, include_admin_fields=False):
+        """Browser-safe profile summary. Never includes a secret value."""
+        available, reason = self.availability()
+        data = {
+            "id": self.pk,
+            "name": self.name,
+            "kind": self.kind,
+            "kind_label": self.get_kind_display(),
+            "enabled": self.enabled,
+            "secret_configured": self.secret_configured,
+            "available": available,
+            "reason": reason,
+            "revision": self.revision,
+            "last_test_at": self.last_test_at.isoformat() if self.last_test_at else None,
+            "last_test_ok": self.last_test_ok,
+            "last_test_ms": self.last_test_ms,
+            "last_test_error": self.last_test_error or "",
+        }
+        if include_admin_fields:
+            data["secret_env"] = self.secret_env or ""
+            data["proxy_host"] = self.proxy_host
+            data["proxy_port"] = self.proxy_port
+            data["username_configured"] = bool(self.username)
+        return data
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        invalidate_route_cache()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        invalidate_route_cache()
+        return result
+
 
 class Feed(models.Model):
     feed_address = models.URLField(max_length=764, db_index=True)
@@ -240,8 +677,11 @@ class Feed(models.Model):
     is_forbidden = models.BooleanField(blank=True, null=True)
     date_forbidden = models.DateTimeField(blank=True, null=True)
     # Admin-managed network route for this shared feed. Null means Direct.
+    # PROTECT: deleting a profile must never silently turn every feed using it back
+    # into a Direct connection; an admin has to explicitly move feeds to Direct (or
+    # another profile) before the profile can be deleted. apps/rss_feeds/models.py
     route_profile = models.ForeignKey(
-        "NetworkRouteProfile", null=True, blank=True, on_delete=models.SET_NULL, related_name="feeds"
+        "NetworkRouteProfile", null=True, blank=True, on_delete=models.PROTECT, related_name="feeds"
     )
 
     class Meta:
@@ -366,6 +806,84 @@ class Feed(models.Model):
     def is_bluesky_feed(self):
         return "bsky.app/profile/" in self.feed_address
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        if "route_profile_id" in field_names:
+            instance._loaded_route_profile_id = instance.route_profile_id
+            instance._route_profile_tracked = True
+        return instance
+
+    @classmethod
+    def get_for_route(cls, feed_id):
+        """Fresh feed + route profile for server-authoritative route decisions."""
+        try:
+            return cls.objects.select_related("route_profile").filter(pk=feed_id).first()
+        except (TypeError, ValueError):
+            return None
+
+    @classmethod
+    def routes_for_feed_ids(cls, feed_ids):
+        routes = {}
+        feed_ids = set(feed_id for feed_id in feed_ids if feed_id)
+        if not feed_ids:
+            return routes
+        for feed in cls.objects.filter(pk__in=feed_ids).select_related("route_profile"):
+            routes[feed.pk] = feed.route_status()
+        return routes
+
+    def route_status(self):
+        """Server-authoritative outbound route for this feed.
+
+        - direct: no profile bound.
+        - proxy: profile is configured and currently usable.
+        - unavailable: a profile is bound but disabled/invalid. This fails closed;
+          callers must not fall back to Direct or try the target directly.
+        """
+        if not self.route_profile_id:
+            return dict(DIRECT_ROUTE)
+
+        generation = _route_cache_generation()
+        if generation is not None:
+            cached = _route_cache_get(self.pk, generation)
+            if cached is not None:
+                return cached
+
+        profile = None
+        if "route_profile" in self._state.fields_cache:
+            profile = self._state.fields_cache.get("route_profile")
+        if profile is None:
+            profile = NetworkRouteProfile.objects.filter(pk=self.route_profile_id).first()
+
+        if profile is None:
+            route = {
+                "mode": "unavailable",
+                "profile_id": self.route_profile_id,
+                "profile_name": None,
+                "available": False,
+                "reason": "profile_missing",
+                "revision": "missing:%s" % self.route_profile_id,
+            }
+        else:
+            available, reason = profile.availability()
+            route = {
+                "mode": "proxy" if available else "unavailable",
+                "profile_id": profile.pk,
+                "profile_name": profile.name,
+                "available": available,
+                "reason": reason,
+                "revision": profile.revision,
+            }
+
+        # Only cache positive decisions: an unavailable route is recomputed on the
+        # next request so a newly configured environment secret is seen immediately.
+        if generation is not None and route["mode"] != "unavailable":
+            _route_cache_set(self.pk, generation, route)
+        return route
+
+    def invalidate_route_cache(self):
+        invalidate_route_cache()
+
     def canonical(self, full=False, include_favicon=True):
         feed = {
             "id": self.pk,
@@ -383,6 +901,7 @@ class Feed(models.Model):
             "average_stories_per_month": self.average_stories_per_month,
             "min_to_decay": self.min_to_decay,
             "fetch_interval": self.fetch_interval,
+            "network_route": self.route_status(),
             "subs": self.num_subscribers,
             "is_push": self.is_push,
             "is_newsletter": self.is_newsletter,
@@ -453,6 +972,24 @@ class Feed(models.Model):
         if len(feed_link) > max_feed_link:
             self.feed_link = feed_link[:max_feed_link]
 
+        # Bump the route-cache generation only when the bound profile actually changed,
+        # so a normal fetch save does not invalidate unrelated route decisions.
+        update_fields = kwargs.get("update_fields")
+        route_changed = False
+        if self.pk and (update_fields is None or "route_profile" in update_fields):
+            if getattr(self, "_route_profile_tracked", False):
+                previous_route_id = getattr(self, "_loaded_route_profile_id", None)
+            else:
+                try:
+                    previous_route_id = (
+                        Feed.objects.filter(pk=self.pk)
+                        .values_list("route_profile_id", flat=True)
+                        .first()
+                    )
+                except DatabaseError:
+                    previous_route_id = self.route_profile_id
+            route_changed = previous_route_id != self.route_profile_id
+
         parking_hash = None
         try:
             # The parking-marker lookup and the row write are one transaction, and the lookup
@@ -490,6 +1027,10 @@ class Feed(models.Model):
                     self.branch_from_feed_id = parked_parent_id
                     self._state.fields_cache.pop("branch_from_feed", None)
                 super(Feed, self).save(*args, **kwargs)
+                if route_changed:
+                    invalidate_route_cache()
+                self._loaded_route_profile_id = self.route_profile_id
+                self._route_profile_tracked = True
         except IntegrityError as e:
             logging.debug(" ---> ~FRFeed save collision (%s), checking dupe hash..." % e)
             feed_address = self.feed_address or ""
@@ -2503,8 +3044,18 @@ class Feed(models.Model):
     @classmethod
     def format_stories(cls, stories_db, feed_id=None, include_permalinks=False):
         stories = []
+        feed_ids = {
+            feed_id or getattr(story_db, "story_feed_id", None) for story_db in stories_db
+        }
+        routes = Feed.routes_for_feed_ids(feed_ids)
         for story_db in stories_db:
-            story = cls.format_story(story_db, feed_id, include_permalinks=include_permalinks)
+            story_feed_id = feed_id or getattr(story_db, "story_feed_id", None)
+            story = cls.format_story(
+                story_db,
+                feed_id,
+                include_permalinks=include_permalinks,
+                feed_route=routes.get(story_feed_id),
+            )
             stories.append(story)
 
         # Keep the search page metadata attached when the queryset carries it.
@@ -2517,7 +3068,15 @@ class Feed(models.Model):
         return stories
 
     @classmethod
-    def format_story(cls, story_db, feed_id=None, text=False, include_permalinks=False, show_changes=False):
+    def format_story(
+        cls,
+        story_db,
+        feed_id=None,
+        text=False,
+        include_permalinks=False,
+        show_changes=False,
+        feed_route=None,
+    ):
         if isinstance(story_db.story_content_z, str):
             story_db.story_content_z = base64.b64decode(story_db.story_content_z)
 
@@ -2571,12 +3130,20 @@ class Feed(models.Model):
         story["story_title"] = story_title
         if blank_story_title:
             story["story_title_blank"] = True
+        # Resolve lazy/srcset/picture markup before the sanitizer strips those attrs,
+        # so the reader receives plain absolute image URLs for every route.
+        story_content = normalize_media_html(story_content, story_db.story_permalink)
         story["story_content"] = sanitize_story_html(story_content)
         story["story_permalink"] = story_db.story_permalink
         story["image_urls"] = story_db.image_urls
         story["secure_image_urls"] = cls.secure_image_urls(story_db.image_urls)
         story["secure_image_thumbnails"] = cls.secure_image_thumbnails(story_db.image_urls)
-        story["story_feed_id"] = feed_id or story_db.story_feed_id
+        story_feed_id = feed_id or story_db.story_feed_id
+        story["story_feed_id"] = story_feed_id
+        if feed_route is None:
+            route_feed = Feed.get_for_route(story_feed_id) if story_feed_id else None
+            feed_route = route_feed.route_status() if route_feed is not None else dict(DIRECT_ROUTE)
+        story["feed_route"] = feed_route
         story["has_modifications"] = has_changes
         story["comment_count"] = story_db.comment_count if hasattr(story_db, "comment_count") else 0
         story["comment_user_ids"] = story_db.comment_user_ids if hasattr(story_db, "comment_user_ids") else []
@@ -4104,123 +4671,68 @@ class MStory(LegacyDocument):
             p.execute()
 
     def extract_image_urls(self, force=False, text=False):
+        """Ordered, absolute image URLs for this story.
+
+        Reads plain src, lazy attributes, srcset, <picture> and <noscript> (see
+        extract_media_urls_from_html). text=False extracts from the RSS content
+        and falls back to cached fulltext; text=True extracts from the cached
+        fulltext and appends the existing/RSS image list. force rebuilds the list
+        instead of appending onto the stored one.
+        """
         if self.image_urls and not force and not text:
             return self.image_urls
 
-        story_content = None
+        def _fulltext_content():
+            if not self.original_text_z:
+                return ""
+            try:
+                return smart_str(zlib.decompress(self.original_text_z))
+            except Exception:
+                return ""
+
+        base_url = self.story_permalink
         if not text:
-            story_content = self.story_content_str
-        elif text:
-            if self.original_text_z:
-                story_content = smart_str(zlib.decompress(self.original_text_z))
-        if not story_content:
-            return
-
-        try:
-            soup = BeautifulSoup(story_content, features="lxml")
-        except UserWarning as e:
-            logging.debug(" ---> ~FBWarning on BS4: ~SB%s" % str(e)[:100])
-            return
-        except ValueError:
-            if not text:
-                return self.extract_image_urls(force=force, text=True)
-            else:
-                return
-
-        images = soup.findAll("img")
-
-        # Add youtube thumbnail and insert appropriately before/after images.
-        # Give the Youtube a bit of an edge.
-        video_thumbnails = soup.findAll(
-            "iframe", src=lambda x: x and any(y in x for y in ["youtube.com", "ytimg.com"])
-        )
-        for video_thumbnail in video_thumbnails:
-            video_src = video_thumbnail.get("src")
-            video_id = re.search(r".*?youtube.com/embed/([A-Za-z0-9\-_]+)", video_src)
-            if not video_id:
-                video_id = re.search(r".*?youtube.com/v/([A-Za-z0-9\-_]+)", video_src)
-            if not video_id:
-                video_id = re.search(r".*?ytimg.com/vi/([A-Za-z0-9\-_]+)", video_src)
-            if not video_id:
-                video_id = re.search(r".*?youtube.com/watch\?v=([A-Za-z0-9\-_]+)", video_src)
-            if not video_id:
-                logging.debug(f" ***> Couldn't find youtube url in {video_thumbnail}: {video_src}")
-                continue
-            video_img_url = f"https://img.youtube.com/vi/{video_id.groups()[0]}/0.jpg"
-            iframe_index = story_content.index("<iframe")
-            try:
-                img_index = story_content.index("<img") * 3
-            except ValueError:
-                img_index = None
-            if not img_index or iframe_index < img_index:
-                images.insert(0, video_img_url)
-            else:
-                images.append(video_img_url)
-
-        if not images:
-            if not text:
-                return self.extract_image_urls(force=force, text=True)
-            else:
-                return
-
-        image_urls = self.image_urls
-        if not image_urls:
-            image_urls = []
-
-        for image in images:
-            if isinstance(image, str):
-                image_url = image
-            else:
-                image_url = image.get("src")
-            if not image_url:
-                continue
-            if image_url and len(image_url) >= 1024:
-                continue
-            if "feedburner.com" in image_url:
-                continue
-            try:
-                image_url = urllib.parse.urljoin(self.story_permalink, image_url)
-            except ValueError:
-                continue
-            if is_placeholder_image_url(image_url):
-                continue
-            image_urls.append(image_url)
-
-        if not image_urls:
-            if not text:
-                return self.extract_image_urls(force=force, text=True)
-            else:
-                return
-
-        if text:
-            urls = []
-            for url in image_urls:
-                if "http://" in url[1:] or "https://" in url[1:]:
-                    continue
-                urls.append(url)
-            image_urls = urls
-
-        ordered_image_urls = []
-        for image_url in list(set(image_urls)):
-            if "feedburner" in image_url:
-                ordered_image_urls.append(image_url)
-            else:
-                ordered_image_urls.insert(0, image_url)
-        image_urls = ordered_image_urls
-
-        if len(image_urls):
-            self.image_urls = [u for u in image_urls if u]
+            urls = extract_media_urls_from_html(self.story_content_str, base_url=base_url)
+            if not urls:
+                urls = extract_media_urls_from_html(_fulltext_content(), base_url=base_url)
+            combined = list(urls)
         else:
-            return
+            urls = extract_media_urls_from_html(_fulltext_content(), base_url=base_url)
+            combined = list(urls)
+            # Fulltext images come first (lead image), then the RSS/lead list.
+            for url in self.image_urls or []:
+                if url and url not in combined:
+                    combined.append(url)
+
+        if not combined:
+            if not text:
+                return self.extract_image_urls(force=force, text=True)
+            return None
+
+        image_urls = []
+        for url in combined:
+            if not url or len(url) >= IMAGE_URL_MAX_LENGTH:
+                continue
+            if "feedburner.com" in url or is_placeholder_image_url(url):
+                continue
+            if not url.lower().startswith(("http://", "https://")):
+                continue
+            if url not in image_urls:
+                image_urls.append(url)
+
+        if not image_urls:
+            if not text:
+                return self.extract_image_urls(force=force, text=True)
+            return None
 
         max_length = IMAGE_URL_MAX_LENGTH
-        while len("".join(self.image_urls)) > max_length:
-            if len(self.image_urls) <= 1:
-                self.image_urls[0] = self.image_urls[0][: max_length - 1]
+        while len("".join(image_urls)) > max_length:
+            if len(image_urls) <= 1:
+                image_urls[0] = image_urls[0][: max_length - 1]
                 break
-            else:
-                self.image_urls.pop()
+            image_urls.pop()
 
+        self.image_urls = image_urls
         return self.image_urls
 
     def fetch_og_image(self):
@@ -4402,6 +4914,41 @@ class MStory(LegacyDocument):
         self.original_text_z = fresh.original_text_z if fresh else None
         return self.original_text_z, self.original_text_z is None
 
+    def _images_for_original_text(self, fulltext, rss_content, existing_urls=None, extra_urls=None):
+        """Image list for the fulltext/RSS that will actually be served."""
+        base_url = self.story_permalink
+        ordered = []
+        seen = set()
+
+        def add(url):
+            if not url or url in seen:
+                return
+            if len(url) >= IMAGE_URL_MAX_LENGTH or "feedburner.com" in url:
+                return
+            if is_placeholder_image_url(url):
+                return
+            if not url.lower().startswith(("http://", "https://")):
+                return
+            seen.add(url)
+            ordered.append(url)
+
+        for url in extract_media_urls_from_html(fulltext, base_url=base_url):
+            add(url)
+        for url in extra_urls or []:
+            add(url)
+        for url in extract_media_urls_from_html(rss_content, base_url=base_url):
+            add(url)
+        for url in existing_urls or []:
+            add(url)
+        for url in self.image_urls or []:
+            add(url)
+
+        while len("".join(ordered)) > IMAGE_URL_MAX_LENGTH and len(ordered) > 1:
+            ordered.pop()
+        if ordered and len("".join(ordered)) > IMAGE_URL_MAX_LENGTH:
+            ordered[0] = ordered[0][: IMAGE_URL_MAX_LENGTH - 1]
+        return ordered
+
     def fetch_original_text(self, force=False, request=None, debug=False):
         original_text_z = self.original_text_z
         # Google News stories fetched before forum #13827 was fixed cached Google's cookie
@@ -4412,44 +4959,314 @@ class MStory(LegacyDocument):
             original_text_z, force=force, request=request
         )
 
-        if not original_text_z or force:
-            feed = Feed.get_by_id(self.story_feed_id)
-            self.extract_image_urls(force=force, text=False)
-            ti = TextImporter(self, feed=feed, request=request, debug=debug)
-            original_doc = ti.fetch(return_document=True)
-            original_text = original_doc.get("content") if original_doc else None
-            self.extract_image_urls(force=force, text=True)
-            # Use Mercury's lead_image_url (og:image) if story still has no images
-            lead_image = original_doc.get("image") if original_doc else None
-            if lead_image and not self.image_urls:
-                has_broken_proto = "http://" in lead_image[1:] or "https://" in lead_image[1:]
-                if len(lead_image) < 1024 and not has_broken_proto:
-                    self.image_urls = [lead_image]
-            if dropped_consent_cache and not original_doc:
-                # The refetch after dropping a consent-wall cache failed. Saving now would
-                # write this copy's empty original_text_z over a concurrent request's
-                # successful refetch, so leave the stored document alone.
-                logging.user(request, "~FRConsent wall refetch failed, leaving the stored story untouched")
-                return original_text
-            try:
-                self.save()
-            except NotUniqueError:
-                # A racing fetcher re-created this story between the lookup that loaded it
-                # and this save, so the story_hash now belongs to the copy that won. The
-                # text we just fetched is still good, so hand it back rather than 500ing;
-                # only the cached copy is lost. apps/rss_feeds/models.py
-                logging.debug("   ---> ~SN~FRNotUniqueError caching original text: %s" % (self.story_hash,))
-        else:
+        if original_text_z and not force:
             logging.user(request, "~FYFetching ~FGoriginal~FY story text, ~SBfound.")
-            original_text = zlib.decompress(original_text_z)
+            try:
+                return normalize_media_html(
+                    smart_str(zlib.decompress(original_text_z)), self.story_permalink
+                )
+            except Exception:
+                pass
 
-        return original_text
+        # Reload the freshest stored state: another request may have cached better
+        # fulltext (or the consent-wall drop above may have cleared it) since this
+        # instance was loaded. Quality comparisons and the conditional write below
+        # both use this snapshot, so a stale instance can never overwrite newer text.
+        fresh = None
+        if self.pk:
+            fresh = (
+                self.__class__.objects.filter(pk=self.pk)
+                .only(
+                    "original_text_z",
+                    "original_text_meta",
+                    "image_urls",
+                    "story_content",
+                    "story_content_z",
+                    "story_permalink",
+                )
+                .first()
+            )
+        snapshot_z = fresh.original_text_z if fresh is not None else original_text_z
+        existing_text = ""
+        if snapshot_z:
+            try:
+                existing_text = smart_str(zlib.decompress(snapshot_z))
+            except Exception:
+                existing_text = ""
+
+        # The RSS baseline must include the uncompressed story_content field as well
+        # as story_content_z: freshly built stories carry only the former.
+        rss_sources = []
+        for source in (
+            fresh.story_content if fresh is not None else self.story_content,
+            self.story_content,
+        ):
+            if source:
+                rss_sources.append(smart_str(source))
+        for z in (
+            fresh.story_content_z if fresh is not None else self.story_content_z,
+            self.story_content_z,
+        ):
+            if z:
+                try:
+                    rss_sources.append(smart_str(zlib.decompress(z)))
+                except Exception:
+                    pass
+        rss_content = max(rss_sources, key=len) if rss_sources else ""
+
+        feed = Feed.get_for_route(self.story_feed_id)
+        route = feed.route_status() if feed is not None else dict(DIRECT_ROUTE)
+
+        original_doc = None
+        failure_reason = None
+        ti = None
+        if route["mode"] == "unavailable":
+            # Fail closed: the feed's selected proxy route is disabled/invalid. Do not
+            # reach the publisher directly; keep whatever fulltext is already cached.
+            failure_reason = "route_unavailable"
+        else:
+            ti = TextImporter(self, feed=feed, request=request, debug=debug)
+            meta_before_fetch = self.original_text_meta
+            try:
+                # Never let TextImporter save: this method owns the single conditional
+                # persistence below, against a fresh snapshot and the full baseline.
+                original_doc = ti.fetch(skip_save=True, return_document=True)
+            except Exception as error:
+                logging.user(request, "~FRFulltext fetch failed: ~SB%s" % str(error)[:200])
+                original_doc = None
+                failure_reason = "fetch_error"
+            if original_doc is None and failure_reason is None:
+                # record_original_text_meta replaces the dict only when a fetch error was
+                # recorded; otherwise TextImporter rejected the candidate on RSS quality.
+                if ti.story.original_text_meta is not meta_before_fetch and isinstance(
+                    ti.story.original_text_meta, dict
+                ):
+                    failure_reason = ti.story.original_text_meta.get("reason") or "no_candidates"
+                else:
+                    failure_reason = "quality_not_better"
+
+        candidate_raw = original_doc.get("content") if original_doc else None
+        candidate_text = ""
+        if candidate_raw:
+            candidate_text = normalize_media_html(
+                candidate_raw, original_doc.get("url") or self.story_permalink
+            )
+        candidate_q = ti.content_quality(candidate_text) if (ti is not None and candidate_text) else None
+        existing_q = ti.content_quality(existing_text) if (ti is not None and existing_text) else None
+        rss_q = ti.content_quality(rss_content) if (ti is not None and rss_content) else None
+
+        is_newsletter = bool(getattr(feed, "is_newsletter", False))
+        rss_score = rss_q["score"] if rss_q else 0
+        existing_score = existing_q["score"] if existing_q else 0
+        candidate_score = candidate_q["score"] if candidate_q else 0
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+        store_text = None
+        if candidate_text and candidate_q:
+            better_than_existing = (not existing_text) or candidate_score > existing_score
+            better_than_rss = is_newsletter or rss_score == 0 or candidate_score > rss_score
+            if better_than_existing and better_than_rss:
+                store_text = candidate_text
+                if is_newsletter:
+                    reason = "newsletter"
+                elif rss_score == 0:
+                    reason = "empty_rss"
+                elif existing_text:
+                    reason = "refresh_better"
+                else:
+                    reason = "quality_better"
+                meta = {
+                    "status": "saved",
+                    "reason": reason,
+                    "candidate": candidate_q,
+                    "existing": existing_q or rss_q,
+                    "fetched_at": now_iso,
+                }
+            elif not better_than_existing:
+                meta = {
+                    "status": "kept_existing",
+                    "reason": "existing_better",
+                    "candidate": candidate_q,
+                    "existing": existing_q,
+                    "fetched_at": now_iso,
+                }
+            else:
+                meta = {
+                    "status": "kept_existing",
+                    "reason": "rss_better",
+                    "candidate": candidate_q,
+                    "existing": rss_q,
+                    "fetched_at": now_iso,
+                }
+        elif existing_text:
+            # Refresh failed or produced nothing usable while good fulltext is cached:
+            # keep the cached article and record why this refresh did not replace it.
+            meta = {
+                "status": "refresh_failed",
+                "reason": failure_reason or "no_candidates",
+                "candidate": None,
+                "existing": existing_q,
+                "fetched_at": now_iso,
+            }
+        else:
+            meta = {
+                "status": "failed",
+                "reason": failure_reason or "no_candidates",
+                "candidate": None,
+                "existing": rss_q,
+                "fetched_at": now_iso,
+            }
+
+        if dropped_consent_cache and not candidate_text and not existing_text:
+            # The refetch after dropping a consent-wall cache failed. Saving now would
+            # write an empty result over a concurrent request's successful refetch, so
+            # leave the stored document alone.
+            logging.user(request, "~FRConsent wall refetch failed, leaving the stored story untouched")
+            return None
+
+        new_text_z = zlib.compress(smart_bytes(store_text)) if store_text is not None else snapshot_z
+        chosen_text = store_text if store_text is not None else existing_text
+        # The raw candidate can carry both a lazy URL and a fallback src; normalized
+        # markup keeps only the winning one, so collect media from the raw HTML too.
+        raw_candidate_urls = (
+            extract_media_urls_from_html(
+                candidate_raw, base_url=original_doc.get("url") or self.story_permalink
+            )
+            if (candidate_raw and store_text is not None)
+            else []
+        )
+        image_urls = self._images_for_original_text(
+            chosen_text,
+            rss_content,
+            existing_urls=(fresh.image_urls if fresh is not None else self.image_urls) or [],
+            extra_urls=raw_candidate_urls,
+        )
+        if original_doc:
+            lead_image = original_doc.get("image")
+            resolved_lead = _resolve_media_url(lead_image, self.story_permalink) if lead_image else None
+            if resolved_lead and not image_urls:
+                image_urls = [resolved_lead]
+
+        persisted = False
+        if fresh is not None and fresh.pk:
+            for _attempt in range(3):
+                try:
+                    updated = self.__class__.objects.filter(
+                        pk=self.pk, original_text_z=snapshot_z
+                    ).update(
+                        set__original_text_z=new_text_z,
+                        set__original_text_meta=meta,
+                        set__image_urls=image_urls,
+                    )
+                except Exception as error:
+                    logging.debug("   ---> ~SN~FRFailed caching original text: ~SB%s" % str(error)[:200])
+                    break
+                if updated:
+                    persisted = True
+                    break
+
+                # Someone changed the story between the snapshot and this write. Reload
+                # and re-evaluate against their newer text instead of clobbering it.
+                fresh = (
+                    self.__class__.objects.filter(pk=self.pk)
+                    .only("original_text_z", "original_text_meta", "image_urls")
+                    .first()
+                )
+                if fresh is None:
+                    break
+                snapshot_z = fresh.original_text_z
+                concurrent_text = ""
+                if snapshot_z:
+                    try:
+                        concurrent_text = smart_str(zlib.decompress(snapshot_z))
+                    except Exception:
+                        concurrent_text = ""
+                if store_text is not None:
+                    if concurrent_text:
+                        concurrent_q = ti.content_quality(concurrent_text) if ti is not None else None
+                        if concurrent_q and candidate_score <= concurrent_q["score"]:
+                            # The concurrent writer stored something at least as good.
+                            new_text_z = snapshot_z
+                            chosen_text = concurrent_text
+                            existing_text = concurrent_text
+                            existing_q = concurrent_q
+                            meta = {
+                                "status": "kept_existing",
+                                "reason": "concurrent_better",
+                                "candidate": candidate_q,
+                                "existing": concurrent_q,
+                                "fetched_at": now_iso,
+                            }
+                        else:
+                            # Our candidate is better; retry the conditional write on top
+                            # of the concurrent text (new_text_z already holds candidate).
+                            chosen_text = store_text
+                    else:
+                        chosen_text = store_text
+                else:
+                    # We were only updating meta / keeping cached text. If a concurrent
+                    # writer stored fulltext, adopt it rather than writing our older
+                    # (possibly empty) snapshot back.
+                    if concurrent_text:
+                        new_text_z = snapshot_z
+                        chosen_text = concurrent_text
+                        existing_text = concurrent_text
+                        existing_q = ti.content_quality(concurrent_text) if ti is not None else None
+                        meta = {
+                            "status": "kept_existing",
+                            "reason": "concurrent_fulltext",
+                            "candidate": None,
+                            "existing": existing_q,
+                            "fetched_at": now_iso,
+                        }
+                    else:
+                        chosen_text = ""
+                image_urls = self._images_for_original_text(
+                    chosen_text,
+                    rss_content,
+                    existing_urls=fresh.image_urls or [],
+                    extra_urls=raw_candidate_urls,
+                )
+        else:
+            # Unsaved story (no primary key): fall back to the normal save path.
+            try:
+                self.original_text_z = new_text_z
+                self.original_text_meta = meta
+                self.image_urls = image_urls
+                self.save()
+                persisted = True
+            except NotUniqueError:
+                logging.debug("   ---> ~SN~FRNotUniqueError caching original text: %s" % (self.story_hash,))
+
+        if persisted:
+            self.original_text_z = new_text_z
+            self.original_text_meta = meta
+            self.image_urls = image_urls
+
+        if store_text is not None:
+            # Return the freshly fetched text even if the cache write lost a race; it is
+            # better than falling back to stale text for this request.
+            return normalize_media_html(store_text, self.story_permalink)
+        if existing_text:
+            return normalize_media_html(existing_text, self.story_permalink)
+        return None
 
     def fetch_original_page(self, force=False, request=None, debug=False):
         from apps.rss_feeds.page_importer import PageImporter
 
         if not self.original_page_z or force:
-            feed = Feed.get_by_id(self.story_feed_id)
+            feed = Feed.get_for_route(self.story_feed_id)
+            route = feed.route_status() if feed is not None else {"mode": "unavailable"}
+            # Fail closed while the page importer cannot carry the feed's route:
+            # an unavailable route must not fetch at all, and a proxy-required
+            # feed must not fall back to a direct page fetch.
+            if route["mode"] != "direct":
+                if self.original_page_z:
+                    try:
+                        return smart_str(zlib.decompress(self.original_page_z))
+                    except Exception:
+                        return None
+                return None
             importer = PageImporter(request=request, feed=feed, story=self)
             original_page = importer.fetch_story()
         else:
@@ -4558,6 +5375,7 @@ class MStarredStory(LegacyDocument):
     story_original_content = models.TextField(null=True, blank=True)
     story_original_content_z = models.BinaryField(null=True, blank=True)
     original_text_z = models.BinaryField(null=True, blank=True)
+    original_text_meta = models.JSONField(default=dict, blank=True)
     story_content_type = models.CharField(max_length=255, null=True, blank=True)
     story_author_name = models.TextField(null=True, blank=True)
     story_permalink = models.TextField(null=True, blank=True)
@@ -4760,23 +5578,23 @@ class MStarredStory(LegacyDocument):
         return count
 
     drop_cached_google_consent_text = MStory.drop_cached_google_consent_text
+    # Same quality baseline, route check and conditional persistence as MStory:
+    # a starred copy of an unsubscribed story is still an authorized reader story.
+    fetch_original_text = MStory.fetch_original_text
+    extract_image_urls = MStory.extract_image_urls
+    _images_for_original_text = MStory._images_for_original_text
 
-    def fetch_original_text(self, force=False, request=None, debug=False):
-        original_text_z = self.original_text_z
-        # Same consent-wall cache cleanup as MStory.fetch_original_text (forum #13827).
-        original_text_z, dropped_consent_cache = self.drop_cached_google_consent_text(
-            original_text_z, force=force, request=request
-        )
-        feed = Feed.get_by_id(self.story_feed_id)
-
-        if not original_text_z or force:
-            ti = TextImporter(self, feed=feed, request=request, debug=debug)
-            original_text = ti.fetch()
-        else:
-            logging.user(request, "~FYFetching ~FGoriginal~FY story text, ~SBfound.")
-            original_text = zlib.decompress(original_text_z)
-
-        return original_text
+    @property
+    def story_content_str(self):
+        story_content = self.story_content
+        if story_content:
+            return smart_str(story_content)
+        if not self.story_content_z:
+            return ""
+        try:
+            return smart_str(zlib.decompress(self.story_content_z))
+        except Exception:
+            return ""
 
     def fetch_original_page(self, force=False, request=None, debug=False):
         return None

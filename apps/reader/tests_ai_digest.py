@@ -1,6 +1,7 @@
 """AI digests over many feeds: the feed tree, generation, caching, and history."""
 
 import json
+import re
 import time
 import threading
 from pathlib import Path
@@ -162,14 +163,21 @@ class FeedTreeTests(DigestBase):
         for index in range(23):
             self.story(self.feed_a, "Many %s" % index, hours_ago=index + 1)
 
-        with patch.object(ai_summary, "call_model", return_value="• One\nAlpha: line") as call:
+        prompts = []
+
+        def fake(prompt, system=None, config=None, style=None):
+            prompts.append(prompt)
+            return json.dumps({"overview": "Overview", "themes": [], "items": [
+                {"id": h, "summary": "Own summary"} for h in re.findall(r"\[\[#([^\]]+)\]\]", prompt)
+            ]})
+
+        with patch.object(ai_summary, "call_model", side_effect=fake):
             payload = self.post("/reader/ai/digest", {
                 "feed_ids": [self.feed_a.pk], "window_hours": 24,
                 "options": {"unread_only": False},
             })
 
-        prompt = call.call_args[0][0]
-        self.assertEqual(prompt.count("- Many"), 23)
+        self.assertEqual(sum(p.count("- Many") for p in prompts), 23)
         self.assertEqual(payload["story_count"], 23)
 
     def test_per_feed_query_parameter_is_honoured(self):
@@ -268,7 +276,12 @@ class GenerateTests(DigestBase):
 
     def test_second_call_is_served_from_cache(self):
         self.story(self.feed_a, "Rates hold")
-        with patch.object(ai_summary, "call_model", return_value="• One\nAlpha: line") as call:
+        story_hash = MStory.objects.get().story_hash
+        answer = json.dumps({
+            "overview": "Overview", "themes": [],
+            "items": [{"id": story_hash, "summary": "Own summary"}],
+        })
+        with patch.object(ai_summary, "call_model", return_value=answer) as call:
             self.post("/reader/ai/digest", {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}})
             payload = self.post("/reader/ai/digest", {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}})
 
@@ -312,12 +325,13 @@ class GenerateTests(DigestBase):
             })
 
         self.assertEqual(payload["story_count"], 45)
-        self.assertEqual(payload["batches"], 2)
-        # Two batch prompts plus one merge prompt, and the merge sees both batches.
-        self.assertEqual(len(prompts), 3)
+        limit, _ = ai_summary._digest_batch_limits()
+        batches = (45 + limit - 1) // limit
+        self.assertEqual(payload["batches"], batches)
+        self.assertEqual(len(prompts), batches + 1)
         joined = "\n".join(prompts)
-        self.assertIn("Batch 1 of 2", joined)
-        self.assertIn("Batch 2 of 2", joined)
+        self.assertIn("Batch 1 of %s" % batches, joined)
+        self.assertIn("Batch %s of %s" % (batches, batches), joined)
 
     def test_huge_windows_run_in_the_background(self):
         """Past the sync limit the request returns a job id and the page polls it."""
@@ -434,14 +448,21 @@ class GenerateTests(DigestBase):
         for index in range(10):
             self.story(self.feed_a, "Bulk %s" % index, hours_ago=index + 1)
 
-        with patch.object(ai_summary, "call_model", return_value="• One\nAlpha: line") as call:
+        prompts = []
+
+        def fake(prompt, system=None, config=None, style=None):
+            prompts.append(prompt)
+            return json.dumps({"overview": "Overview", "themes": [], "items": [
+                {"id": h, "summary": "Own summary"} for h in re.findall(r"\[\[#([^\]]+)\]\]", prompt)
+            ]})
+
+        with patch.object(ai_summary, "call_model", side_effect=fake):
             payload = self.post("/reader/ai/digest", {
                 "feed_ids": [self.feed_a.pk], "window_hours": 24,
                 "options": {"unread_only": False},
             })
 
-        prompt = call.call_args[0][0]
-        self.assertEqual(prompt.count("- Bulk"), 10)
+        self.assertEqual(sum(p.count("- Bulk") for p in prompts), 10)
         self.assertEqual(payload["story_count"], 10)
 
     def test_foreign_or_unknown_feeds_are_dropped(self):
@@ -534,8 +555,11 @@ class GenerateTests(DigestBase):
                 "feed_ids": [self.feed_a.pk], "window_hours": 24,
                 "options": {"unread_only": False},
             })
-        self.assertEqual(payload["code"], -1)
+        self.assertEqual(payload["code"], 1)
         self.assertEqual(payload["state"], "title_only")
+        self.assertEqual(payload["total"], 0)
+        self.assertEqual(payload["no_content_count"], 1)
+        self.assertTrue(payload["preview_token"])
         call.assert_not_called()
 
     def test_preview_token_is_required_and_snapshots_do_not_call_the_provider(self):
@@ -587,10 +611,14 @@ class GenerateTests(DigestBase):
                 "feed_ids": [self.feed_a.pk], "window_hours": 24,
                 "options": {"unread_only": False},
             })
-        self.assertEqual(payload["code"], -1)
-        self.assertEqual(payload["state"], "title_only")
-        self.assertTrue(payload["message"])
-        self.assertEqual(AIDigest.objects.count(), 0)
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual(payload["status"], "done")
+        self.assertEqual(payload["coverage"]["matched"], 1)
+        self.assertEqual(payload["coverage"]["content_missing"], 1, payload)
+        self.assertEqual(payload["coverage"]["valid"], 0)
+        self.assertEqual(len(payload["items"]), 1)
+        self.assertEqual(payload["items"][0]["status"], "content_missing")
+        self.assertEqual(AIDigest.objects.count(), 1)
         call.assert_not_called()
 
     def test_unparseable_answer_falls_back_to_raw_text(self):

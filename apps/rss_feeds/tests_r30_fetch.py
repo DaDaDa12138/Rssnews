@@ -3,6 +3,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 
 from apps.rss_feeds.text_importer import TextImporter
+from utils import url_safety
 
 
 class FakeResponse:
@@ -64,4 +65,17 @@ class R30FulltextFetchTests(SimpleTestCase):
         with patch("apps.rss_feeds.text_importer.safe_requests_get", return_value=response):
             self.assertIsNone(importer.fetch(skip_save=True))
         self.assertEqual(importer._fetch_error, "blocked")
+
+    def test_oversize_response_is_a_bounded_network_error(self):
+        importer = TextImporter(story_url="https://example.com/article")
+        with patch(
+            "apps.rss_feeds.text_importer.validate_public_url",
+            return_value="https://example.com/article",
+        ):
+            with patch(
+                "apps.rss_feeds.text_importer.safe_requests_get",
+                side_effect=url_safety.ResponseTooLargeError("too large"),
+            ):
+                self.assertIsNone(importer.fetch_request())
+        self.assertEqual(importer._fetch_error, "network_error")
 

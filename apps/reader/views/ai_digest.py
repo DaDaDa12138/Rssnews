@@ -296,16 +296,17 @@ def _folder_tree(user, feed_ids, counts, totals=None):
     return folders, feeds, loose
 
 
-def _counts_in_window(feed_ids, since):
-    """One grouped query for every feed, instead of a count per feed."""
+def _counts_in_window(feed_ids, since, until=None):
+    """Exact two-bound raw window counts per authorized feed."""
     if not feed_ids:
         return {}
     from django.db.models import Count
 
+    queryset = MStory.objects.filter(story_feed_id__in=list(feed_ids), story_date__gte=since)
+    if until is not None:
+        queryset = queryset.filter(story_date__lte=until)
     rows = (
-        MStory.objects.filter(story_feed_id__in=list(feed_ids), story_date__gte=since)
-        .values("story_feed_id")
-        .annotate(n=Count("pk"))
+        queryset.values("story_feed_id").annotate(n=Count("pk"))
     )
     return {row["story_feed_id"]: row["n"] for row in rows}
 
@@ -516,6 +517,9 @@ def _prepare_digest(request, payload, preview=False):
 
     since, until, hours, label = _window(payload)
     options = _options(payload, len(feed_ids))
+    explicit_mode = (payload.get("options") or {}).get("digest_mode") or payload.get("digest_mode")
+    if explicit_mode == ai_summary.DIGEST_MODE_FULL and options.get("depth") == "fast":
+        return dict(code=-1, message="full mode cannot be combined with fast depth"), None
     options["output_language"] = ai_language.resolve(
         request, explicit=options.get("language") or payload.get("language")
     )
@@ -527,41 +531,52 @@ def _prepare_digest(request, payload, preview=False):
 
     scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
     raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
+    all_rows = _coverage_rows(raw_groups)
     groups, content_counts, state = ai_content.classify_selection(raw_groups)
-    fast_rows = None
-    if options.get("depth") == "fast":
-        candidate_readable = sum(len(group.get("stories") or []) for group in groups)
-        fast_rows = _coverage_rows(groups)
+    candidate_readable = sum(len(group.get("stories") or []) for group in groups)
+    if options.get("digest_mode") == ai_summary.DIGEST_MODE_FAST:
         groups, fast_limit = _fast_groups(groups)
         options["fast_limit"] = fast_limit
     else:
-        candidate_readable = None
-    window_counts = _counts_in_window(feed_ids, since)
+        fast_limit = None
+    selected_hashes = {
+        (getattr(story, "story_hash", "") or "")
+        for group in groups for story in (group.get("stories") or [])
+    }
+    for row in all_rows:
+        row["selected"] = row["hash"] in selected_hashes
+    window_counts = _counts_in_window(feed_ids, since, until)
     content_counts = dict(content_counts)
+    matched_unique = len(all_rows)
     content_counts.update({
         "selected_feeds": len(feed_ids),
-        "window_matched": sum(window_counts.values()),
+        "raw_window_total": sum(window_counts.values()),
+        "window_matched": matched_unique,
+        "matched": matched_unique,
         "scanned": scan_stats.get("scanned", 0),
         "language_excluded": scan_stats.get("language_excluded", 0),
         "unread_excluded": scan_stats.get("unread_excluded", 0),
         "scan_truncated": bool(scan_stats.get("scan_truncated")),
-        "sent": sum(len(group.get("stories") or []) for group in groups),
+        "sent": len(selected_hashes),
+        "selected": len(selected_hashes),
+        "candidate_readable": candidate_readable,
     })
-    if candidate_readable is not None:
-        content_counts["candidate_readable"] = candidate_readable
-        content_counts["fast_limit"] = options["fast_limit"]
+    if fast_limit is not None:
+        content_counts["fast_limit"] = fast_limit
     options["coverage_input"] = {
-        "window_matched": content_counts.get("window_matched", 0),
+        "window_matched": matched_unique,
+        "matched": matched_unique,
+        "raw_window_total": sum(window_counts.values()),
         "picked": content_counts.get("picked", 0),
         "readable": content_counts.get("readable", 0),
-        "candidate_readable": content_counts.get("candidate_readable", content_counts.get("readable", 0)),
-        "sampled": sum(len(group.get("stories") or []) for group in groups),
+        "candidate_readable": candidate_readable,
+        "sampled": len(selected_hashes),
+        "selected": len(selected_hashes),
         "scan_truncated": bool(content_counts.get("scan_truncated")),
-        "fast_limit": content_counts.get("fast_limit", 0),
+        "fast_limit": fast_limit or 0,
+        "rows": all_rows,
     }
-    if fast_rows is not None:
-        options["coverage_input"]["rows"] = fast_rows
-    if not groups:
+    if not groups and not all_rows:
         return dict(
             code=-1,
             message=ai_content.availability_message(state, content_counts),
@@ -571,6 +586,9 @@ def _prepare_digest(request, payload, preview=False):
             feed_count=0,
             no_content_count=content_counts["no_content"] + content_counts["insufficient_text"] + content_counts["title_only"],
         ), None
+    # Full/fast digests still list matched rows when none of them has readable
+    # text. The empty groups path below records them as content_missing instead
+    # of turning the whole window into an opaque "nothing to summarise" error.
 
     # The manifest is part of the cache identity: the same feeds and window with a
     # different article set must not reuse an answer built from the old set.
@@ -818,16 +836,33 @@ class DigestCancelled(Exception):
 
 
 def _coverage_rows(groups):
-    """Compact story metadata for every matched item in a fast-mode window."""
+    """Snapshot metadata and content state for every matched unique item.
+
+    This is a ledger row, not a claim that the item was submitted. Selection is
+    marked later by the caller. The source excerpt is the feed's own description
+    when it has one; a title is never relabelled as a source summary.
+    """
     rows = []
+    seen = set()
     for group in groups:
         for story in group.get("stories") or []:
             story_hash = getattr(story, "story_hash", "") or ""
-            if not story_hash:
+            if not story_hash or story_hash in seen:
                 continue
-            body = ai_content.normalize_text(ai_content.decode_body(story))[:240].strip()
+            seen.add(story_hash)
+            body, quality = ai_content.readable_body(story)
+            if quality == ai_content.OK and ai_content.is_title_only(story):
+                quality = ai_content.TITLE_ONLY
+            description = ai_content.normalize_text(getattr(story, "story_content", "") or "")[:240].strip()
+            if quality == ai_content.TITLE_ONLY:
+                description = ""
             title = (story.story_title or "").strip()
             date = getattr(story, "story_date", None)
+            excerpt = description
+            excerpt_kind = "description" if excerpt else "none"
+            if not excerpt and body and quality == ai_content.OK:
+                excerpt = body[:240].strip()
+                excerpt_kind = "body"
             rows.append({
                 "hash": story_hash,
                 "story_hash": story_hash,
@@ -836,87 +871,108 @@ def _coverage_rows(groups):
                 "title": title,
                 "permalink": (story.story_permalink or "").strip(),
                 "date": date.isoformat() if date else "",
-                "source_excerpt": body or title,
-                "excerpt_kind": "body" if body else "title",
-                "content_kind": ai_content.story_quality(story),
+                "source_excerpt": excerpt,
+                "excerpt_kind": excerpt_kind,
+                "content_kind": quality,
+                "content_state": quality,
+                "selected": False,
             })
     return rows
 
 
-def _digest_items_and_coverage(groups, result, digest):
-    """Build the v2 per-article list and its transparent coverage ledger.
-
-    Full mode has one item per submitted story. Fast mode lists the whole
-    matched window with ``not_requested`` rows while its coverage ledger keeps
-    the smaller submitted count, so a sample can never look like full coverage.
-    """
+def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
+    """Build one item per matched unique story plus an auditable coverage ledger."""
     opts = digest.options or {}
     mode = opts.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
     summaries = result.get("item_summaries") or {}
     coverage_input = opts.get("coverage_input") or {}
-    items = []
-    submitted = 0
-    if mode == ai_summary.DIGEST_MODE_FAST and isinstance(coverage_input.get("rows"), list):
-        for row in coverage_input["rows"]:
-            item = dict(row)
-            item.update({
-                "ai_summary": "",
-                "status": "not_requested",
-                "batch_id": "",
-            })
-            items.append(item)
-        submitted = int(coverage_input.get("sampled") or 0)
-    elif mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST):
-        for group in groups:
-            for story in group.get("stories") or []:
-                story_hash = getattr(story, "story_hash", "") or ""
-                if not story_hash:
-                    continue
-                row = summaries.get(story_hash) or {}
-                summary = str(row.get("summary") or "").strip()
-                if mode == ai_summary.DIGEST_MODE_FAST:
-                    status = "not_requested"
-                else:
-                    status = ai_summary.ITEM_STATUS_SUMMARIZED if summary else ai_summary.ITEM_STATUS_MISSING
-                body = ai_content.normalize_text(
-                    ai_content.decode_body(story)
-                )[:240].strip()
-                title = (story.story_title or "").strip()
-                date = getattr(story, "story_date", None)
-                items.append({
-                    "hash": story_hash,
-                    "story_hash": story_hash,
-                    "feed_id": group.get("feed_id"),
-                    "feed_title": group.get("title") or "",
-                    "title": title,
-                    "permalink": (story.story_permalink or "").strip(),
-                    "date": date.isoformat() if date else "",
-                    "source_excerpt": body or title,
-                    "excerpt_kind": "body" if body else "title",
-                    "content_kind": ai_content.story_quality(story),
-                    "ai_summary": summary,
-                    "status": status,
-                    "batch_id": row.get("batch_id") or "",
-                })
-        submitted = len(items)
-    validated = sum(1 for item in items if item["status"] == ai_summary.ITEM_STATUS_SUMMARIZED)
+    rows = list(coverage_input.get("rows") or [])
+    if not rows:
+        rows = _coverage_rows(groups)
+        for row in rows:
+            row["selected"] = True
+    batch_results = result.get("batch_results") or []
+    sent_ids = set()
+    for batch in batch_results:
+        sent_ids.update(batch.get("input_ids") or [])
+    failed_ids = set()
+    for batch in batch_results:
+        if batch.get("error"):
+            failed_ids.update(batch.get("input_ids") or [])
     manifest = digest.input_manifest or {}
+    manifest_hashes = set(manifest.get("story_hashes") or []) if isinstance(manifest, dict) else set()
+    selected_hashes = {row["hash"] for row in rows if row.get("selected")}
+    items = []
+    for row in rows:
+        story_hash = row.get("hash") or row.get("story_hash") or ""
+        if not story_hash:
+            continue
+        item = dict(row)
+        summary_row = summaries.get(story_hash) or {}
+        summary = str(summary_row.get("summary") or "").strip()
+        content_state = row.get("content_state") or row.get("content_kind") or ai_content.OK
+        if summary:
+            status = ai_summary.ITEM_STATUS_SUMMARIZED
+        elif mode == ai_summary.DIGEST_MODE_FULL and content_state != ai_content.OK:
+            status = "content_missing"
+        elif not row.get("selected"):
+            status = "not_requested"
+        elif story_hash in failed_ids:
+            status = "failed"
+        elif content_state != ai_content.OK:
+            status = "content_missing"
+        elif story_hash in sent_ids:
+            status = "missing"
+        elif terminal_status == "cancelled":
+            status = "cancelled"
+        else:
+            status = "not_requested"
+        item.update({
+            "ai_summary": summary,
+            "status": status,
+            "batch_id": summary_row.get("batch_id") or "",
+            "content_state": content_state,
+            "selected": bool(row.get("selected")),
+        })
+        items.append(item)
+    valid_hashes = {item["hash"] for item in items if item["status"] == ai_summary.ITEM_STATUS_SUMMARIZED}
+    submitted_hashes = sent_ids or ({item["hash"] for item in items if item["ai_summary"]})
+    submitted_network = len({h for b in batch_results for h in (b.get("input_ids") or []) if b.get("source") != "cache"})
+    submitted_cached = len({h for b in batch_results for h in (b.get("input_ids") or []) if b.get("source") == "cache"})
+    bullets = result.get("bullets") or []
+    cited = set()
+    for bullet in bullets:
+        if isinstance(bullet, dict):
+            cited.update(bullet.get("sources") or [])
     historical = bool(
-        isinstance(manifest, dict) and manifest.get("version")
-        == getattr(ai_inputs, "MANIFEST_VERSION", manifest.get("version"))
-        and manifest.get("story_hashes") is not None
+        selected_hashes and submitted_hashes and selected_hashes <= submitted_hashes
+        and manifest_hashes == selected_hashes
+        and all(isinstance(batch, dict) and batch.get("input_ids") is not None for batch in batch_results)
     )
     coverage = {
-        "matched": int(coverage_input.get("window_matched") or digest.story_count or 0),
+        "raw_window_total": int(coverage_input.get("raw_window_total") or 0),
+        "matched": int(coverage_input.get("matched") or len(items)),
         "listed": len(items),
-        "eligible": int(coverage_input.get("readable") or submitted or 0),
-        "submitted": submitted,
-        "valid": validated,
-        "themes": len(result.get("bullets") or []),
+        "eligible": sum(1 for item in items if item.get("content_state") == ai_content.OK),
+        "selected": len(selected_hashes),
+        "submitted": len(submitted_hashes),
+        "submitted_network": submitted_network,
+        "submitted_cached": submitted_cached,
+        "valid": len(valid_hashes),
+        "themes": len(bullets),
+        "theme_cited_unique": len(cited),
+        "themes_unreferenced": sum(1 for b in bullets if not (isinstance(b, dict) and b.get("sources"))),
+        "not_requested": sum(1 for item in items if item["status"] == "not_requested"),
+        "content_missing": sum(1 for item in items if item["status"] == "content_missing"),
+        "missing": sum(1 for item in items if item["status"] == "missing"),
+        "failed": sum(1 for item in items if item["status"] == "failed"),
+        "cancelled": sum(1 for item in items if item["status"] == "cancelled"),
         "historical_input_verified": historical,
+        "partial": bool(result.get("partial")),
+        "partial_reasons": list(result.get("partial_reasons") or []),
+        "parse_failed": bool(result.get("parse_failed")),
     }
     return items, coverage
-
 
 def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
                     options_extra=None):
@@ -991,10 +1047,23 @@ def with_digest_language(fn):
 def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None, result=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
     groups, _no_content_count = ai_content.filter_groups(groups)
-    if not groups:
+    mode = (digest.options or {}).get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
+    if not groups and not (
+        digest.input_kind == "feed" and mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST)
+    ):
         raise ai_summary.AISummaryError(
             -1, ai_content.no_content_message(ai_content.NO_CONTENT)
         )
+    if not groups and result is None:
+        result = {
+            "overview": "", "bullets": [], "lines": [], "fallback": False,
+            "item_summaries": {}, "batches": 0, "batch_results": [],
+            "partial": False, "partial_reasons": [], "missing_item_ids": [],
+            "parse_failed": False,
+            "sent": {"sent_story_hashes": [], "sent_count": 0, "omitted_count": 0,
+                     "no_content_count": 0, "sent_chars": 0, "truncated": False,
+                     "truncation_reason": ""},
+        }
     if digest.input_kind == "event":
         result = ai_summary.summarize_event(groups, label, key, refresh=refresh, progress=progress)
         sections = [{
@@ -1027,7 +1096,7 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         )
     digest_options = digest.options or {}
     mode = digest_options.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
-    full = mode == ai_summary.DIGEST_MODE_FULL
+    full = mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST)
     if result is None:
         result = ai_summary.summarize_overview(
             groups, label, key, refresh=refresh, progress=progress,
@@ -1051,6 +1120,10 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         if getattr(story, "story_hash", "")
     }
     audit = ai_summary.citation_audit(result.get("bullets") or [], allowed_hashes)
+    audit_sent_ids = sorted({
+        story_id for batch in (result.get("batch_results") or [])
+        for story_id in (batch.get("input_ids") or [])
+    }) or sorted(allowed_hashes)
     sent = result.get("sent") or {
         "sent_count": len(allowed_hashes),
         "sent_story_hashes": sorted(allowed_hashes),
@@ -1068,6 +1141,12 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "digest_mode": mode,
             "coverage": coverage,
             "items": items,
+            "input_audit": {
+                "sent_ids": audit_sent_ids,
+                "batch_results": result.get("batch_results") or [],
+                "partial_reasons": result.get("partial_reasons") or [],
+                "parse_failed": bool(result.get("parse_failed")),
+            },
         },
     )
 
@@ -1494,15 +1573,25 @@ def _client_job_fingerprint(payload):
     """Stable request identity for one client job, ignoring one-time tokens."""
     if not isinstance(payload, dict):
         return ""
-    body = {
-        key: value for key, value in payload.items()
-        if key not in ("client_job_id", "preview_token")
-    }
-    feed_ids = body.get("feed_ids")
+    feed_ids = payload.get("feed_ids")
     if isinstance(feed_ids, list):
-        body["feed_ids"] = sorted({
+        feed_ids = sorted({
             item for item in feed_ids if isinstance(item, int) and not isinstance(item, bool)
         })
+    # Fingerprint the same normalized contract the preview and scheduler use.
+    # Raw options would treat {"depth":"fast"} and {"digest_mode":"fast"} as
+    # different jobs even though both select the same bounded sample.
+    options = _options(payload, len(feed_ids or []))
+    body = {
+        "feed_ids": feed_ids,
+        "options": options,
+        "window_hours": payload.get("window_hours"),
+        "since": payload.get("since"),
+        "until": payload.get("until"),
+        "refresh": bool(payload.get("refresh")),
+        "language": payload.get("language") or options.get("language") or "",
+        "output_language": payload.get("output_language") or "",
+    }
     raw = jsonlib.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 

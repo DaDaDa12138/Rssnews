@@ -126,6 +126,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             this.content_mode = 'rss';
             this.content_request_id += 1;
             this.detail_view.$('.NB-feed-story-content').html(this.story.story_content());
+            if (this.detail_view.apply_story_image_context) this.detail_view.apply_story_image_context();
             this.detail_view.attach_handlers();
             this.set_content_status('');
             this.update_content_mode_ui();
@@ -162,8 +163,18 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     show_fulltext: function () {
         this.detail_view.$('.NB-feed-story-content').html(this.story.original_text());
+        if (this.detail_view.apply_story_image_context) this.detail_view.apply_story_image_context();
         this.detail_view.attach_handlers();
-        this.set_content_status('');
+        var meta = this.story.get('original_text_meta') || {};
+        if (meta.status === 'refresh_failed') {
+            // The saved full text is still the real article; say the refresh failed
+            // instead of presenting stale text as freshly fetched.
+            this.set_content_status(meta.reason ?
+                gettext('Showing saved full text. Refresh failed (%(reason)s).').replace('%(reason)s', meta.reason) :
+                gettext('Showing saved full text. Refresh failed.'));
+        } else {
+            this.set_content_status('');
+        }
         this.update_content_mode_ui();
     },
 

@@ -86,18 +86,26 @@ class R30DigestCoverageTests(DigestBase):
         self.assertEqual(created["status"], "done")
         self.assertEqual(created["digest_mode"], "full")
         self.assertEqual(created["schema_version"], 2)
-        self.assertEqual(created["coverage"], {
-            "matched": 130, "listed": 130, "eligible": 130,
-            "submitted": 130, "valid": 130, "themes": 12,
-            "historical_input_verified": True,
-        })
+        coverage = created["coverage"]
+        self.assertEqual(coverage["matched"], 130)
+        self.assertEqual(coverage["listed"], 130)
+        self.assertEqual(coverage["eligible"], 130)
+        self.assertEqual(coverage["selected"], 130)
+        self.assertEqual(coverage["submitted"], 130)
+        self.assertEqual(coverage["valid"], 130)
+        self.assertEqual(coverage["themes"], 12)
+        self.assertEqual(coverage["not_requested"], 0)
+        self.assertEqual(coverage["content_missing"], 0)
+        self.assertTrue(coverage["historical_input_verified"])
         self.assertEqual(len(created["items"]), 130)
         self.assertTrue(all(item["status"] == "summarized" for item in created["items"]))
         self.assertTrue(all(item["ai_summary"] for item in created["items"]))
         self.assertTrue(all(item["title"].startswith("Article ") for item in created["items"]))
         self.assertTrue(all(item["permalink"] is not None for item in created["items"]))
         self.assertEqual(len(created["bullets"]), 12)
-        self.assertEqual(len(calls), 5)  # four chunks + one merge
+        limit, _ = ai_summary._digest_batch_limits()
+        expected_calls = (130 + limit - 1) // limit + 1
+        self.assertEqual(len(calls), expected_calls)
 
         detail = json.loads(self.client.get("/reader/ai/digest/%s" % created["digest_id"]).content)["digest"]
         self.assertEqual(detail["coverage"]["submitted"], 130)
@@ -118,31 +126,33 @@ class R30DigestCoverageTests(DigestBase):
                 patch.object(ai_summary, "call_model", side_effect=self._full_fake(calls)):
             again = self.post("/reader/ai/digest", payload)
         self.assertEqual(again["code"], 1)
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), expected_calls)
         self.assertEqual(again["coverage"]["submitted"], 130)
 
     def test_fast_mode_is_bounded_and_reports_full_window(self):
         self._stories(70)
         calls = []
         payload = {"feed_ids": [self.feed_a.pk], "window_hours": 24,
-                   "options": {"unread_only": False, "depth": "fast"}}
+                   "options": {"unread_only": False, "digest_mode": "fast"}}
         with patch("apps.reader.views.ai_digest.SYNC_STORY_LIMIT", 200), \
-                patch.object(ai_summary, "call_model",
-                             side_effect=lambda *a, **k: (calls.append(1) or "• Fast point\nAlpha: line")):
+                patch.object(ai_summary, "call_model", side_effect=self._full_fake(calls)):
             created = self.post("/reader/ai/digest", payload)
         self.assertEqual(created["code"], 1)
         self.assertEqual(created["digest_mode"], "fast")
-        self.assertEqual(len(calls), 1)
+        limit, _ = ai_summary._digest_batch_limits()
+        expected_calls = (24 + limit - 1) // limit + 1
+        self.assertEqual(len(calls), expected_calls)
         self.assertEqual(len(created["items"]), 70)
-        self.assertEqual({item["status"] for item in created["items"]}, {"not_requested"})
-        self.assertTrue(all(item["ai_summary"] == "" for item in created["items"]))
-        self.assertTrue(all(item["title"].startswith("Article ") for item in created["items"]))
+        self.assertEqual(len([i for i in created["items"] if i["status"] == "summarized"]), 24)
+        self.assertEqual(len([i for i in created["items"] if i["status"] == "not_requested"]), 46)
+        self.assertTrue(all(item["ai_summary"] for item in created["items"] if item["status"] == "summarized"))
+        self.assertTrue(all(item["ai_summary"] == "" for item in created["items"] if item["status"] == "not_requested"))
         self.assertEqual(created["coverage"]["matched"], 70)
         self.assertEqual(created["coverage"]["listed"], 70)
-        self.assertEqual(created["coverage"]["eligible"], 70)
+        self.assertEqual(created["coverage"]["selected"], 24)
         self.assertEqual(created["coverage"]["submitted"], 24)
-        self.assertEqual(created["coverage"]["valid"], 0)
-        self.assertEqual(created["coverage"]["themes"], 1)
+        self.assertEqual(created["coverage"]["valid"], 24)
+        self.assertEqual(created["coverage"]["not_requested"], 46)
         detail = json.loads(self.client.get("/reader/ai/digest/%s" % created["digest_id"]).content)["digest"]
         self.assertEqual(len(detail["items"]), 70)
         self.assertEqual(detail["coverage"]["submitted"], 24)

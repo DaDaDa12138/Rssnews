@@ -20,8 +20,45 @@
         inset-block-start: 56px;
     }
 
-    #NB-splash > .NB-home {
-        margin-inline: var(--nb-space-4);
+    body:not(.NB-show-reader):has(#NB-home) #NB-splash {
+        inset-inline-start: var(--nb-rail-w);
+        margin-inline-start: 0;
+        padding: 20px clamp(18px, 3vw, 40px) 48px;
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) #NB-splash > .NB-home {
+        margin-inline: auto;
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) .left-pane {
+        display: none;
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) .NB-home-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) .NB-splash-modules {
+        display: block;
+        max-width: var(--nb-content-max);
+        margin: 0 auto;
+        padding: 20px 0 48px;
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) .NB-modules-center,
+    body:not(.NB-show-reader):has(#NB-home) .NB-account-wide {
+        width: 100%;
+        margin-top: 20px;
+    }
+
+    body:not(.NB-show-reader):has(#NB-home) .NB-account-wide:not(:has(.NB-dashboard-river)) {
+        display: none;
+    }
+
+    /* The dashboard sits above the reader panes; their resize rails must not draw
+       through the reading overview. */
+    body:not(.NB-show-reader):has(#NB-home) .NB-pane-resizer-x {
+        display: none;
     }
 
     body.NB-rail-collapsed {
@@ -198,7 +235,7 @@
 
     body.NB-rail-collapsed .NB-rail-group-label,
     body.NB-rail-collapsed .NB-rail-label,
-    body.NB-rail-collapsed .NB-rail-badge {
+    body.NB-rail-collapsed #NB-rail .NB-rail-badge {
         display: none;
     }
 
@@ -232,8 +269,11 @@
 
 /* ---- Shared shell and top bar ------------------------------------------ */
 .NB-app-topbar {
+    box-sizing: border-box;
+    height: 56px;
     min-height: 56px;
     padding-inline: clamp(16px, 3vw, 32px);
+    border-bottom: 1px solid var(--nb-border);
     background: var(--nb-surface);
 }
 
@@ -531,7 +571,7 @@
     }
 }
 
-@container story-titles (min-width: 560px) {
+@container story-titles (min-width: 600px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
@@ -539,7 +579,7 @@
     }
 }
 
-@container story-titles (min-width: 800px) {
+@container story-titles (min-width: 860px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px;
@@ -547,13 +587,13 @@
     }
 }
 
-@container story-titles (min-width: 1100px) {
+@container story-titles (min-width: 1160px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-@container story-titles (min-width: 1400px) {
+@container story-titles (min-width: 1460px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 20px;
@@ -561,7 +601,7 @@
     }
 }
 
-@container story-titles (min-width: 1700px) {
+@container story-titles (min-width: 1760px) {
     #story_titles.NB-layout-grid > .NB-story-titles {
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
@@ -645,12 +685,58 @@
     text-overflow: ellipsis;
 }
 
-#story_titles.NB-layout-grid .NB-grid-card-actions {
-    position: absolute;
-    z-index: 2;
-    top: 8px;
-    inset-inline-end: 8px;
+#story_titles.NB-layout-grid .NB-grid-card-footer {
+    min-height: 40px;
+    gap: 8px;
+    padding: 4px 10px 4px 15px;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-meta {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
     gap: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-actions {
+    position: static;
+    top: auto;
+    inset-inline-end: auto;
+    z-index: 2;
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-action {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: var(--nb-radius-sm);
+    background: transparent;
+    color: var(--nb-text-2);
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-action:hover {
+    background: var(--nb-surface-2);
+    color: var(--nb-accent);
+}
+
+#story_titles.NB-layout-grid .NB-grid-card-icon-read {
+    -webkit-mask: url('/media/embed/icons/nouns/mark-read.svg') no-repeat center / 16px 16px;
+    mask: url('/media/embed/icons/nouns/mark-read.svg') no-repeat center / 16px 16px;
 }
 
 #story_titles.NB-layout-grid .NB-grid-card-action {
@@ -659,6 +745,14 @@
     border-radius: var(--nb-radius-sm);
     background: color-mix(in srgb, var(--nb-surface) 90%, transparent);
     backdrop-filter: blur(6px);
+}
+
+.NB-preference-manage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    max-width: 430px;
 }
 
 /* ---- AI summary workspace ---------------------------------------------- */
@@ -703,9 +797,17 @@
 }
 
 .NB-digest-title {
-    font-size: 21px;
+    font-size: 24px;
     font-weight: 600;
     letter-spacing: -.015em;
+}
+
+.NB-digest-config-toggle {
+    display: none;
+}
+
+.NB-digest-running .NB-digest-config-toggle {
+    display: inline-flex;
 }
 
 .NB-digest-controls {
@@ -738,6 +840,51 @@
     background: var(--nb-surface);
     color: var(--nb-text-2);
     cursor: pointer;
+}
+
+.NB-digest-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+}
+
+.NB-digest-setup-selected {
+    margin: 0;
+    color: var(--nb-text-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-digest-setup-range {
+    margin: 4px 0 0;
+    color: var(--nb-text-2);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.NB-digest-setup-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.NB-digest-running .NB-digest-setup {
+    display: none;
+}
+
+.NB-digest-running.NB-digest-config-open .NB-digest-setup {
+    display: flex;
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-setup {
+    display: none;
 }
 
 .NB-digest-body {
@@ -821,6 +968,51 @@
 
 .NB-digest-page .NB-digest-history.NB-hidden {
     display: none;
+}
+
+.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-result {
+    display: block;
+}
+
+.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-history {
+    display: none;
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-picker,
+.NB-digest-page.NB-digest-history-mode .NB-digest-setup,
+.NB-digest-page.NB-digest-history-mode .NB-digest-controls {
+    display: none;
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-body {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.NB-digest-page.NB-digest-history-mode .NB-digest-main {
+    max-width: 1040px;
+}
+
+.NB-digest-page.NB-digest-history-detail .NB-digest-picker,
+.NB-digest-page.NB-digest-history-detail .NB-digest-controls {
+    display: none;
+}
+
+.NB-digest-source-analyze {
+    margin-top: 12px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.NB-digest-source-analyze:hover {
+    color: var(--nb-text);
+    border-color: var(--nb-accent);
 }
 
 .NB-digest-history-head {
@@ -927,16 +1119,10 @@
     }
 }
 
-.NB-preference-manage-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
-    max-width: 430px;
-}
-
-/* The dashboard sits above the reader panes; their resize rails must not draw
-   through the reading overview. */
-body:has(#NB-home) .NB-pane-resizer-x {
-    display: none;
+/* Narrow desktop/tablet toolbar: the search icon owns the slot; the
+   workspace link moves to the search panel so it cannot overlap the icon. */
+@media (max-width: 1039px) {
+    #story_taskbar .NB-toolbar-search-workspace {
+        display: none;
+    }
 }

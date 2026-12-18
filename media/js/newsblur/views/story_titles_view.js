@@ -52,6 +52,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var collection = this.collection;
         var story_layout = this.options.override_layout ||
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        if (story_layout == 'grid' && collection && collection.each) {
+            collection.each(function (story) {
+                if (story.get('selected')) story.set('selected', false, { silent: true });
+            });
+        }
         var on_dashboard = this.options.on_dashboard;
         var on_discover_feed = this.options.on_discover_feed;
         var on_discover_story = this.options.on_discover_story;
@@ -80,6 +85,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             return story.el;
         });
         this.$el.html($stories);
+        if (story_layout == 'grid') {
+            this.$el.find('.NB-selected').removeClass('NB-selected');
+            this.$story_titles.find('.NB-selected').removeClass('NB-selected');
+        }
         // console.log(['Rendered story titles', this.$el, $stories]);
         this.end_loading();
         this.fill_out();

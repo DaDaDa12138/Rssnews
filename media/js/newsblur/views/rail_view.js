@@ -229,14 +229,19 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
 
     set_badge: function (name, count) {
         var $badge = this.$('.NB-rail-badge[data-rail-badge="' + name + '"]');
+        var $item = $badge.closest('.NB-rail-item');
+        if (!$item.data('base-label')) $item.data('base-label', $item.attr('aria-label') || '');
 
         if (!count) {
             $badge.addClass('NB-hidden').text('');
+            $item.attr('aria-label', $item.data('base-label'));
             return;
         }
 
         // The count is a caption under the glyph, so it never covers the icon and
-        // any number of digits fits. media/js/newsblur/views/rail_view.js
+        // any number of digits fits. Keep the real count in the accessible name
+        // even when the visual badge is hidden in the collapsed rail.
         $badge.removeClass('NB-hidden').text(count);
+        $item.attr('aria-label', $item.data('base-label') + ' (' + count + ')');
     }
 });

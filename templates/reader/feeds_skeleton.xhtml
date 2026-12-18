@@ -17,8 +17,8 @@ reader panes. Icons come from media/img/icons/nouns/.
             <div class="NB-feeds-header-user">
                 {# feeds_skeleton.xhtml: dir="auto" isolates the username for RTL and LTR interfaces. #}
                 <div class="NB-feeds-header-user-name" dir="auto">{{ user.username }}</div>
-                <div class="NB-feeds-header-collapse-sidebar" role="button">
-                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
+                <div class="NB-feeds-header-collapse-sidebar" role="button" aria-label="{% trans 'Collapse sidebar' %}">
+                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg" alt="">
                 </div>
                 <div class="NB-feeds-header-dashboard"></div>
             </div>
@@ -41,7 +41,7 @@ reader panes. Icons come from media/img/icons/nouns/.
 
                     <div class="NB-feeds-header-container NB-feeds-header-tryfeed-container NB-sticky-sidebar-section">
                         <div class="NB-feeds-header NB-feeds-header-tryfeed">
-                            <img class="NB-feeds-header-icon" src="" />
+                            <img class="NB-feeds-header-icon" src="" alt="" />
                             <div class="NB-feeds-header-title"></div>
                         </div>
                     </div>
@@ -49,7 +49,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                     <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-infrequent-container">
                         <div class="NB-feeds-header NB-feeds-header-river-infrequent NB-empty" role="link">
                             <div class="NB-feeds-header-count unread_count"></div>
-                            <img class="NB-feeds-header-icon" src="" />
+                            <img class="NB-feeds-header-icon" src="" alt="" />
                             <div class="NB-feeds-header-title">
                                 {% trans "Infrequent Site Stories" %}
                             </div>
@@ -62,7 +62,7 @@ reader panes. Icons come from media/img/icons/nouns/.
 
                 <div class="NB-feeds-header-container NB-feeds-header-read-container NB-hidden NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-read" role="link">
-                        <img class="NB-feeds-header-icon" src="" />
+                        <img class="NB-feeds-header-icon" src="" alt="" />
                         <div class="NB-feeds-header-title">
                             {% trans "Read Stories" %}
                         </div>
@@ -72,7 +72,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                 <div class="NB-feeds-header-container NB-feeds-header-starred-container NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-starred NB-empty" role="link">
                         <div class="NB-feeds-header-count feed_counts_floater unread_count"></div>
-                        <img class="NB-feeds-header-icon" src="" />
+                        <img class="NB-feeds-header-icon" src="" alt="" />
                         <div class="NB-feedlist-collapse-icon"></div>
                         <div class="NB-feeds-header-title">
                             {% trans "Saved Stories" %}
@@ -141,7 +141,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                             <div class="NB-callout-arrow"></div>
                         </div>
                     </div>
-                    <div class="NB-task-button NB-task-manage NB-disabled" role="button">
+                    <div class="NB-task-button NB-task-manage NB-disabled" role="button" aria-label="{% trans 'Manage' %}">
                         <div class="NB-task-image"></div>
                     </div>
                     {# feeds_skeleton.xhtml: the manage menu buries Logout under Account, so the sidebar gets a one-click way out. #}
@@ -154,7 +154,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                     </button>
                     <div class="NB-taskbar-intelligence">
                         <div class="NB-intelligence-slider">
-                            <ul class="segmented-control">
+                            <ul class="segmented-control" role="presentation">
                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-red" role="button">
                                     {% trans "All" %}
                                 </li>
@@ -191,15 +191,15 @@ reader panes. Icons come from media/img/icons/nouns/.
                 <div class="NB-toolbar-sidebar-toggle-image"></div>
             </div>
 
-            <ul class="segmented-control NB-taskbar NB-taskbar-nav">
-                <li class="NB-taskbar-button NB-task-story-previous" role="button">
+            <ul class="segmented-control NB-taskbar NB-taskbar-nav" role="presentation">
+                <li class="NB-taskbar-button NB-task-story-previous" role="button" aria-label="{% trans 'Previous story' %}">
                     <div class="NB-task-image"></div>
                 </li>
-                <li class="NB-taskbar-button NB-task-story-next-unread NB-task-story-next-positive NB-tipsy" tipsy-title="{% trans 'Next unread' %}" role="button">
+                <li class="NB-taskbar-button NB-task-story-next-unread NB-task-story-next-positive NB-tipsy" tipsy-title="{% trans 'Next unread' %}" role="button" aria-label="{% trans 'Next unread' %}">
                     <div class="NB-task-image"></div>
                     <span class="NB-task-title">{% trans "Next unread" %}</span>
                 </li>
-                <li class="NB-taskbar-button NB-task-story-next" role="button">
+                <li class="NB-taskbar-button NB-task-story-next" role="button" aria-label="{% trans 'Next story' %}">
                     <div class="NB-task-image"></div>
                 </li>
             </ul>
@@ -402,7 +402,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                     </div>
                 </div>
                 <div class="NB-story-pane-container">
-                    <iframe id="feed_iframe" class="NB-feed-iframe"></iframe>
+                    <iframe id="feed_iframe" class="NB-feed-iframe" title="{% trans 'Feed original view' %}"></iframe>
                     <div class="NB-feed-story-view NB-view-hidden">
                         <div class="NB-feed-stories-container">
                             <div class="NB-feed-story-view-header NB-feedbar"></div>
@@ -413,7 +413,7 @@ reader panes. Icons come from media/img/icons/nouns/.
                         <div class="NB-text-view-detail"></div>
                     </div>
                     <div class="NB-story-view">
-                        <iframe id="story_iframe" class="NB-story-iframe" sandbox="allow-scripts"></iframe>
+                        <iframe id="story_iframe" class="NB-story-iframe" title="{% trans 'Story original view' %}" sandbox="allow-scripts"></iframe>
                     </div>
                 </div>
             </div>

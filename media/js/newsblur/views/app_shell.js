@@ -90,16 +90,25 @@
         markActive: function () {
             var path = window.location.pathname;
             var section = null;
-            if (path === '/' || path === '') {
+            var rootPath = path.replace(/reader\/?$/, '');
+            if (rootPath === '/' || rootPath === '') {
                 section = 'dashboard';
+            } else if (path.indexOf('/saved/knowledge') === 0) {
+                section = 'knowledge';
+            } else if (path.indexOf('/saved') === 0) {
+                section = 'saved';
+            } else if (path === '/folder/everything') {
+                section = 'all';
+            } else if (path.indexOf('/search') === 0) {
+                var params = new URLSearchParams(window.location.search);
+                section = params.get('research') === 'history' ? 'research'
+                    : (params.get('topics') === '1' ? 'topics' : 'search');
             } else if (path.indexOf('/briefs') !== -1 || path.indexOf('/ai/brief/') !== -1) {
                 section = 'briefs';
-            } else if (path.indexOf('/saved') !== -1) {
-                section = 'saved';
-            } else if (path.indexOf('/all') !== -1 || path.indexOf('/folder/everything') !== -1) {
-                section = 'all';
             } else if (path.indexOf('/digest') !== -1) {
                 section = 'digest';
+            } else if (path.indexOf('/add') === 0) {
+                section = 'add';
             }
             $('#NB-rail .NB-rail-item').removeClass('NB-active').removeAttr('aria-current');
             if (section) {

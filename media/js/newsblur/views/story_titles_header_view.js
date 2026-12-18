@@ -79,7 +79,7 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             $view = $(_.template('\
                 <div class="NB-folder NB-no-hover NB-folder-<%= all_stories ? "river" : "fake" %>">\
                     <div class="NB-feedbar-mark-feed-read-container">\
-                        <div class="NB-feedbar-mark-feed-read"><div class="NB-icon"></div></div>\
+                        <div class="NB-feedbar-mark-feed-read" role="button" aria-label="<%- gettext("Mark folder as read") %>"><div class="NB-icon"></div></div>\
                         <div class="NB-feedbar-mark-feed-read-time" data-days="1">1d</div>\
                         <div class="NB-feedbar-mark-feed-read-time" data-days="3">3d</div>\
                         <div class="NB-feedbar-mark-feed-read-time" data-days="7">7d</div>\

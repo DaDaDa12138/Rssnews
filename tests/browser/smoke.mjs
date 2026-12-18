@@ -879,12 +879,12 @@ if (process.env.SMOKE_R19_STREAM === '1') {
         digestId: result && result.id,
         sent: result && result.options && result.options.sent,
         audit: result && result.options && result.options.citation_audit,
-        active: localStorage.getItem('nb-digest-active-job'),
+        active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
         status: document.querySelector('.NB-digest-status').innerText,
       };
     })()`);
     assert(completed.streamed, 'live stream text was never rendered');
-    assert(/Completed/.test(completed.state), 'the digest did not finish: ' + completed.state);
+    assert(/Completed|已完成/.test(completed.state), 'the digest did not finish: ' + completed.state);
     assert(completed.digestId, 'the digest id is missing');
     assert(completed.sent && completed.sent.sent_count > 0, 'streamed digest did not persist sent stories');
     assert(completed.audit, 'streamed digest did not persist citation audit');
@@ -905,9 +905,9 @@ if (process.env.SMOKE_R19_STREAM === '1') {
     const resumed = await browser.evaluate(`(() => ({
       status: document.querySelector('.NB-digest-status').innerText,
       state: document.querySelector('.NB-digest-state').innerText,
-      active: localStorage.getItem('nb-digest-active-job'),
+      active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
     }))()`);
-    assert(/Completed/.test(resumed.state), 'the resumed digest did not finish: ' + resumed.state);
+    assert(/Completed|已完成/.test(resumed.state), 'the resumed digest did not finish: ' + resumed.state);
     assert(resumed.active === null, 'the resumed job left active state behind');
 
     await startDigestGeneration(browser, 72);
@@ -916,15 +916,15 @@ if (process.env.SMOKE_R19_STREAM === '1') {
       describe: 'the streaming digest before cancel',
     });
     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
-    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled/i.test(document.querySelector(".NB-digest-status").innerText)', {
+    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled|已取消/i.test(document.querySelector(".NB-digest-status").innerText)', {
       describe: 'the cancelled digest status',
       timeout: 15000,
     });
     const cancelled = await browser.evaluate(`(() => ({
       status: document.querySelector('.NB-digest-status').innerText,
-      active: localStorage.getItem('nb-digest-active-job'),
+      active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
     }))()`);
-    assert(/cancelled/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);
+    assert(/cancelled|已取消/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);
     assert(cancelled.active === null, 'cancel left the active job behind');
   });
 }
@@ -1094,7 +1094,7 @@ if (process.env.SMOKE_R20 === '1') {
       mode: document.querySelector('.NB-digest-mode-chip') && document.querySelector('.NB-digest-mode-chip').innerText,
       running: Boolean(document.querySelector('.NB-digest-running')),
     }))()`);
-    assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
+    assert(/Completed|已完成/.test(result.state), 'the fast digest did not complete: ' + result.state);
     assert(/Fast overview|快速概览/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
     assert(!result.running, 'the running state was not cleared after completion');
   });

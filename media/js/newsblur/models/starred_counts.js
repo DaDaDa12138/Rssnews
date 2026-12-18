@@ -3,7 +3,7 @@ NEWSBLUR.Models.StarredFeed = Backbone.Model.extend({
     initialize: function () {
         this.set('feed_title', this.get('tag'));
         if (this.get('is_highlights')) {
-            this.set('feed_title', "Highlights");
+            this.set('feed_title', gettext("Highlights"));
         }
         this.views = [];
     },

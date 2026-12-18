@@ -101,6 +101,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-event-ai": "analyze_event",
         "click .NB-event-ask": "ask_event",
         "click .NB-grid-card-save": "click_save",
+        "click .NB-grid-card-read": "click_read",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
         "mouseenter .NB-story-title": "mouseenter_manage_icon",
@@ -150,7 +151,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor)) template_name = "list_template";;
         if (this.options.is_grid) template_name = "grid_template";
         if (this.options.is_magazine) template_name = "magazine_template";
-        if (this.options.is_list || this.options.is_grid || this.options.is_magazine) {
+        // Grid browsing is a card-only surface: selection must never replace a
+        // card with the legacy inline detail row. Article bodies open in
+        // GridReaderView instead (R26-GRID-PURE).
+        if (this.options.is_list || this.options.is_magazine) {
             if (this.model.get('selected')) template_name = "list_template";
         }
 
@@ -174,6 +178,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.$st = this.$(".NB-story-title");
         this.render_event_link();
         this.toggle_classes();
+        if (this.options.is_grid) {
+            this.$el.removeClass('NB-selected');
+            if (this.$st) this.$st.removeClass('NB-selected');
+        }
         this.toggle_read_status();
         this.color_feedbar();
         this.color_feed_name();
@@ -543,11 +551,6 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 </div>\
             <% } %>\
             <span class="NB-grid-card-unread"></span>\
-            <div class="NB-grid-card-actions">\
-                <button type="button" class="NB-grid-card-action NB-grid-card-save" title="<%= gettext("Save story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-save"></span></button>\
-                <button type="button" class="NB-grid-card-action NB-grid-card-train" title="<%= gettext("Train this story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-train"></span></button>\
-                <button type="button" class="NB-grid-card-action NB-grid-card-more" title="<%= gettext("More actions") %>"><span class="NB-grid-card-icon NB-grid-card-icon-more"></span></button>\
-            </div>\
             <div class="NB-grid-card-body">\
                 <% if (card_feed) { %>\
                     <div class="NB-story-feed">\
@@ -566,11 +569,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 </a>\
             </div>\
             <div class="NB-storytitles-grid-bottom NB-grid-card-footer">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
+                <span class="NB-grid-card-meta">\
+                    <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
+                    <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
+                </span>\
+                <div class="NB-grid-card-actions">\
+                    <button type="button" class="NB-grid-card-action NB-grid-card-save" title="<%= gettext("Save story") %>" aria-label="<%= gettext("Save story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-save" aria-hidden="true"></span></button>\
+                    <button type="button" class="NB-grid-card-action NB-grid-card-read" title="<%= story.get("read_status") ? gettext("Mark as unread") : gettext("Mark as read") %>" aria-label="<%= story.get("read_status") ? gettext("Mark as unread") : gettext("Mark as read") %>"><span class="NB-grid-card-icon NB-grid-card-icon-read" aria-hidden="true"></span></button>\
+                    <button type="button" class="NB-grid-card-action NB-grid-card-train" title="<%= gettext("Train this story") %>" aria-label="<%= gettext("Train this story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-train" aria-hidden="true"></span></button>\
+                    <button type="button" class="NB-grid-card-action NB-grid-card-more" title="<%= gettext("More actions") %>" aria-label="<%= gettext("More actions") %>"><span class="NB-grid-card-icon NB-grid-card-icon-more" aria-hidden="true"></span></button>\
+                </div>\
             </div>\
         </div>\
-        <div class="NB-story-detail"></div>\
     '),
 
     magazine_template: _.template('\
@@ -923,6 +933,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     toggle_read_status: function (model, read_status, options) {
         options = options || {};
         this.$st.toggleClass('read', !!this.model.get('read_status'));
+        if (this.options.is_grid) {
+            var read_label = this.model.get('read_status') ? gettext('Mark as unread') : gettext('Mark as read');
+            this.$('.NB-grid-card-read').attr({ title: read_label, 'aria-label': read_label });
+        }
 
         if (options.error_marking_unread) {
             var pane_alignment = NEWSBLUR.assets.preference('story_pane_anchor');
@@ -952,13 +966,23 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     toggle_selected: function (model, selected, options) {
         var story_layout = this.options.override_layout ||
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
-        if (this.options.is_grid) this.render();
+        if (this.options.is_grid) {
+            // Grid is a card-only surface. Selection belongs to the overlay
+            // reader, never to an inline row or a spanning selected card.
+            this.$el.removeClass('NB-selected');
+            if (this.$st) this.$st.removeClass('NB-selected');
+            this.destroy_inline_story_detail();
+            this.render();
+            this.$el.removeClass('NB-selected');
+            if (this.$st) this.$st.removeClass('NB-selected');
+            return;
+        }
 
         this.$st.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
 
         if (!!this.model.get('selected')) {
-            if (_.contains(['list', 'grid'], story_layout)) {
+            if (_.contains(['list'], story_layout)) {
                 this.render_inline_story_detail();
             } else if (_.contains(['magazine'], story_layout)) {
                 this.render_magazine_story_detail();
@@ -1048,9 +1072,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if ($(e.target).closest('.NB-grid-card-actions, .NB-story-manage-icon, .NB-storytitles-star, .NB-storytitles-sentiment').length) {
             return;
         }
-        // The rendered card, not the view option, decides: a story that is
-        // already selected renders as a list row inside a grid, and that row
-        // must keep the old reading-pane behaviour.
+        // Grid cards always open the overlay; even a previously selected story
+        // still renders as a card (R26-GRID-PURE).
         if (!$(e.target).closest('.NB-grid-card').length) return this.select_story(e);
         e.preventDefault();
         e.stopPropagation();
@@ -1067,6 +1090,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         e.preventDefault();
         e.stopPropagation();
         this.model.toggle_starred();
+    },
+
+    click_read: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.model.get('read_status')) {
+            NEWSBLUR.assets.stories.mark_unread(this.model);
+        } else {
+            NEWSBLUR.assets.stories.mark_read(this.model, { skip_delay: true });
+        }
     },
 
     click_train: function (e) {

@@ -2868,7 +2868,7 @@ body.NB-dark .NB-sidebar {
  * the river title, both at class-only specificity.
  * ------------------------------------------------------------------------ */
 
-#NB-splash {
+body:not(:has(#NB-home)) #NB-splash {
     inset-inline-start: calc(var(--nb-rail-w) + var(--nb-feed-pane-w, 264px)) !important;
     margin-inline-start: 0 !important;
     padding-inline: 0 !important;

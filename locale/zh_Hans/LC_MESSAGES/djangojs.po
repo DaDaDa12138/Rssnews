@@ -8988,3 +8988,117 @@ msgstr "管理"
 
 msgid "Manage sites, statistics, filters and keyboard shortcuts"
 msgstr "管理网站、统计、过滤器与键盘快捷键"
+
+msgid "24h"
+msgstr "24小时"
+
+msgid "3d"
+msgstr "3天"
+
+msgid "7d"
+msgstr "7天"
+
+msgid "14d"
+msgstr "14天"
+
+msgid "30d"
+msgstr "30天"
+
+msgid "Stop generating"
+msgstr "停止生成"
+
+msgid "Previewing…"
+msgstr "预览中…"
+
+msgid "Brief settings"
+msgstr "摘要设置"
+
+msgid "Analyze this source"
+msgstr "分析此来源"
+
+msgid "Open a saved digest before analysing a source."
+msgstr "请先打开已保存的摘要，再分析来源。"
+
+msgid "This requests a separate AI summary for this source. It may use another model request and budget. Continue?"
+msgstr "这将为该来源单独请求一份 AI 摘要，可能产生额外模型请求与预算消耗。是否继续？"
+
+msgid "Back to history"
+msgstr "返回历史"
+
+msgid "No chart data is available yet."
+msgstr "暂无图表数据。"
+
+msgid "Window: %(start)s – %(end)s (%(tz)s). Generation reads the feeds at that moment and does not mark stories read."
+msgstr "时间范围：%(start)s – %(end)s（%(tz)s）。生成时会读取当时的订阅内容，不会将文章标记为已读。"
+
+msgid "Select visible"
+msgstr "选择可见项"
+
+msgid "Clear visible"
+msgstr "清除可见项"
+
+msgid "Coverage"
+msgstr "覆盖情况"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "local time"
+msgstr "本地时间"
+
+msgid "Completed"
+msgstr "已完成"
+
+msgid "Partial"
+msgstr "部分完成"
+
+msgid "Finalizing"
+msgstr "收尾中"
+
+msgid "Cancelling"
+msgstr "取消中"
+
+msgid "Sources (%(count)s)"
+msgstr "来源（%(count)s）"
+
+msgid "%(count)s digests"
+msgstr "%(count)s 份摘要"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Partial result — the model reached its output limit. The summary is readable but not complete."
+msgstr "部分结果——模型达到输出上限。摘要可阅读，但不完整。"
+
+msgid "Generation cancelled. This is the text saved before cancellation; it is not a complete digest."
+msgstr "生成已取消。这是取消前保存的文本，不是完整摘要。"
+
+msgid "Generation cancelled. No summary was saved."
+msgstr "生成已取消，未保存摘要。"
+
+msgid "Generation failed. No summary was saved."
+msgstr "生成失败，未保存摘要。"
+
+msgid "Estimated to send"
+msgstr "预计发送"
+
+msgid "Include folder %(folder)s"
+msgstr "包含文件夹 %(folder)s"
+
+msgid "Include %(feed)s"
+msgstr "包含 %(feed)s"
+
+msgid "Feed original view"
+msgstr "订阅源原始视图"
+
+msgid "Story original view"
+msgstr "文章原始视图"
+
+msgid "Preview expired. Preview the selection again."
+msgstr "预览已过期，请重新预览所选内容。"
+
+msgid "Waiting for the task to be confirmed before stopping…"
+msgstr "正在等待任务确认后停止…"
+
+msgid "Highlights"
+msgstr "高亮"

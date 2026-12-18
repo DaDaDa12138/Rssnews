@@ -57,11 +57,6 @@
     min-width: 0;
 }
 
-/* A selected card takes the whole row so its inline story stays readable. */
-#story_titles.NB-layout-grid .NB-story-title-container.NB-selected {
-    grid-column: 1 / -1;
-}
-
 /* ================ */
 /* = Card heights = */
 /* ================ */

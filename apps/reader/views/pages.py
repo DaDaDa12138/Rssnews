@@ -50,6 +50,8 @@ def dashboard(request, **kwargs):
     user = request.user
     custom_styling = MCustomStyling.get_user(user.pk)
     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
+    dashboard_rivers_left = [r for r in dashboard_rivers if r.river_side == "left"]
+    dashboard_rivers_right = [r for r in dashboard_rivers if r.river_side == "right"]
     preferences = json.decode(user.profile.preferences)
 
     subscriptions = UserSubscription.objects.filter(user=user, active=True)
@@ -84,6 +86,8 @@ def dashboard(request, **kwargs):
         "preferences": preferences,
         "custom_styling": custom_styling,
         "dashboard_rivers": dashboard_rivers,
+        "dashboard_rivers_left": dashboard_rivers_left,
+        "dashboard_rivers_right": dashboard_rivers_right,
         "account_images": list(range(1, 4)),
         "debug": settings.DEBUG,
         "debug_assets": settings.DEBUG_ASSETS,

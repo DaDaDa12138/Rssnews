@@ -88,7 +88,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
           </div>\
           <% if (type == "story") { %>\
               <div class="NB-feedbar-mark-feed-read-container">\
-                   <div class="NB-feedbar-mark-feed-read" role="button"><div class="NB-icon"></div></div>\
+                   <div class="NB-feedbar-mark-feed-read" role="button" aria-label="<%- gettext("Mark all as read") %>"><div class="NB-icon"></div></div>\
                    <div class="NB-feedbar-mark-feed-read-time" data-days="1" role="button">1d</div>\
                    <div class="NB-feedbar-mark-feed-read-time" data-days="3" role="button">3d</div>\
                    <div class="NB-feedbar-mark-feed-read-time" data-days="7" role="button">7d</div>\

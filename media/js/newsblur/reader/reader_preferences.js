@@ -32,8 +32,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         this.$modal.on('click', '.NB-preference-manage-action', function(e) {
             e.preventDefault();
             var action = $(this).attr('data-manage-action');
-            $.modal.close();
-            _.defer(function() {
+            $.modal.close(function() {
                 var reader = NEWSBLUR.reader;
                 if (!reader) return;
                 if (action === 'statistics') {

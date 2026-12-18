@@ -2376,6 +2376,27 @@
             this.set_correct_story_view_for_feed();
             this.apply_resizable_layout({ right_side: true });
 
+            // Entering grid: clear the legacy reading selection and inline detail
+            // before painting cards. GridReaderView owns article reading.
+            if (story_layout == 'grid') {
+                if (this.active_story) {
+                    this.active_story.set('selected', false, { silent: true });
+                    if (this.active_story.story_title_view) {
+                        this.active_story.story_title_view.toggle_selected(this.active_story, false);
+                    }
+                }
+                // Selection is shared by the list and reading panes. Clear every
+                // selected model, not only active_story, so no legacy row can
+                // survive the grid render (R26-GRID-PURE).
+                if (NEWSBLUR.assets && NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.each) {
+                    NEWSBLUR.assets.stories.each(function (story) {
+                        if (story.get('selected')) story.set('selected', false, { silent: true });
+                    });
+                }
+                if (NEWSBLUR.app.story_list) NEWSBLUR.app.story_list.clear();
+                if (NEWSBLUR.app.grid_reader) NEWSBLUR.app.grid_reader.close();
+            }
+
             NEWSBLUR.app.story_titles.render({ immediate: !!force });
 
             if (story_layout == 'list') {
@@ -2384,9 +2405,7 @@
                 }
                 NEWSBLUR.app.story_list.clear();
             } else if (story_layout == 'grid') {
-                if (this.active_story) {
-                    this.active_story.story_title_view.toggle_selected();
-                }
+                // Selection and inline detail were cleared before render above.
                 NEWSBLUR.app.story_list.clear();
             } else if (story_layout == 'magazine') {
                 if (this.active_story) {

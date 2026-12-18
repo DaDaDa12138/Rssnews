@@ -328,11 +328,17 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
             ]
         };
         var $plot = $(".NB-statistics-history-count-chart");
+        var plot = $plot.get(0);
+        if (!plot || !plot.getContext || typeof Chart === 'undefined') {
+            $plot.replaceWith($.make('div', { className: 'NB-statistics-chart-empty' },
+                gettext('No chart data is available yet.')));
+            return;
+        }
         var width = $plot.width();
         var height = $plot.height();
         $plot.attr('width', width);
         $plot.attr('height', height);
-        var myLine = new Chart($plot.get(0).getContext("2d")).Line(points, {
+        var myLine = new Chart(plot.getContext("2d")).Line(points, {
             scaleLabel: "<%= Math.round(value) %>",
             showTooltips: false,
             scaleBeginAtZero: true
@@ -340,7 +346,12 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
     },
 
     make_chart_hours: function (data) {
-        var max_count = _.max(data.story_hours_history);
+        var max_count = _.max(data.story_hours_history) || 0;
+        if (!max_count) {
+            $(".NB-statistics-history-hours-chart", this.$modal).html(
+                $.make('div', { className: 'NB-statistics-chart-empty' }, gettext('No chart data is available yet.')));
+            return;
+        }
         var $chart = $.make('table', [
             $.make('tr', { className: 'NB-statistics-history-chart-hours-row' }, [
                 _.map(_.range(24), function (hour) {
@@ -387,12 +398,18 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
             ]
         };
         var $plot = $(".NB-statistics-history-days-chart");
+        var plot = $plot.get(0);
+        if (!plot || !plot.getContext || typeof Chart === 'undefined') {
+            $plot.replaceWith($.make('div', { className: 'NB-statistics-chart-empty' },
+                gettext('No chart data is available yet.')));
+            return;
+        }
         var width = $plot.width();
         var height = $plot.height();
         $plot.attr('width', width);
         $plot.attr('height', height);
 
-        var myLine = new Chart($plot.get(0).getContext("2d")).Radar(points, {
+        var myLine = new Chart(plot.getContext("2d")).Radar(points, {
             scaleShowLabelBackdrop: false,
             showTooltips: false,
             scaleFontSize: 16

@@ -434,7 +434,7 @@ NEWSBLUR.log = function(msg) {
             }
 
             var image_class = options.image_class || '';
-            var image_attrs = { src: icon_url };
+            var image_attrs = { src: icon_url, alt: options.alt || '' };
             if (image_class) image_attrs.className = image_class;
             if (role) image_attrs.role = role;
             return $.make('img', image_attrs);
@@ -486,13 +486,18 @@ NEWSBLUR.log = function(msg) {
             var emoji_class = options.emoji_class || (is_folder ? 'NB-folder-emoji' : 'feed_favicon NB-feed-emoji');
             var colored_class = options.colored_class || (is_folder ? 'NB-folder-icon-colored' : 'feed_favicon NB-feed-icon-colored');
 
+            var alt = options.alt;
+            if (alt == null) {
+                alt = (options.role && feed && feed.get && feed.get('feed_title')) || '';
+            }
             return $.make_icon_element({
                 icon_url: icon_url,
                 icon_color: icon_color,
                 image_class: image_class,
                 emoji_class: emoji_class,
                 colored_class: colored_class,
-                role: options.role
+                role: options.role,
+                alt: alt
             });
         },
 

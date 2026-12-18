@@ -46,7 +46,7 @@ class R25DesignSystemTests(SimpleTestCase):
     def test_grid_uses_main_pane_container_queries(self):
         r25 = read("media/css/reader/r25.css")
         self.assertIn("container-type: inline-size", r25)
-        self.assertIn("@container story-titles (min-width: 560px)", r25)
+        self.assertIn("@container story-titles (min-width: 600px)", r25)
         self.assertIn("repeat(2, minmax(0, 1fr))", r25)
         self.assertIn("repeat(3, minmax(0, 1fr))", r25)
         self.assertIn("repeat(4, minmax(0, 1fr))", r25)
@@ -90,7 +90,7 @@ class R25DesignSystemTests(SimpleTestCase):
         self.assertIn("NB-preference-manage-action", prefs)
         for action in ("statistics", "keyboard", "organizer", "mute", "trainer", "import"):
             self.assertIn("data-manage-action': '%s'" % action, prefs)
-        self.assertIn("body:has(#NB-home) .NB-pane-resizer-x", r25)
+        self.assertIn("body:not(.NB-show-reader):has(#NB-home) .NB-pane-resizer-x", r25)
 
     def test_desktop_toolbar_uses_layout_popover_and_more_sheet(self):
         r25 = read("media/css/reader/r25.css")

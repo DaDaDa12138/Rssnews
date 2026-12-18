@@ -7835,3 +7835,9 @@ msgstr "此记录未保存来源元数据。"
 #: R25 archive preview
 msgid "Research question unavailable"
 msgstr "研究问题不可用"
+
+msgid "Collapse sidebar"
+msgstr "收起侧栏"
+
+msgid "Manage"
+msgstr "管理"

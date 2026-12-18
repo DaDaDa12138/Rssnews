@@ -1,0 +1,182 @@
+{
+  "round": "R26",
+  "commit": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+  "tree": "46ca810470f2594ea1db37e4731e740ec037a59a",
+  "files": [
+    {
+      "path": "media/js/newsblur/views/app_shell.js",
+      "bytes": 9745,
+      "sha256": "67d155740a9a13cdff2f414992b7a4f03f9e3da4cf2b8f8a626e649642985f63"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader.js",
+      "bytes": 357891,
+      "sha256": "2563ea21774f6a508f5b9a7c7582c1ccb31eeb306b834802cf443684d8f03895"
+    },
+    {
+      "path": "media/js/newsblur/views/grid_reader_view.js",
+      "bytes": 9475,
+      "sha256": "f62f776a4e2087de30a3d72a21e14e9c44cc26acfedffcaa6de18fef9741f64d"
+    },
+    {
+      "path": "media/js/newsblur/views/story_title_view.js",
+      "bytes": 59828,
+      "sha256": "d2d7df70a217d94bec52d89a8f99fc8b97702711a833f4e75932525d9779357f"
+    },
+    {
+      "path": "media/js/newsblur/views/story_titles_view.js",
+      "bytes": 32505,
+      "sha256": "fae459c59fd56fa866035ddf5b7ca0b44976a38a5ec0780d675b616693c2c213"
+    },
+    {
+      "path": "media/js/newsblur/views/story_titles_header_view.js",
+      "bytes": 16780,
+      "sha256": "132e9b506c5c13ab07dc44bef5472b172b608cfdd54ceaa09752358b6fc823a1"
+    },
+    {
+      "path": "media/js/newsblur/views/feed_title_view.js",
+      "bytes": 21443,
+      "sha256": "efe82738a336c767fcaea6cd35b5c36a52f9ce95e864a415412628f32bc9c0a6"
+    },
+    {
+      "path": "media/js/newsblur/views/rail_view.js",
+      "bytes": 9348,
+      "sha256": "4cab72089a760146808f168471d671e8ff554b8800ceec2162210ae74e4844c4"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_ai_digest.js",
+      "bytes": 99142,
+      "sha256": "6cc770284305755d1ffb9b5c63604ee6d01c2a95d55e3f64dcfac88ba4805e6d"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_preferences.js",
+      "bytes": 106642,
+      "sha256": "3f432da265ee5c9f2858f258435f06b05aacf8952b0e813d6be077b8ef77fd05"
+    },
+    {
+      "path": "media/js/newsblur/reader/reader_statistics.js",
+      "bytes": 21651,
+      "sha256": "a6784e5ea6a4217cd20cc3a51db410cdd83e77ab89b751fbd38370665ae06855"
+    },
+    {
+      "path": "media/js/newsblur/models/starred_counts.js",
+      "bytes": 2473,
+      "sha256": "48ae4020e50e4aff4aa1c0068fb08d4d1b6cd352f91d73fb99b35e013b299ddb"
+    },
+    {
+      "path": "media/js/vendor/jquery.newsblur.js",
+      "bytes": 34624,
+      "sha256": "ee06d3dd96d9c1a9dd85ed81455bb5e3556c341f0b1687d7472330287753717a"
+    },
+    {
+      "path": "media/css/reader/grid.css",
+      "bytes": 24697,
+      "sha256": "72bce9af682a95b7e246f9f90623bdf8a3ac9ea1b8608af005c395b104378d08"
+    },
+    {
+      "path": "media/css/reader/modern.css",
+      "bytes": 309670,
+      "sha256": "1ad4e5ff6d02403a7dbd0f6071cd9ce748fe170862ad2c480b10f6ab0c60482f"
+    },
+    {
+      "path": "media/css/reader/r25.css",
+      "bytes": 25425,
+      "sha256": "e4f1c9d99af8ec018c4cdb432e2f96a798bf55eddddd5b25d12c593261649f49"
+    },
+    {
+      "path": "media/css/reader/tokens.css",
+      "bytes": 8539,
+      "sha256": "9d1799f7042cc522483231fa049dc4ce1a858b78090b5a4bdfc540d7b94ecbc2"
+    },
+    {
+      "path": "templates/reader/app_shell.xhtml",
+      "bytes": 2996,
+      "sha256": "e25095ed0c00a76c0fcb4d6d117751ad3965de472fe6b96ce9e3bb2d74512e21"
+    },
+    {
+      "path": "templates/reader/dashboard.xhtml",
+      "bytes": 6734,
+      "sha256": "9d0c08622d9fb1e8357e5f1fc3daaba4688d803792b38e61a41f0f4682478717"
+    },
+    {
+      "path": "templates/reader/feeds_skeleton.xhtml",
+      "bytes": 26053,
+      "sha256": "1d2a3bd8a60845895bb4eaf5f25c70695418e54c3a3e09e246938b877e936ddf"
+    },
+    {
+      "path": "templates/reader/_app_rail.xhtml",
+      "bytes": 6690,
+      "sha256": "96c4d3518b558cb3b9ad4687ef5ea01cad3bab080b9c8bfedcece3cc8e80ba05"
+    },
+    {
+      "path": "apps/reader/views/pages.py",
+      "bytes": 9510,
+      "sha256": "a325d22051d464a66c9e177d921cc5d25eee1e0b8deb502e00a5fee7edb92b37"
+    },
+    {
+      "path": "apps/reader/context_processors.py",
+      "bytes": 1860,
+      "sha256": "52a1d14c56e287abc11189782dc9f549d47049340472068136caedfe78438a48"
+    },
+    {
+      "path": "apps/reader/urls.py",
+      "bytes": 13862,
+      "sha256": "bfcdced28ff96a09aef8c6c5931fbb08f1485bc36221da20dc208210728b9177"
+    },
+    {
+      "path": "apps/reader/digest_runner.py",
+      "bytes": 20911,
+      "sha256": "16cece44aa32461080c7991e4a26c3addd1657b1803e4de1d9aaa82371e74091"
+    },
+    {
+      "path": "apps/reader/digest_stream.py",
+      "bytes": 3705,
+      "sha256": "53b488c366d8db332e5143a579f67097edb7fa0a995b541adf0575899bdaeee7"
+    },
+    {
+      "path": "apps/reader/archive_export.py",
+      "bytes": 36426,
+      "sha256": "e011211f427e7a2c97801b0e1d385b7c6f75a08249e000bcc905aa2c62a3c5dc"
+    },
+    {
+      "path": "apps/reader/tests_r26_ui.py",
+      "bytes": 7849,
+      "sha256": "6f9d09c040ba63a5ca21ecda612166529473e9af65ff6717636c8e941b243d08"
+    },
+    {
+      "path": "apps/reader/tests_r25_ui.py",
+      "bytes": 6051,
+      "sha256": "1edf8abded9289695c451e7f9d2647d774c2f4e216a196d555a193ded0d22a04"
+    },
+    {
+      "path": "apps/reader/tests_urls.py",
+      "bytes": 6064,
+      "sha256": "509e94d6a6bd687a02101f39b0cb95db3b1999fc376d1b94f6a1b876195e3251"
+    },
+    {
+      "path": "newsblur_web/assets.yml",
+      "bytes": 4639,
+      "sha256": "f2cc2efd5b69a0d56d5cfeb878d05f1e7eb6c8f29d705c41b155ccb6590f67fe"
+    },
+    {
+      "path": "newsblur_web/settings.py",
+      "bytes": 35057,
+      "sha256": "e3ba971a0315d6ef4ef42e40af4fa160e11ab790f4c126cab476361972b32fc0"
+    },
+    {
+      "path": "deploy/release.sh",
+      "bytes": 6872,
+      "sha256": "4b5b006475946e5e3c52df27d93e9ec845cc9a7ad93ca1bf02cdfc3ce06c0bb6"
+    },
+    {
+      "path": ".github/workflows/release-image.yml",
+      "bytes": 12708,
+      "sha256": "ad38678d8b2ae955a70e79bbe5a2c8d2eba9c612e27e343a9caf21ee0f3cc302"
+    },
+    {
+      "path": "tests/browser/smoke.mjs",
+      "bytes": 100717,
+      "sha256": "45141b14e3936fe953f20a79e8a036e289d1d9ae5003279c013e90a4c2291a70"
+    }
+  ]
+}

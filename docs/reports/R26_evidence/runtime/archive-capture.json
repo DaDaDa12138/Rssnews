@@ -1,0 +1,13 @@
+{
+  "before": {
+    "items": 1,
+    "count": "已保存 1 项",
+    "exportDisabled": true
+  },
+  "errors": [],
+  "archive": {
+    "preview": "将包含 1 项\n\n字段：title, original_url, source, published, saved_date\n\n仅包含你收藏的文章或你当前订阅中的文章。\n\n已省略：\n\n已排除私人笔记、划线和个人标签。\n不包含文章正文；公开摘要为可选项。\nR26 probe story 01: grid and digest stability check\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。",
+    "dialog": "导出所选已保存文章\n\n下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。\n\n包含每篇文章的简短公开摘要\n包含我的私密笔记、高亮和个人标签\n\n私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。\n\n预览\n下载\n关闭\n预览已准备好。下载前请检查。\n\n将包含 1 项\n\n字段：title, original_url, source, published, saved_date\n\n仅包含你收藏的文章或你当前订阅中的文章。\n\n已省略：\n\n已排除私人笔记、划线和个人标签。\n不包含文章正文；公开摘要为可选项。\nR26 probe story 01: grid and digest stability check\n\n下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
+  },
+  "overflow": 0
+}

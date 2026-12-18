@@ -1,0 +1,95 @@
+{
+  "errors": [],
+  "steps": [
+    {
+      "name": "start",
+      "overlay": false,
+      "scroll": 2002,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-body-main NB-narrow-content NB-is-authenticated NB-pref-sticky-story-sideoptions NB-theme-sans-serif NB-theme-size-m NB-theme-feed-size-m NB-theme-feed-font-whitney NB-line-spacing-m NB-measure-normal NB-density-comfortable NB-content-preview-true NB-image-preview-small-right NB-show-reader NB-pref-story-position-center NB-dashboard-columns-double NB-intelligence-neutral"
+    },
+    {
+      "name": "save-click",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": true,
+      "active": "NB-grid-card-action NB-grid-card-save"
+    },
+    {
+      "name": "save-unsave",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-grid-card-action NB-grid-card-save"
+    },
+    {
+      "name": "read-click",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-grid-card-action NB-grid-card-read"
+    },
+    {
+      "name": "read-again",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-grid-card-action NB-grid-card-read"
+    },
+    {
+      "name": "more-click",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-grid-card-action NB-grid-card-more"
+    },
+    {
+      "name": "more-escape",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "NB-grid-card-action NB-grid-card-more"
+    },
+    {
+      "name": "open-overlay",
+      "overlay": true,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "story_title NB-hidden-fade"
+    },
+    {
+      "name": "overlay-arrow",
+      "overlay": true,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "story_title NB-hidden-fade"
+    },
+    {
+      "name": "overlay-escape",
+      "overlay": false,
+      "scroll": 0,
+      "cards": 30,
+      "read": false,
+      "saved": false,
+      "active": "story_title NB-hidden-fade"
+    }
+  ]
+}

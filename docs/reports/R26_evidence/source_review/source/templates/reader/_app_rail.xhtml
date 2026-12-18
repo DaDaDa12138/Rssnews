@@ -1,0 +1,110 @@
+{% load i18n %}
+{% comment %}
+_app_rail.xhtml: one rail for the reader and every app-shell page. It stays a
+server-rendered list so links work before JavaScript boots; rail_view.js only
+adds the active state and the reader-only actions.
+{% endcomment %}
+<nav id="NB-rail" aria-label="{% trans "NewsBlur navigation" %}">
+    <a class="NB-rail-logo" href="{% url "index" %}" title="NewsBlur" aria-label="NewsBlur">
+        <span class="NB-rail-logo-mark">N</span>
+    </a>
+
+    <button type="button" class="NB-rail-collapse" data-rail-action="collapse"
+            aria-expanded="true" title="{% trans "Collapse navigation" %}" aria-label="{% trans "Collapse navigation" %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+
+    <div class="NB-rail-items">
+        <div class="NB-rail-group" role="group" aria-label="{% trans "Reading" %}">
+            <div class="NB-rail-group-label">{% trans "Reading" %}</div>
+            <a class="NB-rail-item" href="{% url "index" %}" data-rail-action="dashboard"
+               title="{% trans "Home" %}" aria-label="{% trans "Home" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Home" %}</span>
+            </a>
+            <a class="NB-rail-item" href="/folder/everything" data-rail-action="all"
+               title="{% trans "All Site Stories" %}" aria-label="{% trans "All Site Stories" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/all-stories.svg" alt="" />
+                <span class="NB-rail-label">{% trans "All Site Stories" %}</span>
+                <span class="NB-rail-badge NB-hidden" data-rail-badge="all"></span>
+            </a>
+            <a class="NB-rail-item" href="/search/" data-rail-action="search"
+               title="{% trans "Search" %}" aria-label="{% trans "Search" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/search.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Search" %}</span>
+            </a>
+            <a class="NB-rail-item" href="/search/?topics=1" data-rail-action="topics"
+               title="{% trans "Topics" %}" aria-label="{% trans "Topics" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/tag.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Topics" %}</span>
+            </a>
+        </div>
+
+        <div class="NB-rail-group" role="group" aria-label="{% trans "AI" %}">
+            <div class="NB-rail-group-label">{% trans "AI" %}</div>
+            <a class="NB-rail-item" href="{% url "index" %}?open=digest" data-rail-action="digest"
+               title="{% trans "AI summary" %}" aria-label="{% trans "AI summary" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/ai-brain.svg" alt="" />
+                <span class="NB-rail-label">{% trans "AI summary" %}</span>
+            </a>
+            <a class="NB-rail-item" href="{% url "briefs-workspace" %}" data-rail-action="briefs"
+               title="{% trans "AI briefs" %}" aria-label="{% trans "AI briefs" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" alt="" />
+                <span class="NB-rail-label">{% trans "AI briefs" %}</span>
+            </a>
+            <a class="NB-rail-item" href="/search/?research=history" data-rail-action="research"
+               title="{% trans "Research history" %}" aria-label="{% trans "Research history" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/history.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Research history" %}</span>
+            </a>
+        </div>
+
+        <div class="NB-rail-group" role="group" aria-label="{% trans "Knowledge" %}">
+            <div class="NB-rail-group-label">{% trans "Knowledge" %}</div>
+            <a class="NB-rail-item" href="/saved" data-rail-action="saved"
+               title="{% trans "Saved Stories" %}" aria-label="{% trans "Saved Stories" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/saved-stories.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Saved Stories" %}</span>
+                <span class="NB-rail-badge NB-hidden" data-rail-badge="saved"></span>
+            </a>
+            <a class="NB-rail-item" href="{% url "knowledge-page" %}" data-rail-action="knowledge"
+               title="{% trans "Highlights & notes" %}" aria-label="{% trans "Highlights & notes" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/book-open-text.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Highlights & notes" %}</span>
+            </a>
+        </div>
+
+        <div class="NB-rail-group NB-rail-group-add">
+            <button type="button" class="NB-rail-item" data-rail-action="add"
+                    title="{% trans "Add Site" %}" aria-label="{% trans "Add Site" %}">
+                <img src="{{ MEDIA_URL }}img/icons/nouns/add.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Add Site" %}</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="NB-rail-footer">
+        <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="theme"
+                title="{% trans "Toggle theme" %}" aria-label="{% trans "Toggle theme" %}">
+            <img src="{{ MEDIA_URL }}img/icons/nouns/moon.svg" alt="" />
+            <span class="NB-rail-label">{% trans "Theme" %}</span>
+        </button>
+        <button type="button" class="NB-rail-item NB-rail-item-small" data-rail-action="filters"
+                title="{% trans "Filters" %}" aria-label="{% trans "Filters" %}">
+            <img src="{{ MEDIA_URL }}img/icons/nouns/dialog-trainer.svg" alt="" />
+            <span class="NB-rail-label">{% trans "Filters" %}</span>
+        </button>
+        <a class="NB-rail-item NB-rail-item-small" href="{% url "index" %}?open=preferences" data-rail-action="preferences"
+           title="{% trans "Preferences" %}" aria-label="{% trans "Preferences" %}">
+            <img src="{{ MEDIA_URL }}img/icons/nouns/settings.svg" alt="" />
+            <span class="NB-rail-label">{% trans "Preferences" %}</span>
+        </a>
+        <button type="button" class="NB-rail-item NB-rail-avatar" data-rail-action="account"
+                title="{{ user.username }}" aria-label="{{ user.username }}">
+            <img src="{{ MEDIA_URL }}img/reader/account_premium_1.jpg" alt="" />
+            <span class="NB-rail-label">{{ user.username }}</span>
+        </button>
+    </div>
+</nav>

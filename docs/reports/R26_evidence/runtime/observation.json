@@ -1,0 +1,14 @@
+{
+  "started_at_utc": "2026-12-18T02:08:01Z",
+  "ended_at_utc": "2026-12-18T02:23:57Z",
+  "minutes": 15.9,
+  "note": "Short production observation window, not 24h.",
+  "health": {"live": 200, "ready": 200, "worker": 200, "ai": 200},
+  "restarts": 0,
+  "oom": false,
+  "log_errors": 0,
+  "disk": "98G total / 39G used / 54G available (42%)",
+  "memory": "web 346.5MiB / 1GiB; node 5931M total, 2254M available",
+  "version": {"app": "0.26.0", "runtime_commit": "44a97ee29ee00abc504d31086c33d81fef1d8060", "static_version": "c6b72f0b1bee"},
+  "ai_health": {"state": "ok", "age_seconds": 1.4, "queue_depth": 0, "configured": true, "enabled": true, "bounded": true, "max_concurrent": 2}
+}

@@ -1,0 +1,1000 @@
+{
+  "widths": {
+    "home-1024": {
+      "innerW": 1024,
+      "docW": 1024,
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 840,
+        "h": 56,
+        "right": 1024,
+        "bottom": 56
+      },
+      "home": {
+        "x": 215,
+        "y": 76,
+        "w": 779,
+        "h": 368,
+        "right": 993,
+        "bottom": 444
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 900,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 934,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 942,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 976,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 980,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1012,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "home-1280": {
+      "innerW": 1280,
+      "docW": 1280,
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 809,
+        "h": 56,
+        "right": 1280,
+        "bottom": 56
+      },
+      "home": {
+        "x": 222,
+        "y": 76,
+        "w": 1019,
+        "h": 286,
+        "right": 1242,
+        "bottom": 362
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 1156,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1190,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 1198,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1232,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 1236,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1268,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "home-1366": {
+      "innerW": 1366,
+      "docW": 1366,
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 895,
+        "h": 56,
+        "right": 1366,
+        "bottom": 56
+      },
+      "home": {
+        "x": 224,
+        "y": 76,
+        "w": 1102,
+        "h": 286,
+        "right": 1326,
+        "bottom": 362
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 1242,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1276,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 1284,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1318,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 1322,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1354,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "home-1440": {
+      "innerW": 1440,
+      "docW": 1440,
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 969,
+        "h": 56,
+        "right": 1440,
+        "bottom": 56
+      },
+      "home": {
+        "x": 224,
+        "y": 76,
+        "w": 1176,
+        "h": 286,
+        "right": 1400,
+        "bottom": 362
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 1316,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1350,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 1358,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1392,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 1396,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1428,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "home-1920": {
+      "innerW": 1920,
+      "docW": 1920,
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 1449,
+        "h": 56,
+        "right": 1920,
+        "bottom": 56
+      },
+      "home": {
+        "x": 407,
+        "y": 76,
+        "w": 1290,
+        "h": 286,
+        "right": 1697,
+        "bottom": 362
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 1796,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1830,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 1838,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 1872,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 1876,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1908,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "home-2560": {
+      "innerW": 2560,
+      "docW": 2560,
+      "feedbar": {
+        "x": 471,
+        "y": 0,
+        "w": 2089,
+        "h": 56,
+        "right": 2560,
+        "bottom": 56
+      },
+      "home": {
+        "x": 727,
+        "y": 76,
+        "w": 1290,
+        "h": 286,
+        "right": 2017,
+        "bottom": 362
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 2436,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 2470,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 2478,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 2512,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 2516,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 2548,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-1024": {
+      "innerW": 1024,
+      "docW": 1024,
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 840,
+        "h": 56,
+        "right": 1024,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 900,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 934,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 942,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 976,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 980,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 1012,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-900": {
+      "innerW": 900,
+      "docW": 900,
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 716,
+        "h": 56,
+        "right": 900,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 776,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 810,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 818,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 852,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 856,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 888,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-800": {
+      "innerW": 800,
+      "docW": 800,
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 616,
+        "h": 56,
+        "right": 800,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 676,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 710,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 718,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 752,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 756,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 788,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-769": {
+      "innerW": 769,
+      "docW": 769,
+      "feedbar": {
+        "x": 184,
+        "y": 0,
+        "w": 585,
+        "h": 56,
+        "right": 769,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900,
+        "right": 184,
+        "bottom": 900
+      },
+      "leftPane": "none",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-refresh",
+          "x": 645,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 679,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-layout-toggle",
+          "x": 687,
+          "y": 11,
+          "w": 34,
+          "h": 34,
+          "right": 721,
+          "bottom": 45
+        },
+        {
+          "id": "NB-toolbar-more",
+          "x": 725,
+          "y": 12,
+          "w": 32,
+          "h": 32,
+          "right": 757,
+          "bottom": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-768": {
+      "innerW": 768,
+      "docW": 768,
+      "feedbar": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 56,
+        "right": 768,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 840,
+        "w": 768,
+        "h": 60,
+        "right": 768,
+        "bottom": 900
+      },
+      "leftPane": "grid",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-more",
+          "x": 718,
+          "y": 6,
+          "w": 44,
+          "h": 44,
+          "right": 762,
+          "bottom": 50
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-600": {
+      "innerW": 600,
+      "docW": 600,
+      "feedbar": {
+        "x": 0,
+        "y": 0,
+        "w": 600,
+        "h": 56,
+        "right": 600,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 840,
+        "w": 600,
+        "h": 60,
+        "right": 600,
+        "bottom": 900
+      },
+      "leftPane": "grid",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-more",
+          "x": 550,
+          "y": 6,
+          "w": 44,
+          "h": 44,
+          "right": 594,
+          "bottom": 50
+        }
+      ],
+      "overlaps": []
+    },
+    "feed-390": {
+      "innerW": 390,
+      "docW": 390,
+      "feedbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 56,
+        "right": 390,
+        "bottom": 56
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "rail": {
+        "x": 0,
+        "y": 840,
+        "w": 390,
+        "h": 60,
+        "right": 390,
+        "bottom": 900
+      },
+      "leftPane": "grid",
+      "manage": "block",
+      "controls": [
+        {
+          "id": "NB-toolbar-more",
+          "x": 340,
+          "y": 6,
+          "w": 44,
+          "h": 44,
+          "right": 384,
+          "bottom": 50
+        }
+      ],
+      "overlaps": []
+    },
+    "grid-1280": {
+      "cards": 36,
+      "cols": 2,
+      "grid": {
+        "x": 471,
+        "y": -5717,
+        "w": 809,
+        "h": 8083.46875
+      },
+      "pane": {
+        "x": 471,
+        "y": 56,
+        "w": 809,
+        "h": 944
+      },
+      "card": {
+        "x": 491,
+        "y": -5681,
+        "w": 376.5,
+        "h": 439.859375
+      },
+      "detail": 0,
+      "selected": 0,
+      "actions": {
+        "x": 722.5,
+        "y": -5282.140625,
+        "w": 134,
+        "h": 32
+      },
+      "actionDisplay": "flex",
+      "read": {
+        "x": 756.5,
+        "y": -5282.140625,
+        "w": 32,
+        "h": 32
+      },
+      "cover": null,
+      "overflow": 0
+    },
+    "grid-1440": {
+      "cards": 42,
+      "cols": 3,
+      "grid": {
+        "x": 471,
+        "y": -3723,
+        "w": 969,
+        "h": 6099.453125
+      },
+      "pane": {
+        "x": 471,
+        "y": 56,
+        "w": 969,
+        "h": 944
+      },
+      "card": {
+        "x": 493,
+        "y": -3685,
+        "w": 296.328125,
+        "h": 394.75
+      },
+      "detail": 0,
+      "selected": 0,
+      "actions": {
+        "x": 644.328125,
+        "y": -3331.25,
+        "w": 134,
+        "h": 32
+      },
+      "actionDisplay": "flex",
+      "read": {
+        "x": 678.328125,
+        "y": -3331.25,
+        "w": 32,
+        "h": 32
+      },
+      "cover": null,
+      "overflow": 0
+    },
+    "grid-1920": {
+      "cards": 42,
+      "cols": 4,
+      "grid": {
+        "x": 471,
+        "y": -2986,
+        "w": 1449,
+        "h": 4899.96875
+      },
+      "pane": {
+        "x": 471,
+        "y": 56,
+        "w": 1449,
+        "h": 944
+      },
+      "card": {
+        "x": 493,
+        "y": -2948,
+        "w": 337.75,
+        "h": 418.0625
+      },
+      "detail": 0,
+      "selected": 0,
+      "actions": {
+        "x": 685.75,
+        "y": -2570.9375,
+        "w": 134,
+        "h": 32
+      },
+      "actionDisplay": "flex",
+      "read": {
+        "x": 719.75,
+        "y": -2570.9375,
+        "w": 32,
+        "h": 32
+      },
+      "cover": null,
+      "overflow": 0
+    },
+    "grid-2560": {
+      "cards": 48,
+      "cols": 6,
+      "grid": {
+        "x": 471,
+        "y": -1678,
+        "w": 2089,
+        "h": 3600.1875
+      },
+      "pane": {
+        "x": 471,
+        "y": 56,
+        "w": 2089,
+        "h": 944
+      },
+      "card": {
+        "x": 495,
+        "y": -1638,
+        "w": 323.5,
+        "h": 410.046875
+      },
+      "detail": 0,
+      "selected": 0,
+      "actions": {
+        "x": 673.5,
+        "y": -1268.953125,
+        "w": 134,
+        "h": 32
+      },
+      "actionDisplay": "flex",
+      "read": {
+        "x": 707.5,
+        "y": -1268.953125,
+        "w": 32,
+        "h": 32
+      },
+      "cover": null,
+      "overflow": 0
+    }
+  },
+  "errors": [],
+  "knowledge": {
+    "topbar": {
+      "x": 184,
+      "y": 0,
+      "w": 1256,
+      "h": 56
+    },
+    "active": "knowledge",
+    "h1": "划线与笔记",
+    "crumb": false,
+    "section": false
+  },
+  "digest": {
+    "tabs": [
+      {
+        "text": "新建摘要",
+        "active": true
+      },
+      {
+        "text": "生成历史",
+        "active": false
+      }
+    ],
+    "title": "AI 摘要",
+    "titleRect": {
+      "x": 208,
+      "y": 24.40625,
+      "w": 76.875,
+      "h": 31.1875
+    },
+    "tabsRect": {
+      "x": 184,
+      "y": 81,
+      "w": 1256,
+      "h": 47
+    },
+    "header": {
+      "x": 184,
+      "y": 0,
+      "w": 1256,
+      "h": 81
+    },
+    "primary": 1,
+    "primaryText": "预览所选内容",
+    "configDisplay": "none",
+    "picker": {
+      "x": 184,
+      "y": 128,
+      "w": 301,
+      "h": 772
+    },
+    "setup": {
+      "x": 525,
+      "y": 152,
+      "w": 875,
+      "h": 156.296875
+    }
+  },
+  "history": {
+    "rows": 1,
+    "pickerDisplay": "none",
+    "setupDisplay": "none",
+    "controlsDisplay": "none",
+    "bodyCols": "minmax(0px, 1fr)",
+    "text": "生成历史\n1 份摘要\n2026-12-16 21:20\n已完成\n1 个订阅源 · 1 篇文章\n×"
+  },
+  "historyDetail": {
+    "mode": "history",
+    "digest_id": null,
+    "viewed": 146,
+    "history_detail": true,
+    "regenerate": false,
+    "sourceAnalyze": 0,
+    "result": "返回历史\n已完成\n复制\n下载\nGrid\nThe grid stayed stable.\n[1]\n来源（1）"
+  },
+  "preview": {
+    "stats": "模式\n标准摘要\n已选\n100\n可读\n100\n预计发送\n100\n已跳过\n0\n来源\n1\n内容估算 token\n1023\n输出\n简体中文",
+    "primary": "生成这份简报",
+    "ready": true,
+    "setup": "1 个源 · 100 条\n\n时间范围：2026-12-11 09:02 – 2026-12-18 09:02（Asia/Shanghai）。生成时会读取当时的订阅内容，不会将文章标记为已读。\n\n24小时\n3天\n7天\n14天\n30天\n跟随界面\n英语\n简体中文\n繁體中文\n日本語\n한국어\nFrançais\nDeutsch\nEspañol\n快速概览\n标准摘要\n详细分析\n任意来源语言"
+  },
+  "gridOverlay": {
+    "before": 300,
+    "open": {
+      "overlay": true,
+      "scroll": 300,
+      "focus": "NB-body-main NB-narrow-content NB-is-authenticated NB-pref-sticky-story-sideoptions NB-theme-sans-serif NB-theme-size-m NB-theme-feed-size-m NB-theme-feed-font-whitney NB-line-spacing-m NB-measure-normal NB-density-comfortable NB-content-preview-true NB-image-preview-small-right NB-show-reader NB-pref-story-position-center NB-dashboard-columns-double NB-intelligence-neutral NB-grid-reader-locked"
+    },
+    "closed": {
+      "overlay": false,
+      "scroll": 300,
+      "focus": "story_title NB-hidden-fade",
+      "cards": 42
+    }
+  },
+  "zoom": {
+    "start": {
+      "dpr": 1,
+      "innerW": 1440,
+      "outerW": 1440,
+      "docW": 1440
+    },
+    "afterPlus": {
+      "dpr": 1,
+      "innerW": 1440,
+      "docW": 1440
+    },
+    "afterPlus2": {
+      "dpr": 1,
+      "innerW": 1440,
+      "docW": 1440
+    }
+  }
+}

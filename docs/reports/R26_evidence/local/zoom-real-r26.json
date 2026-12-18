@@ -1,0 +1,241 @@
+{
+  "base": "http://172.19.0.6:9203",
+  "errors": [],
+  "home": [
+    {
+      "level": "100",
+      "dpr": 1,
+      "innerWidth": 1440,
+      "innerHeight": 813,
+      "scrollWidth": 1440,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 813
+      },
+      "home": {
+        "x": 224,
+        "y": 76,
+        "w": 1161,
+        "h": 299
+      },
+      "splash": {
+        "x": 184,
+        "y": 56,
+        "w": 1256,
+        "h": 757
+      },
+      "gridCards": 0,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "125",
+      "dpr": 1.25,
+      "innerWidth": 1152,
+      "innerHeight": 650,
+      "scrollWidth": 1152,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 650
+      },
+      "home": {
+        "x": 219,
+        "y": 76,
+        "w": 887,
+        "h": 298
+      },
+      "splash": {
+        "x": 184,
+        "y": 56,
+        "w": 968,
+        "h": 594
+      },
+      "gridCards": 0,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "150",
+      "dpr": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 542,
+      "scrollWidth": 960,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 542
+      },
+      "home": {
+        "x": 213,
+        "y": 76,
+        "w": 708,
+        "h": 409
+      },
+      "splash": {
+        "x": 184,
+        "y": 56,
+        "w": 776,
+        "h": 486
+      },
+      "gridCards": 0,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "200",
+      "dpr": 2,
+      "innerWidth": 720,
+      "innerHeight": 406,
+      "scrollWidth": 720,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 347,
+        "w": 720,
+        "h": 60
+      },
+      "home": {
+        "x": 0,
+        "y": 24,
+        "w": 713,
+        "h": 590
+      },
+      "splash": {
+        "x": 0,
+        "y": 0,
+        "w": 720,
+        "h": 407
+      },
+      "gridCards": 0,
+      "detail": 0,
+      "selected": 0
+    }
+  ],
+  "grid": [
+    {
+      "level": "100",
+      "dpr": 1,
+      "innerWidth": 1440,
+      "innerHeight": 813,
+      "scrollWidth": 1440,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 813
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "splash": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "gridCards": 12,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "125",
+      "dpr": 1.25,
+      "innerWidth": 1152,
+      "innerHeight": 650,
+      "scrollWidth": 1152,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 650
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "splash": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "gridCards": 12,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "150",
+      "dpr": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 542,
+      "scrollWidth": 960,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 542
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "splash": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "gridCards": 12,
+      "detail": 0,
+      "selected": 0
+    },
+    {
+      "level": "200",
+      "dpr": 2,
+      "innerWidth": 720,
+      "innerHeight": 406,
+      "scrollWidth": 720,
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 347,
+        "w": 720,
+        "h": 60
+      },
+      "home": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "splash": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "gridCards": 12,
+      "detail": 0,
+      "selected": 0
+    }
+  ],
+  "steps": []
+}

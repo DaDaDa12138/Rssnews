@@ -1,0 +1,258 @@
+{
+  "home": [
+    {
+      "id": "aria-allowed-role",
+      "impact": "minor",
+      "help": "ARIA role should be appropriate for the element",
+      "nodes": 3,
+      "samples": [
+        {
+          "html": "<li class=\"NB-taskbar-button NB-task-story-previous\" role=\"button\" aria-label=\"Previous story\">\n                    <div class=\"NB-task-image\"></div>\n                </li>",
+          "target": [
+            ".NB-task-story-previous"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-taskbar-button NB-task-story-next-unread NB-tipsy NB-task-story-next-neutral\" tipsy-title=\"下一篇未读\" role=\"button\" aria-label=\"下一篇未读\">\n                    <div class=\"NB-task-image\"></div>\n",
+          "target": [
+            ".NB-task-story-next-unread"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-taskbar-button NB-task-story-next\" role=\"button\" aria-label=\"Next story\">\n                    <div class=\"NB-task-image\"></div>\n                </li>",
+          "target": [
+            ".NB-task-story-next"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        }
+      ]
+    },
+    {
+      "id": "landmark-one-main",
+      "impact": "moderate",
+      "help": "Document should have one main landmark",
+      "nodes": 1,
+      "samples": [
+        {
+          "html": "<html lang=\"zh-Hans\" dir=\"ltr\">",
+          "target": [
+            "html"
+          ],
+          "summary": "Fix all of the following:\n  Document does not have a main landmark"
+        }
+      ]
+    },
+    {
+      "id": "page-has-heading-one",
+      "impact": "moderate",
+      "help": "Page should contain a level-one heading",
+      "nodes": 1,
+      "samples": [
+        {
+          "html": "<html lang=\"zh-Hans\" dir=\"ltr\">",
+          "target": [
+            "html"
+          ],
+          "summary": "Fix all of the following:\n  Page must have a level-one heading"
+        }
+      ]
+    },
+    {
+      "id": "region",
+      "impact": "moderate",
+      "help": "All page content should be contained by landmarks",
+      "nodes": 7,
+      "samples": [
+        {
+          "html": "<div class=\"NB-module-river-title\">                    <div class=\"NB-module-river-favicon\"><img src=\"/media/img/icons/nouns/all-stories.svg\" alt=\"\" class=\"feed_favicon\"></div>                    <div",
+          "target": [
+            ".NB-dashboard-river-order-0 > h5 > .NB-module-river-title"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<div class=\"NB-classifier-filter-empty-title\">暂无文章</div>",
+          "target": [
+            ".NB-dashboard-river-order-0 > .NB-view-river > .NB-module-item.NB-story-pane-west > .NB-story-titles > .NB-classifier-filter-empty.NB-view-empty > .NB-classifier-filter-empty-title"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<div class=\"NB-classifier-filter-empty-copy\">你的网站还没有发布新内容。</div>",
+          "target": [
+            ".NB-dashboard-river-order-0 > .NB-view-river > .NB-module-item.NB-story-pane-west > .NB-story-titles > .NB-classifier-filter-empty.NB-view-empty > .NB-classifier-filter-empty-copy"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        }
+      ]
+    }
+  ],
+  "knowledge": [],
+  "digest": [
+    {
+      "id": "aria-allowed-role",
+      "impact": "minor",
+      "help": "ARIA role should be appropriate for the element",
+      "nodes": 8,
+      "samples": [
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-red NB-active\" role=\"button\">\n                                    全部\n                                </li>",
+          "target": [
+            ".NB-intelligence-slider-red"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-yellow\" role=\"button\">",
+          "target": [
+            ".NB-intelligence-slider-yellow"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-green\" role=\"button\">\n                                    <img src=\"/media/embed/icons/nouns/indicator-focus.svg\">\n                    ",
+          "target": [
+            ".NB-intelligence-slider-green"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        }
+      ]
+    },
+    {
+      "id": "landmark-one-main",
+      "impact": "moderate",
+      "help": "Document should have one main landmark",
+      "nodes": 1,
+      "samples": [
+        {
+          "html": "<html lang=\"zh-Hans\" dir=\"ltr\" style=\"--nb-feed-pane-w: 282px;\">",
+          "target": [
+            "html"
+          ],
+          "summary": "Fix all of the following:\n  Document does not have a main landmark"
+        }
+      ]
+    },
+    {
+      "id": "region",
+      "impact": "moderate",
+      "help": "All page content should be contained by landmarks",
+      "nodes": 18,
+      "samples": [
+        {
+          "html": "<a class=\"NB-skip-link\" href=\"#story_titles\">跳到文章列表</a>",
+          "target": [
+            ".NB-skip-link"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<div class=\"NB-feeds-header-user-name\" dir=\"auto\">r24smoke</div>",
+          "target": [
+            ".NB-feeds-header-user-name"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<span class=\"NB-feeds-header-count NB-feeds-header-neutral \">2</span>",
+          "target": [
+            ".NB-feeds-header-neutral"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        }
+      ]
+    }
+  ],
+  "feed": [
+    {
+      "id": "aria-allowed-role",
+      "impact": "minor",
+      "help": "ARIA role should be appropriate for the element",
+      "nodes": 7,
+      "samples": [
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-red NB-active\" role=\"button\">\n                                    全部\n                                </li>",
+          "target": [
+            ".NB-intelligence-slider-red"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-yellow\" role=\"button\">",
+          "target": [
+            ".NB-intelligence-slider-yellow"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        },
+        {
+          "html": "<li class=\"NB-intelligence-slider-control NB-intelligence-slider-green\" role=\"button\">\n                                    <img src=\"/media/embed/icons/nouns/indicator-focus.svg\">\n                    ",
+          "target": [
+            ".NB-intelligence-slider-green"
+          ],
+          "summary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+        }
+      ]
+    },
+    {
+      "id": "landmark-one-main",
+      "impact": "moderate",
+      "help": "Document should have one main landmark",
+      "nodes": 1,
+      "samples": [
+        {
+          "html": "<html lang=\"zh-Hans\" dir=\"ltr\" style=\"--nb-feed-pane-w: 282px;\">",
+          "target": [
+            "html"
+          ],
+          "summary": "Fix all of the following:\n  Document does not have a main landmark"
+        }
+      ]
+    },
+    {
+      "id": "page-has-heading-one",
+      "impact": "moderate",
+      "help": "Page should contain a level-one heading",
+      "nodes": 1,
+      "samples": [
+        {
+          "html": "<html lang=\"zh-Hans\" dir=\"ltr\" style=\"--nb-feed-pane-w: 282px;\">",
+          "target": [
+            "html"
+          ],
+          "summary": "Fix all of the following:\n  Page must have a level-one heading"
+        }
+      ]
+    },
+    {
+      "id": "region",
+      "impact": "moderate",
+      "help": "All page content should be contained by landmarks",
+      "nodes": 89,
+      "samples": [
+        {
+          "html": "<a class=\"NB-skip-link\" href=\"#story_titles\">跳到文章列表</a>",
+          "target": [
+            ".NB-skip-link"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<div class=\"NB-feeds-header-user-name\" dir=\"auto\">r24smoke</div>",
+          "target": [
+            ".NB-feeds-header-user-name"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        },
+        {
+          "html": "<span class=\"NB-feeds-header-count NB-feeds-header-neutral \">2</span>",
+          "target": [
+            ".NB-feeds-header-neutral"
+          ],
+          "summary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+        }
+      ]
+    }
+  ]
+}

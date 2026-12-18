@@ -569,3 +569,19 @@ R11 以 v0.10.0 `b12586c` 为基线，完成托管构建、不可变镜像部署
 | PROD-004/007/010/017 | OPEN/PARTIAL | stale feeds、审计查询噪声、单 worker 心跳、币种成本 |
 
 新增 `R11-UI-016..018`、`R11-AI-019..020`、`R11-A11Y-021`、`R11-OPS-022`、`R11-UI-023`：提醒弹窗 recenter、高级简报 resize、英文复数、brief 方括号、空正文摘要、200% reflow、发布前全量备份、Ask scope 资源时序。
+
+## R26 更新（2026-12-18，生产 44a97ee-ci-74）
+
+R26 只读生产审计覆盖部署后 15.9 分钟窗口（`2026-12-18T02:08:01Z`–`02:23:57Z`），完整证据见 `docs/reports/R26_evidence/runtime/` 与 `docs/reports/R26_DEVELOPMENT_REPORT.md`。本轮未新增生产 `PROD-NNN`；R26 的 16 条界面/状态发现记录在 `docs/reports/R26_FINDINGS.json`。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready 200; 0 error/traceback log lines |
+| PostgreSQL | CHECKED | ready database ok; backup 60 tables; isolated restore PASS |
+| Redis/cache | CHECKED | ready redis ok; backup 3,451 keys; restore PASS |
+| Core worker/beat | CHECKED | worker health 200, age 17.2s (<120s) |
+| AI worker/provider | CHECKED | AI health 200, state ok, queue 0, age 1.4s; no R26 provider calls |
+| Backups/images/disk | CHECKED | full backup verified; disk 98G total / 39G used / 54G free (42%) |
+| Existing account data | CHECKED | 2 users / 44 feeds / 5,315 stories / 10 saved / 31 digests / 0 topics / 0 tags / 37 subscriptions after probe cleanup |
+| Provider currency cost | UNKNOWN | ledger tokens/attempts only; invoice not reconciled |
+| Fault injection | N/A | out of scope |

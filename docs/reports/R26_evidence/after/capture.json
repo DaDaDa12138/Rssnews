@@ -1,0 +1,146 @@
+{
+  "home": {
+    "url": "https://newsblur.uhi.site/",
+    "title": "(14) NewsBlur",
+    "version": "0.26.0",
+    "runtime": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+    "staticVersion": "c6b72f0b1bee",
+    "overflow": 0,
+    "rail": {
+      "x": 0,
+      "y": 0,
+      "w": 184,
+      "h": 900
+    },
+    "home": {
+      "x": 224,
+      "y": 76,
+      "w": 1176,
+      "h": 286
+    },
+    "labels": [
+      "首页",
+      "全部文章",
+      "搜索",
+      "关注主题",
+      "AI 摘要",
+      "AI 简报",
+      "研究历史",
+      "已保存的文章",
+      "划线与笔记",
+      "添加网站",
+      "外观",
+      "过滤器",
+      "偏好设置",
+      "r26probe"
+    ],
+    "groups": [
+      "阅读",
+      "AI",
+      "知识"
+    ],
+    "manageHidden": true,
+    "body": "今天\n\n你的阅读\n搜索全部文章\n搜索\n未读\n14\n订阅\n1\n关注主题\n0\n研究\n1\n关注主题\n全部主题\n\n暂无主题。在搜索中关注一个主题，追踪新文章。\n\n关注一个主题\n最近简报\n全部简报\nThe grid remained stable after the storm. [1]\n2026-12-18\nThe grid stayed stable after the storm. [1]\n2026-12-18\n研究\n研究历史\n\n已保存 1 条研究回答\n\n搜索并提问\n未读 · 最新\n全部文章\nR26 Probe Feed\nR26 probe story 05: grid and digest stability check\nR26 production probe story 05. The regional operator reported stable service after the storm and crews inspected the coastal line.\n9:18\nR26 Probe Feed\nR26 probe story 06: grid and digest stability check\nR26 production probe story 06. The regional operator reported stable service after the storm and crews inspected the coastal line.\n9:08\nR26 Probe Feed\nR26 probe story 07: grid and digest stability check\nR26 production probe story 07. The regional operator reported stable service after the storm and crews inspected the coastal line.\n8:58\nR26 Probe Feed\nR26 probe story 08: grid and "
+  },
+  "home1920": {
+    "overflow": 0,
+    "home": 1450
+  },
+  "home2560": {
+    "overflow": 0,
+    "home": 1450
+  },
+  "collapsed": {
+    "rail": 60,
+    "collapsed": true
+  },
+  "grid": {
+    "count": 18,
+    "columns": 3,
+    "first": {
+      "x": 493,
+      "y": 94,
+      "w": 296,
+      "h": 395
+    },
+    "radius": "10px",
+    "detail": 0,
+    "selected": 0,
+    "loadedImages": 27,
+    "images": 27,
+    "altImages": 27,
+    "overflow": 0,
+    "actions": 72,
+    "title": "(12) NewsBlur"
+  },
+  "grid1920": {
+    "count": 18,
+    "columns": 4,
+    "detail": 0,
+    "selected": 0,
+    "overflow": 0
+  },
+  "grid2560": {
+    "count": 18,
+    "columns": 6,
+    "overflow": 0
+  },
+  "overlayOpen": {
+    "scroll": 0,
+    "overlay": true,
+    "cards": 18
+  },
+  "overlayClose": {
+    "scroll": 0,
+    "focus": "story_title NB-hidden-fade"
+  },
+  "beforeScroll": 431,
+  "digest": {
+    "tabs": [
+      "新建摘要",
+      "生成历史"
+    ],
+    "primary": [
+      "预览所选内容"
+    ],
+    "picker": 301,
+    "setup": "时间范围：2026-12-11 10:10 – 2026-12-18 10:10（Asia/Shanghai）。生成时会读取当时的订阅内容，不会将文章标记为已读。",
+    "overflow": 0
+  },
+  "history": {
+    "rows": 2,
+    "pickerVisible": false,
+    "text": "跳到文章列表\nN\n阅读\n首页\n全部文章\n12\n搜索\n关注主题\nAI\nAI 摘要\nAI 简报\n研究历史\n知识\n已保存的文章\n1\n划线与笔记\n添加网站\n外观\n过滤器\n偏好设置\nr26probe\nr26probe\n12\n低频网站文章\n12\nR26 Probe Feed\n已读文章\n1\n已保存的文章\n1\n高亮\n划线与笔记\n已保存的搜索\n追踪\n提问\n全部\n未读\n聚焦\n已保存\n1D\n3D\n7D\n14D\n全部 · 最新\nR26 Probe Feed\n全部\nAI 摘要\n新建摘要\n生成历史\n生成历史\n2 份摘要\n2026-12-18 10:08\n已完成\n1 个订阅源 · 2 篇文章\n×\n2026-12-18 10:08\n已完成\n1 个订阅源 · 1 篇文章\n×"
+  },
+  "historyDetail": {
+    "regenerate": 0,
+    "analyze": 0,
+    "sources": [
+      "▸GridTwo substations were restored. [1]"
+    ],
+    "text": "跳到文章列表\nN\n阅读\n首页\n全部文章\n12\n搜索\n关注主题\nAI\nAI 摘要\nAI 简报\n研究历史\n知识\n已保存的文章\n1\n划线与笔记\n添加网站\n外观\n过滤器\n偏好设置\nr26probe\nr26probe\n12\n低频网站文章\n12\nR26 Probe Feed\n已读文章\n1\n已保存的文章\n1\n高亮\n划线与笔记\n已保存的搜索\n追踪\n提问\n全部\n未读\n聚焦\n已保存\n1D\n3D\n7D\n14D\n全部 · 最新\nR26 Probe Feed\n全部\nAI 摘要\n新建摘要\n生成历史\n1 个主题 · 1 个源 · 2 条 · 24 小时\n返回历史\n已完成\n标准摘要\n复制\n下载\nGrid\nThe grid stayed stable.\n[1]\n来源（1）"
+  },
+  "preferences": {
+    "about": "版本 0.26.0\n运行版本 44a97ee29ee00abc504d31086c33d81fef1d8060\n静态构建 c6b72f0b1bee\n关于\n已部署构建信息",
+    "manage": true
+  },
+  "knowledge": {
+    "url": "https://newsblur.uhi.site/saved/knowledge",
+    "active": [
+      "knowledge"
+    ],
+    "overflow": 0,
+    "text": "N\n阅读\n首页\n全部文章\n搜索\n关注主题\nAI\nAI 摘要\nAI 简报\n研究历史\n知识\n已保存的文章\n划线与笔记\n添加网站\n外观\n过滤器\n偏好设置\nr26probe\nNewsBlur\n划线与笔记\n\n搜索已保存的划线与笔记，编辑内容并跳回原文段落。\n\n收藏文章\n划线与笔记\n搜索\n标签\n全部标签\nr26-probe (1)\n\n已保存 1 项\n\n全库搜索\n未选择文章\n选择本页\n清除\n导出所选\nR26 probe story 01: grid and digest stability check\n\nR26 Probe Feed · 2026-12-18\n\n打开文章\n导出 Markdown\n已保存原始位置\n编辑\n\nR26 probe note: verify private archive preview and clean shell.\n\nThe regional operator reported stable service after the storm.\nr26-probe"
+  },
+  "mobile": {
+    "overflow": 0,
+    "visible": [
+      "dashboard",
+      "all",
+      "search",
+      "briefs",
+      "saved"
+    ]
+  },
+  "errors": []
+}

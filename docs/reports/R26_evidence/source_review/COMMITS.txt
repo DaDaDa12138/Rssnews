@@ -1,0 +1,3 @@
+44a97ee test(r26): align smoke flows with R26 navigation
+7662147 fix(r26): widen home and separate topics from appearance
+b4535db feat(r26): pure grid, digest state closure and reader shell polish

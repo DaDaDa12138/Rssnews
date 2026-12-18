@@ -1,0 +1,313 @@
+{
+  "homeWidths": {
+    "1024": {
+      "overflow": 0,
+      "homeW": 779,
+      "homeX": 215,
+      "rail": 184
+    },
+    "1280": {
+      "overflow": 0,
+      "homeW": 1019,
+      "homeX": 222,
+      "rail": 184
+    },
+    "1366": {
+      "overflow": 0,
+      "homeW": 1102,
+      "homeX": 224,
+      "rail": 184
+    },
+    "1440": {
+      "overflow": 0,
+      "homeW": 1176,
+      "homeX": 224,
+      "rail": 184
+    },
+    "1920": {
+      "overflow": 0,
+      "homeW": 1450,
+      "homeX": 327,
+      "rail": 184
+    },
+    "2560": {
+      "overflow": 0,
+      "homeW": 1450,
+      "homeX": 647,
+      "rail": 184
+    }
+  },
+  "dark": {
+    "body": "rgb(95, 99, 107)",
+    "home": "rgb(29, 38, 51)",
+    "overflow": 0
+  },
+  "workspaces": {
+    "search": {
+      "url": "https://newsblur.uhi.site/search/",
+      "title": "搜索 · NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "search"
+      ],
+      "h1": {
+        "x": 483,
+        "y": 120,
+        "w": 176,
+        "h": 36
+      }
+    },
+    "topics": {
+      "url": "https://newsblur.uhi.site/search/?topics=1",
+      "title": "搜索 · NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "topics"
+      ],
+      "h1": {
+        "x": 483,
+        "y": 120,
+        "w": 176,
+        "h": 36
+      }
+    },
+    "briefs": {
+      "url": "https://newsblur.uhi.site/reader/briefs",
+      "title": "AI 简报 · NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "briefs"
+      ],
+      "h1": {
+        "x": 240,
+        "y": 168,
+        "w": 375,
+        "h": 36
+      }
+    },
+    "research": {
+      "url": "https://newsblur.uhi.site/search/?research=history",
+      "title": "搜索 · NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "research"
+      ],
+      "h1": {
+        "x": 483,
+        "y": 120,
+        "w": 176,
+        "h": 36
+      }
+    },
+    "saved": {
+      "url": "https://newsblur.uhi.site/saved",
+      "title": "(12) NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "saved"
+      ],
+      "h1": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    },
+    "knowledge": {
+      "url": "https://newsblur.uhi.site/saved/knowledge",
+      "title": "划线与笔记 · NewsBlur",
+      "overflow": 0,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 900
+      },
+      "active": [
+        "knowledge"
+      ],
+      "h1": {
+        "x": 240,
+        "y": 120,
+        "w": 288,
+        "h": 36
+      }
+    }
+  },
+  "digestNew": {
+    "tabs": [
+      "新建摘要",
+      "生成历史"
+    ],
+    "primary": [
+      "预览所选内容"
+    ],
+    "setup": "时间范围：2026-12-11 10:12 – 2026-12-18 10:12（Asia/Shanghai）。生成时会读取当时的订阅内容，不会将文章标记为已读。",
+    "overflow": 0
+  },
+  "digestPreview": {
+    "text": "预览\n\n模型将读取这些内容\n就绪\n模式\n标准摘要\n已选\n18\n可读\n18\n预计发送\n18\n已跳过\n0\n来源\n1\n内容估算 token\n229\n输出\n简体中文\n\n已选 18 篇 · 18 篇有可读正文 · 跳过 0 篇\n\n预览快照: 12/18/2026, 2:12:30 AM — 实时选择器的计数可能随订阅源更新而变化。\n\n覆盖详情\n来源语言\n英语 18\n可读文章标题示例\nR26 probe story 01: grid and digest stability check\nR26 probe story 02: grid and digest stability check\nR26 probe story 03: grid and digest stability check\nR26 probe story 04: grid and digest stability check\nR26 probe story 05: grid and digest stability check\n预览不会调用 AI 服务。",
+    "primary": [
+      "生成这份简报"
+    ],
+    "overflow": 0
+  },
+  "digestHistory": {
+    "rows": 2,
+    "pickerVisible": false,
+    "overflow": 0
+  },
+  "digestDetail": {
+    "regenerate": 0,
+    "analyze": 0,
+    "sources": [
+      "▸GridTwo substations were restored. [1]"
+    ]
+  },
+  "digestSourceError": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('.NB-digest-source-head').first()\n    - locator resolved to <div tabindex=\"0\" class=\"NB-digest-source-head\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting for element to be visible, enabled and stable\n       - element is not visible\n     - retrying click action\n       - waiting 500ms\n",
+  "preferences": {
+    "about": "版本 0.26.0\n运行版本 44a97ee29ee00abc504d31086c33d81fef1d8060\n静态构建 c6b72f0b1bee\n关于\n已部署构建信息",
+    "manage": true,
+    "overflow": 0
+  },
+  "grid": {
+    "count": 18,
+    "columns": 3,
+    "detail": 0,
+    "selected": 0,
+    "images": 27,
+    "loaded": 27,
+    "broken": 0,
+    "noMedia": 8,
+    "altImages": 27,
+    "actions": 72,
+    "overflow": 0
+  },
+  "gridWidths": {
+    "1024": {
+      "count": 18,
+      "columns": 1,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    },
+    "1280": {
+      "count": 18,
+      "columns": 2,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    },
+    "1366": {
+      "count": 18,
+      "columns": 3,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    },
+    "1440": {
+      "count": 18,
+      "columns": 3,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    },
+    "1920": {
+      "count": 18,
+      "columns": 4,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    },
+    "2560": {
+      "count": 18,
+      "columns": 6,
+      "detail": 0,
+      "selected": 0,
+      "overflow": 0
+    }
+  },
+  "gridDeep": {
+    "beforeScroll": 430,
+    "visible": {
+      "i": 6,
+      "x": 641.1640625,
+      "y": 509.515625
+    }
+  },
+  "overlayOpen": {
+    "scroll": 824,
+    "overlay": true,
+    "cards": 18
+  },
+  "overlayClose": {
+    "scroll": 824,
+    "focus": "story_title NB-hidden-fade",
+    "cards": 18
+  },
+  "quickActions": {
+    "afterRead": {
+      "overlay": false,
+      "count": 18
+    },
+    "overlayAfterSave": false,
+    "count": 18
+  },
+  "layoutRoundTrip": {
+    "listCount": 28,
+    "gridCount": 18,
+    "detail": 0,
+    "selected": 0
+  },
+  "reload": {
+    "cards": 18,
+    "detail": 0,
+    "selected": 0,
+    "layout": "right-north NB-narrow-content NB-layout-grid NB-pane NB-pane-center NB-grid-height-m"
+  },
+  "archiveError": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#NB-knowledge-export')\n    - locator resolved to <button disabled type=\"button\" id=\"NB-knowledge-export\" class=\"NB-button NB-button-primary\">导出所选</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    58 × waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n",
+  "mobile": {
+    "overflow": 0,
+    "visible": [
+      "dashboard",
+      "all",
+      "search",
+      "briefs",
+      "saved"
+    ]
+  },
+  "mobile320": {
+    "overflow": 0
+  },
+  "errors": []
+}

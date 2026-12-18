@@ -1,0 +1,244 @@
+name: Release image
+
+# Build the exact commit on a GitHub-hosted runner, smoke-test the final image,
+# and upload a compressed docker archive. The production host only loads this
+# artifact; it never builds the frontend or the image itself.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag (default: short SHA + run number)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and verify candidate image
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      IMAGE_REPO: rssnews/web
+      IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Record build source
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+        id: source
+
+      - name: Show runner and disk before build
+        run: |
+          echo "runner=$RUNNER_NAME"
+          echo "image=$IMAGE_REPO:$IMAGE_TAG"
+          df -h /
+          docker system df
+
+      - name: Build dependency image
+        run: |
+          docker build -f docker/newsblur_base_image.Dockerfile \
+            -t newsblur/newsblur_python3:latest .
+
+      - name: Build application image
+        run: |
+          DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
+            --platform linux/amd64 \
+            --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+            --build-arg APP_VERSION="${APP_VERSION:-0.26.0}" \
+            --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
+            --label org.opencontainers.image.title=Rssnews \
+            --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
+            --label org.opencontainers.image.revision="${GITHUB_SHA}" \
+            --label org.opencontainers.image.version="${IMAGE_TAG}" \
+            --label org.opencontainers.image.created="$(date -u +%FT%TZ)" \
+            -t "$IMAGE_REPO:$IMAGE_TAG" .
+
+      - name: Inspect image and verify production assets
+        run: |
+          docker image inspect "$IMAGE_REPO:$IMAGE_TAG" \
+            --format 'id={{.Id}} size={{.Size}} arch={{.Architecture}} os={{.Os}}'
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python -c "import json,pathlib; p=pathlib.Path('/srv/newsblur/static/staticfiles.json'); assert p.is_file(), p; d=json.loads(p.read_text()); assert d.get('paths'), 'empty staticfiles manifest'; print('staticfiles', len(d['paths']))"
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py check --settings=newsblur_web.settings_test
+          docker run --rm "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py makemigrations --check --dry-run --settings=newsblur_web.settings_test
+
+      - name: Smoke-test the final image with isolated PostgreSQL and Redis
+        run: |
+          set -euo pipefail
+          NET=rssnews-smoke
+          cleanup() {
+            docker rm -f smoke-nginx smoke-web smoke-ai-worker smoke-ai smoke-pg smoke-redis >/dev/null 2>&1 || true
+            docker network rm "$NET" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create "$NET"
+          docker run -d --name smoke-pg --network "$NET" \
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only \
+            postgres:18
+          docker run -d --name smoke-redis --network "$NET" redis:8
+          docker run -d --name smoke-ai --network "$NET" \
+            -e MOCK_AI_MODE=slow_stream -v "$GITHUB_WORKSPACE/deploy/test:/app:ro" \
+            python:3.13-slim python /app/mock_ai.py
+          for i in $(seq 1 40); do
+            docker exec smoke-pg pg_isready -U newsblur >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec smoke-pg pg_isready -U newsblur
+          ENV=(-e DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
+            -e SECRET_KEY=smoke-only-secret-key-not-for-production
+            -e ALLOWED_HOSTS=127.0.0.1,localhost
+            -e NEWSBLUR_URL=http://127.0.0.1:18080
+            -e CSRF_TRUSTED_ORIGINS=http://127.0.0.1:18080,http://127.0.0.1:18081
+            -e POSTGRES_HOST=smoke-pg -e POSTGRES_PORT=5432
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=smoke-only
+            -e REDIS_HOST=smoke-redis -e REDIS_PORT=6379
+            -e AI_ENABLED=True -e PUSH_ENABLED=False \
+            -e AI_BASE_URL=http://smoke-ai:8899/v1 -e AI_API_KEY=integration-test-key-not-a-real-secret \
+            -e AI_MODEL=mock-model -e AI_TIMEOUT=30 -e AI_MAX_TOKENS=512 -e AI_MAX_INPUT_CHARS=4000 \
+            -e AI_DIGEST_COOLDOWN_SECONDS=0 -e AI_WORKER_ENABLED=True \
+            -e AI_DAILY_TOKEN_BUDGET=0 -e AI_MONTHLY_TOKEN_BUDGET=0 -e AI_ALLOW_UNBOUNDED_BUDGET=True)
+          docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py migrate --noinput
+          docker run -d --name smoke-web --network "$NET" -p 18080:8000 "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" gunicorn -c config/gunicorn_conf.py -b 0.0.0.0:8000 \
+            --workers 1 --threads 2 newsblur_web.wsgi:application
+          docker run -d --name smoke-ai-worker --network "$NET" "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" celery -A newsblur_web worker --pool=solo --loglevel=INFO --hostname=ai@%h -Q ai
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:18080/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18080/_health/live
+          curl -fsS http://127.0.0.1:18080/_health/ready
+          STATIC_PATH="$(docker run --rm "$IMAGE_REPO:$IMAGE_TAG" python -c \
+            "import json; d=json.load(open('/srv/newsblur/static/staticfiles.json')); print(next(iter(d['paths'])))")"
+          curl -fsS "http://127.0.0.1:18080/static/$STATIC_PATH" >/dev/null
+
+          # Browser E2E runs against the immutable candidate image, not a
+          # post-deploy production URL. Nginx fronts gunicorn and the image's
+          # collected static directory so the real JS/CSS/fonts are exercised.
+          docker exec -d smoke-web python -m http.server 18082 --directory /srv/newsblur/static
+          docker exec -d smoke-web python -m http.server 18083 --directory /srv/newsblur/media
+          cat > /tmp/r18-nginx.conf <<'NGINX'
+          events {}
+          http {
+            server {
+              listen 80;
+              location /static/ { proxy_pass http://smoke-web:18082/; }
+              location /media/ { proxy_pass http://smoke-web:18083/; }
+              location = /reader/ai/digest/stream {
+                proxy_pass http://smoke-web:8000;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+                proxy_buffering off;
+                proxy_cache off;
+                proxy_read_timeout 3600s;
+                gzip off;
+              }
+              location ~ ^/reader/ai/digest/\d+/events$ {
+                proxy_pass http://smoke-web:8000;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+                proxy_buffering off;
+                proxy_cache off;
+                proxy_read_timeout 3600s;
+                gzip off;
+              }
+              location / {
+                proxy_pass http://smoke-web:8000;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+              }
+            }
+          }
+          NGINX
+          docker run -d --name smoke-nginx --network "$NET" -p 18081:80 \
+            -v /tmp/r18-nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.27
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18081/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18081/_health/live
+          TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --token "$TOKEN"
+          docker exec -e R18_SMOKE_SEED=1 smoke-web python manage.py seed_browser_smoke --username r24smoke --token "$TOKEN"
+          docker exec smoke-web python manage.py shell -c "from apps.reader.models import SavedSearch; SavedSearch.objects.filter(user__username='r24smoke').delete()"
+          docker exec smoke-web python manage.py shell -c "from django.contrib.auth.models import User; from apps.reader.models import StoryTag; from apps.rss_feeds.models import MStarredStory; u=User.objects.get(username='r24smoke'); MStarredStory.objects.filter(user_id=u.id).delete(); StoryTag.objects.filter(user=u).delete()"
+          STORY_HASH="$(docker exec smoke-web python manage.py shell -c "from apps.rss_feeds.models import MStory; print(MStory.objects.get(story_guid='r18-smoke-guid').story_hash)" | tr -d '\r' | tail -n 1)"
+          SMOKE_R18=1 SMOKE_R19=1 SMOKE_R19_STREAM=1 SMOKE_R20=1 SMOKE_R21=1 SMOKE_R22=1 SMOKE_R23=1 SMOKE_R24=1 SMOKE_BASE_URL=http://127.0.0.1:18081 \
+            SMOKE_AUTOLOGIN_PATH="/reader/autologin/smoke_r18/$TOKEN/?next=/reader/" \
+            SMOKE_R24_AUTOLOGIN_PATH="/reader/autologin/r24smoke/$TOKEN/?next=/reader/" \
+            SMOKE_STORY_HASH="$STORY_HASH" \
+            node tests/browser/smoke.mjs
+          echo "image smoke PASS: live, ready, static/$STATIC_PATH, browser E2E"
+
+      - name: Save compressed candidate archive
+        run: |
+          mkdir -p dist
+          docker save "$IMAGE_REPO:$IMAGE_TAG" | gzip -1 > "dist/rssnews-web-${IMAGE_TAG}.tar.gz"
+          (cd dist && sha256sum "rssnews-web-${IMAGE_TAG}.tar.gz" > SHA256SUMS)
+          ls -lh dist
+
+      - name: Write build manifest
+        run: |
+          # Docker save's Config digest is the config object; the runtime image ID
+          # is the local inspect Id. Neither is a registry manifest digest, so do
+          # not label one as such. A registry digest is recorded only when a
+          # registry actually returns one.
+          CONFIG_DIGEST="$(tar -xzOf "dist/rssnews-web-${IMAGE_TAG}.tar.gz" manifest.json \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["Config"].split("/")[-1].removeprefix("sha256:"))')"
+          DOCKER_ID="$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")"
+          ARCHIVE_SHA="$(sha256sum "dist/rssnews-web-${IMAGE_TAG}.tar.gz" | awk '{print $1}')"
+          STATIC_SHA="$(docker run --rm "$IMAGE_REPO:$IMAGE_TAG" sha256sum /srv/newsblur/static/staticfiles.json | awk '{print $1}')"
+          cat > dist/build-manifest.json <<JSON
+          {
+            "commit": "${{ steps.source.outputs.commit }}",
+            "tree": "${{ steps.source.outputs.tree }}",
+            "image": "$IMAGE_REPO:$IMAGE_TAG",
+            "image_id": "sha256:${CONFIG_DIGEST}",
+            "docker_inspect_id": "${DOCKER_ID}",
+            "manifest_digest": "N/A (local docker archive; no registry manifest)",
+            "archive_sha256": "${ARCHIVE_SHA}",
+            "staticfiles_manifest_sha256": "${STATIC_SHA}",
+            "size_bytes": $(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$IMAGE_TAG"),
+            "architecture": "$(docker image inspect -f '{{.Architecture}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "os": "$(docker image inspect -f '{{.Os}}' "$IMAGE_REPO:$IMAGE_TAG")",
+            "workflow_run": "${{ github.run_id }}",
+            "workflow_job": "${{ github.job }}",
+            "runner": "${{ runner.name }}",
+            "built_at_utc": "$(date -u +%FT%TZ)"
+          }
+          JSON
+          cat dist/build-manifest.json
+      - name: Upload candidate image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rssnews-web-${{ env.IMAGE_TAG }}
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          echo "### Candidate image" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat dist/build-manifest.json >> "$GITHUB_STEP_SUMMARY"
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

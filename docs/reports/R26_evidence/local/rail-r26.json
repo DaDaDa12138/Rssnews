@@ -1,0 +1,86 @@
+{
+  "routes": [
+    {
+      "action": "dashboard",
+      "found": true,
+      "url": "/",
+      "active": [
+        "dashboard"
+      ],
+      "h1": "NewsBlur"
+    },
+    {
+      "action": "all",
+      "found": true,
+      "url": "/folder/everything",
+      "active": [
+        "all"
+      ],
+      "h1": "NewsBlur"
+    },
+    {
+      "action": "search",
+      "found": true,
+      "url": "/search/",
+      "active": [
+        "search"
+      ],
+      "h1": "搜索你的阅读"
+    },
+    {
+      "action": "topics",
+      "found": true,
+      "url": "/search/?topics=1",
+      "active": [
+        "topics"
+      ],
+      "h1": "搜索你的阅读"
+    },
+    {
+      "action": "briefs",
+      "found": true,
+      "url": "/reader/briefs",
+      "active": [
+        "briefs"
+      ],
+      "h1": "AI 简报"
+    },
+    {
+      "action": "research",
+      "found": true,
+      "url": "/search/?research=history",
+      "active": [
+        "research"
+      ],
+      "h1": "搜索你的阅读"
+    },
+    {
+      "action": "saved",
+      "found": true,
+      "url": "/saved",
+      "active": [
+        "saved"
+      ],
+      "h1": "NewsBlur"
+    },
+    {
+      "action": "knowledge",
+      "found": true,
+      "url": "/saved/knowledge",
+      "active": [
+        "knowledge"
+      ],
+      "h1": "划线与笔记"
+    },
+    {
+      "action": "digest",
+      "found": true,
+      "url": "/digest",
+      "active": [
+        "digest"
+      ],
+      "h1": "NewsBlur"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,81 @@
+{
+  "preview": {
+    "primary": "生成这份简报",
+    "token": true
+  },
+  "complete": {
+    "state": "已完成",
+    "loading": false,
+    "digest_id": 148,
+    "viewed": 148,
+    "preview_token": null,
+    "preview_ready": false,
+    "result_id": 148,
+    "primary": "预览所选内容",
+    "sources": 1,
+    "bullets": 0
+  },
+  "sourceExpand": {
+    "detail": 1,
+    "analyze": 1,
+    "storylist": 1
+  },
+  "history": {
+    "rows": 3,
+    "mode": "history",
+    "active": 148,
+    "viewed": 148
+  },
+  "detail": {
+    "mode": "history",
+    "digest_id": 148,
+    "viewed": 148,
+    "history_detail": true,
+    "regenerate": 0,
+    "back": 1,
+    "state": "已完成",
+    "sources": 1
+  },
+  "backHistory": {
+    "mode": "history",
+    "history_detail": false,
+    "rows": 3
+  },
+  "newTab": {
+    "mode": "new",
+    "digest_id": 148,
+    "viewed": 148,
+    "preview_token": null,
+    "preview_ready": false,
+    "result": true,
+    "state": "已完成",
+    "picker": "flex"
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "/reader/ai/digest/feeds?hours=168"
+    },
+    {
+      "method": "POST",
+      "url": "/reader/ai/digest/preview"
+    },
+    {
+      "method": "POST",
+      "url": "/reader/ai/digest/stream"
+    },
+    {
+      "method": "GET",
+      "url": "/reader/ai/digest/history"
+    },
+    {
+      "method": "GET",
+      "url": "/reader/ai/digest/148"
+    },
+    {
+      "method": "GET",
+      "url": "/reader/ai/digest/history"
+    }
+  ],
+  "errors": []
+}

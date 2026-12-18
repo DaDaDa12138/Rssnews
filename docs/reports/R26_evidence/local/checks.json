@@ -1,0 +1,182 @@
+{
+  "errors": [],
+  "home": {
+    "railW": 184,
+    "home": {
+      "x": 224,
+      "y": 76,
+      "width": 1176,
+      "height": 285.953125,
+      "top": 76,
+      "right": 1400,
+      "bottom": 361.953125,
+      "left": 224
+    },
+    "splash": {
+      "x": 184,
+      "y": 56,
+      "width": 1256,
+      "height": 844,
+      "top": 56,
+      "right": 1440,
+      "bottom": 900,
+      "left": 184
+    },
+    "manageVisible": false,
+    "leftPane": "none",
+    "sw": 1440,
+    "iw": 1440
+  },
+  "grid": {
+    "cls": "right-north NB-narrow-content NB-layout-grid NB-pane NB-pane-center NB-grid-height-m",
+    "cards": 18,
+    "inline": 0,
+    "selected": 0,
+    "gridCols": "296.328px 296.328px 296.344px",
+    "first": {
+      "x": 493,
+      "y": 94,
+      "width": 296.328125,
+      "height": 394.75,
+      "top": 94,
+      "right": 789.328125,
+      "bottom": 488.75,
+      "left": 493
+    },
+    "actions": [
+      {
+        "cls": "NB-grid-card-action NB-grid-card-save",
+        "rect": {
+          "x": 644.328125,
+          "y": 447.75,
+          "width": 32,
+          "height": 32,
+          "top": 447.75,
+          "right": 676.328125,
+          "bottom": 479.75,
+          "left": 644.328125
+        },
+        "title": "保存文章",
+        "opacity": "1",
+        "pe": "auto"
+      },
+      {
+        "cls": "NB-grid-card-action NB-grid-card-read",
+        "rect": {
+          "x": 678.328125,
+          "y": 447.75,
+          "width": 32,
+          "height": 32,
+          "top": 447.75,
+          "right": 710.328125,
+          "bottom": 479.75,
+          "left": 678.328125
+        },
+        "title": "标记为未读",
+        "opacity": "1",
+        "pe": "auto"
+      },
+      {
+        "cls": "NB-grid-card-action NB-grid-card-train",
+        "rect": {
+          "x": 712.328125,
+          "y": 447.75,
+          "width": 32,
+          "height": 32,
+          "top": 447.75,
+          "right": 744.328125,
+          "bottom": 479.75,
+          "left": 712.328125
+        },
+        "title": "训练此文章",
+        "opacity": "1",
+        "pe": "auto"
+      },
+      {
+        "cls": "NB-grid-card-action NB-grid-card-more",
+        "rect": {
+          "x": 746.328125,
+          "y": 447.75,
+          "width": 32,
+          "height": 32,
+          "top": 447.75,
+          "right": 778.328125,
+          "bottom": 479.75,
+          "left": 746.328125
+        },
+        "title": "更多操作",
+        "opacity": "1",
+        "pe": "auto"
+      }
+    ],
+    "sw": 1440
+  },
+  "overlay": {
+    "before": 300,
+    "after": 300,
+    "open": true,
+    "cards": 18,
+    "inline": 0,
+    "pt": null
+  },
+  "close": {
+    "open": false,
+    "scroll": 300,
+    "active": "story_title NB-hidden-fade"
+  },
+  "digestInitial": {
+    "tabs": [
+      {
+        "text": "新建摘要",
+        "active": true
+      },
+      {
+        "text": "生成历史",
+        "active": false
+      }
+    ],
+    "primary": 1,
+    "primaryText": "预览所选内容",
+    "oldPreview": false,
+    "headerControls": "预览所选内容",
+    "title": "AI 摘要"
+  },
+  "digestHistory": {
+    "rows": 1,
+    "text": "生成历史\n1 份摘要\n2026-12-16 21:20\n已完成\n1 个订阅源 · 1 篇文章\n×",
+    "pickerDisplay": "none",
+    "setupDisplay": "none",
+    "controlsDisplay": "none"
+  },
+  "historyDetail": {
+    "resultText": "返回历史\n已完成\n复制\n下载\nGrid\nThe grid stayed stable.\n[1]\n来源（1）",
+    "digestId": null,
+    "viewed": 146,
+    "mode": "history",
+    "historyDetail": true,
+    "analyze": 0,
+    "regenerate": false
+  },
+  "preview": {
+    "stats": "模式\n标准摘要\n已选\n100\n可读\n100\nEstimated to send\n100\n已跳过\n0\n来源\n1\n内容估算 token\n1023\n输出\n简体中文",
+    "primary": "生成这份简报",
+    "token": true,
+    "ready": true,
+    "headerControls": "生成这份简报"
+  },
+  "prefs": {
+    "buttons": [
+      "统计",
+      "键盘",
+      "整理网站",
+      "屏蔽网站",
+      "训练器",
+      "导入网站"
+    ]
+  },
+  "stats": {
+    "modal": true,
+    "canvas": 2,
+    "empty": false
+  }
+}

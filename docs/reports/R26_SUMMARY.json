@@ -1,0 +1,350 @@
+{
+  "round": "R26",
+  "generated_at_utc": "2026-12-18T02:26:00Z",
+  "title": "桌面阅读器 2.1：纯网格、摘要状态闭合与共享壳精修",
+  "baseline_runtime_sha": "d25256e73c3c14fe0905899f507bbef74d6b2ef1",
+  "code_baseline_sha": "e8f3bdcfd729d8a7a37e19e7f12831c6d4fb46c7",
+  "runtime_sha": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+  "runtime_tree": "46ca810470f2594ea1db37e4731e740ec037a59a",
+  "image": "rssnews/web:44a97ee-ci-74",
+  "image_id": "sha256:fd2f2f8efc30d00a51a6c78b3fc6596227c0c20b8f87c328a5df486ad13599ea",
+  "docker_inspect_id": "sha256:c806c61a467427c739fcf4ddfa5869f720a4f9cfd0d46df0c9a96ac3a5fa211e",
+  "container_id": "0b89b7621ef0fe4969c43cb6d465141f9c293b576e83cdd364df01a8eb27e250",
+  "archive_sha256": "f20a862db434a681463f568d2398f2c8582047090af97def3dc28f7f7c227b77",
+  "static_manifest": "c6b72f0b1beed7992353036a9b37eb96c9fd099b7a9ab02b0e900bd3cd94c3c7",
+  "image_workflow": 50205462431,
+  "candidate_browser": "25/25",
+  "backup": "/srv/backups/full-20261218-100647",
+  "backup_verified": true,
+  "deployed_at_utc": "2026-12-18T02:08:01Z",
+  "migration": "none",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "ai": 200,
+    "restarts": 0,
+    "oom": false,
+    "log_errors": 0
+  },
+  "observation": {
+    "started_at_utc": "2026-12-18T02:08:01Z",
+    "ended_at_utc": "2026-12-18T02:23:57Z",
+    "minutes": 15.9,
+    "disk": "98G total / 39G used / 54G available (42%)",
+    "memory": "web 346.5MiB / 1GiB; node 5931M total, 2254M available",
+    "note": "Short production observation window, not 24h."
+  },
+  "release": {
+    "tag": "v0.26.0",
+    "target_sha": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+    "published_at": "2026-12-18T02:25:10Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.26.0"
+  },
+  "tests": {
+    "django_total": 894,
+    "django_seconds": 101.232,
+    "candidate_browser": "25/25",
+    "ci_run": 50205437108,
+    "release_workflow": 50205462431,
+    "targeted_r26": 11,
+    "targeted_r25": 8,
+    "targeted_urls": 6,
+    "targeted_total": 25,
+    "local_mock_digest_flow": true,
+    "local_100_card_grid": true,
+    "real_browser_zoom": true,
+    "axe_serious_critical": 0
+  },
+  "gates": {
+    "PASS": 11,
+    "PARTIAL": 1,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "total": 12,
+    "partial": [
+      "R26-DIGEST-WORKFLOW"
+    ]
+  },
+  "findings": {
+    "total": 246,
+    "historical_preserved": 230,
+    "new": 16
+  },
+  "root_cause": {
+    "summary": "R26 的缺陷集中在三类：网格选择态仍走旧 list/inline-detail 生命周期；摘要把 active job、viewed history 和 preview token 混在一个 id/请求上；共享壳的 active 路由、home-only CSS 作用域与工具条宽度规则没有随 R25 新壳同步。",
+    "secondary": [
+      "折叠 rail badge 的 CSS 特异性压过隐藏规则",
+      "网格卡片动作仍在绝对定位且没有标读按钮",
+      "统计图缺少 canvas/Chart 保护",
+      "中文术语/aria/iframe title/图片 alt 不完整"
+    ]
+  },
+  "product": {
+    "rail": {
+      "desktop_width": 184,
+      "collapsed_width": 60,
+      "routes": [
+        {
+          "action": "dashboard",
+          "active": "dashboard"
+        },
+        {
+          "action": "all",
+          "active": "all"
+        },
+        {
+          "action": "search",
+          "active": "search"
+        },
+        {
+          "action": "topics",
+          "active": "topics"
+        },
+        {
+          "action": "briefs",
+          "active": "briefs"
+        },
+        {
+          "action": "research",
+          "active": "research"
+        },
+        {
+          "action": "saved",
+          "active": "saved"
+        },
+        {
+          "action": "knowledge",
+          "active": "knowledge"
+        },
+        {
+          "action": "digest",
+          "active": "digest"
+        }
+      ],
+      "unique_aria_current": true,
+      "collapsed_badges_hidden": true
+    },
+    "home": {
+      "max_width": 1400,
+      "widths": {
+        "1024": 779,
+        "1280": 1019,
+        "1366": 1102,
+        "1440": 1176,
+        "1920": 1450,
+        "2560": 1450
+      },
+      "overflow": 0,
+      "empty_placeholder_removed": true,
+      "management_moved": true
+    },
+    "grid": {
+      "container_thresholds": [
+        600,
+        860,
+        1160,
+        1460,
+        1760
+      ],
+      "production_columns": {
+        "1024": 1,
+        "1280": 2,
+        "1366": 3,
+        "1440": 3,
+        "1920": 4,
+        "2560": 6
+      },
+      "local_columns": {
+        "1280": 2,
+        "1440": 3,
+        "1920": 4,
+        "2560": 6
+      },
+      "production_cards": 18,
+      "local_cards": 100,
+      "inline_detail": 0,
+      "selected": 0,
+      "overlay_preserves_scroll": 430,
+      "overlay_restores_focus": true,
+      "action_row": {
+        "height": 32,
+        "read_button": 32
+      },
+      "images_local": {
+        "loaded": 10,
+        "broken_placeholder": 10,
+        "no_media": 80,
+        "all_alt": true
+      }
+    },
+    "digest": {
+      "tabs": [
+        "新建摘要",
+        "生成历史"
+      ],
+      "visible_primary_buttons": 1,
+      "history_rows_production": 2,
+      "history_rows_local": 3,
+      "history_detail_viewed_id": 148,
+      "history_detail_no_regenerate": true,
+      "source_analysis_explicit": true,
+      "preview_stats_chinese": true,
+      "real_provider_calls_r26": 0
+    },
+    "toolbar": {
+      "no_overlap_widths": [
+        1024,
+        900,
+        800,
+        768,
+        600,
+        390
+      ],
+      "workspace_hidden_below": 1040
+    },
+    "a11y": {
+      "real_zoom_levels": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "real_zoom_dpr": [
+        1,
+        1.25,
+        1.5,
+        2
+      ],
+      "real_zoom_inner_width": [
+        1440,
+        1152,
+        960,
+        720
+      ],
+      "tab_stops": 18,
+      "tab_stops_visible": true,
+      "axe_serious_critical": 0,
+      "axe_remaining": [
+        "aria-allowed-role (minor)",
+        "landmark-one-main (moderate)",
+        "region (moderate)",
+        "page-has-heading-one (moderate)"
+      ]
+    },
+    "localization": {
+      "archive_preview_chinese": true,
+      "rail_labels": [
+        "全部文章",
+        "关注主题",
+        "外观",
+        "切换外观"
+      ],
+      "grid_actions_chinese": true,
+      "digest_states_chinese": true,
+      "highlights_chinese": true
+    },
+    "mobile": {
+      "widths": [
+        390,
+        320
+      ],
+      "overflow": 0
+    }
+  },
+  "budget": {
+    "total_tokens": 4268868,
+    "attempts": 539,
+    "r25_baseline_tokens": 4126551,
+    "r25_baseline_attempts": 525,
+    "between_round_delta_tokens": 142317,
+    "between_round_delta_attempts": 14,
+    "r26_delta_tokens": 0,
+    "r26_delta_attempts": 0,
+    "note": "No R26 provider calls; the delta from R25 is existing-account activity before R26."
+  },
+  "cleanup": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5315,
+    "saved": 10,
+    "digests": 31,
+    "topics": 0,
+    "tags": 0,
+    "subscriptions": 37,
+    "probe_users": 0,
+    "before": {
+      "users": 3,
+      "feeds": 45,
+      "stories": 5333,
+      "saved": 10,
+      "digests": 34,
+      "topics": 0,
+      "tags": 1,
+      "subscriptions": 38
+    },
+    "probe": {
+      "user_id": 46,
+      "feed_id": 60,
+      "stories": 18,
+      "digests": 3,
+      "tags": 1,
+      "subscriptions": 1
+    },
+    "note": "Two synthetic probe cycles; archive saved-story probe was cleaned in the first cycle. Final cleanup verified no r26probe user/feed/stories."
+  },
+  "builds": [
+    {
+      "run": 50204590014,
+      "commit": "7662147",
+      "tag": "7662147-ci-73",
+      "status": "failed",
+      "browser": "21/25",
+      "reason": "smoke expected old 主题 label and desktop home topic row; fixed smoke navigation to /search/?topics=1"
+    },
+    {
+      "run": 50205462431,
+      "commit": "44a97ee",
+      "tag": "44a97ee-ci-74",
+      "status": "success",
+      "browser": "25/25",
+      "artifact_uploaded": true
+    }
+  ],
+  "ci": [
+    {
+      "run": 50203322658,
+      "commit": "b4535db",
+      "status": "success"
+    },
+    {
+      "run": 50204075983,
+      "commit": "7662147",
+      "status": "success"
+    },
+    {
+      "run": 50205437108,
+      "commit": "44a97ee",
+      "status": "success"
+    }
+  ],
+  "docs_commit": "PENDING",
+  "docs": {
+    "report": "docs/reports/R26_DEVELOPMENT_REPORT.md",
+    "design_system": "docs/reports/R26_DESIGN_SYSTEM.md",
+    "findings": "docs/reports/R26_FINDINGS.json",
+    "source_review_manifest": "docs/reports/R26_evidence/source_review/SOURCE_MANIFEST.json",
+    "source_files": 35,
+    "evidence_zip": "docs/reports/R26_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R26_UI_EVIDENCE.zip",
+    "note": "Docs packaging commit is recorded in REPOSITORY_STATE.json."
+  },
+  "deliverables": {
+    "report": "docs/reports/R26_DEVELOPMENT_REPORT.md",
+    "summary": "docs/reports/R26_SUMMARY.json",
+    "findings": "docs/reports/R26_FINDINGS.json",
+    "evidence_zip": "docs/reports/R26_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R26_UI_EVIDENCE.zip",
+    "design_system": "docs/reports/R26_DESIGN_SYSTEM.md"
+  }
+}

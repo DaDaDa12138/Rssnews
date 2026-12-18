@@ -1,0 +1,51 @@
+{
+  "grid": {
+    "count": 18,
+    "columns": 3,
+    "detail": 0,
+    "selected": 0,
+    "overflow": 0
+  },
+  "before": {
+    "scroll": 430,
+    "cards": 18
+  },
+  "visible": {
+    "x": 641.1640625,
+    "y": 508.7781066894531
+  },
+  "open": {
+    "overlay": true,
+    "scroll": 430,
+    "cards": 18
+  },
+  "close": {
+    "overlay": false,
+    "scroll": 430,
+    "focus": "story_title NB-hidden-fade",
+    "cards": 18
+  },
+  "quickRead": {
+    "overlay": false,
+    "cards": 18,
+    "label": "标记为已读"
+  },
+  "quickSave": {
+    "overlay": false,
+    "cards": 18,
+    "label": "保存文章"
+  },
+  "listCount": 18,
+  "roundTrip": {
+    "cards": 18,
+    "detail": 0,
+    "selected": 0
+  },
+  "reload": {
+    "cards": 12,
+    "detail": 0,
+    "selected": 0,
+    "layout": "right-north NB-narrow-content NB-layout-grid NB-pane NB-pane-center NB-grid-height-m"
+  },
+  "errors": []
+}

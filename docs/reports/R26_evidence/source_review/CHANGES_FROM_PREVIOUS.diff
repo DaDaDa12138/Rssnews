@@ -1,0 +1,2103 @@
+diff --git a/.github/workflows/release-image.yml b/.github/workflows/release-image.yml
+index b75e3f6..d81085b 100644
+--- a/.github/workflows/release-image.yml
++++ b/.github/workflows/release-image.yml
+@@ -55,7 +55,7 @@ jobs:
+           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
+             --platform linux/amd64 \
+             --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+-            --build-arg APP_VERSION="${APP_VERSION:-0.25.0}" \
++            --build-arg APP_VERSION="${APP_VERSION:-0.26.0}" \
+             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
+             --label org.opencontainers.image.title=Rssnews \
+             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
+diff --git a/apps/reader/context_processors.py b/apps/reader/context_processors.py
+index e4568ca..f8bbf68 100644
+--- a/apps/reader/context_processors.py
++++ b/apps/reader/context_processors.py
+@@ -17,7 +17,7 @@ def _build_identity():
+     request input. Missing files are a normal local-development state, not a 500.
+     """
+     info = {
+-        "app_version": os.environ.get("APP_VERSION", "0.24.0-dev"),
++        "app_version": os.environ.get("APP_VERSION", "0.26.0-dev"),
+         "runtime_commit": os.environ.get("RUNTIME_COMMIT", "unknown"),
+         "static_manifest_sha256": "unknown",
+         "static_version": "unknown",
+diff --git a/apps/reader/tests_r25_ui.py b/apps/reader/tests_r25_ui.py
+index 5eafc73..121f0e4 100644
+--- a/apps/reader/tests_r25_ui.py
++++ b/apps/reader/tests_r25_ui.py
+@@ -46,7 +46,7 @@ class R25DesignSystemTests(SimpleTestCase):
+     def test_grid_uses_main_pane_container_queries(self):
+         r25 = read("media/css/reader/r25.css")
+         self.assertIn("container-type: inline-size", r25)
+-        self.assertIn("@container story-titles (min-width: 560px)", r25)
++        self.assertIn("@container story-titles (min-width: 600px)", r25)
+         self.assertIn("repeat(2, minmax(0, 1fr))", r25)
+         self.assertIn("repeat(3, minmax(0, 1fr))", r25)
+         self.assertIn("repeat(4, minmax(0, 1fr))", r25)
+@@ -90,7 +90,7 @@ class R25DesignSystemTests(SimpleTestCase):
+         self.assertIn("NB-preference-manage-action", prefs)
+         for action in ("statistics", "keyboard", "organizer", "mute", "trainer", "import"):
+             self.assertIn("data-manage-action': '%s'" % action, prefs)
+-        self.assertIn("body:has(#NB-home) .NB-pane-resizer-x", r25)
++        self.assertIn("body:not(.NB-show-reader):has(#NB-home) .NB-pane-resizer-x", r25)
+ 
+     def test_desktop_toolbar_uses_layout_popover_and_more_sheet(self):
+         r25 = read("media/css/reader/r25.css")
+diff --git a/apps/reader/tests_r26_ui.py b/apps/reader/tests_r26_ui.py
+new file mode 100644
+index 0000000..54a07a8
+--- /dev/null
++++ b/apps/reader/tests_r26_ui.py
+@@ -0,0 +1,145 @@
++from pathlib import Path
++
++from django.conf import settings
++from django.test import SimpleTestCase
++
++
++ROOT = Path(settings.BASE_DIR)
++
++
++def read(relative):
++    return (ROOT / relative).read_text(encoding="utf-8")
++
++
++class R26UIRegressionTests(SimpleTestCase):
++    def test_grid_browsing_never_renders_inline_detail(self):
++        js = read("media/js/newsblur/views/story_title_view.js")
++        self.assertIn("if (this.options.is_list || this.options.is_magazine)", js)
++        self.assertNotIn("if (this.options.is_list || this.options.is_grid || this.options.is_magazine)", js)
++        self.assertIn("if (_.contains(['list'], story_layout))", js)
++        grid_template = js.split("grid_template: _.template", 1)[1].split("magazine_template", 1)[0]
++        self.assertNotIn('NB-story-detail', grid_template)
++        reader = read("media/js/newsblur/reader/reader.js")
++        self.assertIn("Entering grid: clear the legacy reading selection", reader)
++        self.assertIn("this.active_story.set('selected', false", reader)
++
++    def test_grid_container_queries_keep_readable_card_width(self):
++        css = read("media/css/reader/r25.css")
++        self.assertIn("container-type: inline-size", css)
++        self.assertIn("@container story-titles (min-width: 860px)", css)
++        self.assertIn("@container story-titles (min-width: 1460px)", css)
++        self.assertIn("aspect-ratio: 16 / 9", css)
++        self.assertIn("object-fit: cover", css)
++        self.assertIn("#story_titles.NB-layout-grid .NB-grid-card-actions", css)
++        self.assertIn("position: static", css)
++        self.assertIn("NB-grid-card-icon-read", css)
++        js = read("media/js/newsblur/views/story_title_view.js")
++        self.assertIn("NB-grid-card-read", js)
++        self.assertIn("click_read", js)
++
++    def test_digest_identity_preview_epoch_and_source_budget(self):
++        js = read("media/js/newsblur/reader/reader_ai_digest.js")
++        for needle in (
++            "preview_epoch",
++            "viewed_digest_id",
++            "active_result",
++            "history_request_id",
++            "storage_key: function",
++            "request_id !== self.history_request_id",
++            "analyze_source: function",
++            "this.viewed_digest_id || this.digest_id",
++            "preview_expired: function",
++            "cancel_requested",
++            "event.seq <= (this.last_seq || 0)",
++            "NB-digest-setup",
++        ):
++            self.assertIn(needle, js)
++        # Expansion is local; the explicit analysis button is the only path to a
++        # source-level AI request.
++        self.assertIn("this.render_source_detail($detail, section.line || '', section);", js)
++        self.assertIn("NB-digest-source-analyze", js)
++        self.assertIn("window.confirm(gettext('This requests a separate AI summary", js)
++
++    def test_digest_tabs_and_single_primary_action(self):
++        js = read("media/js/newsblur/reader/reader_ai_digest.js")
++        self.assertIn("data-digest-tab': 'new'", js)
++        self.assertIn("data-digest-tab': 'history'", js)
++        self.assertIn("aria-controls': 'NB-digest-main'", js)
++        self.assertNotIn("this.$preview =", js)
++        self.assertNotIn("NB-digest-history-button", js)
++        self.assertIn("this.$setup", js)
++
++    def test_shell_routes_are_unique_and_knowledge_wins(self):
++        js = read("media/js/newsblur/views/app_shell.js")
++        knowledge = js.index("path.indexOf('/saved/knowledge') === 0")
++        saved = js.index("path.indexOf('/saved') === 0")
++        self.assertLess(knowledge, saved)
++        self.assertIn("params.get('research') === 'history'", js)
++        self.assertIn("params.get('topics') === '1'", js)
++        rail = read("media/js/newsblur/views/rail_view.js")
++        self.assertIn("base-label", rail)
++        self.assertIn("$item.attr('aria-label', $item.data('base-label') + ' (' + count + ')')", rail)
++        css = read("media/css/reader/r25.css")
++        self.assertIn("body.NB-rail-collapsed #NB-rail .NB-rail-badge", css)
++
++    def test_home_has_no_empty_placeholder_and_reflows(self):
++        template = read("templates/reader/dashboard.xhtml")
++        self.assertIn("{% if dashboard_rivers_right %}", template)
++        self.assertIn("{% if dashboard_rivers_left %}", template)
++        css = read("media/css/reader/r25.css")
++        self.assertIn("body:not(.NB-show-reader):has(#NB-home) .left-pane", css)
++        self.assertIn("repeat(auto-fit, minmax(min(100%, 260px), 1fr))", css)
++        self.assertIn("body:not(.NB-show-reader):has(#NB-home) .NB-pane-resizer-x", css)
++
++    def test_statistics_handles_missing_canvas_and_empty_data(self):
++        js = read("media/js/newsblur/reader/reader_statistics.js")
++        self.assertIn("if (!plot || !plot.getContext || typeof Chart === 'undefined')", js)
++        self.assertIn("No chart data is available yet.", js)
++        self.assertIn("_.max(data.story_hours_history) || 0", js)
++
++    def test_r26_chinese_catalog_compiled(self):
++        po = read("locale/zh_Hans/LC_MESSAGES/djangojs.po")
++        for msgid in ("24h", "Brief settings", "Analyze this source", "No chart data is available yet.",
++                      "Estimated to send", "Sources (%(count)s)", "Completed"):
++            self.assertIn('msgid "%s"' % msgid, po)
++        self.assertTrue((ROOT / "locale/zh_Hans/LC_MESSAGES/djangojs.mo").exists())
++        self.assertIn("摘要设置", po)
++        self.assertIn("预计发送", po)
++
++    def test_shared_page_header_and_digest_history_layout(self):
++        template = read("templates/reader/app_shell.xhtml")
++        self.assertNotIn("NB-app-crumb", template)
++        self.assertNotIn("NB-app-section", template)
++        css = read("media/css/reader/r25.css")
++        self.assertIn(".NB-app-topbar {", css)
++        self.assertIn("box-sizing: border-box;", css)
++        self.assertIn("height: 56px;", css)
++        self.assertIn(".NB-digest-page.NB-digest-history-mode .NB-digest-picker", css)
++        self.assertIn(".NB-digest-page.NB-digest-history-mode .NB-digest-setup", css)
++        self.assertIn(".NB-digest-config-toggle", css)
++
++    def test_grid_selected_rule_and_toolbar_search_slot(self):
++        css = read("media/css/reader/grid.css")
++        self.assertNotIn(".NB-story-title-container.NB-selected", css)
++        r25 = read("media/css/reader/r25.css")
++        self.assertIn("max-width: 1039px", r25)
++        self.assertIn("#story_taskbar .NB-toolbar-search-workspace", r25)
++
++    def test_a11y_labels_and_favicon_alt(self):
++        template = read("templates/reader/feeds_skeleton.xhtml")
++        self.assertIn('title="{% trans \'Feed original view\' %}"', template)
++        self.assertIn('title="{% trans \'Story original view\' %}"', template)
++        self.assertIn('aria-label="{% trans \'Previous story\' %}"', template)
++        self.assertIn('NB-taskbar-nav" role="presentation"', template)
++        self.assertIn('aria-label="{% trans \'Collapse sidebar\' %}"', template)
++        self.assertIn('aria-label="{% trans \'Manage\' %}"', template)
++        self.assertIn('class="segmented-control" role="presentation"', template)
++        self.assertIn('<img class="NB-feeds-header-icon" src="" alt="" />', template)
++        jquery = read("media/js/vendor/jquery.newsblur.js")
++        self.assertIn("alt: options.alt || ''", jquery)
++        digest = read("media/js/newsblur/reader/reader_ai_digest.js")
++        self.assertIn("'aria-label': interpolate(gettext('Include %(feed)s')", digest)
++        self.assertIn("'aria-label': interpolate(gettext('Include folder %(folder)s')", digest)
++        self.assertIn("this.invalidate_preview();", digest)
++        self.assertIn('aria-label=\"<%- gettext(\"Mark all as read\") %>\"', read("media/js/newsblur/views/feed_title_view.js"))
++        self.assertIn('aria-label=\"<%- gettext(\"Mark folder as read\") %>\"', read("media/js/newsblur/views/story_titles_header_view.js"))
+diff --git a/apps/reader/views/pages.py b/apps/reader/views/pages.py
+index e98aa83..a386312 100644
+--- a/apps/reader/views/pages.py
++++ b/apps/reader/views/pages.py
+@@ -50,6 +50,8 @@ def dashboard(request, **kwargs):
+     user = request.user
+     custom_styling = MCustomStyling.get_user(user.pk)
+     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
++    dashboard_rivers_left = [r for r in dashboard_rivers if r.river_side == "left"]
++    dashboard_rivers_right = [r for r in dashboard_rivers if r.river_side == "right"]
+     preferences = json.decode(user.profile.preferences)
+ 
+     subscriptions = UserSubscription.objects.filter(user=user, active=True)
+@@ -84,6 +86,8 @@ def dashboard(request, **kwargs):
+         "preferences": preferences,
+         "custom_styling": custom_styling,
+         "dashboard_rivers": dashboard_rivers,
++        "dashboard_rivers_left": dashboard_rivers_left,
++        "dashboard_rivers_right": dashboard_rivers_right,
+         "account_images": list(range(1, 4)),
+         "debug": settings.DEBUG,
+         "debug_assets": settings.DEBUG_ASSETS,
+diff --git a/deploy/release.sh b/deploy/release.sh
+index f5ea58d..e3dd731 100755
+--- a/deploy/release.sh
++++ b/deploy/release.sh
+@@ -69,7 +69,7 @@ cmd_build() {
+     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
+     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
+         --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+-        --build-arg APP_VERSION="${APP_VERSION:-0.25.0}" \
++        --build-arg APP_VERSION="${APP_VERSION:-0.26.0}" \
+         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
+         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
+     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
+diff --git a/media/css/reader/grid.css b/media/css/reader/grid.css
+index d0e3892..3f7600f 100644
+--- a/media/css/reader/grid.css
++++ b/media/css/reader/grid.css
+@@ -57,11 +57,6 @@
+     min-width: 0;
+ }
+ 
+-/* A selected card takes the whole row so its inline story stays readable. */
+-#story_titles.NB-layout-grid .NB-story-title-container.NB-selected {
+-    grid-column: 1 / -1;
+-}
+-
+ /* ================ */
+ /* = Card heights = */
+ /* ================ */
+diff --git a/media/css/reader/modern.css b/media/css/reader/modern.css
+index a0d0dad..33e9a8b 100644
+--- a/media/css/reader/modern.css
++++ b/media/css/reader/modern.css
+@@ -2868,7 +2868,7 @@ body.NB-dark .NB-sidebar {
+  * the river title, both at class-only specificity.
+  * ------------------------------------------------------------------------ */
+ 
+-#NB-splash {
++body:not(:has(#NB-home)) #NB-splash {
+     inset-inline-start: calc(var(--nb-rail-w) + var(--nb-feed-pane-w, 264px)) !important;
+     margin-inline-start: 0 !important;
+     padding-inline: 0 !important;
+diff --git a/media/css/reader/r25.css b/media/css/reader/r25.css
+index a5ea5b3..87ddf74 100644
+--- a/media/css/reader/r25.css
++++ b/media/css/reader/r25.css
+@@ -20,8 +20,46 @@
+         inset-block-start: 56px;
+     }
+ 
+-    #NB-splash > .NB-home {
+-        margin-inline: var(--nb-space-4);
++    body:not(.NB-show-reader):has(#NB-home) #NB-splash {
++        inset-inline-start: var(--nb-rail-w);
++        margin-inline-start: 0;
++        padding: 20px clamp(18px, 3vw, 40px) 48px;
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) #NB-splash > .NB-home {
++        max-width: 1400px;
++        margin-inline: auto;
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) .left-pane {
++        display: none;
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) .NB-home-grid {
++        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) .NB-splash-modules {
++        display: block;
++        max-width: var(--nb-content-max);
++        margin: 0 auto;
++        padding: 20px 0 48px;
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) .NB-modules-center,
++    body:not(.NB-show-reader):has(#NB-home) .NB-account-wide {
++        width: 100%;
++        margin-top: 20px;
++    }
++
++    body:not(.NB-show-reader):has(#NB-home) .NB-account-wide:not(:has(.NB-dashboard-river)) {
++        display: none;
++    }
++
++    /* The dashboard sits above the reader panes; their resize rails must not draw
++       through the reading overview. */
++    body:not(.NB-show-reader):has(#NB-home) .NB-pane-resizer-x {
++        display: none;
+     }
+ 
+     body.NB-rail-collapsed {
+@@ -198,7 +236,7 @@
+ 
+     body.NB-rail-collapsed .NB-rail-group-label,
+     body.NB-rail-collapsed .NB-rail-label,
+-    body.NB-rail-collapsed .NB-rail-badge {
++    body.NB-rail-collapsed #NB-rail .NB-rail-badge {
+         display: none;
+     }
+ 
+@@ -232,8 +270,11 @@
+ 
+ /* ---- Shared shell and top bar ------------------------------------------ */
+ .NB-app-topbar {
++    box-sizing: border-box;
++    height: 56px;
+     min-height: 56px;
+     padding-inline: clamp(16px, 3vw, 32px);
++    border-bottom: 1px solid var(--nb-border);
+     background: var(--nb-surface);
+ }
+ 
+@@ -531,7 +572,7 @@
+     }
+ }
+ 
+-@container story-titles (min-width: 560px) {
++@container story-titles (min-width: 600px) {
+     #story_titles.NB-layout-grid > .NB-story-titles {
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+         gap: 16px;
+@@ -539,7 +580,7 @@
+     }
+ }
+ 
+-@container story-titles (min-width: 800px) {
++@container story-titles (min-width: 860px) {
+     #story_titles.NB-layout-grid > .NB-story-titles {
+         grid-template-columns: repeat(3, minmax(0, 1fr));
+         gap: 18px;
+@@ -547,13 +588,13 @@
+     }
+ }
+ 
+-@container story-titles (min-width: 1100px) {
++@container story-titles (min-width: 1160px) {
+     #story_titles.NB-layout-grid > .NB-story-titles {
+         grid-template-columns: repeat(4, minmax(0, 1fr));
+     }
+ }
+ 
+-@container story-titles (min-width: 1400px) {
++@container story-titles (min-width: 1460px) {
+     #story_titles.NB-layout-grid > .NB-story-titles {
+         grid-template-columns: repeat(5, minmax(0, 1fr));
+         gap: 20px;
+@@ -561,7 +602,7 @@
+     }
+ }
+ 
+-@container story-titles (min-width: 1700px) {
++@container story-titles (min-width: 1760px) {
+     #story_titles.NB-layout-grid > .NB-story-titles {
+         grid-template-columns: repeat(6, minmax(0, 1fr));
+     }
+@@ -645,12 +686,58 @@
+     text-overflow: ellipsis;
+ }
+ 
++#story_titles.NB-layout-grid .NB-grid-card-footer {
++    min-height: 40px;
++    gap: 8px;
++    padding: 4px 10px 4px 15px;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-meta {
++    display: flex;
++    flex: 1 1 auto;
++    align-items: center;
++    min-width: 0;
++    gap: 4px;
++    overflow: hidden;
++    white-space: nowrap;
++    text-overflow: ellipsis;
++}
++
+ #story_titles.NB-layout-grid .NB-grid-card-actions {
+-    position: absolute;
++    position: static;
++    top: auto;
++    inset-inline-end: auto;
+     z-index: 2;
+-    top: 8px;
+-    inset-inline-end: 8px;
+-    gap: 4px;
++    display: flex;
++    flex: 0 0 auto;
++    gap: 2px;
++    padding: 0;
++    border-radius: 0;
++    background: transparent;
++    box-shadow: none;
++    opacity: 1;
++    transform: none;
++    pointer-events: auto;
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-action {
++    width: 32px;
++    height: 32px;
++    min-width: 32px;
++    min-height: 32px;
++    border-radius: var(--nb-radius-sm);
++    background: transparent;
++    color: var(--nb-text-2);
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-action:hover {
++    background: var(--nb-surface-2);
++    color: var(--nb-accent);
++}
++
++#story_titles.NB-layout-grid .NB-grid-card-icon-read {
++    -webkit-mask: url('/media/embed/icons/nouns/mark-read.svg') no-repeat center / 16px 16px;
++    mask: url('/media/embed/icons/nouns/mark-read.svg') no-repeat center / 16px 16px;
+ }
+ 
+ #story_titles.NB-layout-grid .NB-grid-card-action {
+@@ -661,6 +748,14 @@
+     backdrop-filter: blur(6px);
+ }
+ 
++.NB-preference-manage-actions {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 8px;
++    justify-content: flex-end;
++    max-width: 430px;
++}
++
+ /* ---- AI summary workspace ---------------------------------------------- */
+ .NB-digest-page {
+     background: var(--nb-bg);
+@@ -703,11 +798,19 @@
+ }
+ 
+ .NB-digest-title {
+-    font-size: 21px;
++    font-size: 24px;
+     font-weight: 600;
+     letter-spacing: -.015em;
+ }
+ 
++.NB-digest-config-toggle {
++    display: none;
++}
++
++.NB-digest-running .NB-digest-config-toggle {
++    display: inline-flex;
++}
++
+ .NB-digest-controls {
+     flex-wrap: wrap;
+     justify-content: flex-end;
+@@ -740,6 +843,51 @@
+     cursor: pointer;
+ }
+ 
++.NB-digest-setup {
++    display: flex;
++    flex-direction: column;
++    gap: 12px;
++    margin-bottom: 20px;
++    padding: 14px 16px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-md);
++    background: var(--nb-surface);
++}
++
++.NB-digest-setup-selected {
++    margin: 0;
++    color: var(--nb-text-2);
++    font-size: 12px;
++    font-weight: 600;
++}
++
++.NB-digest-setup-range {
++    margin: 4px 0 0;
++    color: var(--nb-text-2);
++    font-size: 12px;
++    line-height: 1.5;
++}
++
++.NB-digest-setup-row {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 8px;
++    min-width: 0;
++}
++
++.NB-digest-running .NB-digest-setup {
++    display: none;
++}
++
++.NB-digest-running.NB-digest-config-open .NB-digest-setup {
++    display: flex;
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-setup {
++    display: none;
++}
++
+ .NB-digest-body {
+     min-height: 0;
+     background: var(--nb-bg);
+@@ -823,6 +971,51 @@
+     display: none;
+ }
+ 
++.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-result {
++    display: block;
++}
++
++.NB-digest-page.NB-digest-history-mode.NB-digest-history-detail .NB-digest-history {
++    display: none;
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-picker,
++.NB-digest-page.NB-digest-history-mode .NB-digest-setup,
++.NB-digest-page.NB-digest-history-mode .NB-digest-controls {
++    display: none;
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-body {
++    grid-template-columns: minmax(0, 1fr);
++}
++
++.NB-digest-page.NB-digest-history-mode .NB-digest-main {
++    max-width: 1040px;
++}
++
++.NB-digest-page.NB-digest-history-detail .NB-digest-picker,
++.NB-digest-page.NB-digest-history-detail .NB-digest-controls {
++    display: none;
++}
++
++.NB-digest-source-analyze {
++    margin-top: 12px;
++    min-height: 32px;
++    padding: 4px 10px;
++    border: 1px solid var(--nb-border);
++    border-radius: var(--nb-radius-sm);
++    background: var(--nb-surface);
++    color: var(--nb-text-2);
++    font: inherit;
++    font-size: 12px;
++    cursor: pointer;
++}
++
++.NB-digest-source-analyze:hover {
++    color: var(--nb-text);
++    border-color: var(--nb-accent);
++}
++
+ .NB-digest-history-head {
+     display: flex;
+     align-items: baseline;
+@@ -927,16 +1120,10 @@
+     }
+ }
+ 
+-.NB-preference-manage-actions {
+-    display: flex;
+-    flex-wrap: wrap;
+-    gap: 8px;
+-    justify-content: flex-end;
+-    max-width: 430px;
+-}
+-
+-/* The dashboard sits above the reader panes; their resize rails must not draw
+-   through the reading overview. */
+-body:has(#NB-home) .NB-pane-resizer-x {
+-    display: none;
++/* Narrow desktop/tablet toolbar: the search icon owns the slot; the
++   workspace link moves to the search panel so it cannot overlap the icon. */
++@media (max-width: 1039px) {
++    #story_taskbar .NB-toolbar-search-workspace {
++        display: none;
++    }
+ }
+diff --git a/media/css/reader/tokens.css b/media/css/reader/tokens.css
+index 867ee18..9d1da7f 100644
+--- a/media/css/reader/tokens.css
++++ b/media/css/reader/tokens.css
+@@ -46,7 +46,7 @@
+     /* ---- Text ---- */
+     --nb-text: #182639;
+     --nb-text-2: #4F6076;
+-    --nb-meta: #64748B;
++    --nb-meta: #5B6B80;
+     --nb-text-invert: #FFFFFF;
+ 
+     /* ---- Navigation rail ---- */
+diff --git a/media/js/newsblur/models/starred_counts.js b/media/js/newsblur/models/starred_counts.js
+index 8167dd4..bc17c56 100644
+--- a/media/js/newsblur/models/starred_counts.js
++++ b/media/js/newsblur/models/starred_counts.js
+@@ -3,7 +3,7 @@ NEWSBLUR.Models.StarredFeed = Backbone.Model.extend({
+     initialize: function () {
+         this.set('feed_title', this.get('tag'));
+         if (this.get('is_highlights')) {
+-            this.set('feed_title', "Highlights");
++            this.set('feed_title', gettext("Highlights"));
+         }
+         this.views = [];
+     },
+diff --git a/media/js/newsblur/reader/reader.js b/media/js/newsblur/reader/reader.js
+index 9c931fe..3f88e63 100644
+--- a/media/js/newsblur/reader/reader.js
++++ b/media/js/newsblur/reader/reader.js
+@@ -2376,6 +2376,27 @@
+             this.set_correct_story_view_for_feed();
+             this.apply_resizable_layout({ right_side: true });
+ 
++            // Entering grid: clear the legacy reading selection and inline detail
++            // before painting cards. GridReaderView owns article reading.
++            if (story_layout == 'grid') {
++                if (this.active_story) {
++                    this.active_story.set('selected', false, { silent: true });
++                    if (this.active_story.story_title_view) {
++                        this.active_story.story_title_view.toggle_selected(this.active_story, false);
++                    }
++                }
++                // Selection is shared by the list and reading panes. Clear every
++                // selected model, not only active_story, so no legacy row can
++                // survive the grid render (R26-GRID-PURE).
++                if (NEWSBLUR.assets && NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.each) {
++                    NEWSBLUR.assets.stories.each(function (story) {
++                        if (story.get('selected')) story.set('selected', false, { silent: true });
++                    });
++                }
++                if (NEWSBLUR.app.story_list) NEWSBLUR.app.story_list.clear();
++                if (NEWSBLUR.app.grid_reader) NEWSBLUR.app.grid_reader.close();
++            }
++
+             NEWSBLUR.app.story_titles.render({ immediate: !!force });
+ 
+             if (story_layout == 'list') {
+@@ -2384,9 +2405,7 @@
+                 }
+                 NEWSBLUR.app.story_list.clear();
+             } else if (story_layout == 'grid') {
+-                if (this.active_story) {
+-                    this.active_story.story_title_view.toggle_selected();
+-                }
++                // Selection and inline detail were cleared before render above.
+                 NEWSBLUR.app.story_list.clear();
+             } else if (story_layout == 'magazine') {
+                 if (this.active_story) {
+diff --git a/media/js/newsblur/reader/reader_ai_digest.js b/media/js/newsblur/reader/reader_ai_digest.js
+index 2db9828..b0a205b 100644
+--- a/media/js/newsblur/reader/reader_ai_digest.js
++++ b/media/js/newsblur/reader/reader_ai_digest.js
+@@ -27,6 +27,14 @@ NEWSBLUR.ReaderAIDigest = function (options) {
+     this.preview_expires_at = null;
+     this.preview_manifest_key = null;
+     this.preview_ready = false;
++    this.preview_epoch = 0;
++    this.previewing = false;
++    this.cancel_requested = false;
++    this.viewed_digest_id = null;
++    this.history_detail = false;
++    this.active_result = null;
++    this.deferred_notice = null;
++    this.history_request_id = 0;
+     this.last_seq = 0;
+     this.client_job_id = null;
+     this.stream_controller = null;
+@@ -51,6 +59,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     STORAGE_KEY: 'nb-digest-selection',
+ 
++    storage_key: function (base) {
++        var uid = (NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous';
++        return base + ':' + uid;
++    },
++
++    config_key: function () {
++        return JSON.stringify({
++            feeds: this.selected_ids().slice().sort(),
++            hours: this.hours,
++            depth: this.depth,
++            language: this.language || '',
++            source_languages: (this.source_languages || []).slice().sort()
++        });
++    },
++
+     // ==========
+     // = Layout =
+     // ==========
+@@ -125,8 +148,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             'aria-expanded': 'false'
+         }, gettext('View settings'));
+ 
++        this.$setup_selected = $.make('p', { className: 'NB-digest-setup-selected' });
++        this.$setup_range = $.make('p', { className: 'NB-digest-setup-range' });
++        this.$setup = $.make('section', {
++            className: 'NB-digest-setup',
++            'aria-label': gettext('Brief settings')
++        }, [
++            this.$setup_selected,
++            this.$setup_range,
++            $.make('div', { className: 'NB-digest-setup-row' }, [this.$windows]),
++            $.make('div', { className: 'NB-digest-setup-row' }, [
++                this.$language, this.$depth, this.$source_languages
++            ])
++        ]);
++        this.$main = $.make('main', { className: 'NB-digest-main' });
+         this.$el = $.make('div', { className: 'NB-digest-page' }, [
+-            this.$tabs,
+             $.make('header', { className: 'NB-digest-header' }, [
+                 $.make('div', { className: 'NB-digest-heading' }, [
+                     $.make('h1', { className: 'NB-digest-title' }, gettext('AI digest')),
+@@ -134,17 +170,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     this.$run_meta
+                 ]),
+                 $.make('div', { className: 'NB-digest-controls' }, [
+-                    this.$windows,
+-                    this.$language,
+-                    this.$depth,
+-                    this.$source_languages,
+                     this.$config_toggle,
+                     this.$generate
+                 ])
+             ]),
++            this.$tabs,
+             $.make('div', { className: 'NB-digest-body' }, [
+                 this.$picker = $.make('aside', { className: 'NB-digest-picker' }),
+-                this.$main = $.make('main', { className: 'NB-digest-main' })
++                this.$main
+             ])
+         ]);
+ 
+@@ -163,8 +196,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             $.make('div', { className: 'NB-digest-picker-head' }, [
+                 this.$search,
+                 $.make('div', { className: 'NB-digest-picker-actions' }, [
+-                    $.make('button', { type: 'button', className: 'NB-digest-select-all' }, gettext('All')),
+-                    $.make('button', { type: 'button', className: 'NB-digest-select-none' }, gettext('None'))
++                    $.make('button', { type: 'button', className: 'NB-digest-select-all' }, gettext('Select visible')),
++                    $.make('button', { type: 'button', className: 'NB-digest-select-none' }, gettext('Clear visible'))
+                 ])
+             ]),
+             this.$tree,
+@@ -177,16 +210,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$result = $.make('div', { className: 'NB-digest-result' });
+         this.$history = $.make('div', { className: 'NB-digest-history NB-hidden' });
+         this.$main.attr({ id: 'NB-digest-main', role: 'tabpanel', 'aria-labelledby': 'NB-digest-tab-new' });
+-        this.$main.append(this.$status, this.$intro, this.$result, this.$history);
++        this.$main.append(this.$setup, this.$status, this.$intro, this.$result, this.$history);
+ 
+         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
+         this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
+         this.$el.on('click', '.NB-digest-generate', function () { self.primary_action(); });
+-        this.$el.on('click', '.NB-digest-preview', function () { self.preview(); });
+         this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.invalidate_preview(); });
+         this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
+         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
+-        this.$el.on('click', '.NB-digest-history-button', function () { self.toggle_history(); });
+         this.$el.on('click', '.NB-digest-tab', function () { self.set_mode($(this).data('digest-tab')); });
+         this.$el.on('keydown', '.NB-digest-tab', function (e) {
+             if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+@@ -207,6 +238,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         });
+         this.$el.on('input', '.NB-digest-search', function () { self.filter_tree($(this).val()); });
+         this.$el.on('click', '.NB-digest-source-head', function () { self.expand_source($(this)); });
++        this.$el.on('keydown', '.NB-digest-source-head', function (e) {
++            if (e.key !== 'Enter' && e.key !== ' ') return;
++            e.preventDefault();
++            self.expand_source($(this));
++        });
++        this.$el.on('click', '.NB-digest-source-analyze', function (e) {
++            e.stopPropagation();
++            self.analyze_source($(this).closest('.NB-digest-source'));
++        });
++        this.$el.on('click', '.NB-digest-history-back', function () {
++            self.history_detail = false;
++            self.$el.removeClass('NB-digest-history-detail');
++            self.$history.removeClass('NB-hidden');
++            self.load_history(self.history_loaded);
++        });
+         this.$el.on('click', '.NB-digest-copy', function () { self.copy_markdown(); });
+         this.$el.on('click', '.NB-digest-download', function () { self.download_markdown(); });
+         this.$el.on('click', '.NB-digest-regenerate', function () { self.generate(true); });
+@@ -246,6 +292,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         });
+ 
+         this.update_foot();
++        this.update_setup_range();
+     },
+ 
+     close: function () {
+@@ -330,7 +377,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         }, [
+             $.make('div', { className: 'NB-digest-folder-label' }, [
+                 $.make('span', { className: 'NB-digest-folder-caret' }, '▸'),
+-                $.make('input', { type: 'checkbox', className: 'NB-digest-folder-check' }),
++                $.make('input', { type: 'checkbox', className: 'NB-digest-folder-check', 'aria-label': interpolate(gettext('Include folder %(folder)s'), { folder: folder.title }, true) }),
+                 $.make('span', { className: 'NB-digest-folder-title' }, folder.title),
+                 $.make('span', { className: 'NB-digest-count' }, count || '')
+             ]),
+@@ -347,7 +394,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             'data-feed': feed.id,
+             tabindex: 0
+         }, [
+-            $.make('input', { type: 'checkbox', className: 'NB-digest-feed-check', checked: checked }),
++            $.make('input', { type: 'checkbox', className: 'NB-digest-feed-check', checked: checked, 'aria-label': interpolate(gettext('Include %(feed)s'), { feed: feed.title || '' }, true) }),
+             $.make('span', { className: 'NB-digest-feed-title' }, feed.title),
+             $.make('span', { className: 'NB-digest-count' }, this.count_label(feed))
+         ]);
+@@ -529,6 +576,22 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         return _.map(_.keys(this.selected), function (id) { return parseInt(id, 10); });
+     },
+ 
++    update_setup_range: function () {
++        if (!this.$setup_range) return;
++        var end = new Date();
++        var start = new Date(end.getTime() - (this.hours || 168) * 3600 * 1000);
++        var tz = '';
++        try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
++        var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
++        var fmt = function (d) {
++            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
++                ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
++        };
++        this.$setup_range.text(interpolate(
++            gettext('Window: %(start)s – %(end)s (%(tz)s). Generation reads the feeds at that moment and does not mark stories read.'),
++            { start: fmt(start), end: fmt(end), tz: tz || gettext('local time') }, true));
++    },
++
+     update_foot: function () {
+         var ids = this.selected_ids();
+         var total = 0;
+@@ -540,6 +603,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
+         this.$meta.text(ids.length ? interpolate(
+             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
++        if (this.$setup_selected) this.$setup_selected.text(this.$meta.text());
+         this.update_primary();
+     },
+ 
+@@ -577,6 +641,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var ids = this.selected_ids();
+         if (this.loading) {
+             this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
++        } else if (this.previewing) {
++            this.$generate.prop('disabled', true).text(gettext('Previewing…'));
+         } else if (this.preview_token && this.preview_ready) {
+             this.$generate.prop('disabled', !ids.length).text(gettext('Generate this brief'));
+         } else {
+@@ -584,12 +650,23 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         }
+     },
+ 
++    preview_expired: function () {
++        if (!this.preview_expires_at) return false;
++        var expires = Date.parse(this.preview_expires_at);
++        return !isNaN(expires) && expires <= Date.now();
++    },
++
+     primary_action: function () {
+         if (this.loading) {
+             this.cancel_generate();
+             return;
+         }
+         if (this.preview_token && this.preview_ready) {
++            if (this.preview_expired()) {
++                this.invalidate_preview();
++                this.$status.addClass('NB-error').text(gettext('Preview expired. Preview the selection again.'));
++                return;
++            }
+             this.generate(false);
+         } else {
+             this.preview();
+@@ -597,6 +674,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     },
+ 
+     invalidate_preview: function () {
++        this.preview_epoch += 1;
++        this.previewing = false;
+         this.preview_token = null;
+         this.preview_expires_at = null;
+         this.preview_manifest_key = null;
+@@ -604,12 +683,23 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         this.update_primary();
+     },
+ 
++    sync_digest_tabs: function (mode) {
++        this.$el.find('.NB-digest-tab').each(function () {
++            var active = $(this).data('digest-tab') === (mode === 'history' ? 'history' : 'new');
++            $(this).toggleClass('NB-active', active)
++                .attr('aria-selected', active ? 'true' : 'false')
++                .attr('tabindex', active ? '0' : '-1');
++        });
++        $('#NB-digest-main').attr('aria-labelledby', 'NB-digest-tab-' + (mode === 'history' ? 'history' : 'new'));
++    },
++
+     change_window: function ($button) {
+         this.hours = parseInt($button.data('hours'), 10);
+         this.$el.find('.NB-digest-window').removeClass('NB-active');
+         $button.addClass('NB-active');
+         this.save_selection();
+         this.fetch_feeds();
++        this.update_setup_range();
+         if (this.result) this.$status.text(gettext('Window changed — generate again.'));
+     },
+ 
+@@ -626,7 +716,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     save_selection: function () {
+         this.invalidate_preview();
+         try {
+-            localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
++            localStorage.setItem(this.storage_key(this.STORAGE_KEY), JSON.stringify({
+                 feeds: this.selected_ids(),
+                 hours: this.hours,
+                 source_languages: this.source_languages
+@@ -636,7 +726,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     restore_selection: function () {
+         var raw;
+-        try { raw = localStorage.getItem(this.STORAGE_KEY); } catch (e) { raw = null; }
++        try { raw = localStorage.getItem(this.storage_key(this.STORAGE_KEY)); } catch (e) { raw = null; }
+         if (!raw) return;
+         try {
+             var saved = JSON.parse(raw);
+@@ -665,6 +755,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         if (this.mode === 'history') this.set_mode('new');
+         this.loading = true;
+         this.cancelling = false;
++        this.cancel_requested = false;
++        this.active_result = null;
++        this.deferred_notice = null;
++        this.digest_id = null;
++        this.viewed_digest_id = null;
++        this.result = null;
+         this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
+         this.update_run_meta();
+         this.finished = false;
+@@ -691,6 +787,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             preview_token: this.preview_token,
+             client_job_id: this.client_job_id
+         });
++        // A preview token is single-use. Clear the visible snapshot as soon as
++        // the request is sent so a finished/failed run cannot reuse it.
++        this.invalidate_preview();
+     },
+ 
+     new_client_job_id: function () {
+@@ -702,7 +801,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     save_active_job: function () {
+         try {
+-            localStorage.setItem(this.ACTIVE_JOB_KEY, JSON.stringify({
++            localStorage.setItem(this.storage_key(this.ACTIVE_JOB_KEY), JSON.stringify({
+                 digest_id: this.digest_id,
+                 client_job_id: this.client_job_id,
+                 last_seq: this.last_seq
+@@ -711,12 +810,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     },
+ 
+     clear_active_job: function () {
+-        try { localStorage.removeItem(this.ACTIVE_JOB_KEY); } catch (e) { /* private mode */ }
++        try { localStorage.removeItem(this.storage_key(this.ACTIVE_JOB_KEY)); } catch (e) { /* private mode */ }
+     },
+ 
+     restore_active_job: function () {
+         var raw = null;
+-        try { raw = localStorage.getItem(this.ACTIVE_JOB_KEY); } catch (e) { raw = null; }
++        try { raw = localStorage.getItem(this.storage_key(this.ACTIVE_JOB_KEY)); } catch (e) { raw = null; }
+         if (!raw) return;
+         try {
+             var saved = JSON.parse(raw);
+@@ -783,9 +882,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     preview: function () {
+         var self = this;
+         var ids = this.selected_ids();
+-        if (!ids.length || this.loading) return;
++        if (!ids.length || this.loading || this.previewing) return;
+         if (this.mode === 'history') this.set_mode('new');
+         this.invalidate_preview();
++        var epoch = this.preview_epoch;
++        var key = this.config_key();
++        this.previewing = true;
++        this.update_primary();
+         this.$intro.addClass('NB-hidden');
+         this.$result.empty();
+         this.$status.removeClass('NB-error').text(gettext('Checking the selection…'));
+@@ -805,7 +908,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                 }
+             }),
+             success: function (payload) {
++                if (epoch !== self.preview_epoch || key !== self.config_key()) return;
++                self.previewing = false;
+                 if (!payload || payload.code !== 1) {
++                    self.update_primary();
+                     if (payload && payload.state) {
+                         self.$status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
+                         self.render_preview({
+@@ -828,8 +934,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                 self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story';
+                 self.$status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
+                 self.render_preview(payload);
++                self.update_primary();
+             },
+-            error: function () { self.show_error(gettext('Preview failed.')); }
++            error: function () {
++                if (epoch !== self.preview_epoch) return;
++                self.previewing = false;
++                self.update_primary();
++                self.show_error(gettext('Preview failed.'));
++            }
+         });
+     },
+ 
+@@ -1130,15 +1242,40 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         if (this.$stream_progress) this.$stream_progress.text(text || '');
+     },
+ 
++    deliver_active_result: function (digest) {
++        this.active_result = digest;
++        if (digest && digest.id) {
++            this.digest_id = digest.id;
++        }
++        // A history view stays readable while the background task finishes.
++        // Its result becomes available when the user returns to New summary.
++        if (this.mode === 'history') return;
++        if (digest && digest.id) this.viewed_digest_id = digest.id;
++        this.mode = 'new';
++        this.history_detail = false;
++        this.$el.removeClass('NB-digest-history-mode NB-digest-history-detail');
++        this.sync_digest_tabs('new');
++        this.$history.addClass('NB-hidden');
++        this.render_result(digest);
++    },
++
+     handle_stream_event: function (event) {
+         if (!event) return;
+         if (event.seq) {
+-            this.last_seq = Math.max(this.last_seq || 0, event.seq);
++            if (event.seq <= (this.last_seq || 0)) return;
++            this.last_seq = event.seq;
+             this.save_active_job();
+         }
+         var type = event.type || event.stage;
++        var previous_digest_id = this.digest_id;
+ 
+         if (event.digest_id) this.digest_id = event.digest_id;
++        if (this.digest_id !== previous_digest_id) this.save_active_job();
++        if (this.cancel_requested && this.digest_id) {
++            this.cancel_requested = false;
++            this.cancelling = false;
++            this.cancel_generate();
++        }
+ 
+         if (type === 'accepted' || type === 'start') {
+             this.$status.removeClass('NB-error').text(interpolate(
+@@ -1192,7 +1329,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                 this.finished = true;
+                 this.finish_generate();
+                 this.clear_active_job();
+-                this.render_result(event.digest);
++                this.deliver_active_result(event.digest);
+                 return;
+             }
+             var status_text = {
+@@ -1210,7 +1347,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             this.clear_active_job();
+             var digest = event.digest || event;
+             this.digest_id = digest.id || this.digest_id;
+-            this.render_result(digest);
++            this.deliver_active_result(digest);
+             return;
+         }
+         if (type === 'canceled') {
+@@ -1218,8 +1355,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+             this.finish_generate();
+             this.clear_active_job();
+             this.$status.removeClass('NB-error').text(gettext('Generation cancelled.'));
+-            this.$result.prepend($.make('div', { className: 'NB-digest-partial-warning' },
+-                gettext('Cancelled — this partial text is not a complete digest.')));
++            if (this.history_detail) {
++                this.deferred_notice = { message: gettext('Generation cancelled.') };
++            } else {
++                this.$result.prepend($.make('div', { className: 'NB-digest-partial-warning' },
++                    gettext('Cancelled — this partial text is not a complete digest.')));
++            }
+             return;
+         }
+         if (type === 'failed' || type === 'error') {
+@@ -1233,7 +1374,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     cancel_generate: function () {
+         var self = this;
+-        if (!this.digest_id || this.cancelling) return;
++        if (this.cancelling) return;
++        if (!this.digest_id) {
++            this.cancel_requested = true;
++            this.cancelling = true;
++            this.update_primary();
++            this.$status.removeClass('NB-error').text(gettext('Waiting for the task to be confirmed before stopping…'));
++            return;
++        }
+         this.cancelling = true;
+         this.update_primary();
+         this.$status.removeClass('NB-error').text(gettext('Asking the worker to stop…'));
+@@ -1273,7 +1421,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     self.poll_digest(payload.digest_id);
+                 } else if (payload && payload.code === 1) {
+                     self.digest_id = payload.digest_id;
+-                    self.render_result(payload);
++                    self.deliver_active_result(payload);
+                 } else {
+                     self.show_error(payload && payload.message, payload && payload.retry_after, payload);
+                 }
+@@ -1322,8 +1470,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+                     }
+                     self.stop_polling();
+                     self.finish_generate();
+-                    self.digest_id = digest.id;
+-                    self.render_result(digest);
++                    self.deliver_active_result(digest);
+                 },
+                 error: function () {
+                     self.stop_polling();
+@@ -1359,6 +1506,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     finish_generate: function () {
+         this.loading = false;
+         this.cancelling = false;
++        this.cancel_requested = false;
+         this.stop_stream();
+         this.$el.removeClass('NB-digest-running NB-digest-config-open');
+         if (this.$config_toggle) this.$config_toggle.attr('aria-expanded', 'false').text(gettext('View settings'));
+@@ -1368,6 +1516,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+     },
+ 
+     show_error: function (message, retry_after, payload) {
++        if (this.history_detail) {
++            this.deferred_notice = { message: message, retry_after: retry_after, payload: payload };
++            return;
++        }
+         if (payload && payload.preview_changed) {
+             this.invalidate_preview();
+             this.$result.empty();
+@@ -1389,6 +1541,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         // Export reads from here, so every path that paints a digest — generation
+         // and history alike — must record it.
+         this.result = payload;
++        if (payload.id) this.viewed_digest_id = payload.id;
+         var bullets = _.filter(payload.bullets || [], function (bullet) {
+             var text = typeof bullet === 'string' ? bullet : (bullet.text || '');
+             var label = typeof bullet === 'string' ? '' : (bullet.label || '');
+@@ -1409,20 +1562,29 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var failed_state = digest_status === 'error' || digest_status === 'failed';
+         var state_label = cancelled_state ? gettext('Cancelled')
+             : (failed_state ? gettext('Failed')
+-            : (partial_state ? gettext('Partial') : gettext('Completed')));
++            : (partial_state ? gettext('Partial')
++            : ({ pending: gettext('Queued'), queued: gettext('Queued'), running: gettext('Running'),
++                 finalizing: gettext('Finalizing'), cancelling: gettext('Cancelling') }[digest_status]
++                || gettext('Completed'))));
+         var result_mode = (payload.options && (payload.options.depth || payload.options.length)) || '';
+-        var $tool_children = [
+-            $.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label)
+-        ];
++        var $tool_children = [];
++        if (this.history_detail) {
++            $tool_children.push($.make('button', {
++                type: 'button', className: 'NB-digest-history-back'
++            }, gettext('Back to history')));
++        }
++        $tool_children.push($.make('span', { className: 'NB-digest-state NB-digest-state-' + digest_status }, state_label));
+         if (result_mode) {
+             $tool_children.push($.make('span', { className: 'NB-digest-mode-chip' },
+                 this.mode_label_for(result_mode === 'brief' ? 'standard' : result_mode)));
+         }
+         $tool_children.push(
+             $.make('button', { type: 'button', className: 'NB-digest-copy' }, gettext('Copy')),
+-            $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download')),
+-            $.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate'))
++            $.make('button', { type: 'button', className: 'NB-digest-download' }, gettext('Download'))
+         );
++        if (!this.history_detail) {
++            $tool_children.push($.make('button', { type: 'button', className: 'NB-digest-regenerate' }, gettext('Regenerate')));
++        }
+         var $tools = $.make('div', { className: 'NB-digest-tools' }, $tool_children);
+ 
+         var $bullets = $.make('ul', { className: 'NB-digest-bullets' });
+@@ -1573,13 +1735,34 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         $detail.removeClass('NB-hidden');
+ 
+         if ($detail.data('loaded')) return;
+-        $detail.empty().append($.make('div', { className: 'NB-loading' }));
++        // Expanding a source is a read-only operation: show the saved digest
++        // line and citations that were already paid for. A fresh per-source
++        // summary is an explicit, separately confirmed action.
++        var section = $row.data('section') || {};
++        $detail.empty().data('loaded', true);
++        this.render_source_detail($detail, section.line || '', section);
++        $detail.append($.make('button', {
++            type: 'button', className: 'NB-digest-source-analyze'
++        }, gettext('Analyze this source')));
++    },
++
++    analyze_source: function ($row) {
++        if (!$row || !$row.length) return;
++        var digest_id = this.viewed_digest_id || this.digest_id;
++        if (!digest_id) {
++            NEWSBLUR.utils.show_message(gettext('Open a saved digest before analysing a source.'));
++            return;
++        }
++        if (!window.confirm(gettext('This requests a separate AI summary for this source. It may use another model request and budget. Continue?'))) return;
++        var $detail = $row.find('.NB-digest-source-detail');
++        var feed_id = $row.data('feed');
++        $detail.empty().data('loaded', true).append($.make('div', { className: 'NB-loading' }));
+         this.stream_source(feed_id, $detail, $row);
+     },
+ 
+     stream_source: function (feed_id, $detail, $row) {
+         var self = this;
+-        var body = { digest_id: this.digest_id, feed_id: feed_id };
++        var body = { digest_id: this.viewed_digest_id || this.digest_id, feed_id: feed_id };
+         if (!window.fetch || !window.ReadableStream) {
+             this.load_source(body, $detail, $row);
+             return;
+@@ -1689,21 +1872,96 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     markdown: function () {
+         if (!this.result) return '';
++        var self = this;
++        var payload = this.result;
+         var lines = ['# ' + gettext('AI digest'), ''];
+-        _.each(this.result.bullets || [], function (bullet) {
++        var clean = function (value) {
++            return $('<div>').html(String(value || '')).text();
++        };
++        var status = payload.status || '';
++        var partial = !!(payload.partial || (payload.options && payload.options.partial));
++        var status_label = status === 'cancelled' ? gettext('Cancelled')
++            : ((status === 'error' || status === 'failed') ? gettext('Failed')
++            : (partial ? gettext('Partial') : gettext('Completed')));
++        lines.push('**' + gettext('Status') + ':** ' + status_label);
++        var coverage = payload.options && payload.options.coverage;
++        if (coverage) {
++            var sent = coverage.sent || 0;
++            var picked = coverage.picked || 0;
++            lines.push('**' + gettext('Coverage') + ':** ' + interpolate(
++                gettext('Sent %(sent)s of %(picked)s picked stories'),
++                { sent: sent, picked: picked }, true));
++        }
++        if (payload.model) lines.push('**' + gettext('Model') + ':** ' + clean(payload.model));
++        lines.push('');
++        if (status === 'cancelled') {
++            lines.push('> ' + gettext('Generation cancelled. This is the text saved before cancellation; it is not a complete digest.'));
++            lines.push('');
++        } else if (status === 'error' || status === 'failed') {
++            lines.push('> ' + (payload.error
++                ? interpolate(gettext('Generation failed: %(error)s'), { error: clean(payload.error) }, true)
++                : gettext('Generation failed. No summary was saved.')));
++            lines.push('');
++        } else if (partial) {
++            lines.push('> ' + gettext('Partial result — the model reached its output limit. The summary is readable but not complete.'));
++            lines.push('');
++        }
++
++        // Citation numbers are stable across the exported document and every
++        // citation points at the real story URL from the sent manifest.
++        var stories_by_hash = {};
++        var citation_numbers = {};
++        var next_citation = 1;
++        _.each(payload.sections || [], function (section) {
++            _.each(section.stories || [], function (story) {
++                if (story.hash && !stories_by_hash[story.hash]) stories_by_hash[story.hash] = story;
++            });
++        });
++        var citation = function (hash) {
++            if (!stories_by_hash[hash]) return '[?]';
++            if (!citation_numbers[hash]) citation_numbers[hash] = next_citation++;
++            var number = citation_numbers[hash];
++            var story = stories_by_hash[hash];
++            return story.permalink ? '[' + number + '](' + story.permalink + ')' : '[' + number + ']';
++        };
++        var resolve = function (value) {
++            return String(value || '').replace(/\[\[(.+?)\]\]/g, function (match, hash) {
++                return citation(hash);
++            });
++        };
++
++        if (payload.fallback && payload.overview) {
++            lines.push('## ' + gettext('Overview'));
++            lines.push(resolve(clean(payload.overview)));
++            lines.push('');
++        }
++        _.each(payload.bullets || [], function (bullet) {
+             if (typeof bullet === 'string') {
+-                lines.push('• ' + bullet);
++                lines.push('• ' + resolve(clean(bullet)));
+                 return;
+             }
+-            lines.push('• ' + (bullet.label ? bullet.label + '：' : '') + (bullet.text || ''));
++            var label = clean(bullet.label || '');
++            var text = resolve(clean(bullet.text || ''));
++            if (!text.trim() && !label) return;
++            lines.push('• ' + (label ? label + ': ' : '') + text);
+         });
+         lines.push('');
+-        _.each(this.result.sections || [], function (section) {
+-            lines.push('## ' + section.title);
+-            if (section.line) lines.push(section.line);
++        _.each(payload.sections || [], function (section) {
++            lines.push('## ' + clean(section.title || '—'));
++            if (section.line) lines.push(resolve(clean(section.line)));
++            var stories = section.stories || [];
++            if (stories.length) {
++                lines.push('');
++                _.each(stories, function (story) {
++                    var title = clean(story.title || '—');
++                    lines.push(story.permalink
++                        ? '- [' + title + '](' + story.permalink + ')'
++                        : '- ' + title);
++                });
++            }
+             lines.push('');
+         });
+-        return lines.join('\n').replace(/\[\[(.+?)\]\]/g, '$1');
++        return lines.join('\n');
+     },
+ 
+     copy_markdown: function () {
+@@ -1712,13 +1970,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+         var done = function () {
+             NEWSBLUR.utils.show_message(gettext('Digest copied as Markdown'));
+         };
++        var failed = function () {
++            NEWSBLUR.utils.show_message(gettext('Could not copy the digest.'));
++        };
+         if (navigator.clipboard && navigator.clipboard.writeText) {
+-            navigator.clipboard.writeText(text).then(done, done);
++            navigator.clipboard.writeText(text).then(done, failed);
+         } else {
+-            $('<textarea>').val(text).appendTo('body').select();
+-            document.execCommand('copy');
+-            $('textarea').remove();
+-            done();
++            var $area = $('<textarea>').val(text).appendTo('body').select();
++            var copied = false;
++            try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
++            $area.remove();
++            if (copied) done(); else failed();
+         }
+     },
+ 
+@@ -1737,28 +1999,48 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     set_mode: function (mode) {
+         if (mode !== 'history') mode = 'new';
+-        if (this.mode === mode && mode === 'new') return;
++        if (this.mode === mode && !this.history_detail) return;
++        var was_history = this.mode === 'history';
+         this.mode = mode;
+-        this.$el.toggleClass('NB-digest-history-mode', mode === 'history');
+-        this.$('.NB-digest-tab').each(function () {
+-            var active = $(this).data('digest-tab') === mode;
+-            $(this).toggleClass('NB-active', active)
+-                .attr('aria-selected', active ? 'true' : 'false')
+-                .attr('tabindex', active ? '0' : '-1');
+-        });
+-        $('#NB-digest-main').attr('aria-labelledby', 'NB-digest-tab-' + mode);
++        this.history_detail = false;
++        this.$el.toggleClass('NB-digest-history-mode', mode === 'history')
++            .removeClass('NB-digest-history-detail');
++        this.sync_digest_tabs(mode);
+         if (mode === 'history') {
++            // A preview response that arrives after opening history must not
++            // paint over the history workspace or re-arm a stale token.
++            this.invalidate_preview();
+             this.$history.removeClass('NB-hidden');
+             this.load_history(this.history_loaded);
+-        } else {
+-            this.$history.addClass('NB-hidden');
+-            if (this.loading) return;
+-            this.$result.empty();
+-            this.$status.empty();
+-            this.result = null;
+-            this.digest_id = null;
+-            if (this.$intro) this.$intro.removeClass('NB-hidden');
++            return;
++        }
++        this.$history.addClass('NB-hidden');
++        this.history_request_id += 1;
++        if (this.loading) {
++            // Keep the live task and its stream visible; never clear an active
++            // job just because the history tab was opened.
++            return;
++        }
++        if (was_history && this.active_result) {
++            this.render_result(this.active_result);
++            this.update_primary();
++            return;
++        }
++        // A fresh draft must not inherit a hidden preview token from before
++        // the history visit (R26-DIGEST-WORKFLOW).
++        this.invalidate_preview();
++        this.$result.empty();
++        this.$status.empty();
++        this.result = null;
++        this.digest_id = null;
++        this.viewed_digest_id = null;
++        if (this.$intro) this.$intro.removeClass('NB-hidden');
++        if (this.deferred_notice) {
++            var notice = this.deferred_notice;
++            this.deferred_notice = null;
++            this.show_error(notice.message, notice.retry_after, notice.payload);
+         }
++        this.update_primary();
+     },
+ 
+     toggle_history: function () {
+@@ -1856,13 +2138,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
+ 
+     open_history_item: function (id) {
+         var self = this;
++        var request_id = ++this.history_request_id;
+         $.ajax({
+             url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', id),
+             dataType: 'json',
+             success: function (payload) {
++                if (request_id !== self.history_request_id || self.mode !== 'history') return;
+                 if (!payload || payload.code !== 1) return;
+-                self.digest_id = payload.digest.id;
+-                self.set_mode('new');
++                // Viewing history is read-only. It must not overwrite the active
++                // job id or clear the new-summary draft/preview.
++                self.viewed_digest_id = payload.digest.id;
++                self.history_detail = true;
++                self.mode = 'history';
++                self.$el.addClass('NB-digest-history-mode NB-digest-history-detail');
++                self.sync_digest_tabs('history');
++                self.$history.addClass('NB-hidden');
+                 var bullets = payload.digest.bullets || [];
+                 self.render_result({
+                     id: payload.digest.id,
+diff --git a/media/js/newsblur/reader/reader_preferences.js b/media/js/newsblur/reader/reader_preferences.js
+index b14aada..8f7bd6c 100644
+--- a/media/js/newsblur/reader/reader_preferences.js
++++ b/media/js/newsblur/reader/reader_preferences.js
+@@ -32,8 +32,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
+         this.$modal.on('click', '.NB-preference-manage-action', function(e) {
+             e.preventDefault();
+             var action = $(this).attr('data-manage-action');
+-            $.modal.close();
+-            _.defer(function() {
++            $.modal.close(function() {
+                 var reader = NEWSBLUR.reader;
+                 if (!reader) return;
+                 if (action === 'statistics') {
+diff --git a/media/js/newsblur/reader/reader_statistics.js b/media/js/newsblur/reader/reader_statistics.js
+index d677256..6e5eb62 100644
+--- a/media/js/newsblur/reader/reader_statistics.js
++++ b/media/js/newsblur/reader/reader_statistics.js
+@@ -328,11 +328,17 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
+             ]
+         };
+         var $plot = $(".NB-statistics-history-count-chart");
++        var plot = $plot.get(0);
++        if (!plot || !plot.getContext || typeof Chart === 'undefined') {
++            $plot.replaceWith($.make('div', { className: 'NB-statistics-chart-empty' },
++                gettext('No chart data is available yet.')));
++            return;
++        }
+         var width = $plot.width();
+         var height = $plot.height();
+         $plot.attr('width', width);
+         $plot.attr('height', height);
+-        var myLine = new Chart($plot.get(0).getContext("2d")).Line(points, {
++        var myLine = new Chart(plot.getContext("2d")).Line(points, {
+             scaleLabel: "<%= Math.round(value) %>",
+             showTooltips: false,
+             scaleBeginAtZero: true
+@@ -340,7 +346,12 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
+     },
+ 
+     make_chart_hours: function (data) {
+-        var max_count = _.max(data.story_hours_history);
++        var max_count = _.max(data.story_hours_history) || 0;
++        if (!max_count) {
++            $(".NB-statistics-history-hours-chart", this.$modal).html(
++                $.make('div', { className: 'NB-statistics-chart-empty' }, gettext('No chart data is available yet.')));
++            return;
++        }
+         var $chart = $.make('table', [
+             $.make('tr', { className: 'NB-statistics-history-chart-hours-row' }, [
+                 _.map(_.range(24), function (hour) {
+@@ -387,12 +398,18 @@ _.extend(NEWSBLUR.ReaderStatistics.prototype, {
+             ]
+         };
+         var $plot = $(".NB-statistics-history-days-chart");
++        var plot = $plot.get(0);
++        if (!plot || !plot.getContext || typeof Chart === 'undefined') {
++            $plot.replaceWith($.make('div', { className: 'NB-statistics-chart-empty' },
++                gettext('No chart data is available yet.')));
++            return;
++        }
+         var width = $plot.width();
+         var height = $plot.height();
+         $plot.attr('width', width);
+         $plot.attr('height', height);
+ 
+-        var myLine = new Chart($plot.get(0).getContext("2d")).Radar(points, {
++        var myLine = new Chart(plot.getContext("2d")).Radar(points, {
+             scaleShowLabelBackdrop: false,
+             showTooltips: false,
+             scaleFontSize: 16
+diff --git a/media/js/newsblur/views/app_shell.js b/media/js/newsblur/views/app_shell.js
+index 688043b..851a602 100644
+--- a/media/js/newsblur/views/app_shell.js
++++ b/media/js/newsblur/views/app_shell.js
+@@ -90,16 +90,25 @@
+         markActive: function () {
+             var path = window.location.pathname;
+             var section = null;
+-            if (path === '/' || path === '') {
++            var rootPath = path.replace(/reader\/?$/, '');
++            if (rootPath === '/' || rootPath === '') {
+                 section = 'dashboard';
+-            } else if (path.indexOf('/briefs') !== -1 || path.indexOf('/ai/brief/') !== -1) {
+-                section = 'briefs';
+-            } else if (path.indexOf('/saved') !== -1) {
++            } else if (path.indexOf('/saved/knowledge') === 0) {
++                section = 'knowledge';
++            } else if (path.indexOf('/saved') === 0) {
+                 section = 'saved';
+-            } else if (path.indexOf('/all') !== -1 || path.indexOf('/folder/everything') !== -1) {
++            } else if (path === '/folder/everything') {
+                 section = 'all';
++            } else if (path.indexOf('/search') === 0) {
++                var params = new URLSearchParams(window.location.search);
++                section = params.get('research') === 'history' ? 'research'
++                    : (params.get('topics') === '1' ? 'topics' : 'search');
++            } else if (path.indexOf('/briefs') !== -1 || path.indexOf('/ai/brief/') !== -1) {
++                section = 'briefs';
+             } else if (path.indexOf('/digest') !== -1) {
+                 section = 'digest';
++            } else if (path.indexOf('/add') === 0) {
++                section = 'add';
+             }
+             $('#NB-rail .NB-rail-item').removeClass('NB-active').removeAttr('aria-current');
+             if (section) {
+diff --git a/media/js/newsblur/views/feed_title_view.js b/media/js/newsblur/views/feed_title_view.js
+index 77e9f02..38c8b54 100644
+--- a/media/js/newsblur/views/feed_title_view.js
++++ b/media/js/newsblur/views/feed_title_view.js
+@@ -88,7 +88,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
+           </div>\
+           <% if (type == "story") { %>\
+               <div class="NB-feedbar-mark-feed-read-container">\
+-                   <div class="NB-feedbar-mark-feed-read" role="button"><div class="NB-icon"></div></div>\
++                   <div class="NB-feedbar-mark-feed-read" role="button" aria-label="<%- gettext("Mark all as read") %>"><div class="NB-icon"></div></div>\
+                    <div class="NB-feedbar-mark-feed-read-time" data-days="1" role="button">1d</div>\
+                    <div class="NB-feedbar-mark-feed-read-time" data-days="3" role="button">3d</div>\
+                    <div class="NB-feedbar-mark-feed-read-time" data-days="7" role="button">7d</div>\
+diff --git a/media/js/newsblur/views/rail_view.js b/media/js/newsblur/views/rail_view.js
+index 15af3e2..bc6532c 100644
+--- a/media/js/newsblur/views/rail_view.js
++++ b/media/js/newsblur/views/rail_view.js
+@@ -229,14 +229,19 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
+ 
+     set_badge: function (name, count) {
+         var $badge = this.$('.NB-rail-badge[data-rail-badge="' + name + '"]');
++        var $item = $badge.closest('.NB-rail-item');
++        if (!$item.data('base-label')) $item.data('base-label', $item.attr('aria-label') || '');
+ 
+         if (!count) {
+             $badge.addClass('NB-hidden').text('');
++            $item.attr('aria-label', $item.data('base-label'));
+             return;
+         }
+ 
+         // The count is a caption under the glyph, so it never covers the icon and
+-        // any number of digits fits. media/js/newsblur/views/rail_view.js
++        // any number of digits fits. Keep the real count in the accessible name
++        // even when the visual badge is hidden in the collapsed rail.
+         $badge.removeClass('NB-hidden').text(count);
++        $item.attr('aria-label', $item.data('base-label') + ' (' + count + ')');
+     }
+ });
+\ No newline at end of file
+diff --git a/media/js/newsblur/views/story_title_view.js b/media/js/newsblur/views/story_title_view.js
+index 43258ec..14ea498 100644
+--- a/media/js/newsblur/views/story_title_view.js
++++ b/media/js/newsblur/views/story_title_view.js
+@@ -101,6 +101,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+         "click .NB-event-ai": "analyze_event",
+         "click .NB-event-ask": "ask_event",
+         "click .NB-grid-card-save": "click_save",
++        "click .NB-grid-card-read": "click_read",
+         "click .NB-grid-card-train": "click_train",
+         "click .NB-grid-card-more": "click_more",
+         "mouseenter .NB-story-title": "mouseenter_manage_icon",
+@@ -150,7 +151,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+         if (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor)) template_name = "list_template";;
+         if (this.options.is_grid) template_name = "grid_template";
+         if (this.options.is_magazine) template_name = "magazine_template";
+-        if (this.options.is_list || this.options.is_grid || this.options.is_magazine) {
++        // Grid browsing is a card-only surface: selection must never replace a
++        // card with the legacy inline detail row. Article bodies open in
++        // GridReaderView instead (R26-GRID-PURE).
++        if (this.options.is_list || this.options.is_magazine) {
+             if (this.model.get('selected')) template_name = "list_template";
+         }
+ 
+@@ -174,6 +178,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+         this.$st = this.$(".NB-story-title");
+         this.render_event_link();
+         this.toggle_classes();
++        if (this.options.is_grid) {
++            this.$el.removeClass('NB-selected');
++            if (this.$st) this.$st.removeClass('NB-selected');
++        }
+         this.toggle_read_status();
+         this.color_feedbar();
+         this.color_feed_name();
+@@ -543,11 +551,6 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+                 </div>\
+             <% } %>\
+             <span class="NB-grid-card-unread"></span>\
+-            <div class="NB-grid-card-actions">\
+-                <button type="button" class="NB-grid-card-action NB-grid-card-save" title="<%= gettext("Save story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-save"></span></button>\
+-                <button type="button" class="NB-grid-card-action NB-grid-card-train" title="<%= gettext("Train this story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-train"></span></button>\
+-                <button type="button" class="NB-grid-card-action NB-grid-card-more" title="<%= gettext("More actions") %>"><span class="NB-grid-card-icon NB-grid-card-icon-more"></span></button>\
+-            </div>\
+             <div class="NB-grid-card-body">\
+                 <% if (card_feed) { %>\
+                     <div class="NB-story-feed">\
+@@ -566,11 +569,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+                 </a>\
+             </div>\
+             <div class="NB-storytitles-grid-bottom NB-grid-card-footer">\
+-                <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
+-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
++                <span class="NB-grid-card-meta">\
++                    <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
++                    <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
++                </span>\
++                <div class="NB-grid-card-actions">\
++                    <button type="button" class="NB-grid-card-action NB-grid-card-save" title="<%= gettext("Save story") %>" aria-label="<%= gettext("Save story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-save" aria-hidden="true"></span></button>\
++                    <button type="button" class="NB-grid-card-action NB-grid-card-read" title="<%= story.get("read_status") ? gettext("Mark as unread") : gettext("Mark as read") %>" aria-label="<%= story.get("read_status") ? gettext("Mark as unread") : gettext("Mark as read") %>"><span class="NB-grid-card-icon NB-grid-card-icon-read" aria-hidden="true"></span></button>\
++                    <button type="button" class="NB-grid-card-action NB-grid-card-train" title="<%= gettext("Train this story") %>" aria-label="<%= gettext("Train this story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-train" aria-hidden="true"></span></button>\
++                    <button type="button" class="NB-grid-card-action NB-grid-card-more" title="<%= gettext("More actions") %>" aria-label="<%= gettext("More actions") %>"><span class="NB-grid-card-icon NB-grid-card-icon-more" aria-hidden="true"></span></button>\
++                </div>\
+             </div>\
+         </div>\
+-        <div class="NB-story-detail"></div>\
+     '),
+ 
+     magazine_template: _.template('\
+@@ -923,6 +933,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+     toggle_read_status: function (model, read_status, options) {
+         options = options || {};
+         this.$st.toggleClass('read', !!this.model.get('read_status'));
++        if (this.options.is_grid) {
++            var read_label = this.model.get('read_status') ? gettext('Mark as unread') : gettext('Mark as read');
++            this.$('.NB-grid-card-read').attr({ title: read_label, 'aria-label': read_label });
++        }
+ 
+         if (options.error_marking_unread) {
+             var pane_alignment = NEWSBLUR.assets.preference('story_pane_anchor');
+@@ -952,13 +966,23 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+     toggle_selected: function (model, selected, options) {
+         var story_layout = this.options.override_layout ||
+             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+-        if (this.options.is_grid) this.render();
++        if (this.options.is_grid) {
++            // Grid is a card-only surface. Selection belongs to the overlay
++            // reader, never to an inline row or a spanning selected card.
++            this.$el.removeClass('NB-selected');
++            if (this.$st) this.$st.removeClass('NB-selected');
++            this.destroy_inline_story_detail();
++            this.render();
++            this.$el.removeClass('NB-selected');
++            if (this.$st) this.$st.removeClass('NB-selected');
++            return;
++        }
+ 
+         this.$st.toggleClass('NB-selected', !!this.model.get('selected'));
+         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
+ 
+         if (!!this.model.get('selected')) {
+-            if (_.contains(['list', 'grid'], story_layout)) {
++            if (_.contains(['list'], story_layout)) {
+                 this.render_inline_story_detail();
+             } else if (_.contains(['magazine'], story_layout)) {
+                 this.render_magazine_story_detail();
+@@ -1048,9 +1072,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+         if ($(e.target).closest('.NB-grid-card-actions, .NB-story-manage-icon, .NB-storytitles-star, .NB-storytitles-sentiment').length) {
+             return;
+         }
+-        // The rendered card, not the view option, decides: a story that is
+-        // already selected renders as a list row inside a grid, and that row
+-        // must keep the old reading-pane behaviour.
++        // Grid cards always open the overlay; even a previously selected story
++        // still renders as a card (R26-GRID-PURE).
+         if (!$(e.target).closest('.NB-grid-card').length) return this.select_story(e);
+         e.preventDefault();
+         e.stopPropagation();
+@@ -1069,6 +1092,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
+         this.model.toggle_starred();
+     },
+ 
++    click_read: function (e) {
++        e.preventDefault();
++        e.stopPropagation();
++        if (this.model.get('read_status')) {
++            NEWSBLUR.assets.stories.mark_unread(this.model);
++        } else {
++            NEWSBLUR.assets.stories.mark_read(this.model, { skip_delay: true });
++        }
++    },
++
+     click_train: function (e) {
+         e.preventDefault();
+         e.stopPropagation();
+diff --git a/media/js/newsblur/views/story_titles_header_view.js b/media/js/newsblur/views/story_titles_header_view.js
+index 3291ad1..64f4d8e 100644
+--- a/media/js/newsblur/views/story_titles_header_view.js
++++ b/media/js/newsblur/views/story_titles_header_view.js
+@@ -79,7 +79,7 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
+             $view = $(_.template('\
+                 <div class="NB-folder NB-no-hover NB-folder-<%= all_stories ? "river" : "fake" %>">\
+                     <div class="NB-feedbar-mark-feed-read-container">\
+-                        <div class="NB-feedbar-mark-feed-read"><div class="NB-icon"></div></div>\
++                        <div class="NB-feedbar-mark-feed-read" role="button" aria-label="<%- gettext("Mark folder as read") %>"><div class="NB-icon"></div></div>\
+                         <div class="NB-feedbar-mark-feed-read-time" data-days="1">1d</div>\
+                         <div class="NB-feedbar-mark-feed-read-time" data-days="3">3d</div>\
+                         <div class="NB-feedbar-mark-feed-read-time" data-days="7">7d</div>\
+diff --git a/media/js/newsblur/views/story_titles_view.js b/media/js/newsblur/views/story_titles_view.js
+index 667ad81..e3464f9 100644
+--- a/media/js/newsblur/views/story_titles_view.js
++++ b/media/js/newsblur/views/story_titles_view.js
+@@ -52,6 +52,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
+         var collection = this.collection;
+         var story_layout = this.options.override_layout ||
+             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
++        if (story_layout == 'grid' && collection && collection.each) {
++            collection.each(function (story) {
++                if (story.get('selected')) story.set('selected', false, { silent: true });
++            });
++        }
+         var on_dashboard = this.options.on_dashboard;
+         var on_discover_feed = this.options.on_discover_feed;
+         var on_discover_story = this.options.on_discover_story;
+@@ -80,6 +85,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
+             return story.el;
+         });
+         this.$el.html($stories);
++        if (story_layout == 'grid') {
++            this.$el.find('.NB-selected').removeClass('NB-selected');
++            this.$story_titles.find('.NB-selected').removeClass('NB-selected');
++        }
+         // console.log(['Rendered story titles', this.$el, $stories]);
+         this.end_loading();
+         this.fill_out();
+diff --git a/media/js/vendor/jquery.newsblur.js b/media/js/vendor/jquery.newsblur.js
+index a331cca..52957c0 100644
+--- a/media/js/vendor/jquery.newsblur.js
++++ b/media/js/vendor/jquery.newsblur.js
+@@ -434,7 +434,7 @@ NEWSBLUR.log = function(msg) {
+             }
+ 
+             var image_class = options.image_class || '';
+-            var image_attrs = { src: icon_url };
++            var image_attrs = { src: icon_url, alt: options.alt || '' };
+             if (image_class) image_attrs.className = image_class;
+             if (role) image_attrs.role = role;
+             return $.make('img', image_attrs);
+@@ -486,13 +486,18 @@ NEWSBLUR.log = function(msg) {
+             var emoji_class = options.emoji_class || (is_folder ? 'NB-folder-emoji' : 'feed_favicon NB-feed-emoji');
+             var colored_class = options.colored_class || (is_folder ? 'NB-folder-icon-colored' : 'feed_favicon NB-feed-icon-colored');
+ 
++            var alt = options.alt;
++            if (alt == null) {
++                alt = (options.role && feed && feed.get && feed.get('feed_title')) || '';
++            }
+             return $.make_icon_element({
+                 icon_url: icon_url,
+                 icon_color: icon_color,
+                 image_class: image_class,
+                 emoji_class: emoji_class,
+                 colored_class: colored_class,
+-                role: options.role
++                role: options.role,
++                alt: alt
+             });
+         },
+ 
+diff --git a/newsblur_web/settings.py b/newsblur_web/settings.py
+index fdd185c..cfaec79 100644
+--- a/newsblur_web/settings.py
++++ b/newsblur_web/settings.py
+@@ -656,7 +656,7 @@ ESBUILD_BINARY = os.environ.get("ESBUILD_BINARY", "esbuild")
+ # apps/reader/views/pwa.py appends a hash of the built bundle URLs, so a deploy
+ # that only changes JS or CSS also retires the previous shell cache.
+ PWA_CACHE_VERSION = os.environ.get("PWA_CACHE_VERSION", "2026-11-05-1")
+-APP_VERSION = os.environ.get("APP_VERSION", "0.24.0-dev")
++APP_VERSION = os.environ.get("APP_VERSION", "0.26.0-dev")
+ 
+ # Django 5.1 replaced the single STATICFILES_STORAGE setting with STORAGES.
+ STORAGES = {
+diff --git a/templates/reader/app_shell.xhtml b/templates/reader/app_shell.xhtml
+index 27f9c6b..dde0bc4 100644
+--- a/templates/reader/app_shell.xhtml
++++ b/templates/reader/app_shell.xhtml
+@@ -14,8 +14,6 @@
+       <a class="NB-app-brand" href="{% url "index" %}" aria-label="NewsBlur">
+         <span class="NB-app-brand-name">NewsBlur</span>
+       </a>
+-      <span class="NB-app-crumb" aria-hidden="true">/</span>
+-      <span class="NB-app-section">{% block app_section %}{% trans "AI briefs" %}{% endblock %}</span>
+     </div>
+     <div class="NB-app-topbar-actions">
+       <button type="button" class="NB-app-icon-button NB-app-notifications-toggle"
+diff --git a/templates/reader/dashboard.xhtml b/templates/reader/dashboard.xhtml
+index 84bdad9..41f7fe8 100644
+--- a/templates/reader/dashboard.xhtml
++++ b/templates/reader/dashboard.xhtml
+@@ -61,7 +61,7 @@
+ <h2 class="NB-splash-heading">{% trans "The best stories from your favorite blogs, all in one place." %}</h2>
+ 
+ {# dashboard.xhtml: the feed list sits on the right in RTL languages, so offset the splash from that edge. #}
+-<div id="NB-splash" style="{% if ui_language_rtl %}right{% else %}left{% endif %}: {% firstof user_profile.feed_pane_size 242 %}px">
++<div id="NB-splash">
+   <section class="NB-home" id="NB-home" aria-labelledby="NB-home-title">
+     <div class="NB-home-head">
+       <div>
+@@ -140,24 +140,17 @@
+     <div id="NB-dashboard-manage" style="display:none">
+       {% render_manage_module %}
+     </div>
++    {% if dashboard_rivers_left %}
+     <div class="NB-modules-center">
+-
+-        {% render_dashboard_rivers_left dashboard_rivers %}
+-
++        {% render_dashboard_rivers_left dashboard_rivers_left %}
+     </div>
++    {% endif %}
+ 
++    {% if dashboard_rivers_right %}
+     <div class="NB-account-wide">
+-
+-        {% render_dashboard_rivers_right dashboard_rivers %}
+-
+-        <div class="NB-dashboard-account">
+-            
+-        </div>
+-
+-    </div>
+-
+-    <div class="NB-manage">
++        {% render_dashboard_rivers_right dashboard_rivers_right %}
+     </div>
++    {% endif %}
+ 
+   </div>
+ </div>
+diff --git a/templates/reader/feeds_skeleton.xhtml b/templates/reader/feeds_skeleton.xhtml
+index b9d5052..451e126 100644
+--- a/templates/reader/feeds_skeleton.xhtml
++++ b/templates/reader/feeds_skeleton.xhtml
+@@ -17,8 +17,8 @@ reader panes. Icons come from media/img/icons/nouns/.
+             <div class="NB-feeds-header-user">
+                 {# feeds_skeleton.xhtml: dir="auto" isolates the username for RTL and LTR interfaces. #}
+                 <div class="NB-feeds-header-user-name" dir="auto">{{ user.username }}</div>
+-                <div class="NB-feeds-header-collapse-sidebar" role="button">
+-                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
++                <div class="NB-feeds-header-collapse-sidebar" role="button" aria-label="{% trans 'Collapse sidebar' %}">
++                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg" alt="">
+                 </div>
+                 <div class="NB-feeds-header-dashboard"></div>
+             </div>
+@@ -41,7 +41,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+ 
+                     <div class="NB-feeds-header-container NB-feeds-header-tryfeed-container NB-sticky-sidebar-section">
+                         <div class="NB-feeds-header NB-feeds-header-tryfeed">
+-                            <img class="NB-feeds-header-icon" src="" />
++                            <img class="NB-feeds-header-icon" src="" alt="" />
+                             <div class="NB-feeds-header-title"></div>
+                         </div>
+                     </div>
+@@ -49,7 +49,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                     <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-infrequent-container">
+                         <div class="NB-feeds-header NB-feeds-header-river-infrequent NB-empty" role="link">
+                             <div class="NB-feeds-header-count unread_count"></div>
+-                            <img class="NB-feeds-header-icon" src="" />
++                            <img class="NB-feeds-header-icon" src="" alt="" />
+                             <div class="NB-feeds-header-title">
+                                 {% trans "Infrequent Site Stories" %}
+                             </div>
+@@ -62,7 +62,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+ 
+                 <div class="NB-feeds-header-container NB-feeds-header-read-container NB-hidden NB-sticky-sidebar-section">
+                     <div class="NB-feeds-header NB-feeds-header-read" role="link">
+-                        <img class="NB-feeds-header-icon" src="" />
++                        <img class="NB-feeds-header-icon" src="" alt="" />
+                         <div class="NB-feeds-header-title">
+                             {% trans "Read Stories" %}
+                         </div>
+@@ -72,7 +72,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                 <div class="NB-feeds-header-container NB-feeds-header-starred-container NB-sticky-sidebar-section">
+                     <div class="NB-feeds-header NB-feeds-header-starred NB-empty" role="link">
+                         <div class="NB-feeds-header-count feed_counts_floater unread_count"></div>
+-                        <img class="NB-feeds-header-icon" src="" />
++                        <img class="NB-feeds-header-icon" src="" alt="" />
+                         <div class="NB-feedlist-collapse-icon"></div>
+                         <div class="NB-feeds-header-title">
+                             {% trans "Saved Stories" %}
+@@ -141,7 +141,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                             <div class="NB-callout-arrow"></div>
+                         </div>
+                     </div>
+-                    <div class="NB-task-button NB-task-manage NB-disabled" role="button">
++                    <div class="NB-task-button NB-task-manage NB-disabled" role="button" aria-label="{% trans 'Manage' %}">
+                         <div class="NB-task-image"></div>
+                     </div>
+                     {# feeds_skeleton.xhtml: the manage menu buries Logout under Account, so the sidebar gets a one-click way out. #}
+@@ -154,7 +154,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                     </button>
+                     <div class="NB-taskbar-intelligence">
+                         <div class="NB-intelligence-slider">
+-                            <ul class="segmented-control">
++                            <ul class="segmented-control" role="presentation">
+                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-red" role="button">
+                                     {% trans "All" %}
+                                 </li>
+@@ -191,15 +191,15 @@ reader panes. Icons come from media/img/icons/nouns/.
+                 <div class="NB-toolbar-sidebar-toggle-image"></div>
+             </div>
+ 
+-            <ul class="segmented-control NB-taskbar NB-taskbar-nav">
+-                <li class="NB-taskbar-button NB-task-story-previous" role="button">
++            <ul class="segmented-control NB-taskbar NB-taskbar-nav" role="presentation">
++                <li class="NB-taskbar-button NB-task-story-previous" role="button" aria-label="{% trans 'Previous story' %}">
+                     <div class="NB-task-image"></div>
+                 </li>
+-                <li class="NB-taskbar-button NB-task-story-next-unread NB-task-story-next-positive NB-tipsy" tipsy-title="{% trans 'Next unread' %}" role="button">
++                <li class="NB-taskbar-button NB-task-story-next-unread NB-task-story-next-positive NB-tipsy" tipsy-title="{% trans 'Next unread' %}" role="button" aria-label="{% trans 'Next unread' %}">
+                     <div class="NB-task-image"></div>
+                     <span class="NB-task-title">{% trans "Next unread" %}</span>
+                 </li>
+-                <li class="NB-taskbar-button NB-task-story-next" role="button">
++                <li class="NB-taskbar-button NB-task-story-next" role="button" aria-label="{% trans 'Next story' %}">
+                     <div class="NB-task-image"></div>
+                 </li>
+             </ul>
+@@ -402,7 +402,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                     </div>
+                 </div>
+                 <div class="NB-story-pane-container">
+-                    <iframe id="feed_iframe" class="NB-feed-iframe"></iframe>
++                    <iframe id="feed_iframe" class="NB-feed-iframe" title="{% trans 'Feed original view' %}"></iframe>
+                     <div class="NB-feed-story-view NB-view-hidden">
+                         <div class="NB-feed-stories-container">
+                             <div class="NB-feed-story-view-header NB-feedbar"></div>
+@@ -413,7 +413,7 @@ reader panes. Icons come from media/img/icons/nouns/.
+                         <div class="NB-text-view-detail"></div>
+                     </div>
+                     <div class="NB-story-view">
+-                        <iframe id="story_iframe" class="NB-story-iframe" sandbox="allow-scripts"></iframe>
++                        <iframe id="story_iframe" class="NB-story-iframe" title="{% trans 'Story original view' %}" sandbox="allow-scripts"></iframe>
+                     </div>
+                 </div>
+             </div>
+diff --git a/tests/browser/smoke.mjs b/tests/browser/smoke.mjs
+index bd648b1..ddc8058 100644
+--- a/tests/browser/smoke.mjs
++++ b/tests/browser/smoke.mjs
+@@ -879,12 +879,12 @@ if (process.env.SMOKE_R19_STREAM === '1') {
+         digestId: result && result.id,
+         sent: result && result.options && result.options.sent,
+         audit: result && result.options && result.options.citation_audit,
+-        active: localStorage.getItem('nb-digest-active-job'),
++        active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
+         status: document.querySelector('.NB-digest-status').innerText,
+       };
+     })()`);
+     assert(completed.streamed, 'live stream text was never rendered');
+-    assert(/Completed/.test(completed.state), 'the digest did not finish: ' + completed.state);
++    assert(/Completed|已完成/.test(completed.state), 'the digest did not finish: ' + completed.state);
+     assert(completed.digestId, 'the digest id is missing');
+     assert(completed.sent && completed.sent.sent_count > 0, 'streamed digest did not persist sent stories');
+     assert(completed.audit, 'streamed digest did not persist citation audit');
+@@ -905,9 +905,9 @@ if (process.env.SMOKE_R19_STREAM === '1') {
+     const resumed = await browser.evaluate(`(() => ({
+       status: document.querySelector('.NB-digest-status').innerText,
+       state: document.querySelector('.NB-digest-state').innerText,
+-      active: localStorage.getItem('nb-digest-active-job'),
++      active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
+     }))()`);
+-    assert(/Completed/.test(resumed.state), 'the resumed digest did not finish: ' + resumed.state);
++    assert(/Completed|已完成/.test(resumed.state), 'the resumed digest did not finish: ' + resumed.state);
+     assert(resumed.active === null, 'the resumed job left active state behind');
+ 
+     await startDigestGeneration(browser, 72);
+@@ -916,15 +916,15 @@ if (process.env.SMOKE_R19_STREAM === '1') {
+       describe: 'the streaming digest before cancel',
+     });
+     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+-    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled/i.test(document.querySelector(".NB-digest-status").innerText)', {
++    await browser.waitFor('document.querySelector(".NB-digest-status") && /cancelled|已取消/i.test(document.querySelector(".NB-digest-status").innerText)', {
+       describe: 'the cancelled digest status',
+       timeout: 15000,
+     });
+     const cancelled = await browser.evaluate(`(() => ({
+       status: document.querySelector('.NB-digest-status').innerText,
+-      active: localStorage.getItem('nb-digest-active-job'),
++      active: localStorage.getItem('nb-digest-active-job:' + ((NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous')),
+     }))()`);
+-    assert(/cancelled/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);
++    assert(/cancelled|已取消/i.test(cancelled.status), 'cancel did not reach the UI: ' + cancelled.status);
+     assert(cancelled.active === null, 'cancel left the active job behind');
+   });
+ }
+@@ -1073,7 +1073,7 @@ if (process.env.SMOKE_R20 === '1') {
+       stats: document.querySelector('.NB-digest-preview-stats').innerText,
+     }))()`);
+     assert(/Fast overview reads \d+ of \d+ readable stories|快速概览会从 \d+ 条可读文章中选取 \d+ 条/.test(preview.note), 'fast coverage is not explained: ' + preview.note);
+-    assert(/Mode/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
++    assert(/Mode|模式/.test(preview.stats), 'the preview does not show the selected mode: ' + preview.stats);
+     await browser.evaluate('document.querySelector(".NB-digest-generate").click()');
+     await browser.waitFor('document.querySelector(".NB-digest-running")', {
+       describe: 'the collapsed running state',
+@@ -1094,7 +1094,7 @@ if (process.env.SMOKE_R20 === '1') {
+       mode: document.querySelector('.NB-digest-mode-chip') && document.querySelector('.NB-digest-mode-chip').innerText,
+       running: Boolean(document.querySelector('.NB-digest-running')),
+     }))()`);
+-    assert(/Completed/.test(result.state), 'the fast digest did not complete: ' + result.state);
++    assert(/Completed|已完成/.test(result.state), 'the fast digest did not complete: ' + result.state);
+     assert(/Fast overview|快速概览/.test(result.mode || ''), 'the result does not show Fast overview: ' + result.mode);
+     assert(!result.running, 'the running state was not cleared after completion');
+   });
+@@ -1286,10 +1286,11 @@ if (process.env.SMOKE_R23 === '1') {
+ 
+   flow('R23 shows the topic new bar, marks the snapshot seen, and opens the archive export', async (browser) => {
+     await resetReaderSession(browser);
+-    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+-      describe: 'the seeded R23 topic in the saved-searches list',
++    await browser.navigate(`${BASE_URL}/search/?topics=1`);
++    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-topic-open')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
++      describe: 'the seeded R23 topic in the topics workspace',
+     });
+-    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the R23 topic row');
++    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-topic-open')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the R23 topic row');
+     await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-new-bar') && !document.querySelector('.NB-topic-new-bar').hidden && document.querySelector('.NB-topic-mark-seen')`, {
+       describe: 'a visible topic new bar with a mark-seen control',
+     });
+@@ -1462,10 +1463,11 @@ if (process.env.SMOKE_R23 === '1') {
+ 
+   flow('R23 archive controls remain reachable at real 200% browser zoom', async (browser) => {
+     await resetReaderSession(browser);
+-    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-saved-searches-row')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
++    await browser.navigate(`${BASE_URL}/search/?topics=1`);
++    await browser.waitFor(`Array.from(document.querySelectorAll('.NB-topic-open')).some((row) => /Smoke R23 topic/.test(row.innerText))`, {
+       describe: 'the seeded R23 topic before zooming',
+     });
+-    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-saved-searches-row')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row before zooming');
++    await clickTarget(browser, `Array.from(document.querySelectorAll('.NB-topic-open')).find((node) => /Smoke R23 topic/.test(node.innerText))`, 'the topic row before zooming');
+     await browser.waitFor(`document.querySelector('.NB-topic-results-dialog') && document.querySelector('.NB-topic-select-all')`, {
+       describe: 'the topic dialog before zooming',
+     });
+@@ -1529,7 +1531,7 @@ if (process.env.SMOKE_R24 === '1') {
+         staticVersion: (document.querySelector('meta[name="newsblur-static-version"]') || {}).content || '',
+       };
+     })()`);
+-    const requiredRail = [['Search', '搜索'], ['Topics', '主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
++    const requiredRail = [['Search', '搜索'], ['Topics', '关注主题'], ['AI briefs', 'AI 简报'], ['Research history', '研究历史'], ['Highlights & notes', '划线与笔记']];
+     assert(requiredRail.every((pair) => pair.some((label) => home.labels.includes(label))), 'main rail is missing visible R24 destinations: ' + JSON.stringify(home.labels));
+     assert(home.searchVisible, 'home search input is not visible');
+     assert(home.topicsEmpty, 'zero-topic home did not show the honest topics empty state: ' + home.stats);

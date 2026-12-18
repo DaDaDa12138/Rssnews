@@ -1,0 +1,61 @@
+{
+  "cards": 100,
+  "detail": 0,
+  "selected": 0,
+  "loadMs": 5432,
+  "imgs": {
+    "total": 110,
+    "loaded": 10,
+    "broken": 100,
+    "withAlt": 110,
+    "lazy": 10,
+    "sample": [
+      {
+        "src": "http://172.19.0.6:9203/media/logo_512.png",
+        "alt": "",
+        "complete": true,
+        "nw": 512,
+        "loading": "lazy"
+      },
+      {
+        "src": "/rss_feeds/icon/1",
+        "alt": "",
+        "complete": true,
+        "nw": 0,
+        "loading": null
+      },
+      {
+        "src": "http://172.19.0.6:9203/media/logo_512.png",
+        "alt": "",
+        "complete": true,
+        "nw": 512,
+        "loading": "lazy"
+      }
+    ]
+  },
+  "frames": {
+    "n": 40,
+    "avg": 32.797499999962746,
+    "max": 41.80000000447035
+  },
+  "before": {
+    "scroll": 1000,
+    "hit": {
+      "x": 641.1640625,
+      "y": 352.28125
+    },
+    "cards": 100
+  },
+  "open": {
+    "overlay": true,
+    "scroll": 1000,
+    "cards": 100
+  },
+  "after": {
+    "overlay": false,
+    "scroll": 1000,
+    "focus": "story_title NB-hidden-fade",
+    "cards": 100
+  },
+  "errors": []
+}

@@ -1,0 +1,8 @@
+{
+  "round": "R26",
+  "source_commit": "44a97ee29ee00abc504d31086c33d81fef1d8060",
+  "tree": "46ca810470f2594ea1db37e4731e740ec037a59a",
+  "git_status": "?? docs/reports/R26_evidence/",
+  "source_files": 35,
+  "note": "Docs packaging commit recorded separately in R26_SUMMARY.json."
+}

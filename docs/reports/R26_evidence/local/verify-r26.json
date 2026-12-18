@@ -1,0 +1,443 @@
+{
+  "home": {
+    "overflow": false,
+    "rail": 184,
+    "labels": [
+      "首页",
+      "所有网站的文章",
+      "搜索",
+      "主题",
+      "AI 摘要",
+      "AI 简报",
+      "研究历史",
+      "已保存的文章",
+      "划线与笔记",
+      "添加网站",
+      "主题",
+      "过滤器",
+      "偏好设置",
+      "r24smoke"
+    ],
+    "manageVisible": false,
+    "home": {
+      "x": 224,
+      "y": 76,
+      "w": 1176,
+      "h": 298.546875
+    }
+  },
+  "grid": {
+    "pane": true,
+    "grid": "grid",
+    "cols": "296.328px 296.328px 296.344px",
+    "cards": 24,
+    "detail": 0,
+    "selected": 0,
+    "overflow": false,
+    "scroll": 824,
+    "actions": {
+      "w": 134,
+      "h": 32,
+      "opacity": "1"
+    }
+  },
+  "gridInteract": {
+    "before": 0,
+    "open": {
+      "overlay": true,
+      "scroll": 0
+    },
+    "after": {
+      "overlay": false,
+      "scroll": 0,
+      "active": "story_title NB-hidden-fade",
+      "cards": 24
+    }
+  },
+  "tab": {
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-save",
+        "label": "保存文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-read",
+        "label": "标记为未读",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-train",
+        "label": "训练此文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-more",
+        "label": "更多操作",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "cls": "story_title NB-hidden-fade",
+        "label": "R25 performance story 001: rea",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-save",
+        "label": "保存文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-read",
+        "label": "标记为未读",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-train",
+        "label": "训练此文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-more",
+        "label": "更多操作",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "cls": "story_title NB-hidden-fade",
+        "label": "R25 performance story 002: rea",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-save",
+        "label": "保存文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-read",
+        "label": "标记为未读",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-train",
+        "label": "训练此文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-more",
+        "label": "更多操作",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "cls": "story_title NB-hidden-fade",
+        "label": "R25 performance story 003: rea",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-save",
+        "label": "保存文章",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-read",
+        "label": "标记为未读",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "NB-grid-card-action NB-grid-card-train",
+        "label": "训练此文章",
+        "outline": "solid 2px",
+        "visible": true
+      }
+    ],
+    "allVisible": true,
+    "withOutline": 18
+  },
+  "toolbar": {
+    "390": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-toolbar-search",
+          "x": 292,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 340,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "600": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-toolbar-search",
+          "x": 502,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 550,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "768": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-toolbar-search",
+          "x": 670,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 718,
+          "y": 6,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "overlaps": []
+    },
+    "800": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-feedbar-mark-feed-read",
+          "x": 578,
+          "y": 14,
+          "w": 34,
+          "h": 28
+        },
+        {
+          "c": "NB-toolbar-search",
+          "x": 636,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "c": "NB-toolbar-refresh NB-tipsy",
+          "x": 676,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-layout-toggle",
+          "x": 718,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 756,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        }
+      ],
+      "overlaps": []
+    },
+    "900": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-feedbar-mark-feed-read",
+          "x": 678,
+          "y": 14,
+          "w": 34,
+          "h": 28
+        },
+        {
+          "c": "NB-toolbar-search",
+          "x": 736,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "c": "NB-toolbar-refresh NB-tipsy",
+          "x": 776,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-layout-toggle",
+          "x": 818,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 856,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        }
+      ],
+      "overlaps": []
+    },
+    "1024": {
+      "overflow": false,
+      "rects": [
+        {
+          "c": "NB-feedbar-mark-feed-read",
+          "x": 802,
+          "y": 14,
+          "w": 34,
+          "h": 28
+        },
+        {
+          "c": "NB-toolbar-search",
+          "x": 860,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "c": "NB-toolbar-refresh NB-tipsy",
+          "x": 900,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-layout-toggle",
+          "x": 942,
+          "y": 11,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "c": "NB-toolbar-more",
+          "x": 980,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        }
+      ],
+      "overlaps": []
+    }
+  },
+  "zoom": {
+    "1": {
+      "dpr": 1,
+      "innerW": 1920,
+      "innerH": 1080,
+      "docW": 1920,
+      "overflow": false,
+      "rail": 184,
+      "more": true
+    },
+    "2": {
+      "dpr": 2,
+      "innerW": 960,
+      "innerH": 540,
+      "docW": 960,
+      "overflow": false,
+      "rail": 184,
+      "more": true
+    },
+    "1.25": {
+      "dpr": 1.25,
+      "innerW": 1536,
+      "innerH": 864,
+      "docW": 1536,
+      "overflow": false,
+      "rail": 184,
+      "more": true
+    },
+    "1.5": {
+      "dpr": 1.5,
+      "innerW": 1280,
+      "innerH": 720,
+      "docW": 1280,
+      "overflow": false,
+      "rail": 184,
+      "more": true
+    }
+  },
+  "digest": {
+    "tabs": [
+      "新建摘要",
+      "生成历史"
+    ],
+    "primary": [
+      "预览所选内容"
+    ],
+    "old": false
+  },
+  "digestPreview": {
+    "stats": "模式\n标准摘要\n已选\n100\n可读\n100\n预计发送\n100\n已跳过\n0\n来源\n1\n内容估算 token\n1023\n输出\n简体中文",
+    "primary": "生成这份简报",
+    "token": true
+  },
+  "digestHistory": {
+    "rows": 3,
+    "picker": "none",
+    "body": "NB-digest-body"
+  },
+  "historyDetail": {
+    "mode": "history",
+    "digest_id": null,
+    "viewed": 148,
+    "history_detail": true,
+    "regenerate": 0,
+    "back": 1,
+    "status": "已完成",
+    "sourceAnalyze": 0
+  },
+  "errors": []
+}

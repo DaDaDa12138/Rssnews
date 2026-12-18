@@ -1,0 +1,3 @@
+55 objects imported automatically (use -v 2 for details).
+
+{"before": {"users": 3, "feeds": 45, "stories": 5333, "saved": 10, "digests": 34, "topics": 0, "tags": 1, "subscriptions": 38}, "ledger_before": {"tokens": 4268868, "attempts": 539}, "probe": {"user_id": 46, "feed_id": 60, "digests": 3, "topics": 0, "starred": 0, "tags": 1, "subscriptions": 1}, "after": {"users": 2, "feeds": 44, "stories": 5315, "saved": 10, "digests": 31, "topics": 0, "tags": 0, "subscriptions": 37}, "ledger_after": {"tokens": 4268868, "attempts": 539}, "probe_absent": {"user": true, "feed": true, "stories": true}}

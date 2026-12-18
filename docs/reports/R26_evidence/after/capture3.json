@@ -1,0 +1,31 @@
+{
+  "dark": {
+    "body": "rgb(20, 26, 36)",
+    "home": "rgb(29, 38, 51)",
+    "overflow": 0
+  },
+  "archiveError": "TimeoutError: locator.check: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.NB-knowledge-select').first()\n",
+  "historyDetail": {
+    "rows": 2,
+    "regenerate": 0,
+    "analyze": 0,
+    "detailsOpen": [
+      false
+    ]
+  },
+  "sourceOpen": {
+    "detailsOpen": [
+      true
+    ],
+    "heads": [
+      "▸\nGrid\nTwo substations were restored. [1]"
+    ],
+    "analyze": 0
+  },
+  "sourceDetail": {
+    "visible": true,
+    "analyze": 1,
+    "text": "Two substations were restored. [1]\n\n该源共读了 1 条\nR26 probe story 01: grid and digest stability check\n分析此来源"
+  },
+  "errors": []
+}

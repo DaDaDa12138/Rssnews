@@ -66,6 +66,9 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             this.error();
         } else {
             $content.html(this.story.original_text());
+            if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+                NEWSBLUR.FulltextJobs.normalize_article($content);
+            }
             if (this.story_detail.apply_story_image_context) this.story_detail.apply_story_image_context();
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
@@ -106,6 +109,9 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
 
         var $content = this.$('.NB-feed-story-content');
         $content.html(this.story.story_content());
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+            NEWSBLUR.FulltextJobs.normalize_article($content);
+        }
         if (this.story_detail.apply_story_image_context) this.story_detail.apply_story_image_context();
         this.story_detail.attach_handlers();
     },

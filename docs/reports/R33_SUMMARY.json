@@ -1,0 +1,340 @@
+{
+  "repo_checked_at": "2026-12-19T10:39:14Z",
+  "generated_at_utc": "2026-12-19T10:42:00Z",
+  "remote_main_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+  "previous_runtime_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "baseline_code_sha": "e4b079b",
+  "release_version": "0.33.0",
+  "runtime_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+  "runtime_tree": "c2274f9b6c47aab0ee241eb8eca177fd7b4125fc",
+  "image": "rssnews/web:d2f26c31758dbae067fc5060cc054b9304995044-ci-95",
+  "image_id": "sha256:71b70b1ded92522861fe1043dcbc14b0721aef811c5102e3a5df049f81566789",
+  "docker_inspect_id": "sha256:901ab87e0020ed9048201133b0b26eee6c6b7cf0a03ea02759dad94fce0516a1",
+  "container_id": "19420fce7f46de577d4556908bc6ea4bf341ece3f55840202b34e8eed3e3bba6",
+  "archive_sha256": "a3411ae03ae4a31de110a0607c76cd6a2d85e9e1da51ac44857058ae270bccf1",
+  "archive_size_bytes": 512622917,
+  "archive_size_note": "actual downloaded docker archive bytes; R33_BUILD_MANIFEST declares 513416750 (tar payload vs gzip archive); sha256 matches artifact checksum",
+  "static_manifest": "c23246c4b98fd322121213ccc6247fdb5cab29003c8423bb68b48f156131a810",
+  "image_workflow": {
+    "run": 50474252670,
+    "result": "success",
+    "artifact": "rssnews-web-d2f26c31758dbae067fc5060cc054b9304995044-ci-95",
+    "built_at_utc": "2026-12-19T10:10:01Z",
+    "size_bytes": 513416750
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261219-181418",
+    "verified": true,
+    "postgres_restore": "PASS",
+    "postgres_tables": 61,
+    "redis_keys": 3475,
+    "media_entries": 6650,
+    "media_size": "23M",
+    "restore_check_db": "newsblur_restore_check_20261219181431_2529186"
+  },
+  "deployed_at_utc": "2026-12-19T10:16:10Z",
+  "migration": "No new migrations; deployment phase succeeded",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "container": "healthy",
+    "app_version": "0.33.0",
+    "last_good_tag": "d2f26c31758dbae067fc5060cc054b9304995044-ci-95",
+    "previous_last_good_tag": "93b9d6ae940742ae7751a5a483cf88d95597f8be-ci-94"
+  },
+  "observation": {
+    "window_minutes": "~16 minutes sampled after final deploy (not 24h)",
+    "production_fault_injection": "not run",
+    "paid_ai_probe_calls": 0,
+    "host_after": "Mem 5931/used 3354/avail 2576 MiB; disk 45G free/53% used; newsblur_web 357MiB/1GiB, 0.25% CPU",
+    "peak_resources": "NOT_MEASURED"
+  },
+  "release": {
+    "tag": "v0.33.0",
+    "name": "v0.33.0 — 订阅源健康 2.0、缓存全文与 AI 摘要真实估算",
+    "publishedAt": "2026-12-19T10:37:02Z",
+    "targetCommitish": "d2f26c31758dbae067fc5060cc054b9304995044",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.33.0",
+    "tag_remote_sha": "d2f26c31758dbae067fc5060cc054b9304995044"
+  },
+  "changes": [
+    {
+      "id": "R33-A",
+      "user_route": "左侧栏「订阅源健康」→ 1440/390 弹窗、详情、刷新、设置、staff 路由测试",
+      "before": "旧弹窗异步渲染后高度只有约 192px、正文/页脚被裁切；只有活跃订阅与旧 probe；刷新和设置无真实动作；路由测试原始异常直出",
+      "after": "弹窗自适应并保持单一滚动区；活跃/未激活/需要关注/沉寂/未检查计数；probe 绑定地址+路由版本；真实刷新任务与轮询；打开订阅源/网站设置；staff 已保存路由测试覆盖 JSON Feed、重定向、304、超大响应；最新文章样本元数据；稳定中文原因",
+      "status": "PASS (A11Y matrix NOT_RETESTED; real CONNECT profile BLOCKED_CONFIG; internal body_too_large code OPEN)",
+      "commit": "55a2cac + 9feeb72 + 05dd80b + d2f26c3",
+      "evidence": [
+        "docs/reports/R33_PRODUCT_ACCEPTANCE.json OP-01..OP-12",
+        "R33_UI_EVIDENCE.zip health screenshots",
+        "docs/reports/R33_FINDINGS.json R33-001..R33-009, R33-014, R33-015, R33-017, R33-018"
+      ]
+    },
+    {
+      "id": "R33-B",
+      "user_route": "设置 → 文章 → 打开文章时显示 RSS 摘要/优先显示已保存全文；摘要预览 → 选择 1–10 篇 → 准备全文",
+      "before": "只有 RSS 正文/显式重新抓取全文，没有已存全文偏好；摘要预览不能批量准备全文，打开文章不会自动使用缓存",
+      "after": "每用户 story_fulltext_preference 默认 rss，可切换 cached；经典与网格阅读器在 cached 模式只读缓存、不请求发布方；最多 10 篇显式批量准备，任务状态、所有权复核、跳过已缓存、限速/超时、图片真实状态；已保存全文改变摘要输入指纹，提示重新预览",
+      "status": "PASS (2 Ars stories saved quality_better; example.com blocked; image decode checked on article view)",
+      "commit": "55a2cac + 9feeb72 + 05dd80b + d2f26c3",
+      "evidence": [
+        "docs/reports/R33_PRODUCT_ACCEPTANCE.json OP-13..OP-18",
+        "R33_UI_EVIDENCE.zip cached/Ars screenshots",
+        "docs/reports/R33_FINDINGS.json R33-010..R33-012"
+      ]
+    },
+    {
+      "id": "R33-C",
+      "user_route": "左侧栏「AI 摘要」→ 选择可见项 → 预览所选内容 → 完整清单/搜索/筛选/分页/准备全文/重新预览",
+      "before": "预览用 RSS 原始字符 //4 估算，未使用实际摘要输入、分块和输出上限；清单只返回样本；manifest 可选；大量字符串英文；390px 页脚/分页不易到达",
+      "after": "预览按实际选中文本、_digest_item_line、plan_chunks、批次上限与语言估算；展示匹配/可读/计划/跳过、真实字符数、批次数、调用数、输出上限与预计总量；完整清单分页+搜索+筛选；manifest 必须且与快照/所有权/内容指纹一致；中文界面与移动布局修复；不调用付费 AI",
+      "status": "PASS (estimate displayed, no paid provider call; snapshot auth tests; mobile 390 footer reachable)",
+      "commit": "55a2cac + 9feeb72 + 05dd80b + d2f26c3",
+      "evidence": [
+        "docs/reports/R33_PRODUCT_ACCEPTANCE.json OP-19..OP-23",
+        "R33_UI_EVIDENCE.zip digest screenshots",
+        "docs/reports/R33_FINDINGS.json R33-013, R33-016"
+      ]
+    }
+  ],
+  "production_checks": [
+    {
+      "id": "deploy",
+      "result": "PASS",
+      "observed": "release.sh push + deploy ci-95 exit 0; no new migrations"
+    },
+    {
+      "id": "backup_restore",
+      "result": "PASS",
+      "observed": "backup full-20261219-181418; 61 tables, 3475 redis keys, 6650 media entries; restore check PASS"
+    },
+    {
+      "id": "runtime_health",
+      "result": "PASS",
+      "observed": "APP_VERSION 0.33.0; container healthy; /_health/live|ready|worker 200; .last-good-tag ci-95"
+    },
+    {
+      "id": "health_1440",
+      "result": "PASS",
+      "observed": "订阅源健康 modal 796x751.67, 4 rows, footer visible, no clipping"
+    },
+    {
+      "id": "health_390",
+      "result": "PASS",
+      "observed": "docW 390; modal 366x800.375; body clientW/scrollW 326/326; footer bottom 780<844"
+    },
+    {
+      "id": "health_details",
+      "result": "PASS",
+      "observed": "latest sample/RSS body/no cached fulltext/1 image candidate/not-checked decode; stable Chinese reasons"
+    },
+    {
+      "id": "health_search_filter",
+      "result": "PASS",
+      "observed": "search BBC -> 1 row; 需要关注 -> 1 row"
+    },
+    {
+      "id": "health_refresh",
+      "result": "PASS",
+      "observed": "feed 1 queued/polled -> 刷新完成，订阅源抓取成功。"
+    },
+    {
+      "id": "health_settings",
+      "result": "PASS",
+      "observed": "网站设置 modal opened for feed 1"
+    },
+    {
+      "id": "staff_route_test",
+      "result": "PASS",
+      "observed": "feeds 1/6/35 oversize reachability unknown; feed7 HTTP302 redirect unverified; feed31 HTTP200 valid 20 items; non-staff controls absent after revert"
+    },
+    {
+      "id": "preference_cached",
+      "result": "PASS",
+      "observed": "story_fulltext_preference=cached persisted; classic BBC 35:b24424 shows 已保存全文 · 21 段; cached_only=1 request; grid also cached"
+    },
+    {
+      "id": "batch_fulltext",
+      "result": "PASS",
+      "observed": "2 Ars stories 1:6a4469/1:c4eafe saved quality_better, 2277/1406 chars, 8/5 paragraphs; images 1100x648"
+    },
+    {
+      "id": "digest_preview",
+      "result": "PASS",
+      "observed": "68 matched/readable/planned; 25 rows x 3 pages; input 20372, total 52372, 4 calls; search Chemists 1; source Ars 26 matches"
+    },
+    {
+      "id": "digest_repreview",
+      "result": "PASS",
+      "observed": "after prepare, RSS 正文 -> 已保存全文; estimate unchanged due 200-char snippet"
+    },
+    {
+      "id": "digest_mobile",
+      "result": "PASS",
+      "observed": "390 docW 390; card 358; controls 332; pagination/footer reachable after scroll"
+    },
+    {
+      "id": "cleanup",
+      "result": "PASS",
+      "observed": "r33probe pk55 deleted; feed31 probe subscription removed; counts restored; cache keys cleared; sessions closed; test stack down"
+    },
+    {
+      "id": "db_final",
+      "result": "PASS",
+      "observed": "users 2 / feeds 44 / stories 5226 / subscriptions 37 / starred 10 / digests 33; probe absent"
+    },
+    {
+      "id": "ai_ledger",
+      "result": "PASS",
+      "observed": "545 attempts / 4,328,954 tokens unchanged; last 2026-12-18 11:50:59.145815; 0 paid calls"
+    }
+  ],
+  "tests": {
+    "django_ci": {
+      "run": 50473855406,
+      "result": "success",
+      "tests": 1178,
+      "seconds": 158.391,
+      "log": "logs/ci-50473855406.log"
+    },
+    "deploy_scripts_ci": {
+      "run": 50473855406,
+      "result": "success",
+      "tests": 28,
+      "seconds": 12.787
+    },
+    "focused_local": {
+      "command": "docker exec -e R02_TEST_EAGER=1 -w /srv/newsblur rssnews_test-test_web-1 python manage.py test apps.reader.tests_r33 apps.reader.tests_ai_preview apps.reader.tests_feed_health apps.rss_feeds.tests_r31_reader apps.reader.tests_ai_digest apps.reader.tests_css apps.reader.tests_r31 --noinput -v 1",
+      "result": "OK",
+      "tests": 170,
+      "seconds": 37.914,
+      "note": "includes apps.reader.tests_r33 (21 tests)"
+    },
+    "param_contract_r33": {
+      "result": "OK",
+      "tests": 23,
+      "note": "tests_param_contract + tests_r33, after making refresh parameters visible to AST scanner"
+    },
+    "release_image": {
+      "run": 50474252670,
+      "result": "success",
+      "artifact": "rssnews-web-d2f26c31758dbae067fc5060cc054b9304995044-ci-95"
+    }
+  },
+  "product": {
+    "acceptance": "docs/reports/R33_PRODUCT_ACCEPTANCE.json",
+    "gates": {
+      "R33-A-HEALTH-MODAL": "PASS",
+      "R33-A-TOTALS-FILTERS": "PASS",
+      "R33-A-PROBE-BINDING": "PASS",
+      "R33-A-REFRESH-JOB": "PASS",
+      "R33-A-ROUTE-TEST": "PASS (staff saved-route; real CONNECT profile BLOCKED_CONFIG)",
+      "R33-A-ARTICLE-SAMPLE": "PASS",
+      "R33-A-SAFE-ERRORS": "PARTIAL (internal body_too_large code visible; R33-014)",
+      "R33-B-CACHED-PREFERENCE": "PASS",
+      "R33-B-BATCH-FULLTEXT": "PASS",
+      "R33-B-IMAGES": "PASS",
+      "R33-C-ESTIMATE": "PASS",
+      "R33-C-SNAPSHOT-AUTH": "PASS",
+      "R33-C-CHINESE": "PASS",
+      "R33-C-MOBILE": "PASS",
+      "R33-REGRESSION": "PASS (1178 CI; 170 focused; 28 deploy)",
+      "R33-RELEASE": "PASS",
+      "R33-A11Y-MATRIX": "NOT_RETESTED (R33-018)",
+      "R33-REAL-PROVIDER": "NOT_RUN (paid probe 0; R33-016)",
+      "R33-OBSERVATION": "PARTIAL (short window, peak not measured; R33-017)"
+    }
+  },
+  "root_cause": "Feed health presented stale/unbound probe state and a clipped async modal without real refresh/settings actions; the reader had no user choice to prefer cached full text and no explicit bounded batch preparation; digest preview estimated from raw RSS characters instead of the actual selected digest input, plan_chunks, batch limits and output caps, and its snapshot/items contract did not require the manifest. R33 fixes these at the backend contract and UI layers, with stable Chinese errors and production evidence.",
+  "findings": {
+    "total": 368,
+    "r32_preserved": 349,
+    "new_r33": 19,
+    "statuses": {
+      "VERIFIED_CLOSED": 14,
+      "OPEN": 1,
+      "BLOCKED_CONFIG": 1,
+      "BLOCKED_AUTH": 1,
+      "PARTIAL": 1,
+      "NOT_RETESTED": 1
+    },
+    "path": "docs/reports/R33_FINDINGS.json"
+  },
+  "blocked": [
+    {
+      "finding": "R33-014",
+      "status": "OPEN",
+      "detail": "route probe detail still shows internal body_too_large code in parentheses; user-facing Chinese reason is present but raw code is exposed"
+    },
+    {
+      "finding": "R33-015",
+      "status": "BLOCKED_CONFIG",
+      "detail": "no real CONNECT proxy profile configured in production; route mode verified only as direct; JSON/redirect/304/oversize tested via staff route test and unit fixtures"
+    },
+    {
+      "finding": "R33-016",
+      "status": "BLOCKED_AUTH",
+      "detail": "no paid AI generation validation; task required paid AI probe 0; preview/estimate/list verified without provider calls"
+    },
+    {
+      "finding": "R33-017",
+      "status": "PARTIAL",
+      "detail": "production observation window ~16 minutes; peak CPU/memory not sampled; no production fault injection"
+    },
+    {
+      "finding": "R33-018",
+      "status": "NOT_RETESTED",
+      "detail": "dark mode, keyboard-only, 200% zoom, briefs/research flows not rerun in R33"
+    }
+  ],
+  "budget": {
+    "paid_ai_probe_calls": 0,
+    "ai_provider_attempts_before": 545,
+    "ai_provider_attempts_after": 545,
+    "ai_tokens_before": 4328954,
+    "ai_tokens_after": 4328954,
+    "note": "AIProviderAttempt ledger unchanged before/after; no paid provider call in local or production R33 verification"
+  },
+  "cleanup": {
+    "deleted_account": "r33probe (pk55)",
+    "removed_subscriptions": 5,
+    "removed_folders": 1,
+    "removed_profiles": 1,
+    "removed_users": 1,
+    "feed31_probe_subscription_removed": true,
+    "restored_active_counts": {
+      "1": 0,
+      "6": 1,
+      "7": 0,
+      "31": 1,
+      "35": 1
+    },
+    "temporary_cache_keys_cleared": true,
+    "autologin_file_deleted": "/tmp/r33prod_url",
+    "playwright_sessions_closed": [
+      "r33",
+      "r33prod"
+    ],
+    "local_test_stack": "stopped; rssnews_test-* containers and volumes removed"
+  },
+  "final_db": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5226,
+    "subscriptions": 37,
+    "starred": 10,
+    "digests": 33,
+    "probe_present": false,
+    "ai_attempts": 545,
+    "ai_tokens": 4328954
+  },
+  "docs": {
+    "development_report": "docs/reports/R33_DEVELOPMENT_REPORT.md",
+    "design_system": "docs/reports/R33_DESIGN_SYSTEM.md",
+    "summary": "docs/reports/R33_SUMMARY.json",
+    "findings": "docs/reports/R33_FINDINGS.json",
+    "acceptance": "docs/reports/R33_PRODUCT_ACCEPTANCE.json"
+  }
+}

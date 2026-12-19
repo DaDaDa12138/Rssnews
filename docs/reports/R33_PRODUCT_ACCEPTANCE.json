@@ -1,0 +1,483 @@
+{
+  "round": "R33",
+  "generated_at_utc": "2026-12-19T10:45:00Z",
+  "runtime_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+  "release_version": "0.33.0",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.33.0",
+  "environment": {
+    "production": "https://108.62.161.95:8842 (ssh alias rssnews, remote /srv/newsblur); image rssnews/web:d2f...-ci-95; APP_VERSION 0.33.0",
+    "local": "isolated test stack rssnews_test-* on 127.0.0.1:8091; fixtures r33local pk2 (staff True), feeds 1 normal / 2 failing / 3 quiet; removed after verification"
+  },
+  "operations": [
+    {
+      "id": "R33-OP-01",
+      "environment": "production",
+      "time_utc": "2026-12-19T09:49:35Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "rail -> 订阅源健康",
+      "action": "打开旧版健康弹窗（部署前）",
+      "observed": "容器约 796x192.1875，4 行订阅但首屏裁切；旧版无活跃/未激活/注意力筛选",
+      "evidence": "r33-evidence/ui/r33-baseline-health-1440.png",
+      "result": "BASELINE",
+      "reason": "部署前 R32 0.32.0"
+    },
+    {
+      "id": "R33-OP-02",
+      "environment": "production",
+      "time_utc": "2026-12-19T09:50:08Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "/digest -> 选择可见项 -> 预览所选内容",
+      "action": "查看旧版摘要预览（部署前）",
+      "observed": "268 篇已选/可读，3 个来源，旧估算 Est. content tokens 2317，仅 5 条 sample headlines，无完整清单/真实分批计划",
+      "evidence": "r33-evidence/ui/r33-baseline-digest-1440.png",
+      "result": "BASELINE",
+      "reason": "部署前 R32 0.32.0"
+    },
+    {
+      "id": "R33-OP-03",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:17:36Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "rail -> 订阅源健康",
+      "action": "打开健康工作台，检查 4 行订阅与弹窗尺寸",
+      "observed": "中文标题/摘要/状态；4 行（feed7 需要关注，feed1/6/35 正常）；容器 796x751.67，主体可滚动，footer 可见，无裁切",
+      "evidence": "r33-evidence/ui/r33-after-health-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-04",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:17:36Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "健康工作台工具栏",
+      "action": "搜索 BBC，切换 需要关注 筛选",
+      "observed": "搜索 BBC 后 1 行；需要关注筛选 1 行；计数与行同步",
+      "evidence": "r33-evidence/ui/r33-after-health-1440.png; r33-evidence/ui/r33-after-health-details-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-05",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:17:27Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "feed1 行 -> 详情",
+      "action": "展开 Ars Technica 详情",
+      "observed": "显示脱敏地址、RSS 抓取/解析 正常、网络路由 直连、最新文章样本（标题/时间）、已存内容 RSS 正文、已缓存全文 尚未保存、已存图片候选 1 张且不检查解码、下一步指引",
+      "evidence": "r33-evidence/ui/r33-after-health-details-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-06",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:18:20Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "feed1 行 -> 刷新订阅源",
+      "action": "点击刷新并等待任务终态",
+      "observed": "后台任务完成；页面显示 刷新完成，订阅源抓取成功。",
+      "evidence": "r33-evidence/ui/r33-after-health-refresh-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-07",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:18:38Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "feed1 行 -> 订阅源设置",
+      "action": "点击设置",
+      "observed": "关闭健康弹窗并打开现有 网站设置 弹窗，标题 R33 故障订阅源/Ars Technica 对应 feed；无 TypeError",
+      "evidence": "r33-evidence/ui/r33-after-health-settings-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-08",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:21:25Z",
+      "role": "staff",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "feed 详情/行 -> 测试已保存路由",
+      "action": "临时将隔离账号设为 staff，对 feed1/6/35/7/31 测试已保存路由",
+      "observed": "feed1/6/35: 可达性未知（HTTP —），解析不完整（响应体过大，无法验证）；feed7: 可达（HTTP 302），重定向未跟随；feed31: 可达（HTTP 200），有效订阅源 20 条；随后恢复 is_staff=False",
+      "evidence": "r33-evidence/ui/r33-after-route-test-1440.png; r33-evidence/logs/prod-db-after.txt",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-09",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:22:02Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "健康工作台",
+      "action": "恢复非 staff 后检查测试控件",
+      "observed": "页面不再显示 .NB-feed-health-test 控件；普通用户只能看到刷新/设置/详情",
+      "evidence": "r33-evidence/ui/r33-after-health-footer-390.png; r33-evidence/logs/prod-db-final.txt",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-10",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:22:02Z",
+      "role": "normal_user",
+      "viewport": "390x844",
+      "data_kind": "real_public_feeds",
+      "entry": "rail -> 订阅源健康 -> 滚动",
+      "action": "390px 打开 5 行（含临时 feed31），滚动到 footer",
+      "observed": "documentElement.scrollWidth=390；弹窗 366x800.375；body clientWidth/scrollWidth=326/326；body scrollHeight=1185；footer 底边 780<844，可滚动到达分页",
+      "evidence": "r33-evidence/ui/r33-after-health-390.png; r33-evidence/ui/r33-after-health-footer-390.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-11",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:24:09Z",
+      "role": "normal_user",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "real_public_feeds",
+      "entry": "偏好设置 -> 文章 -> 打开文章时显示...",
+      "action": "保存 优先显示已保存全文（打开时不抓取）；打开 BBC 已缓存故事 35:b24424",
+      "observed": "DB story_fulltext_preference=cached；经典阅读器显示 已保存全文 · 21 段 · 12/19/2026；浏览器资源观察到 original_text?story_hash=35%3Ab24424&cached_only=1；390px 无横向溢出",
+      "evidence": "r33-evidence/ui/r33-after-reader-cached-1440.png; r33-evidence/ui/r33-after-reader-cached-390.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-12",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:25:28Z",
+      "role": "normal_user",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "real_public_feeds",
+      "entry": "feed35 网格卡片 -> 打开已缓存 BBC 故事",
+      "action": "网格弹层读取缓存全文",
+      "observed": "网格显示已保存全文与状态，无发布方抓取；390px 无横向溢出",
+      "evidence": "r33-evidence/ui/r33-after-reader-grid-cached-1440.png; r33-evidence/ui/r33-after-reader-grid-cached-390.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-13",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:26:33Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "/digest -> 选择 Ars+BBC -> 预览所选内容",
+      "action": "检查真实估算、完整清单、搜索/来源筛选/分页",
+      "observed": "68 篇已选/可读/预计发送；25 条/页、3 页；预计输入 20372 tokens、总 52372、输出 简体中文；输入计划 68 篇/81454 字符/4 次调用；搜索 Chemists 1 条；按来源 Ars 26 条/2 页、末页 1 条",
+      "evidence": "r33-evidence/ui/r33-after-digest-preview-1440.png; r33-evidence/ui/r33-after-digest-preview-390.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-14",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:27:07Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "预览清单勾选 2 篇 Ars -> 准备全文",
+      "action": "启动全文准备任务并等待完成",
+      "observed": "页面显示 已为 2 篇文章更新全文。请重新预览所选内容以刷新此列表及其估算。；DB 1:6a4469 与 1:c4eafe original_text_z 已写入，status=saved/reason=quality_better，候选 2277/1406 字符、8/5 段",
+      "evidence": "r33-evidence/ui/r33-after-digest-prepared-1440.png; r33-evidence/logs/prod-db-after.txt",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-15",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:27:28Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "预览清单 -> 重新预览所选内容",
+      "action": "检查旧快照失效与新快照内容",
+      "observed": "重新预览后行标签由 输入: RSS 正文 变为 输入: 已保存全文（已保存全文摘录）；68 篇与估算不变（摘录仍按 200 字符计划）",
+      "evidence": "r33-evidence/ui/r33-after-digest-repreview-1440.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-16",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:28:48Z",
+      "role": "normal_user",
+      "viewport": "390x844",
+      "data_kind": "real_public_feeds",
+      "entry": "/digest -> 预览 -> 滚动到分页",
+      "action": "检查移动端预览与分页",
+      "observed": "documentElement.scrollWidth=390；卡片宽 358；控件宽 332；滚动 .NB-digest-main 后分页位于 520–591px（视口 844），可见；无横向溢出",
+      "evidence": "r33-evidence/ui/r33-after-digest-preview-390.png; r33-evidence/ui/r33-after-digest-preview-footer-390.png",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-OP-17",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:29:44Z",
+      "role": "normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public_feeds",
+      "entry": "Ars 已保存全文故事 -> 经典阅读器 / 网格弹层",
+      "action": "检查已保存全文和图片显示",
+      "observed": "经典阅读器 DOM 显示 已保存全文 · 7 段 · 12/19/2026，图片自然尺寸 1100x648；网格弹层显示全文与 1100x648 图片；经典截图拍摄时短暂显示加载状态，加载后 DOM 已确认保存状态",
+      "evidence": "r33-evidence/ui/r33-after-reader-ars-fulltext-1440.png; r33-evidence/ui/r33-after-reader-ars-grid-1440.png",
+      "result": "PASS",
+      "reason": "截图保留瞬时加载 banner"
+    },
+    {
+      "id": "R33-OP-18",
+      "environment": "production",
+      "time_utc": "2026-12-19T10:30:46Z",
+      "role": "operator",
+      "viewport": "n/a",
+      "data_kind": "real_public_feeds",
+      "entry": "production cleanup",
+      "action": "删除隔离账号与临时订阅，核对账本/计数",
+      "observed": "r33probe pk55 删除（5 订阅、1 文件夹、1 Profile、1 User）；feed1/6/7/31/35 active=0/1/0/1/1；最终 users 2/feeds 44/stories 5226/subscriptions 37/starred 10/digests 33；AI 账本 545 attempts/4,328,954 tokens 未变；probe_absent=True",
+      "evidence": "r33-evidence/logs/prod-cleanup.txt; r33-evidence/logs/prod-db-final.txt",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-LOCAL-01",
+      "environment": "local_isolated_test_stack",
+      "time_utc": null,
+      "time_note": "2026-12-19 local session (UTC+8), exact per-step time not archived",
+      "role": "test_account",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "local_fixture",
+      "entry": "rail -> 订阅源健康",
+      "action": "打开 3 行健康弹窗，搜索/详情/刷新/设置",
+      "observed": "容器 796x618，3 行，无裁切；搜索 安静 1 行；详情与刷新任务消息为中文；390px 无横向溢出",
+      "evidence": "session observation; no local screenshot archived",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-LOCAL-02",
+      "environment": "local_isolated_test_stack",
+      "time_utc": null,
+      "time_note": "2026-12-19 local session (UTC+8)",
+      "role": "test_account",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "local_fixture",
+      "entry": "偏好设置 -> 文章 -> 已保存全文",
+      "action": "保存 cached；经典/网格打开已缓存故事",
+      "observed": "DB 保存 cached；经典显示 已保存全文 · 1 段 · 12/19/2026；网格 cached_only 读取，无发布方抓取",
+      "evidence": "session observation; no local screenshot archived",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-LOCAL-03",
+      "environment": "local_isolated_test_stack",
+      "time_utc": null,
+      "time_note": "2026-12-19 local session (UTC+8)",
+      "role": "test_account",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "local_fixture",
+      "entry": "/digest -> 选择可见项 -> 预览所选内容",
+      "action": "检查估算、中文文案、勾选 1 篇准备全文",
+      "observed": "2 匹配/1 可读/1 计划/1 跳过；输入 271 tokens、总 783；准备任务完成，被阻止 1；无 AI 调用",
+      "evidence": "session observation; no local screenshot archived",
+      "result": "PASS",
+      "reason": "本地 example.com 被阻止"
+    },
+    {
+      "id": "R33-LOCAL-04",
+      "environment": "local_isolated_test_stack",
+      "time_utc": null,
+      "time_note": "2026-12-19 local session (UTC+8)",
+      "role": "test_account",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "local_fixture",
+      "entry": "local focused Django tests",
+      "action": "运行 R33 与回归测试",
+      "observed": "170 tests in 37.914s OK；含 tests_r33 21 tests",
+      "evidence": "command output (not archived)",
+      "result": "PASS",
+      "reason": ""
+    },
+    {
+      "id": "R33-LOCAL-05",
+      "environment": "local_isolated_test_stack",
+      "time_utc": null,
+      "time_note": "2026-12-19 local session (UTC+8)",
+      "role": "test_account",
+      "viewport": "1440x900 / 390x844",
+      "data_kind": "local_fixture",
+      "entry": "translation audit",
+      "action": "检查 R32/R33 相关 PO 未翻译条目",
+      "observed": "相关 Python/JS 未翻译 0；新样本元数据文案已翻译并编译",
+      "evidence": "command output (not archived)",
+      "result": "PASS",
+      "reason": ""
+    }
+  ],
+  "api_checks": [
+    {
+      "id": "API-01",
+      "environment": "local_tests",
+      "check": "feed-health-refresh accepts JSON/form and form feed_id/job_id",
+      "result": "PASS",
+      "evidence": "apps/reader/tests_r33.py test_health_refresh_accepts_form_encoded_payload"
+    },
+    {
+      "id": "API-02",
+      "environment": "local_tests",
+      "check": "fulltext-prepare accepts form story_hashes[] and enforces 1–10 ownership/rate/dedupe",
+      "result": "PASS",
+      "evidence": "apps/reader/tests_r33.py test_prepare_endpoint_accepts_form_encoded_story_array"
+    },
+    {
+      "id": "API-03",
+      "environment": "local_tests",
+      "check": "original_text cached_only returns cached body without network; missing returns no_cached_fulltext",
+      "result": "PASS",
+      "evidence": "apps/reader/tests_r33.py CachedFulltextTests"
+    },
+    {
+      "id": "API-04",
+      "environment": "local_tests",
+      "check": "route probe JSON Feed valid, 304 not_modified, oversized reachable None, sanitized errors",
+      "result": "PASS",
+      "evidence": "apps/reader/tests_r33.py RouteProbeR33Tests"
+    },
+    {
+      "id": "API-05",
+      "environment": "production_browser",
+      "check": "cached-only request observed for BBC 35:b24424",
+      "result": "PASS",
+      "evidence": "observed performance resource /rss_feeds/original_text?story_hash=35%3Ab24424&cached_only=1"
+    },
+    {
+      "id": "API-06",
+      "environment": "production_db",
+      "check": "AI provider ledger unchanged during R33",
+      "result": "PASS",
+      "evidence": "545 attempts / 4,328,954 tokens; last 2026-12-18 11:50:59.145815Z; no new AIDigest (33)"
+    }
+  ],
+  "db_checks": [
+    {
+      "id": "DB-01",
+      "environment": "production_after_cleanup",
+      "observed": "users 2, feeds 44, stories 5226, subscriptions 37, starred 10, digests 33, probe_absent True",
+      "evidence": "r33-evidence/logs/prod-db-final.txt",
+      "result": "PASS"
+    },
+    {
+      "id": "DB-02",
+      "environment": "production_after_cleanup",
+      "observed": "feed 1 active 0/errors 0; feed 6 active 1/errors 0; feed 7 active 0/errors 1; feed 31 active 1/errors 0; feed 35 active 1/errors 0",
+      "evidence": "r33-evidence/logs/prod-db-final.txt",
+      "result": "PASS"
+    },
+    {
+      "id": "DB-03",
+      "environment": "production",
+      "observed": "1:6a4469 and 1:c4eafe fulltext saved quality_better; candidate chars 2277/1406; paragraphs 8/5",
+      "evidence": "r33-evidence/logs/prod-db-after.txt",
+      "result": "PASS"
+    },
+    {
+      "id": "DB-04",
+      "environment": "production",
+      "observed": "AIProviderAttempt 545 attempts / 4,328,954 tokens; AIDigest 33",
+      "evidence": "r33-evidence/logs/prod-db-final.txt",
+      "result": "PASS"
+    }
+  ],
+  "tests": {
+    "django_full": {
+      "run": 50473855406,
+      "tests": 1178,
+      "seconds": 158.391,
+      "result": "OK",
+      "note": "CI includes apps/reader/tests_r33.py 21 tests; log r33-evidence/logs/ci-50473855406.log (sanitized)"
+    },
+    "deploy_scripts": {
+      "run": 50473855406,
+      "tests": 28,
+      "seconds": 12.787,
+      "result": "OK"
+    },
+    "local_focused": {
+      "tests": 170,
+      "seconds": 37.914,
+      "result": "OK",
+      "note": "local isolated test stack; command output observed, no archived log"
+    },
+    "r33_tests": {
+      "tests": 21,
+      "result": "OK",
+      "note": "included in CI and local focused run"
+    }
+  },
+  "release_build": {
+    "ci_run": 50473855406,
+    "ci_result": "success",
+    "image_workflow_run": 50474252670,
+    "image": "rssnews/web:d2f26c31758dbae067fc5060cc054b9304995044-ci-95",
+    "image_id": "sha256:71b70b1ded92522861fe1043dcbc14b0721aef811c5102e3a5df049f81566789",
+    "docker_inspect_id": "sha256:901ab87e0020ed9048201133b0b26eee6c6b7cf0a03ea02759dad94fce0516a1",
+    "archive_sha256": "a3411ae03ae4a31de110a0607c76cd6a2d85e9e1da51ac44857058ae270bccf1",
+    "archive_size_bytes": 513416750,
+    "staticfiles_manifest_sha256": "c23246c4b98fd322121213ccc6247fdb5cab29003c8423bb68b48f156131a810",
+    "backup": "/srv/backups/full-20261219-181418",
+    "backup_verified": true,
+    "backup_verify": {
+      "postgres_tables": 61,
+      "redis_keys": 3475,
+      "rs_keys": 82,
+      "media_entries": 6650,
+      "size": "23M",
+      "restore_check": "newsblur_restore_check_20261219181431_2529186"
+    },
+    "deployed_at_utc": "2026-12-19T10:16:10Z",
+    "migrations": "none",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    }
+  },
+  "redaction_notes": [
+    "No passwords, autologin tokens, provider API keys, private feed URLs, raw exception bodies, or raw feed bodies are included in this acceptance JSON.",
+    "Production screenshots show the isolated temporary account name r33probe and a temporary probe subscription to public feed31 (36氪); both were removed after verification. Public feed names/URLs are visible and are public sources.",
+    "CI log archived in the evidence pack is sanitized: POSTGRES_PASSWORD/SECRET_KEY values replaced by [REDACTED].",
+    "Temporary autologin file /tmp/r33prod_url was deleted; probe account/profile/subscriptions/folders were deleted."
+  ],
+  "known_gaps": [
+    "Real CONNECT proxy profile is not configured in production; route behavior is verified for direct route, stored probe binding and failure-safe config only.",
+    "No paid AI generation was run; estimate was validated against planner inputs, not a provider bill.",
+    "Dark mode, keyboard-only flow, 200% zoom, briefs/research and saved-digest links were not fully re-run; only sampled light theme paths.",
+    "Production observation was minutes, not 24h; peak resource usage was not sampled.",
+    "Some internal health reason codes (e.g. body_too_large) still appear in parentheses in Chinese UI (R33-014).",
+    "Classic Ars fulltext screenshot was captured during a transient loading banner; DOM after load confirmed saved status.",
+    "Production digest preview was exercised with 68 selected stories (3 pages), not the 130/200 fixture."
+  ]
+}

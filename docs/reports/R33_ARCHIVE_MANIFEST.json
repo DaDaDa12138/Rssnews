@@ -1,0 +1,685 @@
+{
+  "round": "R33",
+  "generated_at_utc": "2026-12-19T10:43:01Z",
+  "version": "0.33.0",
+  "runtime_commit": "d2f26c31758dbae067fc5060cc054b9304995044",
+  "runtime_tree": "c2274f9b6c47aab0ee241eb8eca177fd7b4125fc",
+  "baseline_commit": "e4b079b",
+  "previous_runtime_commit": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "release": {
+    "name": "v0.33.0 — 订阅源健康 2.0、缓存全文与 AI 摘要真实估算",
+    "publishedAt": "2026-12-19T10:37:02Z",
+    "tagName": "v0.33.0",
+    "targetCommitish": "d2f26c31758dbae067fc5060cc054b9304995044",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.33.0"
+  },
+  "outer_six": {
+    "R33_DEVELOPMENT_REPORT.md": {
+      "path": "docs/reports/R33_DEVELOPMENT_REPORT.md",
+      "bytes": 18177,
+      "sha256": "320afef5f07f87c4eef6b2987f479c9255ebe4487239f51f49da6dc48876a397"
+    },
+    "R33_SUMMARY.json": {
+      "path": "docs/reports/R33_SUMMARY.json",
+      "bytes": 14736,
+      "sha256": "65a38b32805c043a1c606a8160fafe05a20c2be9b8590b5f30c74bb050a47467"
+    },
+    "R33_FINDINGS.json": {
+      "path": "docs/reports/R33_FINDINGS.json",
+      "bytes": 594800,
+      "sha256": "6eb6cec23204fbf8095979adca3000baf3dd5da2a4729fed7a7d8675e1e059c0"
+    },
+    "R33_DESIGN_SYSTEM.md": {
+      "path": "docs/reports/R33_DESIGN_SYSTEM.md",
+      "bytes": 9930,
+      "sha256": "7ace946ba1c11e17ea056c3cbc2876d0cd9e548da61fa88b5e84b0311d5b6e89"
+    },
+    "R33_EVIDENCE.zip": {
+      "path": "docs/reports/R33_EVIDENCE.zip",
+      "bytes": 398360,
+      "sha256": "7ca93ac555ab93091e68ee1aa62e3adbb45ee15566339c21b6ee280723c076a4"
+    },
+    "R33_UI_EVIDENCE.zip": {
+      "path": "docs/reports/R33_UI_EVIDENCE.zip",
+      "bytes": 2948072,
+      "sha256": "e7d364101b2fbb3d4faf135c42b6c29a58015864d12cc97f5b5a3cf0a25e8159"
+    }
+  },
+  "deliverables": [
+    {
+      "path": "docs/reports/R33_DEVELOPMENT_REPORT.md",
+      "bytes": 18177,
+      "sha256": "320afef5f07f87c4eef6b2987f479c9255ebe4487239f51f49da6dc48876a397",
+      "role": "human report: user-visible A/B/C before→after→evidence→status, root cause, implementation, tests, release identity, limits"
+    },
+    {
+      "path": "docs/reports/R33_SUMMARY.json",
+      "bytes": 14736,
+      "sha256": "65a38b32805c043a1c606a8160fafe05a20c2be9b8590b5f30c74bb050a47467",
+      "role": "machine-readable release identity, changes, production checks, tests, budget, cleanup, health"
+    },
+    {
+      "path": "docs/reports/R33_FINDINGS.json",
+      "bytes": 594800,
+      "sha256": "6eb6cec23204fbf8095979adca3000baf3dd5da2a4729fed7a7d8675e1e059c0",
+      "role": "368 findings: 349 R32 preserved identically + 19 new R33"
+    },
+    {
+      "path": "docs/reports/R33_DESIGN_SYSTEM.md",
+      "bytes": 9930,
+      "sha256": "7ace946ba1c11e17ea056c3cbc2876d0cd9e548da61fa88b5e84b0311d5b6e89",
+      "role": "DS2.7 additions only; DS2.6 referenced unchanged"
+    },
+    {
+      "path": "docs/reports/R33_EVIDENCE.zip",
+      "bytes": 398360,
+      "sha256": "7ca93ac555ab93091e68ee1aa62e3adbb45ee15566339c21b6ee280723c076a4",
+      "role": "code diff, release identity, sanitized logs, acceptance, summary, docs"
+    },
+    {
+      "path": "docs/reports/R33_UI_EVIDENCE.zip",
+      "bytes": 2948072,
+      "sha256": "e7d364101b2fbb3d4faf135c42b6c29a58015864d12cc97f5b5a3cf0a25e8159",
+      "role": "15 production before/after and 390px screenshots with UI index"
+    },
+    {
+      "path": "docs/reports/R33_PRODUCT_ACCEPTANCE.json",
+      "bytes": 21683,
+      "sha256": "6a7546c718226a62cc01fff9585d862c155013e5954ef1fce36500379ae2442e",
+      "role": "23 real operations (18 production + 5 local), API/DB checks, redaction notes, known gaps"
+    }
+  ],
+  "report_crosscheck": {
+    "runtime_commit_in_report": true,
+    "version_in_report": true,
+    "ci_run_in_report": true,
+    "findings_count": 368,
+    "r32_preserved": true,
+    "r33_findings": 19,
+    "acceptance_runtime_matches": true,
+    "release_target_matches_runtime": true,
+    "ui_screenshots": 15,
+    "evidence_zip": {
+      "entries": 22,
+      "bad_member": null,
+      "names": [
+        "R33_DESIGN_SYSTEM.md",
+        "R33_DEVELOPMENT_REPORT.md",
+        "R33_FINDINGS.json",
+        "R33_PRODUCT_ACCEPTANCE.json",
+        "R33_SUMMARY.json",
+        "README.md",
+        "code/R33_CHANGED_FILES.txt",
+        "code/R33_CODE_DIFF.patch",
+        "code/R33_CODE_DIFF_STAT.txt",
+        "code/R33_COMMITS.txt",
+        "docs/CHANGELOG.md",
+        "docs/README.md",
+        "logs/ci-50473855406.log",
+        "logs/prod-cleanup.txt",
+        "logs/prod-db-after.txt",
+        "logs/prod-db-final.txt",
+        "logs/prod-deploy.log",
+        "logs/prod-final-runtime.txt",
+        "logs/prod-push.log",
+        "release/R33_ARTIFACT_SHA256SUMS.txt",
+        "release/R33_BUILD_MANIFEST.json",
+        "release/R33_RELEASE_IDENTITY.json"
+      ]
+    },
+    "ui_zip": {
+      "entries": 17,
+      "bad_member": null,
+      "names": [
+        "README.md",
+        "UI_INDEX.json",
+        "ui/r33-after-digest-prepared-1440.png",
+        "ui/r33-after-digest-preview-1440.png",
+        "ui/r33-after-digest-preview-footer-390.png",
+        "ui/r33-after-digest-repreview-1440.png",
+        "ui/r33-after-health-1440.png",
+        "ui/r33-after-health-390.png",
+        "ui/r33-after-health-details-1440.png",
+        "ui/r33-after-health-footer-390.png",
+        "ui/r33-after-reader-ars-fulltext-1440.png",
+        "ui/r33-after-reader-ars-grid-1440.png",
+        "ui/r33-after-reader-cached-1440.png",
+        "ui/r33-after-reader-grid-cached-1440.png",
+        "ui/r33-after-route-test-1440.png",
+        "ui/r33-baseline-digest-1440.png",
+        "ui/r33-baseline-health-1440.png"
+      ]
+    }
+  },
+  "code_diff_baseline_to_final": {
+    "baseline_code_sha": "e4b079b",
+    "final_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+    "stat": " .github/workflows/release-image.yml            |    2 +-\n CHANGELOG.md                                   |   14 +\n apps/profile/preferences.py                    |    2 +\n apps/reader/ai_budget.py                       |   17 +\n apps/reader/ai_inputs.py                       |   10 +\n apps/reader/context_processors.py              |    2 +-\n apps/reader/tests_r33.py                       |  355 ++\n apps/reader/urls.py                            |    2 +\n apps/reader/views/__init__.py                  |    1 +\n apps/reader/views/ai_digest.py                 |  130 +-\n apps/reader/views/fulltext_prepare.py          |  158 +\n apps/reader/views/health.py                    |  294 +-\n apps/rss_feeds/feed_diagnostics.py             |  146 +-\n apps/rss_feeds/models.py                       |   27 +\n apps/rss_feeds/tasks.py                        |  197 ++\n apps/rss_feeds/views.py                        |   72 +-\n deploy/release.sh                              |    2 +-\n locale/zh_Hans/LC_MESSAGES/django.mo           |  Bin 294087 -> 302488 bytes\n locale/zh_Hans/LC_MESSAGES/django.po           | 4200 ++++++++++++++++--------\n locale/zh_Hans/LC_MESSAGES/djangojs.mo         |  Bin 217419 -> 247161 bytes\n locale/zh_Hans/LC_MESSAGES/djangojs.po         | 1803 +++++++++-\n media/css/reader/modern.css                    |  175 +\n media/js/newsblur/common/assetmodel.js         |    1 +\n media/js/newsblur/reader/reader_ai_digest.js   |  197 +-\n media/js/newsblur/reader/reader_feed_health.js |  295 +-\n media/js/newsblur/reader/reader_preferences.js |   23 +\n media/js/newsblur/views/grid_reader_view.js    |   61 +-\n media/js/newsblur/views/story_detail_view.js   |   58 +\n newsblur_web/settings.py                       |    2 +-\n 29 files changed, 6727 insertions(+), 1519 deletions(-)\n",
+    "changed_files": [
+      "M\t.github/workflows/release-image.yml",
+      "M\tCHANGELOG.md",
+      "M\tapps/profile/preferences.py",
+      "M\tapps/reader/ai_budget.py",
+      "M\tapps/reader/ai_inputs.py",
+      "M\tapps/reader/context_processors.py",
+      "A\tapps/reader/tests_r33.py",
+      "M\tapps/reader/urls.py",
+      "M\tapps/reader/views/__init__.py",
+      "M\tapps/reader/views/ai_digest.py",
+      "A\tapps/reader/views/fulltext_prepare.py",
+      "M\tapps/reader/views/health.py",
+      "M\tapps/rss_feeds/feed_diagnostics.py",
+      "M\tapps/rss_feeds/models.py",
+      "M\tapps/rss_feeds/tasks.py",
+      "M\tapps/rss_feeds/views.py",
+      "M\tdeploy/release.sh",
+      "M\tlocale/zh_Hans/LC_MESSAGES/django.mo",
+      "M\tlocale/zh_Hans/LC_MESSAGES/django.po",
+      "M\tlocale/zh_Hans/LC_MESSAGES/djangojs.mo",
+      "M\tlocale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "M\tmedia/css/reader/modern.css",
+      "M\tmedia/js/newsblur/common/assetmodel.js",
+      "M\tmedia/js/newsblur/reader/reader_ai_digest.js",
+      "M\tmedia/js/newsblur/reader/reader_feed_health.js",
+      "M\tmedia/js/newsblur/reader/reader_preferences.js",
+      "M\tmedia/js/newsblur/views/grid_reader_view.js",
+      "M\tmedia/js/newsblur/views/story_detail_view.js",
+      "M\tnewsblur_web/settings.py"
+    ],
+    "commits": [
+      "d2f26c3 R33: keep refresh parameters visible to contract test",
+      "05dd80b R33: keep required UI msgid on one line",
+      "9feeb72 R33: version 0.33.0",
+      "55a2cac R33: feed health recovery, cached full text, accurate digest preview"
+    ]
+  },
+  "zips": {
+    "R33_EVIDENCE.zip": {
+      "entries": 22,
+      "bad_member": null,
+      "names": [
+        "R33_DESIGN_SYSTEM.md",
+        "R33_DEVELOPMENT_REPORT.md",
+        "R33_FINDINGS.json",
+        "R33_PRODUCT_ACCEPTANCE.json",
+        "R33_SUMMARY.json",
+        "README.md",
+        "code/R33_CHANGED_FILES.txt",
+        "code/R33_CODE_DIFF.patch",
+        "code/R33_CODE_DIFF_STAT.txt",
+        "code/R33_COMMITS.txt",
+        "docs/CHANGELOG.md",
+        "docs/README.md",
+        "logs/ci-50473855406.log",
+        "logs/prod-cleanup.txt",
+        "logs/prod-db-after.txt",
+        "logs/prod-db-final.txt",
+        "logs/prod-deploy.log",
+        "logs/prod-final-runtime.txt",
+        "logs/prod-push.log",
+        "release/R33_ARTIFACT_SHA256SUMS.txt",
+        "release/R33_BUILD_MANIFEST.json",
+        "release/R33_RELEASE_IDENTITY.json"
+      ],
+      "entry_checksums": {
+        "R33_DESIGN_SYSTEM.md": {
+          "bytes": 9930,
+          "crc32": "8ab641f0",
+          "sha256": "7ace946ba1c11e17ea056c3cbc2876d0cd9e548da61fa88b5e84b0311d5b6e89"
+        },
+        "R33_DEVELOPMENT_REPORT.md": {
+          "bytes": 18177,
+          "crc32": "57bc0bc8",
+          "sha256": "320afef5f07f87c4eef6b2987f479c9255ebe4487239f51f49da6dc48876a397"
+        },
+        "R33_FINDINGS.json": {
+          "bytes": 594800,
+          "crc32": "1521c119",
+          "sha256": "6eb6cec23204fbf8095979adca3000baf3dd5da2a4729fed7a7d8675e1e059c0"
+        },
+        "R33_PRODUCT_ACCEPTANCE.json": {
+          "bytes": 21683,
+          "crc32": "8aef3016",
+          "sha256": "6a7546c718226a62cc01fff9585d862c155013e5954ef1fce36500379ae2442e"
+        },
+        "R33_SUMMARY.json": {
+          "bytes": 14736,
+          "crc32": "a8c0fda4",
+          "sha256": "65a38b32805c043a1c606a8160fafe05a20c2be9b8590b5f30c74bb050a47467"
+        },
+        "README.md": {
+          "bytes": 2569,
+          "crc32": "aa009220",
+          "sha256": "7fc75639bf402be9825db9c87d2f6b185feb341104929791b4382d1864175c73"
+        },
+        "code/R33_CHANGED_FILES.txt": {
+          "bytes": 989,
+          "crc32": "3e9f6f5c",
+          "sha256": "bff96e1fb1883d42d670d64a65bdebc14780487522cde4659719db59fbfa1375"
+        },
+        "code/R33_CODE_DIFF.patch": {
+          "bytes": 600711,
+          "crc32": "bffb7b43",
+          "sha256": "442d4aba58ffb3911f2e59984d41cc0f27a152ba5f65d89ec1d9a4ff4502d887"
+        },
+        "code/R33_CODE_DIFF_STAT.txt": {
+          "bytes": 1797,
+          "crc32": "645b0add",
+          "sha256": "e5049b5fa634b674f5c5418420dcaac7e9a3578d0965eb01fe3dfe45f8414599"
+        },
+        "code/R33_COMMITS.txt": {
+          "bytes": 215,
+          "crc32": "a07ec51a",
+          "sha256": "2d256490e90044d97d2769d5e1c72df5bf20c67d32ce94cf4d3fb2bfeaf6cd5c"
+        },
+        "docs/CHANGELOG.md": {
+          "bytes": 90625,
+          "crc32": "5729ba43",
+          "sha256": "86c95e01458dfeb420a1068be19acef3ca523eb13dff9929e141fe315d98cce1"
+        },
+        "docs/README.md": {
+          "bytes": 52057,
+          "crc32": "32a6a18b",
+          "sha256": "00061dedc908105154c1cdc474113c7d5468d142a028423096f324d159529f75"
+        },
+        "logs/ci-50473855406.log": {
+          "bytes": 467892,
+          "crc32": "c1660551",
+          "sha256": "9e4584751569c5955f278c6f382bc2643cf04edda6951ff533dae46fd80b1a58"
+        },
+        "logs/prod-cleanup.txt": {
+          "bytes": 3332,
+          "crc32": "d361aacc",
+          "sha256": "3dfed196f2f616be24913a06ddf8a76fd3fe0c9766e09b81326e4b4c8a0b9122"
+        },
+        "logs/prod-db-after.txt": {
+          "bytes": 2480,
+          "crc32": "25594f44",
+          "sha256": "eca7945eaa450cb728ebaa2a7ebbd16513fdb10a5ed7274854c8f4049ec59651"
+        },
+        "logs/prod-db-final.txt": {
+          "bytes": 364,
+          "crc32": "7b50af12",
+          "sha256": "b4f4dcb1993b82b4086bed87d56f52b9dd3fb211b7f0ed687cf9e00f1b0f49a6"
+        },
+        "logs/prod-deploy.log": {
+          "bytes": 2724,
+          "crc32": "5f7853f5",
+          "sha256": "9217c25c55aff62e057d2a00042fe9c3465633c52d891f42bf859b374cc60fd3"
+        },
+        "logs/prod-final-runtime.txt": {
+          "bytes": 1138,
+          "crc32": "4a77d444",
+          "sha256": "495e64523cf9163327097b20500189718410de15115d83f6d7a8d2accbdf9ab3"
+        },
+        "logs/prod-push.log": {
+          "bytes": 226,
+          "crc32": "316a5fa9",
+          "sha256": "e3d4e1983fc24456f0dc92f6322faaecae316a306f22c9853bffc8bafccc490a"
+        },
+        "release/R33_ARTIFACT_SHA256SUMS.txt": {
+          "bytes": 132,
+          "crc32": "772bfbe5",
+          "sha256": "adb1b171ddcfe3d1ea4337a3f3d386ff42b98cccf96e0dd5f702bc5891c0793a"
+        },
+        "release/R33_BUILD_MANIFEST.json": {
+          "bytes": 849,
+          "crc32": "e7c0b9c5",
+          "sha256": "35c8e49453fd82c7b48d4b1228d13ef010c225d48b13e09acf2b3b8718a69483"
+        },
+        "release/R33_RELEASE_IDENTITY.json": {
+          "bytes": 1903,
+          "crc32": "4499cd65",
+          "sha256": "7511e0f8c282b194db2add23258ab49347bf0dcd3937d28dcb2ea0018db42085"
+        }
+      }
+    },
+    "R33_UI_EVIDENCE.zip": {
+      "entries": 17,
+      "bad_member": null,
+      "names": [
+        "README.md",
+        "UI_INDEX.json",
+        "ui/r33-after-digest-prepared-1440.png",
+        "ui/r33-after-digest-preview-1440.png",
+        "ui/r33-after-digest-preview-footer-390.png",
+        "ui/r33-after-digest-repreview-1440.png",
+        "ui/r33-after-health-1440.png",
+        "ui/r33-after-health-390.png",
+        "ui/r33-after-health-details-1440.png",
+        "ui/r33-after-health-footer-390.png",
+        "ui/r33-after-reader-ars-fulltext-1440.png",
+        "ui/r33-after-reader-ars-grid-1440.png",
+        "ui/r33-after-reader-cached-1440.png",
+        "ui/r33-after-reader-grid-cached-1440.png",
+        "ui/r33-after-route-test-1440.png",
+        "ui/r33-baseline-digest-1440.png",
+        "ui/r33-baseline-health-1440.png"
+      ],
+      "entry_checksums": {
+        "README.md": {
+          "bytes": 470,
+          "crc32": "dfc9a438",
+          "sha256": "282ac8b67bd18be3ec4ee9a2e758b07f8d1c51d542e7f7d47ec9e9351e61bb32"
+        },
+        "UI_INDEX.json": {
+          "bytes": 7140,
+          "crc32": "30eb8518",
+          "sha256": "638410f7ca0edc7a2b9591232aaf18d8aadbdf5cebb63660224faa19816850e0"
+        },
+        "ui/r33-after-digest-prepared-1440.png": {
+          "bytes": 130303,
+          "crc32": "ebcdca69",
+          "sha256": "d0c78e4d7a93ae5a3936b4b3b55ea93cfd18d93ad8fc8c1a98fd1f9754fc408c"
+        },
+        "ui/r33-after-digest-preview-1440.png": {
+          "bytes": 130269,
+          "crc32": "883228eb",
+          "sha256": "f6aaf37177ef154b71967faab47c56e338ad6ba8e7d671e30e1658744288cf5a"
+        },
+        "ui/r33-after-digest-preview-footer-390.png": {
+          "bytes": 52004,
+          "crc32": "2f8b91bf",
+          "sha256": "710886feae5c8c850f95a214ed9b02f58a3f155b707e9c09893ee58c045ddf0f"
+        },
+        "ui/r33-after-digest-repreview-1440.png": {
+          "bytes": 130635,
+          "crc32": "b785dcf8",
+          "sha256": "8d4f2a3b2c654905a388f8390793b1bd98d16c240396450e2187551a04e50b14"
+        },
+        "ui/r33-after-health-1440.png": {
+          "bytes": 144589,
+          "crc32": "ef03d8a1",
+          "sha256": "b968d61da64e0e2cb346796a4b4367094ea9503051cd3c0aecca36a9bdd5efd7"
+        },
+        "ui/r33-after-health-390.png": {
+          "bytes": 78593,
+          "crc32": "5499cb0f",
+          "sha256": "a2381fa35510a26b59e05f445822cc149fc2ecea84f6daabdfb0e3dd1cb8ac66"
+        },
+        "ui/r33-after-health-details-1440.png": {
+          "bytes": 182518,
+          "crc32": "32822757",
+          "sha256": "08bf48b4b9a4530178a34f25807e2895ce56bee68fdb667d66a69224efa28400"
+        },
+        "ui/r33-after-health-footer-390.png": {
+          "bytes": 84345,
+          "crc32": "d2a1b1ca",
+          "sha256": "d131f127515e1c79aefa1aa4801cc676f81f6cf0ebf8c78fd77979123093d4ed"
+        },
+        "ui/r33-after-reader-ars-fulltext-1440.png": {
+          "bytes": 314615,
+          "crc32": "febe1e97",
+          "sha256": "362ca960da04c8a80f22330a46a1cebbea4a39182b9f36a414053f844355edc4"
+        },
+        "ui/r33-after-reader-ars-grid-1440.png": {
+          "bytes": 334158,
+          "crc32": "9423d0e3",
+          "sha256": "2beeea057a1b530ab26ed97cdc50062e74f31b6edcd6b95c3f6ebb5a3882fef7"
+        },
+        "ui/r33-after-reader-cached-1440.png": {
+          "bytes": 429038,
+          "crc32": "90ff896e",
+          "sha256": "572eec69bf7111f953346cd40c94680a7c4588ab11b977bfe20f60838d03ef48"
+        },
+        "ui/r33-after-reader-grid-cached-1440.png": {
+          "bytes": 599725,
+          "crc32": "f6e8ab4b",
+          "sha256": "d9506b86b4ff2542438a1113275c4347fdd88634844f5e5e292f93f0690d76b7"
+        },
+        "ui/r33-after-route-test-1440.png": {
+          "bytes": 173270,
+          "crc32": "3dc2c131",
+          "sha256": "0f5e7b0273e524f3c1f937c2d404bb8dcb3baee38431fd0eaac30b1198bff16a"
+        },
+        "ui/r33-baseline-digest-1440.png": {
+          "bytes": 137411,
+          "crc32": "45f6bee6",
+          "sha256": "7ea140e1bc939cd7e4f73d26af9e736e1480eee5812a4f0dc14d2a56de54a28b"
+        },
+        "ui/r33-baseline-health-1440.png": {
+          "bytes": 84689,
+          "crc32": "6ff54660",
+          "sha256": "2e0bd2116ee724eed8a0dd54db8bbea935bd37aa1ef1b4c36a441399dc362761"
+        }
+      }
+    }
+  },
+  "ui_evidence": [
+    {
+      "file": "ui/r33-baseline-health-1440.png",
+      "phase": "before",
+      "route": "/reader/feed-health/",
+      "viewport": "1440x900",
+      "description": "改前：健康弹窗异步渲染后被裁切，容器约 796×192，正文/页脚不可同时看到。",
+      "bytes": 84689,
+      "sha256": "2e0bd2116ee724eed8a0dd54db8bbea935bd37aa1ef1b4c36a441399dc362761",
+      "captured_at_utc": "2026-12-19T09:49:35Z"
+    },
+    {
+      "file": "ui/r33-baseline-digest-1440.png",
+      "phase": "before",
+      "route": "/reader/ai/digest/",
+      "viewport": "1440x900",
+      "description": "改前：摘要预览以 RSS 原始字符估算（Est. content tokens 2317），清单只有样本。",
+      "bytes": 137411,
+      "sha256": "7ea140e1bc939cd7e4f73d26af9e736e1480eee5812a4f0dc14d2a56de54a28b",
+      "captured_at_utc": "2026-12-19T09:50:08Z"
+    },
+    {
+      "file": "ui/r33-after-health-1440.png",
+      "phase": "after",
+      "route": "/reader/feed-health/",
+      "viewport": "1440x900",
+      "description": "改后：4 行健康列表、真实计数、chips、行内动作与页脚同时可见；容器 796×751.67。",
+      "bytes": 144589,
+      "sha256": "b968d61da64e0e2cb346796a4b4367094ea9503051cd3c0aecca36a9bdd5efd7",
+      "captured_at_utc": "2026-12-19T10:17:36Z"
+    },
+    {
+      "file": "ui/r33-after-health-details-1440.png",
+      "phase": "after",
+      "route": "/reader/feed-health/",
+      "viewport": "1440x900",
+      "description": "改后：详情分离 RSS 抓取/解析、路由、最新文章样本、已存内容、缓存全文与图片候选；未检查项明示。",
+      "bytes": 182518,
+      "sha256": "08bf48b4b9a4530178a34f25807e2895ce56bee68fdb667d66a69224efa28400",
+      "captured_at_utc": "2026-12-19T10:17:27Z"
+    },
+    {
+      "file": "ui/r33-after-route-test-1440.png",
+      "phase": "after",
+      "route": "/reader/feed-health/",
+      "viewport": "1440x900",
+      "description": "改后：staff 已保存路由测试；feed7 302 未跟随、feed31 200/20 条有效、feed1/6/35 超大响应可达性未知。",
+      "bytes": 173270,
+      "sha256": "0f5e7b0273e524f3c1f937c2d404bb8dcb3baee38431fd0eaac30b1198bff16a",
+      "captured_at_utc": "2026-12-19T10:21:25Z"
+    },
+    {
+      "file": "ui/r33-after-health-390.png",
+      "phase": "after",
+      "route": "/reader/feed-health/",
+      "viewport": "390x844",
+      "description": "改后：390px 健康弹窗，docWidth 390，无横向滚动，正文为唯一滚动区。",
+      "bytes": 78593,
+      "sha256": "a2381fa35510a26b59e05f445822cc149fc2ecea84f6daabdfb0e3dd1cb8ac66",
+      "captured_at_utc": "2026-12-19T10:21:55Z"
+    },
+    {
+      "file": "ui/r33-after-health-footer-390.png",
+      "phase": "after",
+      "route": "/reader/feed-health/",
+      "viewport": "390x844",
+      "description": "改后：390px 滚动到底部，页脚与关闭控件可达；截图时含临时 feed31（已清理）。",
+      "bytes": 84345,
+      "sha256": "d131f127515e1c79aefa1aa4801cc676f81f6cf0ebf8c78fd77979123093d4ed",
+      "captured_at_utc": "2026-12-19T10:22:02Z"
+    },
+    {
+      "file": "ui/r33-after-reader-cached-1440.png",
+      "phase": "after",
+      "route": "/site/35/?story=35%3Ab24424",
+      "viewport": "1440x900",
+      "description": "改后：cached 偏好下经典阅读器直接显示已保存 BBC 全文，状态「已保存全文 · 21 段」，请求带 cached_only=1。",
+      "bytes": 429038,
+      "sha256": "572eec69bf7111f953346cd40c94680a7c4588ab11b977bfe20f60838d03ef48",
+      "captured_at_utc": "2026-12-19T10:24:09Z"
+    },
+    {
+      "file": "ui/r33-after-reader-grid-cached-1440.png",
+      "phase": "after",
+      "route": "/site/35/",
+      "viewport": "1440x900",
+      "description": "改后：网格阅读器在 cached 模式打开已存 BBC 全文，不请求发布方。",
+      "bytes": 599725,
+      "sha256": "d9506b86b4ff2542438a1113275c4347fdd88634844f5e5e292f93f0690d76b7",
+      "captured_at_utc": "2026-12-19T10:25:28Z"
+    },
+    {
+      "file": "ui/r33-after-reader-ars-fulltext-1440.png",
+      "phase": "after",
+      "route": "/site/1/?story=1%3A6a4469",
+      "viewport": "1440x900",
+      "description": "改后：显式准备全文后 Ars 文章显示已保存全文与真实图片（1100×648）；截图瞬间仍有 loading 文案，DOM 已确认 7 段/已保存。",
+      "bytes": 314615,
+      "sha256": "362ca960da04c8a80f22330a46a1cebbea4a39182b9f36a414053f844355edc4",
+      "captured_at_utc": "2026-12-19T10:29:15Z"
+    },
+    {
+      "file": "ui/r33-after-reader-ars-grid-1440.png",
+      "phase": "after",
+      "route": "/site/1/",
+      "viewport": "1440x900",
+      "description": "改后：网格阅读器显示已保存 Ars 全文与图片，验证批量准备结果在另一阅读器可用。",
+      "bytes": 334158,
+      "sha256": "2beeea057a1b530ab26ed97cdc50062e74f31b6edcd6b95c3f6ebb5a3882fef7",
+      "captured_at_utc": "2026-12-19T10:29:44Z"
+    },
+    {
+      "file": "ui/r33-after-digest-preview-1440.png",
+      "phase": "after",
+      "route": "/reader/ai/digest/",
+      "viewport": "1440x900",
+      "description": "改后：68 篇选中/可读/计划，25 行×3 页，输入 20372、总 52372、4 次调用，真实估算与完整清单。",
+      "bytes": 130269,
+      "sha256": "f6aaf37177ef154b71967faab47c56e338ad6ba8e7d671e30e1658744288cf5a",
+      "captured_at_utc": "2026-12-19T10:26:33Z"
+    },
+    {
+      "file": "ui/r33-after-digest-preview-footer-390.png",
+      "phase": "after",
+      "route": "/reader/ai/digest/",
+      "viewport": "390x844",
+      "description": "改后：390px 摘要预览滚动到底部，分页、页码与底部操作可达，无横向溢出。",
+      "bytes": 52004,
+      "sha256": "710886feae5c8c850f95a214ed9b02f58a3f155b707e9c09893ee58c045ddf0f",
+      "captured_at_utc": "2026-12-19T10:28:48Z"
+    },
+    {
+      "file": "ui/r33-after-digest-prepared-1440.png",
+      "phase": "after",
+      "route": "/reader/ai/digest/",
+      "viewport": "1440x900",
+      "description": "改后：显式准备全文任务完成，提示重新预览；无 AI 调用。",
+      "bytes": 130303,
+      "sha256": "d0c78e4d7a93ae5a3936b4b3b55ea93cfd18d93ad8fc8c1a98fd1f9754fc408c",
+      "captured_at_utc": "2026-12-19T10:27:07Z"
+    },
+    {
+      "file": "ui/r33-after-digest-repreview-1440.png",
+      "phase": "after",
+      "route": "/reader/ai/digest/",
+      "viewport": "1440x900",
+      "description": "改后：重新预览后输入标签从 RSS 正文变为已保存全文；200 字符片段相同，估算保持不变。",
+      "bytes": 130635,
+      "sha256": "8d4f2a3b2c654905a388f8390793b1bd98d16c240396450e2187551a04e50b14",
+      "captured_at_utc": "2026-12-19T10:27:28Z"
+    }
+  ],
+  "runtime_identity": {
+    "runtime_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+    "tree": "c2274f9b6c47aab0ee241eb8eca177fd7b4125fc",
+    "image": "rssnews/web:d2f26c31758dbae067fc5060cc054b9304995044-ci-95",
+    "image_id": "sha256:71b70b1ded92522861fe1043dcbc14b0721aef811c5102e3a5df049f81566789",
+    "static_manifest": "c23246c4b98fd322121213ccc6247fdb5cab29003c8423bb68b48f156131a810",
+    "ci_run": 50473855406,
+    "release_image_run": 50474252670,
+    "backup": {
+      "path": "/srv/backups/full-20261219-181418",
+      "verified": true,
+      "postgres_restore": "PASS",
+      "postgres_tables": 61,
+      "redis_keys": 3475,
+      "media_entries": 6650,
+      "media_size": "23M"
+    }
+  },
+  "redaction_notes": "CI log sanitized for env assignments (POSTGRES_PASSWORD/SECRET_KEY/PASSWORD); production logs contain no credentials/login URLs/bodies; screenshots contain deleted temp account rail identity but no credentials; r33probe pk55 and feed31 probe subscription removed after evidence.",
+  "notes": [
+    "Release v0.33.0 already created at runtime commit d2f26c3; docs commit is documentation-only and follows release.",
+    "Final code worktree at d2f26c3; report/summary generated after deployment and cleanup.",
+    "Artifact gzip file actual bytes 512622917 vs build manifest declared 513416750; sha256 matches downloaded artifact.",
+    "Peak resource NOT_MEASURED; production observation ~16 minutes.",
+    "Paid AI probe calls 0; AI ledger unchanged 545 attempts / 4,328,954 tokens."
+  ],
+  "files_in_evidence_pack": [
+    "R33_DESIGN_SYSTEM.md",
+    "R33_DEVELOPMENT_REPORT.md",
+    "R33_FINDINGS.json",
+    "R33_PRODUCT_ACCEPTANCE.json",
+    "R33_SUMMARY.json",
+    "README.md",
+    "code/R33_CHANGED_FILES.txt",
+    "code/R33_CODE_DIFF.patch",
+    "code/R33_CODE_DIFF_STAT.txt",
+    "code/R33_COMMITS.txt",
+    "docs/CHANGELOG.md",
+    "docs/README.md",
+    "logs/ci-50473855406.log",
+    "logs/prod-cleanup.txt",
+    "logs/prod-db-after.txt",
+    "logs/prod-db-final.txt",
+    "logs/prod-deploy.log",
+    "logs/prod-final-runtime.txt",
+    "logs/prod-push.log",
+    "release/R33_ARTIFACT_SHA256SUMS.txt",
+    "release/R33_BUILD_MANIFEST.json",
+    "release/R33_RELEASE_IDENTITY.json"
+  ],
+  "files_in_ui_pack": [
+    "README.md",
+    "UI_INDEX.json",
+    "ui/r33-after-digest-prepared-1440.png",
+    "ui/r33-after-digest-preview-1440.png",
+    "ui/r33-after-digest-preview-footer-390.png",
+    "ui/r33-after-digest-repreview-1440.png",
+    "ui/r33-after-health-1440.png",
+    "ui/r33-after-health-390.png",
+    "ui/r33-after-health-details-1440.png",
+    "ui/r33-after-health-footer-390.png",
+    "ui/r33-after-reader-ars-fulltext-1440.png",
+    "ui/r33-after-reader-ars-grid-1440.png",
+    "ui/r33-after-reader-cached-1440.png",
+    "ui/r33-after-reader-grid-cached-1440.png",
+    "ui/r33-after-route-test-1440.png",
+    "ui/r33-baseline-digest-1440.png",
+    "ui/r33-baseline-health-1440.png"
+  ],
+  "cleanup": {
+    "deleted_account": "r33probe (pk55)",
+    "feed31_probe_subscription_removed": true,
+    "final_db": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5226,
+      "subscriptions": 37,
+      "starred": 10,
+      "digests": 33
+    },
+    "ai_ledger": {
+      "attempts": 545,
+      "tokens": 4328954
+    }
+  }
+}

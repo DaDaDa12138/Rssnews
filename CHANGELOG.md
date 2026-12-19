@@ -11,8 +11,12 @@
 
 ### 验证与限制
 
-- 最终 CI、镜像与生产部署信息见本文件后续更新及 `docs/reports/R33_*`。
-- 付费 AI 探测 0；不改变真实用户数据；临时生产账号验证后删除。
+- 最终 CI：run **50473855406** 成功，Django **1178 tests in 158.391s OK**；部署脚本 28 tests 12.787s OK。镜像 workflow **50474252670** → `rssnews/web:d2f26c31758dbae067fc5060cc054b9304995044-ci-95`；runtime `d2f26c31758dbae067fc5060cc054b9304995044`，static manifest `c23246c4b98fd322121213ccc6247fdb5cab29003c8423bb68b48f156131a810`，归档 SHA256 `a3411ae03ae4a31de110a0607c76cd6a2d85e9e1da51ac44857058ae270bccf1`。
+- 生产部署：通过 `deploy/release.sh push/deploy` 部署 ci-95；全量备份 `/srv/backups/full-20261219-181418` 隔离恢复校验 PASS（PostgreSQL 61 表、Redis 3475 keys、media 6650 entries/23M）；无迁移；`/_health/live`、`ready`、`worker` 均 200，容器 healthy，APP_VERSION 0.33.0。
+- 生产真实浏览器（隔离临时账号 `r33probe` pk55，验证后已删除）：订阅源健康 4 行（临时加 feed31 后 5 行），弹窗无裁切、搜索/筛选/详情可用，真实刷新 feed1 成功，设置与 staff 已保存路由测试（feed31 HTTP 200 / 20 条；feed1/6/35 超大响应可达性未知；feed7 HTTP 302 未跟随）；已缓存全文偏好保存后经典/网格直接读取 `cached_only=1`，无发布方抓取；摘要预览 68 篇 / 25 条每页 / 3 页，搜索 1 条、按源 26 条 / 2 页，估算输入 20,372 tokens、总 52,372 tokens、4 次调用；从预览准备 2 篇 Ars 全文均保存（quality_better），重新预览后输入由 RSS 正文变为已保存全文；390px 无横向溢出且分页可滚动到达。
+- AI 账本保持 **545 attempts / 4,328,954 tokens**，digests 33；R33 付费 AI 探测 0，未生成摘要。
+- 清理后生产数据：users 2 / feeds 44 / stories 5226 / subscriptions 37 / starred 10 / digests 33；feed1/6/7/31/35 active=0/1/0/1/1，临时账号、Profile、订阅、文件夹与 autologin 已删除；本地隔离测试栈与浏览器会话已关闭。
+- 已知限制：生产未配置可信 CONNECT profile（保持 BLOCKED_CONFIG）；未运行付费生成（保持 BLOCKED_AUTH）；暗色/键盘/200% zoom/briefs/research 仅做有限 smoke 未全量重跑；生产观察为分钟级，峰值资源未采样（NOT_MEASURED）；健康原因中部分内部 code（如 `body_too_large`）仍显示在括号内；截图包含已删除的临时账号 `r33probe` 和临时订阅 feed31，仅作本轮证据。
 
 ## v0.32.0 — 订阅源健康管理、正文优先阅读与 AI 摘要输入清单（生产发布，2026-12-19）
 

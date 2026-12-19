@@ -134,6 +134,36 @@ class FulltextPrepareR34Tests(TestCase):
         self.assertEqual(before.get("state"), after.get("state"))
         self.assertEqual(before.get("updated_at"), after.get("updated_at"))
 
+    def test_worker_marks_unauthorized_items_not_attempted(self):
+        from apps.rss_feeds.tasks import PrepareFulltextBatch
+        with patch("apps.reader.views.fulltext_prepare.PrepareFulltextBatch.apply_async"):
+            created = self.post_form({"story_hashes": self.hashes[:2]})
+        job_id = created["job_id"]
+        lease = cache.get("fulltext_prepare_running:%s" % self.user.pk)
+        UserSubscription.objects.filter(user=self.user, feed=self.feed).delete()
+        PrepareFulltextBatch.apply(args=(self.user.pk, job_id, self.hashes[:2], lease["lease_token"]))
+        job = cache.get("fulltext_prepare_job:%s:%s" % (self.user.pk, job_id))
+        self.assertEqual(job["state"], "done")
+        self.assertEqual(job["completed"], 2)
+        self.assertEqual([item["status"] for item in job["items"]], ["not_attempted", "not_attempted"])
+        self.assertEqual({item["reason"] for item in job["items"]}, {"not_authorized"})
+        self.assertIsNone(cache.get("fulltext_prepare_running:%s" % self.user.pk))
+
+    def test_worker_timeout_marks_tail_not_attempted(self):
+        from apps.rss_feeds.tasks import PrepareFulltextBatch
+        with patch("apps.reader.views.fulltext_prepare.PrepareFulltextBatch.apply_async"):
+            created = self.post_form({"story_hashes": self.hashes[:2]})
+        job_id = created["job_id"]
+        lease = cache.get("fulltext_prepare_running:%s" % self.user.pk)
+        with patch("apps.rss_feeds.tasks.FULLTEXT_PREPARE_SECONDS", -1):
+            PrepareFulltextBatch.apply(args=(self.user.pk, job_id, self.hashes[:2], lease["lease_token"]))
+        job = cache.get("fulltext_prepare_job:%s:%s" % (self.user.pk, job_id))
+        self.assertEqual(job["state"], "done")
+        self.assertEqual(job["error_code"], "batch_time_limit")
+        self.assertEqual(job["completed"], 2)
+        self.assertEqual([item["status"] for item in job["items"]], ["not_attempted", "not_attempted"])
+        self.assertEqual({item["reason"] for item in job["items"]}, {"batch_time_limit"})
+
 @override_settings(
     AI_ENABLED=True,
     AI_SCOPE_BACKGROUND=False,

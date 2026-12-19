@@ -52,7 +52,11 @@
     // R34: keep stored article HTML intact, but make every image responsive and
     // give images without alt text a harmless accessible fallback.
     function normalize_article(root) {
-        $(root).find('.NB-feed-story-content img, .NB-story-content img').each(function () {
+        var $root = $(root);
+        var $contents = $root.is('.NB-feed-story-content, .NB-story-content')
+            ? $root
+            : $root.find('.NB-feed-story-content, .NB-story-content');
+        $contents.find('img').each(function () {
             var $img = $(this);
             if (!$img.attr('alt')) $img.attr('alt', '');
             $img.attr('loading', $img.attr('loading') || 'lazy');

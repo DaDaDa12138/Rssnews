@@ -226,6 +226,16 @@ class DigestFeedIdsR35Tests(TestCase):
                 "preview_token": preview["preview_token"],
             }), content_type="application/json").content)
         self.assertEqual(created["code"], 1, created)
+        cache.delete("ai-digest-cooldown:%s" % self.user.pk)
+        with patch.object(ai_summary, "call_model", return_value="• One\nStory: line"):
+            self.assertEqual(run_digest(created["digest_id"]), "done")
         row = AIDigest.objects.get(pk=created["digest_id"])
         self.assertEqual(row.feed_ids, [self.feed1.pk, self.feed2.pk])
         self.assertEqual(row.input_manifest["count"], 1)
+        data = row.summary_dict()
+        self.assertEqual(len(data["items"]), 2)
+        self.assertEqual(data["coverage"]["matched"], 2)
+        self.assertEqual(data["coverage"]["scope_total"], 1)
+        self.assertEqual(data["coverage"]["listed"], 2)
+        self.assertEqual(data["coverage"]["eligible"], 1)
+        self.assertEqual(data["coverage"]["not_requested"], 1)

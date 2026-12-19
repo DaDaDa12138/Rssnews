@@ -719,6 +719,7 @@ def _prepare_digest(request, payload, preview=False):
         "scan_truncated": bool(content_counts.get("scan_truncated")),
         "fast_limit": fast_limit or 0,
         "rows": coverage_rows,
+        "all_rows": all_rows,
         "scope": options.get("scope") or "all",
         "selected_requested": len(selected_requested),
     }
@@ -1347,11 +1348,14 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
     mode = opts.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
     summaries = result.get("item_summaries") or {}
     coverage_input = opts.get("coverage_input") or {}
-    rows = list(coverage_input.get("rows") or [])
+    scope_rows = list(coverage_input.get("rows") or [])
+    rows = list(coverage_input.get("all_rows") or scope_rows)
     if not rows:
         rows = _coverage_rows(groups)
         for row in rows:
             row["selected"] = True
+    if not scope_rows:
+        scope_rows = rows
     batch_results = result.get("batch_results") or []
     sent_ids = set()
     for batch in batch_results:
@@ -1396,6 +1400,8 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
             "selected": bool(row.get("selected")),
         })
         items.append(item)
+    scope_hashes = {row.get("hash") or row.get("story_hash") or "" for row in scope_rows}
+    scope_items = [item for item in items if item["hash"] in scope_hashes]
     valid_hashes = {item["hash"] for item in items if item["status"] == ai_summary.ITEM_STATUS_SUMMARIZED}
     submitted_hashes = sent_ids or ({item["hash"] for item in items if item["ai_summary"]})
     submitted_network = len({h for b in batch_results for h in (b.get("input_ids") or []) if b.get("source") != "cache"})
@@ -1413,9 +1419,9 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
     coverage = {
         "raw_window_total": int(coverage_input.get("raw_window_total") or 0),
         "matched": int(coverage_input.get("matched") or len(items)),
-        "scope_total": len(items),
+        "scope_total": len(scope_items),
         "listed": len(items),
-        "eligible": sum(1 for item in items if item.get("content_state") == ai_content.OK),
+        "eligible": sum(1 for item in scope_items if item.get("content_state") == ai_content.OK),
         "selected": len(selected_hashes),
         "submitted": len(submitted_hashes),
         "submitted_network": submitted_network,

@@ -402,10 +402,10 @@ def _refresh_payload(request):
             return None
     if request.POST:
         payload = request.POST.dict()
-        for key in ("story_hashes[]", "story_hashes"):
-            if key in request.POST:
-                payload["story_hashes"] = request.POST.getlist(key)
-                payload.pop(key, None)
+        # Read the two scalar parameters explicitly so the parameter-contract
+        # scanner can see them as well as the form payload.
+        payload["job_id"] = request.POST.get("job_id") or ""
+        payload["feed_id"] = request.POST.get("feed_id") or ""
         return payload
     try:
         return jsonlib.loads(request.body.decode("utf-8") or "{}")

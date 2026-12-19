@@ -1,0 +1,445 @@
+{
+ "round": "R34",
+ "generated_at_utc": "2026-12-19T14:26:43Z",
+ "version": "0.34.0",
+ "runtime_commit": "48ee4aa8d781cb573882f566083cc196435cc34d",
+ "runtime_tree": "63be2e65dc950eb6486b37742bd085f1703f9acb",
+ "baseline_commit": "fe019c7c42142f655d5b40a6d1d788dfff03ecb4",
+ "previous_runtime_commit": "d2f26c31758dbae067fc5060cc054b9304995044",
+ "release": {
+  "tagName": "v0.34.0",
+  "name": "v0.34.0 — 阅读器全文准备与显式摘要范围",
+  "publishedAt": "2026-12-19T14:22:25Z",
+  "targetCommitish": "48ee4aa8d781cb573882f566083cc196435cc34d",
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.34.0"
+ },
+ "deliverables": [
+  {
+   "path": "docs/reports/R34_DEVELOPMENT_REPORT.md",
+   "bytes": 19261,
+   "sha256": "37a390b6778b9dc78c7508aeed849dcd9f25d10d1bfb4beb2d4320c4ca7313f4",
+   "role": "human report: A/B/C before→after→evidence→status, root cause, implementation, tests, release identity, limits"
+  },
+  {
+   "path": "docs/reports/R34_SUMMARY.json",
+   "bytes": 12760,
+   "sha256": "43863a3f86cbc5db0511119766aaea56e43710fa6eee46892aba70bce2f1114b",
+   "role": "machine-readable release identity, changes, production checks, tests, budget, cleanup, health"
+  },
+  {
+   "path": "docs/reports/R34_FINDINGS.json",
+   "bytes": 601949,
+   "sha256": "c686b9628d8c469706e668c7cad59b961deb6e8866ba136dfbc8d5233e223c31",
+   "role": "384 findings: 368 R33 records preserved (367 identical; R33-014 history update) + 16 new R34"
+  },
+  {
+   "path": "docs/reports/R34_DESIGN_SYSTEM.md",
+   "bytes": 8541,
+   "sha256": "068830c1dcd1c548791649b6de885ec9790c871b5ccda001a15eaa972af9026e",
+   "role": "DS2.8 additions only; DS2.7 referenced unchanged"
+  },
+  {
+   "path": "docs/reports/R34_PRODUCT_ACCEPTANCE.json",
+   "bytes": 16461,
+   "sha256": "5bd55334f660a42f930fe1a6bc9e6b118270e8c098afff689e0244f4f3f603bc",
+   "role": "20 production operations, API/DB checks, tests, release build, known gaps"
+  },
+  {
+   "path": "docs/reports/R34_EVIDENCE.zip",
+   "bytes": 300472,
+   "sha256": "ce8fab43d84dc87617cccc696e8ced95437245123971e2208b5dcb1e662f2d0e",
+   "role": "sanitized logs, reports, code diff, release identity"
+  },
+  {
+   "path": "docs/reports/R34_UI_EVIDENCE.zip",
+   "bytes": 3862476,
+   "sha256": "9e72ccaa5fdfda0d05bf3dc19ad7992e0e81a858b323f933648b688472c33231",
+   "role": "22 screenshots + UI_INDEX"
+  },
+  {
+   "path": "docs/reports/R34_ARCHIVE_MANIFEST.json",
+   "bytes": null,
+   "sha256": null,
+   "role": "this manifest",
+   "note": "self; not hashed inside itself"
+  }
+ ],
+ "report_crosscheck": {
+  "runtime_commit_in_report": true,
+  "version_in_report": true,
+  "ci_run_in_report": true,
+  "findings_count": 384,
+  "r33_records": 368,
+  "r33_identical": 367,
+  "r33_intentional_updates": [
+   "R33-014"
+  ],
+  "r34_findings": 16,
+  "acceptance_runtime_matches": true,
+  "release_target_matches_runtime": true,
+  "ui_screenshots": 22,
+  "evidence_zip": {
+   "entries": 34,
+   "bad_member": null,
+   "names": [
+    "R34_DESIGN_SYSTEM.md",
+    "R34_DEVELOPMENT_REPORT.md",
+    "R34_FINDINGS.json",
+    "R34_PRODUCT_ACCEPTANCE.json",
+    "R34_SUMMARY.json",
+    "README.md",
+    "code/R34_CHANGED_FILES.txt",
+    "code/R34_CODE_DIFF.patch",
+    "code/R34_CODE_DIFF_STAT.txt",
+    "code/R34_COMMITS.txt",
+    "docs/CHANGELOG.md",
+    "docs/README.md",
+    "logs/ci-50495171118.log",
+    "logs/prod-db-baseline.txt",
+    "logs/prod-db-before-cleanup.txt",
+    "logs/prod-db-before-final.txt",
+    "logs/prod-db-final.txt",
+    "logs/prod-deploy-final.log",
+    "logs/prod-deploy-final2.log",
+    "logs/prod-deploy-final3.log",
+    "logs/prod-deploy-final4.log",
+    "logs/prod-deploy.log",
+    "logs/prod-feed-counts-final.txt",
+    "logs/prod-observe-10min.txt",
+    "logs/prod-push-final.log",
+    "logs/prod-push-final2.log",
+    "logs/prod-push-final3.log",
+    "logs/prod-push-final4.log",
+    "logs/prod-push.log",
+    "logs/prod-runtime-baseline.txt",
+    "logs/prod-runtime-final.txt",
+    "release/R34_ARTIFACT_SHA256SUMS.txt",
+    "release/R34_BUILD_MANIFEST.json",
+    "release/R34_RELEASE_IDENTITY.json"
+   ]
+  },
+  "ui_zip": {
+   "entries": 24,
+   "bad_member": null,
+   "names": [
+    "README.md",
+    "UI_INDEX.json",
+    "ui/r34-baseline-digest-1440.png",
+    "ui/r34-baseline-digest-390.png",
+    "ui/r34-baseline-health-raw-code-1440.png",
+    "ui/r34-baseline-reader-1440.png",
+    "ui/r34-local-briefs-history-1440.png",
+    "ui/r34-local-briefs-history-390.png",
+    "ui/r34-local-digest-fold-1440.png",
+    "ui/r34-local-digest-mobile-collapsed-390.png",
+    "ui/r34-local-digest-mobile-expanded-390.png",
+    "ui/r34-local-research-detail-390.png",
+    "ui/r34-local-research-history-1440.png",
+    "ui/r34-local-research-history-390.png",
+    "ui/r34-prod-digest-all-1440.png",
+    "ui/r34-prod-digest-mobile-collapsed-390.png",
+    "ui/r34-prod-digest-mobile-expanded-390.png",
+    "ui/r34-prod-digest-selected-1440.png",
+    "ui/r34-prod-health-1440.png",
+    "ui/r34-prod-job-panel-1440.png",
+    "ui/r34-prod-reader-grid-selection-1440.png",
+    "ui/r34-prod-reader-selection-1440.png",
+    "ui/r34-prod-saved-fulltext-1440.png",
+    "ui/r34-prod-saved-fulltext-390.png"
+   ]
+  }
+ },
+ "code_diff_baseline_to_final": {
+  "baseline_sha": "fe019c7c42142f655d5b40a6d1d788dfff03ecb4",
+  "final_sha": "48ee4aa8d781cb573882f566083cc196435cc34d",
+  "stat": " .github/workflows/release-image.yml              |   6 +-\n CHANGELOG.md                                     |  16 +\n README.md                                        |   5 +-\n apps/reader/context_processors.py                |   2 +-\n apps/reader/tests_r34.py                         | 299 ++++++++++++\n apps/reader/views/ai_digest.py                   |  45 +-\n apps/reader/views/fulltext_prepare.py            | 346 ++++++++++++--\n apps/rss_feeds/tasks.py                          | 253 ++++++++---\n deploy/release.sh                                |   2 +-\n locale/zh_Hans/LC_MESSAGES/django.mo             | Bin 302488 -> 303231 bytes\n locale/zh_Hans/LC_MESSAGES/django.po             |  27 ++\n locale/zh_Hans/LC_MESSAGES/djangojs.mo           | Bin 247161 -> 251526 bytes\n locale/zh_Hans/LC_MESSAGES/djangojs.po           | 174 ++++++-\n media/css/reader/modern.css                      | 456 ++++++++++++++++++-\n media/css/reader/tokens.css                      |   2 +-\n media/js/newsblur/reader/reader_ai_digest.js     | 208 ++++++++-\n media/js/newsblur/reader/reader_feed_health.js   |   4 +-\n media/js/newsblur/reader/reader_fulltext_jobs.js | 555 +++++++++++++++++++++++\n media/js/newsblur/views/grid_reader_view.js      |   3 +\n media/js/newsblur/views/mobile_sheet.js          |   7 +\n media/js/newsblur/views/story_detail_view.js     |   6 +\n media/js/newsblur/views/story_title_view.js      |  37 +-\n media/js/newsblur/views/text_tab_view.js         |   6 +\n newsblur_web/settings.py                         |   2 +-\n templates/reader/feeds_skeleton.xhtml            |  14 +\n 25 files changed, 2336 insertions(+), 139 deletions(-)\n"
+ },
+ "zips": {
+  "evidence": {
+   "path": "docs/reports/R34_EVIDENCE.zip",
+   "bytes": 300472,
+   "sha256": "ce8fab43d84dc87617cccc696e8ced95437245123971e2208b5dcb1e662f2d0e",
+   "entries": 34,
+   "bad_member": null
+  },
+  "ui": {
+   "path": "docs/reports/R34_UI_EVIDENCE.zip",
+   "bytes": 3862476,
+   "sha256": "9e72ccaa5fdfda0d05bf3dc19ad7992e0e81a858b323f933648b688472c33231",
+   "entries": 24,
+   "bad_member": null
+  }
+ },
+ "ui_evidence": [
+  {
+   "file": "r34-baseline-digest-1440.png",
+   "bytes": 125012,
+   "width": 1440,
+   "height": 900,
+   "sha256": "7a585cbcf2df51214aa00889b27c611730ee5c57fef4fc408265b76d6ec468cb",
+   "description": "R33 production baseline: digest preview had no explicit all/selected scope controls."
+  },
+  {
+   "file": "r34-baseline-digest-390.png",
+   "bytes": 54683,
+   "width": 390,
+   "height": 844,
+   "sha256": "c5cb72466a90c4201f9d9bb52210117600379eb67ec5aa5decd484f6cd06151a",
+   "description": "R33 production baseline: mobile digest before source-picker collapse."
+  },
+  {
+   "file": "r34-baseline-health-raw-code-1440.png",
+   "bytes": 206994,
+   "width": 1440,
+   "height": 900,
+   "sha256": "8ff11eb914107df2ead5d5668f67070c5386a9dcfc25faf5251ee2b829ca6bb8",
+   "description": "R33 production baseline: health detail exposed raw body_too_large code."
+  },
+  {
+   "file": "r34-baseline-reader-1440.png",
+   "bytes": 311291,
+   "width": 1440,
+   "height": 900,
+   "sha256": "0711e565a8bf745f695b6b7b316a2c5006a37953cc3ae184e52a21c0e300d84f",
+   "description": "R33 production baseline: reader toolbar had no 全文/任务 buttons."
+  },
+  {
+   "file": "r34-local-briefs-history-1440.png",
+   "bytes": 75435,
+   "width": 1440,
+   "height": 900,
+   "sha256": "7f230b566556b6c8e2d86adacee55d70d66f68d6374910eaec41c514e488957e",
+   "description": "Local 25-row briefs history at 1440."
+  },
+  {
+   "file": "r34-local-briefs-history-390.png",
+   "bytes": 51875,
+   "width": 390,
+   "height": 844,
+   "sha256": "6780be4ccf3ebdf344be2e4cb14b8c9b5b3be73b6321ac995174635b11453fe9",
+   "description": "Local 25-row briefs history at 390; tail reachable."
+  },
+  {
+   "file": "r34-local-digest-fold-1440.png",
+   "bytes": 151665,
+   "width": 1440,
+   "height": 900,
+   "sha256": "078cb793102b4b4fc884ede8f20cf4fc8fbacc8b5549e617cf05bfdc05441ab9",
+   "description": "Local digest: first article row visible within 1440x900 first viewport."
+  },
+  {
+   "file": "r34-local-digest-mobile-collapsed-390.png",
+   "bytes": 57388,
+   "width": 390,
+   "height": 844,
+   "sha256": "0e771d64961411a6d96be7e8fd4bcdca498da38ededb67546313e258ea00f2d2",
+   "description": "Local digest 390: source picker collapsed to 1 个订阅源 · 8 篇."
+  },
+  {
+   "file": "r34-local-digest-mobile-expanded-390.png",
+   "bytes": 57767,
+   "width": 390,
+   "height": 844,
+   "sha256": "e94d516824b8977e6fd57ff766efda7f93361ea27ee0eac71214d17cd5c49ad9",
+   "description": "Local digest 390: expanded source picker scrolls inside itself."
+  },
+  {
+   "file": "r34-local-research-detail-390.png",
+   "bytes": 58072,
+   "width": 390,
+   "height": 844,
+   "sha256": "6ff65e1b6b640fbb0a7f3468555c11f043765ba62a78f005ac81db27fa0ae777",
+   "description": "Local research detail from history link at 390."
+  },
+  {
+   "file": "r34-local-research-history-1440.png",
+   "bytes": 104692,
+   "width": 1440,
+   "height": 900,
+   "sha256": "e1d33803dcbd4de3e3ab60dc882fea8121bdb04bf5762e438b10146518884240",
+   "description": "Local 25-row research history at 1440."
+  },
+  {
+   "file": "r34-local-research-history-390.png",
+   "bytes": 58069,
+   "width": 390,
+   "height": 844,
+   "sha256": "9df035ca38d4cdb82f60825236578edd732d6aeb3ff785a6421d42aa9a63c491",
+   "description": "Local 25-row research history at 390; no horizontal overflow."
+  },
+  {
+   "file": "r34-prod-digest-all-1440.png",
+   "bytes": 161629,
+   "width": 1440,
+   "height": 900,
+   "sha256": "5437133e45608a3c32a45e34044768fa8e222e97bdfa7b424d0dd9195cfe9f2d",
+   "description": "Production digest all matched 268: scope controls and first article row above 900px."
+  },
+  {
+   "file": "r34-prod-digest-mobile-collapsed-390.png",
+   "bytes": 60305,
+   "width": 390,
+   "height": 844,
+   "sha256": "fe7901f6aa4400cc3f97b996ea0f38bf8a38dff93106df00cf74dd61094e739b",
+   "description": "Production digest 390: source picker collapsed to 4 个订阅源 · 268 篇."
+  },
+  {
+   "file": "r34-prod-digest-mobile-expanded-390.png",
+   "bytes": 61807,
+   "width": 390,
+   "height": 844,
+   "sha256": "779f6120905a44ba533deb3901a41a0ccca69ff158424530477633015e01e26c",
+   "description": "Production digest 390: expanded source picker and scrollable preview card."
+  },
+  {
+   "file": "r34-prod-digest-selected-1440.png",
+   "bytes": 159783,
+   "width": 1440,
+   "height": 900,
+   "sha256": "99b7010c512271309cc1b9e85fe5bf5dbfe5d16443cdbbb032843d6649417130",
+   "description": "Production digest only selected 3: 3 rows, 3/3 readable, 0 skipped, 1651 chars, 1 call."
+  },
+  {
+   "file": "r34-prod-health-1440.png",
+   "bytes": 418008,
+   "width": 1440,
+   "height": 900,
+   "sha256": "6c7d5ed46a552d58a5821be1b4cf810659068ebe422ed861c884c62452d786da",
+   "description": "Production health: body_too_large now rendered as Chinese 响应体过大，无法验证."
+  },
+  {
+   "file": "r34-prod-job-panel-1440.png",
+   "bytes": 485244,
+   "width": 1440,
+   "height": 900,
+   "sha256": "0ab6ffa53eb019d34b752168644ce1ef12b1ef53d1cae86be117f12fa48f1a02",
+   "description": "Production shared job panel: cached job 已完成 1/1 · 已保存 1 篇, details expanded."
+  },
+  {
+   "file": "r34-prod-reader-grid-selection-1440.png",
+   "bytes": 622133,
+   "width": 1440,
+   "height": 900,
+   "sha256": "4cb635c6a0f81c7dd86150a8bf13fadb83dc1fb016e68a69d72562b19d005ad0",
+   "description": "Production grid layout selection mode: bar 已选 1/10, grid overlay not opened."
+  },
+  {
+   "file": "r34-prod-reader-selection-1440.png",
+   "bytes": 226429,
+   "width": 1440,
+   "height": 900,
+   "sha256": "504c475701d2fe9c9d786046cee05c3427d060f8093cf1e1d86f326ba3ba7a5e",
+   "description": "Production reader selection mode: 12 cards, 5 enabled/7 cached-disabled, bar 已选 0/10."
+  },
+  {
+   "file": "r34-prod-saved-fulltext-1440.png",
+   "bytes": 345733,
+   "width": 1440,
+   "height": 900,
+   "sha256": "3a3f1cedfc226b04fa29cf89e69b8556d8cfccb5fe8524dd2ef7e555396b7b46",
+   "description": "Production split text tab: saved full text and image after opening a completed job item."
+  },
+  {
+   "file": "r34-prod-saved-fulltext-390.png",
+   "bytes": 96523,
+   "width": 390,
+   "height": 844,
+   "sha256": "7a786d07fef873e33f2c88ee92428ca1eae9b8f81a45d4b9f9a0f94094aa6fbd",
+   "description": "Production mobile 390: saved full text and loaded image."
+  }
+ ],
+ "runtime_identity": {
+  "image": "rssnews/web:48ee4aa8d781cb573882f566083cc196435cc34d-ci-103",
+  "image_id": "sha256:1814f8f8973172a79278c63f5b2a93c979bf73bccc8a1c95f6934553d5a269a3",
+  "docker_inspect_id": "sha256:9c663a4121f490d4a03fca7668f44c95dd2fb699666b905e4a67f7db804ad836",
+  "archive_sha256": "795dac6e50ba210f1fe8c3b91d49bb6f7bbb85f711a8f81306b85107b3037baa",
+  "static_manifest": "d08fde71f46632aafafebfbe6fe64a2c09d605e5f9f334966cebe372bb664fc7",
+  "ci_run": 50495171118,
+  "image_workflow": 50495643878,
+  "backup": "/srv/backups/full-20261219-220236",
+  "app_version": "0.34.0",
+  "health": "live/ready/worker 200"
+ },
+ "redaction_notes": "Screenshots may show the deleted temporary account r34probe and public feed titles/URLs. No passwords, autologin tokens, provider keys, private feed URLs, raw exception bodies or raw article HTML are included. CI log is GitHub-sanitized; test service password is the ephemeral CI Postgres password.",
+ "notes": [
+  "Paid AI generation calls: 0; AI ledger unchanged at 545 attempts / 4,328,954 tokens.",
+  "3 new public fulltexts were intentionally kept; r34probe pk56, 4 subscriptions, 1 profile and 1 user were removed.",
+  "Final production observation: 20 samples / 10m29s idle; prepare-time peak NOT_MEASURED.",
+  "R34-016 PARTIAL: no separate 390px grid saved-fulltext screenshot; classic/split 1440/390 and grid selection 1440 verified."
+ ],
+ "files_in_evidence_pack": [
+  "R34_DESIGN_SYSTEM.md",
+  "R34_DEVELOPMENT_REPORT.md",
+  "R34_FINDINGS.json",
+  "R34_PRODUCT_ACCEPTANCE.json",
+  "R34_SUMMARY.json",
+  "README.md",
+  "code/R34_CHANGED_FILES.txt",
+  "code/R34_CODE_DIFF.patch",
+  "code/R34_CODE_DIFF_STAT.txt",
+  "code/R34_COMMITS.txt",
+  "docs/CHANGELOG.md",
+  "docs/README.md",
+  "logs/ci-50495171118.log",
+  "logs/prod-db-baseline.txt",
+  "logs/prod-db-before-cleanup.txt",
+  "logs/prod-db-before-final.txt",
+  "logs/prod-db-final.txt",
+  "logs/prod-deploy-final.log",
+  "logs/prod-deploy-final2.log",
+  "logs/prod-deploy-final3.log",
+  "logs/prod-deploy-final4.log",
+  "logs/prod-deploy.log",
+  "logs/prod-feed-counts-final.txt",
+  "logs/prod-observe-10min.txt",
+  "logs/prod-push-final.log",
+  "logs/prod-push-final2.log",
+  "logs/prod-push-final3.log",
+  "logs/prod-push-final4.log",
+  "logs/prod-push.log",
+  "logs/prod-runtime-baseline.txt",
+  "logs/prod-runtime-final.txt",
+  "release/R34_ARTIFACT_SHA256SUMS.txt",
+  "release/R34_BUILD_MANIFEST.json",
+  "release/R34_RELEASE_IDENTITY.json"
+ ],
+ "files_in_ui_pack": [
+  "README.md",
+  "UI_INDEX.json",
+  "ui/r34-baseline-digest-1440.png",
+  "ui/r34-baseline-digest-390.png",
+  "ui/r34-baseline-health-raw-code-1440.png",
+  "ui/r34-baseline-reader-1440.png",
+  "ui/r34-local-briefs-history-1440.png",
+  "ui/r34-local-briefs-history-390.png",
+  "ui/r34-local-digest-fold-1440.png",
+  "ui/r34-local-digest-mobile-collapsed-390.png",
+  "ui/r34-local-digest-mobile-expanded-390.png",
+  "ui/r34-local-research-detail-390.png",
+  "ui/r34-local-research-history-1440.png",
+  "ui/r34-local-research-history-390.png",
+  "ui/r34-prod-digest-all-1440.png",
+  "ui/r34-prod-digest-mobile-collapsed-390.png",
+  "ui/r34-prod-digest-mobile-expanded-390.png",
+  "ui/r34-prod-digest-selected-1440.png",
+  "ui/r34-prod-health-1440.png",
+  "ui/r34-prod-job-panel-1440.png",
+  "ui/r34-prod-reader-grid-selection-1440.png",
+  "ui/r34-prod-reader-selection-1440.png",
+  "ui/r34-prod-saved-fulltext-1440.png",
+  "ui/r34-prod-saved-fulltext-390.png"
+ ],
+ "cleanup": {
+  "deleted_account": "r34probe (pk56)",
+  "removed_subscriptions": 4,
+  "removed_profiles": 1,
+  "removed_users": 1,
+  "final_db": "users 2 / feeds 44 / stories 5241 / subscriptions 37 / starred 10 / digests 33",
+  "ai_ledger": "545 attempts / 4,328,954 tokens",
+  "saved_fulltexts_kept": [
+   "1:153fb1",
+   "1:1292f1",
+   "1:89e6da"
+  ]
+ }
+}

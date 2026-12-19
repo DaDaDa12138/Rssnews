@@ -1,0 +1,438 @@
+{
+ "round": "R34",
+ "generated_at_utc": "2026-12-19T14:24:00Z",
+ "runtime_sha": "48ee4aa8d781cb573882f566083cc196435cc34d",
+ "release_version": "0.34.0",
+ "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.34.0",
+ "environment": {
+  "production": "https://newsblur.uhi.site (Host header); image rssnews/web:48ee4aa...-ci-103; APP_VERSION 0.34.0; backup full-20261219-220236",
+  "local": "isolated test stack rssnews_test-* on 127.0.0.1:8091; fixture r34local pk1 staff/zh-hans, feeds 1 (130) and 2 (8), 25 digest + 25 research history rows; removed after verification"
+ },
+ "operations": [
+  {
+   "id": "R34-OP-01",
+   "environment": "production",
+   "time_utc": "2026-12-19T12:12:28Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "feed1 reader",
+   "action": "打开旧版阅读器（部署前 R33）",
+   "observed": "无「全文 / 任务」工具条按钮；12 张故事卡",
+   "evidence": "r34-evidence/ui/r34-baseline-reader-1440.png",
+   "result": "BASELINE",
+   "reason": "部署前 0.33.0"
+  },
+  {
+   "id": "R34-OP-02",
+   "environment": "production",
+   "time_utc": "2026-12-19T12:13:06Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "/digest",
+   "action": "打开旧版摘要预览（部署前 R33）",
+   "observed": "268 picked/readable，3 sources；无范围按钮/范围选择",
+   "evidence": "r34-evidence/ui/r34-baseline-digest-1440.png",
+   "result": "BASELINE",
+   "reason": "部署前 0.33.0"
+  },
+  {
+   "id": "R34-OP-03",
+   "environment": "production",
+   "time_utc": "2026-12-19T12:16:14Z",
+   "role": "staff",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "订阅源健康",
+   "action": "查看旧版 feed1 路由测试行（部署前 R33）",
+   "observed": "原始 Last test got an incomplete feed (body_too_large) 可见",
+   "evidence": "r34-evidence/ui/r34-baseline-health-raw-code-1440.png",
+   "result": "BASELINE",
+   "reason": "部署前 0.33.0"
+  },
+  {
+   "id": "R34-OP-04",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:05:11Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "feed1 reader -> 全文",
+   "action": "进入经典选择模式并检查 12 张卡",
+   "observed": "5 张可选、7 张已缓存禁用；点击复选框不打开网格/不标记已读；bar 已选 0 / 10",
+   "evidence": "r34-evidence/ui/r34-prod-reader-selection-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-05",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:06:43Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "feed1 grid -> 全文",
+   "action": "网格布局进入选择模式并选 1 篇",
+   "observed": "bar 已选 1 / 10；网格 overlay 未打开",
+   "evidence": "r34-evidence/ui/r34-prod-reader-grid-selection-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-06",
+   "environment": "production",
+   "time_utc": "2026-12-19T12:42:00Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "feed1 -> 全文 -> 任务",
+   "action": "选择 2 篇新文章并启动准备（ci-97）",
+   "observed": "2/2 已保存；Mom sues 2156 字符/8 段/1 图片候选；Starship 2107 字符/6 段；中文任务面板",
+   "evidence": "r34-evidence/ui/r34-prod-saved-fulltext-1440.png; production observation",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-07",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:09:35Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "任务 -> 最近任务",
+   "action": "打开已缓存故事的任务项详情",
+   "observed": "API item existing_fulltext / already_cached / meta saved quality_better；面板 已完成 1/1 · 已保存 1 篇；原因 已缓存，不重新抓取",
+   "evidence": "r34-evidence/ui/r34-prod-job-panel-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-08",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:04:48Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "任务 -> 在阅读器中打开",
+   "action": "打开已保存全文（split 文本视图）",
+   "observed": "view=text；textSame/textDetail/hasOrig true；已保存全文 · 8 段 · 12/19/2026；图片 alt=''、loading=lazy、自然 1152×648",
+   "evidence": "r34-evidence/ui/r34-prod-saved-fulltext-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-09",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:11:57Z",
+   "role": "normal_user",
+   "viewport": "390x844",
+   "data_kind": "real_public_feeds",
+   "entry": "移动阅读器已保存全文",
+   "action": "打开同一篇已保存全文",
+   "observed": "390×844 显示标题、已保存状态、加载完成的配图与正文；无横向溢出",
+   "evidence": "r34-evidence/ui/r34-prod-saved-fulltext-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-10",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:10:32Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "/digest -> 预览",
+   "action": "预览全部匹配文章",
+   "observed": "268 匹配/可读，25 行/页；listTop 833.75px、firstTop 867.34px < 900px；按钮 全部匹配（268）/仅所选（0）",
+   "evidence": "r34-evidence/ui/r34-prod-digest-all-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-11",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:10:53Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "/digest -> 仅所选",
+   "action": "勾选 3 篇范围并预览仅所选",
+   "observed": "3 行、1 来源、3/3 可读、0 跳过；输入计划 3 篇/1651 字符/1 次模型调用；仅预览未调用 AI",
+   "evidence": "r34-evidence/ui/r34-prod-digest-selected-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-12",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:11:04Z",
+   "role": "normal_user",
+   "viewport": "390x844",
+   "data_kind": "real_public_feeds",
+   "entry": "/digest -> 来源",
+   "action": "打开移动摘要，检查折叠来源选择器",
+   "observed": "docW 390；toggle 4 个订阅源 · 268 篇；picker display none；preview card 356×764 overflow-y auto；main 1082/591",
+   "evidence": "r34-evidence/ui/r34-prod-digest-mobile-collapsed-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-13",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:11:13Z",
+   "role": "normal_user",
+   "viewport": "390x844",
+   "data_kind": "real_public_feeds",
+   "entry": "/digest -> 来源 toggle",
+   "action": "点击展开来源选择器",
+   "observed": "picker display flex；aria-expanded true；max-height 464.2px；docW 390",
+   "evidence": "r34-evidence/ui/r34-prod-digest-mobile-expanded-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-14",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:11:33Z",
+   "role": "staff",
+   "viewport": "1440x900",
+   "data_kind": "real_public_feeds",
+   "entry": "订阅源健康",
+   "action": "查看 feed1 路由测试行",
+   "observed": "显示 响应体过大，无法验证；原始 body_too_large 不再出现；R33-014 关闭",
+   "evidence": "r34-evidence/ui/r34-prod-health-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-15",
+   "environment": "local_fixture",
+   "time_utc": "2026-12-19T13:56:24Z",
+   "role": "normal_user",
+   "viewport": "1440x900;390x844",
+   "data_kind": "fixture_25_briefs",
+   "entry": "/reader/briefs/?tab=history",
+   "action": "打开 briefs 历史并滚动",
+   "observed": "25 行；1440 可读；390 docW 390、scrollH 2843、可滚动到末尾",
+   "evidence": "r34-evidence/ui/r34-local-briefs-history-1440.png; r34-local-briefs-history-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-16",
+   "environment": "local_fixture",
+   "time_utc": "2026-12-19T13:56:52Z",
+   "role": "normal_user",
+   "viewport": "1440x900;390x844",
+   "data_kind": "fixture_25_research",
+   "entry": "/search/?research=history",
+   "action": "打开 research 历史并进入详情",
+   "observed": "25 行；390 scrollH 6876；详情 ?research=50 显示已完成与引用区；无崩溃",
+   "evidence": "r34-evidence/ui/r34-local-research-history-1440.png; r34-local-research-history-390.png; r34-local-research-detail-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-17",
+   "environment": "local_fixture",
+   "time_utc": "2026-12-19T13:57:37Z",
+   "role": "normal_user",
+   "viewport": "1440x900",
+   "data_kind": "fixture_130_8",
+   "entry": "/digest -> 预览",
+   "action": "检查桌面摘要首屏",
+   "observed": "8 行；listTop 833.75px、firstTop 867.34px < 900px；范围/选择本页/清空所选可见",
+   "evidence": "r34-evidence/ui/r34-local-digest-fold-1440.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-18",
+   "environment": "local_fixture",
+   "time_utc": "2026-12-19T13:57:46Z",
+   "role": "normal_user",
+   "viewport": "390x844",
+   "data_kind": "fixture_130_8",
+   "entry": "/digest -> 来源 toggle",
+   "action": "检查移动摘要折叠与展开",
+   "observed": "toggle 1 个订阅源 · 8 篇；折叠 picker none；展开 flex；card 356×764；docW 390",
+   "evidence": "r34-evidence/ui/r34-local-digest-mobile-collapsed-390.png; r34-local-digest-mobile-expanded-390.png",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-19",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:13:00Z",
+   "role": "operator",
+   "viewport": "n/a",
+   "data_kind": "cleanup",
+   "entry": "DB/Redis/临时凭据",
+   "action": "删除 r34probe 并核对最终数据",
+   "observed": "删除 4 订阅/1 Profile/1 User；最终 users 2/feeds 44/stories 5241/subs 37/starred 10/digests 33；AI 545/4328954；probe absent",
+   "evidence": "r34-evidence/logs/prod-db-final.txt; prod-feed-counts-final.txt",
+   "result": "PASS"
+  },
+  {
+   "id": "R34-OP-20",
+   "environment": "production",
+   "time_utc": "2026-12-19T14:21:00Z",
+   "role": "operator",
+   "viewport": "n/a",
+   "data_kind": "release runtime",
+   "entry": "/_health/*",
+   "action": "最终健康检查",
+   "observed": "live/ready/worker 200；容器 running/healthy；APP_VERSION 0.34.0",
+   "evidence": "r34-evidence/logs/prod-runtime-final.txt",
+   "result": "PASS"
+  }
+ ],
+ "api_checks": [
+  {
+   "id": "API-01",
+   "environment": "local_tests",
+   "check": "fulltext prepare JSON, repeated form and bracket form are equivalent",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py FulltextPrepareR34Tests"
+  },
+  {
+   "id": "API-02",
+   "environment": "local_tests",
+   "check": "conflicting duplicate form values are rejected",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py"
+  },
+  {
+   "id": "API-03",
+   "environment": "local_tests",
+   "check": "same-set request dedupes; different set returns batch_busy; recent is owner-only",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py"
+  },
+  {
+   "id": "API-04",
+   "environment": "local_tests",
+   "check": "queue failure writes failed terminal job and clears rate/lease",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py"
+  },
+  {
+   "id": "API-05",
+   "environment": "local_tests",
+   "check": "selected digest scope produces 7-item manifest/coverage while all produces 130",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py DigestScopeR34Tests"
+  },
+  {
+   "id": "API-06",
+   "environment": "local_tests",
+   "check": "mock worker reads only 7 selected stories vs all 130",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py test_selected_worker_reads_only_seven_and_all_worker_reads_130"
+  },
+  {
+   "id": "API-07",
+   "environment": "local_tests",
+   "check": "fast/standard/detailed estimate consistency and CJK token estimate",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py"
+  },
+  {
+   "id": "API-08",
+   "environment": "local_tests",
+   "check": "unauthorized and timeout-tail items become not_attempted with terminal reasons",
+   "result": "PASS",
+   "evidence": "apps/reader/tests_r34.py"
+  }
+ ],
+ "db_checks": [
+  {
+   "id": "DB-01",
+   "environment": "production_before_cleanup",
+   "observed": "users 3, feeds 44, stories 5241, subscriptions 41, starred 10, digests 33, AI 545/4328954",
+   "evidence": "r34-evidence/logs/prod-db-before-cleanup.txt",
+   "result": "PASS"
+  },
+  {
+   "id": "DB-02",
+   "environment": "production_after_cleanup",
+   "observed": "users 2, feeds 44, stories 5241, subscriptions 37, starred 10, digests 33, AI 545/4328954, probe_absent true",
+   "evidence": "r34-evidence/logs/prod-db-final.txt",
+   "result": "PASS"
+  },
+  {
+   "id": "DB-03",
+   "environment": "production_after_cleanup",
+   "observed": "active subscriptions feed1=0, feed6=1, feed7=0, feed31=1, feed35=1",
+   "evidence": "r34-evidence/logs/prod-feed-counts-final.txt",
+   "result": "PASS"
+  },
+  {
+   "id": "DB-04",
+   "environment": "production",
+   "observed": "3 new saved public fulltexts kept: 1:153fb1 2156 chars/8 paragraphs, 1:1292f1 2107/6, 1:89e6da 5 paragraphs",
+   "evidence": "production job panel/API and R34_SUMMARY.json",
+   "result": "PASS"
+  }
+ ],
+ "tests": {
+  "django_full": {
+   "run": 50495171118,
+   "tests": 1191,
+   "seconds": 208.366,
+   "result": "OK",
+   "note": "CI includes apps/reader/tests_r34.py 13 tests"
+  },
+  "deploy_scripts": {
+   "run": 50495171118,
+   "tests": 28,
+   "seconds": 14.581,
+   "result": "OK"
+  },
+  "r34_tests": {
+   "tests": 13,
+   "result": "OK",
+   "note": "local final run"
+  },
+  "css_tests": {
+   "tests": 10,
+   "result": "OK",
+   "note": "local final run"
+  },
+  "local_focused_earlier": {
+   "tests": 169,
+   "seconds": 37.456,
+   "result": "OK",
+   "note": "before final two worker tests; final r34 13/13 and CSS 10/10 passed separately; CI covers final runtime"
+  }
+ },
+ "release_build": {
+  "ci_run": 50495171118,
+  "ci_result": "success",
+  "image_workflow_run": 50495643878,
+  "image": "rssnews/web:48ee4aa8d781cb573882f566083cc196435cc34d-ci-103",
+  "image_id": "sha256:1814f8f8973172a79278c63f5b2a93c979bf73bccc8a1c95f6934553d5a269a3",
+  "docker_inspect_id": "sha256:9c663a4121f490d4a03fca7668f44c95dd2fb699666b905e4a67f7db804ad836",
+  "archive_sha256": "795dac6e50ba210f1fe8c3b91d49bb6f7bbb85f711a8f81306b85107b3037baa",
+  "archive_size_bytes": 516985656,
+  "staticfiles_manifest_sha256": "d08fde71f46632aafafebfbe6fe64a2c09d605e5f9f334966cebe372bb664fc7",
+  "backup": "/srv/backups/full-20261219-220236",
+  "backup_verified": true,
+  "backup_verify": {
+   "postgres_tables": 61,
+   "redis_keys": 3534,
+   "rs_keys": 87,
+   "media_entries": 6651,
+   "size": "23M",
+   "restore_check": "newsblur_restore_check_20261219220248_2667376"
+  },
+  "deployed_at_utc": "2026-12-19T14:03:15Z",
+  "migrations": "none",
+  "health": {
+   "live": 200,
+   "ready": 200,
+   "worker": 200
+  }
+ },
+ "redaction_notes": [
+  "No passwords, autologin tokens, provider API keys, private feed URLs, raw exception bodies or raw feed bodies are included in this acceptance JSON.",
+  "Screenshots were captured from an isolated temporary production account; r34probe pk56 and /tmp/r34prod_url were removed before final delivery.",
+  "Production screenshots include public Ars Technica/BBC titles and the temporary account name; they are retained only as round evidence.",
+  "The 390px saved-fulltext screenshot uses the mobile text container; the DOM query against the desktop container returned null, but the image shows the article and loaded image."
+ ],
+ "known_gaps": [
+  "No paid AI generation was run; selected-scope worker input was validated with mocked models, not a provider bill (R34-011).",
+  "10m29s observation was idle; prepare-time peak/queue latency was not sampled (R34-012).",
+  "Dark mode, keyboard-only, 200% zoom and saved-digest links were not fully rerun (R34-013).",
+  "Production probe had no briefs/research history; scrolling was verified on a local 25-row fixture (R34-014).",
+  "Real CONNECT proxy profile remains unconfigured in production (R34-015).",
+  "Production digest selected scope was exercised with 3 of 268 stories, not a paid generation.",
+  "Grid full-text article at 390px was not separately captured; classic/split 1440/390 and grid selection 1440 were verified (R34-016)."
+ ]
+}

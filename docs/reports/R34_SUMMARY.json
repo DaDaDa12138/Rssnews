@@ -1,0 +1,362 @@
+{
+ "repo_checked_at": "2026-12-19T14:21:00Z",
+ "generated_at_utc": "2026-12-19T14:24:00Z",
+ "remote_main_sha": "48ee4aa8d781cb573882f566083cc196435cc34d",
+ "previous_runtime_sha": "d2f26c31758dbae067fc5060cc054b9304995044",
+ "baseline_code_sha": "fe019c7",
+ "release_version": "0.34.0",
+ "runtime_sha": "48ee4aa8d781cb573882f566083cc196435cc34d",
+ "runtime_tree": "63be2e65dc950eb6486b37742bd085f1703f9acb",
+ "image": "rssnews/web:48ee4aa8d781cb573882f566083cc196435cc34d-ci-103",
+ "image_id": "sha256:1814f8f8973172a79278c63f5b2a93c979bf73bccc8a1c95f6934553d5a269a3",
+ "docker_inspect_id": "sha256:9c663a4121f490d4a03fca7668f44c95dd2fb699666b905e4a67f7db804ad836",
+ "container_id": "12a0fa947b147a085e411bd7d1eadedb35726ea3189cef9aea9b415cff6740db",
+ "archive_sha256": "795dac6e50ba210f1fe8c3b91d49bb6f7bbb85f711a8f81306b85107b3037baa",
+ "archive_size_bytes": 516985656,
+ "archive_size_note": "compressed image archive for ci-103; artifact rssnews-web-48ee4aa...-ci-103",
+ "static_manifest": "d08fde71f46632aafafebfbe6fe64a2c09d605e5f9f334966cebe372bb664fc7",
+ "image_workflow": {
+  "run": 50495643878,
+  "result": "success",
+  "artifact": "rssnews-web-48ee4aa8d781cb573882f566083cc196435cc34d-ci-103",
+  "size_bytes": 516985656
+ },
+ "backup": {
+  "path": "/srv/backups/full-20261219-220236",
+  "verified": true,
+  "postgres_restore": "PASS",
+  "postgres_tables": 61,
+  "redis_keys": 3534,
+  "redis_rs_keys": 87,
+  "media_entries": 6651,
+  "media_size": "23M",
+  "restore_check_db": "newsblur_restore_check_20261219220248_2667376"
+ },
+ "deployed_at_utc": "2026-12-19T14:03:15Z",
+ "migration": "none",
+ "health": {
+  "live": 200,
+  "ready": 200,
+  "worker": 200,
+  "container": "healthy",
+  "app_version": "0.34.0",
+  "last_good_tag": "48ee4aa8d781cb573882f566083cc196435cc34d-ci-103",
+  "previous_last_good_tag": "8a53d8ca8e75007112cb05eab30c13d27e803d43-ci-102"
+ },
+ "observation": {
+  "window_minutes": "10m29s; 20 samples every 30s, 2026-12-19T14:09:54Z..14:20:23Z",
+  "production_fault_injection": "not run",
+  "paid_ai_probe_calls": 0,
+  "host_after": "host used max 3414/5931 MiB, available min 2517 MiB, disk free min 41044 MB (57% used); newsblur_web mem 362.7-367.4 MiB / 1 GiB, CPU max 8.08%, health all 200",
+  "peak_resources": "idle window only; prepare-time peak NOT_MEASURED"
+ },
+ "release": {
+  "tag": "v0.34.0",
+  "name": "v0.34.0 — 阅读器全文准备与显式摘要范围",
+  "publishedAt": "2026-12-19T14:22:25Z",
+  "targetCommitish": "48ee4aa8d781cb573882f566083cc196435cc34d",
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.34.0",
+  "tag_remote_sha": "48ee4aa8d781cb573882f566083cc196435cc34d"
+ },
+ "changes": [
+  {
+   "area": "A",
+   "title": "Reader full-text selection and shared jobs",
+   "commits": [
+    "28cdc64",
+    "fe8ffa9",
+    "5937657",
+    "af8403e",
+    "48ee4aa"
+   ],
+   "summary": "1-10 story selection in classic/grid; shared job panel; atomic lease; terminal per-item statuses; cached_only; split/classic open; image alt/lazy; lighter article header and 70ch measure."
+  },
+  {
+   "area": "B",
+   "title": "Explicit digest scope all vs selected",
+   "commits": [
+    "28cdc64",
+    "0bec97a",
+    "e1ded74"
+   ],
+   "summary": "scope all|selected bound to manifest/token/cache/worker/coverage/history; independent scope selection vs max-10 fulltext preparation; 130-full and 7-selected worker tests; estimate consistency."
+  },
+  {
+   "area": "C",
+   "title": "Mobile digest, health copy and history/fold verification",
+   "commits": [
+    "07d4153",
+    "8a53d8c",
+    "af8403e"
+   ],
+   "summary": "mobile source picker collapses to count and expands on demand; preview card own scroll; desktop digest list above fold; raw body_too_large removed; briefs/research history verified locally."
+  }
+ ],
+ "production_checks": [
+  {
+   "id": "deploy",
+   "result": "PASS",
+   "observed": "release.sh push + deploy ci-103 exit 0; no migrations"
+  },
+  {
+   "id": "backup_restore",
+   "result": "PASS",
+   "observed": "backup full-20261219-220236; 61 tables, 3534 redis keys/87 rs, 6651 media entries; restore check PASS"
+  },
+  {
+   "id": "health",
+   "result": "PASS",
+   "observed": "live/ready/worker 200 with Host header; APP_VERSION 0.34.0"
+  },
+  {
+   "id": "reader_selection",
+   "result": "PASS",
+   "observed": "12 feed1 cards, 5 enabled/7 cached-disabled; classic toolbar selection, no grid open/read; bar 0/10"
+  },
+  {
+   "id": "grid_selection",
+   "result": "PASS",
+   "observed": "grid layout selection mode, bar 1/10; grid overlay not opened"
+  },
+  {
+   "id": "job_saved",
+   "result": "PASS",
+   "observed": "initial 2-story job 2/2 saved: Mom sues 2156 chars/8 paragraphs/1 image, Starship 2107/6; later State Department 1/1 saved, 5 paragraphs"
+  },
+  {
+   "id": "job_cached",
+   "result": "PASS",
+   "observed": "job 5ygOJsfbNC6WLnWL item status existing_fulltext / already_cached; panel summary 已完成 1/1 · 已保存 1 篇; no new fetch"
+  },
+  {
+   "id": "open_saved_fulltext",
+   "result": "PASS",
+   "observed": "split text view, textSame/textDetail/hasOrig true, status 已保存全文 · 8 段 · 12/19/2026; 390 screenshot shows article and image"
+  },
+  {
+   "id": "image_alt",
+   "result": "PASS",
+   "observed": "text-pane image alt='', loading=lazy, natural 1152x648 after ci-103 root fix"
+  },
+  {
+   "id": "digest_all",
+   "result": "PASS",
+   "observed": "268 matched, 25 rows, listTop 833.75px, firstTop 867.34px < 900px; scope buttons 全部匹配（268）/仅所选（0）"
+  },
+  {
+   "id": "digest_selected",
+   "result": "PASS",
+   "observed": "selected 3 -> 3 rows, 1 source, 3/3 readable, 0 skipped, 3 articles/1651 chars/1 model call; no AI generation"
+  },
+  {
+   "id": "mobile_digest",
+   "result": "PASS",
+   "observed": "390px: collapsed 4 个订阅源 · 268 篇, picker display none; expanded flex max-height 464.2px; card 356x764 overflow auto; main 1082/591"
+  },
+  {
+   "id": "health_translation",
+   "result": "PASS",
+   "observed": "Ars row shows 响应体过大，无法验证; raw body_too_large absent; R33-014 closed"
+  },
+  {
+   "id": "local_history",
+   "result": "PARTIAL",
+   "observed": "local fixture 25 briefs + 25 research rows, 390 scroll/detail verified; production probe had no history"
+  },
+  {
+   "id": "desktop_fold",
+   "result": "PASS",
+   "observed": "local first row 867.34px < 900; production listTop 833.75px"
+  },
+  {
+   "id": "cleanup",
+   "result": "PASS",
+   "observed": "r34probe pk56 removed (4 subscriptions, 1 profile, 1 user); active counts feed6=1/31=1/35=1, feed1/7=0; /tmp/r34prod_url deleted"
+  },
+  {
+   "id": "db_final",
+   "result": "PASS",
+   "observed": "users 2/feeds 44/stories 5241/subs 37/starred 10/digests 33/AI 545/4328954; 3 new fulltexts kept"
+  },
+  {
+   "id": "observation",
+   "result": "PARTIAL",
+   "observed": "20 samples/10m29s idle: web mem 362.7-367.4 MiB, CPU max 8.08%, host used max 3414/5931, health all 200; prepare peak not sampled"
+  }
+ ],
+ "tests": {
+  "django_ci": {
+   "run": 50495171118,
+   "result": "success",
+   "tests": 1191,
+   "seconds": 208.366
+  },
+  "deploy_scripts_ci": {
+   "run": 50495171118,
+   "result": "success",
+   "tests": 28,
+   "seconds": 14.581
+  },
+  "r34_tests": {
+   "result": "OK",
+   "tests": 13,
+   "note": "apps/reader/tests_r34.py"
+  },
+  "css_tests": {
+   "result": "OK",
+   "tests": 10,
+   "note": "apps/reader/tests_css.py"
+  },
+  "focused_local_earlier": {
+   "result": "OK",
+   "tests": 169,
+   "seconds": 37.456,
+   "note": "ran before final two worker tests; final r34 tests 13/13 and CSS 10/10 passed separately; CI covers final runtime"
+  },
+  "release_image": {
+   "run": 50495643878,
+   "result": "success",
+   "artifact": "rssnews-web-48ee4aa8d781cb573882f566083cc196435cc34d-ci-103"
+  }
+ },
+ "product": {
+  "acceptance": "docs/reports/R34_PRODUCT_ACCEPTANCE.json",
+  "gates": {
+   "R34-A-SELECTION": "PASS",
+   "R34-A-JOB-PANEL": "PASS",
+   "R34-A-TERMINAL-STATES": "PASS",
+   "R34-A-OPEN-SAVED-FULLTEXT": "PASS",
+   "R34-A-IMAGES": "PASS (alt/lazy verified; failed-image CSS present, no failed production image observed)",
+   "R34-B-SCOPE": "PASS",
+   "R34-B-WORKER-INPUT": "PASS (mock worker 130 all vs 7 selected)",
+   "R34-B-ESTIMATE": "PASS",
+   "R34-C-MOBILE": "PASS",
+   "R34-C-DESKTOP-FOLD": "PASS",
+   "R34-C-BODY-TOO-LARGE": "PASS",
+   "R34-C-HISTORY": "PARTIAL (local fixture only; production probe had no history)",
+   "R34-REGRESSION": "PASS (1191 CI; 13 r34 + 10 CSS local)",
+   "R34-RELEASE": "PASS",
+   "R34-PAID-AI": "NOT_RUN (paid probe 0)",
+   "R34-OBSERVATION": "PARTIAL (10m29s idle; prepare peak not measured)",
+   "R34-A11Y-MATRIX": "NOT_RETESTED (dark/keyboard/200% zoom/saved-digest)",
+   "R34-CONNECT": "BLOCKED_CONFIG (no real CONNECT profile)",
+   "R34-A-GRID-390": "PARTIAL (grid selection 1440 + local grid measure; no separate 390 grid article capture)"
+  }
+ },
+ "root_cause": "R34 closes the gap between the reader and the full-text job API: the plain form payload was dropped, lease/rate checks were non-atomic, and worker branches skipped terminal updates; saved full text was not revealed when opening a job item in classic or split layouts, and cached-only paths could fetch a publisher. Digest preview had no explicit all-vs-selected scope identity, so the UI list, manifest, cache, worker input and coverage could diverge. Mobile reused the desktop source picker, the desktop digest list began below the fold, raw probe codes leaked into the health row, and split-text image normalization missed a root-level content container. R34 fixes these at the API contract, worker, reader UI and CSS layers.",
+ "findings": {
+  "total": 384,
+  "r33_preserved": 368,
+  "new_r34": 16,
+  "new_statuses": {
+   "VERIFIED_CLOSED": 10,
+   "BLOCKED_AUTH": 1,
+   "PARTIAL": 3,
+   "NOT_RETESTED": 1,
+   "BLOCKED_CONFIG": 1
+  },
+  "r33_014_closed": true,
+  "path": "docs/reports/R34_FINDINGS.json",
+  "r33_identical": 367,
+  "r33_updated_with_history": [
+   "R33-014"
+  ]
+ },
+ "blocked": [
+  {
+   "finding": "R34-011",
+   "status": "BLOCKED_AUTH",
+   "detail": "paid AI probe 0; selected-scope worker input validated with mocked models, no provider bill"
+  },
+  {
+   "finding": "R34-012",
+   "status": "PARTIAL",
+   "detail": "10m29s idle observation; prepare-time peak and queue latency not sampled"
+  },
+  {
+   "finding": "R34-013",
+   "status": "NOT_RETESTED",
+   "detail": "dark mode, keyboard-only, 200% zoom, saved-digest links not fully rerun"
+  },
+  {
+   "finding": "R34-014",
+   "status": "PARTIAL",
+   "detail": "production probe had no briefs/research history; local fixture 25 rows each verified scrolling/detail"
+  },
+  {
+   "finding": "R34-015",
+   "status": "BLOCKED_CONFIG",
+   "detail": "no real CONNECT proxy profile configured in production"
+  },
+  {
+   "finding": "R34-016",
+   "status": "PARTIAL",
+   "detail": "no separate 390px grid saved-fulltext screenshot; classic/split 1440/390 and grid selection 1440 verified"
+  }
+ ],
+ "budget": {
+  "paid_ai_probe_calls": 0,
+  "ai_provider_attempts_before": 545,
+  "ai_provider_attempts_after": 545,
+  "ai_tokens_before": 4328954,
+  "ai_tokens_after": 4328954,
+  "note": "AIProviderAttempt ledger unchanged before/after; no paid provider call in local or production R34 verification"
+ },
+ "cleanup": {
+  "deleted_account": "r34probe (pk56)",
+  "removed_subscriptions": 4,
+  "removed_folders": 0,
+  "removed_profiles": 1,
+  "removed_users": 1,
+  "restored_active_counts": {
+   "1": 0,
+   "6": 1,
+   "7": 0,
+   "31": 1,
+   "35": 1
+  },
+  "saved_fulltexts_kept": [
+   "1:153fb1",
+   "1:1292f1",
+   "1:89e6da"
+  ],
+  "autologin_file_deleted": "/tmp/r34prod_url",
+  "playwright_sessions_closed": [
+   "r34",
+   "r34prod"
+  ],
+  "local_test_stack": "stopped; rssnews_test-* containers and volumes removed",
+  "temporary_cache_keys_cleared": true
+ },
+ "final_db": {
+  "users": 2,
+  "feeds": 44,
+  "stories": 5241,
+  "subscriptions": 37,
+  "starred": 10,
+  "digests": 33,
+  "ai_provider_attempts": 545,
+  "ai_tokens": 4328954,
+  "probe_absent": true
+ },
+ "docs": {
+  "development_report": "docs/reports/R34_DEVELOPMENT_REPORT.md",
+  "design_system": "docs/reports/R34_DESIGN_SYSTEM.md",
+  "summary": "docs/reports/R34_SUMMARY.json",
+  "findings": "docs/reports/R34_FINDINGS.json",
+  "acceptance": "docs/reports/R34_PRODUCT_ACCEPTANCE.json",
+  "evidence_zip": "docs/reports/R34_EVIDENCE.zip",
+  "ui_evidence_zip": "docs/reports/R34_UI_EVIDENCE.zip",
+  "archive_manifest": "docs/reports/R34_ARCHIVE_MANIFEST.json"
+ },
+ "deliverables": [
+  "docs/reports/R34_DEVELOPMENT_REPORT.md",
+  "docs/reports/R34_SUMMARY.json",
+  "docs/reports/R34_FINDINGS.json",
+  "docs/reports/R34_DESIGN_SYSTEM.md",
+  "docs/reports/R34_PRODUCT_ACCEPTANCE.json",
+  "docs/reports/R34_EVIDENCE.zip",
+  "docs/reports/R34_UI_EVIDENCE.zip",
+  "docs/reports/R34_ARCHIVE_MANIFEST.json"
+ ]
+}

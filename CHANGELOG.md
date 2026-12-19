@@ -9,12 +9,17 @@
 - 阅读排版与图片：文章头部减轻灰色块、标题字号收敛，正文行宽使用 70ch（窄/标准/宽 60/70/75ch）；全文 HTML 的图片补齐空 alt、懒加载与加载失败占位，保留原有图片、图注、引文、列表、代码与表格结构。
 - 摘要显式范围：摘要请求新增 `scope=all|selected`，selected 必须提供 matched 文章哈希，后端校验非空/属于当前匹配集后再过滤；scope 与哈希进入 manifest、预览 token/指纹、缓存 key、worker 输入与历史 options，`all matched N` 与 `only selected M` 不会复用同一份结果。预览清单、coverage、估算与实际 worker 输入使用同一批选中文章；新增 130 篇全量 vs 7 篇所选的隔离 mock-worker 测试。
 - 摘要估算与移动端：估算覆盖 fast/standard/detailed、all/selected 与 CJK 输入；预览默认把清单放在估算/说明之前，移动端把来源选择折叠为「N 个订阅源 · M 篇」，预览卡片独立滚动、底部操作可到达；健康详情不再直接显示 `body_too_large` 等内部原因码。
-- 版本与测试：APP_VERSION 更新为 0.34.0-dev；R34 新增全文 payload/lease/终态/旧 worker 测试、摘要 scope 与 130/7 worker 测试、三档估算与 CJK 测试。
+- 版本与测试：APP_VERSION 更新为 0.34.0；R34 新增全文 payload/lease/终态/旧 worker 测试、摘要 scope 与 130/7 worker 测试、三档估算与 CJK 测试；`apps.reader.tests_r34` 13 tests、`tests_css` 10 tests 通过。
 
 ### 验证与限制
 
-- 待最终 CI、镜像构建与生产部署后补充真实 run、镜像、备份与观测数据。
-- 已知边界：付费 AI 生成探测为 0；生产仅验证显式全文准备与零调用预览；未配置真实 CONNECT profile；暗色/键盘/200% zoom/briefs/research 未全量重跑。
+- 最终 CI：run **50495171118** 成功，Django **1191 tests in 208.366s OK**；部署脚本 28 tests 14.581s OK。镜像 workflow **50495643878** → `rssnews/web:48ee4aa8d781cb573882f566083cc196435cc34d-ci-103`；runtime `48ee4aa8d781cb573882f566083cc196435cc34d`，static manifest `d08fde71f46632aafafebfbe6fe64a2c09d605e5f9f334966cebe372bb664fc7`，归档 SHA256 `795dac6e50ba210f1fe8c3b91d49bb6f7bbb85f711a8f81306b85107b3037baa`。
+- 生产部署：通过 `deploy/release.sh push/deploy` 部署 ci-103；全量备份 `/srv/backups/full-20261219-220236` 隔离恢复校验 PASS（PostgreSQL 61 表、Redis 3534 keys、media 6651 entries/23M）；无迁移；`/_health/live`、`ready`、`worker` 均 200，容器 healthy，APP_VERSION 0.34.0。
+- 生产真实浏览器（隔离临时账号 `r34probe` pk56，验证后已删除）：经典/网格选择 1–10 篇不打开文章、不标记已读；全文任务 2/2 与 1/1 保存成功，逐篇显示字符/段落/图片候选，刷新后恢复最近任务；同一篇已缓存全文命中 `existing_fulltext`（`already_cached`），未重复抓取；split 文本视图打开已保存全文，`view=text`、状态「已保存全文 · 8 段」，图片 alt 为空、懒加载、1152×648 加载完成；摘要全部 268 篇首行在 1440×900 首屏，仅所选 3 篇显示 3 行/3 可读/0 跳过/1651 字符/1 次调用，无付费生成；390px 来源选择折叠为「4 个订阅源 · 268 篇」、展开可滚动，预览卡片独立滚动；健康原因显示「响应体过大，无法验证」，原始 `body_too_large` 不再出现。
+- AI 账本保持 **545 attempts / 4,328,954 tokens**，digests 33；R34 付费 AI 探测 0，未生成摘要。
+- 清理后生产数据：users 2 / feeds 44 / stories 5241 / subscriptions 37 / starred 10 / digests 33；feed6/31/35 active=1，feed1/7 active=0；临时账号、Profile、4 条订阅与 autologin 已删除；3 篇新公开全文保留；本地隔离测试栈与浏览器会话已关闭。
+- 10 分钟观察：20 个样本、10m29s；web 内存 362.7–367.4 MiB / 1 GiB，CPU 峰值 8.08%；宿主 used 最大 3414/5931 MiB、avail 最小 2517 MiB、disk free 最小 41044 MB（57% used）；health 全 200；prepare 期间峰值未采样（NOT_MEASURED）。
+- 已知限制：付费 AI 生成探测为 0（R34-011）；生产未配置真实 CONNECT profile（R34-015）；生产隔离账号无 briefs/research 历史，滚动在本地 25 行夹具验证（R34-014）；10 分钟观察为空闲数据，prepare 峰值未采样（R34-012）；暗色/键盘/200% zoom/saved-digest 链接未全量重跑（R34-013）；网格阅读器 390px 已保存全文未单独截图（R34-016）。
 
 ## v0.33.0 — 订阅源恢复、已缓存全文与更准确的摘要预览（2026-12-19）
 

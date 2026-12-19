@@ -1,6 +1,6 @@
 {
   "round": "R35",
-  "generated_at_utc": "2026-12-19T17:10:00Z",
+  "generated_at_utc": "2026-12-19T17:11:28Z",
   "version": "0.35.0",
   "runtime_commit": "4fc009503df0335bf91dcbf31483f3838fc8f048",
   "runtime_tree": "42d2188f2ef59de9b7c122eace8501833904af29",
@@ -18,13 +18,13 @@
     {
       "path": "docs/reports/R35_DEVELOPMENT_REPORT.md",
       "bytes": 12596,
-      "sha256": "ff10b15bcbdb2afae3efb8898b6d78741bb63075a61b152254718efc94a2837a",
+      "sha256": "479e836aca78bed8d15737b60ad42c450bbf9a697c96c3fe2d2fb863aeb136de",
       "role": "human report: A/B/C before→after→evidence→status, real T1/T2/T3, root cause, tests, release identity, limits"
     },
     {
       "path": "docs/reports/R35_SUMMARY.json",
       "bytes": 11155,
-      "sha256": "c0d38171e51aa69e6cde3b14bb34989021d024b866a60ad53b1e8e7190a430b9",
+      "sha256": "228ebd93537debfa26b753fecd61f530e4232d52d05e38ac8a549039ed46579d",
       "role": "machine-readable release identity, changes, production checks, tests, budget, cleanup, health, observation"
     },
     {
@@ -41,14 +41,14 @@
     },
     {
       "path": "docs/reports/R35_PRODUCT_ACCEPTANCE.json",
-      "bytes": 21398,
-      "sha256": "c560f18322946b7fd558ee9fbcb1cde06f389b1abebf449954dbb1b512a2632a",
+      "bytes": 21472,
+      "sha256": "d9ecddd28dfa521e8e03b59f1161d19cb459360be47236f81d605c16c1165798",
       "role": "gate/role/env/data_kind/production action/viewport/time/before-after/evidence, real AI table, budget, gaps"
     },
     {
       "path": "docs/reports/R35_EVIDENCE.zip",
-      "bytes": 249170,
-      "sha256": "074b8845761ac7f8982fc630b6e60bc1d444d49314d7cadcdde8a62643d7b9c4",
+      "bytes": 249242,
+      "sha256": "4555a996b9fac81f074ff1da2bd7a7aa26a6dc0c13389bf9db42d9613334dc88",
       "role": "sanitized evidence pack: docs snapshots, code diff, logs, release identity"
     },
     {
@@ -187,8 +187,8 @@
   "zips": {
     "evidence": {
       "path": "docs/reports/R35_EVIDENCE.zip",
-      "bytes": 249170,
-      "sha256": "074b8845761ac7f8982fc630b6e60bc1d444d49314d7cadcdde8a62643d7b9c4",
+      "bytes": 249242,
+      "sha256": "4555a996b9fac81f074ff1da2bd7a7aa26a6dc0c13389bf9db42d9613334dc88",
       "entries": 32,
       "bad_member": null
     },
@@ -324,7 +324,7 @@
     "final_db": {
       "users": 2,
       "feeds": 44,
-      "stories": 5236,
+      "stories": 5240,
       "subscriptions": 37,
       "starred": 10,
       "digests": 33,

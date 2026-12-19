@@ -17,7 +17,7 @@
 - 结果工作区与范围：本地跨页所选 7、历史缺口预览 130 匹配且零 AI；生产所选 6 仅发送 6、T2 gap preview 仅提示 40 篇（input 5,567/total 13,567，账本不变）；`apps.reader.tests_r35` 8/8，r34+css 23/23；非法 scope 在任务/provider 前失败关闭。
 - 移动与全文：生产 390 网格打开已保存 1:153fb1（缓存任务 -> 在阅读器中打开）为 1900 字/8 段/图片 1152×648，网格阅读器滚动 1398/2193/795 到底并可返回 122 卡片；真实新全文任务 `OOUhMq47v7AjWSho`（1:4d8bcf）queue 5.1ms/worker 466.1ms、2438 字/5 段/1 图；本地坏图显示「图片加载失败/重试图片」，partial 任务显示「部分完成 2/2 · 已阻止 2 篇」。
 - 10 分钟正常观察：20 个样本、10m03s（16:55:27Z–17:05:30Z）；web 内存 368.4–373.0 MiB，正常 CPU 0.25–0.60%（16:58:39Z 的 74.92% 为运维审计命令，排除）；宿主 used max 3224/5931 MiB、avail min 2707 MiB、disk avail min 39371 MB（59%）；health 探测 301（无 Host 头，部署带 Host 校验 200）。prepare 采样 120 点，任务时点 web 19.85% CPU/368.4 MiB（审计峰值已排除）。
-- 清理后生产数据：users 2 / feeds 44 / stories 5236 / subscriptions 37 / starred 10 / digests 33 / attempts 552 / tokens 4,406,260；`r35probe`（pk57）及 2 订阅、3 digests、autologin 删除，保留新增公开全文 1:4d8bcf（R34 的 3 篇也在）。
+- 最终生产数据：users 2 / feeds 44 / stories 5240（清理时 5236，后台刷新 +4）/ subscriptions 37 / starred 10 / digests 33 / attempts 552 / tokens 4,406,260；`r35probe`（pk57）及 2 订阅、3 digests、autologin 删除，保留新增公开全文 1:4d8bcf（R34 的 3 篇也在）。
 - 已知限制：T2 40 条缺口保持 OPEN（R35-004，预算/任务上限不重试）；390 网格首开显示 RSS 预览、需任务面板打开缓存全文（R35-005 OPEN）；T1/T2 生成时 host 峰值未独立采样（R35-006 PARTIAL）；200% zoom 未验证（R34-013 PARTIAL）；R34-015 保持 BLOCKED_CONFIG；provider 余额/货币 UNKNOWN。
 
 ## v0.34.0 — 阅读器显式全文工作流与摘要范围绑定（2026-12-19）

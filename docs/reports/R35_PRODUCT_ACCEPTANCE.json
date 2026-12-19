@@ -240,7 +240,7 @@
       "data_kind": "real_public",
       "entry": "final cleanup and observation",
       "action": "删除 r35probe，保留公开全文与账本，采集资源",
-      "observed": "users 2/feeds44/stories5236/subs37/digests33/attempts552/tokens4406260；r35probe absent；health 200",
+      "observed": "cleanup 时 users 2/feeds44/stories5236/subs37/digests33/attempts552/tokens4406260；最终复核（后台刷新后）stories5240，其余不变；r35probe absent；health 200",
       "evidence": "r35-evidence/logs/prod-cleanup.txt",
       "result": "PASS"
     }
@@ -303,7 +303,7 @@
       "evidence": "prod-cleanup.txt"
     },
     {
-      "check": "production probe absent; users 2; subscriptions 37; starred 10; stories 5236",
+      "check": "production probe absent; users 2; subscriptions 37; starred 10; stories 5240",
       "result": "PASS",
       "evidence": "prod-cleanup.txt"
     }

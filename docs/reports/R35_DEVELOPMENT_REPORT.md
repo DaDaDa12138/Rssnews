@@ -64,7 +64,7 @@
 - 测试：`apps.reader.tests_r35` 8/8；`apps.reader.tests_r34` + `tests_css` 先前 23/23；CI `50509552644` 成功：1,199 Django tests（162.568s）、deploy 28 tests（9.414s）、compose 20s。
 - 镜像：workflow `50510084922`（编号 107）成功，commit `4fc0095`；artifact `rssnews-web-4fc0095...-ci-107`，archive SHA256 `6e6b72c1c4616205cdac3579826256e994947f1a809a196cb6ad59504c4b8826`，static manifest `bfaad134b3444993d842cec157d02ba7da9503337a398f174a64556e1e404028`，image_id `sha256:f2025993f00a7f5aaae71406007c4ba9ed2a1a92df95d665898c9b0242902567`，tree `42d2188f2ef59de9b7c122eace8501833904af29`。
 - 部署：`deploy/release.sh deploy 4fc0095...-ci-107`；完整备份 `/srv/backups/full-20261220-002617`（23M，PostgreSQL 61 表、Redis 3483/87、media 6651；恢复校验 PASS）；APP_VERSION `0.35.0`；health live/ready/worker 200；当前 last-good `ci-107`，前一 `ci-106`。
-- 生产最终 DB：users 2、feeds 44、stories 5236、subscriptions 37、starred 10、digests 33、AIProviderAttempt 552、token 4,406,260；`r35probe` pk57 已清理，`/tmp/r35prod_url` 删除；保留 1 条新公开全文 1:4d8bcf（R34 的 3 条也在，未删），公开全文总量仍在上限内。
+- 生产最终 DB：users 2、feeds 44、stories 5240、subscriptions 37、starred 10、digests 33、AIProviderAttempt 552、token 4,406,260；`r35probe` pk57 已清理，`/tmp/r35prod_url` 删除；保留 1 条新公开全文 1:4d8bcf（R34 的 3 条也在，未删），公开全文总量仍在上限内。
 
 ## 5. 遗留风险与未完成项
 

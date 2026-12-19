@@ -9,7 +9,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -240,3 +240,14 @@ class DigestFeedIdsR35Tests(TestCase):
         self.assertEqual(data["coverage"]["listed"], 2)
         self.assertEqual(data["coverage"]["eligible"], 1)
         self.assertEqual(data["coverage"]["not_requested"], 1)
+
+
+class DigestPromptContractR35Tests(SimpleTestCase):
+    def test_full_digest_prompt_puts_items_first(self):
+        single = ai_summary.full_digest_system_prompt("standard")
+        chunk = ai_summary.full_digest_system_prompt("standard", chunk=True)
+        for prompt in (single, chunk):
+            self.assertIn("CRITICAL", prompt)
+            self.assertIn('"items"', prompt)
+            self.assertLess(prompt.index('"items"'), prompt.index('"overview"') if '"overview"' in prompt else prompt.index('"notes"'))
+            self.assertIn("mandatory", prompt)

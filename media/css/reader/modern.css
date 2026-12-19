@@ -12008,6 +12008,19 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
     }
 }
 
+/* R34: desktop preview keeps the article list within the first viewport. */
+@media (min-width: 1101px) {
+    .NB-digest-preview-card { padding-top: 10px; }
+    .NB-digest-preview-items { padding-top: 8px; gap: 8px; }
+    .NB-digest-preview-head { margin-bottom: var(--nb-space-2); }
+    .NB-digest-preview-stats {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--nb-space-2) var(--nb-space-3);
+        margin-bottom: var(--nb-space-3);
+        padding: var(--nb-space-2) 0;
+    }
+}
+
 /* R34: mobile preview keeps its own scroll so pagination and actions stay reachable. */
 @media (max-width: 620px) {
     .NB-digest-main { overflow-y: auto; -webkit-overflow-scrolling: touch; }

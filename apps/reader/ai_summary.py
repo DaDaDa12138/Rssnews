@@ -1208,12 +1208,13 @@ def full_digest_system_prompt(depth, merge=False, chunk=False):
         return (
             "You compress a batch of stories from one source for a reader's digest. "
             "Return ONLY one JSON object, no markdown or prose, in this shape: "
-            '{"notes":"facts, numbers and names the merge can cite, with [[#id]] markers",'
-            '"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}]}. '
-            "Every bracketed input id in this batch must appear exactly once in items; "
-            "never invent ids. Each item summary must state what this article says, not "
-            "repeat its headline, preserve specific entities as [[entity]] markup, and "
-            "contain no citation markers. Keep notes concise and factual."
+            '{"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}],'
+            '"notes":"facts, numbers and names the merge can cite, with [[#id]] markers"}. '
+            "CRITICAL: items is mandatory, must be the first key and must contain exactly one "
+            "object for every bracketed input id in this batch; never omit items and never invent ids. "
+            "Each item summary must state what this article says, not repeat its headline, "
+            "preserve specific entities as [[entity]] markup, and contain no citation markers. "
+            "Keep notes concise and factual."
         )
     if merge:
         return (
@@ -1229,14 +1230,15 @@ def full_digest_system_prompt(depth, merge=False, chunk=False):
     return (
         f"You write a{detail} full-coverage digest of the articles in this window. "
         "Return ONLY one JSON object, no markdown or prose, in this shape: "
-        '{"overview":"one short paragraph", "themes":[{"label":"topic",'
-        '"text":"one concrete factual sentence","sources":["input-id"]}],'
-        '"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}]}. '
-        "Every bracketed input id in the prompt must appear exactly once in items; never "
-        "omit or invent an id. Never compress several articles into one item. Item summaries "
-        "must describe that specific article and must not repeat the headline. Themes must "
-        "cover the material, with no fixed eight-line cap, and cite only input ids. Mark "
-        "specific people, organisations and digit-bearing amounts as [[entity]]."
+        '{"items":[{"id":"input-id","summary":"one or two plain sentences for this article"}],'
+        '"overview":"one short paragraph", "themes":[{"label":"topic",'
+        '"text":"one concrete factual sentence","sources":["input-id"]}]}. '
+        "CRITICAL: items is mandatory, must be the first key and must be non-empty; include "
+        "exactly one object for every bracketed input id in the prompt. Never omit items and "
+        "never invent or compress several ids into one item. Item summaries must describe that "
+        "specific article and must not repeat the headline. Themes must cover the material, "
+        "with no fixed eight-line cap, and cite only input ids. Mark specific people, "
+        "organisations and digit-bearing amounts as [[entity]]."
     )
 
 

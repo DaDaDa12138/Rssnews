@@ -43,8 +43,8 @@ def _probe_rows(feed_ids):
     }
 
 
-def _latest_story_hashes(feed_ids):
-    """One row per feed for the newest story, so details can open a real sample."""
+def _latest_stories(feed_ids):
+    """One row per feed for the newest story: hash for a link, date for freshness."""
     if not feed_ids:
         return {}
     try:
@@ -53,15 +53,23 @@ def _latest_story_hashes(feed_ids):
             .exclude(story_hash__isnull=True).exclude(story_hash="")
             .order_by("story_feed_id", "-story_date")
             .distinct("story_feed_id")
-            .values_list("story_feed_id", "story_hash")
+            .values_list("story_feed_id", "story_hash", "story_date")
         )
-        return {feed_id: story_hash for feed_id, story_hash in rows}
+        return {feed_id: (story_hash, story_date) for feed_id, story_hash, story_date in rows}
     except Exception:
         return {}
 
 
-def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None):
-    last_story = feed.last_story_date
+def _latest_story_hashes(feed_ids):
+    return {feed_id: value[0] for feed_id, value in _latest_stories(feed_ids).items()}
+
+
+def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_date=None):
+    # Feed.last_story_date is maintained by historical fetchers and can lag behind
+    # archived stories (for example after an import). Prefer the real newest story
+    # when a feed has never recorded its date, so a populated feed is not called
+    # "no story on record".
+    last_story = feed.last_story_date or latest_date
     last_update = feed.last_update
     days_since_story = (now - last_story).days if last_story else None
     days_since_update = (now - last_update).days if last_update else None
@@ -172,10 +180,10 @@ def feed_health(request):
         "fetched_once", "known_good", "has_feed_exception", "route_profile",
     )
     probes = _probe_rows(feed_ids)
-    latest_hashes = _latest_story_hashes(feed_ids)
+    latest = _latest_stories(feed_ids)
     rows = [
         _row(feed, probes.get(feed.pk), now, stale_after, quiet_after,
-             latest_hashes.get(feed.pk))
+             latest.get(feed.pk, (None, None))[0], latest.get(feed.pk, (None, None))[1])
         for feed in feeds
     ]
 

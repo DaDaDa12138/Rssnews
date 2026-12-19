@@ -6737,11 +6737,13 @@ body.NB-focus-mode .NB-feed-story-content {
 }
 
 .NB-feed-health-row {
+    box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 4px 12px;
     width: 100%;
+    max-width: 100%;
     padding: 10px;
     margin-bottom: 4px;
     border-radius: 8px;
@@ -6783,18 +6785,18 @@ body.NB-focus-mode .NB-feed-story-content {
 }
 
 .NB-feed-health-status-error {
-    border-color: #c0392b;
-    color: #c0392b;
+    border-color: var(--nb-danger);
+    color: var(--nb-danger);
 }
 
 .NB-feed-health-status-quiet {
-    border-color: #b8860b;
-    color: #b8860b;
+    border-color: #B8860B;
+    color: #B8860B;
 }
 
 .NB-feed-health-status-ok {
-    border-color: #2f855a;
-    color: #2f855a;
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
 }
 
 .NB-feed-health-reasons-wrap {

@@ -18,7 +18,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         'click .NB-grid-reader-prev': 'open_previous',
         'click .NB-grid-reader-next': 'open_next',
         'click .NB-grid-reader-content-mode': 'switch_content_mode',
-        'click .NB-grid-reader-content-refresh': 'refresh_fulltext'
+        'click .NB-grid-reader-content-refresh': 'refresh_fulltext',
+        'click .NB-grid-reader-details-toggle': 'toggle_details'
     },
 
     template: _.template('\

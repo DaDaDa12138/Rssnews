@@ -288,7 +288,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     ),
                 $('<span class="NB-feed-health-status">')
                     .addClass('NB-feed-health-status-' + row.status)
-                    .text(this.status_label(row.status)),
+                    .text(self.status_label(row.status)),
                 $('<div class="NB-feed-health-reasons-wrap">').append($reasons)
             );
 
@@ -299,8 +299,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     .attr('title', gettext('Tests the saved route only. Unsaved changes in feed settings are not used.'))
                     .text(gettext('Test saved route')));
             }
-            var fresh = this.test_results ? self.test_results[row.feed_id] : null;
-            $test_row.append($('<span class="NB-feed-health-probe">').text(this.probe_line(row.probe)));
+            var fresh = self.test_results ? self.test_results[row.feed_id] : null;
+            $test_row.append($('<span class="NB-feed-health-probe">').text(self.probe_line(row.probe)));
             if (fresh) {
                 $test_row.append($('<span class="NB-feed-health-fresh-test">').text(fresh));
             }
@@ -315,16 +315,24 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             var route_label = route.mode === 'proxy' ? gettext('Via proxy: ') + (route.profile_name || gettext('saved route'))
                 : (route.mode === 'unavailable' ? gettext('Saved route unavailable') : gettext('Direct'));
             var $details = $('<div class="NB-feed-health-details NB-hidden">');
+            var $actions = $('<div class="NB-feed-health-detail-actions">');
             $details.append(
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Address: ') + (row.feed_address || '')),
                 $('<p class="NB-feed-health-detail-line">').text(
-                    gettext('RSS fetch: ') + self.status_label(row.status) +
+                    gettext('RSS fetch and parse: ') + self.status_label(row.status) +
                     (row.probe && row.probe.state ? ' · ' + self.probe_line(row.probe) : '')),
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Network route: ') + route_label),
                 $('<p class="NB-feed-health-detail-line">').text(
-                    gettext('Full text and images are checked per article, separately from RSS fetching. Open the latest story in the reader to check them. No extra requests start from this panel.'))
+                    gettext('Full text: not checked in this panel. Open an article and choose Full text to check it.')),
+                $('<p class="NB-feed-health-detail-line">').text(
+                    gettext('Images: not checked in this panel. Open an article to check image loading and its actual reason.')),
+                $('<p class="NB-feed-health-detail-line">').text(
+                    gettext('Next: open the feed to refresh it or edit its address; staff can change the saved route in feed settings. This panel never starts extra fetches or AI requests.'))
             );
-            var $actions = $('<div class="NB-feed-health-detail-actions">');
+            if (route.mode === 'unavailable') {
+                $details.append($('<p class="NB-feed-health-detail-line">').text(
+                    gettext('Ask an administrator to configure or enable a network route for this feed.')));
+            }
             if (row.latest_story_hash) {
                 $actions.append($('<a target="_blank" rel="noopener noreferrer" class="NB-feed-health-check-latest">')
                     .attr('href', '/site/' + row.feed_id + '/?story=' + encodeURIComponent(row.latest_story_hash))

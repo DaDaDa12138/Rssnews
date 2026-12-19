@@ -9309,3 +9309,30 @@ msgstr "偏好设置 %(name)s 必须是以下之一：%(choices)s"
 #: templates/reader/_app_rail.xhtml:44
 msgid "Feed health"
 msgstr "订阅源健康"
+
+
+msgid "Another full-text job is running. Wait for it to finish."
+msgstr "另一个全文任务正在运行，请等待其完成。"
+
+msgid "Select at least one article for this digest."
+msgstr "请至少选择一篇文章用于此摘要。"
+
+msgid "The selected articles changed. Preview again."
+msgstr "所选文章已变化，请重新预览。"
+
+msgid "The story list was sent twice with different values."
+msgstr "文章列表被发送了两次且内容不同。"
+msgid "Select stories for full-text preparation"
+msgstr "选择文章准备全文"
+
+msgid "Full-text jobs"
+msgstr "全文任务"
+
+msgid "Full text"
+msgstr "全文"
+
+msgid "Jobs"
+msgstr "任务"
+
+msgid "Prepare full text"
+msgstr "准备全文"

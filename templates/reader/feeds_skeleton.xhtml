@@ -280,6 +280,14 @@ reader panes. Icons come from media/img/icons/nouns/.
                     <span class="NB-toolbar-layout-toggle-icon" aria-hidden="true"></span>
                 </button>
 
+                <button type="button" class="NB-toolbar-fulltext-prepare" aria-pressed="false"
+                        title="{% trans 'Select stories for full-text preparation' %}"
+                        aria-label="{% trans 'Select stories for full-text preparation' %}">{% trans "Full text" %}</button>
+
+                <button type="button" class="NB-toolbar-fulltext-jobs"
+                        title="{% trans 'Full-text jobs' %}"
+                        aria-label="{% trans 'Full-text jobs' %}">{% trans "Jobs" %}</button>
+
                 <button type="button" class="NB-toolbar-more" aria-label="{% trans 'More actions' %}"
                         aria-haspopup="dialog" aria-expanded="false" aria-controls="NB-mobile-sheet">
                     <span class="NB-toolbar-more-icon" aria-hidden="true">
@@ -351,6 +359,12 @@ reader panes. Icons come from media/img/icons/nouns/.
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="mark-read">
                         <span class="NB-sheet-row-label">{% trans "Mark all as read" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="fulltext-prepare">
+                        <span class="NB-sheet-row-label">{% trans "Prepare full text" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="fulltext-jobs">
+                        <span class="NB-sheet-row-label">{% trans "Full-text jobs" %}</span>
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="events">
                         <span class="NB-sheet-row-label">{% trans "Events" %}</span>

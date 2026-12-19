@@ -224,6 +224,21 @@ def _options(payload, n_feeds=1):
     digest_mode = options.get("digest_mode") or payload.get("digest_mode") or ""
     if digest_mode not in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST):
         digest_mode = ai_summary.DIGEST_MODE_FAST if depth == "fast" else ai_summary.DIGEST_MODE_FULL
+    scope = options.get("scope") or payload.get("scope") or "all"
+    if scope not in ("all", "selected"):
+        scope = "all"
+    selected_story_hashes = []
+    raw_selected = options.get("selected_story_hashes")
+    if raw_selected is None:
+        raw_selected = payload.get("selected_story_hashes")
+    if isinstance(raw_selected, list):
+        for value in raw_selected:
+            if isinstance(value, str) and value.strip():
+                value = value.strip()
+                if value not in selected_story_hashes:
+                    selected_story_hashes.append(value)
+            if len(selected_story_hashes) > 500:
+                break
     return {
         "per_feed": per_feed,
         "max_stories": max_stories,
@@ -234,6 +249,8 @@ def _options(payload, n_feeds=1):
         "language": options.get("language") if isinstance(options.get("language"), str) else "",
         "source_languages": source_languages,
         "source_language": source_languages[0] if len(source_languages) == 1 else "all",
+        "scope": scope,
+        "selected_story_hashes": selected_story_hashes if scope == "selected" else [],
     }
 
 
@@ -532,6 +549,24 @@ def _prepare_digest(request, payload, preview=False):
     scan_stats = {"scanned": 0, "language_excluded": 0, "unread_excluded": 0, "scan_truncated": False}
     raw_groups = collect_groups(request.user.pk, feed_ids, since, until, options, stats=scan_stats)
     all_rows = _coverage_rows(raw_groups)
+    selected_requested = set(options.get("selected_story_hashes") or [])
+    if options.get("scope") == "selected":
+        if not selected_requested:
+            return dict(code=-1, error_code="selected_empty",
+                        message=gettext("Select at least one article for this digest.")), None
+        matched_hashes = {row.get("hash") for row in all_rows}
+        if not selected_requested.issubset(matched_hashes):
+            return dict(code=-1, error_code="selected_changed",
+                        message=gettext("The selected articles changed. Preview again.")), None
+        filtered_groups = []
+        for group in raw_groups:
+            stories = [
+                story for story in (group.get("stories") or [])
+                if (getattr(story, "story_hash", "") or "") in selected_requested
+            ]
+            if stories:
+                filtered_groups.append({**group, "stories": stories})
+        raw_groups = filtered_groups
     groups, content_counts, state = ai_content.classify_selection(raw_groups)
     candidate_readable = sum(len(group.get("stories") or []) for group in groups)
     if options.get("digest_mode") == ai_summary.DIGEST_MODE_FAST:
@@ -545,6 +580,10 @@ def _prepare_digest(request, payload, preview=False):
     }
     for row in all_rows:
         row["selected"] = row["hash"] in selected_hashes
+    coverage_rows = all_rows
+    if options.get("scope") == "selected":
+        coverage_rows = [row for row in all_rows if row["hash"] in selected_requested]
+    options["selected_requested"] = len(selected_requested)
     window_counts = _counts_in_window(feed_ids, since, until)
     content_counts = dict(content_counts)
     matched_unique = len(all_rows)
@@ -560,6 +599,8 @@ def _prepare_digest(request, payload, preview=False):
         "sent": len(selected_hashes),
         "selected": len(selected_hashes),
         "candidate_readable": candidate_readable,
+        "scope": options.get("scope") or "all",
+        "selected_requested": len(selected_requested),
     })
     if fast_limit is not None:
         content_counts["fast_limit"] = fast_limit
@@ -574,7 +615,9 @@ def _prepare_digest(request, payload, preview=False):
         "selected": len(selected_hashes),
         "scan_truncated": bool(content_counts.get("scan_truncated")),
         "fast_limit": fast_limit or 0,
-        "rows": all_rows,
+        "rows": coverage_rows,
+        "scope": options.get("scope") or "all",
+        "selected_requested": len(selected_requested),
     }
     if not groups and not all_rows:
         return dict(

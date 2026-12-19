@@ -437,90 +437,210 @@ def RefreshFeedHealth(feed_id, user_id, job_id):
 FULLTEXT_PREPARE_MAX_ITEMS = 10
 FULLTEXT_PREPARE_SECONDS = 120
 FULLTEXT_PREPARE_JOB_TTL = 1800
+_FULLTEXT_PREPARE_JOB_KEY = "fulltext_prepare_job:%s:%s"
+_FULLTEXT_PREPARE_LEASE_KEY = "fulltext_prepare_running:%s"
+
+
+def _fulltext_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _fulltext_lease_owned(cache, user_id, job_id, lease_token):
+    """A worker may only touch a job while it still owns that job's lease.
+
+    The endpoint uses cache.add() to create this lease. Direct task calls from
+    tests/older deployments pass no token and keep the legacy behaviour.
+    """
+    if not lease_token:
+        return True
+    try:
+        lease = cache.get(_FULLTEXT_PREPARE_LEASE_KEY % user_id)
+    except Exception:
+        return False
+    return (
+        isinstance(lease, dict)
+        and lease.get("job_id") == job_id
+        and lease.get("lease_token") == lease_token
+    )
+
+
+def _release_fulltext_lease(cache, user_id, job_id, lease_token):
+    if not lease_token:
+        return
+    key = _FULLTEXT_PREPARE_LEASE_KEY % user_id
+    try:
+        lease = cache.get(key)
+        if (isinstance(lease, dict) and lease.get("job_id") == job_id
+                and lease.get("lease_token") == lease_token):
+            cache.delete(key)
+    except Exception:
+        pass
 
 
 @app.task(name="prepare-fulltext-batch", ignore_result=True, time_limit=240, soft_time_limit=210)
-def PrepareFulltextBatch(user_id, job_id, story_hashes):
+def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
     """Explicitly fetch cached full text for a small, authorized batch.
 
     The web view only queues this task; the worker re-checks ownership for every
     story. Cached full text is never fetched again here (the user can use the
     article's own Full text refresh for that). At most ten stories run
     sequentially on the normal feed queue, so this cannot turn into a crawler or
-    a second fetch queue.
+    a second fetch queue. Every item reaches a terminal state as it finishes;
+    a done job can still contain blocked, missing, or not_attempted items.
     """
     from django.contrib.auth.models import User
     from django.core.cache import cache
     from apps.reader.models import UserSubscription
     from apps.rss_feeds.models import Feed, MStarredStory, MStory
 
-    job_key = "fulltext_prepare_job:%s:%s" % (user_id, job_id)
+    job_key = _FULLTEXT_PREPARE_JOB_KEY % (user_id, job_id)
     started = time.monotonic()
     hashes = list(dict.fromkeys(story_hashes or []))[:FULLTEXT_PREPARE_MAX_ITEMS]
-    job = {
-        "job_id": job_id,
-        "state": "running",
-        "total": len(hashes),
-        "completed": 0,
-        "items": [
-            {"story_hash": story_hash, "status": "queued", "updated_at": None}
-            for story_hash in hashes
-        ],
-        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-    }
+    now = _fulltext_now()
+
+    try:
+        job = cache.get(job_key)
+    except Exception:
+        return
+    if isinstance(job, dict) and job.get("state") not in ("queued", "running"):
+        return
+
+    if not isinstance(job, dict):
+        job = {
+            "job_id": job_id,
+            "state": "queued",
+            "total": len(hashes),
+            "completed": 0,
+            "items": [
+                {"story_hash": story_hash, "status": "queued", "updated_at": None}
+                for story_hash in hashes
+            ],
+            "created_at": now,
+            "updated_at": now,
+        }
+    else:
+        # A stale worker from an earlier attempt must not overwrite a newer
+        # job or its lease. The job id is unique per submission, and the lease
+        # token catches a retry of the same job with a different worker.
+        if not _fulltext_lease_owned(cache, user_id, job_id, lease_token):
+            return
+        existing_hashes = [item.get("story_hash") for item in job.get("items") or []]
+        if set(existing_hashes) != set(hashes):
+            return
+        job.setdefault("items", [])
+        job["total"] = len(job["items"])
+
+    if lease_token and not _fulltext_lease_owned(cache, user_id, job_id, lease_token):
+        return
 
     def save_job():
-        job["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        job["updated_at"] = _fulltext_now()
         try:
             cache.set(job_key, job, timeout=FULLTEXT_PREPARE_JOB_TTL)
+            return True
         except Exception:
-            pass
+            return False
 
-    save_job()
+    def update_completed():
+        job["completed"] = sum(
+            1 for entry in job.get("items", [])
+            if entry.get("status") not in ("queued", "running")
+        )
+
+    def finish_item(item, status, reason=None, **extra):
+        item.update(status=status, updated_at=_fulltext_now())
+        if reason is not None:
+            item["reason"] = reason
+        elif "reason" in item:
+            item.pop("reason", None)
+        item.update(extra)
+        update_completed()
+        return save_job()
+
+    def finish_unfinished(reason, state="failed", error_code=None):
+        for entry in job.get("items", []):
+            if entry.get("status") in ("queued", "running"):
+                entry.update(status="not_attempted", reason=reason,
+                             updated_at=_fulltext_now())
+        update_completed()
+        job["state"] = state
+        if error_code:
+            job["error_code"] = error_code
+        job["finished_at"] = _fulltext_now()
+        save_job()
+
+    job["state"] = "running"
+    job["started_at"] = job.get("started_at") or _fulltext_now()
+    if not save_job():
+        return
+
     try:
         user = User.objects.filter(pk=user_id).first()
         if user is None:
-            job["state"] = "failed"
-            job["error_code"] = "user_missing"
-            save_job()
+            finish_unfinished("user_missing", error_code="user_missing")
             return
-        for index, story_hash in enumerate(hashes):
-            item = job["items"][index]
+
+        for index, item in enumerate(job.get("items", [])):
+            if lease_token and not _fulltext_lease_owned(cache, user_id, job_id, lease_token):
+                return
             if time.monotonic() - started > FULLTEXT_PREPARE_SECONDS:
-                item.update(status="not_attempted", reason="batch_time_limit", updated_at=job["updated_at"])
+                for remaining in job["items"][index:]:
+                    if remaining.get("status") in ("queued", "running"):
+                        remaining.update(status="not_attempted", reason="batch_time_limit",
+                                         updated_at=_fulltext_now())
+                update_completed()
+                job["state"] = "done"
+                job["error_code"] = "batch_time_limit"
+                job["finished_at"] = _fulltext_now()
+                save_job()
+                return
+            if item.get("status") not in ("queued", "running"):
                 continue
+
+            story_hash = item.get("story_hash")
             try:
                 story, _ = MStory.find_story(story_hash=story_hash)
                 if story is None:
-                    item.update(status="not_attempted", reason="story_missing")
+                    if not finish_item(item, "not_attempted", "story_missing"):
+                        return
                     continue
                 allowed = (
-                    UserSubscription.objects.filter(user_id=user_id, feed_id=story.story_feed_id, active=True).exists()
-                    or MStarredStory.objects.filter(user_id=user_id, story_hash=story.story_hash).exists()
+                    UserSubscription.objects.filter(
+                        user_id=user_id, feed_id=story.story_feed_id, active=True
+                    ).exists()
+                    or MStarredStory.objects.filter(
+                        user_id=user_id, story_hash=story.story_hash
+                    ).exists()
                 )
                 if not allowed:
-                    item.update(status="not_attempted", reason="not_authorized")
+                    if not finish_item(item, "not_attempted", "not_authorized"):
+                        return
                     continue
                 feed = Feed.get_for_route(story.story_feed_id)
                 if feed is None:
-                    item.update(status="not_attempted", reason="feed_missing")
+                    if not finish_item(item, "not_attempted", "feed_missing"):
+                        return
                     continue
                 route = feed.route_status()
                 if route.get("mode") == "unavailable":
-                    item.update(status="blocked", reason="route_unavailable")
+                    if not finish_item(item, "blocked", "route_unavailable"):
+                        return
                     continue
-                item.update(title=(story.story_title or "")[:200], feed_id=story.story_feed_id, status="running")
-                save_job()
+                if not finish_item(item, "running", title=(story.story_title or "")[:200],
+                                   feed_id=story.story_feed_id,
+                                   permalink=(story.story_permalink or "")[:1000],
+                                   feed_title=(feed.feed_title or "")[:200]):
+                    return
+
                 refreshed = story
                 had_cached = bool(story.original_text_z)
                 if had_cached:
                     text_z = story.original_text_z
                     meta = story.original_text_meta or {}
-                    item.update(status="existing_fulltext", reason="already_cached",
-                                meta_status=meta.get("status"), meta_reason=meta.get("reason"))
+                    status = "existing_fulltext"
+                    reason = "already_cached"
                 else:
-                    text = story.fetch_original_text(force=False)
+                    story.fetch_original_text(force=False)
                     refreshed = MStory.objects.filter(pk=story.pk).only(
                         "original_text_z", "original_text_meta", "image_urls", "story_title"
                     ).first() or story
@@ -528,37 +648,56 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes):
                     text_z = refreshed.original_text_z
                     if text_z:
                         status = "saved" if meta.get("status") == "saved" else "existing_fulltext"
-                        item.update(status=status, meta_status=meta.get("status"), meta_reason=meta.get("reason"))
+                        reason = meta.get("reason") or "already_cached"
                     else:
                         reason = meta.get("reason") or "no_candidates"
-                        item.update(status="blocked" if reason in (
-                            "route_unavailable", "blocked_url", "consent_wall", "access_blocked", "http_error"
-                        ) else "no_fulltext", reason=reason, meta_status=meta.get("status"))
-                    item["title"] = (refreshed.story_title or item.get("title") or "")[:200]
+                        status = "blocked" if reason in (
+                            "route_unavailable", "blocked_url", "consent_wall",
+                            "access_blocked", "http_error",
+                        ) else "no_fulltext"
+                extra = {
+                    "meta_status": meta.get("status"),
+                    "meta_reason": meta.get("reason"),
+                    "title": (refreshed.story_title or item.get("title") or "")[:200],
+                    "feed_id": refreshed.story_feed_id,
+                }
                 if text_z:
                     try:
                         text = smart_str(zlib.decompress(text_z))
-                        item["chars"] = len(text)
-                        item["paragraphs"] = len(re.findall(r"<p\b", text, re.I))
+                        extra["chars"] = len(text)
+                        extra["paragraphs"] = len(re.findall(r"<p\b", text, re.I))
                     except Exception:
-                        pass
-                item["images"] = len((refreshed.image_urls or story.image_urls) or [])
-                item["updated_at"] = job["updated_at"]
+                        extra["chars"] = 0
+                        extra["paragraphs"] = 0
+                extra["images"] = len((refreshed.image_urls or story.image_urls) or [])
+                if not finish_item(item, status, reason, **extra):
+                    return
             except SoftTimeLimitExceeded:
-                item.update(status="timeout", reason="batch_time_limit")
+                for remaining in job["items"][index:]:
+                    if remaining.get("status") in ("queued", "running"):
+                        remaining.update(status="not_attempted", reason="batch_time_limit",
+                                         updated_at=_fulltext_now())
+                update_completed()
+                job["state"] = "done"
+                job["error_code"] = "batch_time_limit"
+                job["finished_at"] = _fulltext_now()
+                save_job()
+                return
             except Exception:
-                item.update(status="no_fulltext", reason="fetch_error")
-            item["updated_at"] = job["updated_at"]
-            job["completed"] = sum(1 for entry in job["items"] if entry["status"] not in ("queued", "running"))
-            save_job()
+                if not finish_item(item, "no_fulltext", "fetch_error"):
+                    return
+
+        update_completed()
         job["state"] = "done"
-        job["completed"] = len(job["items"])
+        job["finished_at"] = _fulltext_now()
+        job["partial"] = any(
+            entry.get("status") in ("blocked", "no_fulltext", "not_attempted", "timeout")
+            for entry in job.get("items", [])
+        )
         save_job()
     except SoftTimeLimitExceeded:
-        job["state"] = "failed"
-        job["error_code"] = "timeout"
-        save_job()
+        finish_unfinished("batch_time_limit", state="failed", error_code="timeout")
     except Exception:
-        job["state"] = "failed"
-        job["error_code"] = "batch_error"
-        save_job()
+        finish_unfinished("batch_error", state="failed", error_code="batch_error")
+    finally:
+        _release_fulltext_lease(cache, user_id, job_id, lease_token)

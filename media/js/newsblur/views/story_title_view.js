@@ -104,10 +104,28 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-grid-card-read": "click_read",
         "click .NB-grid-card-train": "click_train",
         "click .NB-grid-card-more": "click_more",
+        "click .NB-fulltext-select": "stop_fulltext_select",
+        "click .NB-fulltext-select-wrap": "stop_fulltext_select",
+        "change .NB-fulltext-select": "toggle_fulltext_select",
         "mouseenter .NB-story-title": "mouseenter_manage_icon",
         "mouseleave .NB-story-title": "mouseleave_manage_icon",
         "keydown .NB-storytitles-sentiment": "handle_icon_keydown",
         "keydown .NB-story-manage-icon": "handle_icon_keydown"
+    },
+
+    stop_fulltext_select: function (e) {
+        e.stopPropagation();
+    },
+
+    toggle_fulltext_select: function (e) {
+        e.stopPropagation();
+        var $input = $(e.currentTarget);
+        if (!$input.prop("checked") && $input.data("fulltext-limit")) {
+            $input.prop("checked", false).removeData("fulltext-limit");
+        }
+        if (NEWSBLUR.FulltextSelection) {
+            NEWSBLUR.FulltextSelection.toggle($input.val(), $input.prop("checked"), $input);
+        }
     },
 
     // Keyboard parity for the two icon buttons: they were clickable divs, so
@@ -200,6 +218,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (this.options.is_grid) this.bind_grid_card_image();
         if (_.contains(['list', 'magazine'], story_layout) && this.show_image_preview()) this.watch_grid_image();
         if (_.contains(['split'], story_layout) && this.show_image_preview() && NEWSBLUR.assets.preference('feed_view_single_story')) this.watch_grid_image();
+        if (NEWSBLUR.FulltextSelection) NEWSBLUR.FulltextSelection.sync_view(this);
 
         return this;
     },
@@ -472,6 +491,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+            <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
+                <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
+            </label>\
             <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                 <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
@@ -511,6 +534,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+            <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
+                <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
+            </label>\
             <a href="<%- story.safe_permalink() %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button" aria-label="<%= gettext(\'Train this story\') %>"></div>\
                 <div class="NB-story-manage-icon" role="button" aria-label="<%= gettext(\'Story options\') %>"></div>\
@@ -554,6 +581,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-grid NB-grid-card<% if (!show_content_preview) { %> NB-story-title-hide-preview<% } %><% if (has_card_image) { %> NB-grid-card-has-media<% } else { %> NB-grid-card-no-media<% } %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+            <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
+                <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
+            </label>\
             <% if (has_card_image) { %>\
                 <div class="NB-grid-card-media">\
                     <img class="NB-grid-card-image" src="<%= story.image_url() %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">\
@@ -596,6 +627,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-magazine <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+            <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
+                <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
+            </label>\
             <% if (story.image_url()) { %>\
                 <div class="NB-storytitles-story-image-container">\
                     <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
@@ -1114,7 +1149,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // and middle clicks keep the browser's own new-tab behaviour.
     click_card: function (e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.which === 2) return;
-        if ($(e.target).closest('.NB-grid-card-actions, .NB-story-manage-icon, .NB-storytitles-star, .NB-storytitles-sentiment').length) {
+        if ($(e.target).closest('.NB-grid-card-actions, .NB-fulltext-select-wrap, .NB-story-manage-icon, .NB-storytitles-star, .NB-storytitles-sentiment').length) {
             return;
         }
         // Grid cards always open the overlay; even a previously selected story

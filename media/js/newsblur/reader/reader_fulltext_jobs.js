@@ -1,0 +1,519 @@
+// reader_fulltext_jobs.js: shared selection + job panel for explicit full-text
+// preparation. The reader toolbar, grid cards and the digest preview all use
+// the same endpoint and the same owner-scoped job cache.
+
+(function () {
+    'use strict';
+
+    function t(message, vars) {
+        var text = gettext(message);
+        if (vars && window.interpolate) return window.interpolate(text, vars, true);
+        return text;
+    }
+
+    function status_label(status) {
+        var labels = {
+            queued: t('Queued'),
+            running: t('Running'),
+            saved: t('Saved'),
+            existing_fulltext: t('Already saved'),
+            blocked: t('Blocked'),
+            no_fulltext: t('No full text'),
+            not_attempted: t('Not attempted'),
+            timeout: t('Timed out')
+        };
+        return labels[status] || status || t('Queued');
+    }
+
+    function reason_label(reason) {
+        var labels = {
+            already_cached: t('Already cached'),
+            quality_better: t('Saved'),
+            batch_time_limit: t('Batch time limit reached'),
+            story_missing: t('Story is gone'),
+            not_authorized: t('No longer available'),
+            feed_missing: t('Feed is gone'),
+            route_unavailable: t('Network route unavailable'),
+            blocked_url: t('Address is blocked'),
+            consent_wall: t('Site requires consent'),
+            access_blocked: t('Site refused access'),
+            http_error: t('Fetch failed'),
+            fetch_error: t('Fetch failed'),
+            no_candidates: t('No usable full text'),
+            stale_job: t('Job expired'),
+            user_missing: t('Account is gone'),
+            queue_unavailable: t('Could not queue the job'),
+            batch_error: t('Batch failed')
+        };
+        return labels[reason] || reason || '';
+    }
+
+
+    // R34: keep stored article HTML intact, but make every image responsive and
+    // give images without alt text a harmless accessible fallback.
+    function normalize_article(root) {
+        $(root).find('.NB-feed-story-content img, .NB-story-content img').each(function () {
+            var $img = $(this);
+            if (!$img.attr('alt')) $img.attr('alt', '');
+            $img.attr('loading', $img.attr('loading') || 'lazy');
+            $img.off('error.NBFulltext').on('error.NBFulltext', function () {
+                $(this).addClass('NB-image-failed');
+            });
+        });
+    }
+
+    function safe_http_url(url) {
+        return /^https?:\/\//i.test(url || '') ? url : '';
+    }
+
+    function format_time(value) {
+        if (!value) return '';
+        var date = new Date(value);
+        if (isNaN(date.getTime())) return String(value);
+        return date.toLocaleString();
+    }
+
+    NEWSBLUR.FulltextSelection = {
+        mode: false,
+        selected: {},
+        max: 10,
+
+        ensure_bar: function () {
+            var self = this;
+            var $bar = $('#NB-fulltext-selection-bar');
+            if ($bar.length) return $bar;
+            $bar = $('<div id="NB-fulltext-selection-bar" class="NB-fulltext-selection-bar" role="region" hidden></div>');
+            $bar.append($('<span class="NB-fulltext-selection-count" aria-live="polite"></span>'));
+            $bar.append($('<button type="button" class="NB-fulltext-selection-start"></button>').text(t('Prepare full text')));
+            $bar.append($('<button type="button" class="NB-fulltext-selection-clear"></button>').text(t('Clear')));
+            $bar.append($('<button type="button" class="NB-fulltext-selection-jobs"></button>').text(t('Jobs')));
+            $bar.append($('<button type="button" class="NB-fulltext-selection-exit"></button>').text(t('Cancel')));
+            $bar.on('click', '.NB-fulltext-selection-start', function () { self.start_selected(); });
+            $bar.on('click', '.NB-fulltext-selection-clear', function () { self.clear(); });
+            $bar.on('click', '.NB-fulltext-selection-jobs', function () { if (NEWSBLUR.FulltextJobs) NEWSBLUR.FulltextJobs.open(); });
+            $bar.on('click', '.NB-fulltext-selection-exit', function () { self.exit(); });
+            $('body').append($bar);
+            return $bar;
+        },
+
+        enter: function () {
+            this.mode = true;
+            this.selected = {};
+            $('body').addClass('NB-fulltext-selecting');
+            this.ensure_bar().prop('hidden', false);
+            this.update_ui();
+            this.sync_all();
+            $('.NB-toolbar-fulltext-prepare').attr('aria-pressed', 'true');
+        },
+
+        exit: function () {
+            this.mode = false;
+            this.selected = {};
+            $('body').removeClass('NB-fulltext-selecting');
+            $('#NB-fulltext-selection-bar').prop('hidden', true);
+            $('.NB-toolbar-fulltext-prepare').attr('aria-pressed', 'false');
+            this.sync_all();
+        },
+
+        count: function () {
+            return Object.keys(this.selected).length;
+        },
+
+        has: function (hash) {
+            return !!this.selected[hash];
+        },
+
+        toggle: function (hash, checked, $input) {
+            if (!this.mode || !hash) return;
+            if (checked) {
+                if (this.count() >= this.max) {
+                    if ($input) $input.prop('checked', false).data('fulltext-limit', true);
+                    this.flash(t('Pick up to %(max)s stories.', { max: this.max }));
+                    return;
+                }
+                this.selected[hash] = true;
+            } else {
+                delete this.selected[hash];
+            }
+            this.update_ui();
+            this.sync_all();
+        },
+
+        clear: function () {
+            this.selected = {};
+            this.update_ui();
+            this.sync_all();
+        },
+
+        flash: function (message) {
+            var $bar = this.ensure_bar();
+            var $count = $bar.find('.NB-fulltext-selection-count');
+            $count.text(message);
+            window.setTimeout(function () {
+                if (NEWSBLUR.FulltextSelection.mode) NEWSBLUR.FulltextSelection.update_ui();
+            }, 2500);
+        },
+
+        update_ui: function () {
+            var count = this.count();
+            var $bar = this.ensure_bar();
+            $bar.find('.NB-fulltext-selection-count').text(
+                t('Selected %(count)s / %(max)s', { count: count, max: this.max })
+            );
+            $bar.find('.NB-fulltext-selection-start').prop('disabled', count === 0);
+        },
+
+        sync_checkbox: function ($checkbox, story) {
+            var hash = $checkbox.val();
+            var cached = (story && story.get('cached_fulltext')) || {};
+            if (cached.available && this.selected[hash]) {
+                delete this.selected[hash];
+                this.update_ui();
+            }
+            $checkbox.prop('checked', !!this.selected[hash]);
+            $checkbox.prop('disabled', !!cached.available);
+        },
+
+        sync_view: function (view) {
+            var $checkbox = view.$el.find('.NB-fulltext-select');
+            if ($checkbox.length) this.sync_checkbox($checkbox, view.model);
+        },
+
+        sync_all: function () {
+            var self = this;
+            $('.NB-fulltext-select').each(function () {
+                var $checkbox = $(this);
+                var story = NEWSBLUR.assets && NEWSBLUR.assets.stories &&
+                    NEWSBLUR.assets.stories.get_by_story_hash($checkbox.val());
+                if (story) self.sync_checkbox($checkbox, story);
+            });
+        },
+
+        selected_hashes: function () {
+            return Object.keys(this.selected);
+        },
+
+        start_selected: function () {
+            var self = this;
+            var hashes = this.selected_hashes();
+            if (!hashes.length) return;
+            var $button = $('#NB-fulltext-selection-bar .NB-fulltext-selection-start');
+            $button.prop('disabled', true);
+            NEWSBLUR.FulltextJobs.start(hashes, {
+                onStarted: function () {
+                    $button.prop('disabled', false);
+                    self.exit();
+                },
+                onError: function (message) {
+                    $button.prop('disabled', false);
+                    self.flash(message || t('Could not start full-text preparation.'));
+                }
+            });
+        }
+    };
+
+    NEWSBLUR.FulltextJobs = {
+        job: null,
+        job_id: null,
+        timer: null,
+        callbacks: {},
+        last_signature: null,
+
+        ensure_panel: function () {
+            var self = this;
+            var $overlay = $('#NB-fulltext-jobs-overlay');
+            if ($overlay.length) return $overlay;
+            $overlay = $('<div id="NB-fulltext-jobs-overlay" class="NB-fulltext-jobs-overlay" hidden></div>');
+            var $dialog = $('<div class="NB-fulltext-jobs-dialog" role="dialog" aria-modal="true" aria-labelledby="NB-fulltext-jobs-title"></div>');
+            var $head = $('<div class="NB-fulltext-jobs-head"></div>');
+            $head.append($('<h2 id="NB-fulltext-jobs-title"></h2>').text(t('Full-text jobs')));
+            $head.append($('<button type="button" class="NB-fulltext-jobs-close" aria-label="' + _.escape(t('Close')) + '"></button>').text('×'));
+            $dialog.append($head);
+            $dialog.append($('<div class="NB-fulltext-jobs-status" aria-live="polite"></div>'));
+            $dialog.append($('<div class="NB-fulltext-jobs-list"></div>'));
+            $dialog.append($('<div class="NB-fulltext-jobs-footer"></div>').append(
+                $('<span class="NB-fulltext-jobs-note"></span>').text(t('Jobs are kept for 30 minutes. Closing this panel does not cancel the batch.'))
+            ).append($('<button type="button" class="NB-fulltext-jobs-close-button"></button>').text(t('Close'))));
+            $overlay.append($dialog);
+            $overlay.on('click', function (e) {
+                if (e.target === $overlay[0]) self.close();
+            });
+            $overlay.on('click', '.NB-fulltext-jobs-close, .NB-fulltext-jobs-close-button', function () {
+                self.close();
+            });
+            $('body').append($overlay);
+            $(document).on('keydown.NBFulltextJobs', function (e) {
+                if (e.key === 'Escape' && $('#NB-fulltext-jobs-overlay').is(':visible')) self.close();
+            });
+            return $overlay;
+        },
+
+        open: function (job_id, job, callbacks) {
+            this.callbacks = callbacks || {};
+            this.stop_poll();
+            this.ensure_panel().prop('hidden', false);
+            if (job) {
+                this.job_id = job.job_id || job_id;
+                this.render(job);
+                if (job.state === 'queued' || job.state === 'running') this.poll(this.job_id);
+                return;
+            }
+            if (job_id) {
+                this.job_id = job_id;
+                this.render(null, t('Loading full-text job...'));
+                this.poll(job_id);
+                return;
+            }
+            this.restore();
+        },
+
+        restore: function () {
+            var self = this;
+            this.render(null, t('Loading the latest full-text job...'));
+            $.ajax({
+                url: NEWSBLUR.URLs['fulltext-prepare'],
+                type: 'POST',
+                data: JSON.stringify({ recent: true }),
+                contentType: 'application/json',
+                dataType: 'json'
+            }).done(function (data) {
+                if (data && data.code === 1 && data.job) {
+                    self.job_id = data.job_id;
+                    self.render(data.job);
+                    if (data.job.state === 'queued' || data.job.state === 'running') self.poll(data.job_id);
+                } else {
+                    self.render(null, (data && data.message) || t('No full-text job yet.'));
+                }
+            }).fail(function () {
+                self.render(null, t('Could not load the full-text job. Try again.'));
+            });
+        },
+
+        start: function (hashes, callbacks) {
+            var self = this;
+            callbacks = callbacks || {};
+            if (!hashes || !hashes.length) {
+                if (callbacks.onError) callbacks.onError(t('Pick a few stories first.'));
+                return;
+            }
+            $.ajax({
+                url: NEWSBLUR.URLs['fulltext-prepare'],
+                type: 'POST',
+                data: JSON.stringify({ story_hashes: hashes }),
+                contentType: 'application/json',
+                dataType: 'json'
+            }).done(function (data) {
+                if (data && data.code === 1 && data.job) {
+                    if (callbacks.onStarted) callbacks.onStarted(data.job);
+                    self.open(data.job_id, data.job, callbacks);
+                } else if (callbacks.onError) {
+                    callbacks.onError((data && data.message) || t('Could not start full-text preparation.'));
+                }
+            }).fail(function () {
+                if (callbacks.onError) callbacks.onError(t('Could not start full-text preparation.'));
+            });
+        },
+
+        poll: function (job_id) {
+            var self = this;
+            this.stop_poll();
+            $.ajax({
+                url: NEWSBLUR.URLs['fulltext-prepare'],
+                type: 'POST',
+                data: JSON.stringify({ job_id: job_id }),
+                contentType: 'application/json',
+                dataType: 'json'
+            }).done(function (data) {
+                if (self.job_id !== job_id) return;
+                if (!data || data.code !== 1 || !data.job) {
+                    self.render(null, (data && data.message) || t('That full-text job expired.'));
+                    return;
+                }
+                self.render(data.job);
+                if (data.job.state === 'queued' || data.job.state === 'running') {
+                    self.timer = window.setTimeout(function () { self.poll(job_id); }, 1200);
+                }
+            }).fail(function () {
+                if (self.job_id !== job_id) return;
+                var $status = $('#NB-fulltext-jobs-overlay .NB-fulltext-jobs-status');
+                if ($status.length) $status.text(t('Connection lost. Reconnecting...'));
+                self.timer = window.setTimeout(function () { self.poll(job_id); }, 2500);
+            });
+        },
+
+        stop_poll: function () {
+            if (this.timer) {
+                window.clearTimeout(this.timer);
+                this.timer = null;
+            }
+        },
+
+        close: function () {
+            this.stop_poll();
+            $('#NB-fulltext-jobs-overlay').prop('hidden', true);
+            if (this.callbacks.onClose) this.callbacks.onClose();
+        },
+
+        counts: function (job) {
+            var counts = {
+                saved: 0, existing_fulltext: 0, blocked: 0, no_fulltext: 0,
+                not_attempted: 0, timeout: 0, queued: 0, running: 0
+            };
+            _.each((job && job.items) || [], function (item) {
+                if (counts[item.status] !== undefined) counts[item.status] += 1;
+            });
+            return counts;
+        },
+
+        summary: function (job) {
+            var counts = this.counts(job);
+            var total = (job.items || []).length;
+            var done = counts.saved + counts.existing_fulltext + counts.blocked +
+                counts.no_fulltext + counts.not_attempted + counts.timeout;
+            var parts = [];
+            if (job.state === 'done') {
+                parts.push(t('Completed %(done)s/%(total)s', { done: done, total: total }));
+            } else if (job.state === 'failed') {
+                parts.push(t('Job failed %(done)s/%(total)s', { done: done, total: total }));
+            } else {
+                parts.push(t('Preparing full text %(done)s/%(total)s', { done: done, total: total }));
+            }
+            if (counts.saved) parts.push(t('Saved %(n)s', { n: counts.saved }));
+            if (counts.existing_fulltext) parts.push(t('Already saved %(n)s', { n: counts.existing_fulltext }));
+            if (counts.blocked) parts.push(t('Blocked %(n)s', { n: counts.blocked }));
+            if (counts.no_fulltext) parts.push(t('No full text %(n)s', { n: counts.no_fulltext }));
+            if (counts.not_attempted) parts.push(t('Not attempted %(n)s', { n: counts.not_attempted }));
+            if (counts.timeout) parts.push(t('Timed out %(n)s', { n: counts.timeout }));
+            if (job.error_code) parts.push(reason_label(job.error_code));
+            return parts.join(' · ');
+        },
+
+        render: function (job, message) {
+            var self = this;
+            var $overlay = this.ensure_panel();
+            var $status = $overlay.find('.NB-fulltext-jobs-status');
+            var $list = $overlay.find('.NB-fulltext-jobs-list');
+            $list.empty();
+            if (!job) {
+                $status.text(message || '');
+                return;
+            }
+            this.job = job;
+            this.job_id = job.job_id || this.job_id;
+            $status.text(this.summary(job));
+            _.each(job.items || [], function (item) {
+                var $details = $('<details class="NB-fulltext-job-item"></details>');
+                $details.addClass('NB-fulltext-job-' + (item.status || 'queued'));
+                var $summary = $('<summary class="NB-fulltext-job-summary"></summary>');
+                $summary.append($('<span class="NB-fulltext-job-title"></span>').text(item.title || t('Untitled')));
+                $summary.append($('<span class="NB-fulltext-job-status"></span>').text(status_label(item.status)));
+                $details.append($summary);
+                var $body = $('<div class="NB-fulltext-job-detail"></div>');
+                var feed = NEWSBLUR.assets && NEWSBLUR.assets.get_feed && NEWSBLUR.assets.get_feed(item.feed_id);
+                var feed_title = item.feed_title || (feed && feed.get('feed_title')) || t('Feed');
+                $body.append($('<div></div>').text(t('Source: %(source)s', { source: feed_title })));
+                if (item.reason) $body.append($('<div></div>').text(t('Reason: %(reason)s', { reason: reason_label(item.reason) })));
+                if (item.chars || item.paragraphs) {
+                    $body.append($('<div></div>').text(t('Text: %(chars)s characters, %(paragraphs)s paragraphs', {
+                        chars: item.chars || 0, paragraphs: item.paragraphs || 0
+                    })));
+                }
+                if (item.images !== undefined) {
+                    $body.append($('<div></div>').text(t('Image candidates: %(n)s (not decoded)', { n: item.images || 0 })));
+                }
+                if (item.updated_at) $body.append($('<div></div>').text(t('Updated: %(time)s', { time: format_time(item.updated_at) })));
+                var $actions = $('<div class="NB-fulltext-job-actions"></div>');
+                var $open = $('<button type="button" class="NB-fulltext-job-open"></button>').text(t('Open in reader'));
+                $open.on('click', function () { self.open_item(item); });
+                $actions.append($open);
+                var original = safe_http_url(item.permalink);
+                if (original) {
+                    $actions.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', original).text(t('Original article')));
+                }
+                $body.append($actions);
+                $details.append($body);
+                $list.append($details);
+            });
+            this.apply_job(job);
+        },
+
+        apply_job: function (job) {
+            var signature = [];
+            _.each((job && job.items) || [], function (item) {
+                if (item.status !== 'saved' && item.status !== 'existing_fulltext') return;
+                signature.push(item.story_hash + ':' + item.status + ':' + (item.updated_at || ''));
+                var story = NEWSBLUR.assets && NEWSBLUR.assets.stories &&
+                    NEWSBLUR.assets.stories.get_by_story_hash(item.story_hash);
+                if (!story) return;
+                var current = story.get('cached_fulltext') || {};
+                story.set('cached_fulltext', {
+                    available: true,
+                    status: item.meta_status || 'saved',
+                    reason: item.meta_reason || item.reason || 'already_cached',
+                    fetched_at: item.updated_at || current.fetched_at,
+                    quality: {
+                        score: (current.quality || {}).score,
+                        paragraphs: item.paragraphs || (current.quality || {}).paragraphs || 0,
+                        chars: item.chars || (current.quality || {}).chars || 0
+                    }
+                });
+            });
+            var joined = signature.join('|');
+            if (joined !== this.last_signature) {
+                this.last_signature = joined;
+                if (this.callbacks.onChange) this.callbacks.onChange(job);
+            }
+            if (NEWSBLUR.FulltextSelection) NEWSBLUR.FulltextSelection.sync_all();
+        },
+
+        normalize_article: normalize_article,
+
+        open_item: function (item) {
+            var story = NEWSBLUR.assets && NEWSBLUR.assets.stories &&
+                NEWSBLUR.assets.stories.get_by_story_hash(item.story_hash);
+            this.close();
+            if (!story) {
+                window.location = '/site/' + item.feed_id + '/?story=' + encodeURIComponent(item.story_hash);
+                return;
+            }
+            var title_view = story.story_title_view;
+            var is_grid = title_view && (
+                title_view.options.is_grid || (title_view.$el && title_view.$el.find('.NB-grid-card').length)
+            );
+            if (is_grid && NEWSBLUR.app.grid_reader) {
+                NEWSBLUR.app.grid_reader.open(story, title_view);
+                if (NEWSBLUR.app.grid_reader.show_cached_fulltext) {
+                    NEWSBLUR.app.grid_reader.show_cached_fulltext();
+                }
+                return;
+            }
+            if (NEWSBLUR.reader.active_feed != item.feed_id) {
+                NEWSBLUR.reader.open_feed(item.feed_id, { story_id: item.story_hash });
+            } else {
+                NEWSBLUR.reader.select_story_in_feed({ story_id: item.story_hash });
+            }
+            window.setTimeout(function () {
+                var detail = title_view && title_view.story_detail;
+                if (detail && detail.render_cached_fulltext) detail.render_cached_fulltext();
+            }, 350);
+        }
+    };
+
+    $(document).on('error', '.NB-feed-story-content img', function () {
+        $(this).addClass('NB-image-failed');
+    });
+
+    $(document).on('click', '.NB-toolbar-fulltext-prepare', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!NEWSBLUR.FulltextSelection) return;
+        if (NEWSBLUR.FulltextSelection.mode) NEWSBLUR.FulltextSelection.exit();
+        else NEWSBLUR.FulltextSelection.enter();
+    });
+
+    $(document).on('click', '.NB-toolbar-fulltext-jobs', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (NEWSBLUR.FulltextJobs) NEWSBLUR.FulltextJobs.open();
+    });
+})();

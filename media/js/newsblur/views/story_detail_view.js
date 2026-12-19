@@ -194,6 +194,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var content = this.model.original_text();
         if (!content) return;
         this.$('.NB-feed-story-content').html(content);
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+            NEWSBLUR.FulltextJobs.normalize_article(this.$('.NB-feed-story-content'));
+        }
         this.apply_story_image_context();
         this.lazy_load_story_images();
         this.attach_media_enhancements();
@@ -712,6 +715,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     render_story_content: function () {
         this.$(".NB-feed-story-show-changes-text").text(this.model.get('showing_diff') ? gettext("Hide story changes") : gettext("Show story changes"));
         this.$(".NB-feed-story-content").html(this.model.story_content());
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+            NEWSBLUR.FulltextJobs.normalize_article(this.$('.NB-feed-story-content'));
+        }
         this.apply_story_image_context();
 
         this.attach_handlers();

@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.34.0 — 阅读器显式全文工作流与摘要范围绑定（2026-12-19）
+
+### 主要变更
+
+- 阅读器全文工作流：经典列表与网格工具栏新增「全文」选择模式，可从已加载文章中勾选 1–10 篇，不打开文章、不标记已读；底部固定条显示已选数量/上限、清除、取消与任务入口。勾选状态跨列表/网格与翻页保留，不触发整源抓取；已缓存全文的文章不再重复选择。新增共享「全文任务」面板，阅读器、网格与摘要预览共用同一份任务、轮询与逐篇结果；关闭面板不取消后台批次，再次打开可恢复 owner 当前/最近任务。逐篇展示标题、来源、中文状态/原因、字符数、段落数、图片候选、时间、在阅读器中打开与原文链接，详情可折叠；已保存全文回填故事模型。
+- 全文任务后端：`/reader/fulltext/prepare/` 统一接受 JSON、重复 form `story_hashes` 与 `story_hashes[]`，冲突提交拒绝；用原子 owner lease 区分同集合幂等去重与不同集合 `batch_busy`，5 秒限流失败关闭，队列失败写入 failed 终态并清理 lease/rate；任务保留 30 分钟、最多 10 篇、批次上限 120 秒。worker 在每次取文前校验 lease 与当前订阅/收藏授权，逐篇写终态（saved/existing_fulltext/blocked/no_fulltext/not_attempted/timeout），超时尾部标记 not_attempted，旧 worker 不能覆盖新任务。
+- 阅读排版与图片：文章头部减轻灰色块、标题字号收敛，正文行宽使用 70ch（窄/标准/宽 60/70/75ch）；全文 HTML 的图片补齐空 alt、懒加载与加载失败占位，保留原有图片、图注、引文、列表、代码与表格结构。
+- 摘要显式范围：摘要请求新增 `scope=all|selected`，selected 必须提供 matched 文章哈希，后端校验非空/属于当前匹配集后再过滤；scope 与哈希进入 manifest、预览 token/指纹、缓存 key、worker 输入与历史 options，`all matched N` 与 `only selected M` 不会复用同一份结果。预览清单、coverage、估算与实际 worker 输入使用同一批选中文章；新增 130 篇全量 vs 7 篇所选的隔离 mock-worker 测试。
+- 摘要估算与移动端：估算覆盖 fast/standard/detailed、all/selected 与 CJK 输入；预览默认把清单放在估算/说明之前，移动端把来源选择折叠为「N 个订阅源 · M 篇」，预览卡片独立滚动、底部操作可到达；健康详情不再直接显示 `body_too_large` 等内部原因码。
+- 版本与测试：APP_VERSION 更新为 0.34.0-dev；R34 新增全文 payload/lease/终态/旧 worker 测试、摘要 scope 与 130/7 worker 测试、三档估算与 CJK 测试。
+
+### 验证与限制
+
+- 待最终 CI、镜像构建与生产部署后补充真实 run、镜像、备份与观测数据。
+- 已知边界：付费 AI 生成探测为 0；生产仅验证显式全文准备与零调用预览；未配置真实 CONNECT profile；暗色/键盘/200% zoom/briefs/research 未全量重跑。
+
 ## v0.33.0 — 订阅源恢复、已缓存全文与更准确的摘要预览（2026-12-19）
 
 ### 主要变更

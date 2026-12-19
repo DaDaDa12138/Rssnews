@@ -115,7 +115,7 @@
     --nb-lh-relaxed: 1.65;
     /* Reading measure: how wide a line of body copy is allowed to get. 42rem is
        the classic 66-75 character line; body.NB-measure-* overrides it. */
-    --nb-reading-measure: 48rem;
+    --nb-reading-measure: 70ch;
 
     /* ---- Motion ---- */
     --nb-ease: cubic-bezier(.2, .7, .3, 1);

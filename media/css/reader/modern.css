@@ -1385,9 +1385,9 @@ body.NB-dark .NB-view-river #story_titles.NB-layout-list .NB-story-title-list .N
 
 /* Reading measure presets. `apply_story_styling()` puts one of these on <body>;
    Preferences > Story measure writes the choice back through the popover. */
-body.NB-measure-narrow { --nb-reading-measure: 34rem; }
-body.NB-measure-normal { --nb-reading-measure: 42rem; }
-body.NB-measure-wide { --nb-reading-measure: 52rem; }
+body.NB-measure-narrow { --nb-reading-measure: 60ch; }
+body.NB-measure-normal { --nb-reading-measure: 70ch; }
+body.NB-measure-wide { --nb-reading-measure: 75ch; }
 body.NB-measure-full { --nb-reading-measure: none; }
 
 .NB-feed-story-content p {
@@ -11582,4 +11582,383 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
     outline: 2px solid var(--nb-accent);
     outline-offset: 2px;
     border-radius: 4px;
+}
+
+/* R34: explicit full-text preparation selection and shared owner job panel. */
+.NB-toolbar-actions .NB-toolbar-fulltext-prepare,
+.NB-toolbar-actions .NB-toolbar-fulltext-jobs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text-2);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.NB-toolbar-actions .NB-toolbar-fulltext-prepare:hover,
+.NB-toolbar-actions .NB-toolbar-fulltext-jobs:hover,
+.NB-toolbar-actions .NB-toolbar-fulltext-prepare[aria-pressed="true"] {
+    background: var(--nb-hover);
+    color: var(--nb-text);
+}
+.NB-toolbar-actions .NB-toolbar-fulltext-prepare[aria-pressed="true"] {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
+.NB-fulltext-select-wrap {
+    display: none;
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    z-index: 6;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--nb-radius-sm);
+    background: color-mix(in srgb, var(--nb-surface) 92%, transparent);
+    border: 1px solid var(--nb-border);
+    cursor: pointer;
+}
+body.NB-fulltext-selecting .NB-fulltext-select-wrap { display: flex; }
+body.NB-fulltext-selecting .NB-story-title { padding-left: 32px; }
+body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0; }
+.NB-fulltext-select {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--nb-accent);
+    cursor: pointer;
+}
+.NB-fulltext-select:disabled { cursor: not-allowed; opacity: .45; }
+
+.NB-fulltext-selection-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 2200;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    padding: 10px 12px;
+    transform: translateX(-50%);
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-lg);
+    background: var(--nb-surface);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .22);
+}
+.NB-fulltext-selection-bar[hidden] { display: none; }
+.NB-fulltext-selection-count {
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.NB-fulltext-selection-bar button {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+.NB-fulltext-selection-bar .NB-fulltext-selection-start {
+    border-color: var(--nb-accent);
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+}
+.NB-fulltext-selection-bar button:disabled { opacity: .45; cursor: default; }
+
+.NB-fulltext-jobs-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, .42);
+}
+.NB-fulltext-jobs-overlay[hidden] { display: none; }
+.NB-fulltext-jobs-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(620px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-lg);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .3);
+}
+.NB-fulltext-jobs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 8px;
+}
+.NB-fulltext-jobs-head h2 {
+    margin: 0;
+    font-size: var(--nb-fs-4);
+    line-height: 1.3;
+}
+.NB-fulltext-jobs-close {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--nb-radius-sm);
+    background: transparent;
+    color: var(--nb-text);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+.NB-fulltext-jobs-close:hover { background: var(--nb-hover); }
+.NB-fulltext-jobs-status {
+    padding: 0 16px 10px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-2);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.NB-fulltext-jobs-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px 4px;
+}
+.NB-fulltext-job-item {
+    margin: 0 0 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+}
+.NB-fulltext-job-summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+.NB-fulltext-job-title {
+    min-width: 0;
+    font-size: var(--nb-fs-2);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.NB-fulltext-job-status {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--nb-hover);
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.NB-fulltext-job-saved .NB-fulltext-job-status,
+.NB-fulltext-job-existing_fulltext .NB-fulltext-job-status {
+    color: var(--nb-accent);
+}
+.NB-fulltext-job-blocked .NB-fulltext-job-status,
+.NB-fulltext-job-no_fulltext .NB-fulltext-job-status,
+.NB-fulltext-job-timeout .NB-fulltext-job-status {
+    color: var(--nb-danger, #b3261e);
+}
+.NB-fulltext-job-detail {
+    padding: 0 12px 12px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.NB-fulltext-job-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+}
+.NB-fulltext-job-actions button,
+.NB-fulltext-job-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-accent);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    text-decoration: none;
+    cursor: pointer;
+}
+.NB-fulltext-jobs-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--nb-border);
+}
+.NB-fulltext-jobs-note {
+    flex: 1 1 220px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.45;
+}
+.NB-fulltext-jobs-close-button {
+    min-height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 620px) {
+    .NB-toolbar-actions .NB-toolbar-fulltext-prepare,
+    .NB-toolbar-actions .NB-toolbar-fulltext-jobs {
+        padding: 0 6px;
+        font-size: var(--nb-fs-1);
+    }
+    .NB-fulltext-selection-bar {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        transform: none;
+        max-width: none;
+        gap: 6px;
+        padding: 8px;
+    }
+    .NB-fulltext-selection-count { flex: 1 1 100%; }
+    .NB-fulltext-selection-bar button { flex: 1 1 auto; min-height: 38px; }
+    .NB-fulltext-jobs-overlay { padding: 8px; align-items: flex-end; }
+    .NB-fulltext-jobs-dialog {
+        width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+    .NB-fulltext-jobs-head { padding: 12px 12px 6px; }
+    .NB-fulltext-jobs-status { padding: 0 12px 8px; }
+    .NB-fulltext-jobs-list { padding: 0 8px 4px; }
+    .NB-fulltext-job-summary { padding: 10px; }
+    .NB-fulltext-jobs-footer { padding: 8px 12px 12px; }
+}
+
+/* R34: lighter article header; the body remains the only reading measure. */
+.NB-feed-story .NB-feed-story-header-info,
+.NB-feed-story.read .NB-feed-story-header-info {
+    padding: 10px 32px 6px;
+    background-color: transparent;
+    border-left: 0;
+}
+.NB-feed-story a.NB-feed-story-title {
+    font-size: clamp(24px, 2.6vw, 32px);
+    line-height: 1.22;
+    font-weight: var(--nb-fw-bold);
+    letter-spacing: -0.015em;
+}
+.NB-feed-story .NB-feed-story-header-info .NB-feed-story-date-line {
+    margin-top: 4px;
+    color: var(--nb-meta);
+}
+.NB-feed-story-content img.NB-image-failed {
+    min-height: 72px;
+    border: 1px dashed var(--nb-border);
+    background: var(--nb-hover);
+    color: var(--nb-meta);
+}
+@media (max-width: 620px) {
+    .NB-feed-story .NB-feed-story-header-info,
+    .NB-feed-story.read .NB-feed-story-header-info { padding-inline: 16px; }
+    .NB-feed-story a.NB-feed-story-title { font-size: clamp(22px, 6vw, 28px); }
+}
+
+/* R34: digest scope is explicit; all matched and selected never share a snapshot. */
+.NB-digest-scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--nb-border);
+    border-radius: 10px;
+    background: var(--nb-surface-2);
+}
+.NB-digest-scope-label { font-weight: var(--nb-fw-bold); }
+.NB-digest-scope-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: 999px;
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    cursor: pointer;
+}
+.NB-digest-scope-btn[aria-pressed="true"] {
+    border-color: var(--nb-accent);
+    background: var(--nb-accent-soft);
+    color: var(--nb-accent);
+    font-weight: var(--nb-fw-bold);
+}
+.NB-digest-scope-note { color: var(--nb-meta); font-size: var(--nb-fs-2); }
+@media (max-width: 620px) {
+    .NB-digest-scope { align-items: flex-start; }
+    .NB-digest-scope-note { flex-basis: 100%; }
+}
+
+/* R34: mobile preview collapses the source picker behind a count. */
+.NB-digest-sources-toggle { display: none; }
+@media (max-width: 620px) {
+    .NB-digest-sources-toggle {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        margin: 4px 0 8px;
+        padding: 4px 10px;
+        border: 1px solid var(--nb-border);
+        border-radius: 999px;
+        background: var(--nb-surface);
+        color: var(--nb-text);
+        font-size: var(--nb-fs-2);
+    }
+    .NB-digest-input-controls .NB-digest-input-source { display: none; }
+    .NB-digest-input-controls.NB-digest-sources-open .NB-digest-input-source {
+        display: block;
+        width: 100%;
+        grid-column: 1 / -1;
+    }
+}
+
+/* R34: mobile preview keeps its own scroll so pagination and actions stay reachable. */
+@media (max-width: 620px) {
+    .NB-digest-main { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .NB-digest-preview-card {
+        max-height: calc(100dvh - 180px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .NB-digest-preview-actions { position: sticky; bottom: 0; background: var(--nb-surface); }
 }

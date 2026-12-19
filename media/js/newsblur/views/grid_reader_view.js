@@ -162,6 +162,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (!this.detail_view) return;
         this.detail_view.$('.NB-feed-story-content').html(html);
         if (this.detail_view.apply_story_image_context) this.detail_view.apply_story_image_context();
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+            NEWSBLUR.FulltextJobs.normalize_article(this.detail_view.$('.NB-feed-story-content'));
+        }
         this.detail_view.attach_handlers();
     },
 

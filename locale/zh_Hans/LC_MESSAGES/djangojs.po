@@ -7621,7 +7621,7 @@ msgid "Analysing %(done)s of %(total)s batches…"
 msgstr "正在分析第 %(done)s/%(total)s 批…"
 
 msgid "%(feeds)s sources · %(stories)s stories"
-msgstr "%(feeds)s 个订阅源 · %(stories)s 条"
+msgstr "%(feeds)s 个订阅源 · %(stories)s 篇"
 
 msgid "%(hours)s h · %(mode)s · %(feeds)s sources"
 msgstr "%(hours)s 小时 · %(mode)s · %(feeds)s 个订阅源"
@@ -11079,3 +11079,157 @@ msgstr "尚未保存文章样本。请先刷新订阅源。"
 #: media/js/newsblur/reader/reader_feed_health.js
 msgid "Per-article full text and image loading are checked when you open an article; this panel does not start extra fetches."
 msgstr "单篇文章的全文与图片加载在打开文章时检查；本面板不会发起额外抓取。"
+
+
+msgid "Account is gone"
+msgstr "账号已不存在"
+
+msgid "Address is blocked"
+msgstr "地址已被拦截"
+
+msgid "All matched (%(count)s)"
+msgstr "全部匹配（%(count)s）"
+
+msgid "All matched uses every article in the window; selected uses only the checked articles."
+msgstr "“全部匹配”使用时间窗口内的所有文章；“仅所选”只使用已勾选的文章。"
+
+msgid "Already cached"
+msgstr "已缓存"
+
+msgid "Already saved"
+msgstr "已保存"
+
+msgid "Already saved %(n)s"
+msgstr "已保存 %(n)s 篇"
+
+msgid "Batch failed"
+msgstr "批次失败"
+
+msgid "Batch time limit reached"
+msgstr "已达到批次时间上限"
+
+msgid "Blocked %(n)s"
+msgstr "已阻止 %(n)s 篇"
+
+msgid "Completed %(done)s/%(total)s"
+msgstr "已完成 %(done)s/%(total)s"
+
+msgid "Connection lost. Reconnecting..."
+msgstr "连接中断，正在重连…"
+
+msgid "Could not load the full-text job. Try again."
+msgstr "无法加载全文任务，请重试。"
+
+msgid "Could not queue the job"
+msgstr "无法将任务加入队列"
+
+msgid "Digest scope"
+msgstr "摘要范围"
+
+msgid "Feed is gone"
+msgstr "订阅源已不存在"
+
+msgid "Fetch failed"
+msgstr "抓取失败"
+
+msgid "Full-text jobs"
+msgstr "全文任务"
+
+msgid "Image candidates: %(n)s (not decoded)"
+msgstr "图片候选：%(n)s 张（未解码）"
+
+msgid "Job expired"
+msgstr "任务已过期"
+
+msgid "Job failed %(done)s/%(total)s"
+msgstr "任务失败 %(done)s/%(total)s"
+
+msgid "Jobs"
+msgstr "任务"
+
+msgid "Jobs are kept for 30 minutes. Closing this panel does not cancel the batch."
+msgstr "任务保留 30 分钟。关闭此面板不会取消批次。"
+
+msgid "Loading full-text job..."
+msgstr "正在加载全文任务…"
+
+msgid "Loading the latest full-text job..."
+msgstr "正在加载最近的全文任务…"
+
+msgid "Network route unavailable"
+msgstr "网络路由不可用"
+
+msgid "No full text"
+msgstr "无全文"
+
+msgid "No full text %(n)s"
+msgstr "无全文 %(n)s 篇"
+
+msgid "No full-text job yet."
+msgstr "尚无全文任务。"
+
+msgid "No longer available"
+msgstr "已不可用"
+
+msgid "No usable full text"
+msgstr "没有可用全文"
+
+msgid "Not attempted"
+msgstr "未尝试"
+
+msgid "Not attempted %(n)s"
+msgstr "未尝试 %(n)s 篇"
+
+msgid "Only selected (%(count)s)"
+msgstr "仅所选（%(count)s）"
+
+msgid "Pick a few stories first."
+msgstr "请先选择几篇文章。"
+
+msgid "Pick up to %(max)s stories."
+msgstr "最多选择 %(max)s 篇文章。"
+
+msgid "Preparing full text %(done)s/%(total)s"
+msgstr "正在准备全文 %(done)s/%(total)s"
+
+msgid "Reason: %(reason)s"
+msgstr "原因：%(reason)s"
+
+msgid "Saved %(n)s"
+msgstr "已保存 %(n)s 篇"
+
+msgid "Select at least one article for this digest."
+msgstr "请至少选择一篇文章用于此摘要。"
+
+msgid "Selected %(count)s / %(max)s"
+msgstr "已选 %(count)s / %(max)s"
+
+msgid "Selection changed. Preview the selected articles again."
+msgstr "选择已变化。请重新预览所选文章。"
+
+msgid "Site refused access"
+msgstr "网站拒绝访问"
+
+msgid "Site requires consent"
+msgstr "网站要求同意"
+
+msgid "Source: %(source)s"
+msgstr "来源：%(source)s"
+
+msgid "Story is gone"
+msgstr "文章已不存在"
+
+msgid "Text: %(chars)s characters, %(paragraphs)s paragraphs"
+msgstr "正文：%(chars)s 个字符，%(paragraphs)s 段"
+
+msgid "That full-text job expired."
+msgstr "该全文任务已过期。"
+
+msgid "Timed out"
+msgstr "已超时"
+
+msgid "Timed out %(n)s"
+msgstr "已超时 %(n)s 篇"
+
+msgid "Updated: %(time)s"
+msgstr "更新时间：%(time)s"

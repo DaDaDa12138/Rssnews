@@ -143,6 +143,13 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
             window.location.href = '/search/?research=history';
         } else if (action == 'knowledge') {
             window.location.href = '/saved/knowledge';
+        } else if (action == 'fulltext-prepare') {
+            if (NEWSBLUR.FulltextSelection) {
+                if (NEWSBLUR.FulltextSelection.mode) NEWSBLUR.FulltextSelection.exit();
+                else NEWSBLUR.FulltextSelection.enter();
+            }
+        } else if (action == 'fulltext-jobs') {
+            if (NEWSBLUR.FulltextJobs) NEWSBLUR.FulltextJobs.open();
         } else if (action == 'events') {
             NEWSBLUR.Views.EventBrowser.open();
         } else if (action == 'digest') {

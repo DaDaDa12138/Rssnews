@@ -223,11 +223,11 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 return gettext('Last test could not reach the feed');
             case 'probe_invalid':
                 return interpolate(gettext('Last test returned something that is not a valid feed (%(reason)s)'), {
-                    reason: probe.reason || gettext('invalid')
+                    reason: this.probe_reason_label(probe.reason) || gettext('invalid')
                 }, true);
             case 'probe_incomplete':
                 return interpolate(gettext('Last test got an incomplete feed (%(reason)s)'), {
-                    reason: probe.reason || gettext('incomplete')
+                    reason: this.probe_reason_label(probe.reason) || gettext('incomplete')
                 }, true);
             case 'probe_valid_empty':
                 return gettext('Last test: valid feed, no items');

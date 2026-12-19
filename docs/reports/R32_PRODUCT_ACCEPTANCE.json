@@ -1,0 +1,371 @@
+{
+ "round": "R32",
+ "generated_at_utc": "2026-12-19T07:57:00Z",
+ "runtime_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+ "release_version": "0.32.0",
+ "environment": "production (host and credentials withheld); isolated temp account r32probe pk54",
+ "data_policy": "Temporary prod account created and subscribed to existing feeds 6 and 7; no real user data changed; account/folders/subscriptions/profile deleted after checks; feed subscriber counts and Redis counts reverted; no paid AI provider probe (provider attempts 0 during R32; ledger 545 attempts / 4,328,954 tokens unchanged from R31).",
+ "account": {
+  "username": "r32probe",
+  "user_id": 54,
+  "created_for": "R32 production verification",
+  "deleted": true,
+  "staff_flag": "temporarily true during one saved-route probe; reverted false before cleanup",
+  "temp_autologin_file": "/tmp/r32prod_url (mode 600, removed)"
+ },
+ "operations": [
+  {
+   "id": "OP-01",
+   "area": "Feed health entry & list",
+   "viewport": "1440x900",
+   "role": "subscriber (temp)",
+   "actions": "Open / and click rail Feed health",
+   "observed": "Feed health modal opened with 2 subscriptions: feed 7 [Untitled] Needs attention, feed 6 LINUX DO - Latest topics OK; chips All 2 / Needs attention 1 / Quiet 0 / OK 1 / No data 0.",
+   "expected": "Workbench is reachable from rail and classifies own subscriptions.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-feed-health-final-1440.png"
+   ],
+   "notes": "Account r32probe pk54 deleted after checks; production data reverted."
+  },
+  {
+   "id": "OP-02",
+   "area": "Feed health search & details",
+   "viewport": "1440x900",
+   "role": "subscriber (temp) & staff for one probe",
+   "actions": "Type Linux in Search subscriptions; open details for feed 7",
+   "observed": "Search narrowed list to 1 row (ci-93 build screenshot); feed 7 details showed masked address, RSS fetch+parse Needs attention, route Direct, fulltext/images not checked in panel, guidance and no story sample.",
+   "expected": "List is searchable; per-feed details separate RSS route/fulltext/image status and do not fabricate checks.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-feed-health-details-1440.png",
+    "prod-after-feed-health-final-1440.png"
+   ],
+   "notes": "Details screenshot is ci-93; final build differs only by fresh HTTP status field fix."
+  },
+  {
+   "id": "OP-03",
+   "area": "Feed health mobile layout",
+   "viewport": "390x844",
+   "role": "subscriber (temp)",
+   "actions": "Open Feed health at 390px, expand details, measure widths",
+   "observed": "documentElement.scrollWidth=390; body clientWidth=326 and scrollWidth=326; details toggle works (aria-expanded true); modal body is vertically scrollable.",
+   "expected": "No horizontal overflow at 390px; details usable.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-feed-health-final-390.png"
+   ],
+   "notes": "Vertical content continues inside scrollable .NB-feed-health-body (max-height 60vh; overflow-y auto)."
+  },
+  {
+   "id": "OP-04",
+   "area": "Staff route probe fresh result",
+   "viewport": "1440x900",
+   "role": "staff (temp, reverted)",
+   "actions": "Click Test saved route on feed 6",
+   "observed": "First build returned text with HTTP dash although backend knew 200 (R32-014). Final build fresh line: Fresh test on direct: reachable (HTTP 200), valid feed with 30 items; Last test: valid, HTTP 200, 30 items.",
+   "expected": "Fresh probe distinguishes HTTP reachability and valid RSS; displays HTTP status.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-feed-health-final-1440.png",
+    "logs/prod-final-runtime.txt"
+   ],
+   "notes": "is_staff reverted to False before cleanup; non-staff UI has no test control."
+  },
+  {
+   "id": "OP-05",
+   "area": "Non-staff permission",
+   "viewport": "1440x900",
+   "role": "subscriber (non-staff)",
+   "actions": "Open Feed health as non-staff",
+   "observed": "No .NB-feed-health-test control rendered.",
+   "expected": "Route probe is staff-only in UI and endpoint.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [],
+   "notes": "Endpoint staff check is existing server-side gate; focused tests cover staff-only route test."
+  },
+  {
+   "id": "OP-06",
+   "area": "Grid overlay resize",
+   "viewport": "1440x900 -> 390x844",
+   "role": "subscriber (temp)",
+   "actions": "Open first grid card, capture title/mode, resize to 390",
+   "observed": "Overlay stayed open with same title (内地中行/中银香港速汇升级至7x24同名即时汇款) and RSS summary mode; no horizontal overflow; tags hidden at 390 until Details.",
+   "expected": "Resize preserves overlay, story and content mode.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-reader-final-1440.png",
+    "prod-after-reader-final-390.png"
+   ],
+   "notes": "Single sampled story; rotation shares CSS/resize path."
+  },
+  {
+   "id": "OP-07",
+   "area": "Grid/classic Details toggle",
+   "viewport": "390x844",
+   "role": "subscriber (temp) & local fixture",
+   "actions": "Expand Details in grid and classic readers",
+   "observed": "Grid: tags became display flex, aria-expanded true (after binding event fix). Classic local: tags display flex, aria-expanded true.",
+   "expected": "Secondary metadata reachable without dominating first screen.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account + local_fixture",
+   "evidence": [
+    "prod-after-reader-final-390.png",
+    "local-health-details-390.png"
+   ],
+   "notes": "Classic checked locally; grid checked in production."
+  },
+  {
+   "id": "OP-08",
+   "area": "Exact story deep link",
+   "viewport": "desktop",
+   "role": "subscriber (temp)",
+   "actions": "Open /site/7/?story=6%3A5a5a98",
+   "observed": "Redirected to /site/6/linux-do-latest-topics?story=6%3A5a5a98 and story text present (truncated excerpt not stored). Local check opened requested older story title R25 performance story 000.",
+   "expected": "Deep link resolves the exact authorized story and owning source.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account + local_fixture",
+   "evidence": [],
+   "notes": "Production entry selected content; grid overlay state after redirect depends on user setting (split); story content and source were verified."
+  },
+  {
+   "id": "OP-09",
+   "area": "Production fulltext refusal path",
+   "viewport": "desktop",
+   "role": "subscriber (temp)",
+   "actions": "Choose Full text for sampled feed 6 story",
+   "observed": "Status: Full text unavailable: the publisher refused access. Showing the RSS content.; RSS content remained visible.",
+   "expected": "Failure does not blank content and maps internal reason to readable label.",
+   "result": "PASS (failure path)",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-reader-final-1440.png"
+   ],
+   "notes": "Successful cached-fulltext refresh was verified only locally; see R32-008."
+  },
+  {
+   "id": "OP-10",
+   "area": "AI digest preview full list",
+   "viewport": "1440x900",
+   "role": "subscriber (temp)",
+   "actions": "Open /digest, select visible subscriptions, click Preview selection",
+   "observed": "Section ARTICLES THE MODEL WOULD SEE: 200 matching stories, 25 rows on page 1, page label Page 1 of 8 · 200 matching stories (of 200 in this snapshot), group LINUX DO - Latest topics (25), estimated tokens ~1226; no AI summary generated note; 0 provider calls observed afterward.",
+   "expected": "Preview lists every matched story with bounded metadata before generation and does not call provider.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-digest-preview-final-1440.png"
+   ],
+   "notes": "Account deleted after check; no AIProviderAttempt added."
+  },
+  {
+   "id": "OP-11",
+   "area": "AI digest preview search/filter/paging",
+   "viewport": "1440x900",
+   "role": "subscriber (temp)",
+   "actions": "Search codex; next page; clear search; keep selected filter",
+   "observed": "Search codex: Page 1 of 1 · 18 matching stories (of 200 in this snapshot); clearing restores total; Planned-for-model filter keeps 200; next page changes first row and still shows 200 total (no new preview).",
+   "expected": "Search/filter/paging operate on the same read-only snapshot without consuming token.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-digest-preview-final-1440.png"
+   ],
+   "notes": "Screens held after resetting search/filter for clean final screenshot."
+  },
+  {
+   "id": "OP-12",
+   "area": "AI digest preview mobile layout",
+   "viewport": "390x844",
+   "role": "subscriber (temp)",
+   "actions": "Open preview at 390px",
+   "observed": "Preview rendered full-list section without horizontal overflow; final screenshot prod-after-digest-preview-final-390.png captured.",
+   "expected": "Complete list usable at 390px.",
+   "result": "PASS",
+   "data_kind": "production_isolated_account",
+   "evidence": [
+    "prod-after-digest-preview-final-390.png"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "OP-13",
+   "area": "Health/version health checks",
+   "viewport": "n/a",
+   "role": "n/a",
+   "actions": "Read /_health/live, /_health/ready, /_health/worker and version",
+   "observed": "live=200, ready=200, worker=200; NEWSBLUR.Globals.version == 0.32.0; container newsblur_web healthy.",
+   "expected": "Final runtime healthy with version 0.32.0.",
+   "result": "PASS",
+   "data_kind": "production_runtime",
+   "evidence": [
+    "logs/prod-final-runtime.txt"
+   ],
+   "notes": "Observed minutes after deploy, not 24h."
+  }
+ ],
+ "local_operations": [
+  {
+   "id": "LOCAL-01",
+   "area": "AI digest preview fixture",
+   "observed": "Local fixture preview listed 142 stories across 6 pages (last page 17 rows); search R29 reduced to 18 matches; zero provider calls.",
+   "result": "PASS",
+   "data_kind": "local_fixture",
+   "evidence": [],
+   "recorded_from": "local Playwright CLI session (2026-12-19) and local test logs; no dedicated screenshot archived"
+  },
+  {
+   "id": "LOCAL-02",
+   "area": "Cached fulltext refresh failure",
+   "observed": "Story 7:9bfc35 had cached fulltext; forced refresh failure kept saved text with status Showing saved full text. Refresh failed: the publisher returned an error.",
+   "result": "PASS",
+   "data_kind": "local_fixture",
+   "evidence": [],
+   "recorded_from": "local Playwright CLI session (2026-12-19) and local test logs; no dedicated screenshot archived"
+  },
+  {
+   "id": "LOCAL-03",
+   "area": "Cross-feed deep link",
+   "observed": "/site/3/?story=1%3A35ad72 redirected to /site/1/?story=1%3A35ad72 and opened requested older story.",
+   "result": "PASS",
+   "data_kind": "local_fixture",
+   "evidence": [],
+   "recorded_from": "local Playwright CLI session (2026-12-19) and local test logs; no dedicated screenshot archived"
+  },
+  {
+   "id": "LOCAL-04",
+   "area": "Focused regression tests",
+   "observed": "159 tests in 31.055s OK (Django eager Celery; includes AI preview, feed health, digest, R26-R28 UI, R31 reader, CSS budget).",
+   "result": "PASS",
+   "data_kind": "local_fixture",
+   "evidence": [
+    "logs/local-focused-tests-eager.log",
+    "logs/local-feedhealth-final.log"
+   ]
+  }
+ ],
+ "api_checks": [
+  {
+   "check": "Feed health GET",
+   "observed": "modal showed 2 rows and chips All 2 / Needs attention 1 / Quiet 0 / OK 1 / No data 0; search Linux -> 1 row",
+   "result": "PASS",
+   "note": "Own-subscription scope covered by tests_feed_health; no other user address in UI"
+  },
+  {
+   "check": "Feed route test (staff POST)",
+   "observed": "fresh line reachable (HTTP 200), valid feed with 30 items; last test valid · HTTP 200 · 30 items",
+   "result": "PASS",
+   "note": "Endpoint response now contains http_status, reachable, rss_state, rss_reason, rss_items, probe; rate limit fail-closed in code"
+  },
+  {
+   "check": "AI preview POST",
+   "observed": "200 picked/readable, 25 rows/page, 8 pages, estimated tokens ~1226",
+   "result": "PASS",
+   "note": "No provider called; snapshot cached 900s"
+  },
+  {
+   "check": "AI preview items POST",
+   "observed": "read-only paging/page 1 of 8; search codex 18 matches; next page changed rows while total stayed 200",
+   "result": "PASS",
+   "note": "Token/manifest/owner/expiry enforced; paging does not spend token"
+  },
+  {
+   "check": "Deep link redirect",
+   "observed": "/site/7/?story=6%3A5a5a98 -> /site/6/linux-do-latest-topics?story=6%3A5a5a98, requested story text present",
+   "result": "PASS",
+   "note": "Production story body excerpt not stored in audit"
+  },
+  {
+   "check": "Version/health",
+   "observed": "version 0.32.0; /_health/live, /_health/ready, /_health/worker all 200; container healthy",
+   "result": "PASS",
+   "note": "Sampled immediately after deploy and during evidence; not 24h"
+  }
+ ],
+ "db_checks": {
+  "before_cleanup": {
+   "users": 3,
+   "probe_user_id": 54,
+   "probe_subscriptions_feeds": [
+    7,
+    6
+   ],
+   "feed6_active_subscribers_including_probe": 2,
+   "feed7_active_subscribers_including_probe": 1
+  },
+  "after_cleanup": {
+   "users": 2,
+   "feeds": 44,
+   "stories": 5218,
+   "subscriptions": 37,
+   "starred": 10,
+   "digests": 33,
+   "probe_absent": true,
+   "feed6_active_subscribers": 1,
+   "feed7_active_subscribers": 0,
+   "feed6_errors_since_good": 0,
+   "feed7_errors_since_good": 1
+  },
+  "ai_ledger_after_r32": {
+   "attempts": 545,
+   "total_tokens": 4328954,
+   "last_attempt_utc": "2026-12-18T11:50:59.145815Z",
+   "digests": 33,
+   "note": "R31 baseline ledger was 545 attempts / 4,328,954 tokens; unchanged after R32. No paid AI probe used."
+  },
+  "final_counts": {
+   "users": 2,
+   "feeds": 44,
+   "stories": 5218,
+   "subscriptions": 37,
+   "starred": 10,
+   "digests": 33,
+   "probe_absent": true
+  },
+  "source": "prod-cleanup.txt / prod-db-evidence.txt; final read-only SSH aggregate 2026-12-19T07:52Z"
+ },
+ "tests": {
+  "django_full_ci": {
+   "tests": 1157,
+   "seconds": 153.62,
+   "result": "OK",
+   "run": 50459558532
+  },
+  "deploy_scripts_ci": {
+   "tests": 28,
+   "seconds": 13.586,
+   "result": "OK"
+  },
+  "focused_local": {
+   "tests": 159,
+   "seconds": 31.055,
+   "result": "OK"
+  },
+  "feed_health_final": {
+   "tests": 6,
+   "seconds": 0.966,
+   "result": "OK"
+  }
+ },
+ "release_build": {
+  "image_workflow_run": 50460094695,
+  "image": "rssnews/web:93b9d6ae940742ae7751a5a483cf88d95597f8be-ci-94",
+  "backup": "/srv/backups/full-20261219-153814",
+  "backup_verified": true
+ },
+ "redaction_notes": "No passwords/tokens/API keys/autologin URLs/raw feed URLs/raw article bodies are included in this archive. The temp account name appears in two final screenshots as the rail identity (account already deleted). Production host and URL are withheld from archives; evidence screenshots show product UI and public story headlines truncated.",
+ "known_gaps": [
+  "No paid AI probe; provider quality/cost UNKNOWN.",
+  "Provider refused fulltext on sampled feed 6 story; prod saved-fulltext refresh success not observed.",
+  "Optional per-user cached-fulltext preference not implemented.",
+  "New UI labels lack zh_Hans translations (R32-016).",
+  "Dark/keyboard/200% zoom and briefs/research/saved-digest surfaces not re-run (R32-017).",
+  "No real network proxy profile configured; direct route only."
+ ]
+}

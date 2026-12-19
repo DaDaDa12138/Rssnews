@@ -1,0 +1,351 @@
+{
+ "round": "R32",
+ "generated_at_utc": "2026-12-19T07:59:41Z",
+ "title": "R32 — 订阅源健康工作台、正文优先阅读与 AI 摘要输入清单",
+ "repo_checked_at": "2026-12-19T07:50:43Z",
+ "remote_main_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+ "previous_runtime_sha": "63680cec6ee5dc244227648dd7200bd5ecee2e14",
+ "baseline_code_sha": "c9d289a2ca7bd193145023a5a20105d76efb626e",
+ "release_version": "0.32.0",
+ "runtime_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+ "runtime_tree": "f3f02a6a0a58ebb92a93ad7f7e20648232976f40",
+ "image": "rssnews/web:93b9d6ae940742ae7751a5a483cf88d95597f8be-ci-94",
+ "image_id": "sha256:bb5930f48f16f77e16f5425d1ab07841e425c31d610e38032ce514ef2a8af481",
+ "docker_inspect_id": "sha256:5d3f5a6d1b17fc10f855ba82d806c35ddebccaa830c57a858093b271544b0c8b",
+ "container_id": "bc73b944e60c9d165fd0357934f01968e736d1e6982f9f073e55b7b915f97944",
+ "archive_sha256": "261e1f8a99af79b8ea793fb579afabf2c72db80daa2da149c197414fdb00730f",
+ "archive_size_bytes": 510780640,
+ "static_manifest": "6268c2905012c87a853562383df63dde96863739735df9f31b5fbdd2c4945d76",
+ "image_workflow": {
+  "run": 50460094695,
+  "result": "success",
+  "artifact": "rssnews-web-93b9d6ae940742ae7751a5a483cf88d95597f8be-ci-94",
+  "built_at_utc": "2026-12-19T07:34:10Z",
+  "size_bytes": 511587814
+ },
+ "backup": {
+  "path": "/srv/backups/full-20261219-153814",
+  "verified": true,
+  "postgres_restore": "PASS",
+  "redis_keys": 3503,
+  "media_entries": 6650,
+  "media_size": "23M"
+ },
+ "deployed_at_utc": "2026-12-19T07:40:02Z",
+ "migration": "No new migrations; deployment phase succeeded",
+ "health": {
+  "live": 200,
+  "ready": 200,
+  "worker": 200,
+  "container": "healthy"
+ },
+ "observation": {
+  "window_minutes": "~10 minutes sampled after final deploy (not 24h)",
+  "production_fault_injection": "not run",
+  "paid_ai_probe_calls": 0
+ },
+ "release": {
+  "tag": "v0.32.0",
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.32.0",
+  "published_at": "2026-12-19T07:53:44Z",
+  "target_commit": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "name": "v0.32.0 — 订阅源健康工作台、正文优先阅读与 AI 摘要输入清单"
+ },
+ "changes": [
+  {
+   "id": "R32-A",
+   "priority": "P1",
+   "user_route": "Reading rail → Feed health；订阅源设置 → Feed health；All/Needs attention/Quiet/OK/No data、搜索、排序、分页、单源详情；staff → Test saved route",
+   "before": "Only a read-only broken[] modal reachable from command palette; no status taxonomy, search/filter/pagination/details/masking/route/parse distinction.",
+   "after": "Own-subscription health workbench with statuses and counts, search/filter/sort/paging, masked address, latest story, route/probe/RSS state, details and guidance; staff saved-route fresh probe with fail-closed rate limit and cached probe metadata.",
+   "status": "completed",
+   "commit": "f4a88bf, 710f824, 93b9d6a",
+   "evidence": [
+    "docs/reports/R32_DEVELOPMENT_REPORT.md",
+    "docs/reports/R32_PRODUCT_ACCEPTANCE.json",
+    "logs/local-feedhealth-final.log"
+   ]
+  },
+  {
+   "id": "R32-B",
+   "priority": "P1",
+   "user_route": "Grid overlay / classic reader at 390px; window resize; /site/<feed_id>/?story=<hash>; grid fulltext Refresh",
+   "before": "Mobile header dominated by source/meta/tags/AI; same-layout forced switch closed grid overlay; deep link only scanned loaded pages; no explicit fulltext refresh or failure preservation contract.",
+   "after": "Content-first source/time/title/author/body with Details disclosure; responsive readable measure and table/code/image rules; resize preserves story/mode/overlay; authorized exact-hash deep link (cross-feed redirect); explicit force refresh with old content preserved and stale response guards.",
+   "status": "completed_with_partial_production_fulltext_success",
+   "commit": "f4a88bf, 710f824",
+   "evidence": [
+    "docs/reports/R32_DEVELOPMENT_REPORT.md#4-p1-b正文优先阅读核心完成全文成功刷新未在生产取得",
+    "op:OP-06..OP-09"
+   ]
+  },
+  {
+   "id": "R32-C",
+   "priority": "P1",
+   "user_route": "AI digest → select feeds → Preview selection → Articles the model would see list/search/filter/source/pagination",
+   "before": "Preview showed counts plus five sample headlines only; users could not audit the complete selected input before generation.",
+   "after": "Complete matched-story list from the same 900s preview snapshot (bounded metadata): 25/page, search, status filter, source grouping, pagination; read-only items endpoint enforces owner+expiry+manifest; no provider call; stale/selection/window changes invalidate.",
+   "status": "completed",
+   "commit": "f4a88bf, 710f824",
+   "evidence": [
+    "docs/reports/R32_DEVELOPMENT_REPORT.md#5-p1-c-ai-摘要预览完整输入清单完成",
+    "op:OP-10..OP-12"
+   ]
+  },
+  {
+   "id": "R32-D",
+   "priority": "P1",
+   "user_route": "staff feed route test; health mobile row; CSS/build; fresh route UI",
+   "before": "HTTP 2xx considered ok without parsing; rate limit cache exception allowed; health could ignore MStory dates; 390 health row overflow; CSS distinct colors 647 > 646; grid Details event unbound; fresh route response missing http_status.",
+   "after": "Reachable vs valid RSS/empty/incomplete/invalid distinction and error classes; fail-closed throttle; MStory latest-date fallback; mobile row guards; shared color tokens; event binding; http_status returned and shown (HTTP 200).",
+   "status": "completed",
+   "commit": "710f824, 93b9d6a",
+   "evidence": [
+    "docs/reports/R32_DEVELOPMENT_REPORT.md#1-任务书审计结论",
+    "docs/reports/R32_FINDINGS.json#R32-002",
+    "docs/reports/R32_FINDINGS.json#R32-014"
+   ]
+  }
+ ],
+ "production_checks": [
+  {
+   "id": "version",
+   "result": "PASS",
+   "observed": "NEWSBLUR.Globals.version == 0.32.0"
+  },
+  {
+   "id": "rail_feed_health",
+   "result": "PASS",
+   "observed": "rail Feed health opens 2-row workbench; chips All 2 / Needs attention 1 / Quiet 0 / OK 1 / No data 0; search Linux → 1 row"
+  },
+  {
+   "id": "non_staff_gate",
+   "result": "PASS",
+   "observed": "staff-only test control absent for non-staff; server endpoint staff check covered by tests"
+  },
+  {
+   "id": "staff_route_probe",
+   "result": "PASS",
+   "observed": "final fresh test: reachable (HTTP 200), valid feed with 30 items; Last test valid · HTTP 200 · 30 items"
+  },
+  {
+   "id": "mobile_health",
+   "result": "PASS",
+   "observed": "documentElement.scrollWidth=390, body 326/326; details usable; modal body vertical scroll"
+  },
+  {
+   "id": "grid_resize",
+   "result": "PASS",
+   "observed": "1440→390 kept overlay open, same title and RSS summary mode; no horizontal overflow"
+  },
+  {
+   "id": "reader_details",
+   "result": "PASS",
+   "observed": "grid details toggle reveals tags (aria-expanded=true; tags display flex); classic local likewise"
+  },
+  {
+   "id": "deep_link",
+   "result": "PASS",
+   "observed": "/site/7/?story=6%3A5a5a98 redirected to /site/6/linux-do-latest-topics?story=6%3A5a5a98; requested story text present"
+  },
+  {
+   "id": "fulltext_failure_path",
+   "result": "PASS (bounded failure)",
+   "observed": "publisher refused access; message readable; RSS content retained"
+  },
+  {
+   "id": "digest_preview_full_list",
+   "result": "PASS",
+   "observed": "200 matching stories, 25 rows, Page 1 of 8; group LINUX DO - Latest topics (25); estimated tokens ~1226; AI summary not generated yet"
+  },
+  {
+   "id": "digest_preview_search_filter",
+   "result": "PASS",
+   "observed": "codex search → Page 1 of 1 · 18 matches of 200; selected filter keeps 200; next page changes rows and total stays 200"
+  },
+  {
+   "id": "digest_preview_mobile",
+   "result": "PASS",
+   "observed": "390px preview list rendered without horizontal overflow"
+  },
+  {
+   "id": "health",
+   "result": "PASS",
+   "observed": "/_health/live 200, /_health/ready 200, /_health/worker 200; newsblur_web healthy; phase succeeded"
+  },
+  {
+   "id": "ai_ledger",
+   "result": "PASS",
+   "observed": "AIProviderAttempt 545, total_tokens 4328954, last 2026-12-18T11:50:59.145815Z; AIDigest 33; unchanged from R31; zero paid AI probe"
+  },
+  {
+   "id": "cleanup",
+   "result": "PASS",
+   "observed": "temp r32probe pk54 deleted; final users 2/feeds 44/stories 5218/subscriptions 37/starred 10/digests 33; feed6 active_subs 1 errors 0; feed7 active_subs 0 errors 1"
+  }
+ ],
+ "tests": {
+  "django_full": {
+   "run": 50459558532,
+   "tests": 1157,
+   "seconds": 153.62,
+   "result": "OK",
+   "note": "apps newsblur_web utils; CI"
+  },
+  "deploy_scripts": {
+   "tests": 28,
+   "seconds": 13.586,
+   "result": "OK",
+   "run": 50459558532
+  },
+  "focused_local": {
+   "tests": 159,
+   "seconds": 31.055,
+   "result": "OK",
+   "log": "logs/local-focused-tests-eager.log",
+   "note": "R02_TEST_EAGER=1; includes AI preview, feed health, digest, R26-R28 UI, R31 reader, CSS budget"
+  },
+  "feed_health_final": {
+   "tests": 6,
+   "seconds": 0.966,
+   "result": "OK",
+   "log": "logs/local-feedhealth-final.log"
+  },
+  "release_image": {
+   "run": 50460094695,
+   "result": "success"
+  },
+  "photos": []
+ },
+ "blocked": [
+  {
+   "id": "R32-008",
+   "severity": "P2",
+   "item": "Production chosen feed 6 story publisher refused fulltext; saved-fulltext refresh success not observed in production (local failure path verified).",
+   "status": "PARTIAL",
+   "next": "Choose a cooperative public source for a live successful fulltext refresh."
+  },
+  {
+   "id": "R32-015",
+   "severity": "P3",
+   "item": "Optional per-user cached-fulltext preference not implemented.",
+   "status": "OPEN",
+   "next": "Add preference migration with current default preserved if requested."
+  },
+  {
+   "id": "R32-016",
+   "severity": "P2",
+   "item": "New UI labels gettext-wrapped but zh_Hans .po/.mo not updated; English fallback rendered.",
+   "status": "OPEN",
+   "next": "Localization batch in next UI release."
+  },
+  {
+   "id": "R32-017",
+   "severity": "P2",
+   "item": "Dark mode, keyboard, 200% zoom, briefs/research and saved-digest links not fully re-run.",
+   "status": "NOT_RUN",
+   "next": "Extend UI contract automation."
+  },
+  {
+   "id": "R32-A-ARTICLE-SAMPLE",
+   "severity": "P3",
+   "item": "Production failed feed 7 has no story; article-level fulltext/image sample check not available on that source; panel states not-checked boundary.",
+   "status": "PARTIAL",
+   "next": "Provide manual article check when a failed source has stories."
+  }
+ ],
+ "findings": {
+  "total": 349,
+  "r31_preserved": 332,
+  "new_r32": 17,
+  "path": "docs/reports/R32_FINDINGS.json"
+ },
+ "root_cause": "Feed health, reader and digest preview lacked an auditable exposure of real observed state: workbench was an incomplete list, grid resize closed overlay on same-layout forced switch, deep-link used loaded pages only, and preview only returned five sample rows; tiny contract bugs (http_status, event binding, CSS budget) surfaced during real verification and were fixed.",
+ "product": {
+  "acceptance": "docs/reports/R32_PRODUCT_ACCEPTANCE.json",
+  "gates": {
+   "R32-A-HEALTH": "PASS",
+   "R32-A-PROBE": "PASS",
+   "R32-A-ARTICLE-SAMPLE": "PASS (explicit not-checked boundary; failed prod source has no story)",
+   "R32-B-CONTENT-FIRST": "PASS",
+   "R32-B-STABILITY": "PASS",
+   "R32-B-FULLTEXT-REFRESH": "PARTIAL (local success/failure; prod publisher refused)",
+   "R32-C-PREVIEW-LIST": "PASS",
+   "R32-C-SNAPSHOT-AUTH": "PASS",
+   "R32-REGRESSION": "PASS (1157 CI tests; 159 focused)",
+   "R32-RELEASE": "PASS",
+   "R32-A11Y-I18N": "PARTIAL (no zh_Hans update; old matrix not rerun)",
+   "R32-REAL-PROVIDER": "NOT_RUN (paid probe 0 by task constraint)"
+  }
+ },
+ "budget": {
+  "paid_provider_calls_authorized": false,
+  "paid_provider_calls_made": 0,
+  "ledger_before": {
+   "tokens": 4328954,
+   "attempts": 545
+  },
+  "ledger_after": {
+   "tokens": 4328954,
+   "attempts": 545
+  },
+  "currency_cost": "UNKNOWN (no paid calls, no invoice reconciliation)",
+  "resources": {
+   "local_before": {
+    "mem_available_mib": 2434,
+    "disk_available": "162GiB / 55% free",
+    "load": "27%",
+    "cores": 4
+   },
+   "local_test_stack_total_mib": 550,
+   "production_after": {
+    "mem_total_mib": 5931,
+    "mem_used_mib": 3387,
+    "mem_available_mib": 2544,
+    "disk_free": "46G / 52% used",
+    "container_mem_mib": 366.7,
+    "container_cpu_percent": 2.17
+   },
+   "peak": "NOT_MEASURED"
+  }
+ },
+ "cleanup": {
+  "probe_user_absent": true,
+  "final_users": 2,
+  "feeds": 44,
+  "stories": 5218,
+  "subscriptions": 37,
+  "starred": 10,
+  "digests": 33,
+  "feed6_active_subscribers": 1,
+  "feed7_active_subscribers": 0,
+  "local_test_containers_removed": true,
+  "local_test_volumes_removed": true,
+  "browser_sessions_closed": true,
+  "temp_files_removed": [
+   "/tmp/r32prod_url"
+  ]
+ },
+ "evidence": {
+  "report": "docs/reports/R32_DEVELOPMENT_REPORT.md",
+  "summary": "docs/reports/R32_SUMMARY.json",
+  "findings": "docs/reports/R32_FINDINGS.json",
+  "design": "docs/reports/R32_DESIGN_SYSTEM.md",
+  "acceptance": "docs/reports/R32_PRODUCT_ACCEPTANCE.json",
+  "evidence_zip": "docs/reports/R32_EVIDENCE.zip",
+  "ui_zip": "docs/reports/R32_UI_EVIDENCE.zip",
+  "manifest": "docs/reports/R32_ARCHIVE_MANIFEST.json"
+ },
+ "limitations": [
+  "No paid production provider probe; provider quality/cost UNKNOWN.",
+  "Production chosen article publisher refused fulltext; only bounded failure/RSS preservation verified live.",
+  "Optional per-user cached-fulltext preference not implemented.",
+  "New UI labels have no zh_Hans translations yet (English fallback).",
+  "Dark mode, keyboard, 200% zoom, briefs/research and saved-digest flows not fully re-run.",
+  "Production observation ~minutes, not 24h; no fault injection.",
+  "No real network proxy profile configured; direct route only.",
+  "Peak resource usage not measured."
+ ],
+ "gate_summary": "R32 P1-A/B/C implemented and verified in production with isolated temp account; full CI 1157 OK; final image ci-94 deployed with verified full backup; zero paid AI calls; PARTIAL/OPEN items limited to production fulltext success on cooperative source, optional preference, localization, and broader UI matrix.",
+ "archive_size_note": "actual downloaded docker archive bytes; R32_BUILD_MANIFEST declares 511587814 (download/wrapper size difference); sha256 matches artifact checksum"
+}

@@ -1,0 +1,356 @@
+{
+ "round": "R32",
+ "generated_at_utc": "2026-12-19T08:04:17Z",
+ "version": "0.32.0",
+ "runtime_commit": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+ "runtime_tree": "f3f02a6a0a58ebb92a93ad7f7e20648232976f40",
+ "release": {
+  "name": "v0.32.0 — 订阅源健康工作台、正文优先阅读与 AI 摘要输入清单",
+  "publishedAt": "2026-12-19T07:53:44Z",
+  "tagName": "v0.32.0",
+  "targetCommitish": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.32.0"
+ },
+ "outer_six": {
+  "R32_DEVELOPMENT_REPORT.md": {
+   "path": "docs/reports/R32_DEVELOPMENT_REPORT.md",
+   "bytes": 23646,
+   "sha256": "6e44afb6453b8f082f3e80cec1ba8ee24509a73bc63f33e83f4c43bc193c12ee"
+  },
+  "R32_SUMMARY.json": {
+   "path": "docs/reports/R32_SUMMARY.json",
+   "bytes": 14321,
+   "sha256": "2eb07178b9e5b38f3bc21ca7c9da48307b9c704e1f489686a423cc624882f4e5"
+  },
+  "R32_FINDINGS.json": {
+   "path": "docs/reports/R32_FINDINGS.json",
+   "bytes": 539169,
+   "sha256": "bccf39f20d95f637d720e7dc61ade61f67706f770d909d9f89e17cc5059a6372"
+  },
+  "R32_DESIGN_SYSTEM.md": {
+   "path": "docs/reports/R32_DESIGN_SYSTEM.md",
+   "bytes": 24645,
+   "sha256": "0b1c9b4dd24d14f9adeef4d6f56941c9537f7d33c587ccbd66cbd51e71ff3b0c"
+  },
+  "R32_EVIDENCE.zip": {
+   "path": "docs/reports/R32_EVIDENCE.zip",
+   "bytes": 248981,
+   "sha256": "85b44d27a8a2f241d492a5eab14de537b2f023d61d6634c5e3276e40301083d0"
+  },
+  "R32_UI_EVIDENCE.zip": {
+   "path": "docs/reports/R32_UI_EVIDENCE.zip",
+   "bytes": 1338462,
+   "sha256": "6f7637b3490cbeac2a0d1706121dcf6fa07c4c5f1c1233b37c6a52c91ea9b5aa"
+  }
+ },
+ "deliverables": [
+  {
+   "path": "docs/reports/R32_DEVELOPMENT_REPORT.md",
+   "bytes": 23646,
+   "sha256": "6e44afb6453b8f082f3e80cec1ba8ee24509a73bc63f33e83f4c43bc193c12ee",
+   "role": "human report: user-visible changes first, audit, implementation, tests, prod evidence, risks"
+  },
+  {
+   "path": "docs/reports/R32_SUMMARY.json",
+   "bytes": 14321,
+   "sha256": "2eb07178b9e5b38f3bc21ca7c9da48307b9c704e1f489686a423cc624882f4e5",
+   "role": "machine-readable release identity, changes, checks, tests, budget, cleanup"
+  },
+  {
+   "path": "docs/reports/R32_FINDINGS.json",
+   "bytes": 539169,
+   "sha256": "bccf39f20d95f637d720e7dc61ade61f67706f770d909d9f89e17cc5059a6372",
+   "role": "349 findings: 332 R31 preserved identically + 17 new R32"
+  },
+  {
+   "path": "docs/reports/R32_DESIGN_SYSTEM.md",
+   "bytes": 24645,
+   "sha256": "0b1c9b4dd24d14f9adeef4d6f56941c9537f7d33c587ccbd66cbd51e71ff3b0c",
+   "role": "DS2.5 full text preserved + DS2.6 rules"
+  },
+  {
+   "path": "docs/reports/R32_EVIDENCE.zip",
+   "bytes": 248981,
+   "sha256": "85b44d27a8a2f241d492a5eab14de537b2f023d61d6634c5e3276e40301083d0",
+   "role": "code diff, build/release identity, sanitized logs, acceptance and summary"
+  },
+  {
+   "path": "docs/reports/R32_UI_EVIDENCE.zip",
+   "bytes": 1338462,
+   "sha256": "6f7637b3490cbeac2a0d1706121dcf6fa07c4c5f1c1233b37c6a52c91ea9b5aa",
+   "role": "10 production before/after and 390px screenshots with UI index"
+  },
+  {
+   "path": "docs/reports/R32_PRODUCT_ACCEPTANCE.json",
+   "bytes": 15525,
+   "sha256": "5caf384b5e1db3737e29b012466ff5a9d7233b3fde1914933c6e00f35976a60a",
+   "role": "13 production operations + 4 local operations, api/db checks, redaction notes"
+  }
+ ],
+ "report_crosscheck": {
+  "runtime_commit_in_report": true,
+  "version_in_report": true,
+  "ci_run_in_report": true,
+  "findings_count": 349,
+  "r31_preserved": true,
+  "r32_findings": 17,
+  "acceptance_runtime_matches": true,
+  "release_target_matches_runtime": true,
+  "ui_screenshots": 10,
+  "evidence_zip": {
+   "entries": 24,
+   "bad_member": null,
+   "names": [
+    "R32_FINDINGS.json",
+    "R32_PRODUCT_ACCEPTANCE.json",
+    "R32_SUMMARY.json",
+    "README.md",
+    "code/R32_CHANGED_FILES.txt",
+    "code/R32_CODE_DIFF.patch",
+    "code/R32_CODE_DIFF_STAT.txt",
+    "code/R32_COMMITS.txt",
+    "logs/ci-50457617411.log",
+    "logs/ci-50459558532.log",
+    "logs/local-feedhealth-final.log",
+    "logs/local-focused-tests-eager.log",
+    "logs/local-focused-tests.log",
+    "logs/prod-cleanup.txt",
+    "logs/prod-db-evidence.txt",
+    "logs/prod-deploy-final.log",
+    "logs/prod-deploy.log",
+    "logs/prod-final-resources.txt",
+    "logs/prod-final-runtime.txt",
+    "logs/prod-push-final.log",
+    "logs/prod-push.log",
+    "release/R32_ARTIFACT_SHA256SUMS.txt",
+    "release/R32_BUILD_MANIFEST.json",
+    "release/R32_RELEASE_IDENTITY.json"
+   ]
+  },
+  "ui_zip": {
+   "entries": 12,
+   "bad_member": null,
+   "names": [
+    "README.md",
+    "UI_INDEX.json",
+    "ui/prod-after-digest-preview-final-1440.png",
+    "ui/prod-after-digest-preview-final-390.png",
+    "ui/prod-after-feed-health-final-1440.png",
+    "ui/prod-after-feed-health-final-390.png",
+    "ui/prod-after-reader-final-1440.png",
+    "ui/prod-after-reader-final-390.png",
+    "ui/prod-baseline-digest-preview-1440.png",
+    "ui/prod-baseline-feed-health-1440.png",
+    "ui/prod-baseline-rail-1440.png",
+    "ui/prod-baseline-reader-mobile.png"
+   ]
+  }
+ },
+ "code_diff_baseline_to_final": {
+  "baseline_code_sha": "c9d289a2ca7bd193145023a5a20105d76efb626e",
+  "final_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "stat": ".github/workflows/release-image.yml              |   2 +-\n CHANGELOG.md                                     |  16 +\n apps/reader/context_processors.py                |   2 +-\n apps/reader/tests_ai_preview.py                  |  75 ++++\n apps/reader/tests_feed_health.py                 |  57 +++\n apps/reader/urls.py                              |   1 +\n apps/reader/views/ai_digest.py                   | 203 +++++++++++\n apps/reader/views/health.py                      | 269 ++++++++++++--\n apps/rss_feeds/feed_diagnostics.py               | 186 ++++++++++\n apps/rss_feeds/views.py                          |  72 +++-\n deploy/release.sh                                |   2 +-\n media/css/reader/grid.css                        | 174 ++++++++-\n media/css/reader/modern.css                      | 433 ++++++++++++++++++++++-\n media/js/newsblur/common/assetmodel.js           |  10 +-\n media/js/newsblur/reader/reader.js               |  49 ++-\n media/js/newsblur/reader/reader_ai_digest.js     | 290 ++++++++++++++-\n media/js/newsblur/reader/reader_feed_health.js   | 399 ++++++++++++++++++---\n media/js/newsblur/reader/reader_network_route.js |  15 +\n media/js/newsblur/views/grid_reader_view.js      | 151 ++++++--\n media/js/newsblur/views/rail_view.js             |   3 +\n media/js/newsblur/views/story_detail_view.js     |  10 +\n newsblur_web/settings.py                         |   2 +-\n templates/reader/_app_rail.xhtml                 |   5 +\n 23 files changed, 2290 insertions(+), 136 deletions(-)",
+  "commits": [
+   "93b9d6ae940742ae7751a5a483cf88d95597f8be R32: return http_status on route probe response for fresh test results",
+   "d2ec1ff40c37675b66528d035dd7fe4bc3c6e946 R32: default local release image version to 0.32.0",
+   "710f8242087ecd34544f43f0423a02e89099edeb R32: fix reader details, health freshness and CSS budget",
+   "f4a88bfa1c3fab43e0fd6fd37918150310d54b3d R32: feed health workbench, content-first reader, AI digest input list"
+  ]
+ },
+ "zips": {
+  "R32_EVIDENCE.zip": {
+   "entries": 24,
+   "bad_member": null,
+   "names": [
+    "R32_FINDINGS.json",
+    "R32_PRODUCT_ACCEPTANCE.json",
+    "R32_SUMMARY.json",
+    "README.md",
+    "code/R32_CHANGED_FILES.txt",
+    "code/R32_CODE_DIFF.patch",
+    "code/R32_CODE_DIFF_STAT.txt",
+    "code/R32_COMMITS.txt",
+    "logs/ci-50457617411.log",
+    "logs/ci-50459558532.log",
+    "logs/local-feedhealth-final.log",
+    "logs/local-focused-tests-eager.log",
+    "logs/local-focused-tests.log",
+    "logs/prod-cleanup.txt",
+    "logs/prod-db-evidence.txt",
+    "logs/prod-deploy-final.log",
+    "logs/prod-deploy.log",
+    "logs/prod-final-resources.txt",
+    "logs/prod-final-runtime.txt",
+    "logs/prod-push-final.log",
+    "logs/prod-push.log",
+    "release/R32_ARTIFACT_SHA256SUMS.txt",
+    "release/R32_BUILD_MANIFEST.json",
+    "release/R32_RELEASE_IDENTITY.json"
+   ]
+  },
+  "R32_UI_EVIDENCE.zip": {
+   "entries": 12,
+   "bad_member": null,
+   "names": [
+    "README.md",
+    "UI_INDEX.json",
+    "ui/prod-after-digest-preview-final-1440.png",
+    "ui/prod-after-digest-preview-final-390.png",
+    "ui/prod-after-feed-health-final-1440.png",
+    "ui/prod-after-feed-health-final-390.png",
+    "ui/prod-after-reader-final-1440.png",
+    "ui/prod-after-reader-final-390.png",
+    "ui/prod-baseline-digest-preview-1440.png",
+    "ui/prod-baseline-feed-health-1440.png",
+    "ui/prod-baseline-rail-1440.png",
+    "ui/prod-baseline-reader-mobile.png"
+   ]
+  }
+ },
+ "ui_evidence": [
+  {
+   "file": "ui/prod-baseline-rail-1440.png",
+   "phase": "before",
+   "viewport": "1440x900",
+   "description": "导航基线：侧栏没有可见 Feed health 入口（R31）。",
+   "bytes": 66735,
+   "sha256": "e523c81115314d58afac05b0455563a9e64b529a447467d7c91e100629f760e1"
+  },
+  {
+   "file": "ui/prod-baseline-feed-health-1440.png",
+   "phase": "before",
+   "viewport": "1440x900",
+   "description": "Feed health 旧视图：2 subscriptions · 1 failing，仅失败列表、无状态/筛选/详情/脱敏。",
+   "bytes": 150234,
+   "sha256": "c9ba5ee1736d355de8b31c74e7bc08521e3491c645be97c8c2684de33a0fe365"
+  },
+  {
+   "file": "ui/prod-after-feed-health-final-1440.png",
+   "phase": "after",
+   "viewport": "1440x900",
+   "description": "最终构建：Feed health 工作台、状态 chips 与计数、搜索/排序/分页、详情与 staff 测试；搜索 Linux 收窄为 1 行（最终验证记录）。",
+   "bytes": 164326,
+   "sha256": "0a4d90baa1b7f8c3f2f9c250a3ccb0d406af6cb02e5ee2b5807ce7c1ecb03957"
+  },
+  {
+   "file": "ui/prod-after-feed-health-final-390.png",
+   "phase": "after",
+   "viewport": "390x844",
+   "description": "最终构建 390px：健康工作台无横向溢出（scrollWidth 390，body 326/326），主体垂直滚动。",
+   "bytes": 73682,
+   "sha256": "54f8d2fca3bfc4e90f2158de9967a7f3476c040da8921451a38489a390b1672f"
+  },
+  {
+   "file": "ui/prod-baseline-reader-mobile.png",
+   "phase": "before",
+   "viewport": "390x844",
+   "description": "阅读器旧移动布局：元数据/标签占据首屏。",
+   "bytes": 81958,
+   "sha256": "0319ff935435291cf204b43f08e3ae2b739123f9dfdec283ded5d795874d12e1"
+  },
+  {
+   "file": "ui/prod-after-reader-final-1440.png",
+   "phase": "after",
+   "viewport": "1440x900",
+   "description": "最终构建桌面阅读器：网格弹层内容优先，Details 可用，全文失败保留 RSS。",
+   "bytes": 334290,
+   "sha256": "576cf5e0bd2b5290c3ad5af53d258345e8cc3e28001387c497126ff266b66959"
+  },
+  {
+   "file": "ui/prod-after-reader-final-390.png",
+   "phase": "after",
+   "viewport": "390x844",
+   "description": "最终构建 390px：网格弹层 1440→390 仍打开、同标题同 RSS 模式、无横向溢出。",
+   "bytes": 76504,
+   "sha256": "598ba8f8fd8755c308fe10b91e022c58839c7d2c210b25f57e9ea41ea06e8f93"
+  },
+  {
+   "file": "ui/prod-baseline-digest-preview-1440.png",
+   "phase": "before",
+   "viewport": "1440x900",
+   "description": "旧摘要预览：仅 5 条 SAMPLE HEADLINES FROM READABLE STORIES。",
+   "bytes": 135537,
+   "sha256": "5b5de012683077cd883899467cbf17a50978545ceec3d676671ea45ff193a20d"
+  },
+  {
+   "file": "ui/prod-after-digest-preview-final-1440.png",
+   "phase": "after",
+   "viewport": "1440x900",
+   "description": "最终构建摘要预览：Articles the model would see 完整列表，25 行、Page 1 of 8、200 篇、按来源分组、估算 token ~1226。",
+   "bytes": 210554,
+   "sha256": "425b429231ae8d306bf1e4fbca7629882b121e2d093ac24628ae66b92b2b5df0"
+  },
+  {
+   "file": "ui/prod-after-digest-preview-final-390.png",
+   "phase": "after",
+   "viewport": "390x844",
+   "description": "最终构建 390px：摘要输入清单移动布局，无横向溢出。",
+   "bytes": 79256,
+   "sha256": "adf2f3d1332ad17847671b7875873c744d4acf371e836b9e690e84552bed8654"
+  }
+ ],
+ "runtime_identity": {
+  "runtime_sha": "93b9d6ae940742ae7751a5a483cf88d95597f8be",
+  "tree": "f3f02a6a0a58ebb92a93ad7f7e20648232976f40",
+  "image": "rssnews/web:93b9d6ae940742ae7751a5a483cf88d95597f8be-ci-94",
+  "image_id": "sha256:bb5930f48f16f77e16f5425d1ab07841e425c31d610e38032ce514ef2a8af481",
+  "static_manifest": "6268c2905012c87a853562383df63dde96863739735df9f31b5fbdd2c4945d76",
+  "ci_run": 50459558532,
+  "release_image_run": 50460094695,
+  "backup": {
+   "path": "/srv/backups/full-20261219-153814",
+   "verified": true,
+   "postgres_restore": "PASS",
+   "redis_keys": 3503,
+   "media_entries": 6650,
+   "media_size": "23M"
+  }
+ },
+ "redaction_notes": "CI logs sanitized for env assignments (POSTGRES_PASSWORD/SECRET_KEY/PASSWORD); production logs contain no credentials/URLs/bodies; screenshots include deleted temp account rail identity. No paid AI probe.",
+ "notes": [
+  "Release v0.32.0 already created at runtime commit 93b9d6a; docs commit is documentation-only and follows release.",
+  "Final code worktree at 93b9d6a; report/summary generated after deployment.",
+  "Artifact zip actual bytes 510780640 vs build manifest declared 511587814; sha256 matches downloaded artifact.",
+  "Peak resource NOT_MEASURED; production observation minutes."
+ ],
+ "files_in_evidence_pack": [
+  "R32_FINDINGS.json",
+  "R32_PRODUCT_ACCEPTANCE.json",
+  "R32_SUMMARY.json",
+  "README.md",
+  "code/R32_CHANGED_FILES.txt",
+  "code/R32_CODE_DIFF.patch",
+  "code/R32_CODE_DIFF_STAT.txt",
+  "code/R32_COMMITS.txt",
+  "logs/ci-50457617411.log",
+  "logs/ci-50459558532.log",
+  "logs/local-feedhealth-final.log",
+  "logs/local-focused-tests-eager.log",
+  "logs/local-focused-tests.log",
+  "logs/prod-cleanup.txt",
+  "logs/prod-db-evidence.txt",
+  "logs/prod-deploy-final.log",
+  "logs/prod-deploy.log",
+  "logs/prod-final-resources.txt",
+  "logs/prod-final-runtime.txt",
+  "logs/prod-push-final.log",
+  "logs/prod-push.log",
+  "release/R32_ARTIFACT_SHA256SUMS.txt",
+  "release/R32_BUILD_MANIFEST.json",
+  "release/R32_RELEASE_IDENTITY.json"
+ ],
+ "files_in_ui_pack": [
+  "README.md",
+  "UI_INDEX.json",
+  "ui/prod-after-digest-preview-final-1440.png",
+  "ui/prod-after-digest-preview-final-390.png",
+  "ui/prod-after-feed-health-final-1440.png",
+  "ui/prod-after-feed-health-final-390.png",
+  "ui/prod-after-reader-final-1440.png",
+  "ui/prod-after-reader-final-390.png",
+  "ui/prod-baseline-digest-preview-1440.png",
+  "ui/prod-baseline-feed-health-1440.png",
+  "ui/prod-baseline-rail-1440.png",
+  "ui/prod-baseline-reader-mobile.png"
+ ]
+}

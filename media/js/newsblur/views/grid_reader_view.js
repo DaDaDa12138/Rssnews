@@ -238,6 +238,57 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.fetch_fulltext(false);
     },
 
+    saved_fulltext_label: function () {
+        var cached = this.story.get('cached_fulltext') || {};
+        var parts = [gettext('Saved full text')];
+        var quality = cached.quality || {};
+        if (quality.paragraphs) {
+            parts.push(interpolate(gettext('%(count)s paragraphs'), { count: quality.paragraphs }, true));
+        } else if (quality.chars) {
+            parts.push(interpolate(gettext('%(count)s characters'), { count: quality.chars }, true));
+        }
+        if (cached.fetched_at) {
+            var when = new Date(cached.fetched_at);
+            if (!isNaN(when.getTime())) parts.push(when.toLocaleDateString());
+        }
+        return parts.join(' · ');
+    },
+
+    show_cached_fulltext: function () {
+        var self = this;
+        var story = this.story;
+        if (!story) return;
+        if (story.get('original_text')) {
+            this.content_mode = 'fulltext';
+            this.show_fulltext();
+            return;
+        }
+        var request_id = ++this.content_request_id;
+        this.content_mode = 'fulltext';
+        this.content_loading = true;
+        this.update_content_mode_ui();
+        this.set_content_status(gettext('Loading saved full text…'));
+        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data) {
+            if (request_id !== self.content_request_id || self.story !== story) return;
+            self.content_loading = false;
+            if (data && data.original_text && story.get('original_text')) {
+                self.show_fulltext();
+                return;
+            }
+            self.content_mode = 'rss';
+            self.apply_content(self.rss_content_html(story));
+            self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
+            self.update_content_mode_ui();
+        }, function () {
+            if (request_id !== self.content_request_id || self.story !== story) return;
+            self.content_loading = false;
+            self.content_mode = 'rss';
+            self.apply_content(self.rss_content_html(story));
+            self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+            self.update_content_mode_ui();
+        }, { cached_only: true });
+    },
+
     show_fulltext: function () {
         this.content_loading = false;
         this.apply_content(this.story.original_text());
@@ -249,7 +300,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 gettext('Showing saved full text. Refresh failed: %(reason)s.').replace('%(reason)s', this.fulltext_reason_label(meta.reason)) :
                 gettext('Showing saved full text. Refresh failed.'));
         } else {
-            this.set_content_status('');
+            this.set_content_status(this.saved_fulltext_label());
         }
         this.update_content_mode_ui();
     },
@@ -309,6 +360,14 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (!has_rss && has_full) {
             this.content_mode = 'fulltext';
             this.show_fulltext();
+        } else if (has_rss && NEWSBLUR.Preferences &&
+                   NEWSBLUR.Preferences.story_fulltext_preference === 'cached') {
+            var cached = story.get('cached_fulltext') || {};
+            if (has_full || cached.available) {
+                // Prefer a saved copy on open. cached_only=1 never contacts the
+                // publisher, so this is not an implicit fetch.
+                this.show_cached_fulltext();
+            }
         }
         // The overlay opens whatever card was clicked, which is not necessarily the
         // selected story, so translate it here instead of relying on the selection.

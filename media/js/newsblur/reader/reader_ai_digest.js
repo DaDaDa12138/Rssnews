@@ -48,6 +48,12 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.preview_items_request = null;
     this.preview_items_epoch = 0;
     this.preview_items_search_timer = null;
+    this.preview_selected = {};
+    this.preview_prepare_job = null;
+    this.preview_prepare_epoch = 0;
+    this.preview_prepare_timer = null;
+    this.$preview_prepare = null;
+    this.$preview_prepare_status = null;
     this.$preview_items = null;
     this.$preview_items_list = null;
     this.$preview_items_status = null;
@@ -806,6 +812,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_items_page_count = 1;
         this.preview_items_total = 0;
         this.preview_items_loading = false;
+        this.preview_selected = {};
+        this.preview_prepare_job = null;
+        this.preview_prepare_epoch += 1;
+        if (this.preview_prepare_timer) {
+            clearTimeout(this.preview_prepare_timer);
+            this.preview_prepare_timer = null;
+        }
+        this.$preview_prepare = null;
+        this.$preview_prepare_status = null;
         this.$preview_items = null;
         this.$preview_items_list = null;
         this.$preview_items_status = null;
@@ -1148,6 +1163,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var content = payload.content || {};
         var language_names = {zh: gettext('Chinese'), 'zh-Hans': gettext('Simplified Chinese'), 'zh-Hant': gettext('Traditional Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
         var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
+        var estimate = payload.estimate || {};
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([
             [gettext('Mode'), this.depth_label()],
@@ -1156,7 +1172,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             [gettext('Estimated to send'), content.sent || content.readable || payload.total || 0],
             [gettext('Skipped'), skipped],
             [gettext('Sources'), payload.feed_count || 0],
-            [gettext('Est. content tokens'), payload.estimated_tokens || 0],
+            [gettext('Est. input tokens'), estimate.input_tokens || 0],
+            [gettext('Est. total tokens'), estimate.estimated_tokens || payload.estimated_tokens || 0],
             [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
         ], function (item) {
             $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
@@ -1166,6 +1183,29 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
 
         var $body = $.make('div', { className: 'NB-digest-preview-body' });
+        if (estimate.calls) {
+            var $estimate = $.make('details', { className: 'NB-digest-estimate' }, [
+                $.make('summary', {}, interpolate(
+                    gettext('Input plan: %(planned)s stories · %(chars)s characters · %(calls)s model call(s)'),
+                    {planned: estimate.readable_stories || 0, chars: estimate.input_chars || 0,
+                     calls: estimate.calls || 0}, true)),
+                $.make('ul', {}, [
+                    $.make('li', {}, interpolate(gettext('Matched: %(matched)s · readable: %(readable)s · planned for the model: %(planned)s'),
+                        {matched: content.window_matched || content.matched || 0,
+                         readable: estimate.readable_stories || 0,
+                         planned: estimate.selected_stories || 0}, true)),
+                    $.make('li', {}, interpolate(gettext('Planning limits: %(items)s stories and %(chars)s characters per batch'),
+                        {items: estimate.item_limit || 0, chars: estimate.char_limit || 0}, true)),
+                    $.make('li', {}, interpolate(gettext('Plan: %(batches)s batch(es), %(calls)s call(s); input about %(input)s tokens, output cap up to %(output)s tokens per call'),
+                        {batches: estimate.batches || 0, calls: estimate.calls || 0,
+                         input: estimate.input_tokens || 0, output: estimate.max_output_tokens_per_call || 0}, true)),
+                    $.make('li', {}, interpolate(gettext('Maximum estimate: about %(total)s tokens (input plus output caps)'),
+                        {total: estimate.estimated_tokens || 0}, true)),
+                    $.make('li', {}, gettext('This is an estimate based on the selected texts, real prompt builders and batch planner — not billed usage or a price. Cache hits, retries and merge-note truncation can change the actual total.'))
+                ])
+            ]);
+            $body.append($estimate);
+        }
         if (payload.state_message) {
             $body.append($.make('p', { className: 'NB-digest-preview-note' }, payload.state_message));
         }
@@ -1271,6 +1311,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_items_query = '';
         this.preview_items_feed_id = '';
         this.preview_items_page = 1;
+        this.preview_selected = {};
         this.$preview_items_search = $('<input type="search" class="NB-digest-input-search">')
             .attr('placeholder', gettext('Search titles, sources, or excerpts'))
             .attr('aria-label', gettext('Search preview articles'));
@@ -1314,6 +1355,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $controls = $.make('div', { className: 'NB-digest-input-controls' }, [
             this.$preview_items_search, this.$preview_items_filter, this.$preview_items_feed
         ]);
+        this.$preview_prepare = $('<button type="button" class="NB-digest-input-prepare"></button>')
+            .text(gettext('Prepare full text')).prop('disabled', true);
+        this.$preview_prepare_status = $.make('p', { className: 'NB-digest-input-prepare-status', role: 'status' });
+        this.$preview_prepare.on('click', function () { self.start_prepare_fulltext(); });
         this.$preview_items = $.make('section', { className: 'NB-digest-preview-items' }, [
             $.make('div', { className: 'NB-digest-preview-block' }, [
                 $.make('h3', {}, gettext('Articles the model would see')),
@@ -1321,6 +1366,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     gettext('Browse the complete list matched by this selection. Titles open in the reader in a new tab; this preview stays in this tab. No AI summary has been generated yet.'))
             ]),
             $controls,
+            $.make('div', { className: 'NB-digest-input-prepare-row' }, [
+                this.$preview_prepare,
+                $.make('span', { className: 'NB-app-meta' },
+                    gettext('Optional: fetch and save full text for up to 10 selected articles before generating.'))
+            ]),
+            this.$preview_prepare_status,
             this.$preview_items_status,
             this.$preview_items_list,
             $.make('div', { className: 'NB-digest-input-pagination' }, [
@@ -1331,6 +1382,139 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     set_preview_items_status: function (message) {
         if (this.$preview_items_status) this.$preview_items_status.text(message || '');
+    },
+
+    update_prepare_button: function () {
+        if (!this.$preview_prepare) return;
+        var count = _.keys(this.preview_selected || {}).length;
+        this.$preview_prepare.text(count
+            ? interpolate(gettext('Prepare full text (%(count)s)'), {count: count}, true)
+            : gettext('Prepare full text'));
+        this.$preview_prepare.prop('disabled', count < 1 || count > 10 || this.preview_prepare_job);
+        if (count > 10 && this.$preview_prepare_status) {
+            this.$preview_prepare_status.text(gettext('Choose at most 10 articles for one preparation.'));
+        } else if (!this.preview_prepare_job && this.$preview_prepare_status) {
+            this.$preview_prepare_status.text('');
+        }
+    },
+
+    start_prepare_fulltext: function () {
+        var self = this;
+        var hashes = _.keys(this.preview_selected || {});
+        if (!hashes.length || hashes.length > 10) {
+            this.update_prepare_button();
+            return;
+        }
+        if (this.preview_prepare_job) return;
+        this.preview_prepare_job = {state: 'queued'};
+        this.preview_prepare_epoch += 1;
+        var epoch = this.preview_prepare_epoch;
+        this.update_prepare_button();
+        this.$preview_prepare_status.text(gettext('Queueing full-text preparation…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['fulltext-prepare'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({story_hashes: hashes}),
+            success: function (data) {
+                if (epoch !== self.preview_prepare_epoch) return;
+                if (!data || data.code !== 1 || !data.job_id) {
+                    self.preview_prepare_job = null;
+                    self.update_prepare_button();
+                    self.$preview_prepare_status.text((data && data.message) || gettext('Could not start full-text preparation.'));
+                    return;
+                }
+                self.preview_prepare_job = data.job || {job_id: data.job_id, state: data.state};
+                self.render_prepare_job(self.preview_prepare_job);
+                self.poll_prepare_job(data.job_id, epoch);
+            },
+            error: function () {
+                if (epoch !== self.preview_prepare_epoch) return;
+                self.preview_prepare_job = null;
+                self.update_prepare_button();
+                self.$preview_prepare_status.text(gettext('Could not start full-text preparation. Check your connection and try again.'));
+            }
+        });
+    },
+
+    poll_prepare_job: function (job_id, epoch) {
+        var self = this;
+        if (epoch !== this.preview_prepare_epoch) return;
+        this.preview_prepare_timer = setTimeout(function () {
+            if (epoch !== self.preview_prepare_epoch) return;
+            $.ajax({
+                url: NEWSBLUR.URLs['fulltext-prepare'],
+                type: 'POST',
+                contentType: 'application/json',
+                dataType: 'json',
+                headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+                data: JSON.stringify({job_id: job_id}),
+                success: function (data) {
+                    if (epoch !== self.preview_prepare_epoch) return;
+                    if (!data || data.code !== 1 || !data.job) {
+                        self.preview_prepare_job = null;
+                        self.update_prepare_button();
+                        self.$preview_prepare_status.text((data && data.message) || gettext('The full-text job could not be checked.'));
+                        return;
+                    }
+                    self.preview_prepare_job = data.job;
+                    self.render_prepare_job(data.job);
+                    if (data.job.state === 'queued' || data.job.state === 'running') {
+                        self.poll_prepare_job(job_id, epoch);
+                    }
+                },
+                error: function () {
+                    if (epoch !== self.preview_prepare_epoch) return;
+                    self.preview_prepare_job = null;
+                    self.update_prepare_button();
+                    self.$preview_prepare_status.text(gettext('The full-text job could not be checked. Try again in a moment.'));
+                }
+            });
+        }, 1200);
+    },
+
+    prepare_status_label: function (status) {
+        return {
+            saved: gettext('saved full text'),
+            existing_fulltext: gettext('already had full text'),
+            blocked: gettext('blocked'),
+            no_fulltext: gettext('no usable full text'),
+            not_attempted: gettext('not attempted'),
+            timeout: gettext('timed out'),
+            queued: gettext('queued'),
+            running: gettext('running')
+        }[status] || status;
+    },
+
+    render_prepare_job: function (job) {
+        if (!this.$preview_prepare_status) return;
+        var items = job.items || [];
+        var counts = {};
+        _.each(items, function (item) { counts[item.status] = (counts[item.status] || 0) + 1; });
+        var parts = [];
+        _.each(counts, function (count, status) { parts.push(this.prepare_status_label(status) + ': ' + count); }, this);
+        if (job.state === 'queued' || job.state === 'running') {
+            this.$preview_prepare_status.text(interpolate(
+                gettext('Preparing full text: %(done)s of %(total)s done (%(statuses)s)'),
+                {done: job.completed || 0, total: job.total || items.length, statuses: parts.join(', ') || gettext('queued')}, true));
+            return;
+        }
+        var changed = (counts.saved || 0);
+        this.preview_prepare_job = null;
+        this.update_prepare_button();
+        if (changed > 0) {
+            this.preview_ready = false;
+            this.update_primary();
+            this.$preview_prepare_status.text(interpolate(
+                gettext('Full text updated for %(count)s article(s). Preview the selection again to refresh this list and its estimate.'),
+                {count: changed}, true));
+        } else {
+            this.$preview_prepare_status.text(interpolate(
+                gettext('Full-text preparation finished (%(statuses)s). Preview the selection again if anything changed.'),
+                {statuses: parts.join(', ') || job.state}, true));
+        }
     },
 
     load_preview_items: function (page) {
@@ -1459,8 +1643,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     .attr('href', original_href).text(gettext('Original article')));
             }
             $links.append($.make('span', { className: 'NB-digest-input-ai-pending' }, gettext('AI summary: not generated yet')));
+            var $select = $('<input type="checkbox" class="NB-digest-input-select">')
+                .attr('aria-label', gettext('Select for full-text preparation'))
+                .val(story_hash)
+                .prop('checked', !!self.preview_selected[story_hash]);
+            $select.on('change', function () {
+                if (this.checked) self.preview_selected[story_hash] = true;
+                else delete self.preview_selected[story_hash];
+                self.update_prepare_button();
+            });
             var $row = $.make('article', { className: 'NB-digest-input-row' }, [
-                $.make('div', { className: 'NB-digest-input-row-head' }, [$title, $tag]),
+                $.make('div', { className: 'NB-digest-input-row-head' }, [$select, $title, $tag]),
                 meta, $excerpt, $links
             ]);
             group.$body.append($row);

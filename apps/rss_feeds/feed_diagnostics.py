@@ -9,13 +9,18 @@ the response body, raw headers, proxy hostnames or the feed's query string.
 """
 
 import datetime
+import hashlib
+import json
+import re
 import time
 
 from django.core.cache import cache
+from urllib.parse import urlparse
 
 PROBE_CACHE_TTL = 30 * 24 * 60 * 60
 PROBE_BODY_LIMIT = 64 * 1024
 _STORE_KEY = "rss_feeds:feed_probe:%s"
+_LAST_SUCCESS_KEY = "rss_feeds:feed_last_success:%s"
 
 _STATE_VALID = "valid"
 _STATE_VALID_EMPTY = "valid_empty"
@@ -38,9 +43,79 @@ def load_probe(feed_id):
     return None
 
 
-def store_probe(feed_id, result):
+def binding_for_feed(feed, route=None):
+    """A non-secret fingerprint of the target and the route it was tested with.
+
+    Probes are shared by every reader of a feed, so they are only evidence for
+    the exact address + route revision that produced them. The address itself
+    never enters the cache value; only a short hash does.
+    """
+    if route is None:
+        try:
+            route = feed.route_status()
+        except Exception:
+            route = {}
+    address = getattr(feed, "feed_address", "") or ""
+    return {
+        "address_hash": hashlib.sha256(address.encode("utf-8", "ignore")).hexdigest()[:16],
+        "route_mode": route.get("mode") or "direct",
+        "route_profile_id": route.get("profile_id"),
+        "route_revision": str(route.get("revision") or ""),
+    }
+
+
+def probe_matches(probe, feed, route=None):
+    if not isinstance(probe, dict):
+        return False
+    binding = probe.get("binding")
+    if not isinstance(binding, dict):
+        # Results written before R33 cannot prove which address/route they used.
+        return False
+    return binding == binding_for_feed(feed, route)
+
+
+def last_success_cache_key(feed_id):
+    return _LAST_SUCCESS_KEY % int(feed_id)
+
+
+def store_last_success(feed, when=None):
+    """Record the last successful fetch for this exact address/route.
+
+    Scheduled fetches and health refreshes both go through Feed.update(); only a
+    fetch that ended without a feed exception/error may call this. The value is
+    bound like a probe so an address or route change cannot make an old success
+    look current.
+    """
     try:
-        cache.set(probe_cache_key(feed_id), result, timeout=PROBE_CACHE_TTL)
+        when = when or datetime.datetime.now(datetime.timezone.utc)
+        if isinstance(when, str):
+            tested_at = when
+        elif getattr(when, "isoformat", None):
+            tested_at = when.isoformat()
+        else:
+            tested_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        cache.set(last_success_cache_key(feed.pk), {
+            "tested_at": tested_at,
+            "binding": binding_for_feed(feed),
+        }, timeout=PROBE_CACHE_TTL)
+    except Exception:
+        pass
+
+
+def load_last_success(feed_id):
+    try:
+        value = cache.get(last_success_cache_key(feed_id))
+    except Exception:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def store_probe(feed_id, result, binding=None):
+    value = dict(result or {})
+    if binding is not None:
+        value["binding"] = binding
+    try:
+        cache.set(probe_cache_key(feed_id), value, timeout=PROBE_CACHE_TTL)
     except Exception:
         pass
 
@@ -70,6 +145,40 @@ def parse_rss_body(body, truncated=False):
             "reason": "empty_response",
             "items": 0,
             "title": "",
+        }
+
+    # JSON Feed is a first-class subscription format, but feedparser only
+    # understands XML. Parse it here and return the same small summary shape so
+    # callers never mistake a healthy JSON feed for an invalid XML document.
+    data = None
+    try:
+        json_text = raw.decode("utf-8", "replace").lstrip("\ufeff \t\r\n")
+        if json_text.startswith("{"):
+            data = json.loads(json_text)
+    except (ValueError, TypeError):
+        data = None
+    if isinstance(data, dict) and (
+        str(data.get("version") or "").startswith(("https://jsonfeed.org/version/", "http://jsonfeed.org/version/"))
+        or ("items" in data and ("home_page_url" in data or "feed_url" in data))
+    ):
+        items = data.get("items")
+        if not isinstance(items, list):
+            return {"state": _STATE_INVALID, "reason": "not_a_feed", "items": 0, "title": ""}
+        title = str(data.get("title") or "")[:200]
+        if items:
+            return {
+                "state": _STATE_INCOMPLETE if truncated else _STATE_VALID,
+                "reason": "truncated_body" if truncated else "",
+                "items": len(items),
+                "title": title,
+                "format": "json_feed",
+            }
+        return {
+            "state": _STATE_VALID_EMPTY,
+            "reason": "feed_has_no_items",
+            "items": 0,
+            "title": title,
+            "format": "json_feed",
         }
 
     try:
@@ -171,16 +280,29 @@ def classify_http_status(status):
 
 
 def mask_feed_address(address):
-    """Return scheme://host(:port)/path without query, fragment or credentials."""
-    from urllib.parse import urlsplit
+    """Origin-only view of a subscription address, safe for the health UI.
 
+    Query strings, fragments, credentials and path segments that look like
+    tokens are never displayed. A malformed address returns a fixed label.
+    """
     try:
-        parsed = urlsplit(address or "")
+        parsed = urlparse(address or "")
+        scheme = parsed.scheme if parsed.scheme in ("http", "https", "ftp") else "feed"
+        host = parsed.hostname or ""
+        if not host:
+            return "feed://[unparseable]"
+        try:
+            port = parsed.port
+        except ValueError:
+            port = None
+        origin = "%s://%s" % (scheme, host)
+        if port:
+            origin += ":%s" % port
+        path = parsed.path or ""
+        segments = [segment for segment in path.split("/") if segment]
+        secretish = re.compile(r"(token|key|secret|passw|auth|signature|session|uuid|^[A-Za-z0-9_-]{20,}$)", re.I)
+        if any(secretish.search(segment) for segment in segments):
+            return origin + "/[redacted]"
+        return origin + (path if path and path != "/" else "")
     except Exception:
-        return ""
-    host = parsed.hostname or ""
-    if parsed.port and parsed.port not in (80, 443):
-        host = "%s:%s" % (host, parsed.port)
-    scheme = parsed.scheme or "https"
-    path = parsed.path or "/"
-    return "%s://%s%s" % (scheme, host, path)
+        return "feed://[unparseable]"

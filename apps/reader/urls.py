@@ -148,6 +148,8 @@ urlpatterns = [
     re_path(r"^rules/?$", views.rules, name="rules"),
     re_path(r"^rules/delete/?$", views.delete_rule, name="rules-delete"),
     re_path(r"^feed-health/?$", views.feed_health, name="feed-health"),
+    re_path(r"^feed-health/refresh/?$", views.feed_health_refresh, name="feed-health-refresh"),
+    re_path(r"^fulltext/prepare/?$", views.fulltext_prepare, name="fulltext-prepare"),
     # Story filters, tags and saved searches (apps/reader/views/filters.py, tags.py,
     # saved_searches.py). The shared search feed is token-gated and needs no login.
     re_path(r"^story_filters/?$", views.load_story_filters, name="load-story-filters"),

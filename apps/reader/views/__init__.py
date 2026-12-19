@@ -21,6 +21,7 @@ from .ai import *  # noqa: F401,F403
 from .push import *  # noqa: F401,F403
 from .rules import *  # noqa: F401,F403
 from .health import *  # noqa: F401,F403
+from .fulltext_prepare import *  # noqa: F401,F403
 from .filters import *  # noqa: F401,F403
 from .tags import *  # noqa: F401,F403
 from .saved_searches import *  # noqa: F401,F403

@@ -10,7 +10,8 @@ NEWSBLUR.ReaderFeedHealth = function (options) {
         'onOpen': function () {
             $(window).trigger('resize.simplemodal');
         },
-        'width': 780
+        'width': 780,
+        'modal_container_class': 'NB-feed-health-container'
     };
 
     this.options = $.extend({}, defaults, options);
@@ -18,6 +19,8 @@ NEWSBLUR.ReaderFeedHealth = function (options) {
     this.state = { filter: 'all', query: this.options.query || '', sort: 'worst', page: 1, per_page: 25 };
     this.request_seq = 0;
     this.test_results = {};
+    this.refresh_jobs = {};
+    this.refresh_status = {};
     this.search_timer = null;
     this.runner();
 };
@@ -46,10 +49,12 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             .append($('<option value="name">').text(gettext('Name')))
             .append($('<option value="recent">').text(gettext('Recently updated')))
             .append($('<option value="quietest">').text(gettext('Quietest first')));
+        this.$summary = $.make('div', { className: 'NB-feed-health-summary' });
         this.$list = $.make('div', { className: 'NB-feed-health-list' });
         this.$footer = $.make('div', { className: 'NB-feed-health-footer' });
 
         this.$body = $.make('div', { className: 'NB-feed-health-body' }, [
+            this.$summary,
             $.make('div', { className: 'NB-feed-health-toolbar' }, [
                 this.$search, this.$sort
             ]),
@@ -89,7 +94,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             self.state.page = 1;
             self.fetch();
         });
-        this.$modal.on('click', '.NB-feed-health-row-open', function (e) {
+        this.$modal.on('click', '.NB-feed-health-row-open, .NB-feed-health-details-open', function (e) {
             e.preventDefault();
             var feed_id = parseInt($(this).attr('data-feed-id'), 10);
             if (!feed_id) return;
@@ -101,6 +106,29 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             e.stopPropagation();
             self.test_route($(this).attr('data-feed-id'));
         });
+        this.$modal.on('click', '.NB-feed-health-refresh', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            self.refresh_feed($(this).attr('data-feed-id'));
+        });
+        this.$modal.on('click', '.NB-feed-health-settings', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $button = $(this);
+            var feed_id = parseInt($button.attr('data-feed-id'), 10);
+            if (!feed_id) return;
+            var feed_title = $button.closest('.NB-feed-health-row').find('.NB-feed-health-title').text();
+            $.modal.close();
+            setTimeout(function () {
+                var feed = NEWSBLUR.assets.get_feed(feed_id);
+                if (!feed) {
+                    NEWSBLUR.assets.temp_feeds.add({id: feed_id, feed_title: feed_title, num_subscribers: 0});
+                } else if (!feed.get('feed_title')) {
+                    feed.set('feed_title', feed_title);
+                }
+                NEWSBLUR.reader.open_feed_exception_modal(feed_id);
+            }, 200);
+        });
         this.$modal.on('click', '.NB-feed-health-details-toggle', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -110,6 +138,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             var open = $panel.toggleClass('NB-hidden').is(':visible');
             $button.attr('aria-expanded', open ? 'true' : 'false')
                 .text(open ? gettext('Hide details') : gettext('Details'));
+            self.resize();
         });
         this.$modal.on('click', '.NB-feed-health-page', function (e) {
             e.preventDefault();
@@ -142,6 +171,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 } else {
                     self.list_error(response && response.message);
                 }
+                self.resize();
             },
             error: function () {
                 if (seq !== self.request_seq) return;
@@ -154,6 +184,20 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         this.$list.empty().append($('<div class="NB-feed-health-empty">')
             .text(message || gettext('Could not read feed health.')));
         this.$footer.empty();
+        this.resize();
+    },
+
+    resize: function () {
+        var self = this;
+        if (this._resize_timer) clearTimeout(this._resize_timer);
+        this._resize_timer = setTimeout(function () {
+            if (self.flags && !self.flags.open) return;
+            try {
+                $.modal.resize();
+            } catch (e) {
+                // A dialog closed between the async render and this callback.
+            }
+        }, 0);
     },
 
     status_label: function (status) {
@@ -208,14 +252,58 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         }
     },
 
+    probe_state_label: function (state) {
+        if (state === 'valid') return gettext('valid feed');
+        if (state === 'valid_empty') return gettext('valid feed, no items');
+        if (state === 'incomplete') return gettext('incomplete or truncated');
+        if (state === 'invalid') return gettext('not a valid feed');
+        if (state === 'not_attempted') return gettext('not tested');
+        return gettext('unknown');
+    },
+
+    probe_reason_label: function (reason) {
+        var labels = {
+            route_unavailable: gettext('saved network route unavailable'),
+            blocked_url: gettext('address blocked by URL safety checks'),
+            timeout: gettext('timed out'),
+            tls_error: gettext('TLS error'),
+            connection_error: gettext('connection error'),
+            network_error: gettext('network error'),
+            http_403: gettext('HTTP 403 forbidden'),
+            http_429: gettext('HTTP 429 rate limited'),
+            http_5xx: gettext('server error'),
+            http_redirect: gettext('redirect not followed'),
+            http_error: gettext('HTTP error'),
+            truncated_body: gettext('body truncated at the size cap'),
+            body_too_large: gettext('body too large to verify'),
+            bozo_but_entries: gettext('parse warning, some items found'),
+            invalid_xml: gettext('invalid XML'),
+            not_a_feed: gettext('not a feed'),
+            empty_response: gettext('empty response'),
+            feed_has_no_items: gettext('feed has no items'),
+            not_modified: gettext('not modified'),
+            parser_unavailable: gettext('parser unavailable')
+        };
+        return labels[reason] || '';
+    },
+
     probe_line: function (probe) {
         if (!probe || !probe.tested_at) return gettext('No route test on record');
+        var state_label = this.probe_state_label(probe.state);
+        if (probe.reachable === null || probe.reachable === undefined) {
+            if (probe.tested_at) state_label = gettext('reachability unknown');
+        } else if (!probe.reachable) {
+            state_label = gettext('unreachable');
+        } else if (probe.state === 'not_attempted') {
+            state_label = probe.reason === 'not_modified' ? gettext('not modified') : gettext('reachable, not verified');
+        }
         var parts = [interpolate(gettext('Last test: %(state)s'), {
-            state: probe.state || gettext('unknown')
+            state: state_label
         }, true)];
         if (probe.http_status) parts.push('HTTP ' + probe.http_status);
         if (probe.items) parts.push(interpolate(gettext('%(count)s items'), { count: probe.items }, true));
-        if (probe.reason) parts.push(probe.reason);
+        var reason = this.probe_reason_label(probe.reason);
+        if (reason) parts.push(reason);
         return parts.join(' · ');
     },
 
@@ -225,8 +313,19 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         this.last_response = response;
 
         this.$filters.empty();
+        this.$summary.text(interpolate(
+            gettext('%(active)s active subscriptions · %(inactive)s inactive · %(errors)s need attention · %(quiet)s quiet · %(unknown)s not yet checked'),
+            {
+                active: response.total || 0,
+                inactive: summary.inactive_total || 0,
+                errors: summary.error || 0,
+                quiet: summary.quiet || 0,
+                unknown: summary.unknown || 0
+            }, true
+        ));
         var chips = [
             ['all', interpolate(gettext('All %(count)s'), { count: response.total }, true)],
+            ['attention', interpolate(gettext('Needs attention or quiet %(count)s'), { count: (summary.error || 0) + (summary.quiet || 0) }, true)],
             ['issues', interpolate(gettext('Needs attention %(count)s'), { count: summary.error || 0 }, true)],
             ['quiet', interpolate(gettext('Quiet %(count)s'), { count: summary.quiet || 0 }, true)],
             ['ok', interpolate(gettext('OK %(count)s'), { count: summary.ok || 0 }, true)],
@@ -293,6 +392,11 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             );
 
             var $test_row = $('<div class="NB-feed-health-probe-row">');
+            $test_row.append($('<button type="button" class="NB-feed-health-refresh">')
+                .attr('data-feed-id', row.feed_id)
+                .attr('title', gettext('Fetches this feed now on the normal feed worker. It does not change its saved route.'))
+                .text(self.refresh_status[row.feed_id] && self.refresh_status[row.feed_id].running
+                    ? gettext('Refreshing…') : gettext('Refresh feed')));
             if (NEWSBLUR.Globals && NEWSBLUR.Globals.is_staff) {
                 $test_row.append($('<button type="button" class="NB-feed-health-test">')
                     .attr('data-feed-id', row.feed_id)
@@ -308,6 +412,12 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 .attr('aria-expanded', 'false')
                 .text(gettext('Details')));
             $row.append($test_row);
+            var refresh_state = self.refresh_status[row.feed_id];
+            if (refresh_state && refresh_state.message) {
+                $row.append($('<div class="NB-feed-health-refresh-status">')
+                    .attr('data-state', refresh_state.state || '')
+                    .text(refresh_state.message));
+            }
 
             // Details are rendered locally from the same server row; opening a
             // feed or story never starts a background fetch or an AI request.
@@ -316,16 +426,56 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 : (route.mode === 'unavailable' ? gettext('Saved route unavailable') : gettext('Direct'));
             var $details = $('<div class="NB-feed-health-details NB-hidden">');
             var $actions = $('<div class="NB-feed-health-detail-actions">');
+            $actions.append(
+                $('<button type="button" class="NB-feed-health-details-open">')
+                    .attr('data-feed-id', row.feed_id)
+                    .text(gettext('Open feed')),
+                $('<button type="button" class="NB-feed-health-settings">')
+                    .attr('data-feed-id', row.feed_id)
+                    .text(gettext('Feed settings')),
+                $('<button type="button" class="NB-feed-health-refresh">')
+                    .attr('data-feed-id', row.feed_id)
+                    .text(gettext('Refresh feed'))
+            );
             $details.append(
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Address: ') + (row.feed_address || '')),
                 $('<p class="NB-feed-health-detail-line">').text(
                     gettext('RSS fetch and parse: ') + self.status_label(row.status) +
                     (row.probe && row.probe.state ? ' · ' + self.probe_line(row.probe) : '')),
-                $('<p class="NB-feed-health-detail-line">').text(gettext('Network route: ') + route_label),
+                $('<p class="NB-feed-health-detail-line">').text(gettext('Network route: ') + route_label)
+            );
+            if (row.latest_sample) {
+                var sample = row.latest_sample;
+                var source = sample.content_source === 'saved_fulltext'
+                    ? gettext('saved full text')
+                    : (sample.content_source === 'rss' ? gettext('RSS body') : gettext('no stored body'));
+                var cached = sample.cached_fulltext || {};
+                var quality = cached.quality || {};
+                var cached_line = cached.available
+                    ? interpolate(gettext('Cached full text: saved; quality score %(score)s, %(paragraphs)s paragraphs, %(chars)s characters.'), {
+                        score: (quality.score !== null && quality.score !== undefined) ? quality.score : '—',
+                        paragraphs: (quality.paragraphs !== null && quality.paragraphs !== undefined) ? quality.paragraphs : '—',
+                        chars: (quality.chars !== null && quality.chars !== undefined) ? quality.chars : '—'
+                    }, true)
+                    : gettext('Cached full text: none stored yet.');
+                $details.append(
+                    $('<p class="NB-feed-health-detail-line">').text(
+                        gettext('Latest story sample: ') + (sample.story_title || '') +
+                        (sample.story_date ? ' · ' + sample.story_date : '')),
+                    $('<p class="NB-feed-health-detail-line">').text(gettext('Stored content: ') + source),
+                    $('<p class="NB-feed-health-detail-line">').text(cached_line),
+                    $('<p class="NB-feed-health-detail-line">').text(
+                        sample.image_count
+                            ? interpolate(gettext('Image candidates stored: %(count)s; image decoding is not checked in this panel.'), {count: sample.image_count}, true)
+                            : gettext('No image candidates stored; image decoding is not checked in this panel.'))
+                );
+            } else {
+                $details.append($('<p class="NB-feed-health-detail-line">').text(
+                    gettext('No story sample is stored yet. Refresh the feed first.')));
+            }
+            $details.append(
                 $('<p class="NB-feed-health-detail-line">').text(
-                    gettext('Full text: not checked in this panel. Open an article and choose Full text to check it.')),
-                $('<p class="NB-feed-health-detail-line">').text(
-                    gettext('Images: not checked in this panel. Open an article to check image loading and its actual reason.')),
+                    gettext('Per-article full text and image loading are checked when you open an article; this panel does not start extra fetches.')),
                 $('<p class="NB-feed-health-detail-line">').text(
                     gettext('Next: open the feed to refresh it or edit its address; staff can change the saved route in feed settings. This panel never starts extra fetches or AI requests.'))
             );
@@ -386,6 +536,112 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         this.$footer.append($nav);
     },
 
+    refresh_message: function (state, job, error_code) {
+        if (state === 'queued') return gettext('Refresh queued…');
+        if (state === 'running') return gettext('Refreshing feed…');
+        if (state === 'done') {
+            return job && job.ok
+                ? gettext('Refresh finished. The feed fetch succeeded.')
+                : gettext('Refresh finished, but the feed fetch still failed. Open the feed for details.');
+        }
+        var code = error_code || (job && job.error_code) || '';
+        if (code === 'timeout') return gettext('Refresh timed out. The feed was not changed.');
+        if (code === 'route_unavailable') return gettext('The saved network route is unavailable.');
+        if (code === 'queue_unavailable') return gettext('The refresh could not be queued.');
+        if (code === 'rate_limited') return gettext('Please wait a few seconds before refreshing again.');
+        if (code === 'unauthorized') return gettext('This subscription is no longer active.');
+        return gettext('Refresh failed. You can retry in a moment.');
+    },
+
+    update_refresh_ui: function (feed_id) {
+        var status = this.refresh_status[feed_id] || {};
+        var $row = this.$list.find('.NB-feed-health-row[data-feed-id="' + feed_id + '"]');
+        if (!$row.length) return;
+        $row.find('.NB-feed-health-refresh')
+            .prop('disabled', !!status.running)
+            .text(status.running ? gettext('Refreshing…') : gettext('Refresh feed'));
+        var $status = $row.find('.NB-feed-health-refresh-status');
+        if (!$status.length) {
+            $status = $('<div class="NB-feed-health-refresh-status">');
+            $row.find('.NB-feed-health-probe-row').after($status);
+        }
+        $status.attr('data-state', status.state || '').text(status.message || '');
+    },
+
+    refresh_feed: function (feed_id) {
+        var self = this;
+        feed_id = parseInt(feed_id, 10);
+        if (!feed_id) return;
+        var current = this.refresh_status[feed_id];
+        if (current && current.running) return;
+        this.refresh_status[feed_id] = {
+            running: true, state: 'queued', message: this.refresh_message('queued')
+        };
+        this.update_refresh_ui(feed_id);
+        NEWSBLUR.assets.make_request(NEWSBLUR.URLs['feed-health-refresh'], {
+            feed_id: feed_id
+        }, function (data) {
+            if (!data || data.code !== 1) {
+                self.refresh_status[feed_id] = {
+                    running: false, state: 'failed',
+                    message: (data && data.message) || gettext('Refresh could not be queued.')
+                };
+                self.update_refresh_ui(feed_id);
+                return;
+            }
+            self.refresh_jobs[feed_id] = data.job_id;
+            self.poll_refresh(feed_id, data.job_id);
+        }, function (error) {
+            self.refresh_status[feed_id] = {
+                running: false, state: 'failed',
+                message: (error && error.message) || gettext('Refresh could not be queued.')
+            };
+            self.update_refresh_ui(feed_id);
+        }, { request_type: 'POST', retry: false, preventDoubleRequests: true });
+    },
+
+    poll_refresh: function (feed_id, job_id) {
+        var self = this;
+        if (this.refresh_timers && this.refresh_timers[feed_id]) clearTimeout(this.refresh_timers[feed_id]);
+        this.refresh_timers = this.refresh_timers || {};
+        this.refresh_timers[feed_id] = setTimeout(function () {
+            if (self.flags && !self.flags.open) return;
+            NEWSBLUR.assets.make_request(NEWSBLUR.URLs['feed-health-refresh'], {
+                job_id: job_id
+            }, function (data) {
+                if (!data || data.code !== 1) {
+                    self.refresh_status[feed_id] = {
+                        running: false, state: 'failed',
+                        message: (data && data.message) || gettext('The refresh job expired.')
+                    };
+                    self.update_refresh_ui(feed_id);
+                    return;
+                }
+                var job = data.job || {};
+                var state = job.state || data.state || 'running';
+                var running = state === 'queued' || state === 'running';
+                self.refresh_status[feed_id] = {
+                    running: running,
+                    state: state,
+                    message: self.refresh_message(state, job, job.error_code)
+                };
+                if (running) {
+                    self.poll_refresh(feed_id, job_id);
+                    self.update_refresh_ui(feed_id);
+                } else {
+                    delete self.refresh_jobs[feed_id];
+                    self.fetch();
+                }
+            }, function (error) {
+                self.refresh_status[feed_id] = {
+                    running: false, state: 'failed',
+                    message: (error && error.message) || gettext('Could not read the refresh result.')
+                };
+                self.update_refresh_ui(feed_id);
+            }, { request_type: 'POST', retry: false, preventDoubleRequests: true });
+        }, 1200);
+    },
+
     test_route: function (feed_id) {
         var self = this;
         if (!feed_id) return;
@@ -401,8 +657,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 self.render_rows(self.last_response);
                 return;
             }
-            var route = data.route || {};
-            var route_name = route.mode === 'proxy' ? (route.profile_name || gettext('saved proxy route')) : (route.mode || gettext('direct'));
+            var route = data.network_route || {};
+            var route_name = route.mode === 'proxy' ? (route.profile_name || gettext('saved proxy route')) : (route.mode || data.route || gettext('direct'));
             var line;
             if (data.reachable && data.rss_state === 'valid') {
                 line = interpolate(gettext('Fresh test on %(route)s: reachable (HTTP %(status)s), valid feed with %(count)s items.'), {
@@ -412,10 +668,23 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 line = interpolate(gettext('Fresh test on %(route)s: reachable (HTTP %(status)s), valid feed with no items.'), {
                     route: route_name, status: data.http_status || '—'
                 }, true);
+            } else if (data.reachable && data.rss_state === 'not_attempted' && data.rss_reason === 'http_redirect') {
+                line = interpolate(gettext('Fresh test on %(route)s: reachable (HTTP %(status)s), redirect not followed so the feed was not verified.'), {
+                    route: route_name, status: data.http_status || '—'
+                }, true);
+            } else if (data.reachable && data.rss_state === 'not_attempted' && data.rss_reason === 'not_modified') {
+                line = interpolate(gettext('Fresh test on %(route)s: reachable (HTTP %(status)s), not modified; the saved feed was not parsed.'), {
+                    route: route_name, status: data.http_status || '—'
+                }, true);
+            } else if (data.reachable === null || data.reachable === undefined) {
+                line = interpolate(gettext('Fresh test on %(route)s: reachability unknown (HTTP %(status)s), feed parse incomplete (%(reason)s).'), {
+                    route: route_name, status: data.http_status || '—',
+                    reason: self.probe_reason_label(data.rss_reason) || data.rss_reason || gettext('unknown')
+                }, true);
             } else if (data.reachable) {
                 line = interpolate(gettext('Fresh test on %(route)s: reachable (HTTP %(status)s), feed parse incomplete or invalid (%(reason)s).'), {
                     route: route_name, status: data.http_status || '—',
-                    reason: data.rss_reason || data.rss_state || gettext('unknown')
+                    reason: self.probe_reason_label(data.rss_reason) || data.rss_reason || data.rss_state || gettext('unknown')
                 }, true);
             } else {
                 line = interpolate(gettext('Fresh test on %(route)s: unreachable (%(error)s).'), {
@@ -425,9 +694,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             }
             self.test_results[feed_id] = line;
             self.fetch();
-        }, function (data) {
+        }, function (error) {
             $button.prop('disabled', false);
-            self.test_results[feed_id] = gettext('Fresh test could not run.');
+            self.test_results[feed_id] = (error && error.message) || gettext('Fresh test could not run.');
             if (self.last_response) self.render_rows(self.last_response);
         });
     }

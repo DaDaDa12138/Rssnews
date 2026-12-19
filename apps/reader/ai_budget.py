@@ -14,6 +14,7 @@ budget with an unavailable Redis counter fails closed.
 import contextvars
 import datetime
 import logging
+import re
 import time
 import uuid
 
@@ -213,6 +214,22 @@ def auto_limits(day_limit=None, month_limit=None):
 
 def estimate_tokens(prompt, max_tokens):
     return max(1, len(prompt or "") // 4) + max(1, int(max_tokens or 0))
+
+
+def estimate_prompt_tokens(prompt):
+    """Language-aware prompt estimate for the preview, not a billing oracle.
+
+    The legacy budget helper assumes ~4 ASCII characters per token. CJK text is
+    closer to one token per character, so a mixed Chinese/English digest prompt
+    must not be estimated as if it were English. This is deliberately a stable
+    heuristic: no tokenizer or provider request is involved.
+    """
+    text = prompt or ""
+    if not text:
+        return 0
+    cjk = len(re.findall(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]", text))
+    other = max(0, len(text) - cjk)
+    return max(1, cjk + (other + 3) // 4)
 
 
 def reserve(tokens, category=None):

@@ -1,12 +1,15 @@
 """RSS feed tasks: orchestrate the feed refresh pipeline including fetch and parse."""
 
 import datetime
+import re
 import time
+import zlib
 
 import redis
 from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
 from django.db import connection
+from django.utils.encoding import smart_str
 
 from apps.profile.middleware import DBProfilerMiddleware
 from apps.rss_feeds.scheduling import take_due_feeds, take_priority_feeds
@@ -365,3 +368,197 @@ def ScheduleCountTagsForUser(user_id):
     from apps.rss_feeds.models import MStarredStoryCounts
 
     MStarredStoryCounts.count_for_user(user_id)
+
+
+@app.task(name="refresh-feed-health", ignore_result=True, time_limit=90, soft_time_limit=80)
+def RefreshFeedHealth(feed_id, user_id, job_id):
+    """Fetch one feed for the health workbench and record a bounded job state.
+
+    The job state lives in the cache (not the database): it is an ephemeral
+    progress indicator for the person who clicked Refresh, never an article or
+    a health record. Feed.update still owns the normal fetch, parsing, route
+    and error accounting.
+    """
+    from django.contrib.auth.models import User
+    from django.core.cache import cache
+    from apps.reader.models import UserSubscription
+    from apps.rss_feeds import feed_diagnostics
+    from apps.rss_feeds.models import Feed
+
+    job_key = "feed_health_refresh_job:%s:%s" % (user_id, job_id)
+    running_key = "feed_health_refresh_running:%s" % feed_id
+
+    def record(state, **extra):
+        value = {
+            "job_id": job_id,
+            "feed_id": feed_id,
+            "state": state,
+            "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        value.update(extra)
+        try:
+            cache.set(job_key, value, timeout=300)
+            cache.set(running_key, {"user_id": user_id, "job_id": job_id, "state": state}, timeout=300)
+        except Exception:
+            pass
+        return value
+
+    record("running")
+    try:
+        if not User.objects.filter(pk=user_id).exists():
+            record("failed", ok=False, error_code="user_missing")
+            return
+        if not UserSubscription.objects.filter(user_id=user_id, feed_id=feed_id, active=True).exists():
+            record("failed", ok=False, error_code="not_authorized")
+            return
+        feed = Feed.get_by_id(feed_id)
+        if feed is None:
+            record("failed", ok=False, error_code="feed_missing")
+            return
+        feed.update(force=True, compute_scores=False)
+        refreshed = Feed.get_by_id(feed_id) or feed
+        errors = refreshed.errors_since_good or 0
+        ok = not refreshed.has_feed_exception and errors == 0
+        if ok:
+            feed_diagnostics.store_last_success(refreshed)
+        record(
+            "done",
+            ok=bool(ok),
+            error_code="" if ok else "fetch_failed",
+            errors_since_good=errors,
+            last_update=refreshed.last_update.isoformat() if refreshed.last_update else None,
+        )
+    except SoftTimeLimitExceeded:
+        record("failed", ok=False, error_code="timeout")
+    except Exception:
+        record("failed", ok=False, error_code="refresh_error")
+
+
+FULLTEXT_PREPARE_MAX_ITEMS = 10
+FULLTEXT_PREPARE_SECONDS = 120
+FULLTEXT_PREPARE_JOB_TTL = 1800
+
+
+@app.task(name="prepare-fulltext-batch", ignore_result=True, time_limit=240, soft_time_limit=210)
+def PrepareFulltextBatch(user_id, job_id, story_hashes):
+    """Explicitly fetch cached full text for a small, authorized batch.
+
+    The web view only queues this task; the worker re-checks ownership for every
+    story. Cached full text is never fetched again here (the user can use the
+    article's own Full text refresh for that). At most ten stories run
+    sequentially on the normal feed queue, so this cannot turn into a crawler or
+    a second fetch queue.
+    """
+    from django.contrib.auth.models import User
+    from django.core.cache import cache
+    from apps.reader.models import UserSubscription
+    from apps.rss_feeds.models import Feed, MStarredStory, MStory
+
+    job_key = "fulltext_prepare_job:%s:%s" % (user_id, job_id)
+    started = time.monotonic()
+    hashes = list(dict.fromkeys(story_hashes or []))[:FULLTEXT_PREPARE_MAX_ITEMS]
+    job = {
+        "job_id": job_id,
+        "state": "running",
+        "total": len(hashes),
+        "completed": 0,
+        "items": [
+            {"story_hash": story_hash, "status": "queued", "updated_at": None}
+            for story_hash in hashes
+        ],
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+
+    def save_job():
+        job["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        try:
+            cache.set(job_key, job, timeout=FULLTEXT_PREPARE_JOB_TTL)
+        except Exception:
+            pass
+
+    save_job()
+    try:
+        user = User.objects.filter(pk=user_id).first()
+        if user is None:
+            job["state"] = "failed"
+            job["error_code"] = "user_missing"
+            save_job()
+            return
+        for index, story_hash in enumerate(hashes):
+            item = job["items"][index]
+            if time.monotonic() - started > FULLTEXT_PREPARE_SECONDS:
+                item.update(status="not_attempted", reason="batch_time_limit", updated_at=job["updated_at"])
+                continue
+            try:
+                story, _ = MStory.find_story(story_hash=story_hash)
+                if story is None:
+                    item.update(status="not_attempted", reason="story_missing")
+                    continue
+                allowed = (
+                    UserSubscription.objects.filter(user_id=user_id, feed_id=story.story_feed_id, active=True).exists()
+                    or MStarredStory.objects.filter(user_id=user_id, story_hash=story.story_hash).exists()
+                )
+                if not allowed:
+                    item.update(status="not_attempted", reason="not_authorized")
+                    continue
+                feed = Feed.get_for_route(story.story_feed_id)
+                if feed is None:
+                    item.update(status="not_attempted", reason="feed_missing")
+                    continue
+                route = feed.route_status()
+                if route.get("mode") == "unavailable":
+                    item.update(status="blocked", reason="route_unavailable")
+                    continue
+                item.update(title=(story.story_title or "")[:200], feed_id=story.story_feed_id, status="running")
+                save_job()
+                refreshed = story
+                had_cached = bool(story.original_text_z)
+                if had_cached:
+                    text_z = story.original_text_z
+                    meta = story.original_text_meta or {}
+                    item.update(status="existing_fulltext", reason="already_cached",
+                                meta_status=meta.get("status"), meta_reason=meta.get("reason"))
+                else:
+                    text = story.fetch_original_text(force=False)
+                    refreshed = MStory.objects.filter(pk=story.pk).only(
+                        "original_text_z", "original_text_meta", "image_urls", "story_title"
+                    ).first() or story
+                    meta = refreshed.original_text_meta or {}
+                    text_z = refreshed.original_text_z
+                    if text_z:
+                        status = "saved" if meta.get("status") == "saved" else "existing_fulltext"
+                        item.update(status=status, meta_status=meta.get("status"), meta_reason=meta.get("reason"))
+                    else:
+                        reason = meta.get("reason") or "no_candidates"
+                        item.update(status="blocked" if reason in (
+                            "route_unavailable", "blocked_url", "consent_wall", "access_blocked", "http_error"
+                        ) else "no_fulltext", reason=reason, meta_status=meta.get("status"))
+                    item["title"] = (refreshed.story_title or item.get("title") or "")[:200]
+                if text_z:
+                    try:
+                        text = smart_str(zlib.decompress(text_z))
+                        item["chars"] = len(text)
+                        item["paragraphs"] = len(re.findall(r"<p\b", text, re.I))
+                    except Exception:
+                        pass
+                item["images"] = len((refreshed.image_urls or story.image_urls) or [])
+                item["updated_at"] = job["updated_at"]
+            except SoftTimeLimitExceeded:
+                item.update(status="timeout", reason="batch_time_limit")
+            except Exception:
+                item.update(status="no_fulltext", reason="fetch_error")
+            item["updated_at"] = job["updated_at"]
+            job["completed"] = sum(1 for entry in job["items"] if entry["status"] not in ("queued", "running"))
+            save_job()
+        job["state"] = "done"
+        job["completed"] = len(job["items"])
+        save_job()
+    except SoftTimeLimitExceeded:
+        job["state"] = "failed"
+        job["error_code"] = "timeout"
+        save_job()
+    except Exception:
+        job["state"] = "failed"
+        job["error_code"] = "batch_error"
+        save_job()

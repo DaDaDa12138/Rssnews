@@ -1677,6 +1677,12 @@ class Feed(models.Model):
             self.active = True
             self.save()
 
+        if status_code in (200, 304):
+            # Record a real successful fetch (not an attempt timestamp) for the
+            # health workbench, bound to this feed's current address and route.
+            from apps.rss_feeds import feed_diagnostics
+            feed_diagnostics.store_last_success(self, when=date)
+
     def save_page_history(self, status_code, message, exception=None, date=None):
         fetch_history = MFetchHistory.add(
             feed_id=self.pk,
@@ -3136,6 +3142,27 @@ class Feed(models.Model):
         story["story_content"] = sanitize_story_html(story_content)
         story["story_permalink"] = story_db.story_permalink
         story["image_urls"] = story_db.image_urls
+        # Cached full-text metadata only: the list never decompresses every
+        # article body just to show whether a saved copy exists. The reader
+        # fetches the text itself with cached_only=1 when it needs it.
+        cached_meta = story_db.original_text_meta if isinstance(story_db.original_text_meta, dict) else {}
+        if cached_meta.get("status") == "saved":
+            cached_quality = (cached_meta.get("candidate") or cached_meta.get("existing")
+                              or cached_meta.get("quality") or {})
+        else:
+            cached_quality = (cached_meta.get("existing") or cached_meta.get("candidate")
+                              or cached_meta.get("quality") or {})
+        story["cached_fulltext"] = {
+            "available": bool(story_db.original_text_z),
+            "status": cached_meta.get("status") or "",
+            "reason": cached_meta.get("reason") or "",
+            "fetched_at": cached_meta.get("fetched_at") or "",
+            "quality": {
+                "score": cached_quality.get("score") if isinstance(cached_quality, dict) else None,
+                "paragraphs": cached_quality.get("paragraphs") if isinstance(cached_quality, dict) else None,
+                "chars": cached_quality.get("chars") if isinstance(cached_quality, dict) else None,
+            },
+        }
         story["secure_image_urls"] = cls.secure_image_urls(story_db.image_urls)
         story["secure_image_thumbnails"] = cls.secure_image_thumbnails(story_db.image_urls)
         story_feed_id = feed_id or story_db.story_feed_id

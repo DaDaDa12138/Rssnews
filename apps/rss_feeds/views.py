@@ -654,6 +654,7 @@ def original_text(request):
     feed_id = GET_POST.get("feed_id")
     story_hash = GET_POST.get("story_hash", None)
     force = is_true(GET_POST.get("force", False))
+    cached_only = is_true(GET_POST.get("cached_only", False))
     debug = GET_POST.get("debug", False)
 
     if not story_hash and not story_id:
@@ -671,7 +672,7 @@ def original_text(request):
     from apps.reader.models import UserSubscription
 
     allowed = UserSubscription.objects.filter(
-        user=request.user, feed_id=story.story_feed_id
+        user=request.user, feed_id=story.story_feed_id, active=True
     ).exists() or MStarredStory.objects.filter(
         user_id=request.user.pk, story_hash=story.story_hash
     ).exists()
@@ -679,7 +680,30 @@ def original_text(request):
         logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRnot subscribed")
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
-    original_text = story.fetch_original_text(force=force, request=request, debug=debug)
+    if cached_only and not getattr(story, "original_text_z", None):
+        # Reading the saved full text must never become an implicit network
+        # fetch. Callers that want a fetch use the explicit force path.
+        return {
+            "feed_id": story.story_feed_id,
+            "story_hash": story.story_hash,
+            "original_text": None,
+            "original_text_meta": story.original_text_meta or {},
+            "failed": True,
+            "reason": "no_cached_fulltext",
+            "cached_only": True,
+        }
+    if cached_only:
+        # Decompress the stored copy directly. fetch_original_text(force=False)
+        # still runs the Google-consent cache cleanup, which can drop the copy
+        # and continue into a network fetch; cached-only reads must not do that.
+        try:
+            original_text = zlib.decompress(story.original_text_z).decode("utf-8", "replace")
+        except Exception:
+            original_text = ""
+    else:
+        original_text = story.fetch_original_text(
+            force=force, request=request, debug=debug
+        )
     if original_text:
         # Fulltext is stored as fetched; sanitize + resolve lazy/srcset/picture media
         # on the way out so the reader never injects raw publisher markup.
@@ -701,6 +725,7 @@ def original_text(request):
         "refresh_failed": meta.get("status") == "refresh_failed",
         "feed_route": feed_route,
         "failed": not original_text or len(original_text) < 100,
+        "cached_only": cached_only,
     }
 
 
@@ -1438,6 +1463,7 @@ def test_feed_network_route(request):
     profile = feed.route_profile if route["mode"] == "proxy" else None
     started = time.monotonic()
     ok = False
+    reachable = None
     status_code = None
     error = ""
     rss_state = feed_diagnostics._STATE_NOT_ATTEMPTED
@@ -1456,9 +1482,15 @@ def test_feed_network_route(request):
         )
         status_code = response.status_code
         ok = 200 <= status_code < 400
+        reachable = ok
         if not ok:
             error = "upstream status %s" % status_code
             rss_reason = feed_diagnostics.classify_http_status(status_code)
+        elif status_code == 304:
+            # Not Modified is a successful conditional answer, not a redirect
+            # or a parse failure. This probe sends no conditional header, so it
+            # should be rare; classify it without pretending a body was parsed.
+            rss_reason = "not_modified"
         elif 300 <= status_code < 400:
             # Reachable, but a redirect is not a parsed feed. We do not follow it
             # here: the target URL was validated for the saved route.
@@ -1484,22 +1516,28 @@ def test_feed_network_route(request):
                 feed_diagnostics._STATE_INCOMPLETE,
             ):
                 error = "feed parse: %s" % (rss_reason or rss_state)
-    except ProxyRouteError as e:
-        error = "route unavailable: %s" % str(e)[:200]
+    except ProxyRouteError:
+        # Keep proxy hostnames, credentials and remote error bodies out of the
+        # response and the shared cache. The stable reason code is what the UI
+        # translates and what the operator can act on.
+        error = "route unavailable"
         rss_reason = "route_unavailable"
-    except UnsafeUrlError as e:
-        error = "blocked url: %s" % str(e)[:200]
+    except UnsafeUrlError:
+        error = "blocked url"
         rss_reason = "blocked_url"
-    except ResponseTooLargeError as e:
-        error = "response too large: %s" % str(e)[:200]
+    except ResponseTooLargeError:
+        # The server stopped reading at the cap before the status was known:
+        # reachability is unknown, not a definite failure.
+        error = "response too large"
+        reachable = None
         rss_state = feed_diagnostics._STATE_INCOMPLETE
         rss_reason = "body_too_large"
     except requests.RequestException as e:
-        error = "network error: %s" % str(e)[:200]
         rss_reason = feed_diagnostics.classify_network_error(e)
+        error = "network error: %s" % rss_reason
     except (OSError, ValueError) as e:
-        error = "network error: %s" % str(e)[:200]
         rss_reason = feed_diagnostics.classify_network_error(e)
+        error = "network error: %s" % rss_reason
     finally:
         if response is not None:
             try:
@@ -1516,17 +1554,23 @@ def test_feed_network_route(request):
         profile.last_test_error = error[:255]
         profile.save(update_fields=["last_test_at", "last_test_ok", "last_test_ms", "last_test_error"])
 
+    binding = feed_diagnostics.binding_for_feed(feed, route)
     probe = {
         "tested_at": tested_at.isoformat(),
         "http_status": status_code,
-        "reachable": ok,
+        "reachable": reachable,
         "state": rss_state,
         "reason": rss_reason,
         "items": rss_items,
         "error": error[:200],
+        "binding": binding,
     }
-    feed_diagnostics.store_probe(feed.pk, probe)
+    feed_diagnostics.store_probe(feed.pk, probe, binding=binding)
 
+    try:
+        url_host = urlparse(target).hostname or ""
+    except ValueError:
+        url_host = ""
     return {
         "code": 1,
         "feed_id": feed.pk,
@@ -1536,10 +1580,10 @@ def test_feed_network_route(request):
         "elapsed_ms": elapsed_ms,
         "error": error,
         "tested_at": tested_at.isoformat(),
-        "url_host": urlparse(target).hostname or "",
+        "url_host": url_host,
         "route": route["mode"],
         "network_route": route,
-        "reachable": ok,
+        "reachable": reachable,
         "rss_state": rss_state,
         "rss_reason": rss_reason,
         "rss_items": rss_items,

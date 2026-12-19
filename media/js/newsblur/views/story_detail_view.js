@@ -137,10 +137,67 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_intelligence();
         this.generate_gradients();
         this.attach_handlers();
+        this.maybe_show_cached_fulltext();
         // if (!this.model.get('image_urls') || (this.model.get('image_urls') && this.model.get('image_urls').length == 0)) {
         // }
 
         return this;
+    },
+
+    set_content_status: function (message) {
+        var $status = this.$('.NB-story-content-status');
+        if (!$status.length) return;
+        $status.prop('hidden', !message).text(message || '');
+    },
+
+    cached_fulltext_status_label: function () {
+        var cached = this.model.get('cached_fulltext') || {};
+        var parts = [gettext('Saved full text')];
+        var quality = cached.quality || {};
+        if (quality.paragraphs) {
+            parts.push(interpolate(gettext('%(count)s paragraphs'), { count: quality.paragraphs }, true));
+        } else if (quality.chars) {
+            parts.push(interpolate(gettext('%(count)s characters'), { count: quality.chars }, true));
+        }
+        if (cached.fetched_at) {
+            var when = new Date(cached.fetched_at);
+            if (!isNaN(when.getTime())) parts.push(when.toLocaleDateString());
+        }
+        return parts.join(' · ');
+    },
+
+    maybe_show_cached_fulltext: function () {
+        var self = this;
+        if (this.options.overlay_reader || this.options.skip_content) return;
+        if (this._cached_fulltext_loaded) return;
+        if (!NEWSBLUR.Preferences || NEWSBLUR.Preferences.story_fulltext_preference !== 'cached') return;
+        var cached = this.model.get('cached_fulltext') || {};
+        if (!cached.available && !this.model.get('original_text')) return;
+        this._cached_fulltext_loaded = true;
+        if (this.model.get('original_text')) {
+            this.render_cached_fulltext();
+            return;
+        }
+        this.set_content_status(gettext('Loading saved full text…'));
+        NEWSBLUR.assets.fetch_original_text(this.model.get('story_hash'), function (data) {
+            if (data && data.original_text && self.model.get('original_text')) {
+                self.render_cached_fulltext();
+                return;
+            }
+            self.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
+        }, function () {
+            self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+        }, { cached_only: true });
+    },
+
+    render_cached_fulltext: function () {
+        var content = this.model.original_text();
+        if (!content) return;
+        this.$('.NB-feed-story-content').html(content);
+        this.apply_story_image_context();
+        this.lazy_load_story_images();
+        this.attach_media_enhancements();
+        this.set_content_status(this.cached_fulltext_status_label());
     },
 
     render_starred_tags: function () {
@@ -545,6 +602,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         <% } %>\
         <%= story_header %>\
         <div class="NB-story-content-container">\
+            <div class="NB-story-content-status" hidden></div>\
             <div class="NB-story-content-wrapper <% if (truncatable) { %>NB-story-content-truncatable<% } %>">\
                 <div class="NB-story-content-positioning-wrapper">\
                     <div dir="auto" class="NB-feed-story-content <% if (feed && feed.get("is_newsletter")) { %>NB-newsletter<% } %>">\

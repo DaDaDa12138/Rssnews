@@ -828,6 +828,23 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                             gettext('Truncate stories')
                         ])
                     ]),
+                    $.make('div', { className: 'NB-preference NB-preference-story-fulltext' }, [
+                        $.make('div', { className: 'NB-preference-options' }, [
+                            $.make('div', [
+                                $.make('input', { id: 'NB-preference-story-fulltext-1', type: 'radio', name: 'story_fulltext_preference', value: 'rss' }),
+                                $.make('label', { 'for': 'NB-preference-story-fulltext-1' }, gettext('Show the RSS summary when an article opens'))
+                            ]),
+                            $.make('div', [
+                                $.make('input', { id: 'NB-preference-story-fulltext-2', type: 'radio', name: 'story_fulltext_preference', value: 'cached' }),
+                                $.make('label', { 'for': 'NB-preference-story-fulltext-2' }, gettext('Prefer saved full text when one exists (never fetches on open)'))
+                            ])
+                        ]),
+                        $.make('div', { className: 'NB-preference-label' }, [
+                            gettext('Full text when opening an article'),
+                            $.make('div', { className: 'NB-preference-sublabel' },
+                                gettext('Saved full text is shown only if it was already fetched; opening an article never contacts the publisher.'))
+                        ])
+                    ]),
                     $.make('div', { className: 'NB-preference NB-preference-story-button-placement' }, [
                         $.make('div', { className: 'NB-preference-options' }, [
                             $.make('div', [
@@ -1064,6 +1081,12 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         });
         $('input[name=story_layout]', $modal).each(function () {
             if ($(this).val() == NEWSBLUR.Preferences.story_layout) {
+                $(this).prop('checked', true);
+                return false;
+            }
+        });
+        $('input[name=story_fulltext_preference]', $modal).each(function () {
+            if ($(this).val() == (NEWSBLUR.Preferences.story_fulltext_preference || 'rss')) {
                 $(this).prop('checked', true);
                 return false;
             }

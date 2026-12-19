@@ -59,6 +59,7 @@ PREFERENCE_DEFAULTS = {
     "folder_counts": False,
     "view_settings": {},
     "story_layout": "split",
+    "story_fulltext_preference": "rss",
     "collapsed_folders": [],
     "story_styling": "sans-serif",
     "feed_font": "whitney",
@@ -116,6 +117,7 @@ EXTRA_PREFERENCE_TYPES = {"language": STRING, "hide_mobile": BOOL}
 ENUM_PREFERENCES = {
     "theme": ("auto", "light", "dark"),
     "story_measure": ("narrow", "normal", "wide", "full"),
+    "story_fulltext_preference": ("rss", "cached"),
 }
 
 MAX_STRING_LENGTH = 200

@@ -6,18 +6,27 @@ This endpoint ranks the worst offenders and explains each one. It never reports
 a feed as healthy when nothing has been observed about it yet.
 """
 
+import json as jsonlib
+import secrets
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.utils import timezone
 
 from ._base import *  # noqa: F401,F403
 
 from apps.reader.models import UserSubscription
 from apps.rss_feeds import feed_diagnostics
+from apps.rss_feeds.tasks import RefreshFeedHealth
 from apps.rss_feeds.models import Feed, MStory
 
 PAGE_SIZE = 50
 MAX_PAGE_SIZE = 100
+REFRESH_RATE_SECONDS = 30
+REFRESH_JOB_TTL = 300
+_REFRESH_JOB_KEY = "feed_health_refresh_job:%s:%s"
+_REFRESH_RUNNING_KEY = "feed_health_refresh_running:%s"
+_REFRESH_RATE_KEY = "feed_health_refresh_rate:%s"
 
 _STATUS_RANK = {"error": 0, "quiet": 1, "unknown": 2, "ok": 3}
 
@@ -37,14 +46,41 @@ def _probe_rows(feed_ids):
         values = cache.get_many(list(keys))
     except Exception:
         values = {}
-    return {
-        keys[key]: value for key, value in values.items()
-        if key in keys and isinstance(value, dict)
-    }
+    safe = {}
+    for key, value in values.items():
+        if key not in keys or not isinstance(value, dict):
+            continue
+        probe = dict(value)
+        error = str(probe.get("error") or "")
+        allowed_prefixes = (
+            "route unavailable", "blocked url", "response too large",
+            "network error:", "feed parse:", "upstream status",
+        )
+        if error and not error.startswith(allowed_prefixes):
+            probe["error"] = "historical probe"
+        safe[keys[key]] = probe
+    return safe
+
+
+def _success_rows(feed_ids):
+    if not feed_ids:
+        return {}
+    keys = {feed_diagnostics.last_success_cache_key(feed_id): feed_id for feed_id in feed_ids}
+    try:
+        values = cache.get_many(list(keys))
+    except Exception:
+        values = {}
+    return {keys[key]: value for key, value in values.items() if key in keys and isinstance(value, dict)}
 
 
 def _latest_stories(feed_ids):
-    """One row per feed for the newest story: hash for a link, date for freshness."""
+    """Newest story per feed: hash/date for freshness and a metadata-only sample.
+
+    The sample never decompresses the article body. It reports what is actually
+    stored (RSS body or cached full text), the cached quality metadata, and the
+    number of stored image candidates; image decoding is a separate article-level
+    check and is not guessed here.
+    """
     if not feed_ids:
         return {}
     try:
@@ -53,46 +89,101 @@ def _latest_stories(feed_ids):
             .exclude(story_hash__isnull=True).exclude(story_hash="")
             .order_by("story_feed_id", "-story_date")
             .distinct("story_feed_id")
-            .values_list("story_feed_id", "story_hash", "story_date")
+            .values(
+                "story_feed_id", "story_hash", "story_date", "story_title",
+                "story_content", "story_content_z", "original_text_z",
+                "original_text_meta", "image_urls", "story_permalink",
+            )
         )
-        return {feed_id: (story_hash, story_date) for feed_id, story_hash, story_date in rows}
     except Exception:
         return {}
+    found = {}
+    for story in rows:
+        meta = story.get("original_text_meta") if isinstance(story.get("original_text_meta"), dict) else {}
+        status = meta.get("status") or ""
+        if status == "saved":
+            quality = meta.get("candidate") or meta.get("existing") or meta.get("quality") or {}
+        else:
+            quality = meta.get("existing") or meta.get("candidate") or meta.get("quality") or {}
+        if story.get("original_text_z"):
+            source = "saved_fulltext"
+        elif story.get("story_content") or story.get("story_content_z"):
+            source = "rss"
+        else:
+            source = "none"
+        images = story.get("image_urls") or []
+        sample = {
+            "story_hash": story.get("story_hash") or "",
+            "story_title": story.get("story_title") or "",
+            "story_date": _iso(story.get("story_date")),
+            "story_permalink": story.get("story_permalink") or "",
+            "content_source": source,
+            "cached_fulltext": {
+                "available": bool(story.get("original_text_z")),
+                "status": status,
+                "reason": meta.get("reason") or "",
+                "fetched_at": meta.get("fetched_at") or "",
+                "quality": {
+                    "score": quality.get("score"),
+                    "paragraphs": quality.get("paragraphs"),
+                    "chars": quality.get("chars"),
+                },
+            },
+            "image_count": len(images) if isinstance(images, (list, tuple)) else 0,
+            "image_decode": "not_checked",
+        }
+        found[story["story_feed_id"]] = (
+            story.get("story_hash"), story.get("story_date"), sample
+        )
+    return found
 
 
 def _latest_story_hashes(feed_ids):
     return {feed_id: value[0] for feed_id, value in _latest_stories(feed_ids).items()}
 
 
-def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_date=None):
+def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_date=None, last_success=None, latest_sample=None):
     # Feed.last_story_date is maintained by historical fetchers and can lag behind
     # archived stories (for example after an import). Prefer the real newest story
     # when a feed has never recorded its date, so a populated feed is not called
     # "no story on record".
-    last_story = feed.last_story_date or latest_date
+    # Both values are observations from different eras (scheduled fetch vs
+    # archive import); the newest real story wins instead of letting a stale
+    # denormalized date hide a newly delivered one.
+    story_dates = [value for value in (feed.last_story_date, latest_date) if value]
+    last_story = max(story_dates) if story_dates else None
     last_update = feed.last_update
     days_since_story = (now - last_story).days if last_story else None
     days_since_update = (now - last_update).days if last_update else None
     route = feed.route_status()
     route_unavailable = route.get("mode") == "unavailable"
 
-    probe_state = probe.get("state") if probe else None
-    probe_reachable = probe.get("reachable") if probe else None
-    probe_bad = bool(probe) and (
-        probe_reachable is False
-        or probe_state in (
-            feed_diagnostics._STATE_INVALID,
-            feed_diagnostics._STATE_INCOMPLETE,
-        )
-    )
-    probe_failed = bool(probe) and probe_reachable is False
+    current_probe = probe if feed_diagnostics.probe_matches(probe, feed, route) else None
+    probe_stale = bool(probe) and not current_probe
+    probe_state = current_probe.get("state") if current_probe else None
+    probe_reachable = current_probe.get("reachable") if current_probe else None
+    probe_failed = bool(current_probe) and probe_reachable is False
+    probe_invalid = bool(current_probe) and probe_state == feed_diagnostics._STATE_INVALID
+    probe_incomplete = bool(current_probe) and probe_state == feed_diagnostics._STATE_INCOMPLETE
+    # A bounded probe that stopped at the body cap is not proof that scheduled
+    # fetches fail. Only a failed reachability test or a definitely invalid
+    # document is allowed to mark the subscription as an error.
+    probe_bad = probe_failed or probe_invalid
+    success_at = None
+    if isinstance(last_success, dict) and last_success.get("binding") == feed_diagnostics.binding_for_feed(feed, route):
+        success_at = last_success.get("tested_at")
+    if current_probe and probe_reachable and probe_state in (
+        feed_diagnostics._STATE_VALID, feed_diagnostics._STATE_VALID_EMPTY
+    ):
+        success_at = max(filter(None, [success_at, current_probe.get("tested_at")])) if (success_at or current_probe.get("tested_at")) else None
     observed = bool(
         feed.fetched_once
         or last_update
         or last_story
         or (feed.errors_since_good or 0) > 0
         or feed.has_feed_exception
-        or probe
+        or current_probe
+        or success_at
         or route_unavailable
     )
 
@@ -105,10 +196,14 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         reasons.append("route_unavailable")
     if probe_failed:
         reasons.append("probe_failed")
-    elif probe_bad:
-        reasons.append("probe_incomplete" if probe_state == "incomplete" else "probe_invalid")
+    elif probe_invalid:
+        reasons.append("probe_invalid")
+    elif probe_incomplete:
+        reasons.append("probe_incomplete")
     elif probe_state == feed_diagnostics._STATE_VALID_EMPTY:
         reasons.append("probe_valid_empty")
+    if probe_stale:
+        reasons.append("probe_stale")
     if route.get("mode") == "proxy":
         reasons.append("via_proxy")
 
@@ -149,14 +244,20 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "stale": bool(last_story and last_story < quiet_after),
         "status": status,
         "reasons": reasons,
+        "last_success": success_at,
         "route": {
             "mode": route.get("mode"),
             "profile_name": route.get("profile_name"),
             "available": bool(route.get("available", route.get("mode") != "unavailable")),
             "reason": route.get("reason"),
+            "revision": route.get("revision") or "",
         },
-        "probe": probe,
+        "probe": current_probe,
+        "probe_current": bool(current_probe),
+        "probe_stale": probe_stale,
+        "probe_stale_tested_at": (probe or {}).get("tested_at") if probe_stale else None,
         "latest_story_hash": latest_hash or "",
+        "latest_sample": latest_sample or None,
     }
 
 
@@ -164,26 +265,28 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
 @json.json_view
 def feed_health(request):
     if request.method != "GET":
-        return dict(code=-1, message="feed health takes a GET")
+        return dict(code=-1, message=gettext("feed health takes a GET"))
 
     user = request.user
-    now = datetime.datetime.utcnow()
+    now = timezone.now()
     quiet_after = now - timedelta(days=30)
     stale_after = now - timedelta(days=60)
 
-    feed_ids = list(
-        UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True)
-    )
+    active_subs = UserSubscription.objects.filter(user=user, active=True)
+    feed_ids = list(active_subs.values_list("feed_id", flat=True))
+    inactive_total = UserSubscription.objects.filter(user=user, active=False).count()
     feeds = Feed.objects.filter(pk__in=feed_ids).select_related("route_profile").only(
         "id", "feed_title", "feed_address", "last_update", "last_story_date",
         "errors_since_good", "min_to_decay", "average_stories_per_month",
         "fetched_once", "known_good", "has_feed_exception", "route_profile",
     )
     probes = _probe_rows(feed_ids)
+    successes = _success_rows(feed_ids)
     latest = _latest_stories(feed_ids)
     rows = [
         _row(feed, probes.get(feed.pk), now, stale_after, quiet_after,
-             latest.get(feed.pk, (None, None))[0], latest.get(feed.pk, (None, None))[1])
+             latest.get(feed.pk, (None, None, None))[0], latest.get(feed.pk, (None, None, None))[1],
+             successes.get(feed.pk), latest.get(feed.pk, (None, None, None))[2])
         for feed in feeds
     ]
 
@@ -195,7 +298,7 @@ def feed_health(request):
     )
 
     filter_key = (request.GET.get("filter") or "all").strip().lower()
-    if filter_key not in ("all", "issues", "quiet", "ok", "unknown"):
+    if filter_key not in ("all", "issues", "attention", "quiet", "ok", "unknown"):
         filter_key = "all"
     query = (request.GET.get("query") or request.GET.get("q") or "").strip().lower()[:120]
     sort_key = (request.GET.get("sort") or "worst").strip().lower()
@@ -205,6 +308,8 @@ def feed_health(request):
     filtered = rows
     if filter_key == "issues":
         filtered = [row for row in filtered if row["status"] == "error"]
+    elif filter_key == "attention":
+        filtered = [row for row in filtered if row["status"] in ("error", "quiet")]
     elif filter_key == "quiet":
         filtered = [row for row in filtered if row["status"] == "quiet"]
     elif filter_key in ("ok", "unknown"):
@@ -219,8 +324,12 @@ def feed_health(request):
     if sort_key == "name":
         filtered.sort(key=lambda row: (row["feed_title"] or "").lower())
     elif sort_key == "recent":
-        filtered.sort(key=lambda row: (row["last_update"] is None, (row["last_update"] or "")))
-        filtered.reverse()
+        # Newest fetch attempt first; feeds with no attempt are last, not first.
+        filtered.sort(key=lambda row: (
+            row["last_update"] is None,
+            -(datetime.datetime.fromisoformat(row["last_update"]).timestamp()
+              if row["last_update"] else 0),
+        ))
     elif sort_key == "quietest":
         filtered.sort(key=lambda row: (row["last_story_date"] is None, row["last_story_date"] or ""))
     else:
@@ -272,6 +381,127 @@ def feed_health(request):
             errors_since_good=sum(1 for row in rows if row["errors_since_good"] > 0),
             stale=sum(1 for row in rows if row["stale"]),
             probe_checked=sum(1 for row in rows if row["probe"]),
+            probe_stale=sum(1 for row in rows if row["probe_stale"]),
+            inactive_total=inactive_total,
+            subscriptions_total=len(rows) + inactive_total,
         ),
         filters=dict(filter=filter_key, query=query, sort=sort_key),
     )
+
+
+def _refresh_job_key(user_id, job_id):
+    return _REFRESH_JOB_KEY % (user_id, job_id)
+
+
+def _refresh_payload(request):
+    """Accept JSON or the form encoding used by NEWSBLUR.assets.make_request."""
+    if request.content_type and "json" in request.content_type:
+        try:
+            return jsonlib.loads(request.body.decode("utf-8") or "{}")
+        except (UnicodeDecodeError, ValueError):
+            return None
+    if request.POST:
+        payload = request.POST.dict()
+        for key in ("story_hashes[]", "story_hashes"):
+            if key in request.POST:
+                payload["story_hashes"] = request.POST.getlist(key)
+                payload.pop(key, None)
+        return payload
+    try:
+        return jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return None
+
+
+@ajax_login_required
+@json.json_view
+def feed_health_refresh(request):
+    """Queue one bounded fetch for the caller's own active subscription.
+
+    The worker performs the actual fetch through Feed.update(), so the web
+    request never blocks and one feed cannot be refreshed twice concurrently.
+    The caller polls the job id; the result is a stable state, not a promise
+    that the next scheduled fetch will succeed.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message=gettext("feed health refresh takes a POST"))
+    payload = _refresh_payload(request)
+    if not isinstance(payload, dict):
+        return dict(code=-1, message=gettext("malformed request body"))
+
+    job_id = str(payload.get("job_id") or "").strip()
+    if job_id:
+        try:
+            job = cache.get(_refresh_job_key(request.user.pk, job_id))
+        except Exception:
+            return dict(code=-1, error_code="cache_unavailable",
+                        message=gettext("Refresh status is temporarily unavailable."))
+        if not isinstance(job, dict):
+            return dict(code=-1, error_code="job_expired", message=gettext("That refresh job expired."))
+        return dict(code=1, job=job, job_id=job_id, state=job.get("state"), feed_id=job.get("feed_id"))
+
+    try:
+        feed_id = int(payload.get("feed_id"))
+    except (TypeError, ValueError):
+        return dict(code=-1, message=gettext("feed_id is required"))
+    if not UserSubscription.objects.filter(user=request.user, feed_id=feed_id, active=True).exists():
+        return dict(code=-1, message=gettext("Feed not found."))
+
+    feed = Feed.get_for_route(feed_id)
+    if feed is None:
+        return dict(code=-1, message=gettext("Feed not found."))
+    route = feed.route_status()
+    if route.get("mode") == "unavailable":
+        return dict(code=-1, error_code="route_unavailable", message=gettext("This feed's network route is unavailable."))
+
+    try:
+        running = cache.get(_REFRESH_RUNNING_KEY % feed.pk)
+    except Exception:
+        return dict(code=-1, error_code="cache_unavailable",
+                    message=gettext("Refresh is temporarily unavailable."))
+    if isinstance(running, dict) and running.get("state") in ("queued", "running"):
+        try:
+            running_job = cache.get(_refresh_job_key(running.get("user_id"), running.get("job_id")))
+        except Exception:
+            running_job = None
+        if isinstance(running_job, dict) and running_job.get("state") in ("queued", "running"):
+            if running.get("user_id") != request.user.pk:
+                return dict(code=-1, error_code="refresh_in_progress",
+                            message=gettext("Another refresh for this feed is already running. Try again shortly."))
+            return dict(code=1, job=running_job, job_id=running_job.get("job_id"),
+                        state=running_job.get("state"), feed_id=feed.pk, deduplicated=True)
+
+    try:
+        if not cache.add(_REFRESH_RATE_KEY % feed.pk, 1, timeout=REFRESH_RATE_SECONDS):
+            return dict(code=-1, error_code="rate_limited",
+                        message=gettext("Please wait a few seconds before refreshing this feed again."))
+    except Exception:
+        return dict(code=-1, error_code="cache_unavailable", message=gettext("Refresh is temporarily unavailable."))
+
+    job_id = secrets.token_urlsafe(12)
+    job = {
+        "job_id": job_id,
+        "feed_id": feed.pk,
+        "state": "queued",
+        "queued_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+    try:
+        cache.set(_refresh_job_key(request.user.pk, job_id), job, REFRESH_JOB_TTL)
+        cache.set(_REFRESH_RUNNING_KEY % feed.pk,
+                  {"user_id": request.user.pk, "job_id": job_id, "state": "queued"}, REFRESH_JOB_TTL)
+    except Exception:
+        return dict(code=-1, error_code="cache_unavailable",
+                    message=gettext("Refresh is temporarily unavailable."))
+    try:
+        RefreshFeedHealth.apply_async(args=(feed.pk, request.user.pk, job_id), queue="update_feeds")
+    except Exception:
+        job.update(state="failed", error_code="queue_unavailable")
+        try:
+            cache.set(_refresh_job_key(request.user.pk, job_id), job, REFRESH_JOB_TTL)
+            cache.delete(_REFRESH_RATE_KEY % feed.pk)
+            cache.delete(_REFRESH_RUNNING_KEY % feed.pk)
+        except Exception:
+            pass
+        return dict(code=-1, error_code="queue_unavailable", message=gettext("Refresh could not be queued."),
+                    job_id=job_id, state="failed", feed_id=feed.pk)
+    return dict(code=1, job=job, job_id=job_id, state="queued", feed_id=feed.pk)

@@ -2213,7 +2213,8 @@ msgstr "电子邮件"
 msgid "Emoji"
 msgstr "表情符号"
 
-msgid "Enable \"mark all as read\" so reading one version clears every duplicate."
+msgid ""
+"Enable \"mark all as read\" so reading one version clears every duplicate."
 msgstr "启用“全部标记为已读”，这样阅读一个版本就会清除所有重复项。"
 
 msgid "Enable Daily Briefing for an AI-generated summary of your top stories"
@@ -4859,7 +4860,6 @@ msgstr "结果会显示匹配的文章，并突出显示相关词语"
 
 msgid "Results will appear as indexing completes"
 msgstr "索引完成后将显示结果"
-
 
 msgid "Retry"
 msgstr "重试"
@@ -7626,8 +7626,10 @@ msgstr "%(feeds)s 个订阅源 · %(stories)s 条"
 msgid "%(hours)s h · %(mode)s · %(feeds)s sources"
 msgstr "%(hours)s 小时 · %(mode)s · %(feeds)s 个订阅源"
 
-msgid "%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h"
-msgstr "%(themes)s 个主题 · %(feeds)s 个订阅源 · %(stories)s 条 · %(hours)s 小时"
+msgid ""
+"%(themes)s themes · %(feeds)s sources · %(stories)s stories · %(hours)s h"
+msgstr ""
+"%(themes)s 个主题 · %(feeds)s 个订阅源 · %(stories)s 条 · %(hours)s 小时"
 
 msgid "%(count)s stories read for this source"
 msgstr "该源共读了 %(count)s 条"
@@ -7643,7 +7645,6 @@ msgstr "主题"
 
 msgid "This source"
 msgstr "该源摘要"
-
 
 #: media/js/newsblur/views/story_title_view.js
 msgid "Event"
@@ -7702,8 +7703,11 @@ msgid "Resume topic"
 msgstr "恢复主题"
 
 #: media/js/newsblur/views/saved_searches_view.js
-msgid "A topic re-runs a saved query over the feeds you choose. It stays private unless you explicitly share it."
-msgstr "主题会在你选择的订阅源中重新执行保存的查询。除非你主动分享，否则它保持私有。"
+msgid ""
+"A topic re-runs a saved query over the feeds you choose. It stays private "
+"unless you explicitly share it."
+msgstr ""
+"主题会在你选择的订阅源中重新执行保存的查询。除非你主动分享，否则它保持私有。"
 
 #: media/js/newsblur/views/saved_searches_view.js
 msgid "Keywords"
@@ -7873,8 +7877,11 @@ msgstr "向你的订阅提问"
 msgid "What changed this week?"
 msgstr "本周发生了什么变化？"
 
-msgid "Answers use only the stories in the selected time range and include source links. The model never sees your whole library."
-msgstr "回答只使用所选时间范围内的文章，并附来源链接；模型不会看到你的整个资料库。"
+msgid ""
+"Answers use only the stories in the selected time range and include source "
+"links. The model never sees your whole library."
+msgstr ""
+"回答只使用所选时间范围内的文章，并附来源链接；模型不会看到你的整个资料库。"
 
 msgid "Searching your subscriptions…"
 msgstr "正在检索你的订阅…"
@@ -7930,7 +7937,9 @@ msgstr "此范围和时间段内没有相关文章"
 msgid "%(count)s sources"
 msgstr "%(count)s 个来源"
 
-msgid "Unread alerts stay until you read them. Read alerts are kept for a limited time."
+msgid ""
+"Unread alerts stay until you read them. Read alerts are kept for a limited "
+"time."
 msgstr "未读提醒会一直保留；已读提醒仅保留一段时间。"
 
 msgid "Load more"
@@ -7969,7 +7978,9 @@ msgstr "全部标为已读"
 msgid "Mark read"
 msgstr "标为已读"
 
-msgid "Briefs run only when you enable them. Each run uses your AI budget and is delivered here as an in-app notification."
+msgid ""
+"Briefs run only when you enable them. Each run uses your AI budget and is "
+"delivered here as an in-app notification."
 msgstr "简报只会在你启用后运行。每次运行会消耗你的 AI 预算，并以站内提醒送达。"
 
 msgid "Weekly on %(day)s at %(time)s"
@@ -8011,7 +8022,8 @@ msgstr "暂停"
 msgid "Resume"
 msgstr "继续"
 
-msgid "Choose when it runs and which stories it may use. New briefs start paused."
+msgid ""
+"Choose when it runs and which stories it may use. New briefs start paused."
 msgstr "选择运行时间和可用文章。新建简报默认暂停。"
 
 msgid "Cadence"
@@ -8107,10 +8119,14 @@ msgstr "收起操作"
 msgid "Delete this brief"
 msgstr "删除此简报"
 
-msgid "Saving keeps the current status; use Pause or Resume in the list to change it."
+msgid ""
+"Saving keeps the current status; use Pause or Resume in the list to change "
+"it."
 msgstr "保存不会改变当前状态；需要暂停或继续时，请在列表中操作。"
 
-msgid "Any OpenAI-compatible endpoint works. The key stays on the server and is only shown masked."
+msgid ""
+"Any OpenAI-compatible endpoint works. The key stays on the server and is "
+"only shown masked."
 msgstr "支持任何兼容 OpenAI 的接口。密钥只保存在服务器上，并且只以掩码显示。"
 
 msgid "Daily token budget (0 = off)"
@@ -8143,8 +8159,10 @@ msgstr "正在进行的 AI 调用：%(live)s / %(limit)s"
 msgid "No concurrency limit configured."
 msgstr "未配置并发上限。"
 
-msgid "%(tokens)s tokens were sent with unknown billing (timeouts or disconnects)."
+msgid ""
+"%(tokens)s tokens were sent with unknown billing (timeouts or disconnects)."
 msgstr "有 %(tokens)s 个 token 的计费状态未知（超时或连接中断）。"
+
 msgid "Unread above"
 msgstr "以上未读"
 
@@ -8196,8 +8214,11 @@ msgstr "阿拉伯文来源"
 msgid "Checking the selection…"
 msgstr "正在检查选择…"
 
-msgid "%(stories)s stories · %(feeds)s sources · about %(tokens)s tokens · %(language)s"
-msgstr "%(stories)s 篇文章 · %(feeds)s 个来源 · 约 %(tokens)s tokens · %(language)s"
+msgid ""
+"%(stories)s stories · %(feeds)s sources · about %(tokens)s tokens · %"
+"(language)s"
+msgstr ""
+"%(stories)s 篇文章 · %(feeds)s 个来源 · 约 %(tokens)s tokens · %(language)s"
 
 msgid "Preview failed."
 msgstr "预览失败。"
@@ -8271,7 +8292,9 @@ msgstr "AI 摘要工作区"
 msgid "Build a brief from your subscriptions"
 msgstr "用你的订阅生成简报"
 
-msgid "Pick sources on the left, choose a window, then preview what the model would read before you spend a request."
+msgid ""
+"Pick sources on the left, choose a window, then preview what the model would "
+"read before you spend a request."
 msgstr "在左侧选择来源和时间范围，先预览模型会读到什么，再决定是否生成。"
 
 msgid "Select sources and a time window."
@@ -8328,7 +8351,9 @@ msgstr "预览不会调用 AI 服务。"
 msgid "Nothing to summarise."
 msgstr "没有可总结的内容。"
 
-msgid "%(picked)s stories picked · %(readable)s with readable text · %(skipped)s skipped"
+msgid ""
+"%(picked)s stories picked · %(readable)s with readable text · %(skipped)s "
+"skipped"
 msgstr "已选 %(picked)s 篇 · %(readable)s 篇有可读正文 · 跳过 %(skipped)s 篇"
 
 msgid "Running"
@@ -8475,13 +8500,18 @@ msgstr "%(count)s 条划线"
 msgid "%(count)s highlights"
 msgstr "%(count)s 条划线"
 
-msgid "The article changed. This saved quote could not be placed automatically:"
+msgid ""
+"The article changed. This saved quote could not be placed automatically:"
 msgstr "文章已变化，这条保存的摘录无法自动定位："
 
-msgid "This saved quote occurs more than once in the changed article, so it was not marked:"
+msgid ""
+"This saved quote occurs more than once in the changed article, so it was not "
+"marked:"
 msgstr "文章变化后这句摘录出现多次，因此没有标记："
 
-msgid "This saved highlight is from a translation and is not marked in the original text:"
+msgid ""
+"This saved highlight is from a translation and is not marked in the original "
+"text:"
 msgstr "这条划线来自译文，不会在原文中标记："
 
 msgid "Sent %(sent)s of %(picked)s picked stories"
@@ -8511,8 +8541,12 @@ msgctxt "summary mode"
 msgid "Detailed"
 msgstr "详细分析"
 
-msgid "Fast overview reads %(selected)s of %(candidate)s readable stories, newest first across sources. The rest are not sent to the model."
-msgstr "快速概览会从 %(candidate)s 条可读文章中选取 %(selected)s 条（按来源均衡取最新），其余内容不会发送给模型。"
+msgid ""
+"Fast overview reads %(selected)s of %(candidate)s readable stories, newest "
+"first across sources. The rest are not sent to the model."
+msgstr ""
+"快速概览会从 %(candidate)s 条可读文章中选取 %(selected)s 条（按来源均衡取最"
+"新），其余内容不会发送给模型。"
 
 msgid "%(count)s selected · %(limit)s max"
 msgstr "已选 %(count)s 条 · 最多 %(limit)s 条"
@@ -8541,13 +8575,16 @@ msgstr "删除这条问答"
 msgid "Follow up"
 msgstr "追问"
 
-msgid "Follow-up uses the same %(count)s documents from the earlier answer · %(notes)s"
+msgid ""
+"Follow-up uses the same %(count)s documents from the earlier answer · %"
+"(notes)s"
 msgstr "追问沿用上一条回答的 %(count)s 篇资料 · %(notes)s"
 
 msgid "Loading answer…"
 msgstr "正在加载回答…"
 
-msgid "No answer text was returned. Check the selected documents and try again."
+msgid ""
+"No answer text was returned. Check the selected documents and try again."
 msgstr "未返回回答正文。请检查所选资料后重试。"
 
 msgid "No citation passed validation. Treat this answer as unverified."
@@ -8610,8 +8647,12 @@ msgstr "在下方结果中选择资料。"
 msgid "Select page"
 msgstr "选择本页"
 
-msgid "Sending %(authorized)s of %(selected)s selected documents (%(skipped)s skipped) · %(notes)s"
-msgstr "已发送 %(authorized)s / 已选 %(selected)s 篇资料（跳过 %(skipped)s 篇）· %(notes)s"
+msgid ""
+"Sending %(authorized)s of %(selected)s selected documents (%(skipped)s "
+"skipped) · %(notes)s"
+msgstr ""
+"已发送 %(authorized)s / 已选 %(selected)s 篇资料（跳过 %(skipped)s 篇）· %"
+"(notes)s"
 
 msgid "Sending your question…"
 msgstr "正在提交问题…"
@@ -8631,7 +8672,8 @@ msgstr "这条研究问答删除失败。"
 msgid "That research answer is not available."
 msgstr "这条研究问答不可用。"
 
-msgid "The connection was interrupted. Open this answer from history to resume."
+msgid ""
+"The connection was interrupted. Open this answer from history to resume."
 msgstr "连接中断。请从历史记录重新打开这条回答以恢复。"
 
 msgid "The research request failed."
@@ -8640,7 +8682,9 @@ msgstr "研究请求失败。"
 msgid "The research request failed. Check your connection and try again."
 msgstr "研究请求失败。请检查网络后重试。"
 
-msgid "The research stream could not reconnect. Open the answer from history to try again."
+msgid ""
+"The research stream could not reconnect. Open the answer from history to try "
+"again."
 msgstr "研究回答流重连失败。请从历史记录重新打开后重试。"
 
 msgid "This answer used %(count)s documents · %(notes)s"
@@ -8661,8 +8705,12 @@ msgstr "已包含笔记和划线"
 msgid "notes kept private"
 msgstr "笔记保持私密"
 
-msgid "Max tokens is the per-call output ceiling (up to 8000). Detailed analysis on reasoning models may need 6000–8000; daily and monthly budgets still apply."
-msgstr "Max tokens 是每次调用的输出上限（最高 8000）。推理模型的详细分析可能需要 6000–8000；每日和每月预算仍然生效。"
+msgid ""
+"Max tokens is the per-call output ceiling (up to 8000). Detailed analysis on "
+"reasoning models may need 6000–8000; daily and monthly budgets still apply."
+msgstr ""
+"Max tokens 是每次调用的输出上限（最高 8000）。推理模型的详细分析可能需要 "
+"6000–8000；每日和每月预算仍然生效。"
 
 msgid "Output limit: %(limit)s tokens"
 msgstr "输出上限：%(limit)s tokens"
@@ -8684,8 +8732,10 @@ msgid "%(count)s matching stories · %(new)s new · updated %(updated)s"
 msgstr "%(count)s 篇匹配文章 · 新增 %(new)s 篇 · 更新于 %(updated)s"
 
 #: R22
-msgid "%(count)s new since you last looked · %(sources)s sources · %(events)s events"
-msgstr "自上次查看以来新增 %(count)s 篇 · %(sources)s 个来源 · %(events)s 个事件"
+msgid ""
+"%(count)s new since you last looked · %(sources)s sources · %(events)s events"
+msgstr ""
+"自上次查看以来新增 %(count)s 篇 · %(sources)s 个来源 · %(events)s 个事件"
 
 #: R22
 msgid "AI worker unavailable"
@@ -8700,7 +8750,9 @@ msgid "Configure incremental brief"
 msgstr "配置增量简报"
 
 #: R22
-msgid "Could not load topics and events. All subscriptions and the current feed still work."
+msgid ""
+"Could not load topics and events. All subscriptions and the current feed "
+"still work."
 msgstr "无法加载主题和事件。全部订阅和当前订阅源仍可用。"
 
 #: R22
@@ -8740,7 +8792,9 @@ msgid "Showing the newest 200 new matches."
 msgstr "仅显示最新 200 篇新匹配。"
 
 #: R22
-msgid "This brief will use the topic “%(topic)s”. It starts paused and only runs after you enable it."
+msgid ""
+"This brief will use the topic “%(topic)s”. It starts paused and only runs "
+"after you enable it."
 msgstr "此简报将使用主题“%(topic)s”。它初始为暂停状态，仅在你启用后运行。"
 
 #: R22
@@ -8750,10 +8804,15 @@ msgstr "例如 OpenAI GPT-5"
 #: R22
 msgid "e.g. giveaway"
 msgstr "例如 giveaway"
-#: R22
-msgid "Notes are off for this follow-up. Previous model context was discarded and this answer starts from public articles only; data already sent in earlier requests cannot be recalled."
-msgstr "本次追问已关闭笔记授权：上一轮模型上下文已丢弃，仅使用公开文章重新开始；此前已发送给提供方的数据无法回收。"
 
+#: R22
+msgid ""
+"Notes are off for this follow-up. Previous model context was discarded and "
+"this answer starts from public articles only; data already sent in earlier "
+"requests cannot be recalled."
+msgstr ""
+"本次追问已关闭笔记授权：上一轮模型上下文已丢弃，仅使用公开文章重新开始；此前"
+"已发送给提供方的数据无法回收。"
 
 #: R22
 msgid "%(shown)s shown · %(total)s+ candidates (bounded window)"
@@ -8848,7 +8907,9 @@ msgid "Export archive"
 msgstr "导出归档"
 
 #: R23
-msgid "Preview what will be included before downloading. Exports are generated on the server without AI calls."
+msgid ""
+"Preview what will be included before downloading. Exports are generated on "
+"the server without AI calls."
 msgstr "下载前先预览将包含的内容。导出在服务器端生成，不调用 AI。"
 
 #: R23
@@ -8860,7 +8921,9 @@ msgid "Include my private notes, highlights and personal tags"
 msgstr "包含我的私密笔记、高亮和个人标签"
 
 #: R23
-msgid "Private material is off by default. It may contain sensitive information; include it only if you intend to share this file."
+msgid ""
+"Private material is off by default. It may contain sensitive information; "
+"include it only if you intend to share this file."
 msgstr "私密内容默认不包含。它可能包含敏感信息；只有你打算分享此文件时才包含。"
 
 #: R23
@@ -8896,7 +8959,9 @@ msgid "Fields: "
 msgstr "字段："
 
 #: R23
-msgid "This answer may contain private material. The answer text is omitted unless you include private material."
+msgid ""
+"This answer may contain private material. The answer text is omitted unless "
+"you include private material."
 msgstr "此回答可能包含私密内容。除非你选择包含私密内容，否则回答正文会被省略。"
 
 #: R23
@@ -8908,7 +8973,9 @@ msgid "… and %(count)s more"
 msgstr "…以及另外 %(count)s 项"
 
 #: R23
-msgid "The server checks your account again when the download starts. Nothing is fetched from arbitrary URLs."
+msgid ""
+"The server checks your account again when the download starts. Nothing is "
+"fetched from arbitrary URLs."
 msgstr "下载开始时服务器会再次检查你的账户。不会从任意 URL 获取内容。"
 
 #: R23
@@ -8924,7 +8991,9 @@ msgid "Could not build this export."
 msgstr "生成导出失败。"
 
 #: R23
-msgid "Showing the newest 200 new matches; marking confirms all new matches up to this snapshot."
+msgid ""
+"Showing the newest 200 new matches; marking confirms all new matches up to "
+"this snapshot."
 msgstr "仅显示最新 200 篇新匹配；标记将确认截至该快照的全部新匹配。"
 
 #: R23
@@ -8946,7 +9015,6 @@ msgstr "导出简报"
 #: R23
 msgid "No saved stories match this view."
 msgstr "没有收藏的新闻匹配此视图。"
-
 
 #: R24 knowledge i18n
 msgid "%(count)s saved items"
@@ -9028,8 +9096,11 @@ msgstr "分析此来源"
 msgid "Open a saved digest before analysing a source."
 msgstr "请先打开已保存的摘要，再分析来源。"
 
-msgid "This requests a separate AI summary for this source. It may use another model request and budget. Continue?"
-msgstr "这将为该来源单独请求一份 AI 摘要，可能产生额外模型请求与预算消耗。是否继续？"
+msgid ""
+"This requests a separate AI summary for this source. It may use another "
+"model request and budget. Continue?"
+msgstr ""
+"这将为该来源单独请求一份 AI 摘要，可能产生额外模型请求与预算消耗。是否继续？"
 
 msgid "Back to history"
 msgstr "返回历史"
@@ -9037,8 +9108,12 @@ msgstr "返回历史"
 msgid "No chart data is available yet."
 msgstr "暂无图表数据。"
 
-msgid "Window: %(start)s – %(end)s (%(tz)s). Generation reads the feeds at that moment and does not mark stories read."
-msgstr "时间范围：%(start)s – %(end)s（%(tz)s）。生成时会读取当时的订阅内容，不会将文章标记为已读。"
+msgid ""
+"Window: %(start)s – %(end)s (%(tz)s). Generation reads the feeds at that "
+"moment and does not mark stories read."
+msgstr ""
+"时间范围：%(start)s – %(end)s（%(tz)s）。生成时会读取当时的订阅内容，不会将文"
+"章标记为已读。"
 
 msgid "Select visible"
 msgstr "选择可见项"
@@ -9076,10 +9151,14 @@ msgstr "%(count)s 份摘要"
 msgid "Mode"
 msgstr "模式"
 
-msgid "Partial result — the model reached its output limit. The summary is readable but not complete."
+msgid ""
+"Partial result — the model reached its output limit. The summary is readable "
+"but not complete."
 msgstr "部分结果——模型达到输出上限。摘要可阅读，但不完整。"
 
-msgid "Generation cancelled. This is the text saved before cancellation; it is not a complete digest."
+msgid ""
+"Generation cancelled. This is the text saved before cancellation; it is not "
+"a complete digest."
 msgstr "生成已取消。这是取消前保存的文本，不是完整摘要。"
 
 msgid "Generation cancelled. No summary was saved."
@@ -9114,7 +9193,6 @@ msgstr "高亮"
 
 msgid "Delete this digest? This cannot be undone."
 msgstr "删除这份摘要？此操作无法撤销。"
-
 
 msgid "Queued: %(stories)s stories from %(feeds)s sources"
 msgstr "已排队：%(stories)s 篇文章，来自 %(feeds)s 个订阅源"
@@ -9224,7 +9302,9 @@ msgstr "综合"
 msgid "Synthesising themes from %(total)s batches…"
 msgstr "正在综合 %(total)s 批内容的主题…"
 
-msgid "Text appears here as the model writes it. You can leave this page and come back."
+msgid ""
+"Text appears here as the model writes it. You can leave this page and come "
+"back."
 msgstr "模型输出会显示在这里。你可以离开页面后再回来。"
 
 msgid "That digest is not available."
@@ -9236,7 +9316,9 @@ msgstr "摘要生成失败。"
 msgid "The source analysis failed. Nothing was retried."
 msgstr "来源分析失败，没有自动重试。"
 
-msgid "This browser cannot show live text. Use a current browser to generate a digest."
+msgid ""
+"This browser cannot show live text. Use a current browser to generate a "
+"digest."
 msgstr "此浏览器无法显示实时文本，请使用新版浏览器生成摘要。"
 
 msgid "This story is no longer available."
@@ -9254,13 +9336,19 @@ msgstr "来源不可用"
 msgid "Reconnecting"
 msgstr "正在重新连接"
 
-msgid "The connection ended before the result was confirmed. The saved text on this page may be incomplete."
+msgid ""
+"The connection ended before the result was confirmed. The saved text on this "
+"page may be incomplete."
 msgstr "连接在确认结果前结束，本页保存的文本可能不完整。"
 
-msgid "The connection ended before the source result was confirmed. Nothing was retried."
+msgid ""
+"The connection ended before the source result was confirmed. Nothing was "
+"retried."
 msgstr "连接在来源结果确认前结束，没有自动重试。"
 
-msgid "Retry runs this digest again as a new AI request and may use your AI budget. Continue?"
+msgid ""
+"Retry runs this digest again as a new AI request and may use your AI budget. "
+"Continue?"
 msgstr "重试会作为新的 AI 请求重新生成这份摘要，可能消耗你的 AI 额度。继续吗？"
 
 msgid "Window"
@@ -9311,7 +9399,9 @@ msgstr "没有文章符合此筛选条件。"
 msgid "No article summaries were saved for this digest."
 msgstr "此摘要未保存逐篇摘要。"
 
-msgid "Legacy digest: this saved summary has no per-article coverage and was not regenerated."
+msgid ""
+"Legacy digest: this saved summary has no per-article coverage and was not "
+"regenerated."
 msgstr "旧版摘要：此保存的摘要没有逐篇覆盖，且未重新生成。"
 
 msgid "Fast mode: only a bounded sample of the window was summarized."
@@ -9386,17 +9476,1608 @@ msgstr "达到了输出上限"
 msgid "a batch or the final merge failed"
 msgstr "某个批次或最终合并失败"
 
-msgid "Partial result — %(reasons)s. Available summaries are shown; this digest is not complete."
+msgid ""
+"Partial result — %(reasons)s. Available summaries are shown; this digest is "
+"not complete."
 msgstr "部分结果——%(reasons)s。已显示可用摘要；本摘要并不完整。"
 
-msgid "Partial result — some summaries are missing. Available summaries are shown; this digest is not complete."
+msgid ""
+"Partial result — some summaries are missing. Available summaries are shown; "
+"this digest is not complete."
 msgstr "部分结果——部分摘要缺失。已显示可用摘要；本摘要并不完整。"
 
-msgid "Partial result — some batches or article summaries are missing. This digest is not complete."
+msgid ""
+"Partial result — some batches or article summaries are missing. This digest "
+"is not complete."
 msgstr "部分结果——部分批次或文章摘要缺失。本摘要并不完整。"
 
-msgid "Coverage: %(valid)s of %(matched)s articles summarized; %(selected)s selected; %(not_requested)s not requested; %(content_missing)s without article text; %(failed)s failed; %(missing)s missing."
-msgstr "覆盖：%(matched)s 篇文章中已摘要 %(valid)s 篇；已选 %(selected)s 篇；未请求 %(not_requested)s 篇；无正文 %(content_missing)s 篇；失败 %(failed)s 篇；缺失 %(missing)s 篇。"
+msgid ""
+"Coverage: %(valid)s of %(matched)s articles summarized; %(selected)s "
+"selected; %(not_requested)s not requested; %(content_missing)s without "
+"article text; %(failed)s failed; %(missing)s missing."
+msgstr ""
+"覆盖：%(matched)s 篇文章中已摘要 %(valid)s 篇；已选 %(selected)s 篇；未请求 %"
+"(not_requested)s 篇；无正文 %(content_missing)s 篇；失败 %(failed)s 篇；缺失 "
+"%(missing)s 篇。"
 
 msgid "Full source excerpt"
 msgstr "完整原源摘要"
+
+#: media/js/newsblur/reader/reader_language.js:75
+#: media/js/newsblur/reader/reader_language.js:82
+msgid ""
+"Pick the language you'd like NewsBlur to use. You can change this anytime in "
+"Preferences."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:445
+msgid ""
+" Sites will be ordered by popularity. Click on what you like and don't like."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:461
+msgid ""
+"Please create an account and add sites you read. Then you can train them."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:508
+msgid ""
+"You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as "
+"you read them."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:524
+msgid ""
+" As great as finding good stuff is, you can just as easily ignore the "
+"stories you do not like."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:746
+msgid ""
+"Match stories by words or phrases in the body. Highlight text in the story "
+"and click Train to auto-fill."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:891
+msgid ""
+"All patterns are case-insensitive by default. Use %(code)s for word "
+"boundaries to avoid partial matches."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:2039
+msgid ""
+"This matches the entire story text and will only match this exact story. "
+"Consider using a shorter phrase or pattern."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:2122
+msgid ""
+"This matches the entire title and will only match this exact story. Select a "
+"portion of the title instead."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:2209
+msgid ""
+"This matches the entire URL and will only match this exact story. Select a "
+"portion of the URL instead."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_classifier.js:2569
+msgid ""
+"<span class=\"NB-preview-label\">%(value_1)s:</span> <span class=\"NB-no-"
+"matches\">No matches</span>"
+msgstr ""
+
+#: media/js/newsblur/reader/reader_preferences.js:786
+msgid ""
+"How often to check every site for new stories. Each site can set its own "
+"interval."
+msgstr "多久检查一次所有站点的新文章。每个站点可设置自己的检查间隔。"
+
+#: media/js/newsblur/reader/reader_preferences.js:835
+msgid "Show the RSS summary when an article opens"
+msgstr "打开文章时显示 RSS 摘要"
+
+#: media/js/newsblur/reader/reader_preferences.js:839
+msgid "Prefer saved full text when one exists (never fetches on open)"
+msgstr "优先显示已保存全文（打开时不抓取）"
+
+#: media/js/newsblur/reader/reader_preferences.js:843
+msgid "Full text when opening an article"
+msgstr "打开文章时的全文显示"
+
+#: media/js/newsblur/reader/reader_preferences.js:845
+msgid ""
+"Saved full text is shown only if it was already fetched; opening an article "
+"never contacts the publisher."
+msgstr "仅在已获取过全文时显示已保存全文；打开文章不会联系发布方。"
+
+#: media/js/newsblur/reader/reader_preferences.js:1028
+#: media/js/newsblur/views/command_palette.js:158
+msgid "Configure AI endpoint"
+msgstr "配置 AI 接口"
+
+#: media/js/newsblur/reader/reader_preferences.js:1033
+msgid "Endpoint, key, and model"
+msgstr "接口地址、密钥与模型"
+
+#: media/js/newsblur/reader/reader_add_feed.js:346
+#: media/js/newsblur/views/feed_badge_view.js:230
+msgid ""
+"Oh no, there was a problem grabbing that URL and there's no good explanation "
+"for what happened."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_feed_health.js:47
+msgid "Sort subscriptions"
+msgstr "排序订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:48
+msgid "Worst first"
+msgstr "问题优先"
+
+#: media/js/newsblur/reader/reader_feed_health.js:50
+msgid "Recently updated"
+msgstr "最近更新"
+
+#: media/js/newsblur/reader/reader_feed_health.js:51
+msgid "Quietest first"
+msgstr "最久未更新"
+
+#: media/js/newsblur/reader/reader_feed_health.js:69
+#: media/js/newsblur/views/command_palette.js:186
+msgid "Feed health"
+msgstr "订阅源健康"
+
+#: media/js/newsblur/reader/reader_feed_health.js:73
+msgid "Which subscriptions are failing, quiet, or not yet checked — and why."
+msgstr "哪些订阅源抓取失败、长期无更新或尚未检查，以及原因。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:130
+msgid "Hide details"
+msgstr "收起详情"
+
+#: media/js/newsblur/reader/reader_feed_health.js:130
+#: media/js/newsblur/reader/reader_feed_health.js:403
+#: media/js/newsblur/views/grid_reader_view.js:109
+msgid "Details"
+msgstr "详情"
+
+#: media/js/newsblur/reader/reader_feed_health.js:175
+msgid "Could not read feed health."
+msgstr "无法读取订阅源健康状态。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:194
+msgid "Needs attention"
+msgstr "需要关注"
+
+#: media/js/newsblur/reader/reader_feed_health.js:195
+msgid "Quiet"
+msgstr "沉寂"
+
+#: media/js/newsblur/reader/reader_feed_health.js:196
+msgid "No data yet"
+msgstr "暂无数据"
+
+#: media/js/newsblur/reader/reader_feed_health.js:197
+msgid "OK"
+msgstr "正常"
+
+#: media/js/newsblur/reader/reader_feed_health.js:205
+#: media/js/newsblur/reader/reader_feed_health.js:344
+msgid "%(count)s failed fetches"
+msgstr "连续 %(count)s 次抓取失败"
+
+#: media/js/newsblur/reader/reader_feed_health.js:209
+msgid "The source needs repair (address or feed exception)"
+msgstr "订阅源需要修复（地址错误或解析异常）"
+
+#: media/js/newsblur/reader/reader_feed_health.js:211
+msgid "Saved network route is unavailable — fetching fails closed"
+msgstr "已保存的网络路由不可用，抓取已安全停止"
+
+#: media/js/newsblur/reader/reader_feed_health.js:213
+msgid "Last test could not reach the feed"
+msgstr "最近一次测试无法访问该订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:215
+msgid "Last test returned something that is not a valid feed (%(reason)s)"
+msgstr "最近一次测试返回的内容不是有效订阅源（%(reason)s）"
+
+#: media/js/newsblur/reader/reader_feed_health.js:216
+msgid "invalid"
+msgstr "无效"
+
+#: media/js/newsblur/reader/reader_feed_health.js:219
+msgid "Last test got an incomplete feed (%(reason)s)"
+msgstr "最近一次测试只获取到不完整的订阅源（%(reason)s）"
+
+#: media/js/newsblur/reader/reader_feed_health.js:220
+msgid "incomplete"
+msgstr "不完整"
+
+#: media/js/newsblur/reader/reader_feed_health.js:223
+msgid "Last test: valid feed, no items"
+msgstr "最近一次测试：有效订阅源，但没有条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:225
+msgid "Never fetched — there is not enough evidence to call this healthy"
+msgstr "从未抓取，证据不足，不能判定为健康"
+
+#: media/js/newsblur/reader/reader_feed_health.js:227
+msgid "Fetched, but no story on record"
+msgstr "已抓取，但没有文章记录"
+
+#: media/js/newsblur/reader/reader_feed_health.js:229
+msgid "Last story %(days)s days ago"
+msgstr "最近文章发布于 %(days)s 天前"
+
+#: media/js/newsblur/reader/reader_feed_health.js:231
+msgid "More than 60 days without a story"
+msgstr "超过 60 天没有新文章"
+
+#: media/js/newsblur/reader/reader_feed_health.js:233
+msgid "Delivering normally"
+msgstr "正常更新"
+
+#: media/js/newsblur/reader/reader_feed_health.js:235
+msgid "Via proxy: %(name)s"
+msgstr "经代理：%(name)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:236
+#: media/js/newsblur/reader/reader_feed_health.js:415
+msgid "saved route"
+msgstr "已保存路由"
+
+#: media/js/newsblur/reader/reader_feed_health.js:239
+msgid "The last test showed a valid feed with no current items"
+msgstr "最近一次测试显示订阅源有效，但目前没有条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:246
+msgid "valid feed"
+msgstr "有效订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:247
+msgid "valid feed, no items"
+msgstr "有效订阅源，但没有条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:248
+msgid "incomplete or truncated"
+msgstr "不完整或被截断"
+
+#: media/js/newsblur/reader/reader_feed_health.js:249
+msgid "not a valid feed"
+msgstr "不是有效订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:250
+msgid "not tested"
+msgstr "未测试"
+
+#: media/js/newsblur/reader/reader_feed_health.js:251
+#: media/js/newsblur/reader/reader_feed_health.js:641
+#: media/js/newsblur/reader/reader_feed_health.js:646
+#: media/js/newsblur/reader/reader_network_route.js:127
+msgid "unknown"
+msgstr "未知"
+
+#: media/js/newsblur/reader/reader_feed_health.js:256
+msgid "saved network route unavailable"
+msgstr "已保存的网络路由不可用"
+
+#: media/js/newsblur/reader/reader_feed_health.js:257
+msgid "address blocked by URL safety checks"
+msgstr "地址被 URL 安全检查拦截"
+
+#: media/js/newsblur/reader/reader_feed_health.js:258
+#: media/js/newsblur/reader/reader_ai_digest.js:1485
+msgid "timed out"
+msgstr "请求超时"
+
+#: media/js/newsblur/reader/reader_feed_health.js:259
+msgid "TLS error"
+msgstr "TLS 错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:260
+msgid "connection error"
+msgstr "连接错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:261
+msgid "network error"
+msgstr "网络错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:262
+msgid "HTTP 403 forbidden"
+msgstr "HTTP 403 禁止访问"
+
+#: media/js/newsblur/reader/reader_feed_health.js:263
+msgid "HTTP 429 rate limited"
+msgstr "HTTP 429 请求过于频繁"
+
+#: media/js/newsblur/reader/reader_feed_health.js:264
+msgid "server error"
+msgstr "服务器错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:265
+msgid "redirect not followed"
+msgstr "未跟随重定向"
+
+#: media/js/newsblur/reader/reader_feed_health.js:266
+msgid "HTTP error"
+msgstr "HTTP 错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:267
+msgid "body truncated at the size cap"
+msgstr "响应体达到大小上限后被截断"
+
+#: media/js/newsblur/reader/reader_feed_health.js:268
+msgid "body too large to verify"
+msgstr "响应体过大，无法验证"
+
+#: media/js/newsblur/reader/reader_feed_health.js:269
+msgid "parse warning, some items found"
+msgstr "解析警告，但找到了部分条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:270
+msgid "invalid XML"
+msgstr "XML 无效"
+
+#: media/js/newsblur/reader/reader_feed_health.js:271
+msgid "not a feed"
+msgstr "不是订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:272
+msgid "empty response"
+msgstr "响应为空"
+
+#: media/js/newsblur/reader/reader_feed_health.js:273
+msgid "feed has no items"
+msgstr "订阅源没有条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:274
+#: media/js/newsblur/reader/reader_feed_health.js:288
+msgid "not modified"
+msgstr "内容未修改"
+
+#: media/js/newsblur/reader/reader_feed_health.js:275
+msgid "parser unavailable"
+msgstr "解析器不可用"
+
+#: media/js/newsblur/reader/reader_feed_health.js:281
+msgid "No route test on record"
+msgstr "没有路由测试记录"
+
+#: media/js/newsblur/reader/reader_feed_health.js:284
+msgid "reachability unknown"
+msgstr "可达性未知"
+
+#: media/js/newsblur/reader/reader_feed_health.js:286
+msgid "unreachable"
+msgstr "无法访问"
+
+#: media/js/newsblur/reader/reader_feed_health.js:288
+msgid "reachable, not verified"
+msgstr "可访问，但未验证订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:290
+msgid "Last test: %(state)s"
+msgstr "最近一次测试：%(state)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:294
+msgid "%(count)s items"
+msgstr "%(count)s 个条目"
+
+#: media/js/newsblur/reader/reader_feed_health.js:307
+msgid ""
+"%(active)s active subscriptions · %(inactive)s inactive · %(errors)s need "
+"attention · %(quiet)s quiet · %(unknown)s not yet checked"
+msgstr "%(active)s 个活跃订阅 · %(inactive)s 个未激活 · %(errors)s 个需要关注 · %(quiet)s 个沉寂 · %(unknown)s 个尚未检查"
+
+#: media/js/newsblur/reader/reader_feed_health.js:317
+msgid "All %(count)s"
+msgstr "全部 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:318
+msgid "Needs attention or quiet %(count)s"
+msgstr "需要关注或沉寂 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:319
+msgid "Needs attention %(count)s"
+msgstr "需要关注 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:320
+msgid "Quiet %(count)s"
+msgstr "沉寂 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:321
+msgid "OK %(count)s"
+msgstr "正常 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:322
+msgid "No data %(count)s"
+msgstr "暂无数据 %(count)s"
+
+#: media/js/newsblur/reader/reader_feed_health.js:336
+msgid "No subscriptions match that search."
+msgstr "没有匹配该搜索的订阅源。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:338
+msgid "Nothing in this view."
+msgstr "此视图中没有内容。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:349
+msgid "last story %(days)s days ago"
+msgstr "最近文章发布于 %(days)s 天前"
+
+#: media/js/newsblur/reader/reader_feed_health.js:353
+msgid "no story on record"
+msgstr "没有文章记录"
+
+#: media/js/newsblur/reader/reader_feed_health.js:356
+msgid "last checked %(days)s days ago"
+msgstr "最近检查于 %(days)s 天前"
+
+#: media/js/newsblur/reader/reader_feed_health.js:360
+msgid "never checked"
+msgstr "从未检查"
+
+#: media/js/newsblur/reader/reader_feed_health.js:374
+msgid "Untitled feed"
+msgstr "未命名订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:387
+msgid ""
+"Fetches this feed now on the normal feed worker. It does not change its "
+"saved route."
+msgstr "立即通过常规订阅源工作进程抓取此订阅源；不会更改已保存的访问路由。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:389
+#: media/js/newsblur/reader/reader_feed_health.js:523
+msgid "Refreshing…"
+msgstr "刷新中…"
+
+#: media/js/newsblur/reader/reader_feed_health.js:389
+#: media/js/newsblur/reader/reader_feed_health.js:428
+#: media/js/newsblur/reader/reader_feed_health.js:523
+msgid "Refresh feed"
+msgstr "刷新订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:393
+msgid ""
+"Tests the saved route only. Unsaved changes in feed settings are not used."
+msgstr "仅测试已保存的路由；订阅源设置中未保存的更改不会生效。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:394
+msgid "Test saved route"
+msgstr "测试已保存路由"
+
+#: media/js/newsblur/reader/reader_feed_health.js:415
+msgid "Via proxy: "
+msgstr "经代理："
+
+#: media/js/newsblur/reader/reader_feed_health.js:416
+msgid "Saved route unavailable"
+msgstr "已保存路由不可用"
+
+#: media/js/newsblur/reader/reader_feed_health.js:416
+msgid "Direct"
+msgstr "直连"
+
+#: media/js/newsblur/reader/reader_feed_health.js:422
+msgid "Open feed"
+msgstr "打开订阅源"
+
+#: media/js/newsblur/reader/reader_feed_health.js:425
+msgid "Feed settings"
+msgstr "订阅源设置"
+
+#: media/js/newsblur/reader/reader_feed_health.js:431
+msgid "Address: "
+msgstr "地址："
+
+#: media/js/newsblur/reader/reader_feed_health.js:433
+msgid "RSS fetch and parse: "
+msgstr "RSS 抓取与解析："
+
+#: media/js/newsblur/reader/reader_feed_health.js:435
+msgid "Network route: "
+msgstr "网络路由："
+
+#: media/js/newsblur/reader/reader_feed_health.js:437
+msgid ""
+"Full text: not checked in this panel. Open an article and choose Full text "
+"to check it."
+msgstr "全文：本面板不检查。打开文章并选择“全文”进行检查。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:439
+msgid ""
+"Images: not checked in this panel. Open an article to check image loading "
+"and its actual reason."
+msgstr "图片：本面板不检查。打开文章以检查图片加载及其实际原因。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:441
+msgid ""
+"Next: open the feed to refresh it or edit its address; staff can change the "
+"saved route in feed settings. This panel never starts extra fetches or AI "
+"requests."
+msgstr "下一步：打开订阅源以刷新或编辑地址；管理员可在订阅源设置中更改已保存的路由。本面板不会发起额外抓取或 AI 请求。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:445
+msgid ""
+"Ask an administrator to configure or enable a network route for this feed."
+msgstr "请管理员为此订阅源配置或启用网络路由。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:450
+msgid "Check latest story (RSS, full text, images)"
+msgstr "检查最新文章（RSS、全文、图片）"
+
+#: media/js/newsblur/reader/reader_feed_health.js:453
+msgid "No story sample is available yet. Refresh the feed first."
+msgstr "暂无可检查的文章样本，请先刷新订阅源。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:470
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "第 %(start)s–%(end)s 条，共 %(total)s 条"
+
+#: media/js/newsblur/reader/reader_feed_health.js:479
+#: media/js/newsblur/reader/reader_ai_digest.js:1331
+#: media/js/newsblur/reader/reader_ai_digest.js:2687
+msgid "Previous"
+msgstr "上一页"
+
+#: media/js/newsblur/reader/reader_feed_health.js:481
+msgid "Page %(page)s of %(count)s"
+msgstr "第 %(page)s 页，共 %(count)s 页"
+
+#: media/js/newsblur/reader/reader_feed_health.js:488
+#: media/js/newsblur/reader/reader_ai_digest.js:1332
+#: media/js/newsblur/reader/reader_ai_digest.js:2693
+msgid "Next"
+msgstr "下一页"
+
+#: media/js/newsblur/reader/reader_feed_health.js:501
+msgid "Refresh queued…"
+msgstr "刷新已排队…"
+
+#: media/js/newsblur/reader/reader_feed_health.js:502
+msgid "Refreshing feed…"
+msgstr "正在刷新订阅源…"
+
+#: media/js/newsblur/reader/reader_feed_health.js:505
+msgid "Refresh finished. The feed fetch succeeded."
+msgstr "刷新完成，订阅源抓取成功。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:506
+msgid ""
+"Refresh finished, but the feed fetch still failed. Open the feed for details."
+msgstr "刷新已完成，但订阅源抓取仍然失败。打开订阅源查看详情。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:509
+msgid "Refresh timed out. The feed was not changed."
+msgstr "刷新超时，订阅源未被改动。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:510
+msgid "The saved network route is unavailable."
+msgstr "已保存的网络路由不可用。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:511
+msgid "The refresh could not be queued."
+msgstr "无法将刷新任务加入队列。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:512
+msgid "Please wait a few seconds before refreshing again."
+msgstr "请等待几秒后再刷新。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:513
+msgid "This subscription is no longer active."
+msgstr "该订阅已不再启用。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:514
+msgid "Refresh failed. You can retry in a moment."
+msgstr "刷新失败，请稍后重试。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:548
+#: media/js/newsblur/reader/reader_feed_health.js:557
+msgid "Refresh could not be queued."
+msgstr "无法将刷新任务加入队列。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:575
+msgid "The refresh job expired."
+msgstr "刷新任务已过期。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:597
+msgid "Could not read the refresh result."
+msgstr "无法读取刷新结果。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:615
+msgid "Could not test this route."
+msgstr "无法测试此路由。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:620
+msgid "saved proxy route"
+msgstr "已保存的代理路由"
+
+#: media/js/newsblur/reader/reader_feed_health.js:620
+msgid "direct"
+msgstr "直连"
+
+#: media/js/newsblur/reader/reader_feed_health.js:623
+msgid ""
+"Fresh test on %(route)s: reachable (HTTP %(status)s), valid feed with %"
+"(count)s items."
+msgstr "对 %(route)s 的最新测试：可达（HTTP %(status)s），有效订阅源，共 %(count)s 条。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:627
+msgid ""
+"Fresh test on %(route)s: reachable (HTTP %(status)s), valid feed with no "
+"items."
+msgstr "对 %(route)s 的最新测试：可达（HTTP %(status)s），有效订阅源，但暂无条目。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:631
+msgid ""
+"Fresh test on %(route)s: reachable (HTTP %(status)s), redirect not followed "
+"so the feed was not verified."
+msgstr "对 %(route)s 的最新测试：可达（HTTP %(status)s），重定向未跟随，因此未验证订阅源。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:635
+msgid ""
+"Fresh test on %(route)s: reachable (HTTP %(status)s), not modified; the "
+"saved feed was not parsed."
+msgstr "对 %(route)s 的最新测试：可达（HTTP %(status)s），未修改；未解析已保存的订阅源。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:639
+msgid ""
+"Fresh test on %(route)s: reachability unknown (HTTP %(status)s), feed parse "
+"incomplete (%(reason)s)."
+msgstr "对 %(route)s 的最新测试：可达性未知（HTTP %(status)s），订阅源解析不完整（%(reason)s）。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:644
+msgid ""
+"Fresh test on %(route)s: reachable (HTTP %(status)s), feed parse incomplete "
+"or invalid (%(reason)s)."
+msgstr "对 %(route)s 的最新测试：可达（HTTP %(status)s），订阅源解析不完整或无效（%(reason)s）。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:649
+msgid "Fresh test on %(route)s: unreachable (%(error)s)."
+msgstr "在 %(route)s 上重新测试：无法访问（%(error)s）。"
+
+#: media/js/newsblur/reader/reader_feed_health.js:651
+msgid "unknown error"
+msgstr "未知错误"
+
+#: media/js/newsblur/reader/reader_feed_health.js:658
+msgid "Fresh test could not run."
+msgstr "重新测试未能运行。"
+
+#: media/js/newsblur/reader/reader_network_route.js:33
+msgid "Source network access"
+msgstr "订阅源网络访问"
+
+#: media/js/newsblur/reader/reader_network_route.js:55
+msgid "Could not load network access settings."
+msgstr "无法加载网络访问设置。"
+
+#: media/js/newsblur/reader/reader_network_route.js:78
+msgid "Open feed health and diagnostics"
+msgstr "打开订阅源健康与诊断"
+
+#: media/js/newsblur/reader/reader_network_route.js:79
+msgid "Feed health & diagnostics"
+msgstr "订阅源健康与诊断"
+
+#: media/js/newsblur/reader/reader_network_route.js:92
+msgid "Direct: the server fetches this feed and its images directly."
+msgstr "直连：服务器直接抓取此订阅源及其图片。"
+
+#: media/js/newsblur/reader/reader_network_route.js:95
+msgid "Via trusted route “%(name)s”."
+msgstr "经可信路由“%(name)s”。"
+
+#: media/js/newsblur/reader/reader_network_route.js:96
+msgid "Via a trusted route."
+msgstr "经可信路由。"
+
+#: media/js/newsblur/reader/reader_network_route.js:98
+msgid "Unavailable: source network access is not working for this feed."
+msgstr "不可用：该订阅源的网络访问当前无法工作。"
+
+#: media/js/newsblur/reader/reader_network_route.js:109
+msgid "Direct (no proxy)"
+msgstr "直连（无代理）"
+
+#: media/js/newsblur/reader/reader_network_route.js:113
+msgid "disabled"
+msgstr "已禁用"
+
+#: media/js/newsblur/reader/reader_network_route.js:114
+#: media/js/newsblur/reader/reader_network_route.js:202
+msgid "unavailable"
+msgstr "不可用"
+
+#: media/js/newsblur/reader/reader_network_route.js:123
+msgid "Fetch this feed and its images via"
+msgstr "通过以下方式抓取此订阅源及其图片"
+
+#: media/js/newsblur/reader/reader_network_route.js:127
+msgid "This feed is unavailable: "
+msgstr "此订阅源不可用："
+
+#: media/js/newsblur/reader/reader_network_route.js:137
+msgid "Test route"
+msgstr "测试路由"
+
+#: media/js/newsblur/reader/reader_network_route.js:158
+msgid "Saving…"
+msgstr "保存中…"
+
+#: media/js/newsblur/reader/reader_network_route.js:172
+msgid "Saved, but this route is unavailable."
+msgstr "已保存，但此路由不可用。"
+
+#: media/js/newsblur/reader/reader_network_route.js:189
+msgid "Testing route…"
+msgstr "正在测试路由…"
+
+#: media/js/newsblur/reader/reader_network_route.js:196
+msgid "Route works (HTTP %(status)s, %(ms)s ms)."
+msgstr "路由可用（HTTP %(status)s，%(ms)s 毫秒）。"
+
+#: media/js/newsblur/reader/reader_network_route.js:201
+msgid "Route failed (%(reason)s)."
+msgstr "路由失败（%(reason)s）。"
+
+#: media/js/newsblur/reader/reader_network_route.js:212
+msgid "Could not test route"
+msgstr "无法测试路由"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1061
+msgid ""
+"Preview counts, languages and the complete list of articles the model would "
+"read."
+msgstr "预览会统计数量、语言，并列出模型将读取的全部文章。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1175
+msgid "Est. input tokens"
+msgstr "预计输入 Token"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1176
+msgid "Est. total tokens"
+msgstr "预计总 Token"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1189
+msgid ""
+"Input plan: %(planned)s stories · %(chars)s characters · %(calls)s model "
+"call(s)"
+msgstr "输入计划：%(planned)s 篇文章 · %(chars)s 个字符 · %(calls)s 次模型调用"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1193
+msgid ""
+"Matched: %(matched)s · readable: %(readable)s · planned for the model: %"
+"(planned)s"
+msgstr "已匹配：%(matched)s · 可读：%(readable)s · 计划提交模型：%(planned)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1197
+msgid "Planning limits: %(items)s stories and %(chars)s characters per batch"
+msgstr "计划限制：每批 %(items)s 篇文章、%(chars)s 个字符"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1199
+msgid ""
+"Plan: %(batches)s batch(es), %(calls)s call(s); input about %(input)s "
+"tokens, output cap up to %(output)s tokens per call"
+msgstr "计划：%(batches)s 个批次、%(calls)s 次调用；输入约 %(input)s 个 token，每次调用输出上限为 %(output)s 个 token"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1202
+msgid "Maximum estimate: about %(total)s tokens (input plus output caps)"
+msgstr "最大估计：约 %(total)s Token（输入加输出上限）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1204
+msgid ""
+"This is an estimate based on the selected texts, real prompt builders and "
+"batch planner — not billed usage or a price. Cache hits, retries and merge-"
+"note truncation can change the actual total."
+msgstr "此估算基于所选文本、真实提示词构建器和批处理计划，并非实际计费或价格。缓存命中、重试和合并说明截断可能改变实际总量。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1290
+#: media/js/newsblur/views/grid_reader_view.js:243
+#: media/js/newsblur/views/story_detail_view.js:155
+msgid "Saved full text"
+msgstr "已保存全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1291
+msgid "RSS body"
+msgstr "RSS 正文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1292
+#: media/js/newsblur/reader/reader_ai_digest.js:1295
+msgid "No input text"
+msgstr "没有输入文本"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1293
+#: media/js/newsblur/reader/reader_ai_digest.js:1629
+msgid "Saved full-text excerpt"
+msgstr "已保存全文摘录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1294
+msgid "RSS excerpt"
+msgstr "RSS 摘录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1300
+msgid "Not sent: fast overview limit"
+msgstr "未提交：快速概览上限"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1301
+msgid "Not sent in this plan"
+msgstr "此计划不提交"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1305
+msgid "Not sent"
+msgstr "不提交"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1316
+msgid "Search titles, sources, or excerpts"
+msgstr "搜索标题、来源或摘录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1317
+msgid "Search preview articles"
+msgstr "搜索预览文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1318
+msgid "Article status"
+msgstr "文章状态"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1321
+msgid "Planned for the model"
+msgstr "计划提交给模型"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1322
+msgid "Not planned"
+msgstr "未计划"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1329
+#: media/js/newsblur/reader/reader_ai_digest.js:1531
+msgid "Loading articles…"
+msgstr "正在加载文章…"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1359
+#: media/js/newsblur/reader/reader_ai_digest.js:1392
+msgid "Prepare full text"
+msgstr "准备全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1364
+msgid "Articles the model would see"
+msgstr "本次匹配文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1366
+msgid ""
+"Browse the complete list matched by this selection. Titles open in the "
+"reader in a new tab; this preview stays in this tab. No AI summary has been "
+"generated yet."
+msgstr "浏览本次选择匹配的完整列表。标题会在新标签页的阅读器中打开；本预览仍留在当前标签页。尚未生成 AI 摘要。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1372
+msgid ""
+"Optional: fetch and save full text for up to 10 selected articles before "
+"generating."
+msgstr "可选：生成前为最多 10 篇所选文章抓取并保存全文。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1391
+msgid "Prepare full text (%(count)s)"
+msgstr "准备全文（%(count)s）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1395
+msgid "Choose at most 10 articles for one preparation."
+msgstr "一次最多选择 10 篇文章。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1413
+msgid "Queueing full-text preparation…"
+msgstr "正在排队准备全文…"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1426
+msgid "Could not start full-text preparation."
+msgstr "无法开始准备全文。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1437
+msgid ""
+"Could not start full-text preparation. Check your connection and try again."
+msgstr "无法启动全文准备。请检查网络连接后重试。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1459
+msgid "The full-text job could not be checked."
+msgstr "无法查询全文任务。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1472
+msgid "The full-text job could not be checked. Try again in a moment."
+msgstr "无法查询全文任务，请稍后再试。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1480
+msgid "saved full text"
+msgstr "已保存全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1481
+msgid "already had full text"
+msgstr "已有全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1482
+msgid "blocked"
+msgstr "被阻止"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1483
+msgid "no usable full text"
+msgstr "没有可用全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1484
+msgid "not attempted"
+msgstr "未尝试"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1486
+#: media/js/newsblur/reader/reader_ai_digest.js:1501
+msgid "queued"
+msgstr "排队中"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1487
+msgid "running"
+msgstr "运行中"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1500
+msgid "Preparing full text: %(done)s of %(total)s done (%(statuses)s)"
+msgstr "正在准备全文：已完成 %(done)s/%(total)s（%(statuses)s）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1511
+msgid ""
+"Full text updated for %(count)s article(s). Preview the selection again to "
+"refresh this list and its estimate."
+msgstr "已为 %(count)s 篇文章更新全文。请重新预览所选内容以刷新此列表及其估算。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1515
+msgid ""
+"Full-text preparation finished (%(statuses)s). Preview the selection again "
+"if anything changed."
+msgstr "全文准备已完成（%(statuses)s）。如有变化，请重新预览所选内容。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1558
+msgid "Could not load the article list."
+msgstr "无法加载文章列表。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1568
+msgid "Could not load the article list. Check your connection and try again."
+msgstr "无法加载文章列表，请检查网络后重试。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1592
+msgid ""
+"Select an article to open it in the reader. This preview costs no AI tokens."
+msgstr "选择一篇文章以在阅读器中打开。本预览不消耗 AI token。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1612
+#: media/js/newsblur/views/knowledge_view.js:425
+#: media/js/newsblur/views/knowledge_view.js:430
+msgid "Untitled story"
+msgstr "未命名文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1617
+msgid "Will be sent to the model"
+msgstr "将提交给模型"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1627
+msgid "Input"
+msgstr "输入"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1628
+msgid "truncated"
+msgstr "已截断"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1630
+msgid "RSS description"
+msgstr "RSS 摘要"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1630
+msgid "No excerpt available"
+msgstr "没有可用摘录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1633
+msgid "No readable text in this story."
+msgstr "此文章没有可读文本。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1638
+msgid "Open in reader"
+msgstr "在阅读器中打开"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1643
+msgid "Original article"
+msgstr "原文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1645
+msgid "AI summary: not generated yet"
+msgstr "尚未生成 AI 摘要"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1647
+msgid "Select for full-text preparation"
+msgstr "选择以准备全文"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1667
+msgid "No stories match this view."
+msgstr "此视图没有匹配的文章。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:1673
+msgid ""
+"Page %(page)s of %(pages)s · %(total)s matching stories (of %(all)s in this "
+"snapshot)"
+msgstr "第 %(page)s 页，共 %(pages)s 页 · %(total)s 篇匹配文章（本快照共 %(all)s 篇）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:2370
+#: media/js/newsblur/reader/reader_ai_digest.js:3137
+msgid "%(valid)s of %(matched)s articles summarized"
+msgstr "已摘要 %(valid)s/%(matched)s 篇文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:2374
+#: media/js/newsblur/reader/reader_ai_digest.js:3141
+msgid "%(submitted)s submitted"
+msgstr "已提交 %(submitted)s 篇"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:2398
+#: media/js/newsblur/reader/reader_ai_digest.js:3144
+msgid "%(themes)s themes"
+msgstr "%(themes)s 个主题"
+
+#: media/js/newsblur/reader/reader_ai_digest.js:2400
+msgid "Fast mode"
+msgstr "快速模式"
+
+#: media/js/newsblur/reader/reader_push.js:39
+msgid "This browser cannot show notifications."
+msgstr "此浏览器无法显示通知。"
+
+#: media/js/newsblur/reader/reader_push.js:46
+msgid "Notifications were blocked for this site."
+msgstr "此站点已被阻止发送通知。"
+
+#: media/js/newsblur/reader/reader_push.js:51
+msgid "Notifications are not configured on this server."
+msgstr "此服务器未配置通知。"
+
+#: media/js/newsblur/reader/reader_push.js:56
+msgid "Could not enable notifications."
+msgstr "无法开启通知。"
+
+#: media/js/newsblur/reader/reader_push.js:75
+msgid "Notifications are on for this browser."
+msgstr "此浏览器已开启通知。"
+
+#: media/js/newsblur/reader/reader_push.js:87
+msgid "Notifications are already off for this browser."
+msgstr "此浏览器已关闭通知。"
+
+#: media/js/newsblur/reader/reader_push.js:99
+msgid "Notifications are off for this browser."
+msgstr "此浏览器已关闭通知。"
+
+#: media/js/newsblur/reader/reader_push.js:102
+msgid "Could not turn notifications off."
+msgstr "无法关闭通知。"
+
+#: media/js/newsblur/reader/reader_push.js:114
+msgid "Test notification sent."
+msgstr "测试通知已发送。"
+
+#: media/js/newsblur/reader/reader_push.js:115
+msgid "No browser is subscribed yet."
+msgstr "尚无浏览器订阅通知。"
+
+#: media/js/newsblur/reader/reader_push.js:118
+msgid "Could not send a test notification."
+msgstr "无法发送测试通知。"
+
+#: media/js/newsblur/reader/reader_statistics.js:164
+msgid ""
+"This site has published zero stories in the past month or has averaged less "
+"than a single story a month. As soon as it starts publishing at least once a "
+"month, it will automatically fetch more frequently."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_statistics.js:169
+msgid ""
+"This site has is throwing exceptions and is not in a healthy state. Look at "
+"the bottom of this dialog to see the exact status codes for the feed. The "
+"more errors for the feed, the longer time taken between fetches."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_tag_settings.js:146
+msgid ""
+"This removes the tag from all saved stories. Stories will remain saved "
+"without this tag."
+msgstr ""
+
+#: media/js/newsblur/reader/reader_rules.js:33
+msgid "contains"
+msgstr "包含"
+
+#: media/js/newsblur/reader/reader_rules.js:34
+msgid "starts with"
+msgstr "开头为"
+
+#: media/js/newsblur/reader/reader_rules.js:35
+msgid "is exactly"
+msgstr "完全等于"
+
+#: media/js/newsblur/reader/reader_rules.js:36
+msgid "matches regex"
+msgstr "匹配正则"
+
+#: media/js/newsblur/reader/reader_rules.js:40
+msgid "mark as read"
+msgstr "标记为已读"
+
+#: media/js/newsblur/reader/reader_rules.js:41
+msgid "add tag"
+msgstr "添加标签"
+
+#: media/js/newsblur/reader/reader_rules.js:42
+msgid "hide"
+msgstr "隐藏"
+
+#: media/js/newsblur/reader/reader_rules.js:63
+msgid "words to match"
+msgstr "要匹配的词"
+
+#: media/js/newsblur/reader/reader_rules.js:67
+msgid "tag name"
+msgstr "标签名"
+
+#: media/js/newsblur/reader/reader_rules.js:71
+msgid "Every site"
+msgstr "所有站点"
+
+#: media/js/newsblur/reader/reader_rules.js:85
+msgid "Add rule"
+msgstr "添加规则"
+
+#: media/js/newsblur/reader/reader_rules.js:94
+#: media/js/newsblur/views/command_palette.js:178
+msgid "Rules"
+msgstr "规则"
+
+#: media/js/newsblur/reader/reader_rules.js:98
+msgid "Rules run every 15 minutes over stories from the last two days."
+msgstr "规则每 15 分钟运行一次，处理最近两天的文章。"
+
+#: media/js/newsblur/reader/reader_rules.js:102
+msgid "When"
+msgstr "当"
+
+#: media/js/newsblur/reader/reader_rules.js:107
+msgid "then"
+msgstr "则"
+
+#: media/js/newsblur/reader/reader_rules.js:140
+msgid "No rules yet. Rules apply to new stories as they arrive."
+msgstr "还没有规则。规则会应用到新到达的文章。"
+
+#: media/js/newsblur/reader/reader_rules.js:146
+msgid "When %(field)s %(operator)s “%(value)s” → %(action)s"
+msgstr "当 %(field)s %(operator)s“%(value)s”→ %(action)s"
+
+#: media/js/newsblur/reader/reader_rules.js:208
+#: media/js/newsblur/reader/reader_rules.js:212
+msgid "Could not save the rule."
+msgstr "无法保存规则。"
+
+#: media/js/newsblur/reader/reader_account.js:175
+msgid ""
+"You are unsubscribed from all NewsBlur emails. Choose to receive emails "
+"below and save to resubscribe."
+msgstr ""
+
+#: media/js/newsblur/reader/reader.js:909
+msgid "That story is no longer available in this feed."
+msgstr "此文章在该订阅源中已不可用。"
+
+#: media/js/newsblur/reader/reader.js:930
+msgid "Could not load that story. Check your connection and try again."
+msgstr "无法加载该文章，请检查网络后重试。"
+
+#: media/js/newsblur/reader/reader.js:3958
+#: media/js/newsblur/reader/reader.js:3960
+msgid "Exit focus mode"
+msgstr "退出专注模式"
+
+#: media/js/newsblur/reader/reader.js:3959
+msgid "Exit focus mode (Esc)"
+msgstr "退出专注模式（Esc）"
+
+#: media/js/newsblur/reader/reader.js:5409
+msgid "%(site)s muted"
+msgstr "已隐藏 %(site)s"
+
+#: media/js/newsblur/reader/reader.js:5410
+msgid "%(site)s un-muted"
+msgstr "已取消隐藏 %(site)s"
+
+#: media/js/newsblur/reader/reader.js:5413
+msgid "Undo"
+msgstr "撤销"
+
+#: media/js/newsblur/common/tts.js:58
+msgid "This browser cannot read stories aloud."
+msgstr "此浏览器无法朗读文章。"
+
+#: media/js/newsblur/common/tts.js:72
+msgid "There is no text to read."
+msgstr "没有可朗读的文本。"
+
+#: media/js/newsblur/common/tts.js:82
+msgid "Stop reading"
+msgstr "停止朗读"
+
+#: media/js/newsblur/common/story_media.js:85
+#: media/js/newsblur/common/story_media.js:86
+msgid "Copy code"
+msgstr "复制代码"
+
+#: media/js/newsblur/common/story_media.js:127
+msgid "Copy failed"
+msgstr "复制失败"
+
+#: media/js/newsblur/common/export_markdown.js:78
+msgid "Copied to the clipboard"
+msgstr "已复制到剪贴板"
+
+#: media/js/newsblur/common/export_markdown.js:87
+msgid "Could not copy to the clipboard"
+msgstr "无法复制到剪贴板"
+
+#: media/js/newsblur/common/export_markdown.js:100
+msgid "Story copied as Markdown"
+msgstr "已复制为 Markdown"
+
+#: media/js/newsblur/common/assetmodel.js:1159
+msgid ""
+"There was a problem trying to add this site. Please try a different URL."
+msgstr "尝试添加此网站时出现问题。请尝试其他 URL。"
+
+#: media/js/newsblur/views/story_titles_view.js:147
+msgid "%(count)s other sources"
+msgstr "另有 %(count)s 个来源"
+
+#: media/js/newsblur/views/story_options_popover.js:128
+msgid "Narrow"
+msgstr "窄"
+
+#: media/js/newsblur/views/story_options_popover.js:129
+msgid "Normal"
+msgstr "标准"
+
+#: media/js/newsblur/views/story_options_popover.js:130
+msgid "Wide"
+msgstr "宽"
+
+#: media/js/newsblur/views/app_shell.js:57
+msgid "Could not update the schedule."
+msgstr "无法更新计划。"
+
+#: media/js/newsblur/views/app_shell.js:67
+msgid "Starting…"
+msgstr "正在开始…"
+
+#: media/js/newsblur/views/app_shell.js:71
+#: media/js/newsblur/views/app_shell.js:73
+msgid "Could not run the schedule."
+msgstr "无法运行计划。"
+
+#: media/js/newsblur/views/app_shell.js:77
+msgid "Delete this scheduled brief? Its past results stay in history."
+msgstr "删除此定时简报？历史结果会保留。"
+
+#: media/js/newsblur/views/app_shell.js:80
+msgid "Could not delete the schedule."
+msgstr "无法删除计划。"
+
+#: media/js/newsblur/views/filters_view.js:46
+msgid ""
+"Rules run on new stories. Matching stories are marked read, starred, tagged "
+"or hidden."
+msgstr ""
+
+#: media/js/newsblur/views/knowledge_view.js:127
+#: media/js/newsblur/views/knowledge_view.js:145
+msgid "Could not load your saved knowledge."
+msgstr "无法加载已保存的知识。"
+
+#: media/js/newsblur/views/knowledge_view.js:168
+msgid "Open saved stories"
+msgstr "打开已保存文章"
+
+#: media/js/newsblur/views/knowledge_view.js:296
+msgid "Highlight note: "
+msgstr "高亮备注："
+
+#: media/js/newsblur/views/knowledge_view.js:303
+msgid "+%(count)s more highlights"
+msgstr "另有 %(count)s 条高亮"
+
+#: media/js/newsblur/views/knowledge_view.js:328
+msgid "No story note yet."
+msgstr "还没有文章备注。"
+
+#: media/js/newsblur/views/knowledge_view.js:335
+msgid "%(count)s more highlights"
+msgstr "另有 %(count)s 条高亮"
+
+#: media/js/newsblur/views/knowledge_view.js:357
+msgid "Remove tag"
+msgstr "移除标签"
+
+#: media/js/newsblur/views/knowledge_view.js:358
+msgid "Remove tag %(tag)s"
+msgstr "移除标签 %(tag)s"
+
+#: media/js/newsblur/views/knowledge_view.js:373
+msgid "Write a note about this story…"
+msgstr "为这篇文章写备注…"
+
+#: media/js/newsblur/views/knowledge_view.js:376
+msgid "Story note"
+msgstr "文章备注"
+
+#: media/js/newsblur/views/knowledge_view.js:379
+#: media/js/newsblur/views/knowledge_view.js:399
+msgid "Save note"
+msgstr "保存备注"
+
+#: media/js/newsblur/views/knowledge_view.js:384
+msgid "No highlights on this story yet."
+msgstr "这篇文章还没有高亮。"
+
+#: media/js/newsblur/views/knowledge_view.js:402
+msgid "Delete highlight"
+msgstr "删除高亮"
+
+#: media/js/newsblur/views/knowledge_view.js:436
+msgid "Saved story"
+msgstr "已保存文章"
+
+#: media/js/newsblur/views/knowledge_view.js:506
+msgid "Note saved."
+msgstr "备注已保存。"
+
+#: media/js/newsblur/views/knowledge_view.js:508
+msgid "Could not save the note."
+msgstr "无法保存备注。"
+
+#: media/js/newsblur/views/knowledge_view.js:533
+msgid "Highlight note saved."
+msgstr "高亮备注已保存。"
+
+#: media/js/newsblur/views/knowledge_view.js:535
+msgid "Could not save the highlight note."
+msgstr "无法保存高亮备注。"
+
+#: media/js/newsblur/views/knowledge_view.js:559
+msgid "Could not delete the highlight."
+msgstr "无法删除高亮。"
+
+#: media/js/newsblur/views/knowledge_view.js:597
+#: media/js/newsblur/views/knowledge_view.js:604
+msgid "Could not remove the tag."
+msgstr "无法移除标签。"
+
+#: media/js/newsblur/views/knowledge_view.js:614
+msgid "Something went wrong. Reload and try again."
+msgstr "出现问题，请刷新后重试。"
+
+#: media/js/newsblur/views/text_tab_view.js:75
+msgid "Showing saved full text. Refresh failed (%(reason)s)."
+msgstr "正在显示已保存全文。刷新失败（%(reason)s）。"
+
+#: media/js/newsblur/views/text_tab_view.js:76
+#: media/js/newsblur/views/grid_reader_view.js:203
+#: media/js/newsblur/views/grid_reader_view.js:301
+msgid "Showing saved full text. Refresh failed."
+msgstr "正在显示已保存全文。刷新失败。"
+
+#: media/js/newsblur/views/command_palette.js:26
+msgid "Jump to a site, folder, or command…"
+msgstr "跳转到站点、文件夹或命令…"
+
+#: media/js/newsblur/views/command_palette.js:27
+msgid "Search sites, folders, saved searches and commands"
+msgstr "搜索站点、文件夹、已保存搜索和命令"
+
+#: media/js/newsblur/views/command_palette.js:35
+msgid "Command palette"
+msgstr "命令面板"
+
+#: media/js/newsblur/views/command_palette.js:132
+msgid "Saved search"
+msgstr "已保存搜索"
+
+#: media/js/newsblur/views/command_palette.js:143
+msgid "Toggle focus mode"
+msgstr "切换专注模式"
+
+#: media/js/newsblur/views/command_palette.js:143
+#: media/js/newsblur/views/command_palette.js:147
+#: media/js/newsblur/views/command_palette.js:154
+#: media/js/newsblur/views/command_palette.js:158
+#: media/js/newsblur/views/command_palette.js:162
+#: media/js/newsblur/views/command_palette.js:166
+#: media/js/newsblur/views/command_palette.js:170
+#: media/js/newsblur/views/command_palette.js:174
+#: media/js/newsblur/views/command_palette.js:178
+#: media/js/newsblur/views/command_palette.js:182
+#: media/js/newsblur/views/command_palette.js:186
+#: media/js/newsblur/views/command_palette.js:190
+#: media/js/newsblur/views/command_palette.js:194
+msgid "Command"
+msgstr "命令"
+
+#: media/js/newsblur/views/command_palette.js:147
+msgid "Switch theme"
+msgstr "切换主题"
+
+#: media/js/newsblur/views/command_palette.js:154
+msgid "Refresh feeds"
+msgstr "刷新订阅源"
+
+#: media/js/newsblur/views/command_palette.js:162
+msgid "Change language"
+msgstr "更改语言"
+
+#: media/js/newsblur/views/command_palette.js:166
+msgid "Turn on notifications"
+msgstr "开启通知"
+
+#: media/js/newsblur/views/command_palette.js:170
+msgid "Turn off notifications"
+msgstr "关闭通知"
+
+#: media/js/newsblur/views/command_palette.js:174
+msgid "Send a test notification"
+msgstr "发送测试通知"
+
+#: media/js/newsblur/views/command_palette.js:182
+msgid "Today's brief"
+msgstr "今日简报"
+
+#: media/js/newsblur/views/command_palette.js:223
+msgid "No matches"
+msgstr "没有匹配项"
+
+#: media/js/newsblur/views/grid_reader_view.js:107
+msgid "Refresh full text"
+msgstr "重新获取全文"
+
+#: media/js/newsblur/views/grid_reader_view.js:128
+msgid "the saved network route is unavailable"
+msgstr "已保存的网络路由不可用"
+
+#: media/js/newsblur/views/grid_reader_view.js:129
+msgid "the publisher refused access"
+msgstr "发布方拒绝了访问"
+
+#: media/js/newsblur/views/grid_reader_view.js:130
+msgid "the publisher disallows automated readers"
+msgstr "发布方不允许自动抓取"
+
+#: media/js/newsblur/views/grid_reader_view.js:131
+msgid "the publisher requires passing a consent or login wall"
+msgstr "发布方要求通过同意或登录拦截"
+
+#: media/js/newsblur/views/grid_reader_view.js:132
+msgid "the publisher returned an error"
+msgstr "发布方返回了错误"
+
+#: media/js/newsblur/views/grid_reader_view.js:133
+msgid "the network request failed"
+msgstr "网络请求失败"
+
+#: media/js/newsblur/views/grid_reader_view.js:134
+msgid "the article address is not a public, safe URL"
+msgstr "文章地址不是公开的安全 URL"
+
+#: media/js/newsblur/views/grid_reader_view.js:135
+msgid "the fetched text was not better than what is already shown"
+msgstr "抓取到的文本没有优于当前内容"
+
+#: media/js/newsblur/views/grid_reader_view.js:136
+msgid "the RSS content is already better than the fetched article"
+msgstr "RSS 内容已经优于抓取到的文章"
+
+#: media/js/newsblur/views/grid_reader_view.js:137
+msgid "the saved full text is already better than the fetched article"
+msgstr "已保存全文已经优于抓取到的文章"
+
+#: media/js/newsblur/views/grid_reader_view.js:138
+msgid "no readable article text was found"
+msgstr "没有找到可读的文章正文"
+
+#: media/js/newsblur/views/grid_reader_view.js:140
+msgid "the page could not be fetched as readable full text"
+msgstr "无法将页面抓取为可读全文"
+
+#: media/js/newsblur/views/grid_reader_view.js:157
+msgid "No RSS summary for this story. Use Full text to fetch the article."
+msgstr "此文章没有 RSS 摘要，可使用“全文”抓取文章。"
+
+#: media/js/newsblur/views/grid_reader_view.js:180
+msgid "Refreshing full text…"
+msgstr "正在重新获取全文…"
+
+#: media/js/newsblur/views/grid_reader_view.js:192
+msgid "Full text unavailable: %(reason)s. Showing the RSS content."
+msgstr "全文不可用：%(reason)s。正在显示 RSS 内容。"
+
+#: media/js/newsblur/views/grid_reader_view.js:246
+#: media/js/newsblur/views/story_detail_view.js:158
+msgid "%(count)s paragraphs"
+msgstr "%(count)s 段"
+
+#: media/js/newsblur/views/grid_reader_view.js:248
+#: media/js/newsblur/views/story_detail_view.js:160
+msgid "%(count)s characters"
+msgstr "%(count)s 个字符"
+
+#: media/js/newsblur/views/grid_reader_view.js:270
+#: media/js/newsblur/views/story_detail_view.js:181
+msgid "Loading saved full text…"
+msgstr "正在加载已保存全文…"
+
+#: media/js/newsblur/views/grid_reader_view.js:280
+msgid "No saved full text yet. Use Refresh to fetch the article."
+msgstr "还没有已保存全文，请使用“刷新”抓取文章。"
+
+#: media/js/newsblur/views/grid_reader_view.js:287
+#: media/js/newsblur/views/story_detail_view.js:189
+msgid "Could not read the saved full text. Showing the RSS content."
+msgstr "无法读取已保存全文，正在显示 RSS 内容。"
+
+#: media/js/newsblur/views/grid_reader_view.js:300
+msgid "Showing saved full text. Refresh failed: %(reason)s."
+msgstr "正在显示已保存全文。刷新失败：%(reason)s。"
+
+#: media/js/newsblur/views/rail_view.js:47
+#: media/js/newsblur/views/rail_view.js:48
+msgid "Expand navigation"
+msgstr "展开导航"
+
+#: media/js/newsblur/views/rail_view.js:47
+#: media/js/newsblur/views/rail_view.js:48
+msgid "Collapse navigation"
+msgstr "收起导航"
+
+#: media/js/newsblur/views/story_detail_view.js:187
+msgid "No saved full text could be read. Showing the RSS content."
+msgstr "无法读取已保存全文，正在显示 RSS 内容。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "no stored body"
+msgstr "没有已存正文"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Latest story sample: "
+msgstr "最新文章样本："
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Stored content: "
+msgstr "已存内容："
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Cached full text: saved; quality score %(score)s, %(paragraphs)s paragraphs, %(chars)s characters."
+msgstr "已缓存全文：已保存；质量分 %(score)s，%(paragraphs)s 段，%(chars)s 字符。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Cached full text: none stored yet."
+msgstr "已缓存全文：尚未保存。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Image candidates stored: %(count)s; image decoding is not checked in this panel."
+msgstr "已存图片候选：%(count)s 张；本面板不检查图片解码。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "No image candidates stored; image decoding is not checked in this panel."
+msgstr "没有已存图片候选；本面板不检查图片解码。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "No story sample is stored yet. Refresh the feed first."
+msgstr "尚未保存文章样本。请先刷新订阅源。"
+
+#: media/js/newsblur/reader/reader_feed_health.js
+msgid "Per-article full text and image loading are checked when you open an article; this panel does not start extra fetches."
+msgstr "单篇文章的全文与图片加载在打开文章时检查；本面板不会发起额外抓取。"

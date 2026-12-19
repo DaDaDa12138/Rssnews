@@ -1732,6 +1732,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         // Existing callers omit options: they keep the cached full text. The reader's
         // explicit refresh passes {force: true} to ask the server to fetch again.
         if (options && options.force) params['force'] = 1;
+        if (options && options.cached_only) params['cached_only'] = 1;
         this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
             if (!story) return callback(data);
             if (data.original_text) {

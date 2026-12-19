@@ -53,6 +53,16 @@ def content_fingerprint(story):
             digest.update(str(content).encode("utf-8", "ignore"))
     else:
         digest.update((getattr(story, "story_content", "") or "").encode("utf-8", "ignore"))
+    # The model prefers saved full text when it is readable. Include that exact
+    # body in the version marker so preparing full text invalidates an older
+    # preview/manifest instead of silently changing what a digest would read.
+    fulltext = getattr(story, "original_text_z", None)
+    digest.update(b"\x00fulltext\x00")
+    if fulltext:
+        try:
+            digest.update(bytes(fulltext))
+        except (TypeError, ValueError):
+            digest.update(str(fulltext).encode("utf-8", "ignore"))
     digest.update(b"\x00")
     digest.update(str(getattr(story, "story_date", "") or "").encode("utf-8", "ignore"))
     return digest.hexdigest()[:32]

@@ -28,7 +28,7 @@ from django.utils.translation import gettext as _
 
 from ._base import *  # noqa: F401,F403
 
-from apps.reader import ai_content, ai_inputs, ai_language, ai_summary, digest_stream
+from apps.reader import ai_budget, ai_content, ai_inputs, ai_language, ai_summary, digest_stream
 from apps.reader.models import AIDigest, UserSubscription, UserSubscriptionFolders
 
 logger = getLogger(__name__)
@@ -642,6 +642,89 @@ def _prepare_digest(request, payload, preview=False):
     }
 
 
+def _preview_estimate(ctx):
+    """Estimate what this snapshot would send, without calling a provider.
+
+    It uses the same selection, prompt builders, batch planner and configured
+    limits as the real digest. Output caps are the configured per-call maximum,
+    not a promise: cache hits, retries and merge-note truncation are unknown
+    until generation runs.
+    """
+    options = ctx.get("options") or {}
+    depth = options.get("depth") or "standard"
+    mode = options.get("digest_mode") or ai_summary.DIGEST_MODE_FULL
+    try:
+        config = ai_summary.get_config()
+        max_tokens = int(getattr(config, "max_tokens", 0) or 0) or 400
+        max_input = int(getattr(config, "max_input_chars", 0) or 0) or 6000
+    except Exception:
+        max_tokens, max_input = 400, 6000
+    groups = ctx.get("groups") or []
+    selected_stories = sum(len(group.get("stories") or []) for group in groups)
+    try:
+        readable_groups, _skipped = ai_content.filter_groups(groups)
+    except Exception:
+        readable_groups = groups
+    readable_stories = sum(len(group.get("stories") or []) for group in readable_groups)
+    item_limit, char_limit = ai_summary._digest_batch_limits()
+    total_chars = sum(
+        len(ai_summary._digest_item_line(story))
+        for group in readable_groups for story in (group.get("stories") or [])
+    )
+    planned = ai_summary.plan_chunks(readable_groups) if readable_groups else []
+    batches = sum(len(group.get("chunks") or []) for group in planned)
+    single_call = bool(readable_stories) and readable_stories <= item_limit and total_chars <= char_limit
+    input_chars = 0
+    input_tokens = 0
+    calls = 0
+    output_max = 0
+    if single_call:
+        prompt = ai_summary.build_digest_prompt(readable_groups, ctx["label"])
+        system = ai_summary.full_digest_system_prompt(depth)
+        input_chars = len(prompt) + len(system)
+        input_tokens = ai_budget.estimate_prompt_tokens(prompt) + ai_budget.estimate_prompt_tokens(system)
+        calls = 1
+        output_max = max_tokens
+    elif planned:
+        for group in planned:
+            chunks = group.get("chunks") or []
+            for index, chunk in enumerate(chunks):
+                chunk_group = dict(group)
+                chunk_group["stories"] = chunk
+                prompt = ai_summary.build_chunk_prompt(chunk_group, ctx["label"], index + 1, len(chunks))
+                system = ai_summary.full_digest_system_prompt(depth, chunk=True)
+                input_chars += len(prompt) + len(system)
+                input_tokens += ai_budget.estimate_prompt_tokens(prompt) + ai_budget.estimate_prompt_tokens(system)
+                calls += 1
+        # The merge prompt is built from bounded batch notes; the notes are
+        # unknown until the map calls finish. Estimate the full input allowance.
+        merge_system = ai_summary.full_digest_system_prompt(depth, merge=True)
+        merge_base = ai_summary.build_merge_prompt(planned, {}, ctx["label"])
+        merge_chars = min(max_input, len(merge_base) + max(24, max_input // max(1, batches)) * batches)
+        input_chars += len(merge_system) + merge_chars
+        input_tokens += ai_budget.estimate_prompt_tokens(merge_system) + max(1, merge_chars // 4)
+        calls += 1
+        output_max = max_tokens * calls
+    return {
+        "mode": mode,
+        "depth": depth,
+        "selected_stories": selected_stories,
+        "readable_stories": readable_stories,
+        "item_limit": item_limit,
+        "char_limit": char_limit,
+        "input_budget_chars": max_input,
+        "single_call": single_call,
+        "batches": batches,
+        "calls": calls,
+        "input_chars": input_chars,
+        "input_tokens": input_tokens,
+        "max_output_tokens_per_call": max_tokens,
+        "max_output_tokens": output_max,
+        "estimated_tokens": input_tokens + output_max,
+        "note": _("Estimate only: based on the selected texts, prompt builders and per-call output cap. Cache hits, retries and merge-note truncation can change the real total; this is not a price."),
+    }
+
+
 @ajax_login_required
 @json.json_view
 def ai_digest_preview(request):
@@ -665,7 +748,7 @@ def ai_digest_preview(request):
             by_language[code] = by_language.get(code, 0) + 1
             if len(sample) < 5:
                 sample.append({"hash": story.story_hash, "title": story.story_title})
-    chars = sum(len(story.story_title or "") + len(story.story_content or "") for group in ctx["groups"] for story in group["stories"])
+    estimate = _preview_estimate(ctx)
     manifest_key = ai_inputs.manifest_key(ctx["manifest"])
     now = timezone.now()
     expires = now + timedelta(seconds=PREVIEW_TTL)
@@ -678,6 +761,7 @@ def ai_digest_preview(request):
         "expires_at": expires.isoformat(),
         "cutoff": ctx["until"].isoformat() if hasattr(ctx["until"], "isoformat") else str(ctx["until"]),
         "manifest_key": manifest_key,
+        "manifest": ctx["manifest"],
         "picked": _story_hashes(ctx.get("raw_groups") or []),
         "readable": _story_hashes(ctx["groups"]),
         "counts": ctx.get("content") or {},
@@ -689,6 +773,7 @@ def ai_digest_preview(request):
         # full article body or prompt is stored here. Read-only paging reuses this
         # exact snapshot, so it cannot drift from the preview the user approved.
         "rows": list((ctx["options"].get("coverage_input") or {}).get("rows") or []),
+        "estimate": estimate,
     }
     from django.core.cache import cache
     cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
@@ -722,7 +807,8 @@ def ai_digest_preview(request):
         state=ctx.get("state") or ai_content.NORMAL_MULTI,
         state_message=ai_content.availability_message(ctx.get("state"), ctx.get("content")),
         fast_limit=ctx["options"].get("fast_limit"),
-        estimated_tokens=max(1, chars // 4),
+        estimated_tokens=estimate["estimated_tokens"],
+        estimate=estimate,
         sample=sample,
         manifest_key=manifest_key,
         **_snapshot_summary(snapshot),
@@ -827,13 +913,36 @@ def ai_digest_preview_items(request):
     if error:
         return error
     manifest_key = snapshot.get("manifest_key") or ""
-    if payload.get("manifest_key") and payload.get("manifest_key") != manifest_key:
+    # The manifest is the identity of the exact snapshot the client displayed;
+    # accepting a missing one would let a stale page browse or generate from a
+    # different selection. Older clients already send it (R32 contract).
+    if payload.get("manifest_key") != manifest_key:
         return dict(
             code=-1, error_code="preview_changed", preview_changed=True,
             message=_("The selection changed. Preview it again before browsing or generating."),
         )
     if "rows" not in snapshot:
         return _preview_expired_error()
+    manifest = snapshot.get("manifest")
+    if not isinstance(manifest, dict):
+        return _preview_expired_error()
+    # The stored manifest pins the exact articles the user previewed. Check
+    # ownership and content versions again on every read: an unsubscribed feed
+    # or freshly prepared full text must not leave a stale list browsable.
+    try:
+        _groups, manifest_stats = ai_inputs.groups_from_manifest(manifest, request.user)
+    except Exception:
+        return _preview_expired_error()
+    if (
+        manifest_stats.get("missing")
+        or manifest_stats.get("excluded")
+        or manifest_stats.get("changed")
+        or manifest_stats.get("used") != manifest_stats.get("submitted")
+    ):
+        return dict(
+            code=-1, error_code="preview_changed", preview_changed=True,
+            message=_("The selection changed. Preview it again before browsing or generating."),
+        )
 
     rows = list(snapshot.get("rows") or [])
     options = snapshot.get("options") or {}
@@ -860,6 +969,12 @@ def ai_digest_preview_items(request):
     except (TypeError, ValueError):
         feed_id = None
 
+    counts = {
+        "all": len(public),
+        "selected": sum(1 for row in public if row["selected"]),
+        "skipped": sum(1 for row in public if not row["selected"]),
+        "no_content": sum(1 for row in public if row["content_state"] != ai_content.OK),
+    }
     if query:
         public = [
             row for row in public
@@ -869,12 +984,6 @@ def ai_digest_preview_items(request):
         ]
     if feed_id is not None:
         public = [row for row in public if row["feed_id"] == feed_id]
-    counts = {
-        "all": len(public),
-        "selected": sum(1 for row in public if row["selected"]),
-        "skipped": sum(1 for row in public if not row["selected"]),
-        "no_content": sum(1 for row in public if row["content_state"] != ai_content.OK),
-    }
     if wanted_filter == "selected":
         public = [row for row in public if row["selected"]]
     elif wanted_filter == "skipped":
@@ -912,6 +1021,7 @@ def ai_digest_preview_items(request):
         feed_id=feed_id,
         feeds=feeds,
         counts=counts,
+        estimate=snapshot.get("estimate") or {},
     )
 
 

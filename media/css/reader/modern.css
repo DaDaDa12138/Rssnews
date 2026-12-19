@@ -11408,3 +11408,178 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
         overflow-wrap: anywhere;
     }
 }
+
+
+/* R33: the health workbench is taller than simplemodal's first async paint. */
+#simplemodal-container.NB-feed-health-container {
+    height: auto !important;
+    max-height: calc(100vh - 24px);
+}
+
+.NB-modal-feed-health .NB-feed-health-body {
+    max-height: calc(100vh - 230px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.NB-feed-health-probe-row {
+    border-top: 1px solid var(--nb-border);
+    padding-top: 6px;
+}
+
+.NB-feed-health-refresh,
+.NB-feed-health-settings,
+.NB-feed-health-details-open {
+    padding: 3px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+
+.NB-feed-health-refresh:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.NB-feed-health-refresh-status {
+    grid-column: 1 / -1;
+    padding: 4px 2px 2px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    overflow-wrap: anywhere;
+}
+
+.NB-feed-health-refresh-status[data-state="done"] {
+    color: var(--nb-accent);
+}
+
+.NB-feed-health-refresh-status[data-state="failed"] {
+    color: var(--nb-danger);
+}
+
+.NB-feed-health-detail-actions .NB-feed-health-refresh,
+.NB-feed-health-detail-actions .NB-feed-health-settings,
+.NB-feed-health-detail-actions .NB-feed-health-details-open {
+    padding: 6px 10px;
+}
+
+@media (max-width: 620px) {
+    #simplemodal-container.NB-feed-health-container {
+        max-height: calc(100vh - 12px);
+    }
+
+    .NB-modal-feed-health .NB-feed-health-body {
+        max-height: calc(100vh - 190px);
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .NB-feed-health-probe-row > .NB-feed-health-details-toggle {
+        margin-left: 0;
+    }
+}
+
+/* R33: the preview estimate is based on the real prompt builders and batch
+   planner; preparation is an explicit, bounded action on selected rows. */
+.NB-digest-estimate {
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-8);
+    background: var(--nb-surface);
+    padding: 8px 12px;
+}
+.NB-digest-estimate summary {
+    cursor: pointer;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+    font-weight: var(--nb-fw-semibold);
+    line-height: 1.45;
+}
+.NB-digest-estimate ul {
+    margin: 8px 0 0;
+    padding-inline-start: 1.1rem;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.6;
+}
+.NB-digest-estimate li { margin: 3px 0; }
+.NB-digest-input-prepare-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+.NB-digest-input-prepare {
+    padding: 7px 12px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: var(--nb-fs-2);
+    cursor: pointer;
+}
+.NB-digest-input-prepare:disabled { opacity: .5; cursor: default; }
+.NB-digest-input-prepare-status {
+    margin: 0;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.NB-digest-input-select {
+    flex: 0 0 auto;
+    margin: 3px 0 0;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--nb-accent);
+}
+@media (max-width: 620px) {
+    .NB-digest-input-controls { grid-template-columns: 1fr 1fr; }
+    .NB-digest-input-search { grid-column: 1 / -1; }
+    .NB-digest-input-controls select { width: 100%; }
+    .NB-digest-preview-card { padding-bottom: 88px; }
+    .NB-digest-input-prepare-row { align-items: flex-start; }
+    .NB-digest-input-prepare { min-height: 40px; }
+}
+
+/* R33: classic reader shows a small status line when saved full text is
+   displayed or cannot be read. It never triggers a publisher request. */
+.NB-story-content-status {
+    margin: 0 0 var(--nb-space-3);
+    padding: 6px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    line-height: 1.45;
+}
+
+/* R33: keep the modal close control visible on every modal. The vendor
+   simplemodal close anchor ships without dimensions or a glyph. */
+#simplemodal-container .modalCloseImg {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    color: var(--nb-text);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+#simplemodal-container .modalCloseImg::before {
+    content: "×";
+}
+#simplemodal-container .modalCloseImg:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}

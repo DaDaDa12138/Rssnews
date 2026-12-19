@@ -9655,10 +9655,12 @@ body:has(#simplemodal-overlay) .NB-ai-ask-floating {
 .NB-digest-input-row:last-child { border-bottom: 0; }
 .NB-digest-input-row-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--nb-space-2);
 }
+.NB-digest-input-row-head .NB-digest-input-title { flex: 1 1 220px; }
 .NB-digest-input-title {
     min-width: 0;
     color: var(--nb-text);
@@ -11929,6 +11931,36 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
     .NB-digest-scope-note { flex-basis: 100%; }
 }
 
+.NB-digest-row-select {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.NB-digest-row-select input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--nb-accent);
+}
+.NB-digest-scope-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.NB-digest-scope-page,
+.NB-digest-scope-clear {
+    min-height: 30px;
+    padding: 2px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: 8px;
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    cursor: pointer;
+}
+@media (max-width: 620px) {
+    .NB-digest-row-select span { display: none; }
+}
 /* R34: mobile preview collapses the source picker behind a count. */
 .NB-digest-sources-toggle { display: none; }
 @media (max-width: 620px) {

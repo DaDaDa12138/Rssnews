@@ -49,6 +49,7 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.preview_items_epoch = 0;
     this.preview_items_search_timer = null;
     this.preview_selected = {};
+    this.preview_scope_selected = {};
     this.preview_scope = 'all';
     this.preview_scope_all_count = 0;
     this.$preview_scope_buttons = null;
@@ -269,8 +270,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-window', function () { self.change_window($(this)); });
         this.$el.on('click', '.NB-digest-intro-generate', function () { self.preview(); });
         this.$el.on('click', '.NB-digest-generate', function () { self.primary_action(); });
-        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.invalidate_preview(); });
-        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.invalidate_preview(); });
+        this.$el.on('change', '.NB-digest-language', function () { self.language = $(this).val(); self.clear_preview_selections(); self.invalidate_preview(); });
+        this.$el.on('change', '.NB-digest-depth', function () { self.depth = $(this).val(); self.clear_preview_selections(); self.invalidate_preview(); });
         this.$el.on('change', '.NB-digest-source-language', function () { self.read_source_languages(); });
         this.$el.on('click', '.NB-digest-tab', function () { self.set_mode($(this).data('digest-tab')); });
         // Some embedded browsers do not synthesize a click for Enter/Space on
@@ -818,7 +819,6 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_items_page_count = 1;
         this.preview_items_total = 0;
         this.preview_items_loading = false;
-        this.preview_selected = {};
         this.preview_prepare_job = null;
         this.preview_prepare_epoch += 1;
         if (this.preview_prepare_timer) {
@@ -873,7 +873,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.save_selection();
     },
 
+    clear_preview_selections: function () {
+        this.preview_selected = {};
+        this.preview_scope_selected = {};
+    },
+
     save_selection: function () {
+        this.clear_preview_selections();
         this.invalidate_preview();
         try {
             localStorage.setItem(this.storage_key(this.STORAGE_KEY), JSON.stringify({
@@ -1081,12 +1087,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var ids = this.selected_ids();
         if (!ids.length || this.loading || this.previewing) return;
         if (this.mode === 'history') this.set_mode('new');
-        var selected = _.extend({}, this.preview_selected || {});
         this.invalidate_preview();
-        if (this.preview_scope === 'selected') this.preview_selected = selected;
         var epoch = this.preview_epoch;
         var key = this.config_key();
-        if (this.preview_scope === 'selected' && !_.keys(this.preview_selected || {}).length) {
+        if (this.preview_scope === 'selected' && !_.keys(this.preview_scope_selected || {}).length) {
             this.show_preview_error(gettext('Select at least one article for this digest.'));
             return;
         }
@@ -1113,7 +1117,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     source_languages: this.source_languages || [],
                     scope: this.preview_scope || 'all',
                     selected_story_hashes: this.preview_scope === 'selected'
-                        ? _.keys(this.preview_selected || {}) : []
+                        ? _.keys(this.preview_scope_selected || {}) : []
                 }
             }),
             success: function (payload) {
@@ -1200,7 +1204,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $body = $.make('div', { className: 'NB-digest-preview-body' });
         var scope_total = content.window_matched || content.matched || payload.total || 0;
         this.preview_scope_all_count = scope_total;
-        var selected_count = _.keys(this.preview_selected || {}).length;
+        var selected_count = _.keys(this.preview_scope_selected || {}).length;
         this.$preview_scope_buttons = {};
         var $scope = $.make('div', { className: 'NB-digest-scope' }, [
             $.make('span', { className: 'NB-digest-scope-label' }, gettext('Digest scope'))
@@ -1212,8 +1216,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             self.$preview_scope_buttons[scope] = $button;
             $scope.append($button);
         });
+        var $scope_page = $('<button type="button" class="NB-digest-scope-page"></button>')
+            .text(gettext('Select page'))
+            .on('click', function () { self.select_preview_page(); });
+        var $scope_clear = $('<button type="button" class="NB-digest-scope-clear"></button>')
+            .text(gettext('Clear selected'))
+            .on('click', function () { self.clear_preview_scope_selection(); });
+        $scope.append($.make('span', { className: 'NB-digest-scope-actions' }, [$scope_page, $scope_clear]));
         $scope.append($.make('span', { className: 'NB-digest-scope-note' },
-            gettext('All matched uses every article in the window; selected uses only the checked articles.')));
+            gettext('All matched uses every article in the window; selected uses only the checked articles. Digest scope is separate from the 10-article full-text limit.')));
         $body.append($scope);
         if (payload.preview_token) {
             this.build_preview_items_ui();
@@ -1344,7 +1355,6 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_items_query = '';
         this.preview_items_feed_id = '';
         this.preview_items_page = 1;
-        if (this.preview_scope !== 'selected') this.preview_selected = {};
         this.$preview_items_search = $('<input type="search" class="NB-digest-input-search">')
             .attr('placeholder', gettext('Search titles, sources, or excerpts'))
             .attr('aria-label', gettext('Search preview articles'));
@@ -1434,7 +1444,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     update_scope_ui: function () {
         if (!this.$preview_scope_buttons) return;
-        var selected = _.keys(this.preview_selected || {}).length;
+        var selected = _.keys(this.preview_scope_selected || {}).length;
         var all = this.preview_scope_all_count || 0;
         var labels = {
             all: interpolate(gettext('All matched (%(count)s)'), {count: all}, true),
@@ -1458,19 +1468,37 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     set_preview_scope: function (scope) {
-        var self = this;
-        if (scope === 'selected' && !_.keys(this.preview_selected || {}).length) {
+        if (scope === 'selected' && !_.keys(this.preview_scope_selected || {}).length) {
             if (this.$preview_status) {
                 this.$preview_status.addClass('NB-error').text(gettext('Select at least one article for this digest.'));
             }
             return;
         }
         if (scope === this.preview_scope && this.preview_ready) return;
-        var selected = _.extend({}, this.preview_selected || {});
         this.preview_scope = scope;
         this.invalidate_preview();
-        this.preview_selected = selected;
         this.preview();
+    },
+
+    select_preview_page: function () {
+        var self = this;
+        _.each(this.preview_items || [], function (item) {
+            if (item && item.story_hash) self.preview_scope_selected[item.story_hash] = true;
+        });
+        this.$el.find('.NB-digest-scope-select').prop('checked', true);
+        this.update_scope_ui();
+        if (this.preview_scope === 'selected' && this.preview_ready) {
+            this.mark_preview_stale(gettext('Selection changed. Preview the selected articles again.'));
+        }
+    },
+
+    clear_preview_scope_selection: function () {
+        this.preview_scope_selected = {};
+        this.$el.find('.NB-digest-scope-select').prop('checked', false);
+        this.update_scope_ui();
+        if (this.preview_scope === 'selected' && this.preview_ready) {
+            this.mark_preview_stale(gettext('Selection changed. Preview the selected articles again.'));
+        }
     },
 
     update_prepare_button: function () {
@@ -1750,21 +1778,43 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     .attr('href', original_href).text(gettext('Original article')));
             }
             $links.append($.make('span', { className: 'NB-digest-input-ai-pending' }, gettext('AI summary: not generated yet')));
-            var $select = $('<input type="checkbox" class="NB-digest-input-select">')
-                .attr('aria-label', gettext('Select for full-text preparation'))
+            var $scope_select = $('<input type="checkbox" class="NB-digest-scope-select">')
+                .attr('aria-label', gettext('Select for digest scope'))
                 .val(story_hash)
-                .prop('checked', !!self.preview_selected[story_hash]);
-            $select.on('change', function () {
-                if (this.checked) self.preview_selected[story_hash] = true;
-                else delete self.preview_selected[story_hash];
-                self.update_prepare_button();
+                .prop('checked', !!self.preview_scope_selected[story_hash]);
+            $scope_select.on('change', function () {
+                if (this.checked) self.preview_scope_selected[story_hash] = true;
+                else delete self.preview_scope_selected[story_hash];
                 self.update_scope_ui();
                 if (self.preview_scope === 'selected' && self.preview_ready) {
                     self.mark_preview_stale(gettext('Selection changed. Preview the selected articles again.'));
                 }
             });
+            var $select = $('<input type="checkbox" class="NB-digest-input-select">')
+                .attr('aria-label', gettext('Select for full-text preparation'))
+                .val(story_hash)
+                .prop('checked', !!self.preview_selected[story_hash]);
+            $select.on('change', function () {
+                if (this.checked) {
+                    if (_.keys(self.preview_selected || {}).length >= 10) {
+                        this.checked = false;
+                        self.set_preview_items_status(gettext('Choose at most 10 articles for full-text preparation.'));
+                        return;
+                    }
+                    self.preview_selected[story_hash] = true;
+                } else {
+                    delete self.preview_selected[story_hash];
+                }
+                self.update_prepare_button();
+            });
+            var $scope_wrap = $.make('label', { className: 'NB-digest-row-select NB-digest-row-scope', title: gettext('Digest scope') }, [
+                $scope_select, $.make('span', {}, gettext('Scope'))
+            ]);
+            var $prep_wrap = $.make('label', { className: 'NB-digest-row-select NB-digest-row-prep', title: gettext('Full text (max 10)') }, [
+                $select, $.make('span', {}, gettext('Full text'))
+            ]);
             var $row = $.make('article', { className: 'NB-digest-input-row' }, [
-                $.make('div', { className: 'NB-digest-input-row-head' }, [$select, $title, $tag]),
+                $.make('div', { className: 'NB-digest-input-row-head' }, [$scope_wrap, $prep_wrap, $title, $tag]),
                 meta, $excerpt, $links
             ]);
             group.$body.append($row);

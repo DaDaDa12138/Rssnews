@@ -76,17 +76,18 @@ def _snapshot_summary(snapshot):
         "preview_created_at": snapshot["created_at"],
         "preview_expires_at": snapshot["expires_at"],
         "preview_cutoff": snapshot["cutoff"],
+        "preview_since": snapshot.get("since", snapshot["cutoff"]),
         "preview_manifest_key": snapshot["manifest_key"],
     }
 
 
-def _validate_preview_token(request, payload, ctx, manifest_key):
-    """Refuse to silently generate from a different selection than the preview."""
+def _load_preview_snapshot(request, payload):
+    """Load the owner's unexpired preview snapshot, or return the safe error."""
     from django.core.cache import cache
 
     token = payload.get("preview_token")
     if not token:
-        return dict(
+        return None, dict(
             code=-1,
             error_code="preview_required",
             preview_required=True,
@@ -94,7 +95,7 @@ def _validate_preview_token(request, payload, ctx, manifest_key):
         )
     snapshot = cache.get(_preview_cache_key(token))
     if not snapshot or snapshot.get("user_id") != request.user.pk:
-        return dict(
+        return None, dict(
             code=-1,
             error_code="preview_expired",
             preview_changed=True,
@@ -111,12 +112,20 @@ def _validate_preview_token(request, payload, ctx, manifest_key):
     except (KeyError, TypeError, ValueError):
         expires = None
     if not expires or timezone.now() >= expires:
-        return dict(
+        return None, dict(
             code=-1,
             error_code="preview_expired",
             preview_changed=True,
             message=_("That preview expired. Preview the selection again."),
         )
+    return snapshot, None
+
+
+def _validate_preview_token(request, payload, ctx, manifest_key):
+    """Refuse to silently generate from a different selection than the preview."""
+    snapshot, error = _load_preview_snapshot(request, payload)
+    if error:
+        return error
     picked = _story_hashes(ctx.get("raw_groups") or [])
     readable = _story_hashes(ctx["groups"])
     changed = (
@@ -141,7 +150,6 @@ def _validate_preview_token(request, payload, ctx, manifest_key):
             message=_("Stories changed since that preview. Preview the selection again."),
         )
     return None
-
 
 def _ai_worker_enabled():
     """Whether this deployment actually runs a consumer for the ``ai`` queue."""
@@ -177,19 +185,57 @@ def _ai_worker_disabled_response(digest=None):
     return payload
 
 
-def _window(payload):
-    """Return (since, until, hours, label). Presets win over explicit dates."""
+def _window_hours(payload):
     hours = payload.get("window_hours")
     try:
         hours = int(hours)
     except (TypeError, ValueError):
         hours = 24
-    hours = max(1, min(hours, MAX_WINDOW_HOURS))
+    return max(1, min(hours, MAX_WINDOW_HOURS))
 
-    until = _now()
+
+def _window(payload, until=None):
+    """Return (since, until, hours, label). Presets win over explicit dates."""
+    hours = _window_hours(payload)
+    if until is None:
+        raw_until = payload.get("until")
+        if isinstance(raw_until, str) and raw_until:
+            try:
+                parsed = dt_datetime.fromisoformat(raw_until)
+                current = _now()
+                if timezone.is_naive(parsed) != timezone.is_naive(current):
+                    if timezone.is_naive(parsed):
+                        parsed = parsed.replace(tzinfo=current.tzinfo)
+                    else:
+                        parsed = parsed.replace(tzinfo=None)
+                until = parsed
+            except (TypeError, ValueError):
+                until = None
+    until = until or _now()
     since = until - timedelta(hours=hours)
     label = _window_label(hours)
     return since, until, hours, label
+
+
+def _window_from_snapshot(snapshot, payload):
+    """Use the exact window the user previewed, not the clock at click time."""
+    until = _now()
+    try:
+        parsed = dt_datetime.fromisoformat(snapshot.get("cutoff") or "")
+        if timezone.is_naive(parsed) != timezone.is_naive(until):
+            if timezone.is_naive(parsed):
+                parsed = parsed.replace(tzinfo=until.tzinfo)
+            else:
+                parsed = parsed.replace(tzinfo=None)
+        until = parsed
+    except (TypeError, ValueError):
+        pass
+    try:
+        hours = int(snapshot.get("hours"))
+    except (TypeError, ValueError):
+        hours = _window_hours(payload)
+    hours = max(1, min(hours, MAX_WINDOW_HOURS))
+    return until - timedelta(hours=hours), until, hours, _window_label(hours)
 
 
 def _window_label(hours):
@@ -199,7 +245,11 @@ def _window_label(hours):
     return _("the last %(hours)s hours") % {"hours": hours}
 
 
-def _options(payload, n_feeds=1):
+class ScopeError(ValueError):
+    """A digest request with an explicit but invalid article scope."""
+
+
+def _options(payload, n_feeds=1, strict=False):
     """0 means "no cap": every story of every selected source in the window."""
     options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
     try:
@@ -224,21 +274,52 @@ def _options(payload, n_feeds=1):
     digest_mode = options.get("digest_mode") or payload.get("digest_mode") or ""
     if digest_mode not in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST):
         digest_mode = ai_summary.DIGEST_MODE_FAST if depth == "fast" else ai_summary.DIGEST_MODE_FULL
-    scope = options.get("scope") or payload.get("scope") or "all"
-    if scope not in ("all", "selected"):
+    has_scope_option = "scope" in options
+    has_scope_root = "scope" in payload
+    if has_scope_option and has_scope_root and options.get("scope") != payload.get("scope"):
+        if strict:
+            raise ScopeError("scope conflicts between options and the request")
+    if has_scope_option:
+        scope = options.get("scope")
+    elif has_scope_root:
+        scope = payload.get("scope")
+    else:
         scope = "all"
-    selected_story_hashes = []
-    raw_selected = options.get("selected_story_hashes")
+    if not isinstance(scope, str) or scope not in ("all", "selected"):
+        if strict:
+            raise ScopeError("scope must be all or selected")
+        scope = "all"
+
+    has_selected_option = "selected_story_hashes" in options
+    has_selected_root = "selected_story_hashes" in payload
+    if has_selected_option and has_selected_root and options.get("selected_story_hashes") != payload.get("selected_story_hashes"):
+        if strict:
+            raise ScopeError("selected_story_hashes conflicts between options and the request")
+    raw_selected = options.get("selected_story_hashes") if has_selected_option else payload.get("selected_story_hashes")
     if raw_selected is None:
-        raw_selected = payload.get("selected_story_hashes")
-    if isinstance(raw_selected, list):
-        for value in raw_selected:
-            if isinstance(value, str) and value.strip():
-                value = value.strip()
-                if value not in selected_story_hashes:
-                    selected_story_hashes.append(value)
-            if len(selected_story_hashes) > 500:
-                break
+        raw_selected = []
+    if not isinstance(raw_selected, list):
+        if strict:
+            raise ScopeError("selected_story_hashes must be a list")
+        raw_selected = []
+    selected_story_hashes = []
+    for value in raw_selected:
+        if not isinstance(value, str) or not value.strip():
+            if strict:
+                raise ScopeError("selected_story_hashes must contain non-empty strings")
+            continue
+        value = value.strip()
+        if value not in selected_story_hashes:
+            selected_story_hashes.append(value)
+    if len(selected_story_hashes) > 500:
+        if strict:
+            raise ScopeError("select no more than 500 articles")
+        selected_story_hashes = selected_story_hashes[:500]
+    selected_story_hashes = sorted(selected_story_hashes)
+    if scope == "selected" and not selected_story_hashes and strict:
+        raise ScopeError("select at least one article for this digest")
+    if scope == "all" and selected_story_hashes and strict:
+        raise ScopeError("selected_story_hashes is only valid with scope=selected")
     return {
         "per_feed": per_feed,
         "max_stories": max_stories,
@@ -532,8 +613,30 @@ def _prepare_digest(request, payload, preview=False):
     if len(feed_ids) > MAX_FEEDS:
         return dict(code=-1, message="too many feeds; pick %(max)s or fewer" % {"max": MAX_FEEDS}), None
 
-    since, until, hours, label = _window(payload)
-    options = _options(payload, len(feed_ids))
+    snapshot = None
+    if not preview:
+        snapshot, error = _load_preview_snapshot(request, payload)
+        if error:
+            return error, None
+        # The preview token is authoritative for an older client that did not
+        # echo the scope it previewed. Explicit values still win, so a client
+        # that changes the scope cannot silently reuse the token.
+        if isinstance(snapshot.get("options"), dict):
+            options_payload = payload.get("options") if isinstance(payload.get("options"), dict) else None
+            if options_payload is None:
+                options_payload = {}
+                payload["options"] = options_payload
+            for key in ("scope", "selected_story_hashes"):
+                if key not in options_payload and key not in payload and key in snapshot["options"]:
+                    options_payload[key] = snapshot["options"][key]
+    try:
+        options = _options(payload, len(feed_ids), strict=True)
+    except ScopeError as exc:
+        return dict(code=-1, error_code="invalid_scope", message=str(exc)), None
+    if not preview:
+        since, until, hours, label = _window_from_snapshot(snapshot, payload)
+    else:
+        since, until, hours, label = _window(payload)
     explicit_mode = (payload.get("options") or {}).get("digest_mode") or payload.get("digest_mode")
     if explicit_mode == ai_summary.DIGEST_MODE_FULL and options.get("depth") == "fast":
         return dict(code=-1, message="full mode cannot be combined with fast depth"), None
@@ -803,6 +906,8 @@ def ai_digest_preview(request):
         "created_at": now.isoformat(),
         "expires_at": expires.isoformat(),
         "cutoff": ctx["until"].isoformat() if hasattr(ctx["until"], "isoformat") else str(ctx["until"]),
+        "since": ctx["since"].isoformat() if hasattr(ctx["since"], "isoformat") else str(ctx["since"]),
+        "hours": ctx["hours"],
         "manifest_key": manifest_key,
         "manifest": ctx["manifest"],
         "picked": _story_hashes(ctx.get("raw_groups") or []),
@@ -1094,7 +1199,7 @@ def ai_digest(request):
         window_hours=ctx["hours"],
         since=ctx["since"],
         until=ctx["until"],
-        feed_ids=[group["feed_id"] for group in ctx["groups"]],
+        feed_ids=list(ctx["feed_ids"]),
         options=ctx["options"],
         input_kind="feed",
         input_manifest=ctx["manifest"],
@@ -1308,6 +1413,7 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
     coverage = {
         "raw_window_total": int(coverage_input.get("raw_window_total") or 0),
         "matched": int(coverage_input.get("matched") or len(items)),
+        "scope_total": len(items),
         "listed": len(items),
         "eligible": sum(1 for item in items if item.get("content_state") == ai_content.OK),
         "selected": len(selected_hashes),
@@ -2052,6 +2158,11 @@ def ai_digest_stream(request):
             })
         return _stream(events())
 
+    try:
+        _options(payload, 1, strict=True)
+    except ScopeError as exc:
+        return failed(str(exc))
+
     raw_job = payload.get("client_job_id")
     client_job_id = ""
     if raw_job not in (None, ""):
@@ -2200,7 +2311,7 @@ def _create_stream_digest(request, ctx, client_job_id, fingerprint):
         window_hours=ctx["hours"],
         since=ctx["since"],
         until=ctx["until"],
-        feed_ids=[group["feed_id"] for group in ctx["groups"]],
+        feed_ids=list(ctx["feed_ids"]),
         options=options,
         input_kind="feed",
         input_manifest=ctx["manifest"],

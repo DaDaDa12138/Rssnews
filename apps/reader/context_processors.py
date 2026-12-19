@@ -17,7 +17,7 @@ def _build_identity():
     request input. Missing files are a normal local-development state, not a 500.
     """
     info = {
-        "app_version": os.environ.get("APP_VERSION", "0.34.0"),
+        "app_version": os.environ.get("APP_VERSION", "0.35.0-dev"),
         "runtime_commit": os.environ.get("RUNTIME_COMMIT", "unknown"),
         "static_manifest_sha256": "unknown",
         "static_version": "unknown",

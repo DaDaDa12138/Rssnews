@@ -15,14 +15,14 @@
         var labels = {
             queued: t('Queued'),
             running: t('Running'),
-            saved: t('Saved'),
+            saved: t('Newly saved'),
             existing_fulltext: t('Already saved'),
             blocked: t('Blocked'),
             no_fulltext: t('No full text'),
             not_attempted: t('Not attempted'),
             timeout: t('Timed out')
         };
-        return labels[status] || status || t('Queued');
+        return labels[status] || t('Unknown status');
     }
 
     function reason_label(reason) {
@@ -45,12 +45,46 @@
             queue_unavailable: t('Could not queue the job'),
             batch_error: t('Batch failed')
         };
-        return labels[reason] || reason || '';
+        if (!reason) return '';
+        return labels[reason] || t('Unknown reason');
     }
 
 
     // R34: keep stored article HTML intact, but make every image responsive and
     // give images without alt text a harmless accessible fallback.
+    function mark_image_failed($img) {
+        $img.addClass('NB-image-failed').attr('aria-hidden', 'true');
+        var $anchor = $img.closest('picture').length ? $img.closest('picture') : $img;
+        if ($anchor.next('.NB-image-fallback').length) return;
+        var $fallback = $('<span class="NB-image-fallback" role="status"></span>');
+        $fallback.append($('<span></span>').text(t('Image could not be loaded')));
+        var $retry = $('<button type="button" class="NB-image-retry"></button>').text(t('Retry image'));
+        $retry.on('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if ($img.data('nbRetried')) return;
+            $img.data('nbRetried', true);
+            $retry.prop('disabled', true).text(t('Retried'));
+            var src = $img.attr('src') || $img[0].currentSrc;
+            $img.removeClass('NB-image-failed').removeAttr('aria-hidden');
+            if (!src) return;
+            $img.attr('src', '');
+            window.setTimeout(function () { $img.attr('src', src); }, 0);
+        });
+        $fallback.append($retry);
+        $anchor.after($fallback);
+        $img.off('load.NBFulltext').on('load.NBFulltext', function () {
+            if (this.naturalWidth > 0) {
+                $img.removeClass('NB-image-failed').removeAttr('aria-hidden');
+                $fallback.remove();
+            }
+        });
+    }
+
+    function handle_image_error(element) {
+        mark_image_failed($(element));
+    }
+
     function normalize_article(root) {
         var $root = $(root);
         var $contents = $root.is('.NB-feed-story-content, .NB-story-content')
@@ -58,11 +92,25 @@
             : $root.find('.NB-feed-story-content, .NB-story-content');
         $contents.find('img').each(function () {
             var $img = $(this);
-            if (!$img.attr('alt')) $img.attr('alt', '');
+            if (!$img.attr('alt')) $img.attr('alt', t('Article image'));
+            var wasComplete = this.complete;
+            var hadWidth = this.naturalWidth;
+            var wasLazy = this.loading === 'lazy';
             $img.attr('loading', $img.attr('loading') || 'lazy');
             $img.off('error.NBFulltext').on('error.NBFulltext', function () {
-                $(this).addClass('NB-image-failed');
+                mark_image_failed($(this));
             });
+            $img.off('load.NBFulltext').on('load.NBFulltext', function () {
+                if (this.naturalWidth > 0) {
+                    $(this).removeClass('NB-image-failed').removeAttr('aria-hidden');
+                    $(this).next('.NB-image-fallback').remove();
+                }
+            });
+            // A lazy image that has not started is not a failure. An eager image
+            // that already completed with no pixels failed before our handler bound.
+            if (wasComplete && hadWidth === 0 && (!wasLazy || this.currentSrc)) {
+                mark_image_failed($img);
+            }
         });
     }
 
@@ -375,14 +423,16 @@
             var done = counts.saved + counts.existing_fulltext + counts.blocked +
                 counts.no_fulltext + counts.not_attempted + counts.timeout;
             var parts = [];
-            if (job.state === 'done') {
+            if (job.state === 'done' && job.partial) {
+                parts.push(t('Partially completed %(done)s/%(total)s', { done: done, total: total }));
+            } else if (job.state === 'done' || job.state === 'partial') {
                 parts.push(t('Completed %(done)s/%(total)s', { done: done, total: total }));
             } else if (job.state === 'failed') {
                 parts.push(t('Job failed %(done)s/%(total)s', { done: done, total: total }));
             } else {
                 parts.push(t('Preparing full text %(done)s/%(total)s', { done: done, total: total }));
             }
-            if (counts.saved) parts.push(t('Saved %(n)s', { n: counts.saved }));
+            if (counts.saved) parts.push(t('New %(n)s', { n: counts.saved }));
             if (counts.existing_fulltext) parts.push(t('Already saved %(n)s', { n: counts.existing_fulltext }));
             if (counts.blocked) parts.push(t('Blocked %(n)s', { n: counts.blocked }));
             if (counts.no_fulltext) parts.push(t('No full text %(n)s', { n: counts.no_fulltext }));
@@ -471,6 +521,7 @@
         },
 
         normalize_article: normalize_article,
+        handle_image_error: handle_image_error,
 
         open_item: function (item) {
             var story = NEWSBLUR.assets && NEWSBLUR.assets.stories &&
@@ -535,8 +586,12 @@
         }
     };
 
-    $(document).on('error', '.NB-feed-story-content img', function () {
-        $(this).addClass('NB-image-failed');
+    $(document).on('error', '.NB-feed-story-content img, .NB-story-content img', function () {
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.handle_image_error) {
+            NEWSBLUR.FulltextJobs.handle_image_error(this);
+        } else {
+            $(this).addClass('NB-image-failed');
+        }
     });
 
     $(document).on('click', '.NB-toolbar-fulltext-prepare', function (e) {

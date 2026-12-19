@@ -12031,3 +12031,45 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
     }
     .NB-digest-preview-actions { position: sticky; bottom: 0; background: var(--nb-surface); }
 }
+
+/* R35: gap actions, image failure explanation, and readable terminal labels. */
+.NB-digest-gap-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 14px;
+}
+.NB-digest-gap-actions button,
+.NB-image-retry {
+    appearance: none;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    padding: 6px 10px;
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
+.NB-digest-gap-actions button:hover,
+.NB-image-retry:hover { background: var(--nb-hover); }
+.NB-image-fallback {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    padding: 6px 8px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    line-height: 1.4;
+}
+.NB-image-retry[disabled] { opacity: 0.65; cursor: default; }
+@media (max-width: 620px) {
+    .NB-digest-gap-actions button { min-height: 40px; }
+    .NB-image-fallback { width: 100%; box-sizing: border-box; }
+}

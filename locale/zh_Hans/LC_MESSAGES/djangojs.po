@@ -11251,3 +11251,72 @@ msgstr "全部匹配使用窗口内的所有文章；仅所选只使用勾选的
 
 msgid "Choose sources: %(summary)s"
 msgstr "选择来源：%(summary)s"
+
+msgid "Partially completed %(done)s/%(total)s"
+msgstr "部分完成 %(done)s/%(total)s"
+
+msgid "New %(n)s"
+msgstr "新增 %(n)s"
+
+msgid "Newly saved"
+msgstr "新增保存"
+
+msgid "Unknown status"
+msgstr "未知状态"
+
+msgid "Unknown reason"
+msgstr "未知原因"
+
+msgid "Retry image"
+msgstr "重试图片"
+
+msgid "Retried"
+msgstr "已重试"
+
+msgid "View gaps"
+msgstr "查看遗漏"
+
+msgid "Preview only the missing (%(count)s)"
+msgstr "仅预览遗漏（%(count)s 篇）"
+
+msgid "Gaps only"
+msgstr "仅看缺口"
+
+msgid "Preview the original selection again before retrying gaps."
+msgstr "补全遗漏前，请重新预览原始选择。"
+
+msgid "%(valid)s / %(matched)s summarized"
+msgstr "已生成 %(valid)s / 匹配 %(matched)s"
+
+msgid "%(selected)s selected"
+msgstr "已选 %(selected)s"
+
+msgid "%(sent)s sent"
+msgstr "已发送 %(sent)s"
+
+msgid "%(gaps)s gaps"
+msgstr "缺口 %(gaps)s"
+
+msgid "Fast sample"
+msgstr "快速抽样"
+
+msgid "Article image"
+msgstr "文章图片"
+
+msgid "Original matched %(matched)s"
+msgstr "原匹配 %(matched)s"
+
+msgid "Current scope %(scope)s"
+msgstr "当前范围 %(scope)s"
+
+msgid "Planned send %(sent)s"
+msgstr "预计发送 %(sent)s"
+
+msgid "Summarized %(valid)s"
+msgstr "已生成 %(valid)s"
+
+msgid "Gaps %(gaps)s"
+msgstr "缺口 %(gaps)s"
+
+msgid "%(valid)s of %(scope)s in scope summarized"
+msgstr "范围内 %(scope)s 篇，已生成 %(valid)s 篇"

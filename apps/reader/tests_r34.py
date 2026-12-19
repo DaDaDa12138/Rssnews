@@ -201,6 +201,7 @@ class DigestScopeR34Tests(TestCase):
         self.assertEqual(AIProviderAttempt.objects.count(), 0)
 
     def _generate(self, preview, selected_scope):
+        cache.delete("ai-digest-cooldown:%s" % self.user.pk)
         options = {"language": "en", "depth": "standard", "scope": "selected" if selected_scope else "all"}
         if selected_scope:
             options["selected_story_hashes"] = [story.story_hash for story in self.stories[:7]]

@@ -614,7 +614,7 @@ def _prepare_digest(request, payload, preview=False):
         return dict(code=-1, message="too many feeds; pick %(max)s or fewer" % {"max": MAX_FEEDS}), None
 
     snapshot = None
-    if not preview:
+    if not preview and payload.get("preview_token"):
         snapshot, error = _load_preview_snapshot(request, payload)
         if error:
             return error, None
@@ -633,7 +633,7 @@ def _prepare_digest(request, payload, preview=False):
         options = _options(payload, len(feed_ids), strict=True)
     except ScopeError as exc:
         return dict(code=-1, error_code="invalid_scope", message=str(exc)), None
-    if not preview:
+    if not preview and snapshot is not None:
         since, until, hours, label = _window_from_snapshot(snapshot, payload)
     else:
         since, until, hours, label = _window(payload)

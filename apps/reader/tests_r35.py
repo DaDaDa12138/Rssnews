@@ -22,7 +22,15 @@ LOCO = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 
-@override_settings(CACHES=LOCO)
+@override_settings(
+    CACHES=LOCO,
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+)
 class DigestStrictScopeR35Tests(TestCase):
     def setUp(self):
         cache.clear()
@@ -56,6 +64,18 @@ class DigestStrictScopeR35Tests(TestCase):
         self.assertEqual(result["error_code"], "invalid_scope")
         self.assertEqual(AIProviderAttempt.objects.count(), 0)
 
+    def test_generation_invalid_scope_creates_no_task_or_attempt(self):
+        created = json.loads(self.client.post(
+            "/reader/ai/digest", data=json.dumps({
+                "feed_ids": [self.feed.pk], "window_hours": 24,
+                "options": {"scope": "nonsense"},
+            }), content_type="application/json",
+        ).content)
+        self.assertEqual(created["code"], -1, created)
+        self.assertEqual(created["error_code"], "invalid_scope")
+        self.assertEqual(AIDigest.objects.count(), 0)
+        self.assertEqual(AIProviderAttempt.objects.count(), 0)
+
     def test_selected_scope_rejects_empty_nonstring_conflict_and_over_500(self):
         cases = [
             ({"scope": "selected", "selected_story_hashes": []}, None),
@@ -83,7 +103,15 @@ class DigestStrictScopeR35Tests(TestCase):
         self.assertEqual(result["content"]["selected_requested"], 2)
 
 
-@override_settings(CACHES=LOCO)
+@override_settings(
+    CACHES=LOCO,
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+)
 class DigestPreviewWindowR35Tests(TestCase):
     def setUp(self):
         cache.clear()
@@ -142,10 +170,20 @@ class DigestPreviewWindowR35Tests(TestCase):
         self.assertEqual(row.until, datetime.fromisoformat(preview["preview_cutoff"]))
 
 
-@override_settings(CACHES=LOCO)
+@override_settings(
+    CACHES=LOCO,
+    AI_ENABLED=True,
+    AI_SCOPE_BACKGROUND=False,
+    AI_ALLOW_UNBOUNDED_BUDGET=True,
+    AI_BASE_URL="http://ai.invalid/v1",
+    AI_API_KEY="k",
+    AI_MODEL="test-model",
+)
 class DigestFeedIdsR35Tests(TestCase):
     def setUp(self):
         cache.clear()
+        self.redis = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.redis.set(settings.AI_WORKER_HEARTBEAT_KEY, "idle:%s" % time.time(), ex=180)
         self.user = User.objects.create_user("r35-feedids", "r35f@example.com", "x")
         self.feed1 = Feed.objects.create(feed_title="R35 Feed One", feed_address="http://r35f1.example.invalid/feed")
         self.feed2 = Feed.objects.create(feed_title="R35 Feed Two", feed_address="http://r35f2.example.invalid/feed")
@@ -165,6 +203,9 @@ class DigestFeedIdsR35Tests(TestCase):
         )
         self.client.defaults["HTTP_USER_AGENT"] = UA
         self.client.force_login(self.user)
+
+    def tearDown(self):
+        self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
     def test_selected_digest_keeps_all_window_feeds_for_gap_retry(self):
         preview = json.loads(self.client.post(

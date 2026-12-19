@@ -685,6 +685,10 @@ def ai_digest_preview(request):
         "feed_count": len(ctx["groups"]),
         "options": ctx["options"],
         "state": ctx.get("state") or ai_content.NORMAL_MULTI,
+        # Bounded metadata only: excerpts are capped at 250 characters and no
+        # full article body or prompt is stored here. Read-only paging reuses this
+        # exact snapshot, so it cannot drift from the preview the user approved.
+        "rows": list((ctx["options"].get("coverage_input") or {}).get("rows") or []),
     }
     from django.core.cache import cache
     cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
@@ -722,6 +726,192 @@ def ai_digest_preview(request):
         sample=sample,
         manifest_key=manifest_key,
         **_snapshot_summary(snapshot),
+    )
+
+
+PREVIEW_ITEMS_PER_PAGE = 25
+PREVIEW_ITEMS_MAX_PER_PAGE = 100
+
+
+def _preview_expired_error():
+    return dict(
+        code=-1,
+        error_code="preview_expired",
+        preview_changed=True,
+        message=_("That preview expired. Preview the selection again."),
+    )
+
+
+def _read_preview_snapshot(request, token):
+    """Owner-checked, expiry-checked read of one preview snapshot.
+
+    This helper never consumes or rewrites the snapshot: paging through the
+    input list is read-only and the same token stays valid for generation.
+    """
+    from django.core.cache import cache
+
+    if not isinstance(token, str) or not token:
+        return None, dict(
+            code=-1, error_code="preview_required", preview_required=True,
+            message=_("Preview this selection before generating."),
+        )
+    snapshot = cache.get(_preview_cache_key(token))
+    if not snapshot or snapshot.get("user_id") != request.user.pk:
+        return None, _preview_expired_error()
+    try:
+        expires = dt_datetime.fromisoformat(snapshot["expires_at"])
+        current = timezone.now()
+        if timezone.is_naive(expires) != timezone.is_naive(current):
+            if timezone.is_naive(current):
+                expires = expires.replace(tzinfo=None)
+            else:
+                expires = expires.replace(tzinfo=dt_timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        expires = None
+    if not expires or timezone.now() >= expires:
+        return None, _preview_expired_error()
+    return snapshot, None
+
+
+def _preview_public_row(row, options):
+    quality = row.get("content_state") or row.get("content_kind") or ai_content.OK
+    selected = bool(row.get("selected"))
+    reason = ""
+    if quality != ai_content.OK:
+        reason = quality
+    elif not selected:
+        mode = (options or {}).get("digest_mode")
+        reason = "fast_limit" if mode == ai_summary.DIGEST_MODE_FAST or (options or {}).get("fast_limit") else "not_selected"
+    permalink = str(row.get("permalink") or "").strip()
+    if not re.match(r"^https?://", permalink, re.I):
+        permalink = ""
+    return {
+        "hash": row.get("hash") or row.get("story_hash") or "",
+        "story_hash": row.get("story_hash") or row.get("hash") or "",
+        "feed_id": row.get("feed_id"),
+        "feed_title": str(row.get("feed_title") or ""),
+        "title": str(row.get("title") or ""),
+        "permalink": permalink,
+        "date": row.get("date") or "",
+        "source_excerpt": str(row.get("source_excerpt") or "")[:240],
+        "excerpt_kind": row.get("excerpt_kind") or "none",
+        "input_kind": row.get("input_kind") or "unavailable",
+        "input_length": int(row.get("input_length") or 0),
+        "input_truncated": bool(row.get("input_truncated")),
+        "content_kind": quality,
+        "content_state": quality,
+        "selected": selected,
+        "reason": reason,
+    }
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_preview_items(request):
+    """Read-only page of the exact articles a preview snapshot matched.
+
+    The user can browse all matched articles (title, source, date, RSS/full-text
+    excerpt, whether it is planned for the model, and why not) without spending
+    an AI request. Paging never consumes the preview token.
+    """
+    if request.method != "POST":
+        return dict(code=-1, message="preview items take a POST")
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    if not isinstance(payload, dict):
+        return dict(code=-1, message="malformed request body")
+
+    snapshot, error = _read_preview_snapshot(request, payload.get("preview_token"))
+    if error:
+        return error
+    manifest_key = snapshot.get("manifest_key") or ""
+    if payload.get("manifest_key") and payload.get("manifest_key") != manifest_key:
+        return dict(
+            code=-1, error_code="preview_changed", preview_changed=True,
+            message=_("The selection changed. Preview it again before browsing or generating."),
+        )
+    if "rows" not in snapshot:
+        return _preview_expired_error()
+
+    rows = list(snapshot.get("rows") or [])
+    options = snapshot.get("options") or {}
+    public = [_preview_public_row(row, options) for row in rows]
+    feed_counts = {}
+    for row in public:
+        key = row.get("feed_id")
+        if key is None:
+            continue
+        entry = feed_counts.setdefault(key, {
+            "feed_id": key, "feed_title": row["feed_title"], "count": 0,
+        })
+        entry["count"] += 1
+    feeds = sorted(feed_counts.values(), key=lambda item: (-item["count"], item["feed_title"]))
+
+    query = payload.get("query")
+    query = query.strip().lower()[:120] if isinstance(query, str) else ""
+    wanted_filter = payload.get("filter") or "all"
+    if wanted_filter not in ("all", "selected", "skipped", "no_content"):
+        wanted_filter = "all"
+    feed_id = payload.get("feed_id")
+    try:
+        feed_id = int(feed_id) if feed_id not in (None, "") else None
+    except (TypeError, ValueError):
+        feed_id = None
+
+    if query:
+        public = [
+            row for row in public
+            if query in row["title"].lower()
+            or query in row["feed_title"].lower()
+            or query in row["source_excerpt"].lower()
+        ]
+    if feed_id is not None:
+        public = [row for row in public if row["feed_id"] == feed_id]
+    counts = {
+        "all": len(public),
+        "selected": sum(1 for row in public if row["selected"]),
+        "skipped": sum(1 for row in public if not row["selected"]),
+        "no_content": sum(1 for row in public if row["content_state"] != ai_content.OK),
+    }
+    if wanted_filter == "selected":
+        public = [row for row in public if row["selected"]]
+    elif wanted_filter == "skipped":
+        public = [row for row in public if not row["selected"]]
+    elif wanted_filter == "no_content":
+        public = [row for row in public if row["content_state"] != ai_content.OK]
+
+    try:
+        page = int(payload.get("page") or 1)
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        per_page = int(payload.get("per_page") or PREVIEW_ITEMS_PER_PAGE)
+    except (TypeError, ValueError):
+        per_page = PREVIEW_ITEMS_PER_PAGE
+    per_page = max(1, min(per_page, PREVIEW_ITEMS_MAX_PER_PAGE))
+    total = len(public)
+    page_count = max(1, (total + per_page - 1) // per_page)
+    page = max(1, min(page, page_count))
+    start = (page - 1) * per_page
+    return dict(
+        code=1,
+        preview_items=True,
+        manifest_key=manifest_key,
+        preview_token=snapshot["token"],
+        preview_expires_at=snapshot["expires_at"],
+        items=public[start:start + per_page],
+        total=total,
+        unfiltered_total=len(rows),
+        page=page,
+        per_page=per_page,
+        page_count=page_count,
+        filter=wanted_filter,
+        query=query,
+        feed_id=feed_id,
+        feeds=feeds,
+        counts=counts,
     )
 
 
@@ -863,6 +1053,16 @@ def _coverage_rows(groups):
             if not excerpt and body and quality == ai_content.OK:
                 excerpt = body[:240].strip()
                 excerpt_kind = "body"
+            # The digest reads the original full text when it is substantial,
+            # otherwise the RSS body. Keep that same input kind here so the preview
+            # does not claim the model will read different text from what it gets.
+            _input_text, input_kind, input_length, input_truncated = ai_summary._story_digest_text(story, 240)
+            if input_kind == "original_full" and _input_text:
+                excerpt = _input_text
+                excerpt_kind = "fulltext"
+            elif input_kind == "rss_full" and _input_text and not description:
+                excerpt = _input_text
+                excerpt_kind = "description"
             rows.append({
                 "hash": story_hash,
                 "story_hash": story_hash,
@@ -873,6 +1073,9 @@ def _coverage_rows(groups):
                 "date": date.isoformat() if date else "",
                 "source_excerpt": excerpt,
                 "excerpt_kind": excerpt_kind,
+                "input_kind": input_kind,
+                "input_length": input_length,
+                "input_truncated": bool(input_truncated),
                 "content_kind": quality,
                 "content_state": quality,
                 "selected": False,

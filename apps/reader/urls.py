@@ -120,6 +120,7 @@ urlpatterns = [
     re_path(r"^ai/usage/?$", views.ai_usage, name="ai-usage"),
     re_path(r"^ai/digest/feeds/?$", views.ai_digest_feeds, name="ai-digest-feeds"),
     re_path(r"^ai/digest/preview/?$", views.ai_digest_preview, name="ai-digest-preview"),
+    re_path(r"^ai/digest/preview/items/?$", views.ai_digest_preview_items, name="ai-digest-preview-items"),
     re_path(r"^ai/digest/stream/?$", views.ai_digest_stream, name="ai-digest-stream"),
     re_path(r"^ai/digest/source/stream/?$", views.ai_digest_source_stream,
             name="ai-digest-source-stream"),

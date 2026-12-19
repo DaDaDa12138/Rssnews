@@ -892,6 +892,44 @@
                 _.delay(_.bind(function () {
                     story.set('selected', true, { scroll_to_comments: options.scroll_to_comments });
                 }, this), 100);
+            } else if (story_id && typeof story_id === 'string' && story_id.indexOf(':') !== -1 &&
+                this.flags['deeplink_fetch_story'] !== story_id) {
+                // A deep-linked story can be older than the pages this feed loaded.
+                // Fetch that exact hash from the server instead of paging indefinitely
+                // or silently falling back to the same title.
+                this.flags['deeplink_fetch_story'] = story_id;
+                var self = this;
+                var explicit_link = !!this.flags['select_story_in_feed'];
+                NEWSBLUR.assets.fetch_story_changes(story_id, false, function (data) {
+                    if (!data || data.code === -1 || !data.story) {
+                        self.counts['select_story_in_feed'] = 0;
+                        self.flags['select_story_in_feed'] = null;
+                        self.flags['select_story_title_in_feed'] = null;
+                        if (explicit_link) {
+                            NEWSBLUR.utils.show_message(gettext('That story is no longer available in this feed.'));
+                        }
+                        return;
+                    }
+                    var found = data.story;
+                    if (String(found.story_feed_id) !== String(self.active_feed)) {
+                        // Open it in its real feed with a fresh page load so the
+                        // normal hash lookup starts from a clean reader state.
+                        window.location.href = '/site/' + found.story_feed_id + '/?story=' +
+                            encodeURIComponent(story_id);
+                        return;
+                    }
+                    NEWSBLUR.assets.stories.add([found], { silent: true });
+                    NEWSBLUR.assets.stories.trigger('add', { added: 1 });
+                    self.counts['select_story_in_feed'] = 0;
+                    self.select_story_in_feed({ story_id: story_id });
+                }, function (data) {
+                    self.counts['select_story_in_feed'] = 0;
+                    self.flags['select_story_in_feed'] = null;
+                    self.flags['select_story_title_in_feed'] = null;
+                    if (explicit_link) {
+                        NEWSBLUR.utils.show_message(gettext('Could not load that story. Check your connection and try again.'));
+                    }
+                });
             } else if ((loaded_page_count >= this.constants.FILL_OUT_PAGES_SEARCH_STORY_TITLE || NEWSBLUR.assets.stories.no_more_stories) &&
                 story_title &&
                 !this.flags.search) {
@@ -2377,8 +2415,11 @@
             this.apply_resizable_layout({ right_side: true });
 
             // Entering grid: clear the legacy reading selection and inline detail
-            // before painting cards. GridReaderView owns article reading.
-            if (story_layout == 'grid') {
+            // before painting cards. GridReaderView owns article reading. A forced
+            // rebuild on the same grid layout (for example a phone-width breakpoint
+            // crossing) must not close the overlay the reader is already reading.
+            var entering_grid = story_layout == 'grid' && original_layout != 'grid';
+            if (entering_grid) {
                 if (this.active_story) {
                     this.active_story.set('selected', false, { silent: true });
                     if (this.active_story.story_title_view) {
@@ -7116,8 +7157,8 @@
             new NEWSBLUR.ReaderBrief();
         },
 
-        open_feed_health: function () {
-            new NEWSBLUR.ReaderFeedHealth();
+        open_feed_health: function (options) {
+            new NEWSBLUR.ReaderFeedHealth(options || {});
         },
 
         open_command_palette: function () {

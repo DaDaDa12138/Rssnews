@@ -1726,11 +1726,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request(NEWSBLUR.URLs['profile-delete-all-sites'], {}, callback, error_callback);
     },
 
-    fetch_original_text: function (story_hash, callback, error_callback) {
+    fetch_original_text: function (story_hash, callback, error_callback, options) {
         var story = this.get_story(story_hash);
-        this.make_request(NEWSBLUR.URLs['original-text'], {
-            story_hash: story_hash
-        }, function (data) {
+        var params = { story_hash: story_hash };
+        // Existing callers omit options: they keep the cached full text. The reader's
+        // explicit refresh passes {force: true} to ask the server to fetch again.
+        if (options && options.force) params['force'] = 1;
+        this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
             if (!story) return callback(data);
             if (data.original_text) {
                 story.set('original_text', data.original_text);

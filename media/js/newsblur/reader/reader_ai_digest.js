@@ -37,6 +37,26 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.history_result = null;
     this.history_digest_id = null;
     this.preview_payload = null;
+    this.preview_items = [];
+    this.preview_items_page = 1;
+    this.preview_items_page_count = 1;
+    this.preview_items_total = 0;
+    this.preview_items_filter = 'all';
+    this.preview_items_query = '';
+    this.preview_items_feed_id = '';
+    this.preview_items_loading = false;
+    this.preview_items_request = null;
+    this.preview_items_epoch = 0;
+    this.preview_items_search_timer = null;
+    this.$preview_items = null;
+    this.$preview_items_list = null;
+    this.$preview_items_status = null;
+    this.$preview_items_page_label = null;
+    this.$preview_items_prev = null;
+    this.$preview_items_next = null;
+    this.$preview_items_search = null;
+    this.$preview_items_filter = null;
+    this.$preview_items_feed = null;
     this.run_feed_count = 0;
     this.run_story_count = 0;
     this.run_window_hours = 0;
@@ -772,6 +792,23 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_manifest_key = null;
         this.preview_ready = false;
         this.preview_payload = null;
+        this.preview_items_epoch += 1;
+        if (this.preview_items_request) {
+            try { this.preview_items_request.abort(); } catch (e) { /* already done */ }
+            this.preview_items_request = null;
+        }
+        if (this.preview_items_search_timer) {
+            clearTimeout(this.preview_items_search_timer);
+            this.preview_items_search_timer = null;
+        }
+        this.preview_items = [];
+        this.preview_items_page = 1;
+        this.preview_items_page_count = 1;
+        this.preview_items_total = 0;
+        this.preview_items_loading = false;
+        this.$preview_items = null;
+        this.$preview_items_list = null;
+        this.$preview_items_status = null;
         if (this.$preview) {
             this.$preview_content.empty();
             this.$preview.addClass('NB-hidden');
@@ -1006,7 +1043,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 gettext('Pick sources on the left, choose a window, then preview what the model would read before you spend a request.')),
             $.make('ol', { className: 'NB-digest-steps' }, [
                 $.make('li', {}, gettext('Select sources and a time window.')),
-                $.make('li', {}, gettext('Preview counts, languages and sample headlines.')),
+                $.make('li', {}, gettext('Preview counts, languages and the complete list of articles the model would read.')),
                 $.make('li', {}, gettext('Generate the brief and open any source it cites.'))
             ])
         ]);
@@ -1191,14 +1228,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             ]));
         }
 
-        if ((payload.sample || []).length) {
-            var $sample = $.make('ul', { className: 'NB-digest-preview-sample' });
-            _.each(payload.sample, function (story) {
-                $sample.append($.make('li', {}, story.title || ''));
-            });
-            $body.append($.make('div', { className: 'NB-digest-preview-block' }, [
-                $.make('h3', {}, gettext('Sample headlines from readable stories')), $sample
-            ]));
+        if (payload.preview_token) {
+            this.build_preview_items_ui();
+            $body.append(this.$preview_items);
         }
 
         var $actions = $.make('div', { className: 'NB-digest-preview-actions' }, [
@@ -1210,7 +1242,247 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             className: 'NB-digest-preview-card',
             'aria-live': 'polite'
         }, [$head, $stats, $body, $actions]));
+        if (payload.preview_token) this.load_preview_items(1);
     },
+
+    preview_input_label: function (kind) {
+        return {
+            original_full: gettext('Saved full text'),
+            rss_full: gettext('RSS body'),
+            unavailable: gettext('No input text'),
+            original_snippet: gettext('Saved full-text excerpt'),
+            rss_snippet: gettext('RSS excerpt')
+        }[kind] || gettext('No input text');
+    },
+
+    preview_reason_label: function (reason, state) {
+        return {
+            fast_limit: gettext('Not sent: fast overview limit'),
+            not_selected: gettext('Not sent in this plan'),
+            no_content: gettext('No article text'),
+            insufficient_text: gettext('Insufficient text'),
+            title_only: gettext('Title only')
+        }[reason || state] || gettext('Not sent');
+    },
+
+    build_preview_items_ui: function () {
+        var self = this;
+        this.preview_items_filter = 'all';
+        this.preview_items_query = '';
+        this.preview_items_feed_id = '';
+        this.preview_items_page = 1;
+        this.$preview_items_search = $('<input type="search" class="NB-digest-input-search">')
+            .attr('placeholder', gettext('Search titles, sources, or excerpts'))
+            .attr('aria-label', gettext('Search preview articles'));
+        this.$preview_items_filter = $('<select class="NB-digest-input-filter" aria-label="' + gettext('Article status') + '"></select>');
+        _.each([
+            ['all', gettext('All articles')],
+            ['selected', gettext('Planned for the model')],
+            ['skipped', gettext('Not planned')],
+            ['no_content', gettext('No readable text')]
+        ], function (item) {
+            self.$preview_items_filter.append($('<option></option>').attr('value', item[0]).text(item[1]));
+        });
+        this.$preview_items_feed = $('<select class="NB-digest-input-source" aria-label="' + gettext('Source') + '"></select>');
+        this.$preview_items_feed.append($('<option></option>').attr('value', '').text(gettext('All sources')));
+        this.$preview_items_status = $.make('p', { className: 'NB-digest-input-status', role: 'status' }, gettext('Loading articles…'));
+        this.$preview_items_page_label = $.make('span', { className: 'NB-digest-input-page-label' });
+        this.$preview_items_prev = $('<button type="button" class="NB-digest-input-prev"></button>').text(gettext('Previous'));
+        this.$preview_items_next = $('<button type="button" class="NB-digest-input-next"></button>').text(gettext('Next'));
+        this.$preview_items_list = $.make('div', { className: 'NB-digest-input-list' });
+        this.$preview_items_search.on('input', function () {
+            clearTimeout(self.preview_items_search_timer);
+            self.preview_items_search_timer = setTimeout(function () {
+                self.preview_items_query = $(self.$preview_items_search).val() || '';
+                self.load_preview_items(1);
+            }, 250);
+        });
+        this.$preview_items_filter.on('change', function () {
+            self.preview_items_filter = $(this).val() || 'all';
+            self.load_preview_items(1);
+        });
+        this.$preview_items_feed.on('change', function () {
+            self.preview_items_feed_id = $(this).val() || '';
+            self.load_preview_items(1);
+        });
+        this.$preview_items_prev.on('click', function () {
+            if (self.preview_items_page > 1) self.load_preview_items(self.preview_items_page - 1);
+        });
+        this.$preview_items_next.on('click', function () {
+            if (self.preview_items_page < self.preview_items_page_count) self.load_preview_items(self.preview_items_page + 1);
+        });
+        var $controls = $.make('div', { className: 'NB-digest-input-controls' }, [
+            this.$preview_items_search, this.$preview_items_filter, this.$preview_items_feed
+        ]);
+        this.$preview_items = $.make('section', { className: 'NB-digest-preview-items' }, [
+            $.make('div', { className: 'NB-digest-preview-block' }, [
+                $.make('h3', {}, gettext('Articles the model would see')),
+                $.make('p', { className: 'NB-digest-preview-note' },
+                    gettext('Browse the complete list matched by this selection. Titles open in the reader in a new tab; this preview stays in this tab. No AI summary has been generated yet.'))
+            ]),
+            $controls,
+            this.$preview_items_status,
+            this.$preview_items_list,
+            $.make('div', { className: 'NB-digest-input-pagination' }, [
+                this.$preview_items_prev, this.$preview_items_page_label, this.$preview_items_next
+            ])
+        ]);
+    },
+
+    set_preview_items_status: function (message) {
+        if (this.$preview_items_status) this.$preview_items_status.text(message || '');
+    },
+
+    load_preview_items: function (page) {
+        var self = this;
+        if (!this.preview_token) return;
+        var epoch = this.preview_epoch;
+        var item_epoch = ++this.preview_items_epoch;
+        var token = this.preview_token;
+        var key = this.config_key();
+        if (this.preview_items_request) {
+            try { this.preview_items_request.abort(); } catch (e) { /* already done */ }
+        }
+        this.preview_items_loading = true;
+        this.set_preview_items_status(gettext('Loading articles…'));
+        this.preview_items_request = $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-preview-items'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({
+                preview_token: token,
+                manifest_key: this.preview_manifest_key,
+                page: page || 1,
+                per_page: 25,
+                query: this.preview_items_query || '',
+                filter: this.preview_items_filter || 'all',
+                feed_id: this.preview_items_feed_id || null
+            }),
+            success: function (data) {
+                if (epoch !== self.preview_epoch || item_epoch !== self.preview_items_epoch ||
+                    key !== self.config_key() || token !== self.preview_token) return;
+                self.preview_items_loading = false;
+                self.preview_items_request = null;
+                if (!data || data.code !== 1) {
+                    if (data && data.preview_changed) {
+                        self.preview_ready = false;
+                        self.preview_token = null;
+                        self.update_primary();
+                    }
+                    self.set_preview_items_status((data && data.message) || gettext('Could not load the article list.'));
+                    return;
+                }
+                self.render_preview_items(data);
+            },
+            error: function (xhr, status) {
+                if (epoch !== self.preview_epoch || item_epoch !== self.preview_items_epoch) return;
+                self.preview_items_loading = false;
+                self.preview_items_request = null;
+                if (status === 'abort') return;
+                self.set_preview_items_status(gettext('Could not load the article list. Check your connection and try again.'));
+            }
+        });
+    },
+
+    render_preview_items: function (data) {
+        var self = this;
+        if (!this.$preview_items) return;
+        this.preview_items = data.items || [];
+        this.preview_items_page = data.page || 1;
+        this.preview_items_page_count = data.page_count || 1;
+        this.preview_items_total = data.total || 0;
+        this.$preview_items_list.empty();
+
+        // Keep the source filter options in sync with the snapshot.
+        if (this.$preview_items_feed) {
+            var $select = this.$preview_items_feed;
+            $select.empty().append($('<option></option>').attr('value', '').text(gettext('All sources')));
+            _.each(data.feeds || [], function (feed) {
+                $select.append($('<option></option>').attr('value', feed.feed_id)
+                    .text((feed.feed_title || '—') + ' (' + feed.count + ')'));
+            });
+            $select.val(this.preview_items_feed_id || '');
+        }
+        this.set_preview_items_status(gettext('Select an article to open it in the reader. This preview costs no AI tokens.'));
+
+        var $group_bodies = {};
+        var group_order = [];
+        _.each(this.preview_items, function (item) {
+            var key = String(item.feed_id != null ? item.feed_id : (item.feed_title || 'unknown'));
+            if (!_.has($group_bodies, key)) {
+                group_order.push(key);
+                var $details = $.make('details', { className: 'NB-digest-input-group', open: 'open' });
+                var $summary = $.make('summary', { className: 'NB-digest-input-group-title' }, item.feed_title || '—');
+                var $body = $.make('div', { className: 'NB-digest-input-group-body' });
+                $details.append($summary, $body);
+                self.$preview_items_list.append($details);
+                $group_bodies[key] = { $body: $body, $summary: $summary, title: item.feed_title || '—', count: 0 };
+            }
+            var group = $group_bodies[key];
+            group.count += 1;
+            var story_hash = item.story_hash || item.hash || '';
+            var reader_href = item.feed_id && story_hash ?
+                '/site/' + item.feed_id + '/?story=' + encodeURIComponent(story_hash) : '';
+            var title = item.title || gettext('Untitled story');
+            var $title = reader_href ?
+                $('<a class="NB-digest-input-title" target="_blank" rel="noopener noreferrer"></a>')
+                    .attr('href', reader_href).text(title) :
+                $.make('span', { className: 'NB-digest-input-title' }, title);
+            var status_label = item.selected ? gettext('Will be sent to the model') :
+                self.preview_reason_label(item.reason, item.content_state);
+            var $tag = $.make('span', {
+                className: 'NB-digest-input-tag ' + (item.selected ? 'NB-digest-input-tag-selected' : 'NB-digest-input-tag-skipped')
+            }, status_label);
+            var meta = $.make('div', { className: 'NB-digest-input-meta' });
+            if (item.date) {
+                var date = self.parse_server_time(item.date);
+                meta.append($.make('span', {}, date ? date.toLocaleString() : item.date));
+            }
+            meta.append($.make('span', {}, gettext('Input') + ': ' + self.preview_input_label(item.input_kind) +
+                (item.input_truncated ? ' • ' + gettext('truncated') : '')));
+            var excerpt_label = item.excerpt_kind === 'fulltext' ? gettext('Saved full-text excerpt') :
+                (item.excerpt_kind === 'description' ? gettext('RSS description') : gettext('No excerpt available'));
+            var $excerpt = $.make('details', { className: 'NB-digest-input-excerpt', open: 'open' }, [
+                $.make('summary', {}, excerpt_label),
+                $.make('p', {}, item.source_excerpt || gettext('No readable text in this story.'))
+            ]);
+            var $links = $.make('div', { className: 'NB-digest-input-links' });
+            if (reader_href) {
+                $links.append($('<a target="_blank" rel="noopener noreferrer"></a>')
+                    .attr('href', reader_href).text(gettext('Open in reader')));
+            }
+            var original_href = self.safe_url(item.permalink);
+            if (original_href) {
+                $links.append($('<a target="_blank" rel="noopener noreferrer"></a>')
+                    .attr('href', original_href).text(gettext('Original article')));
+            }
+            $links.append($.make('span', { className: 'NB-digest-input-ai-pending' }, gettext('AI summary: not generated yet')));
+            var $row = $.make('article', { className: 'NB-digest-input-row' }, [
+                $.make('div', { className: 'NB-digest-input-row-head' }, [$title, $tag]),
+                meta, $excerpt, $links
+            ]);
+            group.$body.append($row);
+        });
+        _.each(group_order, function (key) {
+            var group = $group_bodies[key];
+            group.$summary.text(group.title + ' (' + group.count + ')');
+        });
+        if (!this.preview_items.length) {
+            this.$preview_items_list.append($.make('p', { className: 'NB-digest-input-empty' },
+                gettext('No stories match this view.')));
+        }
+        if (this.$preview_items_prev) this.$preview_items_prev.prop('disabled', this.preview_items_page <= 1);
+        if (this.$preview_items_next) this.$preview_items_next.prop('disabled', this.preview_items_page >= this.preview_items_page_count);
+        if (this.$preview_items_page_label) {
+            this.$preview_items_page_label.text(interpolate(
+                gettext('Page %(page)s of %(pages)s · %(total)s matching stories (of %(all)s in this snapshot)'),
+                {page: this.preview_items_page, pages: this.preview_items_page_count,
+                 total: this.preview_items_total, all: data.unfiltered_total || 0}, true));
+        }
+    },
+
 
     // The model writes the digest token by token; showing that as it arrives is the
     // difference between a 40 second wait and a 40 second wall.

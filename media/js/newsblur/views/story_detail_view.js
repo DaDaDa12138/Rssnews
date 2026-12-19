@@ -16,6 +16,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-video-embed-play": "play_inline_video",
         "click .NB-story-tag-add": "add_story_tag",
         "click .NB-story-tag-remove": "remove_story_tag",
+        "click .NB-story-details-toggle": "toggle_story_details",
         "click .NB-story-mobile-back": "close_mobile_story",
         "click .NB-story-mobile-next": "next_unread_from_bar",
         "click .NB-story-mobile-translate": "toggle_mobile_translation",
@@ -177,6 +178,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (NEWSBLUR.app.translation && this.model.get('selected')) {
             NEWSBLUR.app.translation.translate_story(this.$el);
         }
+    },
+
+    toggle_story_details: function (e) {
+        e.preventDefault();
+        var $toggle = $(e.currentTarget);
+        var open = !this.$el.hasClass('NB-story-details-open');
+        this.$el.toggleClass('NB-story-details-open', open);
+        $toggle.attr('aria-expanded', open ? 'true' : 'false');
     },
 
     // Story tags (apps/reader/models.py StoryTag): a per-reader label that the
@@ -455,6 +464,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <div class="NB-feed-story-manage-icon"></div>\
                     <a class="NB-feed-story-title" dir="auto" href="<%= story.get("story_permalink") %>"><%= title %></a>\
                 </div>\
+                <button type="button" class="NB-story-details-toggle" aria-expanded="false"><%= gettext("Details") %></button>\
                 <div class="NB-feed-story-date-line">\
                     <% if (story.get("has_modifications")) { %>\
                         <div class="NB-feed-story-show-changes">\

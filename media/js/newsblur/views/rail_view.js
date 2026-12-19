@@ -176,6 +176,9 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
             case 'topics':
                 window.location.href = search_url + '?topics=1';
                 break;
+            case 'feed-health':
+                reader.open_feed_health();
+                break;
             case 'research':
                 window.location.href = search_url + '?research=history';
                 break;

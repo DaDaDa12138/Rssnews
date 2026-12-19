@@ -68,6 +68,21 @@
         var route = data.network_route || {};
         var $status = $section.find('.NB-feed-network-route-status').empty();
         $section.find('.NB-feed-network-route-actions').remove();
+        $section.find('.NB-feed-health-link-section').remove();
+
+        var health_feed = NEWSBLUR.assets.get_feed(feed_id);
+        var $health = $.make('div', { className: 'NB-popover-section NB-feed-health-link-section' }, [
+            $.make('button', {
+                type: 'button',
+                className: 'NB-button NB-feed-health-open-link',
+                title: gettext('Open feed health and diagnostics')
+            }, gettext('Feed health & diagnostics'))
+        ]);
+        $health.find('.NB-feed-health-open-link').on('click', function () {
+            self.close();
+            NEWSBLUR.reader.open_feed_health({ query: health_feed ? (health_feed.get('feed_title') || '') : '' });
+        });
+        $section.append($health);
 
         if (!data.is_staff) {
             // Ordinary subscribers can see which route their feed uses, but the

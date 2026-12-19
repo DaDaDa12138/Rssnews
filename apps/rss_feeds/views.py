@@ -34,6 +34,7 @@ from django.views.decorators.http import condition, require_POST
 
 from apps.analyzer.models import get_classifiers_for_user
 from apps.reader.models import UserSubscription
+from apps.rss_feeds import feed_diagnostics
 from apps.rss_feeds.models import (
     DIRECT_ROUTE,
     Feed,
@@ -1412,6 +1413,11 @@ def test_feed_network_route(request):
             "elapsed_ms": 0,
             "error": gettext("This network route is unavailable."),
             "reason": route["reason"],
+            "tested_at": None,
+            "url_host": "",
+            "rss_state": feed_diagnostics._STATE_NOT_ATTEMPTED,
+            "rss_reason": "route_unavailable",
+            "rss_items": 0,
             "network_route": route,
         }
 
@@ -1419,7 +1425,8 @@ def test_feed_network_route(request):
     try:
         allowed_to_test = cache.add(rate_key, 1, timeout=3)
     except Exception:
-        allowed_to_test = True
+        # Fail closed: a broken cache must not remove the rate limit.
+        allowed_to_test = False
     if not allowed_to_test:
         return {
             "code": -1,
@@ -1432,6 +1439,10 @@ def test_feed_network_route(request):
     ok = False
     status_code = None
     error = ""
+    rss_state = feed_diagnostics._STATE_NOT_ATTEMPTED
+    rss_reason = ""
+    rss_items = 0
+    response = None
     try:
         response = safe_requests_request(
             "GET",
@@ -1443,18 +1454,57 @@ def test_feed_network_route(request):
             route_profile=profile,
         )
         status_code = response.status_code
-        response.close()
         ok = 200 <= status_code < 400
         if not ok:
             error = "upstream status %s" % status_code
+            rss_reason = feed_diagnostics.classify_http_status(status_code)
+        elif 300 <= status_code < 400:
+            # Reachable, but a redirect is not a parsed feed. We do not follow it
+            # here: the target URL was validated for the saved route.
+            rss_reason = "http_redirect"
+        else:
+            body = b""
+            limit = feed_diagnostics.PROBE_BODY_LIMIT
+            truncated = False
+            for chunk in response.iter_content(chunk_size=8192):
+                if not chunk:
+                    continue
+                if len(body) + len(chunk) > limit:
+                    body += chunk[: max(0, limit - len(body))]
+                    truncated = True
+                    break
+                body += chunk
+            parsed = feed_diagnostics.parse_rss_body(body, truncated=truncated)
+            rss_state = parsed["state"]
+            rss_reason = parsed["reason"]
+            rss_items = parsed["items"]
+            if rss_state in (
+                feed_diagnostics._STATE_INVALID,
+                feed_diagnostics._STATE_INCOMPLETE,
+            ):
+                error = "feed parse: %s" % (rss_reason or rss_state)
     except ProxyRouteError as e:
         error = "route unavailable: %s" % str(e)[:200]
+        rss_reason = "route_unavailable"
     except UnsafeUrlError as e:
         error = "blocked url: %s" % str(e)[:200]
+        rss_reason = "blocked_url"
+    except ResponseTooLargeError as e:
+        error = "response too large: %s" % str(e)[:200]
+        rss_state = feed_diagnostics._STATE_INCOMPLETE
+        rss_reason = "body_too_large"
     except requests.RequestException as e:
         error = "network error: %s" % str(e)[:200]
+        rss_reason = feed_diagnostics.classify_network_error(e)
     except (OSError, ValueError) as e:
         error = "network error: %s" % str(e)[:200]
+        rss_reason = feed_diagnostics.classify_network_error(e)
+    finally:
+        if response is not None:
+            try:
+                response.close()
+            except Exception:
+                pass
 
     elapsed_ms = int((time.monotonic() - started) * 1000)
     tested_at = datetime.datetime.now(datetime.timezone.utc)
@@ -1464,6 +1514,17 @@ def test_feed_network_route(request):
         profile.last_test_ms = elapsed_ms
         profile.last_test_error = error[:255]
         profile.save(update_fields=["last_test_at", "last_test_ok", "last_test_ms", "last_test_error"])
+
+    probe = {
+        "tested_at": tested_at.isoformat(),
+        "http_status": status_code,
+        "reachable": ok,
+        "state": rss_state,
+        "reason": rss_reason,
+        "items": rss_items,
+        "error": error[:200],
+    }
+    feed_diagnostics.store_probe(feed.pk, probe)
 
     return {
         "code": 1,
@@ -1476,4 +1537,9 @@ def test_feed_network_route(request):
         "url_host": urlparse(target).hostname or "",
         "route": route["mode"],
         "network_route": route,
+        "reachable": ok,
+        "rss_state": rss_state,
+        "rss_reason": rss_reason,
+        "rss_items": rss_items,
+        "probe": probe,
     }

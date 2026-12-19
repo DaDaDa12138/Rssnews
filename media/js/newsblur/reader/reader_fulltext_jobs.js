@@ -492,11 +492,21 @@
             } else {
                 NEWSBLUR.reader.select_story_in_feed({ story_id: item.story_hash });
             }
+            var layout = NEWSBLUR.assets.view_setting(item.feed_id, 'layout');
+            if (layout === 'split' || layout === 'full') {
+                window.setTimeout(function () {
+                    if (NEWSBLUR.reader.story_view !== 'text') {
+                        NEWSBLUR.reader.switch_taskbar_view('text');
+                    }
+                }, 250);
+            }
             var attempts = 0;
             var reveal_saved = function () {
                 var detail = story.story_title_view && story.story_title_view.story_detail;
+                var text_tab = NEWSBLUR.app && NEWSBLUR.app.text_tab_view;
+                if (!detail && text_tab && text_tab.story === story) detail = text_tab.story_detail;
                 if (!detail) {
-                    if (attempts++ < 30) window.setTimeout(reveal_saved, 150);
+                    if (attempts++ < 40) window.setTimeout(reveal_saved, 150);
                     return;
                 }
                 var render = function () {

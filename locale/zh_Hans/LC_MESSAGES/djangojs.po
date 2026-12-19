@@ -9302,9 +9302,7 @@ msgstr "综合"
 msgid "Synthesising themes from %(total)s batches…"
 msgstr "正在综合 %(total)s 批内容的主题…"
 
-msgid ""
-"Text appears here as the model writes it. You can leave this page and come "
-"back."
+msgid "Text appears here as the model writes it. You can leave this page and come back."
 msgstr "模型输出会显示在这里。你可以离开页面后再回来。"
 
 msgid "That digest is not available."

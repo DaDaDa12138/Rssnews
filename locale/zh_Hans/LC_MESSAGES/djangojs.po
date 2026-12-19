@@ -9358,6 +9358,9 @@ msgstr "%(hours)s 小时"
 msgid "Articles (%(count)s)"
 msgstr "文章（%(count)s）"
 
+msgid "Articles (%(scope)s of %(matched)s)"
+msgstr "文章（%(scope)s / %(matched)s）"
+
 msgid "Article summary status"
 msgstr "文章摘要状态"
 

@@ -220,11 +220,12 @@ class DigestFeedIdsR35Tests(TestCase):
         self.assertEqual(preview["content"]["matched"], 2)
         self.assertEqual(preview["content"]["selected"], 1)
         with patch("apps.reader.views.ai_digest.SYNC_STORY_LIMIT", 0):
-            created = json.loads(self.client.post("/reader/ai/digest", data=json.dumps({
-                "feed_ids": [self.feed1.pk, self.feed2.pk], "window_hours": 24,
-                "options": {"language": "en", "depth": "standard"},
-                "preview_token": preview["preview_token"],
-            }), content_type="application/json").content)
+            with patch("apps.reader.tasks.TaskAIDigest.delay"):
+                created = json.loads(self.client.post("/reader/ai/digest", data=json.dumps({
+                    "feed_ids": [self.feed1.pk, self.feed2.pk], "window_hours": 24,
+                    "options": {"language": "en", "depth": "standard"},
+                    "preview_token": preview["preview_token"],
+                }), content_type="application/json").content)
         self.assertEqual(created["code"], 1, created)
         cache.delete("ai-digest-cooldown:%s" % self.user.pk)
         with patch.object(ai_summary, "call_model", return_value="• One\nStory: line"):

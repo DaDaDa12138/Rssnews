@@ -2660,6 +2660,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else {
             var default_tab = result_mode === 'fast' ? 'themes' : 'articles';
             var themes_active = default_tab === 'themes';
+            var selected_scope_view = payload.options && payload.options.scope === 'selected' &&
+                payload.coverage && payload.coverage.scope_total < payload.coverage.matched;
             var $result_tabs = $.make('div', {
                 className: 'NB-digest-result-tabs', role: 'tablist',
                 'aria-label': gettext('Digest view')
@@ -2671,7 +2673,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $result_tabs.append($.make('button', {
                 type: 'button', className: 'NB-digest-result-tab' + (!themes_active ? ' NB-active' : ''),
                 role: 'tab', 'aria-selected': !themes_active ? 'true' : 'false', 'data-result-tab': 'articles'
-            }, interpolate(gettext('Articles (%(count)s)'), { count: items.length }, true)));
+            }, selected_scope_view
+                ? interpolate(gettext('Articles (%(scope)s of %(matched)s)'), {
+                    scope: payload.coverage.scope_total, matched: payload.coverage.matched
+                }, true)
+                : interpolate(gettext('Articles (%(count)s)'), { count: items.length }, true)));
             var $themes_panel = $.make('div', {
                 className: 'NB-digest-tab-panel' + (themes_active ? '' : ' NB-hidden'),
                 'data-result-panel': 'themes', role: 'tabpanel'
@@ -2710,6 +2716,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $.make('div', { className: 'NB-digest-items-list' }),
                 $.make('div', { className: 'NB-digest-items-pager' })
             ]);
+            if (selected_scope_view) {
+                $articles_panel.find('.NB-digest-items-status').val('summarized');
+                $doc.data('item-status', 'summarized').data('item-page', 1);
+            }
             $doc.append($result_tabs, $themes_panel, $articles_panel);
         }
         if (info.cancelled) {

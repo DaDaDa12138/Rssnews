@@ -11248,3 +11248,6 @@ msgstr "全文准备最多选择 10 篇文章。"
 
 msgid "All matched uses every article in the window; selected uses only the checked articles. Digest scope is separate from the 10-article full-text limit."
 msgstr "全部匹配使用窗口内的所有文章；仅所选只使用勾选的文章。摘要范围与最多 10 篇的全文准备相互独立。"
+
+msgid "Choose sources: %(summary)s"
+msgstr "选择来源：%(summary)s"

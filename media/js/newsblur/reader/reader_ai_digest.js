@@ -205,6 +205,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             ])
         ]);
         this.$main = $.make('main', { className: 'NB-digest-main' });
+        this.$picker = $.make('aside', { className: 'NB-digest-picker' });
+        this.$picker_toggle = $.make('button', {
+            type: 'button', className: 'NB-digest-picker-toggle',
+            'aria-expanded': 'false'
+        });
+        this.$body = $.make('div', { className: 'NB-digest-body' }, [
+            this.$picker_toggle, this.$picker, this.$main
+        ]);
         this.$el = $.make('div', { className: 'NB-digest-page' }, [
             $.make('header', { className: 'NB-digest-header' }, [
                 $.make('div', { className: 'NB-digest-heading' }, [
@@ -218,11 +226,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 ])
             ]),
             this.$tabs,
-            $.make('div', { className: 'NB-digest-body' }, [
-                this.$picker = $.make('aside', { className: 'NB-digest-picker' }),
-                this.$main
-            ])
+            this.$body
         ]);
+        this.$picker_toggle.on('click', function () {
+            var open = $(this).attr('aria-expanded') !== 'true';
+            $(this).attr('aria-expanded', open ? 'true' : 'false');
+            self.$body.toggleClass('NB-digest-picker-open', open);
+        });
 
         this.$search = $.make('input', {
             type: 'search',
@@ -711,6 +721,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$meta.text(ids.length ? interpolate(
             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
         if (this.$setup_selected) this.$setup_selected.text(this.$meta.text());
+        if (this.$picker_toggle) {
+            this.$picker_toggle.text(this.$meta.text());
+            this.$picker_toggle.attr('aria-label', interpolate(
+                gettext('Choose sources: %(summary)s'), { summary: this.$meta.text() }, true));
+        }
         this.update_primary();
     },
 

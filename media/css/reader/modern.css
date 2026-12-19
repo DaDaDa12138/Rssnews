@@ -11962,8 +11962,32 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
     .NB-digest-row-select span { display: none; }
 }
 /* R34: mobile preview collapses the source picker behind a count. */
+.NB-digest-picker-toggle { display: none; }
 .NB-digest-sources-toggle { display: none; }
 @media (max-width: 620px) {
+    .NB-digest-picker-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 40px;
+        margin: 0 0 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--nb-border);
+        border-radius: 10px;
+        background: var(--nb-surface);
+        color: var(--nb-text);
+        font: inherit;
+        font-size: var(--nb-fs-2);
+        cursor: pointer;
+    }
+    .NB-digest-picker-toggle::after { content: '▾'; color: var(--nb-meta); }
+    .NB-digest-picker-toggle[aria-expanded="true"]::after { content: '▴'; }
+    .NB-digest-body:not(.NB-digest-picker-open) .NB-digest-picker { display: none; }
+    .NB-digest-body.NB-digest-picker-open .NB-digest-picker {
+        display: flex;
+        max-height: 55vh;
+        overflow-y: auto;
+    }
     .NB-digest-sources-toggle {
         display: inline-flex;
         align-items: center;

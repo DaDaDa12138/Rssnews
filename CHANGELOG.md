@@ -9,6 +9,17 @@
 - 全文任务与图片：partial/已有缓存/新增语义分离；坏图显示可读失败说明与一次重试；split/文本视图归一化正文图片。
 - 摘要提示词：items 数组前置并声明 mandatory，修复单批摘要模型只返回 overview/themes 导致逐篇 coverage=0 的问题；真实 T1 首轮暴露该问题，诊断调用确认 items-first 可返回全部 6 篇合法逐篇摘要。
 
+### 验证与限制
+
+- 最终 CI：run **50509552644** 成功，Django **1199 tests in 162.568s OK**；部署脚本 28 tests 9.414s OK；compose smoke 20s。镜像 workflow **50510084922**（编号 107）→ `rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107`；runtime `4fc009503df0335bf91dcbf31483f3838fc8f048`，static manifest `bfaad134b3444993d842cec157d02ba7da9503337a398f174a64556e1e404028`，归档 SHA256 `6e6b72c1c4616205cdac3579826256e994947f1a809a196cb6ad59504c4b8826`。
+- 生产部署：通过 `deploy/release.sh push/deploy` 部署 ci-107；全量备份 `/srv/backups/full-20261220-002617` 隔离恢复校验 PASS（PostgreSQL 61 表、Redis 3483 keys / 87 rs、media 6651 entries / 23M）；无迁移；`/_health/live`、`ready`、`worker` 均 200，容器 healthy，APP_VERSION 0.35.0。
+- 真实 AI 试跑（隔离普通账号 `r35probe` pk57，验证后已删；来源 feed 1/21 公开文章）：T1 首轮 job 794 partial（0/6 valid，items_missing），items-first 最终 job 795 **6/6 valid、6 主题、0 缺口**（attempt 556，6003 tokens）；T2 首次预览因抓取回填越过固定窗口 `preview_changed` 且零 attempt，重试 job 796 **partial：F124/R108/E108/P108/S108/V68/M40、18 主题**（batch0 返回非结构化空数组 40 条缺失；attempts 557–560 合计 58,922 tokens）。诊断 attempt 555 计入账本但不是用户任务；共 **3 个用户任务、7 attempts、77,306 tokens**，达到 3/3 任务上限，T3 未运行。账本 **545/4,328,954 → 552/4,406,260**，记录未删除；provider 货币/余额 UNKNOWN。
+- 结果工作区与范围：本地跨页所选 7、历史缺口预览 130 匹配且零 AI；生产所选 6 仅发送 6、T2 gap preview 仅提示 40 篇（input 5,567/total 13,567，账本不变）；`apps.reader.tests_r35` 8/8，r34+css 23/23；非法 scope 在任务/provider 前失败关闭。
+- 移动与全文：生产 390 网格打开已保存 1:153fb1（缓存任务 -> 在阅读器中打开）为 1900 字/8 段/图片 1152×648，网格阅读器滚动 1398/2193/795 到底并可返回 122 卡片；真实新全文任务 `OOUhMq47v7AjWSho`（1:4d8bcf）queue 5.1ms/worker 466.1ms、2438 字/5 段/1 图；本地坏图显示「图片加载失败/重试图片」，partial 任务显示「部分完成 2/2 · 已阻止 2 篇」。
+- 10 分钟正常观察：20 个样本、10m03s（16:55:27Z–17:05:30Z）；web 内存 368.4–373.0 MiB，正常 CPU 0.25–0.60%（16:58:39Z 的 74.92% 为运维审计命令，排除）；宿主 used max 3224/5931 MiB、avail min 2707 MiB、disk avail min 39371 MB（59%）；health 探测 301（无 Host 头，部署带 Host 校验 200）。prepare 采样 120 点，任务时点 web 19.85% CPU/368.4 MiB（审计峰值已排除）。
+- 清理后生产数据：users 2 / feeds 44 / stories 5236 / subscriptions 37 / starred 10 / digests 33 / attempts 552 / tokens 4,406,260；`r35probe`（pk57）及 2 订阅、3 digests、autologin 删除，保留新增公开全文 1:4d8bcf（R34 的 3 篇也在）。
+- 已知限制：T2 40 条缺口保持 OPEN（R35-004，预算/任务上限不重试）；390 网格首开显示 RSS 预览、需任务面板打开缓存全文（R35-005 OPEN）；T1/T2 生成时 host 峰值未独立采样（R35-006 PARTIAL）；200% zoom 未验证（R34-013 PARTIAL）；R34-015 保持 BLOCKED_CONFIG；provider 余额/货币 UNKNOWN。
+
 ## v0.34.0 — 阅读器显式全文工作流与摘要范围绑定（2026-12-19）
 
 ### 主要变更

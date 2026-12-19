@@ -1,0 +1,311 @@
+{
+  "repo_checked_at": "2026-12-19T17:04:00Z",
+  "generated_at_utc": "2026-12-19T17:10:00Z",
+  "remote_main_sha": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+  "previous_runtime_sha": "48ee4aa8d781cb573882f566083cc196435cc34d",
+  "previous_last_good_image": "rssnews/web:996825b89a2531f770dee6ec485859bf87059bac-ci-106",
+  "baseline_code_sha": "b8ede0b8af36d3d16ae800c361e128ca31f3767b",
+  "release_version": "0.35.0",
+  "runtime_sha": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+  "runtime_tree": "42d2188f2ef59de9b7c122eace8501833904af29",
+  "image": "rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+  "image_id": "sha256:f2025993f00a7f5aaae71406007c4ba9ed2a1a92df95d665898c9b0242902567",
+  "docker_inspect_id": "sha256:1f686033e630495a6bbcd2dda131d9ad9ea463ca5da207ba69ea20ab3d08b97e",
+  "container_id": "2e1d8677020b74f994af937c0cb4d176702f44458db248d2c46630b514f8fa25",
+  "archive_sha256": "6e6b72c1c4616205cdac3579826256e994947f1a809a196cb6ad59504c4b8826",
+  "archive_size_bytes": 520517697,
+  "archive_size_note": "compressed image archive for ci-107; artifact /opt/dsh-projects/rssnews/r35-artifact-final/rssnews-web-4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107/",
+  "static_manifest": "bfaad134b3444993d842cec157d02ba7da9503337a398f174a64556e1e404028",
+  "image_workflow": {
+    "run": 50510084922,
+    "number": 107,
+    "result": "success",
+    "artifact": "rssnews-web-4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "archive_bytes": 520517697,
+    "image_size_bytes": 521325507
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261220-002617",
+    "verified": true,
+    "postgres_restore": "PASS",
+    "postgres_tables": 61,
+    "redis_keys": 3483,
+    "redis_rs_keys": 87,
+    "media_entries": 6651,
+    "media_size": "23M",
+    "restore_check_db": "newsblur_restore_check_20261220002629_2753988"
+  },
+  "deployed_at_utc": "2026-12-19T16:27:00Z",
+  "migration": "none",
+  "health": {
+    "live": 200,
+    "ready": 200,
+    "worker": 200,
+    "container": "healthy",
+    "app_version": "0.35.0",
+    "last_good_tag": "4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "previous_last_good_tag": "996825b89a2531f770dee6ec485859bf87059bac-ci-106"
+  },
+  "observation": {
+    "status": "complete",
+    "prepare_sample": "120 samples 16:54:27Z–16:59:31Z; job-time 19.85% CPU / 368.4 MiB at 16:54:44Z; admin audit spikes 101.01% CPU at 16:57:00Z excluded as caused by audit commands; file r35-evidence/logs/prod-prepare-sample.txt",
+    "generation_peak": "NOT_MEASURED",
+    "production_fault_injection": "not run",
+    "paid_ai_probe_calls": 7,
+    "paid_ai_tokens": 77306,
+    "window": "2026-12-19T16:55:27Z–17:05:30Z (10m03s), 20 samples",
+    "samples": 20,
+    "web_cpu_normal_range_pct": [
+      0.25,
+      0.6
+    ],
+    "web_cpu_raw_max_pct": 74.92,
+    "raw_max_note": "operator audit commands at 16:58:39Z excluded",
+    "web_mem_range_mib": [
+      368.4,
+      373.0
+    ],
+    "host_mem_used_max_mib": 3224,
+    "host_avail_min_mib": 2707,
+    "disk_avail_min_mb": 39371,
+    "disk_pct_max": 59,
+    "health_probe": "301 without Host; deploy checks 200 with Host",
+    "file": "r35-evidence/logs/prod-observe-10m-final.txt"
+  },
+  "release": {
+    "tag": "v0.35.0",
+    "name": "v0.35.0 — 真实摘要覆盖、范围一致与缺口补全",
+    "publishedAt": "2026-12-19T17:04:47Z",
+    "targetCommitish": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.35.0",
+    "tag_remote_sha": "4fc009503df0335bf91dcbf31483f3838fc8f048"
+  },
+  "changes": [
+    {
+      "area": "A",
+      "title": "Real digest coverage workspace and partial semantics",
+      "commits": [
+        "c9428cb",
+        "cae6426",
+        "2450abc",
+        "996825b"
+      ],
+      "summary": "Top coverage line (matched/scope/planned/valid/gaps); all matched rows retained; selected result defaults summarized with all-articles filter; history detail and preview-only gap actions; partial/batch gaps visible."
+    },
+    {
+      "area": "A/B",
+      "title": "Strict scope, snapshot window, feed_ids and items-first contract",
+      "commits": [
+        "c9428cb",
+        "2450abc",
+        "4ef3a98",
+        "4fc0095"
+      ],
+      "summary": "Explicit invalid/conflicting/empty/non-string/>500 selected scope rejected before task/provider; old clients reconstruct scope from snapshot; generation uses preview snapshot window; full window feed_ids persisted; items placed first and mandatory; tests 8."
+    },
+    {
+      "area": "C",
+      "title": "Mobile grid, image fallback and task labels",
+      "commits": [
+        "c9428cb",
+        "cae6426",
+        "2450abc",
+        "996825b"
+      ],
+      "summary": "Existing/cached/new/partial labels; bad image fallback with retry; alt 文章图片; 390px grid saved fulltext via shared task panel; verified real public article and local fixtures."
+    }
+  ],
+  "production_checks": [
+    {
+      "id": "deploy",
+      "result": "PASS",
+      "observed": "release.sh push + deploy ci-107; no migrations; backup verified"
+    },
+    {
+      "id": "backup_restore",
+      "result": "PASS",
+      "observed": "full-20261220-002617; PostgreSQL 61 tables + Redis 3483/87 + media 6651; restore check PASS"
+    },
+    {
+      "id": "health",
+      "result": "PASS",
+      "observed": "live/ready/worker 200; container healthy; APP_VERSION 0.35.0"
+    },
+    {
+      "id": "t1-openai-items",
+      "result": "PASS_AFTER_FIX",
+      "observed": "first job 794 V0 M6; items-first final 795 V6 M0"
+    },
+    {
+      "id": "t2-standard",
+      "result": "PARTIAL",
+      "observed": "job 796 F124 R108 V68 M40; 18 themes; batch0 40 missing"
+    },
+    {
+      "id": "mobile-grid-390",
+      "result": "PASS_WITH_OPEN_UX",
+      "observed": "saved fulltext 1900 chars/8 paragraphs/image 1152x648; scroll tail reachable; first click RSS preview remains R35-005"
+    },
+    {
+      "id": "prepare-task",
+      "result": "PASS",
+      "observed": "job OOUhMq47v7AjWSho queue 5.1ms/worker 466.1ms; 2438 chars/5 paragraphs/1 image"
+    },
+    {
+      "id": "cleanup",
+      "result": "PASS",
+      "observed": "r35probe removed; users 2; digests 33; accounts counts restored; /tmp/r35prod_url deleted"
+    }
+  ],
+  "tests": {
+    "django_ci": {
+      "run": 50509552644,
+      "result": "success",
+      "tests": 1199,
+      "seconds": 162.568
+    },
+    "deploy_scripts_ci": {
+      "run": 50509552644,
+      "result": "success",
+      "tests": 28,
+      "seconds": 9.414
+    },
+    "compose_ci_seconds": 20,
+    "r35_tests": {
+      "result": "OK",
+      "tests": 8,
+      "file": "apps/reader/tests_r35.py"
+    },
+    "r34_tests": "13/13 previously; combined r34+r35+css checks passed",
+    "css_tests": "10/10",
+    "focused": "tests_r35 8/8; earlier tests_r34+tests_css 23/23; full CI 1199+28"
+  },
+  "product": {
+    "acceptance": "docs/reports/R35_PRODUCT_ACCEPTANCE.json",
+    "gates": {
+      "A-01": "PASS",
+      "A-02": "PARTIAL",
+      "A-03": "PASS_PREVIEW_ONLY",
+      "B-01": "PASS",
+      "C-01": "PASS",
+      "C-02": "PARTIAL"
+    },
+    "mobile_grid_390": "PASS_WITH_OPEN_UX",
+    "image_fallback": "PASS_LOCAL_FIXTURE",
+    "scope_consistency": "PASS",
+    "coverage_workspace": "T1_PASS_T2_PARTIAL"
+  },
+  "root_cause": "R35 fixed three linked faults: (1) scope validation could silently fall back/truncate while preview/generation used different windows and persisted only selected feed ids; (2) the full-digest prompt did not force per-item items, causing T1 job 794 to return themes with zero valid items; (3) task/result UI did not expose all matched rows, gap preview and partial/cached/image-fallback semantics. T2 batch 0 still returned non-structured content and remains an open provider-side gap (R35-004).",
+  "findings": {
+    "total": 390,
+    "r34_preserved": 384,
+    "new_r35": 6,
+    "path": "docs/reports/R35_FINDINGS.json",
+    "new_statuses": {
+      "R35-001": "VERIFIED_CLOSED",
+      "R35-002": "VERIFIED_CLOSED",
+      "R35-003": "VERIFIED_CLOSED",
+      "R35-004": "OPEN",
+      "R35-005": "OPEN",
+      "R35-006": "PARTIAL"
+    },
+    "updated_history": {
+      "R33-016": "VERIFIED_CLOSED",
+      "R34-011": "VERIFIED_CLOSED",
+      "R34-013": "PARTIAL",
+      "R34-014": "VERIFIED_CLOSED",
+      "R34-015": "BLOCKED_CONFIG",
+      "R34-016": "VERIFIED_CLOSED"
+    }
+  },
+  "blocked": [
+    {
+      "finding": "R35-004",
+      "status": "OPEN",
+      "detail": "T2 batch index0 structured:false returned 40 missing items; paid retry not run because 3 user-job cap reached"
+    },
+    {
+      "finding": "R35-005",
+      "status": "OPEN",
+      "detail": "390px grid first click on saved story shows RSS preview; requires task panel open action for saved fulltext"
+    },
+    {
+      "finding": "R35-006",
+      "status": "PARTIAL",
+      "detail": "generation-time host peak not independently sampled; prepare sample and 10min normal sample recorded"
+    },
+    {
+      "finding": "R34-013",
+      "status": "PARTIAL",
+      "detail": "200% zoom not verified"
+    },
+    {
+      "finding": "R34-015",
+      "status": "BLOCKED_CONFIG",
+      "detail": "external auth/private source disabled by config"
+    }
+  ],
+  "budget": {
+    "paid_ai_probe_calls": 7,
+    "ai_provider_attempts_before": 545,
+    "ai_provider_attempts_after": 552,
+    "ai_tokens_before": 4328954,
+    "ai_tokens_after": 4406260,
+    "delta_tokens": 77306,
+    "user_jobs": 3,
+    "user_job_cap": 3,
+    "attempt_cap": 20,
+    "token_cap": 200000,
+    "planning_usd_cap": 5,
+    "currency_spend": "UNKNOWN",
+    "provider_balance": "UNKNOWN",
+    "note": "No global budget/concurrency increase; jobs 794/795/796 reached cap; no T3 or further paid jobs"
+  },
+  "cleanup": {
+    "deleted_account": "r35probe (pk57, ordinary non-staff)",
+    "removed_subscriptions": 2,
+    "removed_digests": 3,
+    "removed_users": 1,
+    "autologin_file_deleted": "/tmp/r35prod_url",
+    "saved_fulltexts_kept": [
+      "1:4d8bcf"
+    ],
+    "previous_r34_saved_fulltexts_kept": [
+      "1:153fb1",
+      "1:1292f1",
+      "1:89e6da"
+    ],
+    "probe_absent": true
+  },
+  "final_db": {
+    "users": 2,
+    "feeds": 44,
+    "stories": 5236,
+    "subscriptions": 37,
+    "starred": 10,
+    "digests": 33,
+    "ai_provider_attempts": 552,
+    "ai_tokens": 4406260,
+    "probe_absent": true
+  },
+  "docs": {
+    "development_report": "docs/reports/R35_DEVELOPMENT_REPORT.md",
+    "design_system": "docs/reports/R35_DESIGN_SYSTEM.md",
+    "summary": "docs/reports/R35_SUMMARY.json",
+    "findings": "docs/reports/R35_FINDINGS.json",
+    "acceptance": "docs/reports/R35_PRODUCT_ACCEPTANCE.json",
+    "evidence_zip": "docs/reports/R35_EVIDENCE.zip",
+    "ui_evidence_zip": "docs/reports/R35_UI_EVIDENCE.zip",
+    "manifest": "docs/reports/R35_ARCHIVE_MANIFEST.json"
+  },
+  "deliverables": [
+    "docs/reports/R35_DEVELOPMENT_REPORT.md",
+    "docs/reports/R35_SUMMARY.json",
+    "docs/reports/R35_FINDINGS.json",
+    "docs/reports/R35_DESIGN_SYSTEM.md",
+    "docs/reports/R35_PRODUCT_ACCEPTANCE.json",
+    "docs/reports/R35_EVIDENCE.zip",
+    "docs/reports/R35_UI_EVIDENCE.zip",
+    "docs/reports/R35_ARCHIVE_MANIFEST.json"
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "round": "R35",
+  "generated_at_utc": "2026-12-19T17:10:00Z",
+  "version": "0.35.0",
+  "runtime_commit": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+  "runtime_tree": "42d2188f2ef59de9b7c122eace8501833904af29",
+  "baseline_commit": "b8ede0b8af36d3d16ae800c361e128ca31f3767b",
+  "previous_runtime_commit": "48ee4aa8d781cb573882f566083cc196435cc34d",
+  "release": {
+    "tag": "v0.35.0",
+    "name": "v0.35.0 — 真实摘要覆盖、范围一致与缺口补全",
+    "publishedAt": "2026-12-19T17:04:47Z",
+    "targetCommitish": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.35.0",
+    "tag_remote_sha": "4fc009503df0335bf91dcbf31483f3838fc8f048"
+  },
+  "deliverables": [
+    {
+      "path": "docs/reports/R35_DEVELOPMENT_REPORT.md",
+      "bytes": 12596,
+      "sha256": "ff10b15bcbdb2afae3efb8898b6d78741bb63075a61b152254718efc94a2837a",
+      "role": "human report: A/B/C before→after→evidence→status, real T1/T2/T3, root cause, tests, release identity, limits"
+    },
+    {
+      "path": "docs/reports/R35_SUMMARY.json",
+      "bytes": 11155,
+      "sha256": "c0d38171e51aa69e6cde3b14bb34989021d024b866a60ad53b1e8e7190a430b9",
+      "role": "machine-readable release identity, changes, production checks, tests, budget, cleanup, health, observation"
+    },
+    {
+      "path": "docs/reports/R35_FINDINGS.json",
+      "bytes": 641670,
+      "sha256": "3ecc84da9610f1f87d637d4aa7aad263b70a2f9fd4d79ee2b4dd0438fb3901f8",
+      "role": "390 findings: 384 prior R34 records preserved with status_history updates + 6 new R35"
+    },
+    {
+      "path": "docs/reports/R35_DESIGN_SYSTEM.md",
+      "bytes": 5852,
+      "sha256": "56bd4cdd5d3b1855dabea83f05f8d9f46a505f5de06ab15ce3c773b7a48801f7",
+      "role": "DS2.9 additions only; DS2.8/DS2.7 referenced unchanged"
+    },
+    {
+      "path": "docs/reports/R35_PRODUCT_ACCEPTANCE.json",
+      "bytes": 21398,
+      "sha256": "c560f18322946b7fd558ee9fbcb1cde06f389b1abebf449954dbb1b512a2632a",
+      "role": "gate/role/env/data_kind/production action/viewport/time/before-after/evidence, real AI table, budget, gaps"
+    },
+    {
+      "path": "docs/reports/R35_EVIDENCE.zip",
+      "bytes": 249170,
+      "sha256": "074b8845761ac7f8982fc630b6e60bc1d444d49314d7cadcdde8a62643d7b9c4",
+      "role": "sanitized evidence pack: docs snapshots, code diff, logs, release identity"
+    },
+    {
+      "path": "docs/reports/R35_UI_EVIDENCE.zip",
+      "bytes": 4026066,
+      "sha256": "82516c2e9e9a5d5314fe33e222536fa674d49bcdc4ed7f74ec88271dd9b4f018",
+      "role": "33 UI screenshots + UI_INDEX, local fixtures marked"
+    },
+    {
+      "path": "docs/reports/R35_ARCHIVE_MANIFEST.json",
+      "bytes": null,
+      "sha256": null,
+      "role": "this manifest",
+      "note": "self; not hashed inside itself"
+    }
+  ],
+  "report_crosscheck": {
+    "runtime_commit_in_report": true,
+    "version_in_report": true,
+    "ci_run_in_report": true,
+    "findings_count": 390,
+    "preserved_prior_records": 384,
+    "new_r35_findings": 6,
+    "acceptance_runtime_matches": true,
+    "release_target_matches_runtime": true,
+    "ui_screenshots": 33,
+    "evidence_zip": {
+      "entries": 32,
+      "bad_member": null,
+      "names": [
+        "R35_DEVELOPMENT_REPORT.md",
+        "R35_SUMMARY.json",
+        "R35_FINDINGS.json",
+        "R35_DESIGN_SYSTEM.md",
+        "R35_PRODUCT_ACCEPTANCE.json",
+        "README.md",
+        "code/R35_CHANGED_FILES.txt",
+        "code/R35_CODE_DIFF.patch",
+        "code/R35_CODE_DIFF_STAT.txt",
+        "code/R35_COMMITS.txt",
+        "docs/CHANGELOG.md",
+        "docs/README.md",
+        "logs/prod-ai-config.txt",
+        "logs/prod-batch-summary.txt",
+        "logs/prod-cleanup.txt",
+        "logs/prod-deploy-final.log",
+        "logs/prod-deploy.log",
+        "logs/prod-digest-audit.txt",
+        "logs/prod-observe-10m-final.txt",
+        "logs/prod-prepare-job.txt",
+        "logs/prod-prepare-sample.txt",
+        "logs/prod-push-final.log",
+        "logs/prod-push.log",
+        "logs/prod-quality-sample.txt",
+        "logs/prod-runtime-final.txt",
+        "logs/prod-t1-failed.txt",
+        "logs/prod-t1-final.txt",
+        "logs/prod-t2-detail.txt",
+        "logs/prod-t2-result.txt",
+        "release/R35_ARTIFACT_SHA256SUMS.txt",
+        "release/R35_BUILD_MANIFEST.json",
+        "release/R35_RELEASE_IDENTITY.json"
+      ]
+    },
+    "ui_zip": {
+      "entries": 35,
+      "bad_member": null,
+      "names": [
+        "README.md",
+        "UI_INDEX.json",
+        "ui/r35-baseline-t1-preview-selected6-1440.png",
+        "ui/r35-local-crosspage-selected7-1440.png",
+        "ui/r35-local-fulltext-partial-1440.png",
+        "ui/r35-local-gap-preview-1440.png",
+        "ui/r35-local-image-fallback-1440.png",
+        "ui/r35-local-result-selected7-1440.png",
+        "ui/r35-local-result-selected7-390.png",
+        "ui/r35-local-selected-allrows-1440.png",
+        "ui/r35-local-selected-summarized-1440.png",
+        "ui/r35-mobile-grid-after-390.png",
+        "ui/r35-mobile-grid-after-bottom-390.png",
+        "ui/r35-mobile-grid-before-390.png",
+        "ui/r35-mobile-grid-return-390.png",
+        "ui/r35-mobile-grid-task-panel-390.png",
+        "ui/r35-mobile-grid-task-panel-expanded-390.png",
+        "ui/r35-mobile-prepare-new-390.png",
+        "ui/r35-prod-t1-failed-partial-1440.png",
+        "ui/r35-t1-final-preview-selected6-1440.png",
+        "ui/r35-t1-final-result-1440.png",
+        "ui/r35-t1-final-result-390.png",
+        "ui/r35-t1-preview-selected6-1440.png",
+        "ui/r35-t2-final-result-partial-1440.png",
+        "ui/r35-t2-final-result-partial-390.png",
+        "ui/r35-t2-gap-preview-1440.png",
+        "ui/r35-t2-gap-preview-390.png",
+        "ui/r35-t2-history-detail-1440.png",
+        "ui/r35-t2-history-detail-390.png",
+        "ui/r35-t2-history-detail-dark-390.png",
+        "ui/r35-t2-history-list-1440.png",
+        "ui/r35-t2-history-list-390.png",
+        "ui/r35-t2-preview-changed-1440.png",
+        "ui/r35-t2-preview-feed21-121-1440.png",
+        "ui/r35-t2-preview-feed21-124-1440.png"
+      ]
+    },
+    "json_valid": true
+  },
+  "code_diff_baseline_to_final": {
+    "commits": [
+      "4fc0095 R35: guard items-first digest prompt contract",
+      "4ef3a98 R35: require per-item summaries first in full digest prompt",
+      "996825b R35: keep selected results focused and expose all matched rows",
+      "2450abc R35: keep all matched rows in the digest workspace",
+      "cae6426 R35: preserve legacy validation order and isolate test config",
+      "c9428cb R35: strict digest scope, stable preview window and result workspace"
+    ],
+    "files": [
+      ".github/workflows/release-image.yml",
+      "CHANGELOG.md",
+      "apps/reader/ai_summary.py",
+      "apps/reader/context_processors.py",
+      "apps/reader/models.py",
+      "apps/reader/tests_r35.py",
+      "apps/reader/views/ai_digest.py",
+      "deploy/release.sh",
+      "locale/zh_Hans/LC_MESSAGES/djangojs.mo",
+      "locale/zh_Hans/LC_MESSAGES/djangojs.po",
+      "media/css/reader/modern.css",
+      "media/js/newsblur/reader/reader_ai_digest.js",
+      "media/js/newsblur/reader/reader_fulltext_jobs.js",
+      "newsblur_web/settings.py"
+    ],
+    "stat": " 14 files changed, 745 insertions(+), 82 deletions(-)",
+    "patch_sha256": "a933a0e9df273a4d6bea73603f29c2529670c0a14fe2370d47d3daa08037f01b"
+  },
+  "zips": {
+    "evidence": {
+      "path": "docs/reports/R35_EVIDENCE.zip",
+      "bytes": 249170,
+      "sha256": "074b8845761ac7f8982fc630b6e60bc1d444d49314d7cadcdde8a62643d7b9c4",
+      "entries": 32,
+      "bad_member": null
+    },
+    "ui": {
+      "path": "docs/reports/R35_UI_EVIDENCE.zip",
+      "bytes": 4026066,
+      "sha256": "82516c2e9e9a5d5314fe33e222536fa674d49bcdc4ed7f74ec88271dd9b4f018",
+      "entries": 35,
+      "bad_member": null
+    }
+  },
+  "ui_evidence": {
+    "count": 33,
+    "index_sha256": "064b8ad5b28c5ffbe82d21a67a4fe71fbf7e966def79be3f3724f6503992831c",
+    "local_fixture_count": 8,
+    "production_count": 25
+  },
+  "runtime_identity": {
+    "image": "rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "image_id": "sha256:f2025993f00a7f5aaae71406007c4ba9ed2a1a92df95d665898c9b0242902567",
+    "docker_inspect_id": "sha256:1f686033e630495a6bbcd2dda131d9ad9ea463ca5da207ba69ea20ab3d08b97e",
+    "archive_sha256": "6e6b72c1c4616205cdac3579826256e994947f1a809a196cb6ad59504c4b8826",
+    "archive_size_bytes": 520517697,
+    "static_manifest": "bfaad134b3444993d842cec157d02ba7da9503337a398f174a64556e1e404028",
+    "backup": {
+      "path": "/srv/backups/full-20261220-002617",
+      "verified": true,
+      "postgres_restore": "PASS",
+      "postgres_tables": 61,
+      "redis_keys": 3483,
+      "redis_rs_keys": 87,
+      "media_entries": 6651,
+      "media_size": "23M",
+      "restore_check_db": "newsblur_restore_check_20261220002629_2753988"
+    },
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "container": "healthy",
+      "app_version": "0.35.0",
+      "last_good_tag": "4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+      "previous_last_good_tag": "996825b89a2531f770dee6ec485859bf87059bac-ci-106"
+    }
+  },
+  "redaction_notes": [
+    "No API key, autologin secret, cookie, private feed URL, or raw private article body is included.",
+    "Production probe account was deleted; screenshots/logs contain only public articles and sanitized counts."
+  ],
+  "notes": [
+    "R35 real paid AI jobs 794/795/796 reached 3-job cap; 7 attempts/77,306 tokens; no T3; provider currency UNKNOWN.",
+    "T2 partial 40 missing items remains OPEN (R35-004); mobile grid first-click RSS preview remains OPEN (R35-005); generation peak NOT_MEASURED (R35-006).",
+    "Local fixtures are explicitly marked in UI_INDEX; production and local evidence are not mixed."
+  ],
+  "files_in_evidence_pack": [
+    "R35_DEVELOPMENT_REPORT.md",
+    "R35_SUMMARY.json",
+    "R35_FINDINGS.json",
+    "R35_DESIGN_SYSTEM.md",
+    "R35_PRODUCT_ACCEPTANCE.json",
+    "README.md",
+    "code/R35_CHANGED_FILES.txt",
+    "code/R35_CODE_DIFF.patch",
+    "code/R35_CODE_DIFF_STAT.txt",
+    "code/R35_COMMITS.txt",
+    "docs/CHANGELOG.md",
+    "docs/README.md",
+    "logs/prod-ai-config.txt",
+    "logs/prod-batch-summary.txt",
+    "logs/prod-cleanup.txt",
+    "logs/prod-deploy-final.log",
+    "logs/prod-deploy.log",
+    "logs/prod-digest-audit.txt",
+    "logs/prod-observe-10m-final.txt",
+    "logs/prod-prepare-job.txt",
+    "logs/prod-prepare-sample.txt",
+    "logs/prod-push-final.log",
+    "logs/prod-push.log",
+    "logs/prod-quality-sample.txt",
+    "logs/prod-runtime-final.txt",
+    "logs/prod-t1-failed.txt",
+    "logs/prod-t1-final.txt",
+    "logs/prod-t2-detail.txt",
+    "logs/prod-t2-result.txt",
+    "release/R35_ARTIFACT_SHA256SUMS.txt",
+    "release/R35_BUILD_MANIFEST.json",
+    "release/R35_RELEASE_IDENTITY.json"
+  ],
+  "files_in_ui_pack": [
+    "README.md",
+    "UI_INDEX.json",
+    "ui/r35-baseline-t1-preview-selected6-1440.png",
+    "ui/r35-local-crosspage-selected7-1440.png",
+    "ui/r35-local-fulltext-partial-1440.png",
+    "ui/r35-local-gap-preview-1440.png",
+    "ui/r35-local-image-fallback-1440.png",
+    "ui/r35-local-result-selected7-1440.png",
+    "ui/r35-local-result-selected7-390.png",
+    "ui/r35-local-selected-allrows-1440.png",
+    "ui/r35-local-selected-summarized-1440.png",
+    "ui/r35-mobile-grid-after-390.png",
+    "ui/r35-mobile-grid-after-bottom-390.png",
+    "ui/r35-mobile-grid-before-390.png",
+    "ui/r35-mobile-grid-return-390.png",
+    "ui/r35-mobile-grid-task-panel-390.png",
+    "ui/r35-mobile-grid-task-panel-expanded-390.png",
+    "ui/r35-mobile-prepare-new-390.png",
+    "ui/r35-prod-t1-failed-partial-1440.png",
+    "ui/r35-t1-final-preview-selected6-1440.png",
+    "ui/r35-t1-final-result-1440.png",
+    "ui/r35-t1-final-result-390.png",
+    "ui/r35-t1-preview-selected6-1440.png",
+    "ui/r35-t2-final-result-partial-1440.png",
+    "ui/r35-t2-final-result-partial-390.png",
+    "ui/r35-t2-gap-preview-1440.png",
+    "ui/r35-t2-gap-preview-390.png",
+    "ui/r35-t2-history-detail-1440.png",
+    "ui/r35-t2-history-detail-390.png",
+    "ui/r35-t2-history-detail-dark-390.png",
+    "ui/r35-t2-history-list-1440.png",
+    "ui/r35-t2-history-list-390.png",
+    "ui/r35-t2-preview-changed-1440.png",
+    "ui/r35-t2-preview-feed21-121-1440.png",
+    "ui/r35-t2-preview-feed21-124-1440.png"
+  ],
+  "cleanup": {
+    "deleted_account": "r35probe (pk57)",
+    "probe_absent": true,
+    "autologin_file_deleted": "/tmp/r35prod_url",
+    "saved_fulltexts_kept": [
+      "1:4d8bcf"
+    ],
+    "final_db": {
+      "users": 2,
+      "feeds": 44,
+      "stories": 5236,
+      "subscriptions": 37,
+      "starred": 10,
+      "digests": 33,
+      "ai_provider_attempts": 552,
+      "ai_tokens": 4406260,
+      "probe_absent": true
+    }
+  }
+}

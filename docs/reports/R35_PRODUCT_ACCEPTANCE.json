@@ -1,0 +1,525 @@
+{
+  "round": "R35",
+  "generated_at_utc": "2026-12-19T17:08:00Z",
+  "runtime_sha": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+  "release_version": "0.35.0",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.35.0",
+  "environment": {
+    "production": "https://newsblur.uhi.site (Host header); image rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107; APP_VERSION 0.35.0; backup /srv/backups/full-20261220-002617; restore PASS",
+    "production_test_identity": "isolated ordinary account r35probe pk57, is_staff=False, zh-Hans, feeds 1 and 21; removed after verification; no real user/private data changed",
+    "local": "isolated test stack rssnews_test-* on 127.0.0.1:8091; fixture r35local pk2, feeds 1 (100) and 2 (30), 130 stories; local mock digests/partial/failed image fixtures; no production data",
+    "ai_provider": "effective model auto/deepseek-v4.1-flash, base https://speedtest.uhi.site/v1, max_tokens 8000, max_input_chars 60000; API key present (not recorded); currency balance UNKNOWN"
+  },
+  "gates": [
+    {
+      "gate_id": "A-01",
+      "requirement": "真实所选 5-7 篇、跨页/两源的结果工作区与真实摘要",
+      "role": "isolated_normal_user",
+      "environment": "production",
+      "data_kind": "real_public",
+      "entry": "/digest -> 预览 -> 生成 -> 结果",
+      "production_action": "feed 1+21、24h、跨第 1/2 页勾选 6 篇（3 Ars + 3 V2EX）并生成；检查顶部覆盖行、Articles 标签、主题/文章切换",
+      "viewport": "1440x900; 390x844",
+      "time_utc": "2026-12-19T16:30Z–16:32Z",
+      "before": "旧结果只有概括统计，不能逐项看到全部匹配/所选/已发/有效/缺口",
+      "after": "顶部显示 原匹配 134 · 当前范围 6 · 预计发送 6 · 已生成 6 · 缺口 0；6/6 valid；所选 6 篇摘要可见，全部匹配仍可查",
+      "evidence": [
+        "r35-evidence/ui/r35-t1-final-preview-selected6-1440.png",
+        "r35-evidence/ui/r35-t1-final-result-1440.png",
+        "r35-evidence/ui/r35-t1-final-result-390.png",
+        "r35-evidence/logs/prod-digest-audit.txt"
+      ],
+      "status": "PASS"
+    },
+    {
+      "gate_id": "A-02",
+      "requirement": "真实 24h 100-130 篇标准深度摘要覆盖（不得虚报全部成功）",
+      "role": "isolated_normal_user",
+      "environment": "production",
+      "data_kind": "real_public",
+      "entry": "/digest feed21 单源 -> 24h 标准",
+      "production_action": "预览 124 匹配/108 可读/16 无正文，生成后等待 worker 并逐批检查 manifest 与 coverage",
+      "viewport": "1440x900; 390x844",
+      "time_utc": "2026-12-19T16:36Z–16:40Z",
+      "before": "单源 24h 124 匹配；没有完整覆盖行与批级缺口",
+      "after": "任务 796 partial：F124/R108/E108/P108/S108/V68/M40；18 主题；缺口 40 保留在结果和 history；未伪报 124/124",
+      "evidence": [
+        "r35-evidence/ui/r35-t2-final-result-partial-1440.png",
+        "r35-evidence/ui/r35-t2-final-result-partial-390.png",
+        "r35-evidence/logs/prod-digest-audit.txt",
+        "r35-evidence/logs/prod-t2-detail.txt"
+      ],
+      "status": "PARTIAL",
+      "reason": "batch index0 structured:false, returned_ids:[], 40 missing; attempts 557-560 all ok; no budget for paid retry"
+    },
+    {
+      "gate_id": "A-03",
+      "requirement": "缺口/partial 可解释且可仅预览补全；T3 付费可选且受预算上限限制",
+      "role": "isolated_normal_user",
+      "environment": "production",
+      "data_kind": "real_public",
+      "entry": "历史详情/结果缺口按钮",
+      "production_action": "点击 仅预览遗漏（40 篇）；检查仅预览状态、coverage 与账本不变化；未发起付费 T3",
+      "viewport": "1440x900; 390x844",
+      "time_utc": "2026-12-19T16:40Z–16:42Z",
+      "before": "缺口没有单独补全入口，容易把 partial 当作成功",
+      "after": "gap preview 显示 selected 40 / readable 40 / input 5567 tokens / total 13567，matched 124；页面写 仅预览，未调用 AI；ledger 保持 552/4,406,260；T3 NOT_RUN（3 个用户任务已满）",
+      "evidence": [
+        "r35-evidence/ui/r35-t2-gap-preview-1440.png",
+        "r35-evidence/ui/r35-t2-gap-preview-390.png",
+        "r35-evidence/logs/prod-cleanup.txt",
+        "r35-evidence/logs/prod-digest-audit.txt"
+      ],
+      "status": "PASS_PREVIEW_ONLY",
+      "reason": "paid T3 not run by design; cap reached after jobs 794/795/796"
+    },
+    {
+      "gate_id": "B-01",
+      "requirement": "范围、估算、发送清单、账本一致；非法 scope fail-closed",
+      "role": "normal_user_and_test_runner",
+      "environment": "local+production",
+      "data_kind": "mock_fixture+real_public",
+      "entry": "摘要 range controls / API / tests",
+      "production_action": "本地 7 篇跨页；生产所选 6 篇；检查 invalid scope、空/非字符串/冲突/>500、feed_ids、预算队列和 ledger",
+      "viewport": "1440x900; 390x844",
+      "time_utc": "2026-12-19T23:20Z–2026-12-20T00:42Z",
+      "before": "非法范围可能回退 all 或截断到 500；生成与预览窗口可漂移；所选 feed_ids 不完整",
+      "after": "显式非法范围在任务/provider 前 invalid_scope；所选 6 跨页只发送 6；R35 tests 8/8、R34+css 23/23；预览 token 过期 fail-closed；账本 7 attempts/77,306 tokens 可追溯",
+      "evidence": [
+        "r35-evidence/ui/r35-local-crosspage-selected7-1440.png",
+        "r35-evidence/ui/r35-local-gap-preview-1440.png",
+        "r35-evidence/logs/prod-digest-audit.txt"
+      ],
+      "status": "PASS"
+    },
+    {
+      "gate_id": "C-01",
+      "requirement": "坏图降级、partial/已有缓存语义、生产 390 网格完整阅读",
+      "role": "isolated_normal_user+local_fixture",
+      "environment": "local+production",
+      "data_kind": "real_public+mock_fixture",
+      "entry": "reader split/grid; fulltext task panel; images",
+      "production_action": "生产 390 网格已保存 1:153fb1 通过缓存任务打开全文；本地坏图与 blocked fixture 验证 fallback/partial；检查 alt、loading、scroll",
+      "viewport": "390x844 (1440 local)",
+      "time_utc": "2026-12-19T16:45Z–16:55Z",
+      "before": "网格首开 RSS 预览；坏图无中文降级；partial/已有缓存文案混杂",
+      "after": "缓存任务面板显示 已保存 1 篇/已缓存/2156 字 8 段；打开后标题/1900 字 8 段/图片 1152x648，滚动 1398/2193/795 到底并可返回 122 卡片；本地坏图显示 图片加载失败/重试图片，partial 显示 部分完成 2/2 · 已阻止 2 篇",
+      "evidence": [
+        "r35-evidence/ui/r35-mobile-grid-task-panel-expanded-390.png",
+        "r35-evidence/ui/r35-mobile-grid-after-390.png",
+        "r35-evidence/ui/r35-mobile-grid-after-bottom-390.png",
+        "r35-evidence/ui/r35-mobile-grid-return-390.png",
+        "r35-evidence/ui/r35-local-image-fallback-1440.png",
+        "r35-evidence/ui/r35-local-fulltext-partial-1440.png"
+      ],
+      "status": "PASS",
+      "reason": "R35-005 UX open: grid initial click shows RSS preview until task panel open action"
+    },
+    {
+      "gate_id": "C-02",
+      "requirement": "历史/键盘/暗色/资源与队列观测",
+      "role": "isolated_normal_user+operator",
+      "environment": "production",
+      "data_kind": "real_public",
+      "entry": "/digest history, Tab, dark, prepare/fulltext, API",
+      "production_action": "打开历史 3 行和详情、TAB、暗色采样；准备真实 fulltext 1:4d8bcf；采集 prepare 120 点与 10 分钟正常资源",
+      "viewport": "390x844; 1440x900",
+      "time_utc": "2026-12-19T16:40Z–17:05Z",
+      "before": "缺少真实历史/缺口详情、键盘与资源证据；峰值未分开记录",
+      "after": "历史 390 docW 390，详情滚动可达；Tab 焦点到复制按钮；dark 截图；prepare queue 5.1ms/worker 466.1ms，准备时点 19.85% CPU/368.4MiB；10min 正常采样已记录；T1/T2 生成峰值未独立采样",
+      "evidence": [
+        "r35-evidence/ui/r35-t2-history-list-1440.png",
+        "r35-evidence/ui/r35-t2-history-detail-1440.png",
+        "r35-evidence/ui/r35-t2-history-detail-dark-390.png",
+        "r35-evidence/logs/prod-prepare-sample.txt",
+        "r35-evidence/logs/prod-observe-10m-final.txt"
+      ],
+      "status": "PARTIAL",
+      "reason": "R35-006 generation peak not measured; 200% zoom remains NOT_VERIFIED"
+    }
+  ],
+  "operations": [
+    {
+      "id": "R35-OP-01",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:00Z–16:12Z",
+      "role": "isolated_normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public",
+      "entry": "/digest",
+      "action": "T1 所选 6 预览并生成（首轮）",
+      "observed": "job 794 partial：F136 V0 M6；主题 6；attempt 554 total 5824；items_missing",
+      "evidence": "r35-evidence/ui/r35-prod-t1-failed-partial-1440.png",
+      "result": "FAIL_PARTIAL",
+      "reason": "模型未返回 items"
+    },
+    {
+      "id": "R35-OP-02",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:30Z",
+      "role": "isolated_normal_user",
+      "viewport": "1440x900",
+      "data_kind": "real_public",
+      "entry": "/digest",
+      "action": "T1 prompt 修复后重新预览所选 6 并生成",
+      "observed": "6/6 摘要、6 主题；F134 E6 S6 V6 M0；job 795 done；attempt 556 total 6003",
+      "evidence": "r35-evidence/ui/r35-t1-final-result-1440.png",
+      "result": "PASS"
+    },
+    {
+      "id": "R35-OP-03",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:32Z–16:39Z",
+      "role": "isolated_normal_user",
+      "viewport": "1440x900; 390x844",
+      "data_kind": "real_public",
+      "entry": "/digest; 历史",
+      "action": "T2 首次 preview_changed；重新预览并生成 24h feed21",
+      "observed": "首次零 task/零 attempt；重试 job 796 partial F124 V68 M40；batch0 40 缺失；18 主题；58,922 tokens",
+      "evidence": "r35-evidence/ui/r35-t2-final-result-partial-1440.png; r35-evidence/ui/r35-t2-preview-changed-1440.png",
+      "result": "PARTIAL"
+    },
+    {
+      "id": "R35-OP-04",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:40Z",
+      "role": "isolated_normal_user",
+      "viewport": "1440x900; 390x844",
+      "data_kind": "real_public",
+      "entry": "历史详情缺口按钮",
+      "action": "仅预览遗漏（40 篇）",
+      "observed": "仅预览 40 可读、input 5567 total 13567；无 AI 调用；ledger 552/4,406,260 不变",
+      "evidence": "r35-evidence/ui/r35-t2-gap-preview-390.png",
+      "result": "PASS"
+    },
+    {
+      "id": "R35-OP-05",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:47Z–16:54Z",
+      "role": "isolated_normal_user",
+      "viewport": "390x844",
+      "data_kind": "real_public",
+      "entry": "/folder/everything 网格 -> 1:153fb1",
+      "action": "网格打开已保存文章，任务面板展开并点击阅读器打开；滚动到底并关闭",
+      "observed": "首开 RSS 714 字；缓存任务 已保存1篇/已缓存/2156字8段；打开后 1900字8段/图片1152x648；scroll 1398/2193/795；返回 122 卡片",
+      "evidence": "r35-evidence/ui/r35-mobile-grid-return-390.png",
+      "result": "PASS_WITH_OPEN_UX"
+    },
+    {
+      "id": "R35-OP-06",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:54:44Z",
+      "role": "isolated_normal_user",
+      "viewport": "390x844",
+      "data_kind": "real_public",
+      "entry": "真实新全文准备 1:4d8bcf",
+      "action": "启动免费全文抓取 prepare job",
+      "observed": "job OOUhMq47v7AjWSho queue 5.1ms worker 466.1ms total 471.2ms；2438字5段1图；panel 新增1",
+      "evidence": "r35-evidence/ui/r35-mobile-prepare-new-390.png; r35-evidence/logs/prod-prepare-job.txt",
+      "result": "PASS"
+    },
+    {
+      "id": "R35-OP-07",
+      "environment": "local",
+      "time_utc": "2026-12-19T23:20Z–23:49Z",
+      "role": "isolated_local_user",
+      "viewport": "1440x900; 390x844",
+      "data_kind": "mock_fixture",
+      "entry": "local /digest and reader",
+      "action": "跨页选 7、缺口 preview、partial 任务、坏图、dedupe/rows",
+      "observed": "本地 mock 生成 7 篇；gap preview 130 匹配且零 AI；partial 2/2 阻止；图片失败中文降级；覆盖截图",
+      "evidence": "r35-evidence/ui/r35-local-result-selected7-1440.png; r35-evidence/ui/r35-local-image-fallback-1440.png",
+      "result": "PASS"
+    },
+    {
+      "id": "R35-OP-08",
+      "environment": "production",
+      "time_utc": "2026-12-19T16:55Z–17:05Z",
+      "role": "operator",
+      "viewport": "n/a",
+      "data_kind": "real_public",
+      "entry": "final cleanup and observation",
+      "action": "删除 r35probe，保留公开全文与账本，采集资源",
+      "observed": "users 2/feeds44/stories5236/subs37/digests33/attempts552/tokens4406260；r35probe absent；health 200",
+      "evidence": "r35-evidence/logs/prod-cleanup.txt",
+      "result": "PASS"
+    }
+  ],
+  "api_checks": [
+    {
+      "check": "strict scope rejects explicit invalid and conflict",
+      "result": "PASS",
+      "evidence": "apps.reader.tests_r35 8/8; invalid_scope before provider attempt"
+    },
+    {
+      "check": "selected hashes dedupe/sort, <=500; empty/nonstring/conflict rejected",
+      "result": "PASS"
+    },
+    {
+      "check": "preview snapshot window anchors generation; old client scope restored from snapshot",
+      "result": "PASS",
+      "evidence": "test_old_client_without_scope_uses_selected_preview_after_clock_moves"
+    },
+    {
+      "check": "all matched rows retained for selected result; scope_total/eligible/not_requested consistent",
+      "result": "PASS",
+      "evidence": "local 7 selected, all 130 rows; production T2 all rows and gap"
+    },
+    {
+      "check": "feed_ids stores all window feeds for gap retry",
+      "result": "PASS",
+      "evidence": "R35-002; local 130 match gap preview; production T2 matched 124"
+    },
+    {
+      "check": "gap preview does not call provider or alter ledger",
+      "result": "PASS",
+      "evidence": "ledger 552/4,406,260 after gap preview"
+    },
+    {
+      "check": "partial/blocked/cached labels do not masquerade as success",
+      "result": "PASS",
+      "evidence": "r35-t2-final-result-partial; r35-local-fulltext-partial; task labels"
+    },
+    {
+      "check": "img failure fallback and article alt",
+      "result": "PASS",
+      "evidence": "r35-local-image-fallback-1440; production mobile alt 文章图片 natural 1152x648"
+    }
+  ],
+  "db_checks": [
+    {
+      "check": "R35 ledger final 552 attempts / 4,406,260 tokens",
+      "result": "PASS",
+      "evidence": "prod-digest-audit.txt"
+    },
+    {
+      "check": "R35 delta 7 attempts / 77,306 tokens from 545/4,328,954",
+      "result": "PASS",
+      "evidence": "prod-digest-audit.txt"
+    },
+    {
+      "check": "final digest count 33 after probe cleanup; test digests 794-796 were probe-owned and removed with it",
+      "result": "PASS",
+      "evidence": "prod-cleanup.txt"
+    },
+    {
+      "check": "production probe absent; users 2; subscriptions 37; starred 10; stories 5236",
+      "result": "PASS",
+      "evidence": "prod-cleanup.txt"
+    }
+  ],
+  "real_ai_tests": [
+    {
+      "run": "T1-first",
+      "job": 794,
+      "attempt": 554,
+      "environment": "production",
+      "feeds": [
+        1,
+        21
+      ],
+      "window": "24h",
+      "mode": "standard/auto",
+      "coverage": {
+        "F": 136,
+        "R": 121,
+        "E": 6,
+        "P": 6,
+        "S": 6,
+        "V": 0,
+        "M": 6,
+        "themes": 6,
+        "content_missing": 15
+      },
+      "tokens": 5824,
+      "status": "FAIL_PARTIAL",
+      "cause": "items_missing/map_items_missing"
+    },
+    {
+      "run": "T1-diagnostic",
+      "job": null,
+      "attempt": 555,
+      "environment": "production",
+      "feeds": [
+        1,
+        21
+      ],
+      "window": "24h",
+      "mode": "manual diagnostic",
+      "coverage": {
+        "returned_items": 6,
+        "valid": 6
+      },
+      "tokens": 6557,
+      "status": "PASS_DIAGNOSTIC",
+      "note": "manual category; not a user-initiated job"
+    },
+    {
+      "run": "T1-final",
+      "job": 795,
+      "attempt": 556,
+      "environment": "production",
+      "feeds": [
+        1,
+        21
+      ],
+      "window": "24h",
+      "mode": "standard/auto",
+      "coverage": {
+        "F": 134,
+        "R": 119,
+        "E": 6,
+        "P": 6,
+        "S": 6,
+        "V": 6,
+        "M": 0,
+        "themes": 6,
+        "content_missing": 15
+      },
+      "tokens": 6003,
+      "status": "PASS"
+    },
+    {
+      "run": "T2-first",
+      "job": null,
+      "attempt": null,
+      "environment": "production",
+      "feeds": [
+        21
+      ],
+      "window": "24h",
+      "mode": "standard/auto",
+      "coverage": {
+        "preview_F": 121,
+        "preview_R": 106
+      },
+      "tokens": 0,
+      "status": "FAIL_CLOSED",
+      "cause": "preview_changed after feed refresh inserted 3 stories (2 readable) inside fixed window"
+    },
+    {
+      "run": "T2-retry",
+      "job": 796,
+      "attempts": [
+        557,
+        558,
+        559,
+        560
+      ],
+      "environment": "production",
+      "feeds": [
+        21
+      ],
+      "window": "24h",
+      "mode": "standard/auto",
+      "coverage": {
+        "F": 124,
+        "R": 108,
+        "E": 108,
+        "P": 108,
+        "S": 108,
+        "V": 68,
+        "M": 40,
+        "themes": 18,
+        "content_missing": 16
+      },
+      "tokens": 58922,
+      "status": "PARTIAL",
+      "cause": "batch index0 structured:false/returned_ids:[]/40 missing; batch1 40/40, batch2 28/28"
+    },
+    {
+      "run": "T3",
+      "job": null,
+      "attempt": null,
+      "environment": "production",
+      "feeds": null,
+      "window": null,
+      "mode": null,
+      "tokens": 0,
+      "status": "NOT_RUN",
+      "reason": "3 user-initiated jobs cap reached (794,795,796); no budget/concurrency increase"
+    }
+  ],
+  "quality_samples": {
+    "t1_valid": 6,
+    "t1_total": 6,
+    "t2_valid": 68,
+    "t2_total": 108,
+    "sampled_t1": 6,
+    "sampled_t2": 6,
+    "sample_file": "r35-evidence/logs/prod-quality-sample.txt",
+    "notes": "Chinese summaries match source/item; no private data or secrets in evidence"
+  },
+  "budget": {
+    "baseline_attempts": 545,
+    "baseline_tokens": 4328954,
+    "final_attempts": 552,
+    "final_tokens": 4406260,
+    "delta_attempts": 7,
+    "delta_tokens": 77306,
+    "user_jobs": 3,
+    "max_user_jobs": 3,
+    "attempt_cap": 20,
+    "token_cap": 200000,
+    "planning_usd_cap": 5,
+    "currency_spend": "UNKNOWN",
+    "provider_balance": "UNKNOWN",
+    "global_budget_or_concurrency_changed": false
+  },
+  "tests": {
+    "focused": "apps.reader.tests_r35 8/8; tests_r34+tests_css 23/23 previously; CI 50509552644: 1199 Django tests 162.568s + deploy 28 tests 9.414s + compose 20s",
+    "ci_run": "50509552644",
+    "image_workflow": "50510084922"
+  },
+  "release_build": {
+    "commit": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+    "version": "0.35.0",
+    "image": "rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "image_id": "sha256:f2025993f00a7f5aaae71406007c4ba9ed2a1a92df95d665898c9b0242902567",
+    "archive_sha256": "6e6b72c1c4616205cdac3579826256e994947f1a809a196cb6ad59504c4b8826",
+    "static_manifest": "bfaad134b3444993d842cec157d02ba7da9503337a398f174a64556e1e404028",
+    "tree": "42d2188f2ef59de9b7c122eace8501833904af29",
+    "backup": "/srv/backups/full-20261220-002617",
+    "health": "live/ready/worker 200"
+  },
+  "observation_10m": {
+    "file": "r35-evidence/logs/prod-observe-10m-final.txt",
+    "samples": 20,
+    "window": "2026-12-19T16:55:27Z–17:05:30Z (10m03s)",
+    "web_cpu_normal_range_pct": [
+      0.25,
+      0.6
+    ],
+    "web_cpu_raw_max_pct": 74.92,
+    "raw_max_note": "16:58:39Z spike coincided with operator manage.py audit commands; excluded from business-load interpretation",
+    "web_mem_range_mib": [
+      368.4,
+      373.0
+    ],
+    "host_mem_used_max_mib": 3224,
+    "host_avail_min_mib": 2707,
+    "disk_used_range_mb": [
+      55702,
+      55713
+    ],
+    "disk_avail_min_mb": 39371,
+    "disk_pct_max": 59,
+    "health_probe": "301 without Host header; deploy health checks with Host returned 200",
+    "prepare_file": "r35-evidence/logs/prod-prepare-sample.txt",
+    "prepare_samples": 120,
+    "prepare_job_time": "19.85% CPU / 368.4 MiB at 16:54:44Z",
+    "prepare_note": "Admin audit command spikes excluded (101.01% CPU at 16:57:00Z, 447.2 MiB at 16:56:47Z); generation peak NOT_MEASURED"
+  },
+  "redaction_notes": [
+    "No API key, autologin secret, private feed URL, cookie or raw article body is included in docs/evidence; public article UI screenshots only.",
+    "Production probe deleted before evidence commit; logs contain counts and sanitized fields only."
+  ],
+  "known_gaps": [
+    "R35-004 T2 40 missing items stay OPEN; no paid retry",
+    "R35-005 mobile grid first click shows RSS preview (OPEN UX)",
+    "R35-006 generation peak not independently sampled (PARTIAL)",
+    "200% zoom NOT_VERIFIED (R34-013 PARTIAL)",
+    "R34-015 external auth/private source BLOCKED_CONFIG",
+    "provider invoice/currency UNKNOWN"
+  ]
+}

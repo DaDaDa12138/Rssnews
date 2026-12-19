@@ -109,6 +109,7 @@ class FeedHealthFilterTests(TestCase):
                                                  {"feed_id": self.ok.pk}).content)
         self.assertEqual(result["code"], 1)
         self.assertEqual(result["rss_state"], "valid")
+        self.assertEqual(result["http_status"], 200)
         self.assertEqual(result["rss_items"], 1)
         self.assertTrue(result["reachable"])
         self.assertEqual(feed_diagnostics.load_probe(self.ok.pk)["state"], "valid")

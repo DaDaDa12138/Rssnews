@@ -419,6 +419,7 @@ def run_digest(digest_id):
                 groups, label, key, refresh=bool(options.get("refresh")),
                 depth=options.get("depth"),
                 full=digest_mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST),
+                parent_id=digest.parent_id,
             ):
                 if cancelled.is_set():
                     flush_delta()

@@ -3975,6 +3975,24 @@ class AIProviderAttempt(models.Model):
     usage_source = models.CharField(max_length=16, default="unknown")
     may_have_billed = models.BooleanField(default=True)
     error = models.CharField(max_length=255, blank=True, default="")
+    semantic_status = models.CharField(max_length=24, blank=True, default="")
+    structured = models.BooleanField(null=True, blank=True)
+    returned_count = models.PositiveIntegerField(null=True, blank=True)
+    invalid_count = models.PositiveIntegerField(default=0)
+    missing_count = models.PositiveIntegerField(default=0)
+    finish_reason = models.CharField(max_length=32, blank=True, default="")
+    parent_id = models.PositiveIntegerField(null=True, blank=True, db_index=True)
+    stage = models.CharField(max_length=24, blank=True, default="", db_index=True)
+    batch_id = models.CharField(max_length=64, blank=True, default="")
+    prompt_version = models.CharField(max_length=32, blank=True, default="")
+    planned_count = models.PositiveIntegerField(null=True, blank=True)
+    sent_count = models.PositiveIntegerField(null=True, blank=True)
+    planned_ids_hash = models.CharField(max_length=40, blank=True, default="")
+    sent_ids_hash = models.CharField(max_length=40, blank=True, default="")
+    input_chars = models.PositiveIntegerField(null=True, blank=True)
+    output_chars = models.PositiveIntegerField(null=True, blank=True)
+    error_class = models.CharField(max_length=48, blank=True, default="")
+    reasoning_tokens = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "reader_aiproviderattempt"
@@ -3997,6 +4015,13 @@ class AIDigest(models.Model):
     """
 
     user = models.ForeignKey(User, related_name="ai_digests", on_delete=models.CASCADE)
+    # A repair is a child job that merges only newly verified rows into its
+    # parent. It is kept for audit, never listed as a second digest history row.
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="repairs"
+    )
+    revision = models.PositiveIntegerField(default=1)
+    repair_key = models.CharField(max_length=80, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     window_hours = models.IntegerField(default=24)
     since = models.DateTimeField(null=True, blank=True)
@@ -4032,6 +4057,13 @@ class AIDigest(models.Model):
         db_table = "reader_aidigest"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["user", "-created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["parent", "repair_key"],
+                condition=Q(parent__isnull=False) & ~Q(repair_key=""),
+                name="reader_aidigest_unique_repair",
+            ),
+        ]
 
     def summary_dict(self):
         opts = self.options or {}
@@ -4055,6 +4087,10 @@ class AIDigest(models.Model):
         items = opts.get("items") if schema >= 2 and isinstance(opts.get("items"), list) else []
         return {
             "id": self.pk,
+            "parent_id": self.parent_id,
+            "revision": self.revision,
+            "repair": opts.get("repair") or {},
+            "repairs": opts.get("repairs") or [],
             "created_at": self.created_at.isoformat(),
             "window_hours": self.window_hours,
             "feed_count": len(self.feed_ids or []),

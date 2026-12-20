@@ -36,6 +36,11 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.active_result_id = null;
     this.history_result = null;
     this.history_digest_id = null;
+    this.repair_parent_id = null;
+    this.repair_parent = null;
+    this.repair_child_id = null;
+    this.repair_poll_timer = null;
+    this.repair_polling = null;
     this.preview_payload = null;
     this.preview_items = [];
     this.preview_items_page = 1;
@@ -371,7 +376,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             state[key] = collapsed;
             $doc.data('item-collapsed', state);
         });
-        this.$el.on('click', '.NB-digest-regenerate', function () { self.preview(); });
+        this.$el.on('click', '.NB-digest-regenerate', function () { self.clear_repair(); self.preview(); });
         this.$el.on('click', '.NB-digest-latest', function () {
             self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
             self.$latest.addClass('NB-hidden');
@@ -770,15 +775,36 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     update_primary: function () {
         if (!this.$generate) return;
         var ids = this.selected_ids();
+        var repairing = !!this.repair_parent_id;
+        var repair_count = 0;
+        if (repairing) {
+            var content = (this.preview_payload && this.preview_payload.content) || {};
+            repair_count = content.readable || (this.preview_payload && this.preview_payload.total) || 0;
+        }
         if (this.loading) {
             this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
         } else if (this.previewing) {
             this.$generate.prop('disabled', true).text(gettext('Previewing…'));
         } else if (this.preview_token && this.preview_ready) {
-            this.$generate.prop('disabled', !ids.length).text(gettext('Generate this brief'));
+            this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
+                ? interpolate(gettext('Repair %(count)s missing summaries'), { count: repair_count }, true)
+                : gettext('Generate this brief'));
         } else {
-            this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
+            this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
+                ? gettext('Preview missing articles')
+                : gettext('Preview selection'));
         }
+    },
+
+    clear_repair: function () {
+        this.repair_parent_id = null;
+        this.repair_parent = null;
+        this.repair_child_id = null;
+        if (this.repair_poll_timer) {
+            clearTimeout(this.repair_poll_timer);
+            this.repair_poll_timer = null;
+        }
+        this.repair_polling = null;
     },
 
     parse_server_time: function (value) {
@@ -930,7 +956,166 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     // = Generate =
     // ============
 
+    generate_repair: function (refresh) {
+        var self = this;
+        var parent_id = this.repair_parent_id;
+        if (!parent_id || this.loading) return;
+        if (!this.preview_token || !this.preview_ready) {
+            this.preview();
+            return;
+        }
+        if (this.preview_expired()) {
+            this.invalidate_preview();
+            this.show_preview_error(gettext('Preview expired. Preview the repair again.'));
+            return;
+        }
+        var preview_token = this.preview_token;
+        var idempotency_key = 'repair:' + parent_id + ':' + preview_token;
+        var content = (this.preview_payload && this.preview_payload.content) || {};
+        this.run_feed_count = (this.preview_payload && this.preview_payload.feed_count) || 0;
+        this.run_story_count = content.readable || (this.preview_payload && this.preview_payload.total) || 0;
+        this.run_window_hours = (this.preview_payload && this.preview_payload.window_hours) || this.hours;
+        this.run = {
+            feed_count: this.run_feed_count,
+            story_count: this.run_story_count,
+            window_hours: this.run_window_hours,
+            depth: this.depth || 'standard',
+            mode_label: gettext('Repair missing summaries'),
+            language: this.language || '',
+            started_at: Date.now()
+        };
+        this.loading = true;
+        this.cancelling = false;
+        this.cancel_requested = false;
+        this.active_result = null;
+        this.active_result_id = null;
+        this.repair_child_id = null;
+        this.result = null;
+        this.$el.addClass('NB-digest-running').removeClass('NB-digest-config-open');
+        this.update_run_meta();
+        this.$intro.addClass('NB-hidden');
+        this.$preview.addClass('NB-hidden');
+        this.$active_view.removeClass('NB-hidden');
+        this.update_primary();
+        this.$status.removeClass('NB-error').text(gettext('Queuing the repair job…'));
+        this.$result.empty().append($.make('div', { className: 'NB-loading' }));
+        this.invalidate_preview();
+        this.update_primary();
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({
+                repair_parent_id: parent_id,
+                preview_token: preview_token,
+                idempotency_key: idempotency_key,
+                refresh: !!refresh
+            }),
+            success: function (payload) {
+                if (!self.loading || self.repair_parent_id !== parent_id) return;
+                if (!payload || payload.code !== 1) {
+                    self.finish_generate();
+                    self.show_error(payload && payload.message, payload && payload.retry_after, payload);
+                    return;
+                }
+                self.repair_parent_id = payload.parent_id || parent_id;
+                self.repair_child_id = payload.digest_id;
+                self.digest_id = payload.digest_id;
+                if (payload.status === 'done') {
+                    self.load_repaired_parent(self.repair_parent_id);
+                    return;
+                }
+                if (payload.status === 'error' || payload.status === 'cancelled') {
+                    self.finish_generate();
+                    self.show_error(payload.message || gettext('The repair did not finish.'));
+                    return;
+                }
+                self.poll_repair_digest(payload.digest_id, self.repair_parent_id, 0);
+            },
+            error: function () {
+                if (!self.loading || self.repair_parent_id !== parent_id) return;
+                self.finish_generate();
+                self.show_error(gettext('The repair could not be generated.'));
+            }
+        });
+    },
+
+    poll_repair_digest: function (child_id, parent_id, failures) {
+        var self = this;
+        if (!this.loading || this.repair_child_id !== child_id) return;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', child_id),
+            type: 'GET',
+            dataType: 'json',
+            success: function (payload) {
+                if (!self.loading || self.repair_child_id !== child_id) return;
+                var digest = payload && payload.digest;
+                if (!digest) {
+                    self.finish_generate();
+                    self.show_error(payload && payload.message);
+                    return;
+                }
+                if (digest.status === 'error' || (digest.status === 'cancelled' && digest.status)) {
+                    self.finish_generate();
+                    self.show_error(digest.error || gettext('The repair did not finish.'));
+                    return;
+                }
+                if (digest.status === 'done') {
+                    self.load_repaired_parent(parent_id);
+                    return;
+                }
+                self.show_progress(digest);
+                self.repair_poll_timer = setTimeout(function () {
+                    self.poll_repair_digest(child_id, parent_id, failures);
+                }, 1500);
+            },
+            error: function () {
+                if (!self.loading || self.repair_child_id !== child_id) return;
+                if ((failures || 0) < 3) {
+                    self.repair_poll_timer = setTimeout(function () {
+                        self.poll_repair_digest(child_id, parent_id, (failures || 0) + 1);
+                    }, 2500);
+                    return;
+                }
+                self.finish_generate();
+                self.show_error(gettext('Could not read the repair status.'));
+            }
+        });
+    },
+
+    load_repaired_parent: function (parent_id) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', parent_id),
+            type: 'GET',
+            dataType: 'json',
+            success: function (payload) {
+                if (!self.loading) return;
+                var digest = payload && payload.digest;
+                self.finish_generate();
+                if (!digest) {
+                    self.show_error(payload && payload.message || gettext('Could not reload the original digest.'));
+                    return;
+                }
+                self.clear_repair();
+                self.update_primary();
+                self.deliver_active_result(digest);
+            },
+            error: function () {
+                if (!self.loading) return;
+                self.finish_generate();
+                self.show_error(gettext('The repair finished; reload the original digest to see it.'));
+            }
+        });
+    },
+
     generate: function (refresh) {
+        if (this.repair_parent_id) {
+            this.generate_repair(refresh);
+            return;
+        }
         var ids = this.selected_ids();
         if (!ids.length || this.loading) return;
         if (!this.preview_token || !this.preview_ready) {
@@ -1110,19 +1295,35 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     preview: function () {
         var self = this;
-        var ids = this.preview_ids_override || this.selected_ids();
+        var repairing = !!this.repair_parent_id;
+        var ids = repairing ? [] : (this.preview_ids_override || this.selected_ids());
         this.preview_ids_override = null;
-        if (!ids.length || this.loading || this.previewing) return;
+        if ((!repairing && !ids.length) || this.loading || this.previewing) return;
         if (this.mode === 'history') this.set_mode('new');
         this.invalidate_preview();
         var epoch = this.preview_epoch;
         var key = this.config_key(ids);
         var until = this.preview_until || '';
         this.preview_until = '';
-        if (this.preview_scope === 'selected' && !_.keys(this.preview_scope_selected || {}).length) {
+        if (!repairing && this.preview_scope === 'selected' && !_.keys(this.preview_scope_selected || {}).length) {
             this.show_preview_error(gettext('Select at least one article for this digest.'));
             return;
         }
+        var request_body = repairing ? {
+            repair_parent_id: this.repair_parent_id
+        } : {
+            feed_ids: ids,
+            window_hours: this.hours,
+            until: until || undefined,
+            options: {
+                unread_only: false, per_feed: 0, max_stories: 0,
+                language: this.language || '', depth: this.depth || 'standard',
+                source_languages: this.source_languages || [],
+                scope: this.preview_scope || 'all',
+                selected_story_hashes: this.preview_scope === 'selected'
+                    ? _.keys(this.preview_scope_selected || {}) : []
+            }
+        };
         this.previewing = true;
         this.$el.removeClass('NB-digest-has-result');
         this.update_primary();
@@ -1137,22 +1338,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             contentType: 'application/json',
             dataType: 'json',
             headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
-            data: JSON.stringify({
-                feed_ids: ids,
-                window_hours: this.hours,
-                until: until || undefined,
-                options: {
-                    unread_only: false, per_feed: 0, max_stories: 0,
-                    language: this.language || '', depth: this.depth || 'standard',
-                    source_languages: this.source_languages || [],
-                    scope: this.preview_scope || 'all',
-                    selected_story_hashes: this.preview_scope === 'selected'
-                        ? _.keys(this.preview_scope_selected || {}) : []
-                }
-            }),
+            data: JSON.stringify(request_body),
             success: function (payload) {
                 if (epoch !== self.preview_epoch) return;
                 self.previewing = false;
+                if (payload && payload.code === 1 && payload.nothing_to_repair) {
+                    self.show_preview_error(payload.message || gettext('This digest is already complete.'));
+                    self.clear_repair();
+                    self.update_primary();
+                    return;
+                }
                 if (!payload || payload.code !== 1) {
                     self.update_primary();
                     if (payload && payload.state) {
@@ -1192,21 +1387,28 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     render_preview: function (payload) {
         var self = this;
+        var is_repair = !!(payload.repair || this.repair_parent_id);
         var state = payload.state || 'normal_multi';
         var $head = $.make('div', { className: 'NB-digest-preview-head' }, [
             $.make('div', {}, [
-                $.make('p', { className: 'NB-app-kicker' }, gettext('Preview')),
-                $.make('h2', {}, state === 'normal_multi'
-                    ? gettext('This is what the model would read')
-                    : gettext('This selection cannot make a brief'))
+                $.make('p', { className: 'NB-app-kicker' }, is_repair
+                    ? gettext('Repair preview')
+                    : gettext('Preview')),
+                $.make('h2', {}, is_repair
+                    ? gettext('Only missing summaries are sent')
+                    : (state === 'normal_multi'
+                        ? gettext('This is what the model would read')
+                        : gettext('This selection cannot make a brief')))
             ]),
-            $.make('span', { className: 'NB-digest-state NB-digest-state-' + state }, {
-                normal_multi: gettext('Ready'),
-                one_valid_story: gettext('Thin'),
-                no_new: gettext('No new stories'),
-                no_content: gettext('No readable text'),
-                title_only: gettext('Titles only')
-            }[state] || state)
+            $.make('span', { className: 'NB-digest-state NB-digest-state-' + state }, is_repair
+                ? gettext('Ready to repair')
+                : ({
+                    normal_multi: gettext('Ready'),
+                    one_valid_story: gettext('Thin'),
+                    no_new: gettext('No new stories'),
+                    no_content: gettext('No readable text'),
+                    title_only: gettext('Titles only')
+                }[state] || state))
         ]);
 
         var content = payload.content || {};
@@ -1216,7 +1418,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([
             [gettext('Mode'), this.depth_label()],
-            [gettext('Picked'), content.picked || payload.total || 0],
+            [is_repair ? gettext('Repair candidates') : gettext('Picked'), content.picked || payload.total || 0],
             [gettext('Readable'), content.readable || payload.total || 0],
             [gettext('Estimated to send'), content.sent || content.readable || payload.total || 0],
             [gettext('Skipped'), skipped],
@@ -1236,6 +1438,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_scope_all_count = scope_total;
         var selected_count = _.keys(this.preview_scope_selected || {}).length;
         this.$preview_scope_buttons = {};
+        if (is_repair) {
+            var parent_revision = payload.parent_revision != null ? payload.parent_revision : (payload.repair && payload.repair.parent_revision);
+            $body.append($.make('p', { className: 'NB-digest-repair-note' },
+                interpolate(gettext('Repair of digest #%(parent)s (revision %(revision)s). Only the %(count)s missing articles that still have readable text are sent; existing summaries are never recomputed, and themes are not regenerated.'),
+                    { parent: payload.parent_id || '—', revision: parent_revision != null ? parent_revision : '—',
+                      count: content.readable || content.sent || payload.total || 0 }, true)));
+        }
         var $scope = $.make('div', { className: 'NB-digest-scope' }, [
             $.make('span', { className: 'NB-digest-scope-label' }, gettext('Digest scope'))
         ]);
@@ -1255,7 +1464,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         $scope.append($.make('span', { className: 'NB-digest-scope-actions' }, [$scope_page, $scope_clear]));
         $scope.append($.make('span', { className: 'NB-digest-scope-note' },
             gettext('All matched uses every article in the window; selected uses only the checked articles. Digest scope is separate from the 10-article full-text limit.')));
-        $body.append($scope);
+        if (!is_repair) $body.append($scope);
         if (payload.preview_token) {
             this.build_preview_items_ui();
             $body.append(this.$preview_items);
@@ -1267,7 +1476,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     {planned: estimate.readable_stories || 0, chars: estimate.input_chars || 0,
                      calls: estimate.calls || 0}, true)),
                 $.make('ul', {}, [
-                    $.make('li', {}, interpolate(gettext('Matched: %(matched)s · readable: %(readable)s · planned for the model: %(planned)s'),
+                    $.make('li', {}, interpolate(is_repair ? gettext('Repair candidates: %(matched)s · readable: %(readable)s · planned for the model: %(planned)s') : gettext('Matched: %(matched)s · readable: %(readable)s · planned for the model: %(planned)s'),
                         {matched: content.window_matched || content.matched || 0,
                          readable: estimate.readable_stories || 0,
                          planned: estimate.selected_stories || 0}, true)),
@@ -1276,6 +1485,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     $.make('li', {}, interpolate(gettext('Plan: %(batches)s batch(es), %(calls)s call(s); input about %(input)s tokens, output cap up to %(output)s tokens per call'),
                         {batches: estimate.batches || 0, calls: estimate.calls || 0,
                          input: estimate.input_tokens || 0, output: estimate.max_output_tokens_per_call || 0}, true)),
+                    $.make('li', {}, interpolate(gettext('Plan breakdown: %(map)s map call(s), %(merge)s merge call(s), %(single)s single call(s); reasoning reserve %(reasoning)s tokens, about %(peritem)s output tokens/item'),
+                        {map: estimate.map_calls || 0, merge: estimate.merge_calls || 0,
+                         single: estimate.single_calls || 0, reasoning: estimate.reasoning_reserve_tokens || 0,
+                         peritem: estimate.per_item_output_tokens || 0}, true)),
                     $.make('li', {}, interpolate(gettext('Maximum estimate: about %(total)s tokens (input plus output caps)'),
                         {total: estimate.estimated_tokens || 0}, true)),
                     $.make('li', {}, gettext('This is an estimate based on the selected texts, real prompt builders and batch planner — not billed usage or a price. Cache hits, retries and merge-note truncation can change the actual total.'))
@@ -2387,6 +2600,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     finish_generate: function () {
         this.loading = false;
+        if (this.repair_poll_timer) {
+            clearTimeout(this.repair_poll_timer);
+            this.repair_poll_timer = null;
+        }
         this.stream_epoch += 1;
         this.cancelling = false;
         this.cancel_requested = false;
@@ -2493,6 +2710,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 interpolate(gettext('Gaps %(gaps)s'), { gaps: top_gaps }, true)
             ];
             if (payload.digest_mode === 'fast') top_parts.push(gettext('Fast sample'));
+            var repairs = payload.repairs || [];
+            var last_repair = repairs.length ? repairs[repairs.length - 1] : null;
+            if (last_repair && last_repair.added_ids && last_repair.added_ids.length) {
+                top_parts.push(interpolate(gettext('Repaired %(count)s'), {
+                    count: last_repair.added_ids.length
+                }, true));
+            }
             top_line = top_parts.join(' · ');
         }
         if (!is_history) {
@@ -2617,8 +2841,39 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }
             if (payload.digest_mode === 'fast') cov_parts.push(gettext('Fast mode'));
             if (payload.model) cov_parts.push(payload.model);
-            $doc.append($.make('div', { className: 'NB-digest-run-meta NB-digest-coverage-line' },
-                cov_parts.join(' · ')));
+            if (payload.repairs && payload.repairs.length) {
+                var repair_tokens = 0, repair_attempts = 0;
+                _.each(payload.repairs, function (repair) {
+                    repair_tokens += parseInt(repair.tokens || 0, 10) || 0;
+                    repair_attempts += parseInt(repair.provider_attempts || 0, 10) || 0;
+                });
+                cov_parts.push(interpolate(gettext('Repair calls %(attempts)s · %(tokens)s tokens'), {
+                    attempts: repair_attempts, tokens: repair_tokens
+                }, true));
+            }
+            var $coverage_details = $.make('details', { className: 'NB-digest-coverage-details' }, [
+                $.make('summary', {}, gettext('Coverage details')),
+                $.make('div', { className: 'NB-digest-run-meta' }, cov_parts.join(' · '))
+            ]);
+            var plan_info = (payload.options && payload.options.plan) || null;
+            var audit_info = (payload.options && payload.options.input_audit) || null;
+            if (plan_info || audit_info) {
+                var plan_bits = [];
+                if (plan_info && plan_info.calls) {
+                    plan_bits.push(interpolate(gettext('Planned: %(map)s map + %(merge)s merge + %(single)s single, %(items)s items'),
+                        {map: plan_info.map_calls || 0, merge: plan_info.merge_calls || 0,
+                         single: plan_info.single_calls || 0, items: plan_info.planned_count || 0}, true));
+                }
+                if (audit_info && audit_info.sent_ids_hash) {
+                    plan_bits.push(interpolate(gettext('Actual sent IDs: %(count)s · hash %(hash)s'),
+                        {count: audit_info.sent_count || 0,
+                         hash: (audit_info.sent_ids_hash || '').slice(0, 12) || '—'}, true));
+                }
+                if (plan_bits.length) {
+                    $coverage_details.append($.make('div', { className: 'NB-digest-run-meta NB-digest-plan-actual' }, plan_bits.join(' · ')));
+                }
+            }
+            $doc.append($coverage_details);
         } else if (coverage) {
             var sent = coverage.sent || 0;
             var picked = coverage.picked || 0;
@@ -2647,7 +2902,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     }, gettext('View gaps')),
                     $.make('button', {
                         type: 'button', className: 'NB-digest-gap-preview'
-                    }, interpolate(gettext('Preview only the missing (%(count)s)'), { count: gap_items.length }, true))
+                    }, interpolate(gettext('Repair missing (%(count)s)'), { count: gap_items.length }, true))
                 ]));
             }
         }
@@ -2762,7 +3017,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (!is_legacy) this.draw_items($doc);
     },
 
-    item_status_label: function (status) {
+    item_status_label: function (status, item) {
+        if (item && item.repaired && status === 'summarized') return gettext('Repaired summary');
         return {
             summarized: gettext('Summarized'),
             not_requested: gettext('Not summarized'),
@@ -2785,22 +3041,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     preview_gap_retry: function () {
         var payload = this.mode === 'history' ? this.history_result : (this.active_result || this.result);
-        if (!payload || !payload.items) return;
+        if (!payload || !payload.items || !payload.id) return;
         var missing = _.filter(payload.items, function (item) {
             return item.status === 'missing' || item.status === 'failed';
         });
         if (!missing.length) return;
-        if (!payload.feed_ids || !payload.feed_ids.length) {
-            this.show_preview_error(gettext('Preview the original selection again before retrying gaps.'));
+        if (payload.status && payload.status !== 'done') {
+            this.show_preview_error(gettext('Wait for this digest to finish before repairing its gaps.'));
             return;
         }
-        var self = this;
-        this.preview_ids_override = payload.feed_ids.slice();
-        this.preview_scope = 'selected';
-        this.preview_scope_selected = {};
-        _.each(missing, function (item) {
-            if (item.story_hash) self.preview_scope_selected[item.story_hash] = true;
-        });
+        this.repair_parent_id = payload.id;
+        this.repair_parent = payload;
+        this.repair_child_id = null;
         this.hours = payload.window_hours || this.hours;
         this.preview_until = payload.until || '';
         if (payload.options) {
@@ -2920,7 +3172,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 });
                 $row.append($.make('div', { className: 'NB-digest-item-head' }, [
                     $title,
-                    $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status))
+                    $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status, item))
                 ]));
                 var meta = [];
                 if (item.feed_title) meta.push(item.feed_title);
@@ -2943,14 +3195,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 }
                 if (item.source_excerpt) {
                     var excerpt = String(item.source_excerpt);
-                    var preview = excerpt.length > 180 ? excerpt.slice(0, 180).trim() + '…' : excerpt;
-                    $row.append($.make('p', { className: 'NB-digest-item-source-preview' }, preview));
-                    if (excerpt.length > 180) {
-                        $row.append($.make('details', { className: 'NB-digest-item-source' }, [
-                            $.make('summary', {}, gettext('Full source excerpt')),
-                            $.make('p', {}, excerpt)
-                        ]));
-                    }
+                    $row.append($.make('details', { className: 'NB-digest-item-source' }, [
+                        $.make('summary', {}, interpolate(
+                            gettext('Source excerpt · %(count)s characters'),
+                            { count: excerpt.length }, true)),
+                        $.make('p', {}, excerpt)
+                    ]));
                 }
                 $body.append($row);
             });
@@ -3533,7 +3783,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 if (item.ai_summary) {
                     lines.push('   ' + gettext('AI summary') + ': ' + resolve(clean(item.ai_summary)));
                 } else {
-                    lines.push('   ' + self.item_status_label(item.status));
+                    lines.push('   ' + self.item_status_label(item.status, item));
                 }
                 if (item.source_excerpt) {
                     lines.push('   ' + gettext('Source excerpt') + ': ' + resolve(clean(item.source_excerpt)));

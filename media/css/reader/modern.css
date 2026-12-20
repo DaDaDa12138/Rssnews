@@ -7504,8 +7504,13 @@ body.NB-density-comfortable {
 
 .NB-digest-tools {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--nb-space-2);
     margin-bottom: var(--nb-space-4);
+}
+.NB-digest-tools > button {
+    white-space: nowrap;
 }
 
 /* One measured column: full-bleed lines made the digest read like a wall of text. */
@@ -12072,4 +12077,65 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
 @media (max-width: 620px) {
     .NB-digest-gap-actions button { min-height: 40px; }
     .NB-image-fallback { width: 100%; box-sizing: border-box; }
+}
+
+/* R36: compact coverage, repair preview and article workspace. The full
+   coverage maths stays available in a disclosure; it no longer takes a second
+   status line above every digest. */
+.NB-digest-coverage-details {
+    margin: 0 0 var(--nb-space-3);
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+.NB-digest-coverage-details > summary {
+    display: inline-block;
+    cursor: pointer;
+    color: var(--nb-accent);
+}
+.NB-digest-coverage-details > summary:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 2px;
+}
+.NB-digest-coverage-details[open] > summary { margin-bottom: 4px; }
+.NB-digest-coverage-details .NB-digest-run-meta { margin: 0; }
+.NB-digest-repair-note {
+    margin: 0 0 var(--nb-space-3);
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2, var(--nb-surface));
+    color: var(--nb-text);
+    font-size: var(--nb-fs-1);
+    line-height: 1.45;
+}
+.NB-digest-item-source > summary {
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+}
+.NB-digest-items-toolbar {
+    position: sticky;
+    top: -1px;
+    z-index: 2;
+    background: var(--nb-bg);
+    padding-top: 2px;
+    padding-bottom: 8px;
+}
+@media (max-width: 768px) {
+    .NB-digest-header { padding: 10px 12px; gap: 8px; }
+    .NB-digest-title { font-size: var(--nb-fs-4); }
+    .NB-digest-main { padding: 10px 12px 18px; }
+    .NB-digest-status { margin-bottom: 8px; line-height: 1.35; }
+    .NB-digest-coverage-details { margin-bottom: 8px; }
+    .NB-digest-item { padding: 10px; }
+    .NB-digest-items-toolbar { padding-bottom: 6px; }
+    .NB-digest-item-summary { line-height: 1.5; }
+    .NB-digest-item-source { margin-top: 6px; }
+}
+@media (max-width: 390px) {
+    .NB-digest-main { padding-left: 10px; padding-right: 10px; }
+    .NB-digest-tools { gap: 6px; }
+    .NB-digest-tools > button { padding: 5px 8px; }
+    .NB-digest-header { padding-left: 10px; padding-right: 10px; }
+    .NB-digest-coverage-details > summary,
+    .NB-digest-item-source > summary { min-height: 32px; display: inline-flex; align-items: center; }
 }

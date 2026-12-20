@@ -126,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
             ids = list(dict.fromkeys(re.findall(r"\[\[#([^\],]+)\]\]", prompt_text)))
         citation = " [[#%s]]" % ids[0] if ids else ""
         is_digest = ('"themes"' in prompt_text and '"overview"' in prompt_text) or (
-            '"items"' in prompt_text and '"notes"' in prompt_text)
+            '"items"' in prompt_text and '"notes"' in prompt_text) or (
+            '"items"' in prompt_text and 'one batch' in prompt_text)
         if is_digest:
             items = [{"id": story_id, "summary": "Mock summary for %s." % story_id} for story_id in ids]
             themes = []

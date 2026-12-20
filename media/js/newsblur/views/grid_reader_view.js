@@ -363,12 +363,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (!has_rss && has_full) {
             this.content_mode = 'fulltext';
             this.show_fulltext();
-        } else if (has_rss && NEWSBLUR.Preferences &&
-                   NEWSBLUR.Preferences.story_fulltext_preference === 'cached') {
+        } else {
             var cached = story.get('cached_fulltext') || {};
             if (has_full || cached.available) {
-                // Prefer a saved copy on open. cached_only=1 never contacts the
-                // publisher, so this is not an implicit fetch.
+                // A saved copy is real content: open it on the first grid click
+                // instead of making the reader press Full text or Refresh.
+                // show_cached_fulltext uses cached_only, so it never contacts the
+                // publisher; only an explicit Refresh starts a network fetch.
                 this.show_cached_fulltext();
             }
         }

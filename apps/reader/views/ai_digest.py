@@ -602,6 +602,9 @@ def _prepare_digest(request, payload, preview=False):
     if not isinstance(payload, dict):
         return dict(code=-1, message="malformed request body"), None
 
+    if payload.get("repair_parent_id") not in (None, ""):
+        return _prepare_repair_context(request, payload, preview=preview)
+
     requested = payload.get("feed_ids")
     if not isinstance(requested, list):
         return dict(code=-1, message="feed_ids is required"), None
@@ -786,7 +789,418 @@ def _prepare_digest(request, payload, preview=False):
         "content": content_counts,
         "state": state,
         "total": sum(len(group["stories"]) for group in groups),
+        "estimate": (snapshot.get("estimate") or {}) if (not preview and snapshot) else {},
     }
+
+
+def _repair_parent(request, payload):
+    """Return (parent, error) for an optional repair request."""
+    raw = payload.get("repair_parent_id") if isinstance(payload, dict) else None
+    if raw in (None, ""):
+        return None, None
+    if isinstance(raw, bool):
+        return None, dict(code=-1, error_code="invalid_repair_parent", message=_("That digest cannot be repaired."))
+    try:
+        parent_id = int(raw)
+    except (TypeError, ValueError):
+        return None, dict(code=-1, error_code="invalid_repair_parent", message=_("That digest cannot be repaired."))
+    parent = AIDigest.objects.filter(
+        pk=parent_id, user=request.user, input_kind="feed", parent__isnull=True,
+    ).first()
+    if parent is None:
+        return None, dict(code=-1, error_code="repair_parent_missing", message=_("That digest is not available."))
+    if parent.status != "done":
+        return None, dict(code=-1, error_code="repair_parent_not_done", message=_("Only a finished digest can be repaired."))
+    return parent, None
+
+
+def _repair_candidates(parent):
+    """Missing/failed rows from the original digest that can be retried."""
+    options = parent.options or {}
+    items = options.get("items") or []
+    candidates = []
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        story_hash = str(item.get("hash") or item.get("story_hash") or "")
+        if not story_hash or story_hash in seen:
+            continue
+        if item.get("status") in ("missing", "failed") and not str(item.get("ai_summary") or "").strip():
+            candidates.append(item)
+            seen.add(story_hash)
+    return candidates
+
+
+def _prepare_repair_context(request, payload, preview=False):
+    """Build a frozen, parent-aware context for repairing only missing items."""
+    if not preview and not ai_summary.is_configured():
+        return dict(code=-1, message=_("AI summaries are not configured")), None
+    parent, error = _repair_parent(request, payload)
+    if error:
+        return error, None
+    if parent is None:
+        return dict(code=-1, error_code="repair_parent_missing", message=_("That digest cannot be repaired.")), None
+    parent_options = dict(parent.options or {})
+    if (parent_options.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY) not in (
+        ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST,
+    ):
+        return dict(code=-1, error_code="repair_requires_structured", message=_("This digest has no per-article summary ledger to repair.")), None
+    candidates = _repair_candidates(parent)
+    if not candidates:
+        return dict(
+            code=1, nothing_to_repair=True, parent_id=parent.pk, parent_revision=parent.revision,
+            message=_("This digest is already complete."),
+        ), None
+
+    owned = set(_feed_ids_for_user(request.user))
+    parent_feeds = [int(feed_id) for feed_id in (parent.feed_ids or []) if feed_id in owned]
+    if not parent_feeds:
+        return dict(code=-1, error_code="repair_parent_missing", message=_("That digest has no accessible sources.")), None
+
+    candidate_hashes = []
+    for item in candidates:
+        story_hash = str(item.get("hash") or item.get("story_hash") or "")
+        if story_hash:
+            candidate_hashes.append(story_hash)
+    from apps.rss_feeds.models import Feed, MStory
+
+    stories = {
+        story.story_hash: story
+        for story in MStory.objects.filter(
+            story_hash__in=candidate_hashes, story_feed_id__in=parent_feeds,
+        )
+    }
+    titles = dict(Feed.objects.filter(pk__in=parent_feeds).values_list("pk", "feed_title"))
+    raw_by_feed = {}
+    readable_by_feed = {}
+    skipped = []
+    for item in candidates:
+        story_hash = str(item.get("hash") or item.get("story_hash") or "")
+        feed_id = item.get("feed_id")
+        if not isinstance(feed_id, int):
+            try:
+                feed_id = int(story_hash.split(":", 1)[0])
+            except (TypeError, ValueError):
+                feed_id = None
+        if feed_id not in parent_feeds:
+            skipped.append({"hash": story_hash, "title": item.get("title") or "", "reason": "feed_not_accessible"})
+            continue
+        story = stories.get(story_hash)
+        if story is None:
+            skipped.append({"hash": story_hash, "title": item.get("title") or "", "reason": "removed"})
+            continue
+        story_date = getattr(story, "story_date", None)
+        if story_date and parent.since and story_date < parent.since:
+            skipped.append({"hash": story_hash, "title": item.get("title") or "", "reason": "changed"})
+            continue
+        if story_date and parent.until and story_date > parent.until:
+            skipped.append({"hash": story_hash, "title": item.get("title") or "", "reason": "changed"})
+            continue
+        raw_by_feed.setdefault(feed_id, []).append(story)
+        _body, quality = ai_content.readable_body(story)
+        if quality == ai_content.OK and ai_content.is_title_only(story):
+            quality = ai_content.TITLE_ONLY
+        if quality != ai_content.OK:
+            skipped.append({"hash": story_hash, "title": item.get("title") or "", "reason": "content_missing"})
+            continue
+        readable_by_feed.setdefault(feed_id, []).append(story)
+
+    def make_groups(by_feed):
+        result = []
+        for feed_id in parent_feeds:
+            stories_for_feed = by_feed.get(feed_id) or []
+            if stories_for_feed:
+                result.append({
+                    "feed_id": feed_id,
+                    "title": titles.get(feed_id) or str(feed_id),
+                    "stories": stories_for_feed,
+                })
+        return result
+
+    raw_groups = make_groups(raw_by_feed)
+    groups = make_groups(readable_by_feed)
+    readable_hashes = {
+        getattr(story, "story_hash", "")
+        for group in groups for story in group["stories"]
+        if getattr(story, "story_hash", "")
+    }
+    all_rows = _coverage_rows(raw_groups)
+    for row in all_rows:
+        row["selected"] = row["hash"] in readable_hashes
+    if not groups:
+        return dict(
+            code=-1, error_code="no_readable_repair_candidates",
+            message=_("None of the missing articles still has readable text."),
+            skipped=skipped, parent_id=parent.pk, parent_revision=parent.revision,
+        ), None
+
+    options = dict(parent_options)
+    for key in (
+        "coverage_input", "items", "coverage", "input_audit", "sent", "citation_audit",
+        "partial", "partial_reasons", "finish_reason", "repair", "repairs", "initial_job",
+        "schema_version", "themes_refresh", "stream", "client_job_id", "fast_limit",
+    ):
+        options.pop(key, None)
+    options.update({
+        "scope": "selected",
+        "selected_story_hashes": sorted(readable_hashes),
+        "per_feed": 0,
+        "max_stories": 0,
+        "unread_only": False,
+        "refresh": bool(payload.get("refresh")),
+    })
+    options["repair"] = {
+        "parent_id": parent.pk,
+        "parent_revision": parent.revision,
+        "candidate_ids": sorted(readable_hashes),
+        "skipped": skipped,
+        "attempt": len(parent_options.get("repairs") or []) + 1,
+    }
+    coverage_input = {
+        "window_matched": len(all_rows),
+        "matched": len(all_rows),
+        "raw_window_total": len(all_rows),
+        "picked": len(all_rows),
+        "readable": len(readable_hashes),
+        "candidate_readable": len(readable_hashes),
+        "sampled": len(readable_hashes),
+        "selected": len(readable_hashes),
+        "rows": all_rows,
+        "all_rows": all_rows,
+        "scope": "selected",
+        "selected_requested": len(readable_hashes),
+    }
+    options["coverage_input"] = coverage_input
+    options["selected_requested"] = len(readable_hashes)
+    content_counts = {
+        "matched": len(all_rows), "window_matched": len(all_rows), "raw_window_total": len(all_rows),
+        "picked": len(all_rows), "readable": len(readable_hashes),
+        "candidate_readable": len(readable_hashes), "selected": len(readable_hashes),
+        "sent": len(readable_hashes), "scope": "selected",
+        "selected_requested": len(readable_hashes),
+        "no_content": len(skipped), "insufficient_text": 0, "title_only": 0,
+        "scan_truncated": False,
+    }
+    manifest = ai_inputs.from_groups(
+        "feed", request.user, groups, parent.since, parent.until,
+        filters={"hours": parent.window_hours, **options},
+    )
+    key_options = dict(options)
+    key_options["input_kind"] = "feed"
+    key_options["manifest"] = manifest["story_hashes"]
+    key_options["manifest_key"] = ai_inputs.manifest_key(manifest)
+    key_options.update(ai_summary.cache_identity())
+    key = ai_summary.digest_key(parent_feeds, parent.window_hours, None, None, key_options)
+    user_key = "%s:%s" % (request.user.pk, key)
+    ctx = {
+        "feed_ids": parent_feeds,
+        "since": parent.since,
+        "until": parent.until,
+        "hours": parent.window_hours,
+        "label": _window_label(parent.window_hours),
+        "options": options,
+        "refresh": bool(payload.get("refresh")),
+        "key": user_key,
+        "groups": groups,
+        "raw_groups": raw_groups,
+        "manifest": manifest,
+        "content": content_counts,
+        "state": ai_content.NORMAL_MULTI,
+        "no_content": len(skipped),
+        "total": len(readable_hashes),
+        "payload": payload,
+        "repair": options["repair"],
+        "parent": parent,
+        "parent_id": parent.pk,
+        "parent_revision": parent.revision,
+    }
+    if not preview:
+        snapshot, error = _load_preview_snapshot(request, payload)
+        if error:
+            return error, None
+        if snapshot.get("repair_parent_id") != parent.pk:
+            return dict(code=-1, error_code="preview_changed", preview_changed=True,
+                        message=_("That preview was for a different repair. Preview again.")), None
+        if snapshot.get("repair_revision") != parent.revision:
+            return dict(code=-1, error_code="parent_changed", preview_changed=True,
+                        message=_("The original digest changed. Preview the repair again.")), None
+        error = _validate_preview_token(request, payload, ctx, ai_inputs.manifest_key(manifest))
+        if error:
+            return error, None
+        ctx["estimate"] = snapshot.get("estimate") or {}
+    return None, ctx
+
+
+def _create_repair_digest(request, ctx):
+    """Idempotently create a child job that repairs one parent revision."""
+    parent = ctx["parent"]
+    repair = dict(ctx["repair"])
+    raw_key = ""
+    payload = ctx.get("payload") or {}
+    if isinstance(payload, dict):
+        raw_key = str(payload.get("idempotency_key") or "")
+    if raw_key and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", raw_key):
+        return dict(code=-1, error_code="invalid_idempotency_key", message=_("That retry key is not valid."))
+    if not raw_key:
+        raw_key = hashlib.sha256(
+            ("%s:%s:%s" % (parent.pk, parent.revision, ",".join(repair["candidate_ids"]))).encode("utf-8")
+        ).hexdigest()[:32]
+    existing = AIDigest.objects.filter(parent=parent, repair_key=raw_key).first()
+    if existing is not None:
+        return dict(
+            code=1, digest_id=existing.pk, parent_id=parent.pk, revision=parent.revision,
+            status=existing.status, reused=True,
+        )
+    from django.core.cache import cache
+
+    cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
+    if cooldown:
+        cooldown_key = "ai-digest-cooldown:%s" % request.user.pk
+        if not cache.add(cooldown_key, 1, cooldown):
+            ttl = cache.ttl(cooldown_key) if hasattr(cache, "ttl") else 20
+            return dict(code=-1, message="one digest at a time, try again shortly", retry_after=ttl or 20)
+    if not _ai_worker_enabled():
+        return _ai_worker_disabled_response(None)
+    config = ai_summary.get_config()
+    options = dict(ctx["options"])
+    if ctx.get("estimate"):
+        options["plan"] = dict(ctx["estimate"])
+    digest = AIDigest.objects.create(
+        user=request.user,
+        window_hours=parent.window_hours,
+        since=parent.since,
+        until=parent.until,
+        feed_ids=list(ctx["feed_ids"]),
+        options=options,
+        input_kind="feed",
+        input_manifest=ctx["manifest"],
+        story_count=ctx["total"],
+        model_name=config.model or "",
+        status="pending",
+        parent=parent,
+        revision=0,
+        repair_key=raw_key,
+    )
+    from apps.reader.tasks import TaskAIDigest
+
+    TaskAIDigest.delay(digest.pk)
+    return dict(
+        code=1, digest_id=digest.pk, parent_id=parent.pk, revision=parent.revision,
+        status="pending", repair=repair, reused=False,
+    )
+
+
+def _merge_repair_into_parent(digest):
+    """Merge only validated missing rows from a finished child into its parent."""
+    if not digest.parent_id:
+        return None
+    from apps.reader.models import AIProviderAttempt
+
+    with transaction.atomic():
+        parent = AIDigest.objects.select_for_update().filter(
+            pk=digest.parent_id, user_id=digest.user_id, parent__isnull=True,
+        ).first()
+        if parent is None:
+            return {"status": "parent_missing"}
+        options = dict(parent.options or {})
+        items = [dict(item) for item in (options.get("items") or []) if isinstance(item, dict)]
+        by_hash = {item.get("hash") or item.get("story_hash"): item for item in items}
+        child_options = dict(digest.options or {})
+        previous_merge = child_options.get("repair_merge") or {}
+        if previous_merge.get("status") in ("merged", "nothing_merged"):
+            return previous_merge
+        valid_before = sum(1 for item in items if item.get("status") == ai_summary.ITEM_STATUS_SUMMARIZED and str(item.get("ai_summary") or "").strip())
+        missing_before = sum(1 for item in items if item.get("status") == "missing")
+        failed_before = sum(1 for item in items if item.get("status") == "failed")
+        child_items = [item for item in (child_options.get("items") or []) if isinstance(item, dict)]
+        added, unchanged, rejected = [], [], []
+        for child_item in child_items:
+            story_hash = child_item.get("hash") or child_item.get("story_hash")
+            summary = str(child_item.get("ai_summary") or "").strip()
+            if not story_hash or not summary or child_item.get("status") != ai_summary.ITEM_STATUS_SUMMARIZED:
+                continue
+            parent_item = by_hash.get(story_hash)
+            if parent_item is None:
+                rejected.append(story_hash)
+                continue
+            if parent_item.get("status") == ai_summary.ITEM_STATUS_SUMMARIZED and str(parent_item.get("ai_summary") or "").strip():
+                unchanged.append(story_hash)
+                continue
+            if parent_item.get("status") not in ("missing", "failed"):
+                rejected.append(story_hash)
+                continue
+            parent_item.update({
+                "ai_summary": summary,
+                "status": ai_summary.ITEM_STATUS_SUMMARIZED,
+                "batch_id": child_item.get("batch_id") or "",
+                "content_state": child_item.get("content_state") or parent_item.get("content_state") or ai_content.OK,
+                "selected": parent_item.get("selected", True),
+                "repaired": True,
+                "repair_child_id": digest.pk,
+            })
+            added.append(story_hash)
+
+        coverage = dict(options.get("coverage") or {})
+        valid = sum(1 for item in items if item.get("status") == ai_summary.ITEM_STATUS_SUMMARIZED and str(item.get("ai_summary") or "").strip())
+        missing = sum(1 for item in items if item.get("status") == "missing")
+        failed = sum(1 for item in items if item.get("status") == "failed")
+        reasons = [reason for reason in (coverage.get("partial_reasons") or []) if reason not in ("items_missing", "map_items_missing", "map_batch_failed")]
+        if missing:
+            reasons.append("items_missing")
+        if failed:
+            reasons.append("map_batch_failed")
+        coverage.update({
+            "valid": valid, "missing": missing, "failed": failed,
+            "partial": bool(missing or failed or reasons),
+            "partial_reasons": reasons,
+        })
+        options["items"] = items
+        options["coverage"] = coverage
+        options["partial"] = bool(coverage["partial"])
+        input_audit = dict(options.get("input_audit") or {})
+        input_audit["partial_reasons"] = reasons
+        options["input_audit"] = input_audit
+        attempts = list(AIProviderAttempt.objects.filter(job_id=str(digest.pk)).values("total_tokens", "prompt_tokens", "completion_tokens", "status"))
+        repairs = list(options.get("repairs") or [])
+        entry = {
+            "child_id": digest.pk,
+            "attempt": (child_options.get("repair") or {}).get("attempt"),
+            "merged_at": timezone.now().isoformat(),
+            "added_ids": sorted(added),
+            "unchanged_ids": sorted(unchanged),
+            "rejected_ids": sorted(rejected),
+            "valid_before": valid_before,
+            "valid_after": valid,
+            "missing_before": missing_before,
+            "missing_after": missing,
+            "failed_before": failed_before,
+            "failed_after": failed,
+            "themes_refreshed": False,
+            "provider_attempts": len(attempts),
+            "tokens": sum(int(row.get("total_tokens") or 0) for row in attempts),
+        }
+        repairs.append(entry)
+        options["repairs"] = repairs
+        if added:
+            options["themes_refresh"] = {
+                "status": "not_refreshed",
+                "note": "Repair merged missing per-article summaries; themes remain from the original revision.",
+            }
+            options["themes_stale"] = True
+            parent.revision = int(parent.revision or 1) + 1
+            merge_status = "merged"
+        else:
+            merge_status = "nothing_merged"
+        # Persist the parent audit even when a repair produced no new rows. The
+        # revision only increments for an actual content change, so a no-op stays
+        # on the same revision and cannot invalidate an existing preview.
+        parent.options = options
+        parent.save(update_fields=["options", "revision"] if added else ["options"])
+        child_options["repair_merge"] = {"status": merge_status, "entry": entry}
+        digest.options = child_options
+        digest.save(update_fields=["options"])
+        return {"status": merge_status, "entry": entry}
 
 
 def _preview_estimate(ctx):
@@ -813,13 +1227,19 @@ def _preview_estimate(ctx):
     except Exception:
         readable_groups = groups
     readable_stories = sum(len(group.get("stories") or []) for group in readable_groups)
-    item_limit, char_limit = ai_summary._digest_batch_limits()
+    plan_meta = ai_summary._digest_batch_plan(readable_groups)
+    item_limit, char_limit = plan_meta["item_limit"], plan_meta["char_limit"]
     total_chars = sum(
         len(ai_summary._digest_item_line(story))
         for group in readable_groups for story in (group.get("stories") or [])
     )
     planned = ai_summary.plan_chunks(readable_groups) if readable_groups else []
     batches = sum(len(group.get("chunks") or []) for group in planned)
+    planned_hashes = sorted({
+        getattr(story, "story_hash", "") or ""
+        for group in readable_groups for story in (group.get("stories") or [])
+        if getattr(story, "story_hash", "")
+    })
     single_call = bool(readable_stories) and readable_stories <= item_limit and total_chars <= char_limit
     input_chars = 0
     input_tokens = 0
@@ -862,6 +1282,15 @@ def _preview_estimate(ctx):
         "input_budget_chars": max_input,
         "single_call": single_call,
         "batches": batches,
+        "map_calls": 0 if single_call else batches,
+        "merge_calls": 0 if single_call or not batches else 1,
+        "single_calls": 1 if single_call else 0,
+        "reasoning_reserve_tokens": plan_meta["reasoning_reserve_tokens"],
+        "envelope_reserve_tokens": plan_meta["envelope_reserve_tokens"],
+        "per_item_output_tokens": plan_meta["per_item_output_tokens"],
+        "planned_count": len(planned_hashes),
+        "planned_ids_hash": ai_summary._hash_ids(planned_hashes),
+        "prompt_version": ai_summary.DIGEST_PROMPT_VERSION,
         "calls": calls,
         "input_chars": input_chars,
         "input_tokens": input_tokens,
@@ -924,6 +1353,10 @@ def ai_digest_preview(request):
         "rows": list((ctx["options"].get("coverage_input") or {}).get("rows") or []),
         "estimate": estimate,
     }
+    if ctx.get("repair"):
+        snapshot["repair"] = ctx["repair"]
+        snapshot["repair_parent_id"] = ctx["parent_id"]
+        snapshot["repair_revision"] = ctx["parent_revision"]
     from django.core.cache import cache
     cache.set(_preview_cache_key(token), snapshot, PREVIEW_TTL)
     config = ai_summary.get_config()
@@ -960,6 +1393,9 @@ def ai_digest_preview(request):
         estimate=estimate,
         sample=sample,
         manifest_key=manifest_key,
+        repair=ctx.get("repair"),
+        parent_id=ctx.get("parent_id"),
+        parent_revision=ctx.get("parent_revision"),
         **_snapshot_summary(snapshot),
     )
 
@@ -1188,12 +1624,17 @@ def ai_digest(request):
     error, ctx = _prepare_digest(request, payload)
     if error:
         return error
+    if ctx.get("repair"):
+        return _create_repair_digest(request, ctx)
 
     config = ai_summary.get_config()
 
     # A window with thousands of stories would outlive the request, so it becomes a
     # background job and the page polls the same digest row for progress.
     background = ctx["total"] > SYNC_STORY_LIMIT
+    options = dict(ctx["options"])
+    if ctx.get("estimate"):
+        options["plan"] = dict(ctx["estimate"])
 
     digest = AIDigest.objects.create(
         user=request.user,
@@ -1201,7 +1642,7 @@ def ai_digest(request):
         since=ctx["since"],
         until=ctx["until"],
         feed_ids=list(ctx["feed_ids"]),
-        options=ctx["options"],
+        options=options,
         input_kind="feed",
         input_manifest=ctx["manifest"],
         story_count=ctx["total"],
@@ -1473,9 +1914,10 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
                 raise DigestCancelled()
             raise LeaseLost()
         digest.refresh_from_db()
-        from apps.reader import scheduling
+        if not digest.parent_id:
+            from apps.reader import scheduling
 
-        scheduling.on_digest_terminal(digest, "done")
+            scheduling.on_digest_terminal(digest, "done")
         return
     if digest.cancel_requested:
         raise DigestCancelled()
@@ -1488,9 +1930,10 @@ def _persist_digest(digest, overview, bullets, sections, story_count, owner=None
     digest.status = "done"
     digest.error = ""
     digest.save()
-    from apps.reader import scheduling
+    if not digest.parent_id:
+        from apps.reader import scheduling
 
-    scheduling.on_digest_terminal(digest, "done")
+        scheduling.on_digest_terminal(digest, "done")
 
 
 def _digest_language(digest):
@@ -1568,7 +2011,7 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
     if result is None:
         result = ai_summary.summarize_overview(
             groups, label, key, refresh=refresh, progress=progress,
-            depth=digest_options.get("depth"), full=full,
+            depth=digest_options.get("depth"), full=full, parent_id=digest.parent_id,
         )
     sections = build_sections(groups, result)
     items, coverage = _digest_items_and_coverage(groups, result, digest)
@@ -1611,12 +2054,24 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "items": items,
             "input_audit": {
                 "sent_ids": audit_sent_ids,
+                "sent_ids_hash": ai_summary._hash_ids(audit_sent_ids),
+                "sent_count": len(audit_sent_ids),
+                "plan": dict((digest.options or {}).get("plan") or {}),
                 "batch_results": result.get("batch_results") or [],
                 "partial_reasons": result.get("partial_reasons") or [],
                 "parse_failed": bool(result.get("parse_failed")),
             },
         },
     )
+    if digest.parent_id:
+        try:
+            _merge_repair_into_parent(digest)
+        except Exception:
+            logger.exception("R36 repair merge failed for digest %s", digest.pk)
+            child_options = dict(digest.options or {})
+            child_options["repair_merge"] = {"status": "merge_failed"}
+            digest.options = child_options
+            digest.save(update_fields=["options"])
 
     return dict(
         code=1,
@@ -1819,7 +2274,7 @@ def ai_digest_history(request):
         limit = 100
     limit = max(1, min(limit, 100))
     kind = (request.GET.get("kind") or "").strip()
-    rows = AIDigest.objects.filter(user=request.user)
+    rows = AIDigest.objects.filter(user=request.user, parent__isnull=True)
     if kind == "research":
         rows = rows.filter(input_kind="research")
     else:
@@ -2310,6 +2765,8 @@ def _create_stream_digest(request, ctx, client_job_id, fingerprint):
         "client_job_id": client_job_id,
         "coverage": ctx.get("content") or {},
     })
+    if ctx.get("estimate"):
+        options["plan"] = dict(ctx["estimate"])
     if client_job_id:
         options["client_job_fingerprint"] = fingerprint
     return AIDigest.objects.create(

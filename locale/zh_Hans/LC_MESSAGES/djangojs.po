@@ -11323,3 +11323,81 @@ msgstr "缺口 %(gaps)s"
 
 msgid "%(valid)s of %(scope)s in scope summarized"
 msgstr "范围内 %(scope)s 篇，已生成 %(valid)s 篇"
+
+msgid "Repair %(count)s missing summaries"
+msgstr "补齐 %(count)s 篇缺失摘要"
+
+msgid "Preview missing articles"
+msgstr "预览遗漏文章"
+
+msgid "Repair missing summaries"
+msgstr "补齐缺失摘要"
+
+msgid "Repair preview"
+msgstr "补齐预览"
+
+msgid "Only missing summaries are sent"
+msgstr "仅发送缺失摘要"
+
+msgid "Repair candidates"
+msgstr "补齐候选"
+
+msgid "Repair of digest #%(parent)s (revision %(revision)s). Only the %(count)s missing articles that still have readable text are sent; existing summaries are never recomputed, and themes are not regenerated."
+msgstr "补齐摘要 #%(parent)s（版本 %(revision)s）。仅发送仍可读的 %(count)s 篇缺失文章；已有摘要不会重新生成，主题也不会重算。"
+
+msgid "Repair candidates: %(matched)s · readable: %(readable)s · planned for the model: %(planned)s"
+msgstr "补齐候选：%(matched)s 篇 · 可读：%(readable)s 篇 · 计划发送：%(planned)s 篇"
+
+msgid "Repaired %(count)s"
+msgstr "已补齐 %(count)s 篇"
+
+msgid "Repair calls %(attempts)s · %(tokens)s tokens"
+msgstr "补齐调用 %(attempts)s 次 · %(tokens)s tokens"
+
+msgid "Repair missing (%(count)s)"
+msgstr "补齐遗漏（%(count)s 篇）"
+
+msgid "Repaired summary"
+msgstr "已补齐摘要"
+
+msgid "Preview expired. Preview the repair again."
+msgstr "预览已过期，请重新预览补齐。"
+
+msgid "Queuing the repair job…"
+msgstr "正在排队补齐任务…"
+
+msgid "Ready to repair"
+msgstr "可以补齐"
+
+msgid "The repair could not be generated."
+msgstr "补齐内容生成失败。"
+
+msgid "The repair did not finish."
+msgstr "补齐任务未完成。"
+
+msgid "The repair finished; reload the original digest to see it."
+msgstr "补齐已完成，请重新载入原摘要查看。"
+
+msgid "This digest is already complete."
+msgstr "摘要已完整，无需补齐。"
+
+msgid "Wait for this digest to finish before repairing its gaps."
+msgstr "请等摘要完成后再补齐遗漏。"
+
+msgid "Could not read the repair status."
+msgstr "无法读取补齐状态。"
+
+msgid "Could not reload the original digest."
+msgstr "无法重新载入原摘要。"
+
+msgid "Source excerpt · %(count)s characters"
+msgstr "原文摘录 · %(count)s 字符"
+
+msgid "Plan breakdown: %(map)s map call(s), %(merge)s merge call(s), %(single)s single call(s); reasoning reserve %(reasoning)s tokens, about %(peritem)s output tokens/item"
+msgstr "计划拆分：%(map)s 次映射调用、%(merge)s 次合并调用、%(single)s 次单次调用；推理预留 %(reasoning)s token，每篇摘要约 %(peritem)s token"
+
+msgid "Planned: %(map)s map + %(merge)s merge + %(single)s single, %(items)s items"
+msgstr "计划：%(map)s 次映射 + %(merge)s 次合并 + %(single)s 次单次，共 %(items)s 篇"
+
+msgid "Actual sent IDs: %(count)s · hash %(hash)s"
+msgstr "实际发送 ID：%(count)s · 哈希 %(hash)s"

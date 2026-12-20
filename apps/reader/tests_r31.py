@@ -227,7 +227,7 @@ class R31DigestTests(DigestBase):
         self.assertIn("cannot be combined", created["message"].lower())
 
     def test_cache_contract_is_v2_and_rejects_incomplete_entries(self):
-        self.assertTrue(ai_summary.DIGEST_PROMPT_VERSION.startswith("r31"))
+        self.assertTrue(ai_summary.DIGEST_PROMPT_VERSION.startswith("r36"))
         self.assertFalse(ai_summary._valid_cached_digest(None, True))
         self.assertFalse(ai_summary._valid_cached_digest({"overview": "x", "batch_results": []}, True))
         self.assertFalse(ai_summary._valid_cached_digest({

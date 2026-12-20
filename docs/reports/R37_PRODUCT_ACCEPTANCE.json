@@ -1,0 +1,352 @@
+{
+  "round": "R37",
+  "version": "0.37.0",
+  "evaluated_at_utc": "2026-12-20T07:25:00Z",
+  "runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+  "baseline_version": "0.36.0",
+  "baseline_runtime_commit": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b",
+  "overall_status": "PARTIAL",
+  "overall_reason": "A-LANG/B-ITEM/C-BUDGET/D-INPUT/E-READ pass on real production with local qualifiers; B-THEME theme-only update is local-only, F-UI and OPS have explicit evidence gaps; no natural T2/T3.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production paid/public evidence",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_NEEDED": "natural condition not triggered",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "NOT_VERIFIED": "not tested"
+  },
+  "gates": [
+    {
+      "id": "A-LANG",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "time": "2026-12-20T06:42Z",
+      "route": "/digest",
+      "action": "T1b job 801 map/merge + options.output_language; local concurrent bilingual tests",
+      "expected": "One frozen output language across map/merge/single/repair/theme, cache and history",
+      "actual": "Chinese source feed21 produced English output; 112 manifest items language audit warning 0/uncertain 35/consistent 77; map batches 20/20/20/20/18 and merge completed. Repair/theme language freeze covered by tests_r37 only.",
+      "evidence": [
+        "r37-evidence/logs/prod-t1b-manifest.json",
+        "r37-evidence/logs/prod-attempts.json",
+        "r37-evidence/screenshots/prod-r37-t1b-result-1440.png",
+        "apps/reader/tests_r37.py"
+      ],
+      "detail": "Output language frozen to English at preview and carried through all production map/merge calls; repair/theme stage not naturally triggered.",
+      "qualifier": "Repair/theme language subcheck is PASS_LOCAL, not PASS_REAL."
+    },
+    {
+      "id": "B-ITEM",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "time": "2026-12-20T06:29Z and 06:42Z",
+      "route": "/digest",
+      "action": "T1 job 800 partial result + T1b job 801 complete result; local parent repair tests",
+      "expected": "First run as complete as possible, real failure reasons, valid items persisted, parent only fills missing",
+      "actual": "Job 800 V60/M39 with items_missing/map_items_missing and attempt semantics; job 801 V98/M0. Parent repair lock/revision/idempotency and active-child busy covered by local tests_r36/tests_r37; no natural T2.",
+      "evidence": [
+        "r37-evidence/logs/prod-t1-original-800.json",
+        "r37-evidence/logs/prod-t1b-manifest.json",
+        "r37-evidence/logs/prod-attempts.json",
+        "apps/reader/tests_r36.py",
+        "apps/reader/tests_r37.py"
+      ],
+      "detail": "Valid items persisted and coverage readable; T1b clean run has no missing items.",
+      "qualifier": "No natural repair; parent repair concurrency/idempotency is local-only."
+    },
+    {
+      "id": "B-THEME",
+      "status": "PASS_LOCAL",
+      "environment": "mixed",
+      "data_kind": "real_paid+fixture",
+      "time": "2026-12-20T06:43Z and 07:00Z",
+      "route": "/digest themes",
+      "action": "Real T1b theme generation + local theme-only preview/update",
+      "expected": "Independent theme state; theme-only preview/update without re-running articles; citations and original hashes preserved",
+      "actual": "T1b themes 8, theme_cited_unique 37, themes_unreferenced 0, themes_status ok. Local preview made 0 provider calls; update preserved all 3 item hashes and revision; stale preview after summary mutation; failed theme kept old themes. No natural theme failure.",
+      "evidence": [
+        "r37-evidence/logs/prod-t1b-manifest.json",
+        "r37-evidence/screenshots/local-r37-theme-preview-390.png",
+        "r37-evidence/screenshots/local-r37-theme-success-390.png",
+        "apps/reader/tests_r37.py"
+      ],
+      "detail": "Real theme generation verified; theme-only update path verified locally only.",
+      "qualifier": "PASS_LOCAL; not claiming production theme-only repair."
+    },
+    {
+      "id": "C-BUDGET",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "time": "2026-12-20T06:42Z",
+      "route": "/digest preview + job 801",
+      "action": "Preview 0 attempts; job 801 6 attempts; campaign snapshot vs ledger; local cap denial tests",
+      "expected": "Preview 0 attempts; hard campaign admission; all paid attempts mapped; readable denial",
+      "actual": "Preview 0 provider calls; job 801 attempts 581–586 = 6, tokens 71,984; campaign snapshot 2/3 jobs, 12/20 attempts, 145,025/200,000 tokens. Job 800 exposed ContextVar undercount; fixed in d8bfaa4. Denial tests cover job/attempt/token caps with zero provider calls.",
+      "evidence": [
+        "r37-evidence/logs/prod-attempts.json",
+        "r37-evidence/logs/prod-ledger.json",
+        "r37-evidence/screenshots/prod-r37-t1b-preview-1440.png",
+        "apps/reader/tests_r37.py"
+      ],
+      "detail": "Campaign guard is per-user Redis Lua, fail-closed, scoped to AI_CAMPAIGN_USERS=60; no global provider/config change.",
+      "qualifier": "Cap not hit in production; denial paths local tests. R36-011 remains PARTIAL for global default off."
+    },
+    {
+      "id": "D-INPUT",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid+public_fulltext",
+      "time": "2026-12-20T06:42Z and 06:49Z",
+      "route": "/digest + E-READ",
+      "action": "T1b 98 stories; 12-item quality sample; Dune saved-fulltext excerpt",
+      "expected": "Standard input exceeds old 200-char prefix, includes representative middle/end, visible actual excerpt, no fulltext claim",
+      "actual": "T1b 98 stories, 105,733 characters, 6 calls; 12-item sample input_chars 80–800 with head_middle_tail for long items; summaries reflect middle/tail facts (Hollow SQLite/zstd/XChaCha20/Cloud modes; Gemini Helium SWE-sweep/Agents/GraphWalks; EchoVoice polish/auto-update/Intel Macs). Dune saved fulltext 2,617 chars → 792-char excerpt with head/middle/tail, truncated=True.",
+      "evidence": [
+        "r37-evidence/logs/prod-t1b-manifest.json",
+        "r37-evidence/logs/prod-t1b-quality-sample.txt",
+        "r37-evidence/logs/prod-eread-input-excerpt.txt",
+        "r37-evidence/screenshots/prod-r37-t1b-preview-1440.png"
+      ],
+      "detail": "0 saved-fulltext stories in T1b; Dune saved-fulltext sample verified independently without new paid job.",
+      "qualifier": "Model sees bounded excerpt, not full article."
+    },
+    {
+      "id": "E-READ",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_public",
+      "time": "2026-12-20T06:49Z–07:10Z",
+      "route": "/site/1/ars-technica + grid reader",
+      "action": "Prepare full text; read cached article; capture 390/1440 first/middle/end",
+      "expected": "Public structured long article cleaned, saved, cached read without publisher request, first/end readable",
+      "actual": "Dune article RSS 942 chars/5 paragraphs → saved 2,617 chars/6 paragraphs, quality score 2798, quality_better. Grid reader shows Saved full text · 6 paragraphs · 12/20/2026; Dune cached_only=1 request 200, no force=1; 390 bodyH 2710/client 795, 1440 bodyH 2345/client 645, first/middle/end captured.",
+      "evidence": [
+        "r37-evidence/logs/prod-eread.json",
+        "r37-evidence/logs/prod-eread-input-excerpt.txt",
+        "r37-evidence/screenshots/r37-eread-390-first.png",
+        "r37-evidence/screenshots/r37-eread-390-middle.png",
+        "r37-evidence/screenshots/r37-eread-390-end.png",
+        "r37-evidence/screenshots/r37-eread-1440-first.png",
+        "r37-evidence/screenshots/r37-eread-1440-middle.png",
+        "r37-evidence/screenshots/r37-eread-1440-end.png"
+      ],
+      "detail": "Cached grid reading verified; health panel shows saved quality/reason/time.",
+      "qualifier": "Inline cached-preference list request storm remains R37-001 (OPEN); grid overlay works."
+    },
+    {
+      "id": "F-UI",
+      "status": "PARTIAL",
+      "environment": "mixed",
+      "data_kind": "real_paid+fixture",
+      "time": "2026-12-20T07:00Z",
+      "route": "/digest, /site/1, feed health",
+      "action": "1440/390/320 screenshots, scroll, overflow, dark, image fallback, theme preview, health panel",
+      "expected": "First screens at 390/320/1440, both-channel completion, scrollable history, image failure explanation",
+      "actual": "No horizontal overflow at 1440/390/320; local history detail 320 scrollable; dark body bg rgb(20,26,36)/color rgb(238,242,248); local broken image fallback; theme preview/success; health panel retry. Natural bad image absent; production research history empty; 200% zoom not tested.",
+      "evidence": [
+        "r37-evidence/screenshots/local-r37-result-1440.png",
+        "r37-evidence/screenshots/local-r37-result-320.png",
+        "r37-evidence/screenshots/local-r37-image-failure-390.png",
+        "r37-evidence/screenshots/local-r37-dark-390.png",
+        "r37-evidence/screenshots/local-r37-theme-preview-390.png",
+        "r37-evidence/screenshots/local-r37-health-details-390.png",
+        "docs/reports/R37_FINDINGS.json#R37-006"
+      ],
+      "detail": "UI core verified; evidence gaps prevent PASS.",
+      "qualifier": "R37-006 PARTIAL; no natural bad image/non-empty production research history; 200% zoom not tested."
+    },
+    {
+      "id": "OPS",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "time": "2026-12-20T06:28Z–07:20Z",
+      "route": "release/deploy/health",
+      "action": "Tag/release/CI, runtime health, ledger, resource sampling, cleanup",
+      "expected": "Rollback-ready production update, CI/build/ledger/resource/cleanup evidence",
+      "actual": "Tag v0.37.0 at d8bfaa4; release published 07:20:07Z; CI 50592123573 success (1228 tests/243.681s + 28 deploy tests/13.573s); health live/ready/worker 200; backup 23M; migration 0039; ledger 578 attempts/4,686,734 tokens; accounts 60/61 removed; attempts preserved. Peak sampler covers job 800, not T1b; 10-min observation after T1b.",
+      "evidence": [
+        "r37-evidence/logs/prod-runtime.txt",
+        "r37-evidence/logs/prod-ledger.json",
+        "r37-evidence/logs/prod-peak-sample.txt",
+        "r37-evidence/logs/prod-observe-10m.txt",
+        "r37-evidence/logs/prod-cleanup.txt",
+        "r37-evidence/logs/prod-cleanup-eread.txt"
+      ],
+      "detail": "Deploy/tag/CI/ledger/cleanup pass; clean T1b peak resource evidence missing.",
+      "qualifier": "R37-005 PARTIAL."
+    }
+  ],
+  "runs": {
+    "t1_original": {
+      "job_id": 800,
+      "digest_id": 800,
+      "status": "done_partial",
+      "feed_id": 21,
+      "window": "24h",
+      "mode": "standard/full",
+      "output_language": "en",
+      "matched": 113,
+      "readable": 99,
+      "skipped": 14,
+      "sent": 99,
+      "valid": 60,
+      "missing": 39,
+      "themes": 8,
+      "attempts": [
+        575,
+        576,
+        577,
+        578,
+        579,
+        580
+      ],
+      "tokens": 73041,
+      "campaign_after": {
+        "jobs": 1,
+        "attempts": 1,
+        "tokens": 15096
+      },
+      "note": "ContextVar undercount; map 21:1 all_entries_invalid unknown20; map 21:4 invalid_json."
+    },
+    "t1_clean": {
+      "job_id": 801,
+      "digest_id": 801,
+      "status": "done",
+      "feed_id": 21,
+      "window": "24h",
+      "mode": "standard/full",
+      "output_language": "en",
+      "matched": 112,
+      "readable": 98,
+      "skipped": 14,
+      "sent": 98,
+      "valid": 98,
+      "missing": 0,
+      "themes": 8,
+      "theme_cited_unique": 37,
+      "themes_unreferenced": 0,
+      "themes_status": "ok",
+      "attempts": [
+        581,
+        582,
+        583,
+        584,
+        585,
+        586
+      ],
+      "tokens": 71984,
+      "campaign_after": {
+        "jobs": 2,
+        "attempts": 12,
+        "tokens": 145025
+      }
+    },
+    "t2": {
+      "status": "NOT_NEEDED",
+      "reason": "T1b had V98/M0, no missing/failed items."
+    },
+    "t3": {
+      "status": "NOT_NEEDED",
+      "reason": "T1b themes_status ok, no theme failure."
+    },
+    "ledger": {
+      "baseline": {
+        "digests": 33,
+        "attempts": 566,
+        "tokens": 4541709
+      },
+      "after_t1_original": {
+        "digests": 34,
+        "attempts": 572,
+        "tokens": 4614750
+      },
+      "after_t1b": {
+        "digests": 35,
+        "attempts": 578,
+        "tokens": 4686734
+      },
+      "after_cleanup": {
+        "digests": 33,
+        "attempts": 578,
+        "tokens": 4686734
+      },
+      "paid_delta": {
+        "jobs": 2,
+        "attempts": 12,
+        "tokens": 145025
+      },
+      "cap": {
+        "jobs": 3,
+        "attempts": 20,
+        "tokens": 200000
+      },
+      "remaining_after_t1b": {
+        "jobs": 1,
+        "attempts": 8,
+        "tokens": 54975
+      }
+    },
+    "eread": {
+      "story_hash": "1:4f524a",
+      "source": "Ars Technica",
+      "rss_chars": 942,
+      "rss_paragraphs": 5,
+      "saved_chars": 2617,
+      "saved_paragraphs": 6,
+      "quality_score": 2798,
+      "reason": "quality_better",
+      "fetched_at": "2026-12-20T06:49:35.194198Z",
+      "cached_request": "GET /rss_feeds/original_text?story_hash=1%3A4f524a&cached_only=1 -> 200",
+      "grid_status": "Saved full text · 6 paragraphs · 12/20/2026"
+    },
+    "resources": {
+      "peak": {
+        "samples": 150,
+        "window": "2026-12-20T06:28:48Z–~06:33Z",
+        "covers": "T1 job 800",
+        "web_cpu_max_pct": 23.89,
+        "web_cpu_at": "2026-12-20T06:30:01Z",
+        "web_mem_mib": 372.9,
+        "host_used_max_mb": 3693,
+        "host_avail_min_mb": 235,
+        "disk_avail_min_mb": 36853,
+        "disk_avail_pct": 62
+      },
+      "ten_minute": {
+        "samples": 20,
+        "window": "2026-12-20T06:44:59Z–06:55:18Z",
+        "web_cpu_max_pct": 7.29,
+        "postgres_cpu_max_pct": 2.11,
+        "redis_cpu_max_pct": 11.33,
+        "host_used_max_mb": 3620
+      }
+    },
+    "cleanup": {
+      "accounts_removed": [
+        60,
+        61
+      ],
+      "attempts_preserved": 578,
+      "tokens_preserved": 4686734,
+      "digests_after": 33
+    }
+  },
+  "release": {
+    "tag": "v0.37.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.37.0",
+    "published_at_utc": "2026-12-20T07:20:07Z",
+    "target_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+    "remote_tag_sha": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28"
+  },
+  "limitations": [
+    "B-THEME theme-only update is PASS_LOCAL; no natural theme failure.",
+    "No natural T2/T3; parent repair local-only.",
+    "R37-001 inline cached-fulltext request storm open.",
+    "F-UI gaps: natural bad image, non-empty production research history, 200% zoom.",
+    "R37-005 peak sampler did not cover T1b.",
+    "R36-011 remains PARTIAL: campaign cap only for configured users."
+  ]
+}

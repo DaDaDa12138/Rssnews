@@ -1,0 +1,259 @@
+{
+  "round": "R37",
+  "version": "0.37.0",
+  "generated_at_utc": "2026-12-20T07:25:00Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+  "runtime_tree": "45b2d1a558ee9cd37529214632eac656eaf12b72",
+  "baseline": {
+    "version": "0.36.0",
+    "runtime_commit": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b",
+    "image": "rssnews/web:4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b-ci-110",
+    "findings_count": 401,
+    "digests": 33,
+    "provider_attempts": 566,
+    "tokens": 4541709
+  },
+  "release": {
+    "tag": "v0.37.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.37.0",
+    "published_at_utc": "2026-12-20T07:20:07Z",
+    "target_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+    "remote_tag_sha": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+    "name": "v0.37.0 — 冻结语言、独立主题/逐篇状态与真实输入"
+  },
+  "image": {
+    "ref": "rssnews/web:d8bfaa4-20261220-1437",
+    "image_id": "sha256:5d1679cd8abe5387ca0eb29d4bec3021a1f7b953e98cc4cbba3bca0db659c456",
+    "staticfiles_manifest_sha256": "01d05b42194bdab1f3f5d65ec1221649ac4d9aa54fc003a4854737100b5bafaf",
+    "built_at_utc": "2026-12-20T06:38:10Z",
+    "workflow_commit": "1c38f25782083a3cf7f8ef2e24e40e178f3a1337",
+    "workflow_note": "release-image.yml default APP_VERSION fixed to 0.37.0 after runtime image built"
+  },
+  "ci": {
+    "run": "50592123573",
+    "status": "success",
+    "django_tests": 1228,
+    "django_seconds": 243.681,
+    "deploy_tests": 28,
+    "deploy_seconds": 13.573,
+    "head_sha": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261220-144015",
+    "size": "23M",
+    "note": "full backup before release; restore not re-run in R37"
+  },
+  "deploy": {
+    "image": "rssnews/web:d8bfaa4-20261220-1437",
+    "previous": "rssnews/web:2ef0a41-20261220-1421",
+    "migrations": [
+      "reader.0039_aiproviderattempt_semantic_detail"
+    ],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    },
+    "app_version": "0.37.0",
+    "container_id": "3a6ccfad785af381b4bbaba0edcd28f3f376cdeaeee96dc06157203c46b9804e",
+    "state_phase": "succeeded",
+    "deploy_stamp": "20261220-144015"
+  },
+  "campaign": {
+    "users": [
+      60
+    ],
+    "limits": {
+      "jobs": 3,
+      "attempts": 20,
+      "tokens": 200000,
+      "ttl": 604800
+    },
+    "snapshot_after_t1b": {
+      "jobs": 2,
+      "attempts": 12,
+      "tokens": 145025
+    },
+    "note": "Redis counters retained after account cleanup; scoped guard only, global default off"
+  },
+  "t1": {
+    "original": {
+      "job_id": 800,
+      "status": "done_partial",
+      "matched": 113,
+      "readable": 99,
+      "skipped": 14,
+      "sent": 99,
+      "valid": 60,
+      "missing": 39,
+      "themes": 8,
+      "attempts": [
+        575,
+        576,
+        577,
+        578,
+        579,
+        580
+      ],
+      "tokens": 73041,
+      "campaign_after": {
+        "jobs": 1,
+        "attempts": 1,
+        "tokens": 15096
+      }
+    },
+    "clean": {
+      "job_id": 801,
+      "status": "done",
+      "matched": 112,
+      "readable": 98,
+      "skipped": 14,
+      "sent": 98,
+      "valid": 98,
+      "missing": 0,
+      "themes": 8,
+      "theme_cited_unique": 37,
+      "themes_unreferenced": 0,
+      "themes_status": "ok",
+      "attempts": [
+        581,
+        582,
+        583,
+        584,
+        585,
+        586
+      ],
+      "tokens": 71984,
+      "campaign_after": {
+        "jobs": 2,
+        "attempts": 12,
+        "tokens": 145025
+      }
+    },
+    "t2": {
+      "status": "NOT_NEEDED"
+    },
+    "t3": {
+      "status": "NOT_NEEDED"
+    }
+  },
+  "ledger": {
+    "before": {
+      "digests": 33,
+      "attempts": 566,
+      "tokens": 4541709
+    },
+    "after_t1_original": {
+      "digests": 34,
+      "attempts": 572,
+      "tokens": 4614750
+    },
+    "after_t1b": {
+      "digests": 35,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "after_cleanup": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "paid_delta": {
+      "jobs": 2,
+      "attempts": 12,
+      "tokens": 145025
+    },
+    "cap": {
+      "jobs": 3,
+      "attempts": 20,
+      "tokens": 200000
+    },
+    "remaining_after_t1b": {
+      "jobs": 1,
+      "attempts": 8,
+      "tokens": 54975
+    }
+  },
+  "observation": {
+    "peak": {
+      "samples": 150,
+      "covers": "T1 job 800",
+      "web_cpu_max_pct": 23.89,
+      "web_mem_mib": 372.9,
+      "host_used_max_mb": 3693,
+      "host_avail_min_mb": 235,
+      "disk_avail_min_mb": 36853,
+      "disk_avail_pct": 62
+    },
+    "ten_minute": {
+      "samples": 20,
+      "window": "2026-12-20T06:44:59Z–06:55:18Z",
+      "web_cpu_max_pct": 7.29,
+      "postgres_cpu_max_pct": 2.11,
+      "redis_cpu_max_pct": 11.33,
+      "host_used_max_mb": 3620
+    },
+    "gap": "T1b job 801 not covered by peak sampler"
+  },
+  "eread": {
+    "story_hash": "1:4f524a",
+    "source": "Ars Technica",
+    "rss_chars": 942,
+    "saved_chars": 2617,
+    "saved_paragraphs": 6,
+    "quality_score": 2798,
+    "fetched_at": "2026-12-20T06:49:35.194198Z",
+    "cached_only": true,
+    "screenshots": [
+      "r37-eread-390-first.png",
+      "r37-eread-390-middle.png",
+      "r37-eread-390-end.png",
+      "r37-eread-1440-first.png",
+      "r37-eread-1440-middle.png",
+      "r37-eread-1440-end.png"
+    ]
+  },
+  "cleanup": {
+    "accounts_removed": [
+      {
+        "id": 60,
+        "username": "r37t1"
+      },
+      {
+        "id": 61,
+        "username": "r37eread"
+      }
+    ],
+    "attempts_preserved": 578,
+    "tokens_preserved": 4686734,
+    "digests_after": 33
+  },
+  "findings": {
+    "total": 407,
+    "r36_preserved": 401,
+    "r37_added": 6
+  },
+  "changes": {
+    "files": 24,
+    "insertions": 2116,
+    "deletions": 131,
+    "commits": [
+      "2ef0a41ce4b77e671336e07deff4b1cfba18ee58",
+      "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+      "1c38f25782083a3cf7f8ef2e24e40e178f3a1337"
+    ],
+    "runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+    "key_modules": [
+      "apps/reader/ai_language.py",
+      "apps/reader/ai_budget.py",
+      "apps/reader/ai_summary.py",
+      "apps/reader/digest_runner.py",
+      "apps/reader/views/ai_digest.py",
+      "apps/rss_feeds/text_importer.py",
+      "media/js/newsblur/reader/reader_ai_digest.js",
+      "media/js/newsblur/reader/reader_feed_health.js"
+    ]
+  },
+  "overall_status": "PARTIAL"
+}

@@ -79,7 +79,7 @@ class R29SourceLockTests(SimpleTestCase):
         calls = []
         results = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             first_in_provider.set()
             self.assertTrue(second_in_add.wait(5), "second request never reached the lock")
@@ -124,7 +124,7 @@ class R29SourceLockTests(SimpleTestCase):
         calls = []
         failures = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             first_in_provider.set()
             time.sleep(0.35)
@@ -160,7 +160,7 @@ class R29SourceLockTests(SimpleTestCase):
         key = "r29-failed-retry-%s" % time.time_ns()
         calls = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             raise ai_summary.AISummaryError(-1, "the provider stopped")
             yield  # pragma: no cover
@@ -189,7 +189,7 @@ class R29SourceLockTests(SimpleTestCase):
         results = []
         failures = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             first_in_provider.set()
             self.assertTrue(second_at_lock.wait(5), "duplicate refresh never reached the lock")
@@ -240,7 +240,7 @@ class R29SourceLockTests(SimpleTestCase):
         calls = []
         failures = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             first_in_provider.set()
             self.assertTrue(second_at_lock.wait(5), "duplicate refresh never reached the lock")
@@ -354,7 +354,7 @@ class R29GenerationLockTests(TransactionTestCase):
                 self.assertTrue(second_in_add.wait(8), "second request never reached the lock")
             return original_prepare(request, data)
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 
@@ -421,7 +421,7 @@ class R29GenerationLockTests(TransactionTestCase):
 
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 
@@ -441,7 +441,7 @@ class R29GenerationLockTests(TransactionTestCase):
     def test_same_client_job_with_different_settings_is_rejected(self):
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 
@@ -486,7 +486,7 @@ class R29GenerationLockTests(TransactionTestCase):
         )
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 
@@ -674,7 +674,7 @@ class R29CancelRaceTests(DigestBase):
                 return FilterProxy(queryset)
             return queryset
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             yield "• 政策：[[日本央行]] 先写出的一段"
             raise ai_summary.AISummaryError(-1, "the provider failed late")
 
@@ -701,7 +701,7 @@ class R29SourceCacheHitTests(SimpleTestCase):
         cache.set(cache_key, "cached detail", 60 * 60)
         calls = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "must not run"
 
@@ -721,7 +721,7 @@ class R29SourceCacheHitTests(SimpleTestCase):
         results = []
         errors = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             if len(calls) == 1:
                 yield "normal result"
@@ -788,7 +788,7 @@ class R29GenerationEdgeTests(TransactionTestCase):
         token = self._preview(self.clients[0])
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "must not run"
 
@@ -813,7 +813,7 @@ class R29GenerationEdgeTests(TransactionTestCase):
         )
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 
@@ -867,7 +867,7 @@ class R29SharedRedisIdempotencyTests(TransactionTestCase):
         errors = []
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             time.sleep(0.35)
             yield "• 政策：利率保持不变\n"
@@ -915,7 +915,7 @@ class R29SharedRedisSourceTests(SimpleTestCase):
         results = []
         errors = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             time.sleep(0.35)
             yield "shared redis detail"
@@ -956,7 +956,7 @@ class R29SourceOwnershipTests(SimpleTestCase):
         cache_key = "ai-digest:v1:source:%s" % key
         calls = []
 
-        def model(prompt, system=None, config=None, style="brief"):
+        def model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             cache.set(lock_key, "normal:new-owner", 300)
             yield "stale result"

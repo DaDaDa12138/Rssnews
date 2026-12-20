@@ -538,7 +538,7 @@ def _fast_groups(groups):
                 continue
             progressed = True
             story = queue.pop(0)
-            cost = len(ai_summary._digest_item_line(story))
+            cost = len(ai_summary._digest_item_line(story, snippet_chars=200))
             if used_stories >= FAST_MAX_STORIES or (used_stories and used_chars + cost > FAST_MAX_CHARS):
                 exhausted = True
                 break
@@ -707,6 +707,10 @@ def _prepare_digest(request, payload, preview=False):
         "candidate_readable": candidate_readable,
         "scope": options.get("scope") or "all",
         "selected_requested": len(selected_requested),
+        "input_saved_fulltext": sum(1 for row in all_rows if row.get("input_kind") == "original_full"),
+        "input_rss": sum(1 for row in all_rows if row.get("input_kind") == "rss_full"),
+        "input_truncated": sum(1 for row in all_rows if row.get("input_truncated")),
+        "input_unavailable": sum(1 for row in all_rows if row.get("input_kind") == "unavailable"),
     })
     if fast_limit is not None:
         content_counts["fast_limit"] = fast_limit
@@ -725,6 +729,10 @@ def _prepare_digest(request, payload, preview=False):
         "all_rows": all_rows,
         "scope": options.get("scope") or "all",
         "selected_requested": len(selected_requested),
+        "input_saved_fulltext": sum(1 for row in all_rows if row.get("input_kind") == "original_full"),
+        "input_rss": sum(1 for row in all_rows if row.get("input_kind") == "rss_full"),
+        "input_truncated": sum(1 for row in all_rows if row.get("input_truncated")),
+        "input_unavailable": sum(1 for row in all_rows if row.get("input_kind") == "unavailable"),
     }
     if not groups and not all_rows:
         return dict(
@@ -1046,12 +1054,6 @@ def _create_repair_digest(request, ctx):
         raw_key = hashlib.sha256(
             ("%s:%s:%s" % (parent.pk, parent.revision, ",".join(repair["candidate_ids"]))).encode("utf-8")
         ).hexdigest()[:32]
-    existing = AIDigest.objects.filter(parent=parent, repair_key=raw_key).first()
-    if existing is not None:
-        return dict(
-            code=1, digest_id=existing.pk, parent_id=parent.pk, revision=parent.revision,
-            status=existing.status, reused=True,
-        )
     from django.core.cache import cache
 
     cooldown = getattr(django_settings, "AI_DIGEST_COOLDOWN_SECONDS", 20)
@@ -1066,22 +1068,44 @@ def _create_repair_digest(request, ctx):
     options = dict(ctx["options"])
     if ctx.get("estimate"):
         options["plan"] = dict(ctx["estimate"])
-    digest = AIDigest.objects.create(
-        user=request.user,
-        window_hours=parent.window_hours,
-        since=parent.since,
-        until=parent.until,
-        feed_ids=list(ctx["feed_ids"]),
-        options=options,
-        input_kind="feed",
-        input_manifest=ctx["manifest"],
-        story_count=ctx["total"],
-        model_name=config.model or "",
-        status="pending",
-        parent=parent,
-        revision=0,
-        repair_key=raw_key,
-    )
+    with transaction.atomic():
+        parent = AIDigest.objects.select_for_update().get(pk=parent.pk)
+        if parent.revision != int(repair.get("parent_revision") or 0):
+            return dict(
+                code=-1, error_code="parent_changed", preview_changed=True,
+                message=_("The original digest changed. Preview the repair again."),
+            )
+        existing = AIDigest.objects.filter(parent=parent, repair_key=raw_key).first()
+        if existing is not None:
+            return dict(
+                code=1, digest_id=existing.pk, parent_id=parent.pk, revision=parent.revision,
+                status=existing.status, reused=True,
+            )
+        active = AIDigest.objects.filter(
+            parent=parent, status__in=("pending", "running"),
+        ).order_by("-created_at").first()
+        if active is not None:
+            return dict(
+                code=-1, error_code="repair_busy", preview_changed=True,
+                message=_("Another update is already running for this digest. Wait for it to finish."),
+                active_digest_id=active.pk,
+            )
+        digest = AIDigest.objects.create(
+            user=request.user,
+            window_hours=parent.window_hours,
+            since=parent.since,
+            until=parent.until,
+            feed_ids=list(ctx["feed_ids"]),
+            options=options,
+            input_kind="feed",
+            input_manifest=ctx["manifest"],
+            story_count=ctx["total"],
+            model_name=config.model or "",
+            status="pending",
+            parent=parent,
+            revision=0,
+            repair_key=raw_key,
+        )
     from apps.reader.tasks import TaskAIDigest
 
     TaskAIDigest.delay(digest.pk)
@@ -1089,6 +1113,210 @@ def _create_repair_digest(request, ctx):
         code=1, digest_id=digest.pk, parent_id=parent.pk, revision=parent.revision,
         status="pending", repair=repair, reused=False,
     )
+
+
+def _theme_valid_items(parent):
+    """Return only the parent's currently valid article summaries."""
+    items = (parent.options or {}).get("items") or []
+    out = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        story_id = str(item.get("hash") or item.get("story_hash") or item.get("story_id") or "")
+        summary = item.get("ai_summary") or item.get("summary") or ""
+        if story_id and item.get("status") == "summarized" and isinstance(summary, str) and summary.strip():
+            out[story_id] = {"summary": summary.strip(), "title": item.get("title") or ""}
+    return out
+
+
+def _theme_status(parent):
+    options = parent.options or {}
+    status = options.get("themes_status")
+    if status:
+        return status
+    if parent.bullets:
+        # R36 and earlier did not record a theme completion state. The bullets
+        # are readable, but claiming they cover the current valid set would be
+        # invented; expose the uncertainty until the user refreshes themes.
+        return "unknown"
+    return "missing"
+
+
+def _theme_plan(parent, valid):
+    language = ai_language.normalize((parent.options or {}).get("output_language")) or "unknown"
+    summaries = [row["summary"] for row in valid.values()]
+    chars = sum(len(value) for value in summaries) + 300
+    try:
+        max_tokens = int(getattr(ai_summary.get_config(), "max_tokens", 0) or 0)
+    except Exception:
+        max_tokens = 0
+    coverage = (parent.options or {}).get("coverage") or {}
+    if coverage:
+        missing_count = int(coverage.get("missing") or 0) + int(coverage.get("failed") or 0)
+    else:
+        missing_count = max(0, int(parent.story_count or 0) - len(valid))
+    return {
+        "parent_id": parent.pk, "parent_revision": parent.revision,
+        "valid_count": len(valid), "missing_count": missing_count,
+        "themes_status": _theme_status(parent), "language": language,
+        "calls": 1, "input_chars": chars,
+        "estimated_tokens": ai_budget.estimate_tokens("x" * chars, max_tokens),
+        "input_hash": ai_summary._theme_input_hash(valid),
+    }
+
+
+@ajax_login_required
+@json.json_view
+def ai_digest_themes(request):
+    """Preview and generate a theme-only refresh for one existing parent digest."""
+    if request.method != "POST":
+        return dict(code=-1, message="theme synthesis takes a POST")
+    try:
+        payload = jsonlib.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return dict(code=-1, message="malformed request body")
+    parent_id = payload.get("parent_id")
+    parent = AIDigest.objects.filter(
+        pk=parent_id, user=request.user, parent__isnull=True, status="done"
+    ).first() if parent_id else None
+    if parent is None:
+        return dict(code=-1, message=_("That digest is no longer available."))
+    valid = _theme_valid_items(parent)
+    if not valid:
+        return dict(code=-1, message=_("This digest has no verified article summaries yet."))
+    input_hash = ai_summary._theme_input_hash(valid)
+    plan = _theme_plan(parent, valid)
+    if payload.get("action") == "preview":
+        token = secrets.token_urlsafe(24)
+        from django.core.cache import cache
+        cache.set("ai-theme-preview:%s" % token, {
+            "parent_id": parent.pk, "revision": parent.revision,
+            "input_hash": input_hash, "language": plan["language"],
+        }, 1800)
+        return dict(code=1, preview_token=token, **plan, preview=True)
+    token = str(payload.get("preview_token") or "")
+    from django.core.cache import cache
+    snapshot = cache.get("ai-theme-preview:%s" % token) if token else None
+    if not snapshot or snapshot.get("parent_id") != parent.pk or snapshot.get("revision") != parent.revision or snapshot.get("input_hash") != input_hash:
+        return dict(code=-1, error_code="preview_stale",
+                    message=_("The digest changed. Refresh its preview before generating themes."))
+    key = str(payload.get("idempotency_key") or "").strip()
+    if key and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", key):
+        return dict(code=-1, message=_("That retry key is not valid."))
+    if not key:
+        key = ("theme:%s:%s" % (parent.pk, input_hash[:16]))[:80]
+    if not _ai_worker_enabled():
+        return _ai_worker_disabled_response(None)
+    config = ai_summary.get_config()
+    from apps.reader.tasks import TaskAIDigest
+    with transaction.atomic():
+        locked_parent = AIDigest.objects.select_for_update().filter(
+            pk=parent.pk, user=request.user, parent__isnull=True, status="done"
+        ).first()
+        if locked_parent is None:
+            return dict(code=-1, message=_("That digest is no longer available."))
+        existing = AIDigest.objects.filter(parent=locked_parent, repair_key=key).first()
+        if existing is None:
+            active = AIDigest.objects.filter(
+                parent=locked_parent, status__in=("pending", "running")
+            ).first()
+            if active is not None:
+                if not (active.options or {}).get("theme_only"):
+                    return dict(code=-1, error_code="busy",
+                                message=_("Another update is already running for this digest."))
+                existing = active
+        if existing is not None:
+            return dict(code=1, digest_id=existing.pk, parent_id=locked_parent.pk,
+                        revision=locked_parent.revision, status=existing.status, reused=True)
+        options = dict(locked_parent.options or {})
+        options.update({
+            "theme_only": True, "theme_input_hash": input_hash,
+            "theme_input_ids": sorted(valid), "parent_revision": locked_parent.revision,
+            "output_language": plan["language"], "plan": dict(plan),
+            "preview_token": token, "stream": False,
+        })
+        child = AIDigest.objects.create(
+            user=request.user, window_hours=locked_parent.window_hours, since=locked_parent.since,
+            until=locked_parent.until, feed_ids=[], options=options, input_kind=locked_parent.input_kind,
+            input_manifest=locked_parent.input_manifest, story_count=locked_parent.story_count,
+            model_name=config.model or "", status="pending", parent=locked_parent,
+            revision=0, repair_key=key,
+        )
+        parent_options = dict(locked_parent.options or {})
+        parent_options["themes_status"] = "pending"
+        locked_parent.options = parent_options
+        locked_parent.save(update_fields=["options"])
+    TaskAIDigest.delay(child.pk)
+    return dict(code=1, digest_id=child.pk, parent_id=parent.pk,
+                revision=parent.revision, status="pending", plan=plan, reused=False)
+
+
+def finish_theme_digest(digest, owner=None):
+    """Apply one theme-only child to its parent without touching article summaries."""
+    parent = AIDigest.objects.filter(pk=digest.parent_id, user=digest.user).first()
+    if parent is None:
+        raise ai_summary.AISummaryError(-1, "the parent digest is no longer available")
+    valid = _theme_valid_items(parent)
+    options = digest.options or {}
+    expected = options.get("theme_input_hash") or ""
+    if not valid or ai_summary._theme_input_hash(valid) != expected:
+        raise ai_summary.AISummaryError(-1, "the digest changed before themes could be generated")
+    try:
+        result = ai_summary.summarize_themes(
+            valid, _window_label(digest.window_hours), language=options.get("output_language"),
+            parent_id=digest.parent_id,
+        )
+    except Exception:
+        parent_options = dict(parent.options or {})
+        parent_options.update({"themes_status": "failed", "themes_stale": True,
+                               "theme_error": "theme generation failed"})
+        parent.options = parent_options
+        parent.save(update_fields=["options"])
+        raise
+    with transaction.atomic():
+        locked = AIDigest.objects.select_for_update().get(pk=parent.pk)
+        valid_now = _theme_valid_items(locked)
+        if ai_summary._theme_input_hash(valid_now) != expected:
+            raise ai_summary.AISummaryError(-1, "the digest changed while themes were generating")
+        parent_options = dict(locked.options or {})
+        ok = result["themes_status"] == "ok"
+        parent_options.update({
+            "themes_status": result["themes_status"],
+            "themes_stale": not ok,
+            "theme_updated_at": timezone.now().isoformat(),
+            "theme_language": result["language"],
+            "theme_language_status": result.get("language_status") or "uncertain",
+            "theme_input_hash": result["input_hash"],
+            "theme_prompt_version": result["prompt_version"],
+            "theme_citation_audit": ai_summary.citation_audit(
+                result.get("bullets") or [], set(valid_now)
+            ),
+        })
+        if ok:
+            parent_options["theme_revision"] = int(parent_options.get("theme_revision") or 0) + 1
+            coverage = dict(parent_options.get("coverage") or {})
+            coverage["themes"] = len(result.get("bullets") or [])
+            coverage["themes_unreferenced"] = 0
+            parent_options["coverage"] = coverage
+            locked.overview = result["overview"]
+            locked.bullets = result["bullets"]
+            locked.options = parent_options
+            locked.save(update_fields=["overview", "bullets", "options"])
+        else:
+            # A failed/partial theme refresh must not erase the last usable themes.
+            parent_options["theme_error"] = "theme generation incomplete"
+            locked.options = parent_options
+            locked.save(update_fields=["options"])
+    _persist_digest(
+        digest, result["overview"], result["bullets"], [], parent.story_count,
+        owner=owner, options_extra={
+            "theme_result": result, "theme_only": True,
+            "parent_id": parent.pk, "parent_revision": parent.revision,
+        },
+    )
+    return dict(code=1, digest_id=digest.pk, parent_id=parent.pk,
+                status="done", themes=result["bullets"], overview=result["overview"],
+                themes_status=result["themes_status"], revision=parent.revision)
 
 
 def _merge_repair_into_parent(digest):
@@ -1188,6 +1416,7 @@ def _merge_repair_into_parent(digest):
                 "note": "Repair merged missing per-article summaries; themes remain from the original revision.",
             }
             options["themes_stale"] = True
+            options["themes_status"] = "stale"
             parent.revision = int(parent.revision or 1) + 1
             merge_status = "merged"
         else:
@@ -1377,6 +1606,7 @@ def ai_digest_preview(request):
         preview=True,
         output_limit=config.max_tokens or 0,
         budget_hint=budget_hint,
+        campaign=ai_budget.campaign_snapshot(request.user.pk),
         total=ctx["total"],
         feed_count=len(ctx["groups"]),
         window_hours=ctx["hours"],
@@ -1668,6 +1898,7 @@ def ai_digest(request):
             progress_total=0,
         )
 
+    campaign_token = ai_budget.set_campaign_user(digest.user_id)
     try:
         return finish_digest(digest, ctx["groups"], ctx["label"], ctx["key"], refresh=ctx["refresh"])
     except ai_summary.AISummaryError as error:
@@ -1675,6 +1906,8 @@ def ai_digest(request):
             status="error", error=error.message[:250]
         )
         return dict(code=error.code, message=_(error.message))
+    finally:
+        ai_budget.reset_campaign_user(campaign_token)
 
 
 def build_sections(groups, result):
@@ -1756,13 +1989,10 @@ def _coverage_rows(groups):
             # The digest reads the original full text when it is substantial,
             # otherwise the RSS body. Keep that same input kind here so the preview
             # does not claim the model will read different text from what it gets.
-            _input_text, input_kind, input_length, input_truncated = ai_summary._story_digest_text(story, 240)
-            if input_kind == "original_full" and _input_text:
-                excerpt = _input_text
-                excerpt_kind = "fulltext"
-            elif input_kind == "rss_full" and _input_text and not description:
-                excerpt = _input_text
-                excerpt_kind = "description"
+            _input_text, input_kind, input_length, input_truncated = ai_summary._story_digest_text(story)
+            # Keep the feed's own excerpt separate from the actual model input.
+            # A saved fulltext story must not make the RSS/feed excerpt look like
+            # it was the source of the summary.
             rows.append({
                 "hash": story_hash,
                 "story_hash": story_hash,
@@ -1773,9 +2003,14 @@ def _coverage_rows(groups):
                 "date": date.isoformat() if date else "",
                 "source_excerpt": excerpt,
                 "excerpt_kind": excerpt_kind,
+                "saved_fulltext_available": bool(input_kind == "original_full"),
+                "saved_fulltext_chars": input_length if input_kind == "original_full" else 0,
                 "input_kind": input_kind,
                 "input_length": input_length,
                 "input_truncated": bool(input_truncated),
+                "input_excerpt": _input_text,
+                "input_excerpt_chars": len(_input_text),
+                "input_excerpt_strategy": "head_middle_tail" if input_truncated else "full",
                 "content_kind": quality,
                 "content_state": quality,
                 "selected": False,
@@ -1831,6 +2066,8 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
             status = "missing"
         elif terminal_status == "cancelled":
             status = "cancelled"
+        elif terminal_status == "running":
+            status = "pending"
         else:
             status = "not_requested"
         item.update({
@@ -1876,6 +2113,7 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
         "missing": sum(1 for item in items if item["status"] == "missing"),
         "failed": sum(1 for item in items if item["status"] == "failed"),
         "cancelled": sum(1 for item in items if item["status"] == "cancelled"),
+        "pending": sum(1 for item in items if item["status"] == "pending"),
         "historical_input_verified": historical,
         "partial": bool(result.get("partial")),
         "partial_reasons": list(result.get("partial_reasons") or []),
@@ -1957,6 +2195,10 @@ def with_digest_language(fn):
 @with_digest_language
 def finish_digest(digest, groups, label, key, refresh=False, progress=None, owner=None, result=None):
     """Summarise and persist. Shared by the request path and the celery worker."""
+    if not ai_budget.campaign_admit_job(digest.pk, digest.user_id):
+        raise ai_summary.AISummaryError(
+            429, "this test campaign has reached its job, attempt or token cap"
+        )
     groups, _no_content_count = ai_content.filter_groups(groups)
     mode = (digest.options or {}).get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
     if not groups and not (
@@ -2012,6 +2254,7 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         result = ai_summary.summarize_overview(
             groups, label, key, refresh=refresh, progress=progress,
             depth=digest_options.get("depth"), full=full, parent_id=digest.parent_id,
+            language=digest_options.get("output_language") or ai_language.current(),
         )
     sections = build_sections(groups, result)
     items, coverage = _digest_items_and_coverage(groups, result, digest)
@@ -2040,6 +2283,11 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
         "sent_story_hashes": sorted(allowed_hashes),
         "truncated": False,
     }
+    language_audit = ai_language.audit_items(items, digest_options.get("output_language"))
+    theme_status = (
+        "failed" if result.get("parse_failed")
+        else ("ok" if (result.get("bullets") or []) else "missing")
+    )
     _persist_digest(
         digest, overview, result.get("bullets") or [], sections, story_count, owner=owner,
         options_extra={
@@ -2052,6 +2300,9 @@ def finish_digest(digest, groups, label, key, refresh=False, progress=None, owne
             "digest_mode": mode,
             "coverage": coverage,
             "items": items,
+            "themes_status": theme_status,
+            "themes_stale": False,
+            "language_audit": language_audit,
             "input_audit": {
                 "sent_ids": audit_sent_ids,
                 "sent_ids_hash": ai_summary._hash_ids(audit_sent_ids),
@@ -2240,7 +2491,10 @@ def ai_digest_source(request):
     )
 
     try:
-        text = ai_summary.summarize_source(title, stories, label, key, refresh=bool(payload.get("refresh")))
+        text = ai_summary.summarize_source(
+            title, stories, label, key, refresh=bool(payload.get("refresh")),
+            language=(digest.options or {}).get("output_language"),
+        )
     except ai_summary.AISummaryError as error:
         return dict(code=error.code, message=_(error.message))
 
@@ -3132,7 +3386,8 @@ def ai_digest_source_stream(request):
         yield _sse({"stage": "start", "feed_id": feed_id, "title": title, "count": len(stories)})
         try:
             for event in ai_summary.summarize_source_stream(
-                title, stories, label, key, refresh=refresh
+                title, stories, label, key, refresh=refresh,
+                language=(digest.options or {}).get("output_language"),
             ):
                 yield _sse(event)
         except ai_summary.AISummaryError as err:

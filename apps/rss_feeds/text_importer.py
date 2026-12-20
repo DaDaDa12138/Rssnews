@@ -479,9 +479,61 @@ class TextImporter:
             original_text_doc=original_text_doc,
         )
 
+    # Page chrome that readability/trafilatura occasionally keep when an
+    # article is rendered inside a card or documentation shell.  These are
+    # structural page elements, not article text; removing them is deliberately
+    # limited to obvious containers and exact short UI labels.
+    _NOISE_TAGS = ("nav", "footer", "aside", "form", "button", "dialog", "menu")
+    _NOISE_CLASS_RE = re.compile(
+        r"(?:^|[-_\s])(?:share|sharing|social|rating|ratings|breadcrumb|breadcrumbs|"
+        r"pagination|pager|newsletter|cookie|consent|toolbar|repo-details|repository-details)(?:$|[-_\s])",
+        re.IGNORECASE,
+    )
+    _NOISE_LINE_RE = re.compile(
+        r"^(?:repository details|shared by|use arrow keys.*|escape to dismiss\.?|"
+        r"\d+\s+ratings?|read more|show more|load more)$",
+        re.IGNORECASE,
+    )
+
+    def clean_extracted_content(self, content):
+        """Drop obvious page chrome while keeping article structure and media.
+
+        The extractor already picks an article candidate; this pass is a small
+        defensive cleanup for sites that wrap an article in UI controls.  It
+        never removes a paragraph just because it contains a word like
+        "rating"; only exact short labels and explicit chrome containers go.
+        """
+        if not content:
+            return content
+        soup = BeautifulSoup(content, "lxml")
+        for tag in list(soup.find_all(self._NOISE_TAGS)):
+            tag.decompose()
+        for tag in list(soup.find_all(True)):
+            if tag.attrs is None:
+                continue
+            classes = " ".join(tag.get("class") or [])
+            role = (tag.get("role") or "").lower()
+            if role in ("navigation", "banner", "contentinfo", "dialog", "menu"):
+                tag.decompose()
+                continue
+            if classes and self._NOISE_CLASS_RE.search(classes):
+                text = tag.get_text(" ", strip=True)
+                if len(text) <= 240:
+                    tag.decompose()
+                    continue
+            if tag.name in ("p", "div", "span", "li", "small", "label", "figcaption"):
+                text = tag.get_text(" ", strip=True)
+                if text and len(text) <= 160 and self._NOISE_LINE_RE.match(text):
+                    tag.decompose()
+        for tag in list(soup.find_all(["p", "div", "li", "span"])):
+            if not tag.get_text(" ", strip=True) and not tag.find(["img", "table", "pre", "figure"]):
+                tag.decompose()
+        return str(soup)
+
     def process_content(
         self, content, title, url, image, skip_save=False, return_document=False, original_text_doc=None
     ):
+        content = self.clean_extracted_content(content)
         original_story_content = (
             self.story and self.story.story_content_z and zlib.decompress(self.story.story_content_z)
         )

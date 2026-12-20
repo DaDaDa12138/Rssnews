@@ -111,6 +111,26 @@ def _start_lease_thread(digest_id, owner, cancelled):
     return stop
 
 
+
+def _mark_theme_failed(digest):
+    """A theme-only child that died before applying must not leave parent pending."""
+    if not digest.parent_id:
+        return
+    from apps.reader.models import AIDigest
+
+    parent = AIDigest.objects.filter(pk=digest.parent_id, user_id=digest.user_id).first()
+    if parent is None:
+        return
+    options = dict(parent.options or {})
+    if options.get("themes_status") != "pending":
+        return
+    options.update({
+        "themes_status": "failed", "themes_stale": True,
+        "theme_error": "theme generation failed",
+    })
+    parent.options = options
+    parent.save(update_fields=["options"])
+
 def _persist_run_extras(digest, groups):
     """Persist the audit after the result write.
 
@@ -178,6 +198,45 @@ def _research_previous_answer(digest, options, input_stats):
         raise ai_summary.AISummaryError(-1, "the parent research answer changed")
     return parent.overview
 
+def _checkpoint_options(digest, groups, batch_events):
+    """Options for valid batches already seen, without ending the run."""
+    from apps.reader.views.ai_digest import _digest_items_and_coverage
+
+    partial_options = dict(digest.options or {})
+    rows = (partial_options.get("coverage_input") or {}).get("rows") or []
+    mode = partial_options.get("digest_mode") or ""
+    if digest.input_kind != "feed" or mode not in ("full", "fast") or not rows:
+        return None
+    summaries = {}
+    reports = []
+    for batch in batch_events:
+        for story_hash, row in (batch.get("items") or {}).items():
+            if story_hash not in summaries:
+                summaries[story_hash] = row
+        reports.append({k: v for k, v in batch.items() if k != "items"})
+    result = {
+        "overview": "", "bullets": [], "lines": [], "fallback": False,
+        "item_summaries": summaries, "batch_results": reports,
+        "partial": True, "partial_reasons": ["running"], "parse_failed": False,
+    }
+    items, coverage = _digest_items_and_coverage(
+        groups, result, digest, terminal_status="running"
+    )
+    partial_options.update({
+        "items": items, "coverage": coverage,
+        "checkpoint": {
+            "batch_count": len(reports),
+            "valid": coverage["valid"],
+            "updated_at": timezone.now().isoformat(),
+        },
+        "input_audit": {
+            "sent_ids": sorted({h for batch in reports for h in (batch.get("input_ids") or [])}),
+            "batch_results": reports, "partial_reasons": ["running"],
+        },
+    })
+    return {"options": partial_options}
+
+
 def run_digest(digest_id):
     from apps.reader import ai_budget, ai_inputs, ai_language, ai_summary
     from apps.reader.models import AIDigest
@@ -190,6 +249,7 @@ def run_digest(digest_id):
         finish_digest,
         finish_question,
         finish_research,
+        finish_theme_digest,
     )
 
     digest = AIDigest.objects.filter(pk=digest_id).first()
@@ -263,6 +323,24 @@ def run_digest(digest_id):
         fields["options"] = partial_options
         return fields
 
+    def checkpoint_fields():
+        """Options for the valid batches already persisted, without ending the run."""
+        return _checkpoint_options(digest, groups, batch_events)
+
+    def persist_checkpoint():
+        """Persist each verified batch before the next one can overwrite the stream."""
+        fields = checkpoint_fields()
+        if not fields:
+            return
+        updated = AIDigest.objects.filter(
+            pk=digest.pk, lease_owner=owner, status="running",
+            cancel_requested=False,
+        ).update(**fields)
+        if not updated:
+            if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
+                raise DigestCancelled()
+            raise LeaseLost()
+
     def terminal_failure(error_message):
         """Atomically prefer a reader cancel over a late provider failure.
 
@@ -301,13 +379,25 @@ def run_digest(digest_id):
     language_token = ai_language.set_output_language(
         ai_language.resolve(explicit=options.get("output_language") or options.get("language"), fallback="en")
     )
+    campaign_token = ai_budget.set_campaign_user(digest.user_id)
     cancelled = threading.Event()
     _ai_heartbeat("busy")
     heartbeat_stop = _start_heartbeat_thread()
     lease_stop = _start_lease_thread(digest.pk, owner, cancelled)
     try:
+        if not ai_budget.campaign_admit_job(digest.pk, digest.user_id):
+            raise ai_summary.AISummaryError(
+                429, "this test campaign has reached its job, attempt or token cap"
+            )
         if AIDigest.objects.filter(pk=digest.pk, cancel_requested=True).exists():
             raise DigestCancelled()
+        if options.get("theme_only"):
+            finish_theme_digest(digest, owner=owner)
+            digest.refresh_from_db()
+            AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
+                lease_owner="", lease_expires_at=None
+            )
+            return "done"
 
         input_stats = {}
         if digest.input_manifest:
@@ -420,6 +510,8 @@ def run_digest(digest_id):
                 depth=options.get("depth"),
                 full=digest_mode in (ai_summary.DIGEST_MODE_FULL, ai_summary.DIGEST_MODE_FAST),
                 parent_id=digest.parent_id,
+                language=options.get("output_language") or ai_language.current(),
+                resume_items=(options.get("items") if options.get("checkpoint") and not options.get("refresh") else None),
             ):
                 if cancelled.is_set():
                     flush_delta()
@@ -437,6 +529,7 @@ def run_digest(digest_id):
                     })
                 elif stage == "batch":
                     batch_events.append(event.get("batch") or {})
+                    persist_checkpoint()
                 elif stage == "delta":
                     piece = event.get("text") or ""
                     pending.append(piece)
@@ -584,6 +677,8 @@ def run_digest(digest_id):
         status = terminal_failure(str(error.message))
         if status is None:
             return "lease lost"
+        if options.get("theme_only"):
+            _mark_theme_failed(digest)
         message = "cancelled by the reader" if status == "cancelled" else str(error.message)[:250]
         digest.refresh_from_db()
         from apps.reader import scheduling
@@ -608,6 +703,8 @@ def run_digest(digest_id):
         status = terminal_failure("the digest failed")
         if status is None:
             return "lease lost"
+        if options.get("theme_only"):
+            _mark_theme_failed(digest)
         message = "cancelled by the reader" if status == "cancelled" else "the digest failed"
         digest.refresh_from_db()
         from apps.reader import scheduling
@@ -628,6 +725,7 @@ def run_digest(digest_id):
                 })
         return "error: %s" % error
     finally:
+        ai_budget.reset_campaign_user(campaign_token)
         ai_language.reset_output_language(language_token)
         ai_summary.reset_attempt_job(attempt_token)
         ai_budget.reset_category(category_token)

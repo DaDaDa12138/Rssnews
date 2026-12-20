@@ -11404,3 +11404,189 @@ msgstr "实际发送 ID：%(count)s · 哈希 %(hash)s"
 
 msgid "Saved full text · Read"
 msgstr "已保存全文 · 查看全文"
+
+msgid "%(valid)s saved summaries · %(missing)s without summaries · %(calls)s request · about %(tokens)s tokens · output %(language)s"
+msgstr "%(valid)s 篇已保存摘要 · %(missing)s 篇尚无摘要 · %(calls)s 次请求 · 约 %(tokens)s tokens · 输出 %(language)s"
+
+msgid "Could not fetch full text. Try again later."
+msgstr "无法获取全文，请稍后重试。"
+
+msgid "Could not generate themes."
+msgstr "主题生成失败。"
+
+msgid "Could not preview themes."
+msgstr "主题预览失败。"
+
+msgid "Feed source excerpt · %(count)s characters"
+msgstr "来源摘要 · %(count)s 字符"
+
+msgid "Full text saved."
+msgstr "全文已保存。"
+
+msgid "Full-text fetch: "
+msgstr "全文抓取："
+
+msgid "Generate themes"
+msgstr "生成主题"
+
+msgid "Generate themes from saved summaries"
+msgstr "用已保存摘要生成主题"
+
+msgid "Generate themes from these summaries"
+msgstr "用这些摘要生成主题"
+
+msgid "Generating themes…"
+msgstr "正在生成主题…"
+
+msgid "Language check: %(count)s warning(s)"
+msgstr "语言检查：%(count)s 条警告"
+
+msgid "Language check: warning"
+msgstr "语言检查：警告"
+
+msgid "Model input excerpt (head, middle and end) · %(count)s characters"
+msgstr "模型输入摘录（开头、中间和结尾） · %(count)s 字符"
+
+msgid "Model input excerpt · %(count)s characters"
+msgstr "模型输入摘录 · %(count)s 字符"
+
+msgid "No full text returned."
+msgstr "未返回全文。"
+
+msgid "No full text saved: "
+msgstr "未保存全文："
+
+msgid "Only the saved article summaries are sent. Source articles are not fetched and article summaries are not regenerated."
+msgstr "仅发送已保存的文章摘要。不会抓取来源文章，也不会重新生成文章摘要。"
+
+msgid "Output %(language)s"
+msgstr "输出 %(language)s"
+
+msgid "Preview theme update"
+msgstr "预览主题更新"
+
+msgid "RSS body excerpt"
+msgstr "RSS 正文摘录"
+
+msgid "Retry full text for latest story"
+msgstr "重试最新文章的全文"
+
+msgid "Saved full text available · %(count)s characters"
+msgstr "有已保存全文 · %(count)s 字符"
+
+msgid "Saved full text: %(count)s characters"
+msgstr "已保存全文：%(count)s 字符"
+
+msgid "Test campaign: %(jobs)s/%(jobs_limit)s jobs, %(attempts)s/%(attempts_limit)s provider attempts, %(tokens)s/%(tokens_limit)s tokens used. Remaining: %(jobs_left)s jobs, %(attempts_left)s attempts, %(tokens_left)s tokens."
+msgstr "测试活动：已用 %(jobs)s/%(jobs_limit)s 个任务、%(attempts)s/%(attempts_limit)s 次提供方尝试、%(tokens)s/%(tokens_limit)s tokens。剩余：%(jobs_left)s 个任务、%(attempts_left)s 次尝试、%(tokens_left)s tokens。"
+
+msgid "Theme coverage unknown"
+msgstr "主题覆盖范围未知"
+
+msgid "Theme generation failed"
+msgstr "主题生成失败"
+
+msgid "Theme generation failed; the previous themes are still available."
+msgstr "主题生成失败；之前的主题仍可用。"
+
+msgid "Theme refresh in progress"
+msgstr "主题刷新进行中"
+
+msgid "Themes need updating"
+msgstr "主题需要更新"
+
+msgid "Themes not generated"
+msgstr "尚未生成主题"
+
+msgid "Themes partially generated"
+msgstr "主题部分生成"
+
+msgid "Themes ready"
+msgstr "主题已就绪"
+
+msgid "Truncated inputs"
+msgstr "输入被截断"
+
+msgid "Update themes"
+msgstr "更新主题"
+
+msgid "Waiting for summary"
+msgstr "等待摘要"
+
+msgid "a network error occurred"
+msgstr "发生网络错误"
+
+msgid "kept RSS body"
+msgstr "保留 RSS 正文"
+
+msgid "kept existing full text"
+msgstr "保留已有全文"
+
+msgid "newsletter full text"
+msgstr "newsletter 全文"
+
+msgid "no article text could be extracted"
+msgstr "未能提取文章正文"
+
+msgid "no saved full text"
+msgstr "没有已保存全文"
+
+msgid "not saved"
+msgstr "未保存"
+
+msgid "refresh failed"
+msgstr "刷新失败"
+
+msgid "saved"
+msgstr "已保存"
+
+msgid "stale"
+msgstr "已过期"
+
+msgid "the RSS body is better than the extracted copy"
+msgstr "RSS 正文优于提取的副本"
+
+msgid "the RSS body was empty"
+msgstr "RSS 正文为空"
+
+msgid "the configured network route is unavailable"
+msgstr "配置的网络路由不可用"
+
+msgid "the extracted text was not better than the RSS body"
+msgstr "提取的文本未优于 RSS 正文"
+
+msgid "the link is not a safe public URL"
+msgstr "链接不是安全的公开 URL"
+
+msgid "the new copy is better"
+msgstr "新副本更好"
+
+msgid "the publisher blocked the request"
+msgstr "发布方拦截了请求"
+
+msgid "the publisher showed a consent wall"
+msgstr "发布方显示了同意墙"
+
+msgid "the request timed out"
+msgstr "请求超时"
+
+msgid "the saved full text is better than the new copy"
+msgstr "已保存全文优于新副本"
+
+msgid "theme coverage unknown"
+msgstr "主题覆盖范围未知"
+
+msgid "themes failed"
+msgstr "主题生成失败"
+
+msgid "themes missing"
+msgstr "尚未生成主题"
+
+msgid "themes partial"
+msgstr "主题部分生成"
+
+msgid "themes stale"
+msgstr "主题已过期"
+
+msgid "themes updating"
+msgstr "主题刷新中"

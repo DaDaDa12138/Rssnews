@@ -67,7 +67,7 @@ class ResearchTests(TestCase):
         self.redis.delete(settings.AI_WORKER_HEARTBEAT_KEY)
 
     def stream_model(self, pieces):
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             for piece in pieces:
                 yield piece
         return fake

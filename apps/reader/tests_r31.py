@@ -48,7 +48,7 @@ class R31DigestTests(DigestBase):
             )
 
     def _map(self, calls, fail_on=None):
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(("map", system or ""))
             if fail_on and len(calls) == fail_on:
                 raise ai_summary.AISummaryError(-1, "batch failed")
@@ -60,7 +60,7 @@ class R31DigestTests(DigestBase):
         return fake
 
     def _stream(self, calls, merge_mode="empty_items", merge_items=None):
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(("merge", system or ""))
             if merge_mode == "malformed":
                 yield '{"overview": "broken'
@@ -227,7 +227,7 @@ class R31DigestTests(DigestBase):
         self.assertIn("cannot be combined", created["message"].lower())
 
     def test_cache_contract_is_v2_and_rejects_incomplete_entries(self):
-        self.assertTrue(ai_summary.DIGEST_PROMPT_VERSION.startswith("r36"))
+        self.assertTrue(ai_summary.DIGEST_PROMPT_VERSION.startswith("r37"))
         self.assertFalse(ai_summary._valid_cached_digest(None, True))
         self.assertFalse(ai_summary._valid_cached_digest({"overview": "x", "batch_results": []}, True))
         self.assertFalse(ai_summary._valid_cached_digest({
@@ -243,7 +243,7 @@ class R31DigestTests(DigestBase):
         self._stories(130)
         calls = []
 
-        def cancel_merge(prompt, system=None, config=None, style="brief"):
+        def cancel_merge(prompt, system=None, config=None, style="brief", **kwargs):
             AIDigest.objects.filter(user=self.user).update(cancel_requested=True)
             yield '{"overview": "late", "themes": []}'
 
@@ -285,7 +285,7 @@ class R31DigestTests(DigestBase):
         story.save(update_fields=["original_text_z"])
         prompts = []
 
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             prompts.append(prompt)
             return json.dumps({"overview": "O", "themes": [], "items": [
                 {"id": h, "summary": "Own summary"} for h in re.findall(r"\[\[#([^\]]+)\]\]", prompt)

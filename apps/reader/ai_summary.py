@@ -50,6 +50,20 @@ def _hash_ids(ids):
     return hashlib.sha1("\n".join(values).encode("utf-8")).hexdigest()
 
 
+def _theme_input_hash(items):
+    """Fingerprint the exact valid summary set a theme-only child will read."""
+    parts = []
+    for story_id, row in sorted((items or {}).items()):
+        summary = (row or {}).get("summary") if isinstance(row, dict) else str(row or "")
+        summary = (summary or "").strip()
+        if not summary:
+            continue
+        parts.append("%s:%s" % (
+            story_id, hashlib.sha256(summary.encode("utf-8")).hexdigest()[:16]
+        ))
+    return hashlib.sha1("\n".join(parts).encode("utf-8")).hexdigest()
+
+
 def set_attempt_meta(**meta):
     return _ATTEMPT_META.set({str(key): value for key, value in meta.items() if value is not None})
 
@@ -98,7 +112,17 @@ def record_attempt_semantics(semantic=None, *, structured=None, returned_count=N
         resolved_output = output_chars if output_chars is not None else semantic.get("output_chars")
         if resolved_output is not None:
             fields["output_chars"] = int(resolved_output or 0)
-        fields["error_class"] = str(error_class or ("" if resolved_status == "ok" else resolved_status))[:48]
+        fields["error_class"] = str(
+            error_class or semantic.get("error_class") or ("" if resolved_status == "ok" else resolved_status)
+        )[:48]
+        detail = {}
+        for key in ("raw_items_count", "recognized_id_count", "duplicate_id_count",
+                    "unknown_id_count", "invalid_type_count", "invalid_summary_count",
+                    "items_field_present", "items_field_type", "error_class"):
+            if key in semantic:
+                detail[key] = semantic.get(key)
+        if detail:
+            fields["semantic_detail"] = detail
         AIProviderAttempt.objects.filter(request_id=request_id).update(**fields)
     except Exception:
         logger.warning("could not record AI semantic outcome", exc_info=True)
@@ -574,7 +598,7 @@ def _timeout_seconds(config, default=60):
         return default
 
 
-def call_model(prompt, system=None, config=None, style="brief"):
+def call_model(prompt, system=None, config=None, style="brief", language=None):
     """Budget-gated wrapper around the real completion call.
 
     The gate reserves before the request leaves the process. Usage is charged at
@@ -593,22 +617,34 @@ def call_model(prompt, system=None, config=None, style="brief"):
         raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
+    estimate = ai_budget.estimate_tokens(prompt, config.max_tokens)
+    try:
+        campaign = ai_budget.campaign_reserve(estimate)
+    except ai_budget.BudgetUnavailable as error:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(503, "the campaign budget counter is unavailable; refusing to spend") from error
+    if campaign is None:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(429, "this test campaign has reached its job, attempt or token cap")
     try:
         slot = ai_budget.acquire_slot(ttl=_timeout_seconds(config) + 30)
     except ai_budget.BudgetUnavailable:
         ai_budget.settle(reservation, 0)
+        ai_budget.campaign_settle(campaign, estimate, 0)
         raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
     if not slot:
         ai_budget.settle(reservation, 0)
+        ai_budget.campaign_settle(campaign, estimate, 0)
         raise AISummaryError(429, "too many AI requests are already in flight")
     _set_last_usage(0)
     try:
-        text = _call_model_impl(prompt, system=ai_language.with_instruction(system), config=config, style=style)
+        text = _call_model_impl(prompt, system=ai_language.with_instruction(system, code=language), config=config, style=style)
     except AISummaryError as error:
         # 4xx/429 never reached the model; anything else may have been billed.
         # A retry that failed after an earlier request still may have spent tokens.
         if error.code in (400, 401, 403, 404, 429) and not error.may_have_billed:
             ai_budget.settle(reservation, 0)
+            ai_budget.campaign_settle(campaign, estimate, 0)
         else:
             ai_budget.mark_unknown(reservation)
         raise
@@ -619,6 +655,7 @@ def call_model(prompt, system=None, config=None, style="brief"):
         ai_budget.release_slot(slot)
     actual = _pop_last_usage()
     ai_budget.settle(reservation, actual or reservation)
+    ai_budget.campaign_settle(campaign, estimate, actual or reservation)
     return text
 
 
@@ -678,6 +715,23 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
                     "the AI token budget is exhausted before the reasoning retry",
                     may_have_billed=True,
                 )
+            try:
+                retry_campaign = ai_budget.campaign_reserve(
+                    ai_budget.estimate_tokens(prompt, bigger)
+                )
+            except ai_budget.BudgetUnavailable as error:
+                raise AISummaryError(
+                    503,
+                    "the campaign budget counter is unavailable before the reasoning retry",
+                    may_have_billed=True,
+                ) from error
+            if retry_campaign is None:
+                ai_budget.settle(retry_reservation, 0)
+                raise AISummaryError(
+                    429,
+                    "this test campaign cannot afford the reasoning retry",
+                    may_have_billed=True,
+                )
             retry = dict(payload, max_tokens=bigger)
             try:
                 text, data = _post_completion(url, headers, retry, config, style=style, retry_index=1)
@@ -687,6 +741,9 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
                 # itself did not produce a usable answer.
                 if error.code in (400, 401, 403, 404, 429):
                     ai_budget.settle(retry_reservation, 0)
+                    ai_budget.campaign_settle(
+                        retry_campaign, ai_budget.estimate_tokens(prompt, bigger), 0
+                    )
                 else:
                     ai_budget.mark_unknown(retry_reservation)
                 error.may_have_billed = True
@@ -705,6 +762,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
             # The outer reservation settles the combined actual usage. This
             # second reservation only authorized the retry's larger max_tokens.
             ai_budget.settle(retry_reservation, 0)
+            ai_budget.campaign_settle(retry_campaign, ai_budget.estimate_tokens(prompt, bigger), 0)
 
     if not text:
         _record_usage(style, prompt, "", error=True)
@@ -716,7 +774,7 @@ def _call_model_impl(prompt, system=None, config=None, style="brief"):
     return text
 
 
-def stream_model(prompt, system=None, config=None, style="brief"):
+def stream_model(prompt, system=None, config=None, style="brief", language=None):
     """Streaming variant of the same gate; GeneratorExit also releases the slot."""
     from apps.reader import ai_budget, ai_content, ai_language
 
@@ -730,23 +788,35 @@ def stream_model(prompt, system=None, config=None, style="brief"):
         raise AISummaryError(503, "the AI budget counter is unavailable; refusing to spend")
     if reservation is None:
         raise AISummaryError(429, "the AI token budget for today or this month is exhausted")
+    estimate = ai_budget.estimate_tokens(prompt, config.max_tokens)
+    try:
+        campaign = ai_budget.campaign_reserve(estimate)
+    except ai_budget.BudgetUnavailable as error:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(503, "the campaign budget counter is unavailable; refusing to spend") from error
+    if campaign is None:
+        ai_budget.settle(reservation, 0)
+        raise AISummaryError(429, "this test campaign has reached its job, attempt or token cap")
     try:
         slot = ai_budget.acquire_slot(ttl=max(120, _timeout_seconds(config) * 3))
     except ai_budget.BudgetUnavailable:
         ai_budget.settle(reservation, 0)
+        ai_budget.campaign_settle(campaign, estimate, 0)
         raise AISummaryError(503, "the AI concurrency counter is unavailable; refusing to spend")
     if not slot:
         ai_budget.settle(reservation, 0)
+        ai_budget.campaign_settle(campaign, estimate, 0)
         raise AISummaryError(429, "too many AI requests are already in flight")
     _set_last_usage(0)
     charged = False
     handled = False
     try:
-        yield from _stream_model_impl(prompt, system=ai_language.with_instruction(system), config=config, style=style)
+        yield from _stream_model_impl(prompt, system=ai_language.with_instruction(system, code=language), config=config, style=style)
         charged = True
     except AISummaryError as error:
         if error.code in (400, 401, 403, 404, 429) and not error.may_have_billed:
             ai_budget.settle(reservation, 0)
+            ai_budget.campaign_settle(campaign, estimate, 0)
         else:
             ai_budget.mark_unknown(reservation)
         handled = True
@@ -756,6 +826,7 @@ def stream_model(prompt, system=None, config=None, style="brief"):
         if charged:
             actual = _pop_last_usage()
             ai_budget.settle(reservation, actual or reservation)
+            ai_budget.campaign_settle(campaign, estimate, actual or reservation)
         elif not handled:
             # GeneratorExit (client disconnected) or an unexpected error: the request
             # may already have reached the provider, so keep the reservation.
@@ -1180,7 +1251,7 @@ def _chunk_workers():
     return max(1, min(CHUNK_PARALLEL, limit)) if limit > 0 else CHUNK_PARALLEL
 
 
-DIGEST_PROMPT_VERSION = "r36-2026-12-20"
+DIGEST_PROMPT_VERSION = "r37-2026-12-20"
 
 
 def cache_identity(config=None):
@@ -1215,13 +1286,82 @@ def digest_key(feed_ids, window_hours, since, until, options):
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:24]
 
 
-def _story_digest_text(story, snippet_chars=200):
+DIGEST_EXCERPT_CHARS = 800
+
+
+def _clip_excerpt(text, limit):
+    """Clip at a paragraph/sentence boundary near the requested budget."""
+    if limit <= 0 or len(text) <= limit:
+        return text
+    head = text[:limit]
+    for sep in ("\n\n", "\n", ". ", "。", "！", "？", "! ", "? "):
+        cut = head.rfind(sep)
+        if cut >= int(limit * 0.55):
+            return head[:cut + len(sep)].rstrip()
+    return head.rstrip()
+
+
+def _story_excerpt(text, budget):
+    """Select a bounded, paragraph-aware head/middle/tail excerpt.
+
+    Short texts are returned whole. Long texts keep the opening, a middle slice
+    and the closing slice so a summary can see facts that are not in the RSS
+    first paragraph; ranges never overlap and are separated by blank lines.
+    """
+    text = (text or "").strip()
+    if budget <= 0 or len(text) <= budget:
+        return text
+    paragraphs = [part.strip() for part in re.split(r"\n\s*\n+|\n{2,}", text) if part.strip()]
+    if len(paragraphs) < 3:
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?。！？])\s+", text) if part.strip()]
+        paragraphs = sentences if len(sentences) >= 3 else [text]
+    if len(paragraphs) < 3:
+        return _clip_excerpt(text, budget)
+    head_budget = int(budget * 0.45)
+    middle_budget = int(budget * 0.25)
+    tail_budget = budget - head_budget - middle_budget
+
+    def take(parts, cap):
+        out = []
+        used = 0
+        for part in parts:
+            remain = cap - used
+            if remain <= 0:
+                break
+            piece = part if len(part) <= remain else _clip_excerpt(part, remain)
+            if piece:
+                out.append(piece)
+                used += len(piece) + 2
+        return "\n\n".join(out).strip()
+
+    head = take(paragraphs[: max(1, len(paragraphs) // 2)], head_budget)
+    middle_start = max(0, len(paragraphs) // 2 - 1)
+    middle = take(paragraphs[middle_start : middle_start + 2], middle_budget)
+    tail = take(list(reversed(paragraphs[max(0, len(paragraphs) // 2) :])), tail_budget)
+    if tail:
+        tail = "\n\n".join(reversed(tail.split("\n\n"))).strip()
+    pieces = [piece for piece in (head, middle, tail) if piece]
+    # Avoid duplicate text when a short paragraph appears in two windows.
+    seen = set()
+    unique = []
+    for piece in pieces:
+        if piece not in seen:
+            unique.append(piece)
+            seen.add(piece)
+    return "\n\n".join(unique)[:budget].strip()
+
+
+def _story_digest_text(story, snippet_chars=None):
     """Pick the best server-side text for the model and say what was used.
 
     A saved original is preferred when it is readable and at least as substantial
     as the RSS body. The RSS body is the fallback; an unavailable body never
-    silently becomes a title-only "source excerpt".
+    silently becomes a title-only "source excerpt". Standard digest input is a
+    bounded head/middle/tail excerpt (default 800 characters), not a 200-char
+    prefix. Callers that explicitly want the fast-mode prefix pass 200.
     """
+    if snippet_chars is None:
+        snippet_chars = DIGEST_EXCERPT_CHARS
     rss_raw = ai_content.decode_body(story)
     rss = ai_content.normalize_text(rss_raw)
     original = ""
@@ -1236,13 +1376,13 @@ def _story_digest_text(story, snippet_chars=200):
             original = ""
     if original and len(original) >= 20:
         if not rss or len(original) >= max(20, int(len(rss) * 0.8)):
-            return original[:snippet_chars], "original_full", len(original), len(original) > snippet_chars
+            return _story_excerpt(original, snippet_chars), "original_full", len(original), len(original) > snippet_chars
     if rss:
-        return rss[:snippet_chars], "rss_full", len(rss), len(rss) > snippet_chars
+        return _story_excerpt(rss, snippet_chars), "rss_full", len(rss), len(rss) > snippet_chars
     return "", "unavailable", 0, False
 
 
-def _digest_item_line(story, snippet_chars=200):
+def _digest_item_line(story, snippet_chars=None):
     title = (story.story_title or "").strip()
     body, _kind, _length, _truncated = _story_digest_text(story, snippet_chars)
     # The id lets the model cite the exact item it used; the server drops any id
@@ -1252,7 +1392,7 @@ def _digest_item_line(story, snippet_chars=200):
     return f"{line} [[#{story_id}]]" if story_id else line
 
 
-def _digest_item_meta(story, snippet_chars=200):
+def _digest_item_meta(story, snippet_chars=None):
     body, kind, length, truncated = _story_digest_text(story, snippet_chars)
     return {
         "content_kind": kind,
@@ -1283,6 +1423,15 @@ ITEM_STATUS_SUMMARIZED = "summarized"
 ITEM_STATUS_MISSING = "missing"
 
 
+def _merge_theme_limit():
+    """Bound merge output by the configured answer budget (8-16 themes)."""
+    try:
+        max_tokens = int(getattr(get_config(), "max_tokens", 0) or 0) or 400
+    except Exception:
+        max_tokens = 400
+    return max(8, min(16, max(8, max_tokens // 1000)))
+
+
 def full_digest_system_prompt(depth, merge=False, chunk=False):
     """Structured full-coverage contract: themes + a summary for every input id."""
     if chunk:
@@ -1297,15 +1446,17 @@ def full_digest_system_prompt(depth, merge=False, chunk=False):
             "preserve specific entities as [[entity]] markup, and contain no citation markers."
         )
     if merge:
+        limit = _merge_theme_limit()
         return (
             "You write the overview and themes for a reader's digest using compressed "
             "batch notes. Return ONLY one JSON object, no markdown or prose, in this "
             'shape: {"overview":"one short paragraph", "themes":[{"label":"topic",'
             '"text":"one concrete factual sentence","sources":["input-id"]}]}. '
-            "Write as many distinct themes as the notes support; there is no fixed eight-line "
-            "cap. Every theme must cite only ids present in the notes; never invent an id. "
+            "Return at most %d distinct themes; merge overlapping notes instead of "
+            "enumerating every article or batch. Every theme must cite only ids present "
+            "in the notes; never invent an id. Keep the overview and each theme concise. "
             "Mark specific people, organisations and digit-bearing amounts as [[entity]]."
-        )
+        ) % limit
     detail = " in-depth" if depth == "detailed" else ""
     return (
         f"You write a{detail} full-coverage digest of the articles in this window. "
@@ -1505,7 +1656,7 @@ def _parse_chunk_output(text, allowed_hashes):
     return notes, items, True
 
 
-CHUNK_CACHE_VERSION = 3
+CHUNK_CACHE_VERSION = 4
 
 
 def _raw_summary_value(entry):
@@ -1517,46 +1668,95 @@ def _raw_summary_value(entry):
     return None
 
 
+def _semantic_fields(semantic):
+    keys = (
+        "raw_items_count", "recognized_id_count", "duplicate_id_count",
+        "unknown_id_count", "invalid_type_count", "invalid_summary_count",
+        "items_field_present", "items_field_type", "error_class",
+    )
+    return {key: semantic.get(key) for key in keys if key in semantic}
+
+
 def _chunk_semantic(text, allowed_hashes):
     """Classify a map response by semantic validity, not merely JSON syntax.
 
     ``parse_item_summaries`` intentionally keeps every usable item, while this
-    ledger distinguishes unknown ids, malformed entries, missing ids and empty
-    answers so a transport-OK attempt is never mistaken for a complete map.
+    ledger distinguishes unknown ids, malformed entries, missing ids, empty
+    answers and an absent/empty items array. ``returned_count`` is the number of
+    valid items; ``raw_items_count`` is the raw container size and is only set
+    when the provider actually returned a list or dict. Raw completion text is
+    never stored in the ledger.
     """
     allowed = {str(value) for value in (allowed_hashes or set()) if value}
+    base = {
+        "notes": "", "items": {}, "structured": False, "parse_failed": True,
+        "invalid_count": 0, "returned_count": 0, "missing_ids": sorted(allowed),
+        "semantic_status": "parse_failed", "raw_items_count": None,
+        "recognized_id_count": 0, "duplicate_id_count": 0,
+        "unknown_id_count": 0, "invalid_type_count": 0,
+        "invalid_summary_count": 0, "items_field_present": False,
+        "items_field_type": "missing", "error_class": "invalid_json",
+    }
     obj = _extract_json_object(text)
     if obj is None:
-        return {
-            "notes": "", "items": {}, "structured": False, "parse_failed": True,
-            "invalid_count": 0, "returned_count": 0, "missing_ids": sorted(allowed),
-            "semantic_status": "parse_failed",
-        }
+        return base
+    items_field_present = "items" in obj or "summaries" in obj
     raw_items = obj.get("items") if "items" in obj else obj.get("summaries")
+    if isinstance(raw_items, list):
+        field_type = "list"
+    elif isinstance(raw_items, dict):
+        field_type = "dict"
+    elif raw_items is None:
+        field_type = "null" if items_field_present else "missing"
+    else:
+        field_type = type(raw_items).__name__
     items = parse_item_summaries(raw_items, allowed)
-    invalid = 0
-    seen = set()
     entries = []
+    raw_count = None
     if isinstance(raw_items, (list, dict)):
         entries = list(_item_entries(raw_items))
-    elif raw_items is not None:
-        invalid += 1
+        raw_count = len(raw_items)
+    recognized = 0
+    duplicate = 0
+    unknown = 0
+    invalid_type = 0
+    if isinstance(raw_items, list):
+        invalid_type += sum(1 for entry in raw_items if not isinstance(entry, dict))
+    elif isinstance(raw_items, dict):
+        invalid_type += sum(1 for entry in raw_items.values() if not isinstance(entry, (dict, str)))
+    invalid_summary = 0
+    seen = set()
     for story_id, entry in entries:
         story_id = str(story_id or "").strip().lstrip("#")
-        if not story_id or (allowed and story_id not in allowed) or story_id in seen:
-            invalid += 1
+        if not story_id:
+            invalid_type += 1
+            continue
+        if allowed and story_id not in allowed:
+            unknown += 1
+            continue
+        recognized += 1
+        if story_id in seen:
+            duplicate += 1
             continue
         seen.add(story_id)
         value = _raw_summary_value(entry)
         if not isinstance(value, str) or not _clean_item_summary(value):
-            invalid += 1
+            invalid_summary += 1
     missing = sorted(allowed - set(items))
+    invalid = duplicate + unknown + invalid_type + invalid_summary
     if not items:
         status = "empty"
+        error_class = (
+            "empty_items_array" if field_type == "list" and not entries
+            else "no_items_field" if field_type == "missing"
+            else "all_entries_invalid"
+        )
     elif missing or invalid:
         status = "partial"
+        error_class = "partial_entries_invalid"
     else:
         status = "ok"
+        error_class = ""
     notes = obj.get("notes") or obj.get("overview") or obj.get("summary") or ""
     if not isinstance(notes, str):
         notes = json.dumps(notes, ensure_ascii=False)
@@ -1564,6 +1764,11 @@ def _chunk_semantic(text, allowed_hashes):
         "notes": notes, "items": items, "structured": True, "parse_failed": False,
         "invalid_count": invalid, "returned_count": len(items),
         "missing_ids": missing, "semantic_status": status,
+        "raw_items_count": raw_count,
+        "recognized_id_count": recognized, "duplicate_id_count": duplicate,
+        "unknown_id_count": unknown, "invalid_type_count": invalid_type,
+        "invalid_summary_count": invalid_summary, "items_field_present": items_field_present,
+        "items_field_type": field_type, "error_class": error_class,
     }
 
 
@@ -1908,7 +2113,7 @@ def plan_chunks(feed_stories):
     return planned
 
 
-def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None, full=False, parent_id=None):
+def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None, full=False, parent_id=None, language=None):
     """Run one map chunk with the caller's budget category and job attribution.
 
     ThreadPoolExecutor does not copy contextvars into workers. Without this
@@ -1923,7 +2128,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
     job_token = set_attempt_job(job_id) if job_id else None
     try:
         return _chunk_note_inner(group, index, total, window_label, cache_key, refresh,
-                                  full=full, parent_id=parent_id)
+                                  full=full, parent_id=parent_id, language=language)
     finally:
         if category_token is not None:
             ai_budget.reset_category(category_token)
@@ -1931,7 +2136,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
             reset_attempt_job(job_token)
 
 
-def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, full=False, parent_id=None):
+def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, full=False, parent_id=None, language=None):
     from django.core.cache import cache
 
     if full:
@@ -1957,7 +2162,7 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, ful
             input_chars=len(prompt) + len(system),
         )
         try:
-            text = call_model(prompt, system=system, style="digest")
+            text = call_model(prompt, system=system, style="digest", language=language)
         finally:
             reset_attempt_meta(meta_token)
         semantic = _chunk_semantic(text, allowed)
@@ -1975,6 +2180,7 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, ful
             "finish_reason": last_finish_reason(),
             "error": "",
             "source": "provider",
+            **_semantic_fields(semantic),
         }
         # Never cache a partial or malformed map answer: a later repair must not
         # mistake it for a complete batch. Only all-valid answers become reusable.
@@ -1987,12 +2193,12 @@ def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, ful
             return cached
     prompt = build_chunk_prompt(group, window_label, index + 1, total)
     system = DIGEST_CHUNK_SYSTEM_PROMPT
-    text = call_model(prompt, system=system, style="digest")
+    text = call_model(prompt, system=system, style="digest", language=language)
     cache.set(cache_key, text, 60 * 30)
     return text
 
 
-def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None, full=False, parent_id=None):
+def summarize_overview(feed_stories, window_label, key, refresh=False, progress=None, depth=None, full=False, parent_id=None, language=None):
     """Read every story in the window, then merge.
 
     One source with a handful of stories is a single call. Anything larger becomes a
@@ -2001,6 +2207,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     """
     from django.core.cache import cache
 
+    frozen_language = ai_language.normalize(language) or ai_language.current()
     cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
@@ -2056,7 +2263,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             sent_ids_hash=_hash_ids(allowed_hashes), input_chars=len(prompt) + len(system),
         )
         try:
-            text = call_model(prompt, system=system, style="digest")
+            text = call_model(prompt, system=system, style="digest", language=frozen_language)
         finally:
             reset_attempt_meta(meta_token)
         if progress:
@@ -2083,6 +2290,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                 "finish_reason": last_finish_reason(),
                 "structured": bool(parsed.get("structured")),
                 "error": "", "source": "provider",
+                **_semantic_fields(semantic),
             })
         else:
             overview = text
@@ -2132,6 +2340,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                     _ATTEMPT_JOB.get(),
                     full,
                     parent_id,
+                    frozen_language,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -2210,7 +2419,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
             sent_ids_hash=_hash_ids(meta_ids), input_chars=len(prompt) + len(system),
         )
         try:
-            text = call_model(prompt, system=system, style="digest")
+            text = call_model(prompt, system=system, style="digest", language=frozen_language)
         finally:
             reset_attempt_meta(meta_token)
         if full:
@@ -2485,6 +2694,88 @@ def summarize_research_stream(groups, question, coverage, key, refresh=False, pr
     yield {"stage": "result", "result": result}
 
 
+def summarize_themes(items, window_label, language=None, depth="standard", parent_id=None):
+    """Rebuild overview/themes from already-validated article summaries only.
+
+    No source text is fetched and no per-article map call runs. The caller must
+    pass the parent's current valid summaries; the prompt is bounded to the
+    configured input budget and every citation is validated against those ids.
+    """
+    from apps.reader import ai_language
+
+    frozen_language = ai_language.normalize(language) or ai_language.current()
+    clean = {}
+    for story_id, row in (items or {}).items():
+        summary = (row or {}).get("summary") if isinstance(row, dict) else ""
+        if isinstance(summary, str) and summary.strip():
+            clean[str(story_id)] = summary.strip()
+    allowed = sorted(clean)
+    if not allowed:
+        raise AISummaryError(-1, "no verified article summaries are available for themes")
+    try:
+        max_input = int(getattr(get_config(), "max_input_chars", 0) or 0) or 6000
+    except Exception:
+        max_input = 6000
+    header = (
+        "Window: %s.\n\nTheme synthesis over %d verified article summaries. "
+        "Use only these summaries; do not invent facts or ids.\n\n"
+    ) % (window_label, len(allowed))
+    allowance = max(80, (max_input - len(header) - 900) // max(1, len(allowed)))
+    lines = [header]
+    for story_id in allowed:
+        summary = clean[story_id]
+        if len(summary) > allowance:
+            summary = summary[: max(0, allowance - 1)].rstrip() + "…"
+        lines.append(f"[[#{story_id}]] {summary}")
+    prompt = "\n".join(lines)
+    system = full_digest_system_prompt(depth, merge=True)
+    clear_last_attempt()
+    meta_token = set_attempt_meta(
+        stage="theme", batch_id="theme:0", parent_id=parent_id,
+        prompt_version=DIGEST_PROMPT_VERSION, planned_count=len(allowed),
+        sent_count=len(allowed), planned_ids_hash=_hash_ids(allowed),
+        sent_ids_hash=_hash_ids(allowed), input_chars=len(prompt) + len(system),
+    )
+    try:
+        text = call_model(prompt, system=system, style="digest", language=frozen_language)
+    finally:
+        reset_attempt_meta(meta_token)
+    parsed = _parse_structured_final(text, [], allowed, allowed_items=set(), full=True)
+    bullets = parsed.get("bullets") or []
+    overview = (parsed.get("overview") or "").strip()
+    parse_failed = bool(parsed.get("parse_failed"))
+    if not bullets and not overview:
+        status = "failed"
+    elif not bullets:
+        status = "partial"
+    else:
+        status = "ok"
+    result = {
+        "overview": overview,
+        "bullets": bullets,
+        "lines": parsed.get("lines") or {},
+        "structured": bool(parsed.get("structured")),
+        "parse_failed": parse_failed,
+        "themes_status": status,
+        "input_ids": allowed,
+        "input_hash": _theme_input_hash(clean),
+        "language": frozen_language,
+        "language_status": ai_language.assess_output(
+            " ".join([overview] + [str(row.get("text") or "") for row in bullets]), frozen_language
+        ),
+        "prompt_version": DIGEST_PROMPT_VERSION,
+        "finish_reason": last_finish_reason(),
+        "output_chars": len(text),
+    }
+    record_attempt_semantics(
+        structured=result["structured"], returned_count=len(bullets),
+        invalid_count=0, missing_count=0, finish_reason=result["finish_reason"],
+        semantic_status=status, output_chars=len(text),
+        error_class="" if status == "ok" else ("parse_failed" if parse_failed else "themes_empty"),
+    )
+    return result
+
+
 def summarize_question(groups, question, coverage, key, refresh=False, progress=None):
     """One bounded, cited answer over an already-authorized story set."""
     from django.core.cache import cache
@@ -2515,8 +2806,11 @@ def summarize_question(groups, question, coverage, key, refresh=False, progress=
     return result
 
 
-def summarize_source(feed_title, stories, window_label, key, refresh=False, progress=None):
+def summarize_source(feed_title, stories, window_label, key, refresh=False, progress=None, language=None):
+    from apps.reader import ai_language
     from django.core.cache import cache
+
+    frozen_language = ai_language.normalize(language) or ai_language.current()
 
     cache_key = f"ai-digest:v1:source:{key}"
     category = ai_budget.current_category()
@@ -2535,7 +2829,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
 
     if len(group["chunks"]) <= 1:
         prompt = build_digest_prompt([{"title": feed_title, "stories": stories}], window_label)
-        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest")
+        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest", language=frozen_language)
         if progress:
             progress(1, 1)
     else:
@@ -2558,6 +2852,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                     refresh,
                     category,
                     _ATTEMPT_JOB.get(),
+                    False, None, frozen_language,
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }
@@ -2567,7 +2862,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                 if progress:
                     progress(done, total)
         prompt = build_merge_prompt([group], notes, window_label)
-        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest")
+        text = call_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest", language=frozen_language)
 
     cache.set(cache_key, text, 60 * 60 * 6)
     return text
@@ -2607,7 +2902,7 @@ def _digest_payload(text, titles, batches, finish_reason=None, allowed_hashes=No
     }
 
 
-def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None, full=False, parent_id=None):
+def summarize_overview_stream(feed_stories, window_label, key, refresh=False, depth=None, full=False, parent_id=None, language=None, resume_items=None):
     """Same map-reduce as summarize_overview, yielding events while text arrives.
 
     Events: {"stage": "progress", done, total} while batches are read,
@@ -2616,6 +2911,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     """
     from django.core.cache import cache
 
+    frozen_language = ai_language.normalize(language) or ai_language.current()
     cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
@@ -2653,7 +2949,17 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     total_stories = sum(len(group["stories"]) for group in planned)
     total_chars = sum(len(_digest_item_line(story)) for group in planned for story in group["stories"])
     item_limit, char_limit = _digest_batch_limits()
-    single_call = total_stories <= item_limit and total_chars <= char_limit
+    resumed = {}
+    if full and resume_items:
+        rows = resume_items.values() if isinstance(resume_items, dict) else resume_items
+        for item in rows or []:
+            if not isinstance(item, dict):
+                continue
+            story_id = str(item.get("hash") or item.get("story_hash") or item.get("story_id") or "")
+            summary = item.get("ai_summary") or item.get("summary") or ""
+            if story_id in allowed_hashes and item.get("status") == "summarized" and str(summary).strip():
+                resumed[story_id] = {"summary": str(summary).strip(), "status": "summarized"}
+    single_call = total_stories <= item_limit and total_chars <= char_limit and not resumed
 
     item_summaries = {}
     batch_hashes = {}
@@ -2684,12 +2990,38 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
         notes, done = {}, 0
         yield {"stage": "progress", "done": 0, "total": total_batches}
         jobs = []
+        chunk_ids = {}
         for group in planned:
             for index in range(len(group["chunks"])):
-                batch = {**group, "stories": group["chunks"][index]}
-                batch_hashes[(group["feed_id"], index)] = {
+                all_ids = {
                     getattr(story, "story_hash", "")
                     for story in group["chunks"][index]
+                    if getattr(story, "story_hash", "")
+                }
+                chunk_ids[(group["feed_id"], index)] = all_ids
+                known = {story_id: resumed[story_id] for story_id in all_ids if story_id in resumed}
+                pending = [
+                    story for story in group["chunks"][index]
+                    if getattr(story, "story_hash", "") not in known
+                ]
+                if not pending:
+                    notes[(group["feed_id"], index)] = _notes_from_map_items(known, all_ids)
+                    for story_id, row in known.items():
+                        item_summaries.setdefault(story_id, dict(row, batch_id=f"{group['feed_id']}:{index}"))
+                    batch_reports.append({
+                        "feed_id": group["feed_id"], "index": index,
+                        "input_ids": sorted(all_ids), "returned_ids": sorted(known),
+                        "valid_ids": sorted(known), "missing_ids": [],
+                        "invalid_count": 0, "semantic_status": "ok", "structured": True,
+                        "finish_reason": "checkpoint", "error": "", "source": "checkpoint",
+                    })
+                    done += 1
+                    yield {"stage": "progress", "done": done, "total": total_batches}
+                    continue
+                batch = {**group, "stories": pending}
+                batch_hashes[(group["feed_id"], index)] = {
+                    getattr(story, "story_hash", "")
+                    for story in pending
                     if getattr(story, "story_hash", "")
                 }
                 chunk_key = (_chunk_cache_key(key, group["feed_id"], index, batch_hashes[(group["feed_id"], index)])
@@ -2720,6 +3052,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                     _ATTEMPT_JOB.get(),
                     full,
                     parent_id,
+                    frozen_language,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -2764,8 +3097,11 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                         structured = bool(semantic["structured"])
                         finish_reason = last_finish_reason()
                         source = "cache" if (feed_id, index) in cached_batches else "provider"
-                    notes[(feed_id, index)] = _notes_from_map_items(found, input_ids)
-                    for story_id, row in found.items():
+                    all_ids = chunk_ids.get((feed_id, index), set(input_ids))
+                    combined = {story_id: resumed[story_id] for story_id in all_ids if story_id in resumed}
+                    combined.update(found)
+                    notes[(feed_id, index)] = _notes_from_map_items(combined, all_ids)
+                    for story_id, row in combined.items():
                         if story_id not in item_summaries:
                             item_summaries[story_id] = {
                                 "summary": row["summary"],
@@ -2812,14 +3148,14 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     )
     try:
         if not full:
-            for delta in stream_model(prompt, system=system, style="digest"):
+            for delta in stream_model(prompt, system=system, style="digest", language=frozen_language):
                 text += delta
                 yield {"stage": "delta", "text": delta}
             json_mode = False
         else:
             json_mode = None
             prefix = ""
-            for delta in stream_model(prompt, system=system, style="digest"):
+            for delta in stream_model(prompt, system=system, style="digest", language=frozen_language):
                 text += delta
                 if json_mode is False:
                     yield {"stage": "delta", "text": delta}
@@ -2863,6 +3199,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                 "semantic_status": semantic_status,
                 "structured": bool(result.get("structured", True)),
                 "error": "", "source": "provider", "finish_reason": finish_reason,
+                **_semantic_fields(semantic),
             }
             batch_reports.append(report)
             yield {"stage": "batch", "batch": dict(report, items=dict(result.get("item_summaries") or {}))}
@@ -2906,7 +3243,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     yield {"stage": "result", "result": result}
 
 
-def summarize_source_stream(feed_title, stories, window_label, key, refresh=False):
+def summarize_source_stream(feed_title, stories, window_label, key, refresh=False, language=None):
     """Per-source detail, streamed. Same events as summarize_overview_stream.
 
     A cache hit is free. On a miss one request owns a short Redis lock; other
@@ -2924,6 +3261,9 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
 
     from apps.reader import cache_locks
 
+    from apps.reader import ai_language
+
+    frozen_language = ai_language.normalize(language) or ai_language.current()
     cache_key = f"ai-digest:v1:source:{key}"
     lock_key = cache_key + ":lock"
     failed_key = cache_key + ":failed"
@@ -3136,6 +3476,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                         refresh,
                         category,
                         _ATTEMPT_JOB.get(),
+                        False, None, frozen_language,
                     ): index
                     for index, chunk in enumerate(group["chunks"])
                 }
@@ -3157,7 +3498,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
             raise AISummaryError(-1, "the source summary lock was lost")
         text = ""
         last_renew = time.monotonic()
-        for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest"):
+        for delta in stream_model(prompt, system=DIGEST_SOURCE_SYSTEM_PROMPT, style="digest", language=frozen_language):
             if time.monotonic() - last_renew >= 60:
                 last_renew = renew_lock()
             text += delta

@@ -111,6 +111,11 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             e.stopPropagation();
             self.refresh_feed($(this).attr('data-feed-id'));
         });
+        this.$modal.on('click', '.NB-feed-health-retry-fulltext', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            self.retry_fulltext($(this));
+        });
         this.$modal.on('click', '.NB-feed-health-settings', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -464,6 +469,11 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                         (sample.story_date ? ' · ' + sample.story_date : '')),
                     $('<p class="NB-feed-health-detail-line">').text(gettext('Stored content: ') + source),
                     $('<p class="NB-feed-health-detail-line">').text(cached_line),
+                    $('<p class="NB-feed-health-detail-line NB-feed-health-fulltext-line">').text(
+                        gettext('Full-text fetch: ') + self.fulltext_status_label(cached.status) +
+                        (cached.reason ? ' · ' + self.fulltext_reason_label(cached.reason) : '') +
+                        (cached.fetched_at ? ' · ' + cached.fetched_at : '') +
+                        (cached.available ? '' : ' · ' + gettext('no saved full text'))),
                     $('<p class="NB-feed-health-detail-line">').text(
                         sample.image_count
                             ? interpolate(gettext('Image candidates stored: %(count)s; image decoding is not checked in this panel.'), {count: sample.image_count}, true)
@@ -484,6 +494,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     gettext('Ask an administrator to configure or enable a network route for this feed.')));
             }
             if (row.latest_story_hash) {
+                $actions.append($('<button type="button" class="NB-feed-health-retry-fulltext">')
+                    .attr('data-story-hash', row.latest_story_hash)
+                    .text(gettext('Retry full text for latest story')));
                 $actions.append($('<a target="_blank" rel="noopener noreferrer" class="NB-feed-health-check-latest">')
                     .attr('href', '/site/' + row.feed_id + '/?story=' + encodeURIComponent(row.latest_story_hash))
                     .text(gettext('Check latest story (RSS, full text, images)')));
@@ -497,6 +510,75 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         });
 
         this.render_footer(response);
+    },
+
+    fulltext_status_label: function (status) {
+        var labels = {
+            saved: gettext('saved'), failed: gettext('not saved'),
+            refresh_failed: gettext('refresh failed'), kept_existing: gettext('kept existing full text'),
+            rss_kept: gettext('kept RSS body')
+        };
+        return labels[status] || status || gettext('not attempted');
+    },
+
+    fulltext_reason_label: function (reason) {
+        var labels = {
+            blocked: gettext('the publisher blocked the request'),
+            http_error: gettext('the publisher returned an error'),
+            timeout: gettext('the request timed out'),
+            consent_wall: gettext('the publisher showed a consent wall'),
+            unsafe_url: gettext('the link is not a safe public URL'),
+            route_unavailable: gettext('the configured network route is unavailable'),
+            network_error: gettext('a network error occurred'),
+            no_candidates: gettext('no article text could be extracted'),
+            quality_not_better: gettext('the extracted text was not better than the RSS body'),
+            existing_better: gettext('the saved full text is better than the new copy'),
+            rss_better: gettext('the RSS body is better than the extracted copy'),
+            empty_rss: gettext('the RSS body was empty'),
+            newsletter: gettext('newsletter full text'),
+            refresh_better: gettext('the new copy is better')
+        };
+        return labels[reason] || reason || '';
+    },
+
+    retry_fulltext: function ($button) {
+        var self = this;
+        var story_hash = $button.attr('data-story-hash');
+        if (!story_hash || $button.prop('disabled')) return;
+        $button.prop('disabled', true).text(gettext('Fetching full text…'));
+        $.ajax({
+            url: NEWSBLUR.URLs['original-text'],
+            type: 'GET',
+            data: { story_hash: story_hash, force: 1 },
+            dataType: 'json',
+            success: function (data) {
+                var meta = (data && data.original_text_meta) || {};
+                var message;
+                if (data && data.original_text) {
+                    message = gettext('Full text saved.');
+                } else if (data && data.failed) {
+                    message = gettext('No full text saved: ') + self.fulltext_reason_label(meta.reason || data.reason || '');
+                } else {
+                    message = gettext('No full text returned.');
+                }
+                $button.prop('disabled', false).text(gettext('Retry full text for latest story'));
+                var $row = $button.closest('.NB-feed-health-row');
+                $row.find('.NB-feed-health-fulltext-status').remove();
+                $row.find('.NB-feed-health-details').append(
+                    $('<p class="NB-feed-health-detail-line NB-feed-health-fulltext-status">').text(message)
+                );
+            },
+            error: function () {
+                $button.prop('disabled', false).text(gettext('Retry full text for latest story'));
+                var $row = $button.closest('.NB-feed-health-row');
+                $row.find('.NB-feed-health-fulltext-status').remove();
+                $row.find('.NB-feed-health-details').append(
+                    $('<p class="NB-feed-health-detail-line NB-feed-health-fulltext-status">').text(
+                        gettext('Could not fetch full text. Try again later.')
+                    )
+                );
+            }
+        });
     },
 
     render_footer: function (response) {

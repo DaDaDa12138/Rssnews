@@ -540,6 +540,13 @@ AI_MONTHLY_TOKEN_BUDGET = env_int("AI_MONTHLY_TOKEN_BUDGET", 0)
 # global limit"; an explicit value is clamped to the global limit in ai_budget.
 AI_AUTO_DAILY_TOKEN_BUDGET = env_int("AI_AUTO_DAILY_TOKEN_BUDGET", 0)
 AI_AUTO_MONTHLY_TOKEN_BUDGET = env_int("AI_AUTO_MONTHLY_TOKEN_BUDGET", 0)
+# R37 scoped campaign guard. Only listed user ids are constrained; all other
+# accounts keep their existing global limits. Empty scope disables the guard.
+AI_CAMPAIGN_USERS = [part.strip() for part in os.environ.get("AI_CAMPAIGN_USERS", "").split(",") if part.strip()]
+AI_CAMPAIGN_MAX_JOBS = env_int("AI_CAMPAIGN_MAX_JOBS", 3)
+AI_CAMPAIGN_MAX_ATTEMPTS = env_int("AI_CAMPAIGN_MAX_ATTEMPTS", 20)
+AI_CAMPAIGN_MAX_TOKENS = env_int("AI_CAMPAIGN_MAX_TOKENS", 200000)
+AI_CAMPAIGN_TTL = env_int("AI_CAMPAIGN_TTL", 86400 * 7)
 AI_ATTEMPT_RETENTION_DAYS = env_int("AI_ATTEMPT_RETENTION_DAYS", 30)
 AI_MAX_CONCURRENT = env_int("AI_MAX_CONCURRENT", 0)
 # A deployment that enables AI must either set a token budget or explicitly accept
@@ -656,7 +663,7 @@ ESBUILD_BINARY = os.environ.get("ESBUILD_BINARY", "esbuild")
 # apps/reader/views/pwa.py appends a hash of the built bundle URLs, so a deploy
 # that only changes JS or CSS also retires the previous shell cache.
 PWA_CACHE_VERSION = os.environ.get("PWA_CACHE_VERSION", "2026-11-05-1")
-APP_VERSION = os.environ.get("APP_VERSION", "0.36.0")
+APP_VERSION = os.environ.get("APP_VERSION", "0.37.0")
 
 # Django 5.1 replaced the single STATICFILES_STORAGE setting with STORAGES.
 STORAGES = {

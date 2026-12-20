@@ -165,7 +165,7 @@ class FeedTreeTests(DigestBase):
 
         prompts = []
 
-        def fake(prompt, system=None, config=None, style=None):
+        def fake(prompt, system=None, config=None, style=None, **kwargs):
             prompts.append(prompt)
             return json.dumps({"overview": "Overview", "themes": [], "items": [
                 {"id": h, "summary": "Own summary"} for h in re.findall(r"\[\[#([^\]]+)\]\]", prompt)
@@ -315,7 +315,7 @@ class GenerateTests(DigestBase):
 
         prompts = []
 
-        def fake(prompt, system=None, config=None, style=None):
+        def fake(prompt, system=None, config=None, style=None, **kwargs):
             prompts.append(prompt)
             return "• One\nAlpha: line"
 
@@ -450,7 +450,7 @@ class GenerateTests(DigestBase):
 
         prompts = []
 
-        def fake(prompt, system=None, config=None, style=None):
+        def fake(prompt, system=None, config=None, style=None, **kwargs):
             prompts.append(prompt)
             return json.dumps({"overview": "Overview", "themes": [], "items": [
                 {"id": h, "summary": "Own summary"} for h in re.findall(r"\[\[#([^\]]+)\]\]", prompt)
@@ -697,7 +697,7 @@ class SourceAndHistoryTests(DigestBase):
         digest_id = self.make_digest()
         AIDigest.objects.filter(pk=digest_id).update(since=None, until=None)
 
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             yield "Source with missing dates."
 
         with patch.object(ai_summary, "stream_model", fake):
@@ -711,7 +711,7 @@ class SourceAndHistoryTests(DigestBase):
 
     def test_source_stream_reuses_the_cache_without_a_second_provider_call(self):
         digest_id = self.make_digest()
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             yield "Cached source detail."
         model = MagicMock(side_effect=fake)
         with patch.object(ai_summary, "stream_model", model):
@@ -832,7 +832,7 @@ def sse_events(response):
 )
 class StreamTests(DigestBase):
     def stream_model(self, pieces):
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             for piece in pieces:
                 yield piece
         return fake
@@ -873,7 +873,7 @@ class StreamTests(DigestBase):
     def test_digest_stream_reports_a_model_failure(self):
         self.story(self.feed_a, "Rates hold")
 
-        def boom(prompt, system=None, config=None, style="brief"):
+        def boom(prompt, system=None, config=None, style="brief", **kwargs):
             raise ai_summary.AISummaryError(-1, "the model said no")
             yield  # pragma: no cover
 
@@ -1004,7 +1004,7 @@ class R28TerminalAndIdempotencyTests(DigestBase):
         token = self.preview_token(payload)
         story_hash = MStory.objects.get(story_feed_id=self.feed_a.pk).story_hash
 
-        def cut_off(prompt, system=None, config=None, style="brief"):
+        def cut_off(prompt, system=None, config=None, style="brief", **kwargs):
             yield "• 政策：[[日本央行]] 维持 [[#%s]] 利率\n" % story_hash
             raise ai_summary.AISummaryError(-1, "the provider stopped")
 
@@ -1044,7 +1044,7 @@ class R28TerminalAndIdempotencyTests(DigestBase):
         payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
         token = self.preview_token(payload)
 
-        def overview_only(prompt, system=None, config=None, style="brief"):
+        def overview_only(prompt, system=None, config=None, style="brief", **kwargs):
             yield "央行[[日本央行]]维持[[#%s]]利率\n" % story_hash
 
         with patch.object(ai_summary, "stream_model", overview_only):
@@ -1068,7 +1068,7 @@ class R28TerminalAndIdempotencyTests(DigestBase):
         payload = {"feed_ids": [self.feed_a.pk], "options": {"unread_only": False}}
         token = self.preview_token(payload)
 
-        def cut_off_after_cancel(prompt, system=None, config=None, style="brief"):
+        def cut_off_after_cancel(prompt, system=None, config=None, style="brief", **kwargs):
             yield "• 政策：[[日本央行]] 先写出的一段"
             AIDigest.objects.filter(user=self.user).update(cancel_requested=True)
             raise ai_summary.AISummaryError(-1, "provider failed after cancel")
@@ -1137,7 +1137,7 @@ class R28SourceLockTests(SimpleTestCase):
         release = threading.Event()
         calls = []
 
-        def slow_model(prompt, system=None, config=None, style="brief"):
+        def slow_model(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             started.set()
             release.wait(5)
@@ -1245,7 +1245,7 @@ class R28GenerationConcurrencyTests(TransactionTestCase):
 
         calls = []
 
-        def fake_stream(prompt, system=None, config=None, style="brief"):
+        def fake_stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(prompt)
             yield "• 政策：利率保持不变\n"
 

@@ -3992,6 +3992,7 @@ class AIProviderAttempt(models.Model):
     input_chars = models.PositiveIntegerField(null=True, blank=True)
     output_chars = models.PositiveIntegerField(null=True, blank=True)
     error_class = models.CharField(max_length=48, blank=True, default="")
+    semantic_detail = models.JSONField(default=dict, blank=True)
     reasoning_tokens = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:

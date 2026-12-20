@@ -51,7 +51,7 @@ def _ids_from(prompt):
 
 
 def _fake_provider(calls, bad_hash=None, merge_text=None):
-    def call(prompt, system=None, config=None, style="brief"):
+    def call(prompt, system=None, config=None, style="brief", **kwargs):
         system = system or ""
         calls.append((prompt, system, style))
         if "one batch" in system:
@@ -130,7 +130,7 @@ class R36MapReliabilityTests(TestCase):
         calls = []
         bad_hash = stories[-1].story_hash
 
-        def stream(prompt, system=None, config=None, style="digest"):
+        def stream(prompt, system=None, config=None, style="digest", **kwargs):
             calls.append((prompt, system, style))
             if "compressed batch notes" in (system or ""):
                 yield '{"overview": "broken'
@@ -334,6 +334,26 @@ class R36RepairTests(TestCase):
         self.parent.refresh_from_db()
         self.assertEqual(self.parent.revision, 2)
         self.assertEqual(len(self.parent.options["repairs"]), 1)
+
+    def test_second_different_key_is_busy_while_repair_child_active(self):
+        preview = self.post(reverse("ai-digest-preview"), {"repair_parent_id": self.parent.pk})
+        with patch.object(digest_view, "_ai_worker_enabled", return_value=True), \
+                patch("apps.reader.tasks.TaskAIDigest.delay") as delay:
+            first = self.post(reverse("ai-digest"), {
+                "repair_parent_id": self.parent.pk,
+                "preview_token": preview["preview_token"],
+                "idempotency_key": "r37-repair-first",
+            })
+            second = self.post(reverse("ai-digest"), {
+                "repair_parent_id": self.parent.pk,
+                "preview_token": preview["preview_token"],
+                "idempotency_key": "r37-repair-second",
+            })
+        self.assertEqual(first["code"], 1, first)
+        self.assertEqual(second["code"], -1)
+        self.assertEqual(second["error_code"], "repair_busy")
+        self.assertEqual(AIDigest.objects.filter(parent=self.parent).count(), 1)
+        self.assertEqual(delay.call_count, 1)
 
     def test_attempt_telemetry_links_parent_stage_batch_and_semantics(self):
         from apps.reader import ai_summary as summary

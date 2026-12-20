@@ -118,9 +118,10 @@ def instruction(code=None):
     ) % (name, code, name)
 
 
-def with_instruction(system):
+def with_instruction(system, code=None):
+    """Append the output contract for ``code`` (explicit wins over context)."""
     base = (system or "").strip()
-    return (base + instruction()).strip()
+    return (base + instruction(code)).strip()
 
 
 # A deliberately small heuristic for the independent source-language filter.
@@ -133,6 +134,46 @@ _SCRIPTS = (
     ("ru", re.compile(r"[\u0400-\u04ff]")),
     ("ar", re.compile(r"[\u0600-\u06ff]")),
 )
+
+
+def assess_output(text, expected):
+    """Return a conservative consistency signal, never a rejection decision.
+
+    Short text, code, proper nouns and mixed-language quotations are common and
+    are deliberately marked uncertain instead of failed. This is a warning for
+    the reader, not a reason to discard or automatically re-bill a summary.
+    """
+    expected = normalize(expected)
+    text = text or ""
+    if len(text.strip()) < 30:
+        return "uncertain"
+    cjk = len(re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", text))
+    latin = len(re.findall(r"[A-Za-z]", text))
+    if expected in ("zh", "zh-Hans", "zh-Hant"):
+        if cjk >= 10 and cjk >= max(3, latin * 0.25):
+            return "consistent"
+        if latin >= 40 and cjk < 3:
+            return "warning"
+        return "uncertain"
+    if expected == "en":
+        if latin >= 40 and cjk < 3:
+            return "consistent"
+        if cjk >= 10 and cjk >= max(3, latin * 0.5):
+            return "warning"
+        return "uncertain"
+    return "uncertain"
+
+
+def audit_items(items, expected):
+    """Annotate item dicts with language_status and return aggregate counts."""
+    counts = {"consistent": 0, "warning": 0, "uncertain": 0}
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        status = assess_output(item.get("ai_summary") or "", expected)
+        item["language_status"] = status
+        counts[status] += 1
+    return counts
 
 
 def guess_language(text):

@@ -41,6 +41,13 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.repair_child_id = null;
     this.repair_poll_timer = null;
     this.repair_polling = null;
+    this.theme_parent_id = null;
+    this.theme_preview_token = null;
+    this.theme_preview = null;
+    this.theme_child_id = null;
+    this.theme_poll_timer = null;
+    this.theme_polling = null;
+    this.theme_panel = null;
     this.preview_payload = null;
     this.preview_items = [];
     this.preview_items_page = 1;
@@ -345,6 +352,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$el.on('click', '.NB-digest-result-tab', function () { self.switch_result_tab($(this)); });
         this.$el.on('click', '.NB-digest-view-gaps', function () { self.show_result_gaps(); });
         this.$el.on('click', '.NB-digest-gap-preview', function () { self.preview_gap_retry(); });
+        this.$el.on('click', '.NB-digest-theme-preview', function () {
+            self.preview_theme_update($(this).attr('data-parent-id'), $(this).closest('[data-result-panel="themes"]'));
+        });
+        this.$el.on('click', '.NB-digest-theme-confirm', function () { self.generate_theme_update(); });
         this.$el.on('click', '.NB-digest-items-page', function () {
             var $doc = $(this).closest('.NB-digest-doc');
             $doc.data('item-page', parseInt($(this).attr('data-item-page'), 10) || 1);
@@ -776,6 +787,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (!this.$generate) return;
         var ids = this.selected_ids();
         var repairing = !!this.repair_parent_id;
+        var theming = !!this.theme_parent_id;
         var repair_count = 0;
         if (repairing) {
             var content = (this.preview_payload && this.preview_payload.content) || {};
@@ -783,12 +795,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }
         if (this.loading) {
             this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
+        } else if (this.theme_polling) {
+            this.$generate.prop('disabled', true).text(gettext('Generating themes…'));
         } else if (this.previewing) {
             this.$generate.prop('disabled', true).text(gettext('Previewing…'));
+        } else if (this.theme_preview_token) {
+            this.$generate.prop('disabled', false).text(gettext('Generate themes from saved summaries'));
         } else if (this.preview_token && this.preview_ready) {
             this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
                 ? interpolate(gettext('Repair %(count)s missing summaries'), { count: repair_count }, true)
                 : gettext('Generate this brief'));
+        } else if (theming) {
+            this.$generate.prop('disabled', true).text(gettext('Preview theme update'));
         } else {
             this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
                 ? gettext('Preview missing articles')
@@ -1112,6 +1130,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     generate: function (refresh) {
+        if (this.theme_parent_id) {
+            this.generate_theme_update();
+            return;
+        }
         if (this.repair_parent_id) {
             this.generate_repair(refresh);
             return;
@@ -1300,6 +1322,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_ids_override = null;
         if ((!repairing && !ids.length) || this.loading || this.previewing) return;
         if (this.mode === 'history') this.set_mode('new');
+        if (!repairing) this.clear_theme();
         this.invalidate_preview();
         var epoch = this.preview_epoch;
         var key = this.config_key(ids);
@@ -1425,6 +1448,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             [gettext('Sources'), payload.feed_count || 0],
             [gettext('Est. input tokens'), estimate.input_tokens || 0],
             [gettext('Est. total tokens'), estimate.estimated_tokens || payload.estimated_tokens || 0],
+            [gettext('Saved full text'), content.input_saved_fulltext || 0],
+            [gettext('RSS body'), content.input_rss || 0],
+            [gettext('Truncated inputs'), content.input_truncated || 0],
             [gettext('Output'), language_names[payload.output_language] || payload.output_language || gettext('Follow UI')]
         ], function (item) {
             $stats.append($.make('div', { className: 'NB-digest-preview-stat' }, [
@@ -1495,6 +1521,18 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 ])
             ]);
             $body.append($estimate);
+        }
+        if (payload.campaign && payload.campaign.limits) {
+            var campaign = payload.campaign;
+            var campaign_limits = campaign.limits || {};
+            $body.append($.make('p', { className: 'NB-digest-campaign-note' },
+                interpolate(gettext('Test campaign: %(jobs)s/%(jobs_limit)s jobs, %(attempts)s/%(attempts_limit)s provider attempts, %(tokens)s/%(tokens_limit)s tokens used. Remaining: %(jobs_left)s jobs, %(attempts_left)s attempts, %(tokens_left)s tokens.'),
+                    { jobs: campaign.jobs || 0, jobs_limit: campaign_limits.jobs || 0,
+                      attempts: campaign.attempts || 0, attempts_limit: campaign_limits.attempts || 0,
+                      tokens: campaign.tokens || 0, tokens_limit: campaign_limits.tokens || 0,
+                      jobs_left: Math.max(0, (campaign_limits.jobs || 0) - (campaign.jobs || 0)),
+                      attempts_left: Math.max(0, (campaign_limits.attempts || 0) - (campaign.attempts || 0)),
+                      tokens_left: Math.max(0, (campaign_limits.tokens || 0) - (campaign.tokens || 0)) }, true)));
         }
         if (payload.state_message) {
             $body.append($.make('p', { className: 'NB-digest-preview-note' }, payload.state_message));
@@ -2004,8 +2042,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }
             meta.append($.make('span', {}, gettext('Input') + ': ' + self.preview_input_label(item.input_kind) +
                 (item.input_truncated ? ' • ' + gettext('truncated') : '')));
+            if (item.saved_fulltext_available) {
+                meta.append($.make('span', {}, interpolate(
+                    gettext('Saved full text: %(count)s characters'),
+                    { count: item.saved_fulltext_chars || 0 }, true)));
+            }
             var excerpt_label = item.excerpt_kind === 'fulltext' ? gettext('Saved full-text excerpt') :
-                (item.excerpt_kind === 'description' ? gettext('RSS description') : gettext('No excerpt available'));
+                (item.excerpt_kind === 'description' ? gettext('RSS description') :
+                    (item.excerpt_kind === 'body' ? gettext('RSS body excerpt') : gettext('No excerpt available')));
             var $excerpt = $.make('details', { className: 'NB-digest-input-excerpt', open: 'open' }, [
                 $.make('summary', {}, excerpt_label),
                 $.make('p', {}, item.source_excerpt || gettext('No readable text in this story.'))
@@ -2670,6 +2714,141 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         };
     },
 
+    clear_theme: function () {
+        this.theme_parent_id = null;
+        this.theme_preview_token = null;
+        this.theme_preview = null;
+        this.theme_child_id = null;
+        if (this.theme_poll_timer) {
+            clearTimeout(this.theme_poll_timer);
+            this.theme_poll_timer = null;
+        }
+        this.theme_polling = null;
+        if (this.theme_panel) this.theme_panel.find('.NB-digest-theme-preview-card').remove();
+        this.theme_panel = null;
+    },
+
+    preview_theme_update: function (parent_id, $panel) {
+        var self = this;
+        if (!parent_id || this.loading || this.theme_polling) return;
+        this.theme_parent_id = parent_id;
+        this.theme_preview_token = null;
+        this.theme_panel = $panel;
+        $panel.find('.NB-digest-theme-preview-card').remove();
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-themes'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({action: 'preview', parent_id: parent_id}),
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.theme_panel.find('.NB-digest-theme-actions').text(payload && payload.message || gettext('Could not preview themes.'));
+                    return;
+                }
+                self.theme_preview = payload;
+                self.theme_preview_token = payload.preview_token;
+                self.render_theme_preview(payload, $panel);
+                self.update_primary();
+            },
+            error: function () {
+                self.theme_panel.find('.NB-digest-theme-actions').text(gettext('Could not preview themes.'));
+            }
+        });
+    },
+
+    render_theme_preview: function (payload, $panel) {
+        var self = this;
+        var $card = $.make('div', { className: 'NB-digest-theme-preview-card' });
+        $card.append($.make('p', { className: 'NB-digest-theme-preview-title' },
+            gettext('Preview only — no AI request was made.')));
+        $card.append($.make('p', { className: 'NB-digest-theme-preview-meta' },
+            interpolate(gettext('%(valid)s saved summaries · %(missing)s without summaries · %(calls)s request · about %(tokens)s tokens · output %(language)s'),
+                { valid: payload.valid_count || 0, missing: payload.missing_count || 0,
+                  calls: payload.calls || 1, tokens: payload.estimated_tokens || 0,
+                  language: payload.language || '—' }, true)));
+        $card.append($.make('p', { className: 'NB-digest-theme-preview-note' },
+            gettext('Only the saved article summaries are sent. Source articles are not fetched and article summaries are not regenerated.')));
+        $card.append($.make('button', {
+            type: 'button', className: 'NB-digest-theme-confirm'
+        }, gettext('Generate themes from these summaries')));
+        $panel.prepend($card);
+    },
+
+    generate_theme_update: function () {
+        var self = this;
+        if (!this.theme_parent_id || !this.theme_preview_token || this.theme_polling) return;
+        this.theme_polling = true;
+        this.$generate.prop('disabled', true).text(gettext('Generating themes…'));
+        if (this.theme_panel) this.theme_panel.find('.NB-digest-theme-confirm').prop('disabled', true);
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-themes'],
+            type: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            headers: {'X-CSRFToken': NEWSBLUR.csrf_token()},
+            data: JSON.stringify({
+                parent_id: this.theme_parent_id,
+                preview_token: this.theme_preview_token,
+                idempotency_key: 'theme-ui:' + this.theme_parent_id + ':' + String(this.theme_preview_token).slice(0, 28)
+            }),
+            success: function (payload) {
+                if (!payload || payload.code !== 1) {
+                    self.theme_polling = false;
+                    self.update_primary();
+                    if (self.theme_panel) self.theme_panel.find('.NB-digest-theme-actions').text(payload && payload.message || gettext('Could not generate themes.'));
+                    return;
+                }
+                self.theme_child_id = payload.digest_id;
+                self.poll_theme_update(payload.digest_id, self.theme_parent_id);
+            },
+            error: function () {
+                self.theme_polling = false;
+                self.update_primary();
+                if (self.theme_panel) self.theme_panel.find('.NB-digest-theme-actions').text(gettext('Could not generate themes.'));
+            }
+        });
+    },
+
+    poll_theme_update: function (child_id, parent_id) {
+        var self = this;
+        $.ajax({
+            url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', child_id),
+            dataType: 'json',
+            success: function (payload) {
+                var digest = payload && payload.digest;
+                if (!digest || digest.status === 'pending' || digest.status === 'running') {
+                    self.theme_poll_timer = setTimeout(function () { self.poll_theme_update(child_id, parent_id); }, 1200);
+                    return;
+                }
+                self.theme_polling = false;
+                if (digest.status === 'error') {
+                    self.update_primary();
+                    if (self.theme_panel) self.theme_panel.find('.NB-digest-theme-actions').text(gettext('Theme generation failed; the previous themes are still available.'));
+                    return;
+                }
+                self.clear_theme();
+                if (self.mode === 'history' && self.history_detail) {
+                    self.open_history_item(parent_id);
+                    return;
+                }
+                $.ajax({
+                    url: NEWSBLUR.URLs['ai-digest-detail'].replace('{digest_id}', parent_id),
+                    dataType: 'json',
+                    success: function (result) {
+                        if (result && result.digest) self.deliver_active_result(result.digest);
+                        self.update_primary();
+                    },
+                    error: function () { self.update_primary(); }
+                });
+            },
+            error: function () {
+                self.theme_poll_timer = setTimeout(function () { self.poll_theme_update(child_id, parent_id); }, 1800);
+            }
+        });
+    },
+
     render_result: function (payload, $target, options) {
         var self = this;
         options = options || {};
@@ -2716,6 +2895,29 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 top_parts.push(interpolate(gettext('Repaired %(count)s'), {
                     count: last_repair.added_ids.length
                 }, true));
+            }
+            var output_language = payload.options && payload.options.output_language;
+            if (output_language) {
+                var output_names = {'zh-Hans': gettext('Simplified Chinese'), 'zh-Hant': gettext('Traditional Chinese'), en: gettext('English')};
+                top_parts.push(interpolate(gettext('Output %(language)s'), {
+                    language: output_names[output_language] || output_language
+                }, true));
+            }
+            var language_audit = payload.options && payload.options.language_audit;
+            if (language_audit && language_audit.warning) {
+                top_parts.push(interpolate(gettext('Language check: %(count)s warning(s)'), {
+                    count: language_audit.warning
+                }, true));
+            }
+            var theme_state = payload.options && payload.options.themes_status;
+            if (theme_state && theme_state !== 'ok') {
+                var theme_state_names = {
+                    stale: gettext('themes stale'), missing: gettext('themes missing'),
+                    failed: gettext('themes failed'), pending: gettext('themes updating'),
+                    partial: gettext('themes partial'),
+                    unknown: gettext('theme coverage unknown')
+                };
+                top_parts.push(theme_state_names[theme_state] || theme_state);
             }
             top_line = top_parts.join(' · ');
         }
@@ -2933,10 +3135,33 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     scope: payload.coverage.scope_total, matched: payload.coverage.matched
                 }, true)
                 : interpolate(gettext('Articles (%(count)s)'), { count: items.length }, true)));
+            var theme_status = (payload.options && payload.options.themes_status) ||
+                (bullets.length ? 'unknown' : 'missing');
+            var theme_stale = !!(payload.options && payload.options.themes_stale);
+            var theme_labels = {
+                ok: gettext('Themes ready'),
+                missing: gettext('Themes not generated'),
+                stale: gettext('Themes need updating'),
+                failed: gettext('Theme generation failed'),
+                pending: gettext('Theme refresh in progress'),
+                partial: gettext('Themes partially generated'),
+                unknown: gettext('Theme coverage unknown')
+            };
+            var $theme_actions = $.make('div', { className: 'NB-digest-theme-actions' }, [
+                $.make('span', { className: 'NB-digest-theme-status' },
+                    (theme_labels[theme_status] || gettext('Themes not generated')) +
+                    (theme_stale && theme_status !== 'stale' ? ' · ' + gettext('stale') : '')),
+                $.make('button', {
+                    type: 'button', className: 'NB-digest-theme-preview',
+                    'data-parent-id': payload.id || ''
+                }, theme_status === 'ok' && !theme_stale
+                    ? gettext('Update themes')
+                    : gettext('Generate themes'))
+            ]);
             var $themes_panel = $.make('div', {
                 className: 'NB-digest-tab-panel' + (themes_active ? '' : ' NB-hidden'),
                 'data-result-panel': 'themes', role: 'tabpanel'
-            }, [$summary]);
+            }, [$summary, $theme_actions]);
             var $articles_panel = $.make('div', {
                 className: 'NB-digest-tab-panel NB-digest-articles' + (themes_active ? ' NB-hidden' : ''),
                 'data-result-panel': 'articles', role: 'tabpanel'
@@ -2954,6 +3179,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         $.make('option', { value: 'all' }, gettext('All articles')),
                         $.make('option', { value: 'gaps' }, gettext('Gaps only')),
                         $.make('option', { value: 'summarized' }, gettext('Summarized')),
+                        $.make('option', { value: 'pending' }, gettext('Waiting for summary')),
                         $.make('option', { value: 'not_requested' }, gettext('Not summarized')),
                         $.make('option', { value: 'content_missing' }, gettext('No article text')),
                         $.make('option', { value: 'missing' }, gettext('Missing summary')),
@@ -3022,6 +3248,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return {
             summarized: gettext('Summarized'),
             not_requested: gettext('Not summarized'),
+            pending: gettext('Waiting for summary'),
             content_missing: gettext('No article text'),
             missing: gettext('Missing summary'),
             failed: gettext('Failed'),
@@ -3170,9 +3397,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 var $row = $.make('article', {
                     className: 'NB-digest-item NB-digest-item-' + (item.status || 'missing')
                 });
+                if (item.language_status === 'warning') {
+                    $row.addClass('NB-digest-item-language-warning');
+                }
                 $row.append($.make('div', { className: 'NB-digest-item-head' }, [
                     $title,
-                    $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status, item))
+                    $.make('span', { className: 'NB-digest-item-status' }, self.item_status_label(item.status, item)),
+                    (item.language_status === 'warning' ? $.make('span', { className: 'NB-digest-item-language-warning-label' }, gettext('Language check: warning')) : '')
                 ]));
                 var meta = [];
                 if (item.feed_title) meta.push(item.feed_title);
@@ -3193,13 +3424,28 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     $summary.html(self.document_html(item.ai_summary, citations));
                     $row.append($summary);
                 }
+                if (item.saved_fulltext_available) {
+                    $row.append($.make('p', { className: 'NB-digest-item-fulltext' }, interpolate(
+                        gettext('Saved full text available · %(count)s characters'),
+                        { count: item.saved_fulltext_chars || 0 }, true)));
+                }
                 if (item.source_excerpt) {
                     var excerpt = String(item.source_excerpt);
-                    $row.append($.make('details', { className: 'NB-digest-item-source' }, [
+                    $row.append($.make('details', { className: 'NB-digest-item-source NB-digest-item-source-preview' }, [
                         $.make('summary', {}, interpolate(
-                            gettext('Source excerpt · %(count)s characters'),
+                            gettext('Feed source excerpt · %(count)s characters'),
                             { count: excerpt.length }, true)),
                         $.make('p', {}, excerpt)
+                    ]));
+                }
+                if (item.input_excerpt) {
+                    var input_excerpt = String(item.input_excerpt);
+                    var input_label = item.input_excerpt_strategy === 'head_middle_tail'
+                        ? gettext('Model input excerpt (head, middle and end) · %(count)s characters')
+                        : gettext('Model input excerpt · %(count)s characters');
+                    $row.append($.make('details', { className: 'NB-digest-item-input' }, [
+                        $.make('summary', {}, interpolate(input_label, { count: input_excerpt.length }, true)),
+                        $.make('p', {}, input_excerpt)
                     ]));
                 }
                 $body.append($row);

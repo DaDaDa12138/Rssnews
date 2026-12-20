@@ -71,6 +71,164 @@ def current_category():
     return _CATEGORY.get()
 
 
+
+# R37 scoped campaign guard. The scope is a deliberate operator allow-list of
+# user ids, used only for a bounded release validation; ordinary accounts keep
+# their existing limits. Redis counters are per user and fail closed.
+_CAMPAIGN = contextvars.ContextVar("ai_budget_campaign", default=None)
+
+_CAMPAIGN_JOB_LUA = """
+if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 1 then return 1 end
+local jobs = tonumber(redis.call('GET', KEYS[1]) or '0')
+if jobs >= tonumber(ARGV[2]) then return 0 end
+redis.call('INCR', KEYS[1])
+redis.call('SADD', KEYS[2], ARGV[1])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+redis.call('EXPIRE', KEYS[2], ARGV[3])
+return 1
+"""
+
+_CAMPAIGN_RESERVE_LUA = """
+local attempts = tonumber(redis.call('GET', KEYS[1]) or '0')
+local tokens = tonumber(redis.call('GET', KEYS[2]) or '0')
+local amount = tonumber(ARGV[1])
+if attempts + 1 > tonumber(ARGV[2]) then return 0 end
+if tokens + amount > tonumber(ARGV[3]) then return 0 end
+redis.call('INCR', KEYS[1])
+redis.call('INCRBY', KEYS[2], amount)
+redis.call('HSET', KEYS[3], 'amount', amount, 'settled', '0')
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+redis.call('EXPIRE', KEYS[2], ARGV[4])
+redis.call('EXPIRE', KEYS[3], ARGV[4])
+return 1
+"""
+
+_CAMPAIGN_SETTLE_LUA = """
+if redis.call('SETNX', KEYS[2], '1') == 0 then return 0 end
+local difference = tonumber(ARGV[1]) - tonumber(ARGV[2])
+if difference ~= 0 then redis.call('INCRBY', KEYS[1], -difference) end
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+redis.call('EXPIRE', KEYS[2], ARGV[3])
+return 1
+"""
+
+
+def campaign_user_scope(user_id):
+    users = [str(value) for value in (getattr(settings, "AI_CAMPAIGN_USERS", []) or [])]
+    return str(user_id) if user_id is not None and str(user_id) in users else None
+
+
+def set_campaign_user(user_id):
+    return _CAMPAIGN.set(campaign_user_scope(user_id))
+
+
+def reset_campaign_user(token):
+    try:
+        _CAMPAIGN.reset(token)
+    except ValueError:
+        _CAMPAIGN.set(None)
+
+
+def campaign_limits():
+    return {
+        "jobs": max(0, int(getattr(settings, "AI_CAMPAIGN_MAX_JOBS", 3) or 0)),
+        "attempts": max(0, int(getattr(settings, "AI_CAMPAIGN_MAX_ATTEMPTS", 20) or 0)),
+        "tokens": max(0, int(getattr(settings, "AI_CAMPAIGN_MAX_TOKENS", 200000) or 0)),
+        "ttl": max(60, int(getattr(settings, "AI_CAMPAIGN_TTL", 86400 * 7) or 86400 * 7)),
+    }
+
+
+def _campaign_keys(user):
+    return (
+        "ai:campaign:%s:jobs" % user,
+        "ai:campaign:%s:jobset" % user,
+        "ai:campaign:%s:attempts" % user,
+        "ai:campaign:%s:tokens" % user,
+    )
+
+
+def campaign_admit_job(digest_id, user_id):
+    """Count one user-confirmed generation job, idempotently by digest id."""
+    user = campaign_user_scope(user_id)
+    if not user:
+        return True
+    limits = campaign_limits()
+    if limits["jobs"] <= 0:
+        return True
+    keys = _campaign_keys(user)
+    try:
+        allowed = _client().eval(
+            _CAMPAIGN_JOB_LUA, 2, keys[0], keys[1],
+            str(digest_id), limits["jobs"], limits["ttl"],
+        )
+    except redis.RedisError as error:
+        raise BudgetUnavailable("campaign budget counter is unavailable") from error
+    return bool(allowed)
+
+
+def campaign_reserve(tokens):
+    """Reserve one network attempt and its conservative token amount.
+
+    Returns "" when no campaign is active, None when denied, or a reservation id.
+    """
+    user = _CAMPAIGN.get()
+    if not user:
+        return ""
+    limits = campaign_limits()
+    if limits["attempts"] <= 0 or limits["tokens"] <= 0:
+        return ""
+    keys = _campaign_keys(user)
+    reservation_id = uuid.uuid4().hex
+    try:
+        allowed = _client().eval(
+            _CAMPAIGN_RESERVE_LUA, 3,
+            keys[2], keys[3], "ai:campaign:%s:reservation:%s" % (user, reservation_id),
+            int(tokens), limits["attempts"], limits["tokens"], limits["ttl"],
+        )
+    except redis.RedisError as error:
+        raise BudgetUnavailable("campaign budget counter is unavailable") from error
+    return reservation_id if allowed else None
+
+
+def campaign_settle(reservation_id, reserved, actual):
+    if not reservation_id:
+        return
+    user = _CAMPAIGN.get()
+    if not user:
+        return
+    limits = campaign_limits()
+    try:
+        _client().eval(
+            _CAMPAIGN_SETTLE_LUA, 2,
+            "ai:campaign:%s:tokens" % user,
+            "ai:campaign:%s:settled:%s" % (user, reservation_id),
+            int(reserved), int(actual or 0), limits["ttl"],
+        )
+    except redis.RedisError:
+        logger.warning("campaign settlement unavailable; reservation stays held")
+
+
+def campaign_snapshot(user_id):
+    user = campaign_user_scope(user_id)
+    if not user:
+        return {}
+    keys = _campaign_keys(user)
+    try:
+        pipe = _client().pipeline()
+        pipe.get(keys[0])
+        pipe.get(keys[2])
+        pipe.get(keys[3])
+        jobs, attempts, tokens = pipe.execute()
+    except redis.RedisError:
+        return {"unavailable": True}
+    return {
+        "user_id": user,
+        "jobs": int(jobs or 0),
+        "attempts": int(attempts or 0),
+        "tokens": int(tokens or 0),
+        "limits": campaign_limits(),
+    }
+
 _RESERVE_LUA = """
 local day = redis.call('GET', KEYS[1]) or '0'
 local month = redis.call('GET', KEYS[2]) or '0'

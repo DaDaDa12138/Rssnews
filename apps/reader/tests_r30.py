@@ -45,7 +45,7 @@ class R30DigestCoverageTests(DigestBase):
             )
 
     def _full_fake(self, calls):
-        def fake(prompt, system=None, config=None, style="brief"):
+        def fake(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(system or "")
             if "compress a batch" in (system or ""):
                 hashes = HASH_RE.findall(prompt)
@@ -188,7 +188,7 @@ class R30DigestCoverageTests(DigestBase):
         token = self.preview_token(payload)
         calls = []
 
-        def stream(prompt, system=None, config=None, style="brief"):
+        def stream(prompt, system=None, config=None, style="brief", **kwargs):
             calls.append(system or "")
             hashes = HASH_RE.findall(prompt)
             doc = json.dumps({

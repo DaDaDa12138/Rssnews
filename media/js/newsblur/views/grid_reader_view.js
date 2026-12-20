@@ -18,6 +18,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         'click .NB-grid-reader-prev': 'open_previous',
         'click .NB-grid-reader-next': 'open_next',
         'click .NB-grid-reader-content-mode': 'switch_content_mode',
+        'click .NB-grid-reader-saved-fulltext': 'read_saved_fulltext',
         'click .NB-grid-reader-content-refresh': 'refresh_fulltext',
         'click .NB-grid-reader-details-toggle': 'toggle_details'
     },
@@ -103,6 +104,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             _.escape(gettext('RSS summary')) + '</button>' +
             '<button type="button" class="NB-grid-reader-content-mode" data-content-mode="fulltext" aria-pressed="false">' +
             _.escape(gettext('Full text')) + '</button>' +
+            '<button type="button" class="NB-grid-reader-saved-fulltext" hidden>' +
+            _.escape(gettext('Saved full text · Read')) + '</button>' +
             '<button type="button" class="NB-grid-reader-content-refresh" hidden>' +
             _.escape(gettext('Refresh full text')) + '</button>' +
             '<button type="button" class="NB-grid-reader-details-toggle" aria-expanded="false">' +
@@ -148,6 +151,10 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var $refresh = this.$('.NB-grid-reader-content-refresh');
         $refresh.prop('hidden', mode !== 'fulltext');
         $refresh.prop('disabled', !!this.content_loading);
+        var cached = (this.story && this.story.get('cached_fulltext')) || {};
+        var $saved = this.$('.NB-grid-reader-saved-fulltext');
+        $saved.prop('hidden', !(this.story && (this.story.get('original_text') || cached.available)) || mode === 'fulltext');
+        $saved.prop('disabled', !!this.content_loading);
     },
 
     rss_content_html: function (story) {
@@ -238,7 +245,19 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             this.show_fulltext();
             return;
         }
+        var cached = this.story.get('cached_fulltext') || {};
+        if (cached.available) {
+            // A saved copy is already local. Reading it is one explicit click and
+            // must not contact the publisher; only Refresh starts a fetch.
+            this.show_cached_fulltext();
+            return;
+        }
         this.fetch_fulltext(false);
+    },
+
+    read_saved_fulltext: function (e) {
+        if (e) e.preventDefault();
+        this.show_cached_fulltext();
     },
 
     saved_fulltext_label: function () {
@@ -360,18 +379,18 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         }
         // Cached full text is real content: open it directly instead of showing an
         // empty RSS pane. Only an explicit click starts a network fetch.
-        if (!has_rss && has_full) {
+        var cached = story.get('cached_fulltext') || {};
+        var prefers_cached = NEWSBLUR.Preferences &&
+            NEWSBLUR.Preferences.story_fulltext_preference === 'cached';
+        if (!has_rss && (has_full || cached.available)) {
             this.content_mode = 'fulltext';
-            this.show_fulltext();
-        } else {
-            var cached = story.get('cached_fulltext') || {};
-            if (has_full || cached.available) {
-                // A saved copy is real content: open it on the first grid click
-                // instead of making the reader press Full text or Refresh.
-                // show_cached_fulltext uses cached_only, so it never contacts the
-                // publisher; only an explicit Refresh starts a network fetch.
-                this.show_cached_fulltext();
-            }
+            if (has_full) this.show_fulltext();
+            else this.show_cached_fulltext();
+        } else if (has_rss && prefers_cached && (has_full || cached.available)) {
+            // Respect the explicit cached-fulltext preference, but never override
+            // an explicit RSS preference. In RSS mode the toolbar shows a clear
+            // one-click saved-fulltext button instead.
+            this.show_cached_fulltext();
         }
         // The overlay opens whatever card was clicked, which is not necessarily the
         // selected story, so translate it here instead of relying on the selection.

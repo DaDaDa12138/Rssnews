@@ -11401,3 +11401,6 @@ msgstr "计划：%(map)s 次映射 + %(merge)s 次合并 + %(single)s 次单次�
 
 msgid "Actual sent IDs: %(count)s · hash %(hash)s"
 msgstr "实际发送 ID：%(count)s · 哈希 %(hash)s"
+
+msgid "Saved full text · Read"
+msgstr "已保存全文 · 查看全文"

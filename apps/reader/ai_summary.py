@@ -2113,7 +2113,7 @@ def plan_chunks(feed_stories):
     return planned
 
 
-def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None, full=False, parent_id=None, language=None):
+def _chunk_note(group, index, total, window_label, cache_key, refresh, category=None, job_id=None, full=False, parent_id=None, language=None, campaign_user=None):
     """Run one map chunk with the caller's budget category and job attribution.
 
     ThreadPoolExecutor does not copy contextvars into workers. Without this
@@ -2126,6 +2126,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
     else:
         category_token = None
     job_token = set_attempt_job(job_id) if job_id else None
+    campaign_token = ai_budget.set_campaign_user(campaign_user) if campaign_user else None
     try:
         return _chunk_note_inner(group, index, total, window_label, cache_key, refresh,
                                   full=full, parent_id=parent_id, language=language)
@@ -2134,6 +2135,8 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
             ai_budget.reset_category(category_token)
         if job_token is not None:
             reset_attempt_job(job_token)
+        if campaign_token is not None:
+            ai_budget.reset_campaign_user(campaign_token)
 
 
 def _chunk_note_inner(group, index, total, window_label, cache_key, refresh, full=False, parent_id=None, language=None):
@@ -2208,6 +2211,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
     from django.core.cache import cache
 
     frozen_language = ai_language.normalize(language) or ai_language.current()
+    frozen_campaign = ai_budget.campaign_user()
     cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
@@ -2341,6 +2345,7 @@ def summarize_overview(feed_stories, window_label, key, refresh=False, progress=
                     full,
                     parent_id,
                     frozen_language,
+                    frozen_campaign,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -2811,6 +2816,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
     from django.core.cache import cache
 
     frozen_language = ai_language.normalize(language) or ai_language.current()
+    frozen_campaign = ai_budget.campaign_user()
 
     cache_key = f"ai-digest:v1:source:{key}"
     category = ai_budget.current_category()
@@ -2852,7 +2858,7 @@ def summarize_source(feed_title, stories, window_label, key, refresh=False, prog
                     refresh,
                     category,
                     _ATTEMPT_JOB.get(),
-                    False, None, frozen_language,
+                    False, None, frozen_language, frozen_campaign,
                 ): index
                 for index, chunk in enumerate(group["chunks"])
             }
@@ -2912,6 +2918,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
     from django.core.cache import cache
 
     frozen_language = ai_language.normalize(language) or ai_language.current()
+    frozen_campaign = ai_budget.campaign_user()
     cache_key = f"ai-digest:v2:overview:{key}"
     category = ai_budget.current_category()
     if not refresh:
@@ -3053,6 +3060,7 @@ def summarize_overview_stream(feed_stories, window_label, key, refresh=False, de
                     full,
                     parent_id,
                     frozen_language,
+                    frozen_campaign,
                 ): (group["feed_id"], index)
                 for group, index, batch, chunk_key in jobs
             }
@@ -3264,6 +3272,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
     from apps.reader import ai_language
 
     frozen_language = ai_language.normalize(language) or ai_language.current()
+    frozen_campaign = ai_budget.campaign_user()
     cache_key = f"ai-digest:v1:source:{key}"
     lock_key = cache_key + ":lock"
     failed_key = cache_key + ":failed"
@@ -3476,7 +3485,7 @@ def summarize_source_stream(feed_title, stories, window_label, key, refresh=Fals
                         refresh,
                         category,
                         _ATTEMPT_JOB.get(),
-                        False, None, frozen_language,
+                        False, None, frozen_language, frozen_campaign,
                     ): index
                     for index, chunk in enumerate(group["chunks"])
                 }

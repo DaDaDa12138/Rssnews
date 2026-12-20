@@ -287,6 +287,19 @@ class R37CampaignJobTests(TestCase):
         self.assertEqual(snap["jobs"], 1)
         self.assertEqual(snap["limits"]["jobs"], 1)
 
+    @override_settings(AI_CAMPAIGN_USERS=["37"])
+    def test_map_workers_inherit_the_campaign_context(self):
+        with mock.patch.object(
+            ai_summary, "_chunk_note_inner",
+            side_effect=lambda *args, **kwargs: ai_budget.campaign_user(),
+        ):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                result = pool.submit(
+                    ai_summary._chunk_note, {}, 0, 1, "", "", False,
+                    campaign_user="37",
+                ).result()
+        self.assertEqual(result, "37")
+
 
 class R37CampaignTokenTests(TestCase):
     @override_settings(

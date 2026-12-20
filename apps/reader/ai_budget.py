@@ -122,6 +122,11 @@ def set_campaign_user(user_id):
     return _CAMPAIGN.set(campaign_user_scope(user_id))
 
 
+def campaign_user():
+    """Return the active campaign user, if any."""
+    return _CAMPAIGN.get()
+
+
 def reset_campaign_user(token):
     try:
         _CAMPAIGN.reset(token)

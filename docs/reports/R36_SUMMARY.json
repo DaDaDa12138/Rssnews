@@ -1,0 +1,502 @@
+{
+  "round": "R36",
+  "version": "0.36.0",
+  "generated_at_utc": "2026-12-20T03:06:29Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b",
+  "runtime_tree": "2265e05d74f767ac986f1c804ccd67d00bd69063",
+  "baseline": {
+    "version": "0.35.0",
+    "runtime_commit": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+    "image": "rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "findings_count": 390,
+    "digests": 33,
+    "provider_attempts": 552,
+    "tokens": 4406260
+  },
+  "release": {
+    "tag": "v0.36.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.36.0",
+    "published_at_utc": "2026-12-20T02:54:38Z",
+    "target_commit": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b",
+    "remote_tag_sha": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b"
+  },
+  "image": {
+    "ref": "rssnews/web:4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b-ci-110",
+    "image_id": "sha256:f735445f3e904fb082893cd8f810746152ea6c9fe5bfc939583b72fa4bbf6312",
+    "docker_inspect_id": "sha256:94a70454b5602bfed537a0e28eeff17b2c20c6ed277a102e1bc012c758485ef3",
+    "archive_sha256": "98fc5fc98cf86f8b097fbc69128b5ab361a1453635ab8205e2957dc6df521c1f",
+    "archive_size_bytes": 524985793,
+    "staticfiles_manifest_sha256": "4c9a58eeeb239e2d447783ea8203096bd4fe6f7d2f1dbe88dea606020e7ca8bd",
+    "workflow_run": "50569884251",
+    "built_at_utc": "2026-12-20T02:25:12Z"
+  },
+  "ci": {
+    "run": "50569867746",
+    "status": "success",
+    "django_tests": 1209,
+    "django_seconds": 165.588,
+    "deploy_tests": 28,
+    "deploy_seconds": 14.695,
+    "compose": "success"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261220-102930",
+    "postgres_tables": 61,
+    "redis_keys_total": 3466,
+    "redis_rs_keys": 90,
+    "media_entries": 6651,
+    "restore": "PASS",
+    "size": "23M"
+  },
+  "deploy": {
+    "image": "rssnews/web:4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b-ci-110",
+    "previous": "rssnews/web:4fc009503df0335bf91dcbf31483f3838fc8f048-ci-107",
+    "migrations": [
+      "reader.0036_aiproviderattempt_semantics",
+      "reader.0037_aidigest_repair_revision",
+      "reader.0038_aiproviderattempt_r36_telemetry"
+    ],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "container": "healthy"
+    },
+    "app_version": "0.36.0",
+    "container_id": "f2d49da1ad57b66140cc6a9f1ca41434d53072c63ac4f71627b2dbf5c4178deb"
+  },
+  "t1": {
+    "digest_id": 797,
+    "status": "done_partial_initial_then_repaired",
+    "feed_id": 21,
+    "source": "V2EX-最新主题",
+    "window": "24h",
+    "mode": "standard/full",
+    "matched": 120,
+    "readable": 105,
+    "skipped_content_missing": 15,
+    "eligible": 105,
+    "planned": 105,
+    "submitted": 105,
+    "initial_coverage": {
+      "valid": 100,
+      "missing": 5,
+      "partial": true,
+      "partial_reasons": [
+        "items_missing",
+        "map_items_missing"
+      ]
+    },
+    "attempts": [
+      561,
+      562,
+      563,
+      564,
+      565,
+      566,
+      567
+    ],
+    "tokens": 67052,
+    "batch_failure": {
+      "batch_id": "21:5",
+      "semantic_status": "empty",
+      "structured": true,
+      "returned": 0,
+      "invalid": 5,
+      "missing": 5,
+      "tokens": 5490
+    }
+  },
+  "t2": {
+    "digest_id": 798,
+    "parent_id": 797,
+    "kind": "repair",
+    "preview_attempts": 0,
+    "candidates": 5,
+    "readable": 5,
+    "skipped": 0,
+    "input_tokens": 679,
+    "estimated_tokens": 8679,
+    "attempts": [
+      568
+    ],
+    "tokens": 5892,
+    "added_ids": [
+      "21:4e78a0",
+      "21:4e8372",
+      "21:97e2d2",
+      "21:b532bd",
+      "21:d2c0d2"
+    ],
+    "final_parent": {
+      "revision": 2,
+      "status": "done",
+      "partial": false,
+      "coverage": {
+        "valid": 105,
+        "missing": 0,
+        "eligible": 105,
+        "planned": 105,
+        "submitted": 105,
+        "matched": 120,
+        "readable": 105,
+        "content_missing": 15
+      },
+      "themes": 27,
+      "theme_cited_unique": 67,
+      "themes_unreferenced": 0
+    },
+    "repair_audit": {
+      "valid_before": 100,
+      "missing_before": 5,
+      "valid_after": 105,
+      "missing_after": 0,
+      "unchanged_count": 100,
+      "rejected": [],
+      "themes_refreshed": false,
+      "unchanged_fingerprints_match": true,
+      "before_valid_hash": "46e5043a7c1d5df77dbe3f0dcfed5d4209c730f0c86af2ef655f1bbc3b7d976b",
+      "after_valid_hash": "b7fb7a2083eeedec76bd713f333e4339c9ee8f957d4b7bcb7c69a033dbc38c14",
+      "child_submitted_count": 5
+    }
+  },
+  "t3": {
+    "digest_id": 799,
+    "status": "done_partial_no_repair",
+    "reason": "optional resource-peak run; reached 3-job cap",
+    "feed_id": 21,
+    "matched": 115,
+    "readable": 100,
+    "skipped_content_missing": 15,
+    "attempts": [
+      569,
+      570,
+      571,
+      572,
+      573,
+      574
+    ],
+    "tokens": 62505,
+    "coverage": {
+      "valid": 80,
+      "missing": 20,
+      "themes": 0
+    },
+    "partial_reasons": [
+      "merge_length",
+      "items_missing",
+      "merge_parse_failed",
+      "map_items_missing"
+    ],
+    "batch_failure": {
+      "batch_id": "21:1",
+      "semantic_status": "empty",
+      "returned": 0,
+      "invalid": 20
+    },
+    "merge_failure": {
+      "attempt": 574,
+      "semantic_status": "parse_failed",
+      "finish_reason": "length",
+      "tokens": 18006
+    }
+  },
+  "ledger": {
+    "baseline": {
+      "digests": 33,
+      "attempts": 552,
+      "tokens": 4406260
+    },
+    "after_t1_t2": {
+      "digests": 35,
+      "attempts": 560,
+      "tokens": 4479204
+    },
+    "after_t3": {
+      "digests": 34,
+      "attempts": 566,
+      "tokens": 4541709
+    },
+    "final_after_cleanup": {
+      "digests": 33,
+      "attempts": 566,
+      "tokens": 4541709
+    },
+    "r36_delta": {
+      "jobs": 3,
+      "attempts": 14,
+      "tokens": 135449
+    },
+    "cap": {
+      "jobs": 3,
+      "attempts": 20,
+      "tokens": 200000,
+      "usd_planning": 5
+    },
+    "remaining": {
+      "jobs": 0,
+      "attempts": 6,
+      "tokens": 64551
+    },
+    "currency": "UNKNOWN",
+    "note": "attempts are preserved with no user FK; probe cleanup removes probe digests only"
+  },
+  "ui": {
+    "screenshots": 42,
+    "production": 26,
+    "local": 16,
+    "viewports": [
+      "1440x900",
+      "1280x720",
+      "720x450",
+      "390x844",
+      "320x720"
+    ],
+    "dark_theme": true,
+    "keyboard_tab": true,
+    "physical_200_percent_zoom": "NOT_VERIFIED"
+  },
+  "d1": {
+    "sources": [
+      "feed1 story 1:153fb1",
+      "feed22 story 22:7af99e"
+    ],
+    "persisted_preference": "rss",
+    "first_click": "rss with Saved full text button",
+    "one_click_cached_fulltext_chars": [
+      2131,
+      1027
+    ],
+    "publisher_fetch_on_cached": false,
+    "cached_preference_auto_open": true
+  },
+  "d2": {
+    "image_fallback": "local fixture PASS",
+    "history_scroll_production": {
+      "digest_scrollHeight": 7040,
+      "client": 608,
+      "bottom": "Page 5 of 5"
+    },
+    "briefs_history": "production 2 rows",
+    "research_history": "production empty; local 12 rows scroll PASS",
+    "external_proxy": "BLOCKED_CONFIG"
+  },
+  "observation": {
+    "peak_sample": {
+      "samples": 150,
+      "first": "2026-12-20T02:58:13Z",
+      "last": "2026-12-20T03:10:06Z",
+      "web_cpu_max": {
+        "value": 78.3,
+        "ts": "2026-12-20T02:59:32Z"
+      },
+      "web_mem_max_mib": {
+        "value": 397.6,
+        "ts": "2026-12-20T03:05:19Z"
+      },
+      "postgres_cpu_max": {
+        "value": 32.51,
+        "ts": "2026-12-20T02:58:18Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 418.7,
+        "ts": "2026-12-20T02:58:18Z"
+      },
+      "redis_cpu_max": {
+        "value": 20.11,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 19.34,
+        "ts": "2026-12-20T02:59:22Z"
+      },
+      "host_used_max_mib": {
+        "value": 3677,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2254,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55975,
+        "ts": "2026-12-20T03:01:22Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39109,
+        "ts": "2026-12-20T03:01:22Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T02:58:13Z"
+      }
+    },
+    "generation_window": {
+      "samples": 17,
+      "first": "2026-12-20T02:58:23Z",
+      "last": "2026-12-20T02:59:42Z",
+      "web_cpu_max": {
+        "value": 78.3,
+        "ts": "2026-12-20T02:59:32Z"
+      },
+      "web_mem_max_mib": {
+        "value": 367.2,
+        "ts": "2026-12-20T02:59:08Z"
+      },
+      "postgres_cpu_max": {
+        "value": 8.0,
+        "ts": "2026-12-20T02:59:17Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 414.6,
+        "ts": "2026-12-20T02:58:28Z"
+      },
+      "redis_cpu_max": {
+        "value": 7.6,
+        "ts": "2026-12-20T02:58:48Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 19.34,
+        "ts": "2026-12-20T02:59:22Z"
+      },
+      "host_used_max_mib": {
+        "value": 3629,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2302,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55969,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39115,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T02:58:23Z"
+      }
+    },
+    "observation_10m": {
+      "samples": 20,
+      "first": "2026-12-20T03:00:02Z",
+      "last": "2026-12-20T03:10:15Z",
+      "web_cpu_max": {
+        "value": 4.86,
+        "ts": "2026-12-20T03:03:16Z"
+      },
+      "web_mem_max_mib": {
+        "value": 365.4,
+        "ts": "2026-12-20T03:00:02Z"
+      },
+      "postgres_cpu_max": {
+        "value": 1.7,
+        "ts": "2026-12-20T03:07:03Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 405.1,
+        "ts": "2026-12-20T03:00:02Z"
+      },
+      "redis_cpu_max": {
+        "value": 9.13,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 17.83,
+        "ts": "2026-12-20T03:05:25Z"
+      },
+      "host_used_max_mib": {
+        "value": 3646,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2284,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55972,
+        "ts": "2026-12-20T03:00:34Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39112,
+        "ts": "2026-12-20T03:00:34Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T03:00:02Z"
+      }
+    },
+    "queue_length": "UNKNOWN (redis-cli connection refused; queue keys not sampled)",
+    "ttfb": "NOT_MEASURED",
+    "attempt_latency_ms": {
+      "t1": [
+        8241,
+        8458,
+        6726,
+        12386,
+        3034,
+        10815,
+        17349
+      ],
+      "t2": [
+        5394
+      ],
+      "t3": [
+        7850,
+        8357,
+        6780,
+        7447,
+        11278,
+        29411
+      ]
+    },
+    "attempt_latency_note": "T1 attempts 561-567; T2 568; T3 569-574; latency_ms from AIProviderAttempt"
+  },
+  "cleanup": {
+    "probe_58": "deleted; digests 35->33; attempts 560 and tokens 4,479,204 unchanged",
+    "probe_59": "deleted; digests 34->33; attempts 566 and tokens 4,541,709 unchanged",
+    "browser_sessions": "r36prod/r36peak/r36local closed",
+    "temp_files": "remote /tmp/r36_* removed",
+    "attempts_preserved": 566,
+    "tokens_preserved": 4541709,
+    "final_users": [
+      "popular",
+      "nick"
+    ],
+    "final_health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    }
+  },
+  "findings": {
+    "total": 401,
+    "r35_preserved": 390,
+    "r36_added": 11,
+    "file": "docs/reports/R36_FINDINGS.json"
+  },
+  "deliverables": {
+    "R36_DEVELOPMENT_REPORT.md": "written",
+    "R36_PRODUCT_ACCEPTANCE.json": "written",
+    "R36_SUMMARY.json": "written",
+    "R36_EVIDENCE.zip": "written",
+    "R36_UI_EVIDENCE.zip": "written",
+    "R36_FINDINGS.json": "written",
+    "R36_DESIGN_SYSTEM.md": "written",
+    "R36_ARCHIVE_MANIFEST.json": "pending post-commit generation"
+  },
+  "known_limitations": [
+    "R36-002 T3 partial not repaired",
+    "R36-004 T1 Chinese vs T2 repaired English",
+    "R36-005 200-char excerpt only",
+    "R36-007 D2 bad image local only",
+    "R36-010 physical 200% zoom not verified",
+    "R36-011 no round-level hard cap"
+  ],
+  "docs_head_at_packaging": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b (runtime; docs commit follows)",
+  "redaction": "production digest JSON in pack is sanitized manifest; limited 12-item public quality sample; full public data retained outside pack"
+}

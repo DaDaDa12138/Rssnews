@@ -9,12 +9,18 @@
 - 运行遥测：`AIProviderAttempt` 增加 parent_id、stage（single/map/merge）、batch_id、prompt_version、计划/发送数量与 ID 哈希、输入/输出字符、reasoning_tokens、error_class；传输成功与语义结果分开记录，迁移 0036/0038。
 - 同摘要补齐：`AIDigest` 增加 parent、revision、repair_key（迁移 0037）。从已完成摘要的 missing/failed 项发起预览，只发送缺失 ID，预览快照绑定 parent 与 revision；生成创建子任务（历史隐藏），worker 完成后在锁内只把有效缺失项合并回父摘要，父 revision 只在新增时递增，保留原成功摘要/哈希，记录 repairs 审计，重复合并幂等；主题标记为未刷新/可能过期。
 - 摘要工作区：顶部保持一条覆盖统计，覆盖详情折叠；显示计划 map/merge/single、推理预留、每篇输出目标，以及实际发送数量/哈希；缺口按钮进入父摘要补齐预览，补齐完成后重新载入父摘要；来源原文折叠；补齐项显示修复标记。1440/390/320 无横向溢出，补齐与生成控件可换行。
-- 移动网格与全文：网格第一次点击已保存全文的文章直接打开缓存全文（cached-only，不触发发布方抓取），不再先显示 RSS 摘要；图片加载失败保留正文并显示「图片加载失败 / 重试图片」。
+- 移动网格与全文：保留用户显式的 RSS 偏好；有已保存全文时显示一键「已保存全文 · 查看全文」，点击只读缓存（cached-only，不触发发布方抓取）；偏好为缓存全文时首次打开直接显示缓存正文。图片加载失败保留正文并显示「图片加载失败 / 重试图片」。
 - 移动 AI 简报/研究历史：验证 390px 滚动到底部可到达；补齐中文计划/实际发送文案翻译。
 
 ### 验证与限制
 
-- 待最终 CI、生产部署、真实 T1/T2 与验收数据更新。
+- 最终 CI：run **50569867746** 成功，Django **1209 tests in 165.588s OK**；部署脚本 28 tests in 14.695s OK；compose config 渲染成功。镜像 workflow **50569884251**（编号 110）→ `rssnews/web:4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b-ci-110`，image_id `sha256:f735445f3e904fb082893cd8f810746152ea6c9fe5bfc939583b72fa4bbf6312`，runtime `4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b`，tree `2265e05d74f767ac986f1c804ccd67d00bd69063`，static manifest `4c9a58eeeb239e2d447783ea8203096bd4fe6f7d2f1dbe88dea606020e7ca8bd`，归档 SHA256 `98fc5fc98cf86f8b097fbc69128b5ab361a1453635ab8205e2957dc6df521c1f`。
+- 生产部署：`deploy/release.sh push/deploy 4446f96...-ci-110`；全量备份 `/srv/backups/full-20261220-102930`，PostgreSQL/Redis/media 恢复校验 PASS；迁移 reader.0036/0037/0038；`APP_VERSION 0.36.0`，runtime commit 一致，`/_health/live`、`ready`、`worker` 均 200。
+- 真实 AI T1（隔离普通账号 `r36probe` pk58，feed21 V2EX 24h、standard/full，验证后删除账号并保留 attempts）：120 matched / 105 readable / 105 planned；6 个 map + 1 个 merge；batch 21:5 structured true 但 semantic empty（0/5），其余 100 篇有效，首轮 partial **V100/M5**；T2 从历史缺口发起修复，预览 5 篇/0 attempts；子任务 798 单批返回 5/5，父摘要 797 revision **1→2**，**V105/M0、partial false**，15 content_missing 保留解释；修复审计新增 5 个 ID，原 100 篇摘要指纹完全不变，child 不在历史中显示。R36 共 **2 个用户任务、8 attempts、72,944 tokens**（cap 3 jobs / 20 attempts / 200k tokens；provider 货币/余额 UNKNOWN）。
+- 账本：基线 552 attempts / 4,406,260 tokens；R36 后 560 attempts / 4,479,204 tokens；清理 probe 后 digests 33、attempts 560、tokens 4,479,204（attempts 无用户外键，全部保留）。
+- 计划/遥测：preview 与 options.plan 记录 map/merge/single、推理预留、每篇输出目标、计划 ID 哈希；AIProviderAttempt 记录 parent/stage/batch/prompt_version、计划/发送数量与哈希、finish_reason、semantic/structured/returned/invalid/missing、output_chars/input_chars、reasoning_tokens。测试 `apps.reader.tests_r36` 10/10；本地重点回归 133 tests OK；真实单批 2 篇与 40 篇 mock 调用验证 stage/semantic 字段。
+- UI/阅读：真实生产 1440/390/320 结果页首屏、覆盖行、折叠 source excerpt、补齐标记；390 历史详情滚动 7040/608，底部可达；深色、键盘 Tab 到 Copy 按钮、720px（近似 200% zoom）无横向溢出。D1 两个公开源 1:153fb1 与 22:7af99e 在 390/1440：RSS 偏好首开保持 RSS + 「已保存全文 · 查看全文」，点击后 cached-only 正文 2131/1027 字、无 `Read full article`；内存 cached 偏好首开直接正文。D2 本地坏图显示失败与重试、本地 AI 简报/研究历史滚动；生产 AI 简报历史 2 行、研究历史空态可滚动。
+- 已知限制：T1 原始摘要为中文而 T2 修复摘要为英文（`output_language=en`，provider 语言遵循不稳定）；长文仅送 200 字符有界摘录，`input_truncated` 与完整 input_length 已记录，摘要不声称读完全文；200% 仅以 720px 视口近似，未做物理 200% zoom；provider 货币/余额 UNKNOWN。
 
 ## v0.35.0 — 真实 AI 摘要覆盖与结果工作区（2026-12-19）
 

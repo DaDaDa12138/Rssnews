@@ -1,0 +1,392 @@
+{
+  "round": "R36",
+  "version": "0.36.0",
+  "evaluated_at_utc": "2026-12-20T03:06:39Z",
+  "runtime_commit": "4446f96f6061a30198cbf61c5ac0d0f5ca6a3a5b",
+  "baseline_version": "0.35.0",
+  "baseline_runtime_commit": "4fc009503df0335bf91dcbf31483f3838fc8f048",
+  "overall_status": "PARTIAL",
+  "overall_reason": "Core summary/repair and D1 pass on real production; B-02 round hard cap, C-01 200% zoom, D-02 production bad image remain partial; T3 remains partial without repair.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production paid runs",
+    "PASS_LOCAL": "verified locally/fixtures",
+    "PARTIAL": "partially verified or limitation remains",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "NOT_NEEDED": "gate condition not naturally triggered",
+    "NOT_VERIFIED": "not tested"
+  },
+  "gates": [
+    {
+      "id": "A-01",
+      "title": "可靠 100–130 篇逐篇摘要；可发送项 V=S、M=0",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/logs/prod-t1-t2-digests.json",
+        "r36-evidence/logs/prod-repair-audit.json",
+        "r36-evidence/logs/prod-quality-sample.txt",
+        "r36-evidence/ui/r36-t1-result-partial-1440.png",
+        "r36-evidence/ui/r36-t2-result-repaired-1440.png"
+      ],
+      "detail": "T1 feed21 24h F120/R105/E=P=S105; batch 21:5 empty -> V100/M5. T2 real repair child 798 -> parent revision 2 V105/M0, E=P=S105; 15 content_missing explained; 12-item sample facts align.",
+      "qualifier": "Initial T1 was PARTIAL; final parent after T2 is complete."
+    },
+    {
+      "id": "A-02",
+      "title": "批次/合并失败保留有效项；坏缓存拒绝",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/logs/prod-t3-digests.json",
+        "apps/reader/tests_r36.py",
+        "r36-evidence/ui/r36-t3-result-partial-1280.png"
+      ],
+      "detail": "T3 real empty map batch 0/20 + merge parse_failed/length preserved 80 valid items and readable result; local tests cover bad cache/bad JSON/unknown IDs.",
+      "qualifier": "T3 remains partial V80/M20; not repaired due 3-job cap."
+    },
+    {
+      "id": "B-01",
+      "title": "父级补齐只补缺失项，同一父 revision/history",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/logs/prod-repair-audit.json",
+        "r36-evidence/logs/prod-t1-t2-digests.json",
+        "r36-evidence/ui/r36-t2-history-390.png"
+      ],
+      "detail": "Preview 5 candidates/0 attempts; child 798 only missing IDs; parent 797 revision 2; 100 unchanged summary fingerprints match; child hidden from history."
+    },
+    {
+      "id": "B-02",
+      "title": "预览 0 attempts；计划/实际 ID/用量可核对；真实轮次预算与全轮硬 cap",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/logs/prod-t1-t2-digests.json",
+        "r36-evidence/logs/prod-t3-digests.json",
+        "docs/reports/R36_FINDINGS.json#R36-011"
+      ],
+      "detail": "Preview zero attempts; plan/actual IDs/hash/tokens reconcile; per-call ai_budget.reserve/settle; R36 actual 3 jobs/14 attempts/135,449 tokens within operator cap by manual headroom checks.",
+      "qualifier": "No atomic round/job hard cap in code; B-02 cannot be PASS."
+    },
+    {
+      "id": "C-01",
+      "title": "紧凑工作区 1440/390/320；结果/历史/暗色/键盘/200%",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/UI_INDEX.json",
+        "r36-evidence/ui/r36-t2-result-repaired-1440.png",
+        "r36-evidence/ui/r36-t2-result-repaired-390.png",
+        "r36-evidence/ui/r36-t2-result-repaired-320.png",
+        "r36-evidence/ui/r36-prod-history-detail-390.png",
+        "r36-evidence/ui/r36-prod-history-detail-dark-390.png",
+        "r36-evidence/ui/r36-prod-history-detail-720.png"
+      ],
+      "detail": "1440/390/320, dark theme, keyboard Tab to Copy, 720px no overflow, history bottom Page 5 of 5 verified; 200% physical zoom not tested.",
+      "qualifier": "720px is an approximation only."
+    },
+    {
+      "id": "D-01",
+      "title": "移动端网格首开已保存全文；保持用户偏好",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/ui/r36-d1-rss-pref-saved-button-390.png",
+        "r36-evidence/ui/r36-d1-saved-fulltext-390.png",
+        "r36-evidence/ui/r36-d1-feed22-saved-fulltext-390.png",
+        "r36-evidence/ui/r36-d1-cached-pref-first-open-1440.png"
+      ],
+      "detail": "Two public sources feed1/feed22 at 390/1440; RSS preference first click RSS + Saved full text button; one click cached-only fulltext 2131/1027 chars; cached preference auto-opens; preference unchanged."
+    },
+    {
+      "id": "D-02",
+      "title": "图片失败/重试与 AI brief/研究历史滚动",
+      "status": "PARTIAL",
+      "environment": "local+production",
+      "data_kind": "fixture+real_public",
+      "evidence": [
+        "r36-evidence/ui/r36-local-grid-image-fallback-390.png",
+        "r36-evidence/ui/r36-prod-briefs-history-390.png",
+        "r36-evidence/ui/r36-prod-research-history-empty-390.png",
+        "r36-evidence/ui/r36-local-research-history-390.png"
+      ],
+      "detail": "Local broken-image fixture shows fallback + retry while text remains; production briefs history 2 rows; production research history empty; local 12-row research scroll reaches bottom.",
+      "qualifier": "Production natural broken image not available; research history production empty."
+    },
+    {
+      "id": "OPS",
+      "title": "测试/CI/镜像/备份恢复/健康/发布/tag/峰值/清理/ledger",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_paid",
+      "evidence": [
+        "r36-evidence/release/R36_RELEASE_IDENTITY.json",
+        "r36-evidence/logs/prod-deploy.log",
+        "r36-evidence/logs/prod-cleanup.txt",
+        "r36-evidence/logs/prod-peak-sample.txt",
+        "r36-evidence/logs/prod-observe-10m.txt"
+      ],
+      "detail": "CI 50569867746 success (1209 Django + 28 deploy); image #110; backup restore PASS; migrations 0036-0038; health live/ready/worker 200; release v0.36.0 at 4446f96; 150-sample peak + 20-sample 10min observation; probes cleaned; attempts ledger 566/4,541,709 preserved. Queue length UNKNOWN (redis-cli refused) and TTFB NOT_MEASURED; attempt latency from telemetry.",
+      "qualifier": "Budget round hard cap excluded (B-02 PARTIAL); queue/TTFB metrics not captured."
+    }
+  ],
+  "paid_budget": {
+    "cap_jobs": 3,
+    "cap_attempts": 20,
+    "cap_tokens": 200000,
+    "cap_usd_planning": 5,
+    "actual_jobs": 3,
+    "actual_attempts": 14,
+    "actual_tokens": 135449,
+    "baseline_attempts": 552,
+    "final_attempts": 566,
+    "baseline_tokens": 4406260,
+    "final_tokens": 4541709,
+    "usd_actual": "UNKNOWN"
+  },
+  "final_ledger": {
+    "digests": 33,
+    "provider_attempts": 566,
+    "tokens": 4541709,
+    "note": "probe accounts cleaned; attempts have no user FK and are preserved"
+  },
+  "findings_file": "docs/reports/R36_FINDINGS.json",
+  "findings_total": 401,
+  "parent_repair_audit": {
+    "parent_id": 797,
+    "parent_revision_after": 2,
+    "child_id": 798,
+    "original_scope": 120,
+    "before_valid_count": 100,
+    "after_valid_count": 105,
+    "missing_before_ids": [
+      "21:4e78a0",
+      "21:4e8372",
+      "21:97e2d2",
+      "21:b532bd",
+      "21:d2c0d2"
+    ],
+    "added_ids": [
+      "21:4e78a0",
+      "21:4e8372",
+      "21:97e2d2",
+      "21:b532bd",
+      "21:d2c0d2"
+    ],
+    "unchanged_ids_count": 100,
+    "unchanged_ids_hash": "46e5043a7c1d5df77dbe3f0dcfed5d4209c730f0c86af2ef655f1bbc3b7d976b",
+    "after_valid_hash": "b7fb7a2083eeedec76bd713f333e4339c9ee8f957d4b7bcb7c69a033dbc38c14",
+    "unchanged_summary_fingerprints_match": true,
+    "rejected_ids": [],
+    "unknown_or_blocked": [],
+    "themes_refreshed": false,
+    "ui_history_reopen": "parent 797 only; 105 stories; Full 105/120; Repaired 5",
+    "evidence": "r36-evidence/logs/prod-t1-t2-digests.json",
+    "before_valid_hash": "46e5043a7c1d5df77dbe3f0dcfed5d4209c730f0c86af2ef655f1bbc3b7d976b",
+    "child_submitted_count": 5,
+    "child_submitted_ids": [
+      "21:4e78a0",
+      "21:4e8372",
+      "21:97e2d2",
+      "21:b532bd",
+      "21:d2c0d2"
+    ],
+    "child_added_count": 5,
+    "hash_method": "sha256 over sorted lines hash:sha256(ai_summary); before set = 100 unchanged valid items; after set = 105 valid items"
+  },
+  "observation": {
+    "peak_sample": {
+      "samples": 150,
+      "first": "2026-12-20T02:58:13Z",
+      "last": "2026-12-20T03:10:06Z",
+      "web_cpu_max": {
+        "value": 78.3,
+        "ts": "2026-12-20T02:59:32Z"
+      },
+      "web_mem_max_mib": {
+        "value": 397.6,
+        "ts": "2026-12-20T03:05:19Z"
+      },
+      "postgres_cpu_max": {
+        "value": 32.51,
+        "ts": "2026-12-20T02:58:18Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 418.7,
+        "ts": "2026-12-20T02:58:18Z"
+      },
+      "redis_cpu_max": {
+        "value": 20.11,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 19.34,
+        "ts": "2026-12-20T02:59:22Z"
+      },
+      "host_used_max_mib": {
+        "value": 3677,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2254,
+        "ts": "2026-12-20T03:01:08Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55975,
+        "ts": "2026-12-20T03:01:22Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39109,
+        "ts": "2026-12-20T03:01:22Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T02:58:13Z"
+      }
+    },
+    "generation_window": {
+      "samples": 17,
+      "first": "2026-12-20T02:58:23Z",
+      "last": "2026-12-20T02:59:42Z",
+      "web_cpu_max": {
+        "value": 78.3,
+        "ts": "2026-12-20T02:59:32Z"
+      },
+      "web_mem_max_mib": {
+        "value": 367.2,
+        "ts": "2026-12-20T02:59:08Z"
+      },
+      "postgres_cpu_max": {
+        "value": 8.0,
+        "ts": "2026-12-20T02:59:17Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 414.6,
+        "ts": "2026-12-20T02:58:28Z"
+      },
+      "redis_cpu_max": {
+        "value": 7.6,
+        "ts": "2026-12-20T02:58:48Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 19.34,
+        "ts": "2026-12-20T02:59:22Z"
+      },
+      "host_used_max_mib": {
+        "value": 3629,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2302,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55969,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39115,
+        "ts": "2026-12-20T02:59:12Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T02:58:23Z"
+      }
+    },
+    "observation_10m": {
+      "samples": 20,
+      "first": "2026-12-20T03:00:02Z",
+      "last": "2026-12-20T03:10:15Z",
+      "web_cpu_max": {
+        "value": 4.86,
+        "ts": "2026-12-20T03:03:16Z"
+      },
+      "web_mem_max_mib": {
+        "value": 365.4,
+        "ts": "2026-12-20T03:00:02Z"
+      },
+      "postgres_cpu_max": {
+        "value": 1.7,
+        "ts": "2026-12-20T03:07:03Z"
+      },
+      "postgres_mem_max_mib": {
+        "value": 405.1,
+        "ts": "2026-12-20T03:00:02Z"
+      },
+      "redis_cpu_max": {
+        "value": 9.13,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "redis_mem_max_mib": {
+        "value": 17.83,
+        "ts": "2026-12-20T03:05:25Z"
+      },
+      "host_used_max_mib": {
+        "value": 3646,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "host_avail_min_mib": {
+        "value": 2284,
+        "ts": "2026-12-20T03:01:06Z"
+      },
+      "disk_used_max_mb": {
+        "value": 55972,
+        "ts": "2026-12-20T03:00:34Z"
+      },
+      "disk_avail_min_mb": {
+        "value": 39112,
+        "ts": "2026-12-20T03:00:34Z"
+      },
+      "disk_pct_max": {
+        "value": 59,
+        "ts": "2026-12-20T03:00:02Z"
+      }
+    },
+    "queue_length": "UNKNOWN (redis-cli connection refused; queue keys not sampled)",
+    "ttfb": "NOT_MEASURED",
+    "attempt_latency_ms": {
+      "t1": [
+        8241,
+        8458,
+        6726,
+        12386,
+        3034,
+        10815,
+        17349
+      ],
+      "t2": [
+        5394
+      ],
+      "t3": [
+        7850,
+        8357,
+        6780,
+        7447,
+        11278,
+        29411
+      ]
+    },
+    "attempt_latency_note": "T1 attempts 561-567; T2 568; T3 569-574; latency_ms from AIProviderAttempt"
+  },
+  "final_cleanup": {
+    "probe_58_deleted": true,
+    "probe_59_deleted": true,
+    "digests": 33,
+    "attempts": 566,
+    "tokens": 4541709,
+    "browser_sessions_closed": true,
+    "temp_files_removed": true,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    }
+  }
+}

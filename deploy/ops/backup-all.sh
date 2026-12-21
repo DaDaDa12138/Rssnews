@@ -56,12 +56,28 @@ done
 pg_tables="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$PGDATABASE" -qAtc \
     "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")"
 media_files="$(tar -tzf "$OUT/media.tar.gz" | wc -l | tr -d ' ')"
+# Content digests must describe the dump, not the live database: feed updates
+# can add or replace stories while pg_dump and this script are running. Restore
+# the dump into a scratch database and compute the digests there so the backup
+# manifest and the later restore check compare the same snapshot.
+scratch="newsblur_backup_digest_$(date +%Y%m%d%H%M%S)_$$"
+cleanup_scratch() {
+    docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d postgres -qAtc \
+        "DROP DATABASE IF EXISTS \"$scratch\"" >/dev/null 2>&1 || true
+}
+trap cleanup_scratch EXIT
+docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d postgres -qAtc \
+    "CREATE DATABASE \"$scratch\"" >/dev/null
+docker exec -i "$PG_CONTAINER" pg_restore -U "$PGUSER" -d "$scratch" \
+    --no-owner --no-privileges --exit-on-error < "$OUT/postgres.dump" >/dev/null
 digest() {
-    docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$PGDATABASE" -qAtc "$1" | tr -d '\r'
+    docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$scratch" -qAtc "$1" | tr -d '\r'
 }
 starred_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM starred_stories")"
 subscription_digest="$(digest "SELECT md5(coalesce(string_agg(user_id || ':' || feed_id, ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription")"
 story_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM stories")"
+cleanup_scratch
+trap - EXIT
 
 cat > "$OUT/manifest.json" <<EOF
 {

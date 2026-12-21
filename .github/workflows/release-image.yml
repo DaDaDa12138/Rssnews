@@ -28,7 +28,7 @@ jobs:
       IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
     steps:
       - name: Check out exact commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -55,7 +55,7 @@ jobs:
           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
             --platform linux/amd64 \
             --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
-            --build-arg APP_VERSION="${APP_VERSION:-0.41.0}" \
+            --build-arg APP_VERSION="${APP_VERSION:-0.42.0}" \
             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
             --label org.opencontainers.image.title=Rssnews \
             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \

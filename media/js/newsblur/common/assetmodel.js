@@ -1737,8 +1737,25 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     _original_text_request_state: function (story_hash) {
         this._original_text_requests = this._original_text_requests || {};
         if (!this._original_text_requests[story_hash]) {
+            // Bound the per-story request bookkeeping. Active requests and an
+            // explicit refresh are never evicted; idle entries are oldest-first.
+            var keys = Object.keys(this._original_text_requests);
+            if (keys.length >= 256) {
+                var self = this;
+                keys.sort(function (a, b) {
+                    return (self._original_text_requests[a].touched || 0) -
+                        (self._original_text_requests[b].touched || 0);
+                });
+                for (var i = 0; i < keys.length && Object.keys(this._original_text_requests).length >= 256; i++) {
+                    var candidate = this._original_text_requests[keys[i]];
+                    if (keys[i] !== story_hash && !candidate.in_flight && !candidate.pending_force) {
+                        delete this._original_text_requests[keys[i]];
+                    }
+                }
+            }
             this._original_text_requests[story_hash] = {
-                seq: 0, latest_force: 0, pending_force: 0, applied: 0
+                seq: 0, latest_force: 0, pending_force: 0, applied: 0,
+                in_flight: 0, touched: 0
             };
         }
         return this._original_text_requests[story_hash];
@@ -1759,30 +1776,34 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             status.latest_force = request_id;
             status.pending_force = request_id;
         }
-        var accept_response = function () {
-            if (!story) return false;
-            if (is_force) {
-                return request_id >= status.latest_force;
+        status.in_flight += 1;
+        status.touched = Date.now();
+
+        var settle = function (accepted, data, error) {
+            status.in_flight = Math.max(0, status.in_flight - 1);
+            status.touched = Date.now();
+            if (is_force && status.pending_force === request_id) {
+                status.pending_force = 0;
             }
-            // A cached-only read is never allowed to overwrite an in-flight or
-            // newer explicit refresh, nor any response already applied after it.
-            if (status.pending_force) return false;
-            if (request_id < status.latest_force) return false;
-            return request_id > status.applied;
-        };
-        this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
-            if (accept_response()) {
-                if (is_force && status.pending_force === request_id) {
-                    status.pending_force = 0;
-                }
+            var current_story = self.get_story(story_hash) || null;
+            var outcome = {
+                accepted: !!accepted,
+                superseded: !accepted && !error,
+                model_missing: !current_story,
+                request_id: request_id,
+                story_hash: story_hash,
+                force: is_force,
+                error: error || null
+            };
+            if (accepted && current_story) {
                 status.applied = request_id;
                 var original_meta = data.original_text_meta || {};
                 if (data.original_text) {
-                    story.set('original_text', data.original_text);
+                    current_story.set('original_text', data.original_text);
                     var cached_quality = original_meta.status === 'saved' ?
                         (original_meta.candidate || original_meta.existing || {}) :
                         (original_meta.existing || original_meta.candidate || {});
-                    story.set('cached_fulltext', {
+                    current_story.set('cached_fulltext', {
                         available: true,
                         status: original_meta.status || 'saved',
                         reason: original_meta.reason || '',
@@ -1790,21 +1811,46 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                         quality: cached_quality
                     });
                 }
-                story.set('original_text_meta', original_meta);
-                if (data.image_urls) story.set('image_urls', data.image_urls);
-                if (data.secure_image_urls) story.set('secure_image_urls', data.secure_image_urls);
+                current_story.set('original_text_meta', original_meta);
+                if (data.image_urls) current_story.set('image_urls', data.image_urls);
+                if (data.secure_image_urls) current_story.set('secure_image_urls', data.secure_image_urls);
                 if (data.feed_route && data.feed_route.mode) {
-                    story.set('feed_route', data.feed_route);
-                    var feed = story.feed();
+                    current_story.set('feed_route', data.feed_route);
+                    var feed = current_story.feed();
                     if (feed) feed.set('network_route', data.feed_route);
                 }
             }
-            if (callback) callback(data);
-        }, function () {
-            if (is_force && status.pending_force === request_id) {
-                status.pending_force = 0;
+            outcome.data = data;
+            outcome.current_story = current_story;
+            if (callback && !error) callback(data, outcome);
+        };
+
+        this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
+            // Resolve the model again at response time: a story can be replaced by
+            // the same hash while the request is in flight. A missing model is a
+            // terminal outcome, never a reason to leave pending_force stuck.
+            var current_story = self.get_story(story_hash);
+            var accepted = false;
+            if (current_story) {
+                if (is_force) {
+                    accepted = request_id === status.latest_force;
+                } else {
+                    accepted = !status.pending_force &&
+                        request_id >= status.latest_force &&
+                        request_id > status.applied;
+                }
             }
-            if (error_callback) error_callback.apply(this, arguments);
+            settle(accepted, data || {}, null);
+        }, function () {
+            var args = Array.prototype.slice.call(arguments);
+            var stale_error = is_force ? status.latest_force !== request_id :
+                (!!status.pending_force || status.latest_force > request_id);
+            settle(false, {}, args[0] || {failed: true});
+            if (error_callback && !stale_error) error_callback.apply(this, args.concat([{
+                accepted: false, superseded: stale_error, request_id: request_id, story_hash: story_hash,
+                force: is_force, error: true, model_missing: !self.get_story(story_hash),
+                current_story: self.get_story(story_hash) || null
+            }]));
         }, {
             request_type: 'GET',
             ajax_group: 'fulltext'

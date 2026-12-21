@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xml:base="https://example.com/blog/">
+  <channel>
+    <title>Rich Feed</title>
+    <link>https://example.com/blog/</link>
+    <description><![CDATA[Feed <b>description</b>]]></description>
+    <language>en-us</language>
+    <item>
+      <title>Item <b>One</b></title>
+      <link>posts/one</link>
+      <guid isPermaLink="true">posts/one</guid>
+      <description><![CDATA[Summary <a href="rel">relative</a><script>alert(1)</script>]]></description>
+      <content:encoded><![CDATA[<div><p>Body <a href="/root">root</a></p><pre>  a\n b</pre><img src="img.png" width="640" height="480" alt="x"></div>]]></content:encoded>
+      <pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate>
+      <author>author@example.com (Alice)</author>
+      <category>News</category>
+      <enclosure url="audio.mp3" type="audio/mpeg" length="1234"/>
+      <media:content url="video.mp4" type="video/mp4" medium="video" width="1280" height="720"/>
+      <media:credit role="author">Bob</media:credit>
+    </item>
+  </channel>
+</rss>

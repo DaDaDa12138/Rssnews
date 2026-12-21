@@ -115,7 +115,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--feed-file", action="append", required=True)
         parser.add_argument("--update-file")
-        parser.add_argument("--mode", choices=["python", "rust_canary"], required=True)
+        parser.add_argument("--mode", choices=["python", "rust_canary", "rust_first"], required=True)
         parser.add_argument("--output", required=True)
         parser.add_argument("--address", default="http://example.com/r41-replay/")
         parser.add_argument("--username", default="r41replay")
@@ -126,9 +126,9 @@ class Command(BaseCommand):
         if not getattr(settings, "R02_TEST_ISOLATION", False):
             raise CommandError("newsblur_web.settings_test isolation is required")
         db_name = connection.settings_dict.get("NAME", "")
-        if not re.fullmatch(r"r41_replay_(?:python|rust)", db_name):
+        if not re.fullmatch(r"r41_replay_(?:python|rust|rust_first)", db_name):
             raise CommandError(
-                "refusing replay outside exact test database r41_replay_python/rust: %s" % db_name
+                "refusing replay outside exact test database r41_replay_python/rust/rust_first: %s" % db_name
             )
         redis_host = os.environ.get("REDIS_HOST", "")
         redis_port = os.environ.get("REDIS_PORT", "")
@@ -146,11 +146,19 @@ class Command(BaseCommand):
         update_file = options.get("update_file")
         raw_files = [open(path, "rb").read() for path in files]
         update_bytes = open(update_file, "rb").read() if update_file else None
-        os.environ["RSSNEWS_FEED_PARSER_MODE"] = options["mode"]
+        os.environ["RSSNEWS_FEED_PARSER_MODE"] = "rust_canary" if options["mode"] == "rust_first" else options["mode"]
         os.environ["RSSNEWS_FEED_PARSER_BINARY"] = os.environ.get(
             "RSSNEWS_FEED_PARSER_BINARY", "/srv/newsblur/rust/target/release/feed_core"
         )
 
+        from utils import feed_parser_adapter as adapter
+        original_canary_result = adapter._canary_result
+        if options["mode"] == "rust_first":
+            def rust_first_result(payload, python_result=None):
+                if python_result is None:
+                    return original_canary_result(payload)
+                return adapter._rust_first_candidate(payload, getattr(python_result, "encoding", "utf-8") or "utf-8")
+            adapter._canary_result = rust_first_result
         from django.contrib.auth.models import User
 
         if User.objects.filter(username=options["username"]).exists():
@@ -322,4 +330,6 @@ class Command(BaseCommand):
         }
         with open(options["output"], "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2, sort_keys=True)
+        if options["mode"] == "rust_first":
+            adapter._canary_result = original_canary_result
         self.stdout.write(json.dumps({"mode": options["mode"], "feeds": len(feeds), "stories": len(all_stories), "output": options["output"]}))

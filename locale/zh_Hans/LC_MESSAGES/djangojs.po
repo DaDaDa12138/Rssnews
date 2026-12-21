@@ -11641,3 +11641,7 @@ msgstr "旧协议"
 
 msgid "old runtime"
 msgstr "旧运行时"
+
+#: media/js/newsblur/views/grid_reader_view.js
+msgid "Retry full text"
+msgstr "重试全文"

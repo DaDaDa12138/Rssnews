@@ -109,9 +109,12 @@ class R41ContractTests(SimpleTestCase):
         holder.wait(timeout=5)
 
     def test_shared_cooldown_is_visible_across_processes(self):
-        Path(self.slot_dir, "state.json").write_text(json.dumps({
-            "failures": 3, "cooldown_until": time.time() + 60,
+        state_path = Path(self.slot_dir, "state.json")
+        state_path.write_text(json.dumps({
+            "version": 2, "generation": 1, "failures": 3,
+            "cooldown_until": time.time() + 60,
         }))
+        os.chmod(state_path, 0o600)
         binary = self._payload_binary(RUST_PAYLOAD)
         with mock.patch.dict(os.environ, dict(self.env, RSSNEWS_FEED_PARSER_BINARY=binary), clear=False):
             feed_parser_adapter.parse_xml(SAMPLE_RSS, feed_id=1)

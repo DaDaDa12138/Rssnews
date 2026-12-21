@@ -171,6 +171,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var $refresh = this.$('.NB-grid-reader-content-refresh');
         $refresh.prop('hidden', mode !== 'fulltext');
         $refresh.prop('disabled', !!this.content_loading);
+        $refresh.text(this.content_refresh_failed ? gettext('Retry full text') : gettext('Refresh full text'));
         var cached = (this.story && this.story.get('cached_fulltext')) || {};
         var $saved = this.$('.NB-grid-reader-saved-fulltext');
         $saved.prop('hidden', !(this.story && (this.story.get('original_text') || cached.available)) || mode === 'fulltext');
@@ -212,10 +213,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var read_span = function (cell, name, limit, allow_zero) {
             var raw = cell.getAttribute(name);
             if (raw === null || raw === '') return 1;
-            if (!/^\s*\d+\s*$/.test(raw)) return -1;
+            // Malformed/negative spans are treated as one, the conservative
+            // bounded fallback. Huge spans still trigger the local scroll path
+            // rather than allocating an unbounded grid.
+            if (!/^\s*\d+\s*$/.test(raw)) return 1;
             var value = parseInt(raw, 10);
-            if (!isFinite(value) || value < 0 || (!allow_zero && value === 0)) return -1;
-            if (value === 0) return 0;
+            if (!isFinite(value) || value < 0 || (!allow_zero && value === 0)) return 1;
+            if (value === 0) return allow_zero ? 0 : 1;
             return value > limit ? -1 : value;
         };
         var row_group_end = function (row_index) {
@@ -271,9 +275,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     },
 
     table_header_ids: function (table) {
-        var ids = {};
-        var cells = table.querySelectorAll('th[id]');
-        for (var i = 0; i < cells.length; i++) {
+        // Null-prototype map: ids such as "__proto__" or "constructor" are
+        // ordinary header references, never prototype mutations.
+        var ids = Object.create(null);
+        var cells = table.querySelectorAll('th[id], td[id]');
+        var limit = 512;
+        for (var i = 0; i < cells.length && i < limit; i++) {
             var cell = cells[i];
             if (cell.closest('table') !== table) continue;
             var id = cell.id;
@@ -281,7 +288,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             // Duplicate IDs make headers= ambiguous; never borrow a nested or
             // unrelated table's header just because document.getElementById
             // happens to return it first.
-            ids[id] = ids[id] === undefined ? cell : null;
+            if (Object.prototype.hasOwnProperty.call(ids, id)) {
+                ids[id] = null;
+            } else {
+                ids[id] = cell;
+            }
         }
         return ids;
     },
@@ -295,7 +306,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     table_header_labels: function (table, model) {
         var rows = model.rows;
         var header_rows = [];
-        var header_map = {};
+        var header_map = Object.create(null);
         var read_text = function (cell) {
             return $(cell).text().replace(/\s+/g, ' ').trim();
         };
@@ -328,7 +339,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var column_labels = [];
         for (var col = 0; col < model.max_cols; col++) {
             var labels = [];
-            var seen = {};
+            var seen = Object.create(null);
             for (var row = 0; row < rows.length; row++) {
                 if (!header_map[row]) continue;
                 var entry = model.grid[row] && model.grid[row][col];
@@ -398,6 +409,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 return;
             }
             var header_info = self.table_header_labels(table, model);
+            var local_headers = self.table_header_ids(table);
             $table.addClass('NB-grid-table-stacked');
             for (var oi = 0; oi < model.origins.length; oi++) {
                 var origin = model.origins[oi];
@@ -410,7 +422,6 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 var label = '';
                 var explicit = (cell.getAttribute('headers') || '').split(/\s+/);
                 var explicit_labels = [];
-                var local_headers = self.table_header_ids(table);
                 for (var hi = 0; hi < explicit.length; hi++) {
                     if (!explicit[hi]) continue;
                     var referenced = local_headers[explicit[hi]];
@@ -461,12 +472,14 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_loading = true;
         this.update_content_mode_ui();
         this.set_content_status(force ? gettext('Refreshing full text…') : gettext('Fetching full text…'));
-        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data) {
-            if (!self.is_current_content_request(request_id, story_hash, 'fulltext') || self.story !== story) return;
+        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
+            if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== self.story) return;
+            var current_story = outcome.current_story;
             self.content_loading = false;
-            var meta = story.get('original_text_meta') || {};
-            if (!data || data.failed || !story.get('original_text')) {
-                if (story.get('original_text')) {
+            var meta = current_story.get('original_text_meta') || {};
+            if (!data || data.failed || !current_story.get('original_text')) {
+                if (current_story.get('original_text')) {
                     self.show_fulltext();
                     return;
                 }
@@ -478,14 +491,24 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 return;
             }
             self.show_fulltext();
-        }, function () {
-            if (!self.is_current_content_request(request_id, story_hash, 'fulltext') || self.story !== story) return;
+        }, function (xhr, status, error, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
+            if (outcome && outcome.model_missing) {
+                self.content_loading = false;
+                self.content_mode = 'rss';
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_mode_ui();
+                return;
+            }
+            var current_story = (outcome && outcome.current_story) || self.story;
             self.content_loading = false;
-            if (story.get('original_text') || had_cached) {
+            if (current_story.get('original_text') || had_cached) {
+                self.content_refresh_failed = true;
                 self.show_fulltext();
                 self.set_content_status(gettext('Showing saved full text. Refresh failed.'));
                 return;
             }
+            self.content_refresh_failed = true;
             self.content_mode = 'rss';
             self.set_content_status(gettext('Full text unavailable. Showing the RSS content.'));
             self.update_content_mode_ui();
@@ -564,22 +587,31 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_loading = true;
         this.update_content_mode_ui();
         this.set_content_status(gettext('Loading saved full text…'));
-        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data) {
-            if (!self.is_current_content_request(request_id, story_hash, 'fulltext') || self.story !== story) return;
+        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), function (data, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
+            if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== self.story) return;
+            var current_story = outcome.current_story;
             self.content_loading = false;
-            if (data && data.original_text && story.get('original_text')) {
+            if (data && data.original_text && current_story.get('original_text')) {
                 self.show_fulltext();
                 return;
             }
             self.content_mode = 'rss';
-            self.apply_content(self.rss_content_html(story));
+            self.apply_content(self.rss_content_html(current_story));
             self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
             self.update_content_mode_ui();
-        }, function () {
-            if (!self.is_current_content_request(request_id, story_hash, 'fulltext') || self.story !== story) return;
+        }, function (xhr, status, error, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
+            var current_story = (outcome && outcome.current_story) || self.story;
             self.content_loading = false;
+            if (outcome && outcome.model_missing) {
+                self.content_mode = 'rss';
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_mode_ui();
+                return;
+            }
             self.content_mode = 'rss';
-            self.apply_content(self.rss_content_html(story));
+            self.apply_content(self.rss_content_html(current_story));
             self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
             self.update_content_mode_ui();
         }, { cached_only: true });
@@ -590,12 +622,14 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.apply_content(this.story.original_text());
         var meta = this.story.get('original_text_meta') || {};
         if (meta.status === 'refresh_failed') {
+            this.content_refresh_failed = true;
             // The saved full text is still the real article; say the refresh failed
             // instead of presenting stale text as freshly fetched.
             this.set_content_status(meta.reason ?
                 gettext('Showing saved full text. Refresh failed: %(reason)s.').replace('%(reason)s', this.fulltext_reason_label(meta.reason)) :
                 gettext('Showing saved full text. Refresh failed.'));
         } else {
+            this.content_refresh_failed = false;
             this.set_content_status(this.saved_fulltext_label());
         }
         this.update_content_mode_ui();
@@ -656,6 +690,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.normalize_tables();
         this.content_mode = 'rss';
         this.content_loading = false;
+        this.content_refresh_failed = false;
         this.content_request_id += 1;
         $body.prepend(this.content_mode_template());
         this.update_content_mode_ui();

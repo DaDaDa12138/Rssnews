@@ -85,6 +85,11 @@ COMPLEX_HTML = """
 </td></tr>
 </tbody>
 </table>
+<h3>R42 rowgroup and proto header table</h3>
+<table id="r42-rowgroups" border="1" cellpadding="4" style="min-width:480px">
+<thead><tr><th id="__proto__">Proto</th><th>Row group</th><th>Value</th><th>Extra</th></tr></thead>
+<tbody><tr><td>P1</td><td rowspan="2">GROUP A</td><td>v1</td><td>e1</td></tr><tr><td>P2</td><td>v2</td><td>e2</td></tr></tbody>
+</table>
 <p>R39 END SENTINEL: THE_LAST_WORD_R39.</p>
 """
 

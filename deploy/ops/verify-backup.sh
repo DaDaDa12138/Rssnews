@@ -37,6 +37,20 @@ else
     echo "[verify] manifest missing NOT_VERIFIED (strict v2 manifest required)"
     partial=1
 fi
+backup_root="$(dirname "$DUMP")"
+if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+    if ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d.get("redis"),dict) and isinstance(d.get("media"),dict) else 1)' "$MANIFEST"; then
+        echo "[verify] manifest is PostgreSQL-only (redis/media metadata absent); PARTIAL"
+        partial=1
+    fi
+fi
+if [ -f "$backup_root/SHA256SUMS" ]; then
+    (cd "$backup_root" && sha256sum -c SHA256SUMS >/dev/null) || { echo "[verify] FAIL: SHA256SUMS mismatch in $backup_root" >&2; exit 1; }
+    echo "[verify] archive checksums OK"
+else
+    echo "[verify] SHA256SUMS missing; PARTIAL"
+    partial=1
+fi
 
 SCRATCH="newsblur_restore_check_$(date +%Y%m%d%H%M%S)_$$"
 cleanup() {
@@ -141,6 +155,12 @@ else
 fi
 
 redis_gate="NOT_RUN"
+if [ -z "$REDIS_DUMP" ] && [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+    if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])).get("redis",{}); sys.exit(0 if d.get("keys_total",0) or d.get("rs_keys",0) or d.get("dbs") else 1)' "$MANIFEST"; then
+        echo "[verify] redis archive not supplied for manifest with Redis state; PARTIAL"
+        partial=1
+    fi
+fi
 if [ -n "$REDIS_DUMP" ]; then
     [ -f "$REDIS_DUMP" ] || { echo "[verify] FAIL: no Redis dump at $REDIS_DUMP" >&2; exit 1; }
     REDIS_SCRATCH="rssnews-redis-check-$$"
@@ -187,18 +207,25 @@ import json, subprocess, sys
 scratch, raw = sys.argv[1], sys.argv[2]
 expected = {int(row["db"]): row for row in json.loads(raw)}
 if not expected:
-    raise SystemExit(0)
+    print("[verify] redis manifest dbs missing")
+    raise SystemExit(1)
 bad = 0
+total_delta = 0
 for db in range(16):
     keys = int(subprocess.check_output(["docker", "exec", scratch, "redis-cli", "-n", str(db), "DBSIZE"]).strip() or 0)
     names = subprocess.check_output(["docker", "exec", scratch, "redis-cli", "-n", str(db), "--scan", "--pattern", "RS:*"]).decode().splitlines()
-    row = expected.get(db, {"rs_keys": 0})
+    row = expected.get(db, {"keys": 0, "rs_keys": 0})
+    expected_keys = int(row.get("keys", 0))
+    if keys > expected_keys:
+        print("[verify] redis db %s keys %s > manifest %s" % (db, keys, expected_keys))
+        bad = 1
+    total_delta += expected_keys - keys
     if len(names) != int(row.get("rs_keys", 0)):
         print("[verify] redis db %s RS:* %s != manifest %s" % (db, len(names), row.get("rs_keys", 0)))
         bad = 1
 if bad:
     raise SystemExit(1)
-print("[verify] redis per-db RS:* counts OK")
+print("[verify] redis per-db keys and RS:* counts OK")
 PY
     else
         echo "[verify] redis manifest missing NOT_VERIFIED"
@@ -219,10 +246,11 @@ PY
         partial=1
     fi
     if [ -n "$expected_size" ]; then
-        diff=$((restored_size - expected_size))
-        [ "$diff" -lt 0 ] && diff=$((-diff))
-        if [ "$diff" -gt 50 ]; then
-            echo "[verify] FAIL: Redis keys_total $restored_size differs from manifest $expected_size by $diff" >&2
+        # Volatile session/cache keys can expire between backup and restore;
+        # restored data must not exceed the manifest, and read-state RS:* sets
+        # are checked exactly above.
+        if [ "$restored_size" -gt $((expected_size + 50)) ]; then
+            echo "[verify] FAIL: Redis keys_total $restored_size exceeds manifest $expected_size by more than 50" >&2
             exit 1
         fi
     fi
@@ -253,6 +281,12 @@ PY
 fi
 
 media_gate="NOT_RUN"
+if [ -z "$MEDIA_TAR" ] && [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+    if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])).get("media",{}); sys.exit(0 if d.get("entries",0) or d.get("files",0) or d.get("bytes",0) else 1)' "$MANIFEST"; then
+        echo "[verify] media archive not supplied for manifest with media state; PARTIAL"
+        partial=1
+    fi
+fi
 if [ -n "$MEDIA_TAR" ]; then
     [ -f "$MEDIA_TAR" ] || { echo "[verify] FAIL: no media archive at $MEDIA_TAR" >&2; exit 1; }
     MEDIA_TMP="$(mktemp -d)"

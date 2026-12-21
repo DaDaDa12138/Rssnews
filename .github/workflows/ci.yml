@@ -54,11 +54,11 @@ jobs:
       PUSH_ENABLED: "False"
       TRANSLATE_ENABLED: "False"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
         with:
           toolchain: 1.89.0
@@ -190,8 +190,8 @@ jobs:
       RSSNEWS_FEED_PARSER_TEST_BINARY: "1"
       RSSNEWS_REQUIRE_RUST_BINARY: "1"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
@@ -214,7 +214,7 @@ jobs:
         run: test -x "$RSSNEWS_FEED_PARSER_BINARY"
       - name: Mandatory Rust adapter integration
         run: |
-          python manage.py test apps.rss_feeds.tests_r39 apps.rss_feeds.tests_r40 apps.rss_feeds.tests_r41 --noinput --settings=newsblur_web.settings_test
+          python manage.py test apps.rss_feeds.tests_r39 apps.rss_feeds.tests_r40 apps.rss_feeds.tests_r41 apps.rss_feeds.tests_r42 --noinput --settings=newsblur_web.settings_test
 
 
   replay:
@@ -254,6 +254,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      redis-rust-first:
+        image: redis:8
+        ports:
+          - 6381:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
       R02_TEST_DB_NAME: newsblur
@@ -271,8 +280,8 @@ jobs:
       RSSNEWS_FEED_PARSER_TEST_BINARY: "1"
       RSSNEWS_REQUIRE_RUST_BINARY: "1"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
@@ -294,15 +303,16 @@ jobs:
           python - <<'PY'
           import psycopg
           with psycopg.connect("host=127.0.0.1 port=5432 dbname=postgres user=newsblur password=newsblur", autocommit=True) as conn:
-              for name in ("r41_replay_python", "r41_replay_rust"):
+              for name in ("r41_replay_python", "r41_replay_rust", "r41_replay_rust_first"):
                   conn.execute(f'CREATE DATABASE "{name}"')
           PY
       - name: Mandatory two-database Rust replay equivalence
         run: |
           test -x "$RSSNEWS_FEED_PARSER_BINARY"
           sha256sum "$RSSNEWS_FEED_PARSER_BINARY"
-          for spec in python:6379 rust:6380; do
+          for spec in python:6379 rust:6380 rust_first:6381; do
             db="r41_replay_${spec%:*}"
+            if [ "$spec" = "rust_first:6381" ]; then db=r41_replay_rust_first; fi
             port="${spec#*:}"
             R02_TEST_DB_NAME="$db" R02_TEST_DB_TEST_NAME="test_$db" REDIS_HOST=127.0.0.1 REDIS_PORT="$port" \
               python manage.py migrate --noinput --settings=newsblur_web.settings_test
@@ -310,13 +320,14 @@ jobs:
               REDIS_HOST=127.0.0.1 REDIS_PORT="$port" \
               python manage.py replay_feed_ingest --feed-file tests/fixtures/r41/replay_rss.xml \
               --feed-file tests/fixtures/r41/replay_atom.xml --update-file tests/fixtures/r41/replay_rss_update.xml \
-              --mode "$([ "$spec" = python:6379 ] && echo python || echo rust_canary)" \
+              --mode "$([ "$spec" = python:6379 ] && echo python; [ "$spec" = "rust:6380" ] && echo rust_canary; [ "$spec" = "rust_first:6381" ] && echo rust_first)" \
               --output "/tmp/replay-${spec%:*}.json"
           done
           python - <<'PY'
           import json
           p = json.load(open("/tmp/replay-python.json"))
           r = json.load(open("/tmp/replay-rust.json"))
+          rf = json.load(open("/tmp/replay-rust_first.json"))
           def clean(value):
               if isinstance(value, dict):
                   return {k: clean(v) for k, v in value.items() if k not in {"mode", "db", "redis_port", "diagnostic", "at", "attempt_id"}}
@@ -324,14 +335,22 @@ jobs:
                   return [clean(v) for v in value]
               return value
           assert clean(p) == clean(r), "replay divergence"
-          assert len(r["stories"]) == 6
+          assert clean(p) == clean(rf), "independent rust-first replay divergence"
+          assert rf["mode"] == "rust_first"
+          assert len(r["stories"]) == len(rf["stories"]) == 6
           for feed in r["feeds"]:
               for refresh in ("first", "second", "third_lease_lost"):
                   assert feed[refresh]["diagnostic"]["rust_attempted"] is True
                   assert feed[refresh]["diagnostic"]["rust_ok"] is True
                   assert feed[refresh]["diagnostic"]["fallback"] is False
                   assert feed[refresh]["diagnostic"]["mismatches"] == []
-          print("replay equivalence verified")
+          for feed in rf["feeds"]:
+              for refresh in ("first", "second", "third_lease_lost"):
+                  assert feed[refresh]["diagnostic"]["rust_attempted"] is True
+                  assert feed[refresh]["diagnostic"]["rust_ok"] is True
+                  assert feed[refresh]["diagnostic"]["fallback"] is False
+                  assert feed[refresh]["diagnostic"]["mismatches"] == []
+          print("replay equivalence verified (dual + independent rust-first)")
           PY
 
   deploy-script:
@@ -339,8 +358,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Run fake-ssh release/rollback tests
@@ -351,7 +370,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Development compose
         run: docker compose -f docker-compose.yml config --quiet
       - name: Production compose
@@ -406,13 +425,13 @@ jobs:
       R39_BROWSER_SEED: "1"
       R40_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.41.0"
+      APP_VERSION: "0.42.0"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
@@ -453,6 +472,8 @@ jobs:
           export R39_BASE_URL=http://127.0.0.1:18090
           export R40_BASE_URL=http://127.0.0.1:18090
           export R41_BASE_URL=http://127.0.0.1:18090
+          export R42_BASE_URL=http://127.0.0.1:18090
           node tests/browser/r39_behavior.mjs
           node tests/browser/r40_behavior.mjs
           node tests/browser/r41_behavior.mjs
+          node tests/browser/r42_behavior.mjs

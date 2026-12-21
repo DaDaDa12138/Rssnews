@@ -411,9 +411,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             hide_sideoptions: true
         });
         // Append before render so the view measures the real overlay width.
+        // The grid class must be present before StoryDetailView.render so
+        // image sizing and content styles see the overlay layout on first paint.
         $body.append(this.detail_view.el);
-        this.detail_view.render();
         this.detail_view.$el.addClass('NB-grid-reader-story');
+        this.detail_view.render();
         this.sanitize_content_layout();
         this.normalize_tables();
         this.content_mode = 'rss';

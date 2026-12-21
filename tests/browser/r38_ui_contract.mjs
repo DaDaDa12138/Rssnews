@@ -44,7 +44,7 @@ check('wide grid tables become stacked rows with labels', () => {
 });
 
 check('grid reader normalizes initial and replaced content', () => {
-  assert.match(grid, /this\.detail_view\.render\(\);\s*this\.detail_view\.\$el\.addClass\('NB-grid-reader-story'\);\s*this\.sanitize_content_layout\(\);\s*this\.normalize_tables\(\);/);
+  assert.match(grid, /this\.detail_view\.\$el\.addClass\('NB-grid-reader-story'\);\s*this\.detail_view\.render\(\);\s*this\.sanitize_content_layout\(\);\s*this\.normalize_tables\(\);/);
   assert.match(grid, /this\.normalize_tables\(\);\s*this\.detail_view\.attach_handlers\(\);/);
 });
 

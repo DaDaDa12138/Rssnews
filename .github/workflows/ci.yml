@@ -213,7 +213,7 @@ jobs:
           python manage.py seed_r39_browser --settings=newsblur_web.settings_test --env-file /tmp/r39-seed.env
       - name: Start isolated Django server
         run: |
-          python manage.py runserver 127.0.0.1:18090 --noreload --nostatic --settings=newsblur_web.settings_test > /tmp/r39-web.log 2>&1 &
+          python manage.py runserver 127.0.0.1:18090 --noreload --nostatic --settings=newsblur_web.settings_browser > /tmp/r39-web.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:18090/_health/live; then exit 0; fi
             sleep 2

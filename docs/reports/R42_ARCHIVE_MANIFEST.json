@@ -1,0 +1,130 @@
+{
+  "schema": "newsblur.r42.archive_manifest.v1",
+  "round": "R42",
+  "version": "0.42.0",
+  "generated_at_utc": "2026-12-21T16:59:30Z",
+  "runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+  "runtime_tree": "ebe5ef68b9bcaec0dfada0df8ce83ed0c5028d78",
+  "image": "rssnews/web:81b89fb-20261222-0033",
+  "image_id": "sha256:1eba68b130683ae9139d9a8d0d57b7bc2df9b7421cd0f265e6e7fd7aef0fcd5a",
+  "static_manifest_sha256": "bca5affffb825517ff6a4ed046227c4536181ab289d1c485b063590acd9776f9",
+  "tag": "v0.42.0",
+  "tag_sha": "97a74bc854f2facce09a705e149a0e12d1e355d7",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.42.0",
+  "release_published_at_utc": "2026-12-21T16:58:18Z",
+  "baseline_findings_preserved": 445,
+  "r42_findings_added": 13,
+  "total_findings": 458,
+  "deliverables": {
+    "R42_DEVELOPMENT_REPORT.md": {
+      "bytes": 18232,
+      "sha256": "802a37df0354d5d70b419e85554569cce3dece1a27c0156d5bf0f9da81e8c405"
+    },
+    "R42_SUMMARY.json": {
+      "bytes": 10665,
+      "sha256": "8a561e8e6633a5b54d06a1e795a666f6573aca64b30c485e436d42b63568cf2c"
+    },
+    "R42_PRODUCT_ACCEPTANCE.json": {
+      "bytes": 12476,
+      "sha256": "a475332690645b39d3d1518a0457d2af156d03592babd8bbc64e7b6e1703a010"
+    },
+    "R42_FINDINGS.json": {
+      "bytes": 803687,
+      "sha256": "bcb2afc59f900f5696822f2702c93af2af0382274b74dc4dcd18f54bcd472a47"
+    },
+    "R42_DESIGN_SYSTEM.md": {
+      "bytes": 6514,
+      "sha256": "70335ca0b9b12d03f5db50287702b63bc2432c9d0c86441dbcf63977495fa0ad"
+    },
+    "R42_EVIDENCE.zip": {
+      "members": 50,
+      "bytes": 332127,
+      "sha256": "6a2739bca219461c23acf47a175bf6ce36b4f99aeaba9f550a30572fb1a74228",
+      "files": [
+        "docs/reports/R42_DESIGN_SYSTEM.md",
+        "docs/reports/R42_DEVELOPMENT_REPORT.md",
+        "docs/reports/R42_FINDINGS.json",
+        "docs/reports/R42_PRODUCT_ACCEPTANCE.json",
+        "docs/reports/R42_SUMMARY.json",
+        "r42-evidence/code/r42-commits.txt",
+        "r42-evidence/code/r42-stat.txt",
+        "r42-evidence/code/r42.patch",
+        "r42-evidence/logs/bench-r42-weighted.json",
+        "r42-evidence/logs/bench-r42.json",
+        "r42-evidence/logs/bench-r42.out",
+        "r42-evidence/logs/ci-run-50846389040.json",
+        "r42-evidence/logs/consumer-matrix.json",
+        "r42-evidence/logs/corpus-manifest.json",
+        "r42-evidence/logs/image-proxy-audit.txt",
+        "r42-evidence/logs/local-adapter-tests.txt",
+        "r42-evidence/logs/local-browser-r40.txt",
+        "r42-evidence/logs/local-browser-r41.txt",
+        "r42-evidence/logs/local-browser-r42.txt",
+        "r42-evidence/logs/local-full-tests.log",
+        "r42-evidence/logs/local-static-contracts.txt",
+        "r42-evidence/logs/overlimit-rejection.json",
+        "r42-evidence/logs/prod-assets-ui.json",
+        "r42-evidence/logs/prod-audit-pre.txt",
+        "r42-evidence/logs/prod-cached-story.json",
+        "r42-evidence/logs/prod-cached-story.txt",
+        "r42-evidence/logs/prod-deploy.log",
+        "r42-evidence/logs/prod-feed-metadata.tsv",
+        "r42-evidence/logs/prod-final-audit.txt",
+        "r42-evidence/logs/prod-grid-cached.json",
+        "r42-evidence/logs/prod-grid-cached.txt",
+        "r42-evidence/logs/prod-health-ui.json",
+        "r42-evidence/logs/prod-health-ui.txt",
+        "r42-evidence/logs/prod-image-build.log",
+        "r42-evidence/logs/prod-image-push.log",
+        "r42-evidence/logs/prod-observe-15m.txt",
+        "r42-evidence/logs/prod-observe-summary.json",
+        "r42-evidence/logs/prod-parser-cache.json",
+        "r42-evidence/logs/prod-probe-create.log",
+        "r42-evidence/logs/prod-refresh.log",
+        "r42-evidence/logs/prod-runtime.txt",
+        "r42-evidence/logs/prod-served-asset.json",
+        "r42-evidence/logs/prod-served-asset.txt",
+        "r42-evidence/logs/prod-story-b.json",
+        "r42-evidence/logs/prod-story-b.txt",
+        "r42-evidence/logs/prod-workload-profile.json",
+        "r42-evidence/logs/r42-replay-python.json",
+        "r42-evidence/logs/r42-replay-rust_first.json",
+        "r42-evidence/logs/replay-equivalence.json",
+        "r42-evidence/logs/rust-tests.txt"
+      ]
+    },
+    "R42_UI_EVIDENCE.zip": {
+      "members": 21,
+      "bytes": 2871401,
+      "sha256": "7e2f0d2472e57e361c8a0681aed20d55e3961beca41fb1709840d0e231ca706d",
+      "files": [
+        "r42-evidence/UI_INDEX.json",
+        "r42-evidence/screenshots/before-r39-health-1440.png",
+        "r42-evidence/screenshots/before-r39-health-390.png",
+        "r42-evidence/screenshots/before-r39-story-1440.png",
+        "r42-evidence/screenshots/before-r39-story-390.png",
+        "r42-evidence/screenshots/local-r42-health-1440.png",
+        "r42-evidence/screenshots/local-r42-health-390.png",
+        "r42-evidence/screenshots/local-r42-table-390.png",
+        "r42-evidence/screenshots/local-r42-table-dark-390.png",
+        "r42-evidence/screenshots/local-r42-zoom200-390.png",
+        "r42-evidence/screenshots/prod-grid-cached-1440.png",
+        "r42-evidence/screenshots/prod-grid-cached-390.png",
+        "r42-evidence/screenshots/prod-grid-story-b-1440.png",
+        "r42-evidence/screenshots/prod-grid-story-b-390.png",
+        "r42-evidence/screenshots/prod-health-1440.png",
+        "r42-evidence/screenshots/prod-health-390.png",
+        "r42-evidence/screenshots/prod-health-hellogithub-1440.png",
+        "r42-evidence/screenshots/prod-story-b-1440.png",
+        "r42-evidence/screenshots/prod-story-b-390.png",
+        "r42-evidence/screenshots/prod-story-cached-1440.png",
+        "r42-evidence/screenshots/prod-story-cached-390-table.png"
+      ]
+    }
+  },
+  "notes": [
+    "R42_EVIDENCE.zip excludes screenshots and synthetic corpus bodies; UI screenshots are in R42_UI_EVIDENCE.zip; corpus hashes are in r42-evidence/logs/corpus-manifest.json.",
+    "Production feed URLs masked in committed evidence; temporary probe r42probe deleted; final audit in r42-evidence/logs/prod-final-audit.txt.",
+    "Acceptance remains PARTIAL; see R42_PRODUCT_ACCEPTANCE.json and R42_FINDINGS.json."
+  ]
+}

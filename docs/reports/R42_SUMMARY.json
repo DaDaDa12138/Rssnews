@@ -1,0 +1,325 @@
+{
+  "round": "R42",
+  "version": "0.42.0",
+  "generated_at_utc": "2026-12-21T16:59:00Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+  "runtime_tree": "ebe5ef68b9bcaec0dfada0df8ce83ed0c5028d78",
+  "baseline": {
+    "version": "0.41.0",
+    "runtime_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+    "findings_count": 445,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "release": {
+    "tag": "v0.42.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.42.0",
+    "published_at_utc": "2026-12-21T16:58:18Z",
+    "target_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+    "remote_tag_sha": "97a74bc854f2facce09a705e149a0e12d1e355d7",
+    "name": "v0.42.0 — Rust 状态/诊断 CAS、语义 parity 与阅读器生命周期",
+    "peeled_target_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31"
+  },
+  "image": {
+    "ref": "rssnews/web:81b89fb-20261222-0033",
+    "image_id": "sha256:1eba68b130683ae9139d9a8d0d57b7bc2df9b7421cd0f265e6e7fd7aef0fcd5a",
+    "size_bytes": 486359670,
+    "production_binary_sha256": "7a0ee63b92e53a3b37432f82da9b9edc170a362ac64ebd1570df7bb9a7ec9e58",
+    "host_replay_binary_sha256": "ca1a993de922194065df9927bf8b31a569a2bc28f3846362d8a578860b0ef1d0",
+    "staticfiles_manifest_sha256": "bca5affffb825517ff6a4ed046227c4536181ab289d1c485b063590acd9776f9"
+  },
+  "ci": {
+    "run": "50846389040",
+    "status": "success",
+    "head_sha": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+    "jobs_total": 7,
+    "jobs_success": 7,
+    "django_tests": 1301,
+    "django_seconds": 151.481,
+    "rust_tests": 21,
+    "adapter_tests": 73,
+    "r42_tests": 17,
+    "browser_r42_checks": 9,
+    "browser_r41_checks": 11,
+    "browser_r40_checks": 5,
+    "static_checks": 9,
+    "deploy_tests": 32,
+    "node20_warnings": "none observed",
+    "evidence": "r42-evidence/logs/ci-run-50846389040.json"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261222-003446",
+    "size": "24M",
+    "manifest_version": 2,
+    "restore": "PASS_CONTENT_DIGEST",
+    "postgres_tables": 61,
+    "postgres_digests": 7,
+    "redis_keys_total": 3283,
+    "rs_keys": 100,
+    "media_entries": 6651,
+    "media_files": 6604,
+    "media_symlinks": 2,
+    "media_bytes": 11888731,
+    "gates": "postgres=PASS redis=PASS media=PASS",
+    "migrations": [],
+    "negative_tests": 4,
+    "cross_medium_atomicity": "OPEN (R41-012/R42-012)"
+  },
+  "deploy": {
+    "image": "rssnews/web:81b89fb-20261222-0033",
+    "container": "438b089b7d3bcea8cab732b2819fd0b922f17ac016785e40387fb3251f161a23",
+    "previous": "rssnews/web:2033f39-20261221-2034",
+    "migrations": [],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "app_version": "0.42.0",
+    "runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+    "static_manifest_sha256": "bca5affffb825517ff6a4ed046227c4536181ab289d1c485b063590acd9776f9",
+    "parser_env": {
+      "mode": "shadow",
+      "allowlist": "1,21,22",
+      "binary": "/usr/local/bin/feed_core"
+    }
+  },
+  "rust": {
+    "schema": "newsblur.feed_core.v2",
+    "protocol_version": 2,
+    "binary_sha256": "7a0ee63b92e53a3b37432f82da9b9edc170a362ac64ebd1570df7bb9a7ec9e58",
+    "toolchain": "1.89 (CI/Docker)",
+    "tests": {
+      "unit": 8,
+      "security": 13,
+      "adapter_r42": 17,
+      "adapter_r39_r42": 73
+    },
+    "contract": {
+      "status": "VERIFIED_CLOSED",
+      "state": "strict v2 schema/owner/0600, 0.25s lock, atomic rename, generation-aware success, full Rust-branch fallback",
+      "diagnostics": "acquire bool, WATCH/MULTI lock-token CAS, probe separation, generation/attempt/duplicate guards",
+      "resource": "safe slot dir/lock, 2 flock slots, local semaphore"
+    },
+    "parity": {
+      "rich_fixture": "zero mismatches",
+      "consumer_matrix": "canonical equal",
+      "rust_first_replay": {
+        "feeds": 2,
+        "stories": 6,
+        "normalized_equal": true,
+        "binary_sha256": "ca1a993de922194065df9927bf8b31a569a2bc28f3846362d8a578860b0ef1d0"
+      },
+      "production_feed1_mismatches": [
+        "feed.feed.language",
+        "feed.feed.link",
+        "feed.feed.links[1].href"
+      ]
+    },
+    "benchmark": {
+      "corpora": 21,
+      "iterations_per_corpus": 10,
+      "weighted_samples": 150,
+      "weighted_coverage": 0.9778,
+      "errors": 0,
+      "fallbacks": 0,
+      "decision": "SHADOW_ONLY",
+      "modes": {
+        "python": {
+          "p50_ms": 32.447,
+          "p95_ms": 293.247,
+          "cpu_ms_per_parse": 66.3521
+        },
+        "shadow": {
+          "p50_ms": 69.011,
+          "p95_ms": 611.633,
+          "cpu_ms_per_parse": 138.4561
+        },
+        "rust_canary": {
+          "p50_ms": 77.128,
+          "p95_ms": 623.553,
+          "cpu_ms_per_parse": 139.906
+        },
+        "rust_only": {
+          "p50_ms": 22.257,
+          "p95_ms": 195.208,
+          "cpu_ms_per_parse": 42.7928,
+          "p50_change_pct": -31.4,
+          "p95_change_pct": -33.4,
+          "cpu_change_pct": -35.5
+        },
+        "raw": {
+          "p50_ms": 2.809,
+          "p95_ms": 24.074,
+          "cpu_ms_per_parse": 6.691
+        }
+      },
+      "overlimit": "8.79MB -> input_too_large",
+      "profile": "45/45 active feeds single metadata snapshot; 24h window not accumulated"
+    }
+  },
+  "reader": {
+    "fulltext": {
+      "request_generation": "per-story seq/latest_force/pending_force/applied/in_flight/touched; bounded 256 idle LRU",
+      "outcome": "accepted/current_story/model_missing/superseded; stale DOM/callback suppressed",
+      "terminal_states": "loading/saved/refreshing/refresh-failed/retry/no-cache; pending cleared even if model missing",
+      "browser_checks": 9
+    },
+    "table": {
+      "caps": "200 rows / 24 cols / 4096 slots",
+      "span": "invalid/negative/empty span=1; rowspan=0 limited to row group; over-limit -> local scroll/fallback",
+      "headers": "null-prototype local table IDs, duplicate -> null, proto keys safe, top header block only",
+      "scroll": "local role=region tabindex=0; image/font remeasure",
+      "production_story": "22:7af99e",
+      "production_table_rows": "9/8",
+      "production_390": "page 390 / table 358",
+      "local_390": "page 390 / table 322",
+      "second_story": "1:ee0685 1856 chars, image 1152x648, 0 tables"
+    },
+    "static_contracts": {
+      "r38": 5,
+      "r39": 4
+    },
+    "limitations": "production force refresh, production dark, physical 200% zoom not done"
+  },
+  "health_ui": {
+    "status": "PASS_REAL",
+    "locale": "zh-Hans",
+    "production_rows": 3,
+    "feed1_mismatches": 3,
+    "feed21": "clean",
+    "feed22": "clean",
+    "screenshots": 20,
+    "ui_index": "r42-evidence/UI_INDEX.json",
+    "production_viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "before_after": "R39 before (same zh-Hans) -> R42 after; same story 22:7af99e"
+  },
+  "release_asset": {
+    "external_manifest_sha256": "bca5affffb825517ff6a4ed046227c4536181ab289d1c485b063590acd9776f9",
+    "cache_control": "no-cache",
+    "cdn_cache_control": "no-cache",
+    "x_static_cache": "MISS",
+    "cf_cache_status": "DYNAMIC",
+    "served_common_js": "common.b59ebed5c737.js",
+    "served_common_js_sha256": "dc7cd41891c7b90ebf93f86d2787d71740645de7998ca883a5a86f8a09e954b4",
+    "actions": "checkout v7.0.1/setup-python v7.1.0/setup-node v7.2.0 pinned",
+    "sbom_components": 63,
+    "sbom_scope": "Rust crates only; OS/Python/uv not covered"
+  },
+  "production_shadow": {
+    "feed1": {
+      "entries": 20,
+      "mismatches": 3,
+      "used": "python",
+      "rust_ok": true,
+      "ingest_match": true
+    },
+    "feed21": {
+      "entries": 38,
+      "mismatches": 0,
+      "used": "python",
+      "rust_ok": true,
+      "ingest_match": true
+    },
+    "feed22": {
+      "entries": 20,
+      "mismatches": 0,
+      "used": "python",
+      "rust_ok": true,
+      "ingest_match": true
+    },
+    "runtime": "81b89fb",
+    "binary_sha256": "7a0ee63b92e53a3b37432f82da9b9edc170a362ac64ebd1570df7bb9a7ec9e58",
+    "evidence": "r42-evidence/logs/prod-parser-cache.json"
+  },
+  "observation": {
+    "samples": 30,
+    "health_ok": 30,
+    "start_utc": "2026-12-21T16:40:27Z",
+    "end_utc": "2026-12-21T16:56:14Z",
+    "all_health_200": true,
+    "max_cpu_percent": {
+      "newsblur_web": 11.03,
+      "newsblur_db_postgres": 8.58,
+      "newsblur_db_redis": 4.04
+    },
+    "max_mem_mib": {
+      "newsblur_web": 360.2,
+      "newsblur_db_postgres": 432.6,
+      "newsblur_db_redis": 19.8
+    },
+    "evidence": "r42-evidence/logs/prod-observe-summary.json"
+  },
+  "cleanup": {
+    "probe_account": "r42probe deleted",
+    "users": 2,
+    "feeds": 45,
+    "stories": 5439,
+    "subscriptions": 38,
+    "starred": 10,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734,
+    "temp_replay_dbs": "dropped in R41/R42 local cleanup",
+    "temp_redis": "r41-redis-python/r41-redis-rust removed",
+    "disk": "68% used, 31G free",
+    "web_log_errors_30m": "none"
+  },
+  "findings": {
+    "total": 458,
+    "r41_preserved": 445,
+    "r42_added": 13,
+    "r42_status": {
+      "VERIFIED_CLOSED": [
+        "R42-001",
+        "R42-003",
+        "R42-007",
+        "R42-009",
+        "R42-011"
+      ],
+      "PARTIAL": [
+        "R42-002",
+        "R42-006",
+        "R42-008",
+        "R42-010"
+      ],
+      "OPEN": [
+        "R42-004",
+        "R42-005",
+        "R42-012",
+        "R42-013"
+      ]
+    },
+    "key_updates": {
+      "R41-013": "VERIFIED_CLOSED",
+      "R41-011": "PARTIAL",
+      "R41-005": "OPEN",
+      "R41-012": "OPEN",
+      "R30-017": "VERIFIED_CLOSED",
+      "R40-009": "VERIFIED_CLOSED"
+    }
+  },
+  "acceptance": {
+    "overall_status": "PARTIAL",
+    "gates": 13,
+    "pass_local": 4,
+    "partial": 8,
+    "not_verified": 1,
+    "evidence": "docs/reports/R42_PRODUCT_ACCEPTANCE.json"
+  },
+  "known_limits": [
+    "production feed1 still has 3 metadata mismatches (R42-004); canary remains shadow/Python",
+    "independent rust_first replay is 2 feeds/6 stories with local-host binary ca1a99..., not production image binary 7a0ee... (R42-005)",
+    "workload profile is one 45-feed metadata snapshot; no 24h natural candidate cohort; benchmark decision SHADOW_ONLY (R42-006/R41-011)",
+    "diagnostics lock TTL expiry boundary not separately tested (R42-002)",
+    "production force refresh, production dark and physical 200% zoom not captured (R42-008/R39-004/R40-006)",
+    "backup PG/Redis/media not cross-medium atomic (R41-012/R42-012)",
+    "base Python image and uv installer unpinned; SBOM covers Rust crates only (R42-013)"
+  ]
+}

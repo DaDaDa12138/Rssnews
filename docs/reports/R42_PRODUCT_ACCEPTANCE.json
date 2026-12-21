@@ -1,0 +1,246 @@
+{
+  "round": "R42",
+  "version": "0.42.0",
+  "evaluated_at_utc": "2026-12-21T16:55:00Z",
+  "runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+  "baseline_version": "0.41.0",
+  "baseline_runtime_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R42 closes the Rust shared-state/diagnostic/parity/reader-lifecycle and backup-verifier gaps, CI is 7/7 and v0.42.0 is deployed in shadow/Python. Remaining gaps are explicit: natural feed1 has 3 metadata mismatches (R42-004), independent rust_first replay provenance is local-host/small-fixture only (R42-005), workload profile is one 45-feed snapshot and no natural cohort promotion is justified (R42-006), production force/dark/physical zoom is not evidenced (R42-008), diagnostics TTL expiry is not separately tested (R42-002), cross-medium backup atomicity remains open (R41-012/R42-012), and base image/uv inputs remain unpinned (R42-013).",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-RUST-STATE",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "isolated+local",
+      "data_kind": "fixture+adversarial tests",
+      "time": "2026-12-21T16:40Z",
+      "route": "utils/feed_parser_adapter.py shared state/lock/fallback",
+      "action": "Run state list/bad-type/NaN/oversize, held lock, late success, stale generation, four-process slot and Rust exception fallback tests.",
+      "expected": "Strict v2 state only; bounded lock/atomic rename; generation-aware success; no Rust exception escapes; Python fallback always.",
+      "actual": "tests_r42 17 tests and R41+R42 25 tests pass; four-process slot peak<=2; production shadow refresh uses Python with rust_ok true.",
+      "evidence": [
+        "r42-evidence/logs/local-adapter-tests.txt",
+        "apps/rss_feeds/tests_r42.py",
+        "r42-evidence/logs/local-full-tests.log"
+      ],
+      "qualifier": "Host-local shared state; distributed web pool not tested."
+    },
+    {
+      "id": "P0-DIAG-CAS",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "environment": "local+real Redis",
+      "data_kind": "fixture",
+      "time": "2026-12-21T16:40Z",
+      "route": "apps/rss_feeds/feed_diagnostics.py",
+      "action": "Force lock acquire failure, lost ownership, old generation, probe separation, duplicate ingest and real Redis contention.",
+      "expected": "Only the lock owner can write the exact attempt/generation; probe cannot be ingested; stale/duplicate writes rejected atomically.",
+      "actual": "Acquire=False, ownership loss, old generation, probe separation, idempotent ingest and real Redis contention pass; lock TTL expiry between ownership check and final write was not deterministically exercised.",
+      "evidence": [
+        "apps/rss_feeds/tests_r42.py",
+        "r42-evidence/logs/local-adapter-tests.txt"
+      ],
+      "qualifier": "Residual TTL boundary R42-002."
+    },
+    {
+      "id": "P1-PARITY",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "local+production",
+      "data_kind": "fixture+natural shadow",
+      "time": "2026-12-21T16:37Z",
+      "route": "_canonical_rust, _rust_first_candidate, rust/feed_core",
+      "action": "Run rich fixture, consumer matrix and independent rust_first replay; inspect production shadow mismatch paths.",
+      "expected": "Authoritative sanitizer/base/media semantics equal; independent rust_first replay equal; natural feed differences documented.",
+      "actual": "parity_rich zero mismatch; consumer matrix equal; rust_first replay 2 feeds/6 stories equal; production feed1 3 metadata mismatches, feed21/22 clean.",
+      "evidence": [
+        "r42-evidence/logs/consumer-matrix.json",
+        "r42-evidence/logs/replay-equivalence.json",
+        "r42-evidence/logs/prod-parser-cache.json"
+      ],
+      "qualifier": "Natural feed1 metadata R42-004 OPEN; local-host replay R42-005 OPEN."
+    },
+    {
+      "id": "P1-PERF-COHORT",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production metadata+local bench",
+      "data_kind": "aggregate+synthetic",
+      "time": "2026-12-21T16:37Z",
+      "route": "deploy/ops/bench-feed-parser.py, prod-workload-profile.json",
+      "action": "Profile 45 active feeds, build profile-guided corpus, run 21 corpora x10 and weighted analysis.",
+      "expected": "Natural window and candidate cohort meet promotion threshold; otherwise remain SHADOW_ONLY.",
+      "actual": "45/45 metadata profile; 21 corpora x10; weighted python p50 32.447/p95 293.247, rust_only p50 22.257 (-31.4%), p95 195.208 (-33.4%), CPU -35.5%, 0 fallback; decision SHADOW_ONLY due to single snapshot/no natural candidate cohort.",
+      "evidence": [
+        "r42-evidence/logs/prod-workload-profile.json",
+        "r42-evidence/logs/bench-r42.json",
+        "r42-evidence/logs/bench-r42-weighted.json"
+      ],
+      "qualifier": "R42-006/R41-011 PARTIAL; no forced promotion."
+    },
+    {
+      "id": "P1-READER-LIFECYCLE",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local browser",
+      "data_kind": "fixture",
+      "time": "2026-12-21T16:40Z",
+      "route": "assetmodel.fetch_original_text + call sites",
+      "action": "Exercise force/cached race, stale callback, model removal, retry and bounded idle map in browser tests.",
+      "expected": "Latest force wins; stale/old callbacks do not mutate DOM; terminal states clear pending; idle state bounded.",
+      "actual": "R42 browser 9 checks pass; R41 11 and R40 5 pass; node --check passes.",
+      "evidence": [
+        "r42-evidence/logs/local-browser-r42.txt",
+        "tests/browser/r42_behavior.mjs"
+      ],
+      "qualifier": "Local fixture; production force not run (R42-008)."
+    },
+    {
+      "id": "P1-READER-TABLE",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local browser+production cached",
+      "data_kind": "fixture+production",
+      "time": "2026-12-21T16:44Z",
+      "route": "grid_reader_view.table_grid_model/table_header_ids",
+      "action": "Render rowspan=0/rowgroup/proto header/one-column scroll fixture and production cached table at 390.",
+      "expected": "rowspan=0 stays in row group; proto IDs safe; local scroll without page overflow; headers explicit.",
+      "actual": "Local R42 9 checks pass; production cached story 22:7af99e table 9/8 rows, 390 page width 390/table 358.",
+      "evidence": [
+        "r42-evidence/logs/local-browser-r42.txt",
+        "r42-evidence/logs/prod-cached-story.json",
+        "r42-evidence/UI_INDEX.json"
+      ],
+      "qualifier": "No arbitrary user complex table; R39-006/R40-006 PARTIAL."
+    },
+    {
+      "id": "P1-UX-LOCALE",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production+local",
+      "data_kind": "production+fixture",
+      "time": "2026-12-21T16:44Z",
+      "route": "Feed health + reader zh-Hans",
+      "action": "Capture Chinese production health and two stories at 1440/390, grid; capture local dark/CDP zoom.",
+      "expected": "Chinese labels readable, statuses terminal, no page errors, local scroll; dark/zoom/force evidenced.",
+      "actual": "Production 3 health rows zh-Hans, 2 stories normal/grid, no page errors; local dark and CDP 200% zoom pass; production force/dark/physical zoom not captured.",
+      "evidence": [
+        "r42-evidence/logs/prod-health-ui.json",
+        "r42-evidence/logs/prod-story-b.json",
+        "r42-evidence/logs/prod-grid-cached.json",
+        "r42-evidence/UI_INDEX.json"
+      ],
+      "qualifier": "R42-008/R39-004/R40-006 PARTIAL."
+    },
+    {
+      "id": "P1-BACKUP",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production+CI",
+      "data_kind": "real backup+negative fixtures",
+      "time": "2026-12-22T00:34Z",
+      "route": "deploy/ops/verify-backup.sh, deploy/tests/test_verify_backup_manifest.py",
+      "action": "Verify production full backup and run legacy/corrupt/missing/PG-only negative fixtures in deploy tests.",
+      "expected": "SHA256SUMS/digests/per-DB/RS:* exact; missing/legacy/corrupt never PASS; CI runs tests.",
+      "actual": "Production full-20261222-003446 PG 61 tables/7 digests, Redis per-db/sample, media 6651/6604/2/11888731 PASS; 4 negative tests and all 32 deploy tests pass; CI deploy job runs.",
+      "evidence": [
+        "r42-evidence/logs/prod-deploy.log",
+        "r42-evidence/logs/ci-run-50846389040.json",
+        "deploy/tests/test_verify_backup_manifest.py"
+      ],
+      "qualifier": "Cross-medium atomicity R41-012/R42-012 OPEN."
+    },
+    {
+      "id": "P1-RELEASE",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "CI+production",
+      "data_kind": "real",
+      "time": "2026-12-22T00:34Z",
+      "route": ".github/workflows/ci.yml, deploy/release.sh",
+      "action": "Run 7-job CI, build/deploy image, verify runtime identity, health, static manifest and assets.",
+      "expected": "7/7 CI; actions pinned; image/runtime/manifest consistent; health 200; no stale static manifest.",
+      "actual": "CI 50846389040 7/7; actions pinned; image 81b89fb-20261222-0033 id 1eba68b...; runtime 81b89fb; manifest bca5 fresh; health live/ready/worker/ai 200.",
+      "evidence": [
+        "r42-evidence/logs/ci-run-50846389040.json",
+        "r42-evidence/logs/prod-runtime.txt",
+        "r42-evidence/logs/prod-served-asset.json"
+      ],
+      "qualifier": "Base image/uv unpinned R42-013; SBOM Rust-only."
+    },
+    {
+      "id": "P2-RUST-ROADMAP",
+      "priority": "P2",
+      "status": "NOT_VERIFIED",
+      "environment": "production",
+      "data_kind": "none",
+      "time": "2026-12-21T16:37Z",
+      "route": "Rust feed parser promotion",
+      "action": "Evaluate canary/promotion.",
+      "expected": "Only promote after natural cohort gate.",
+      "actual": "Default SHADOW_ONLY; production used Python for all allowlist feeds; no promotion.",
+      "evidence": [
+        "r42-evidence/logs/prod-parser-cache.json",
+        "r42-evidence/logs/bench-r42-weighted.json"
+      ],
+      "qualifier": "No production canary; roadmap remains."
+    },
+    {
+      "id": "P1-PROD-NATURAL",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "production",
+      "time": "2026-12-21T16:37Z",
+      "route": "fresh shadow refresh feeds 1/21/22",
+      "action": "Refresh allowlist feeds and inspect parser diagnostics.",
+      "expected": "All entries parsed, rust_ok, ingest attempt matched; mismatches documented.",
+      "actual": "feed1 20 entries/3 metadata mismatches; feed21 38/0; feed22 20/0; all used Python, rust_ok true, ingest matched.",
+      "evidence": [
+        "r42-evidence/logs/prod-parser-cache.json",
+        "r42-evidence/logs/prod-refresh.log"
+      ],
+      "qualifier": "Only 3/45 feeds have fresh allowlist diagnostics; R41-005/R42-004 OPEN."
+    },
+    {
+      "id": "P1-BACKUP-ATOMICITY",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real backup",
+      "time": "2026-12-22T00:34Z",
+      "route": "deploy/ops/backup.sh",
+      "action": "Inspect backup component timing and restore order.",
+      "expected": "Single consistent PG/Redis/media snapshot or documented reconciliation.",
+      "actual": "Components captured separately; no cross-medium atomic snapshot.",
+      "evidence": [
+        "r42-evidence/logs/prod-deploy.log"
+      ],
+      "qualifier": "R41-012/R42-012 OPEN."
+    },
+    {
+      "id": "P2-R30-017",
+      "priority": "P2",
+      "status": "PASS_LOCAL",
+      "environment": "local+production code",
+      "data_kind": "fixture",
+      "time": "2026-12-21T16:45Z",
+      "route": "apps/rss_feeds/views.py image_proxy",
+      "action": "Audit caller-supplied feed_id route trust and run authorization tests.",
+      "expected": "Proxy resolves story/route and checks read authorization; ignores caller feed_id for routing.",
+      "actual": "Code resolves story/route and checks _image_proxy_user_can_read; 17 ImageProxyAuthorizationTests pass.",
+      "evidence": [
+        "r42-evidence/logs/image-proxy-audit.txt"
+      ],
+      "qualifier": "R30-017 closed; no production exploit test."
+    }
+  ]
+}

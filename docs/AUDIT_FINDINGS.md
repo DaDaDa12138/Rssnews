@@ -637,3 +637,19 @@ R41 只读生产核验覆盖部署后 15 分钟观察窗口（`2026-12-21T12:49:
 | CI/release assets | CHECKED | CI `50800794075` 7/7 success；外部 `/static/staticfiles.json` sha `a8a24...`、no-cache/CDN-Cache-Control no-cache、x-static-cache MISS；页面加载 manifest 对应 `common.eed86171c7da.js` |
 | Account/data cleanup | CHECKED | `r41probe` 删除，users=2/feeds=45/stories=5434/subs=38；临时 replay DB/Redis 清理；AI ledger 33/578/4,686,734 不变 |
 | Limits | PARTIAL | R41-005 feed1 严格差异；R41-011 profile 仅 3/45 allowlist、bench 等权合成；R41-012 跨介质、R41-013 备份失败分支 CI；R40-006/R39-004 物理 200% zoom/任意复杂表；R41 未重做暗色生产截图 |
+
+## R42 更新（2026-12-22，生产 81b89fb / v0.42.0）
+
+R42 只读生产核验覆盖部署后观察窗口（`2026-12-21T16:40:27Z`–`16:56:14Z`，30 个采样）；完整证据见 `docs/reports/R42_DEVELOPMENT_REPORT.md`、`docs/reports/R42_FINDINGS.json`、`docs/reports/R42_PRODUCT_ACCEPTANCE.json`、`docs/reports/R42_EVIDENCE.zip` 与 `docs/reports/R42_UI_EVIDENCE.zip`。R42 保留 R41 的 445 条历史（含 ID/状态历史），追加 `R42-001..013`，共 458 条；`R41-013` 因负向 CI 覆盖关闭，`R30-017` 经 R42 复核关闭，`R41-011` 从 OPEN 改为 PARTIAL。详细状态以 `R42_FINDINGS.json` 为准。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready/worker/ai 200；观察期 30/30 samples health 200；web 日志错误 0；最终 runtime `81b89fb`、镜像 `rssnews/web:81b89fb-20261222-0033` |
+| Parser strict/shadow | CHECKED | allowlist 1/21/22；fresh refresh 全部 mode=shadow、used=python、rust_ok=true、attempt/ingest 匹配；feed1 20 entries/3 metadata 差异，feed21 38/0，feed22 20/0；仍不启用 canary（R42-004 OPEN） |
+| Parser state/diagnostics | CHECKED | R42 17 tests、R39-R42 adapter 73 tests、R41+R42 25 tests；严格 v2 state、0.25s 锁、generation/CAS、probe 分离；诊断 TTL 到期窗口未单独测（R42-002 PARTIAL） |
+| Reader/UI | CHECKED | 生产 zh-Hans health 3 行、两篇故事 1440/390 + grid；`22:7af99e` 表格 9/8 行、390 表宽 358/页宽 390；R42 browser 9 checks、R41 11、R40 5；生产强制刷新/暗色/物理 zoom 未做（R42-008 PARTIAL） |
+| Backup | CHECKED | `/srv/backups/full-20261222-003446` 24M；PG 61 表/7 摘要、Redis 分库/抽样、media 6651 entries/6604 files/2 symlinks/11888731 bytes PASS；无迁移；4 个负向 verifier fixture 进入 deploy CI；跨介质原子性仍 OPEN（R41-012/R42-012） |
+| CI/release assets | CHECKED | CI `50846389040` 7/7 success；actions 固定 checkout v7.0.1/setup-python v7.1.0/setup-node v7.2.0；外部 manifest `bca5...` no-cache、x-static-cache MISS；common bundle `b59e...` 与 manifest 一致；SBOM 63 Rust components；base image/uv 未固定（R42-013 OPEN） |
+| Account/data cleanup | CHECKED | `r42probe` 删除，users=2/feeds=45/stories=5439/subs=38/starred=10；AI ledger 33/578/4,686,734 不变；磁盘 68% used/31G free；无 web error |
+| Observation | CHECKED | 30/30 samples health 200，`16:40:27Z`–`16:56:14Z`；峰值 CPU web 11.03% / PG 8.58% / Redis 4.04%；内存 web 360.2MiB / PG 432.6MiB / Redis 19.8MiB |
+| Limits | PARTIAL | R42-004 feed1 3 metadata；R42-005 rust_first replay 2 feeds/6 stories 本地 host binary；R42-006 单次 45-feed profile、无 24h 自然 cohort；R42-002 TTL；R42-008 生产 force/dark/物理 zoom；R42-012 跨介质；R42-013 base/uv |

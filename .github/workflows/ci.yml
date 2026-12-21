@@ -53,6 +53,9 @@ jobs:
       AI_ENABLED: "False"
       PUSH_ENABLED: "False"
       TRANSLATE_ENABLED: "False"
+      # The R40 fake-binary contract tests need the adapter's test-only reset
+      # hook to clear /tmp/newsblur-feed-core-slots between methods.
+      RSSNEWS_FEED_PARSER_TEST_BINARY: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -470,12 +470,10 @@ fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlS
                     && stack.last().is_some_and(|n| n == "item")
                     && item_index.is_some()
                     && media_content_element(e)
+                    && let Some(index) = item_index
+                    && let Some(list) = scan.rss_media_mediums.get_mut(index)
                 {
-                    if let Some(index) = item_index
-                        && let Some(list) = scan.rss_media_mediums.get_mut(index)
-                    {
-                        list.push(media_medium(e));
-                    }
+                    list.push(media_medium(e));
                 }
                 if root.as_deref() == Some("rss")
                     && name == "guid"
@@ -519,12 +517,10 @@ fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlS
                     && stack.last().is_some_and(|n| n == "item")
                     && item_index.is_some()
                     && media_content_element(e)
+                    && let Some(index) = item_index
+                    && let Some(list) = scan.rss_media_mediums.get_mut(index)
                 {
-                    if let Some(index) = item_index
-                        && let Some(list) = scan.rss_media_mediums.get_mut(index)
-                    {
-                        list.push(media_medium(e));
-                    }
+                    list.push(media_medium(e));
                 }
                 if root.as_deref() == Some("rss")
                     && name == "enclosure"

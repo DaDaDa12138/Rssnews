@@ -7,11 +7,13 @@ a feed as healthy when nothing has been observed about it yet.
 """
 
 import json as jsonlib
+import os
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone as dt_timezone
 
 from django.core.cache import cache
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from ._base import *  # noqa: F401,F403
 
@@ -19,6 +21,8 @@ from apps.reader.models import UserSubscription
 from apps.rss_feeds import feed_diagnostics
 from apps.rss_feeds.tasks import RefreshFeedHealth
 from apps.rss_feeds.models import Feed, MStory
+from utils.feed_parser_adapter import PROTOCOL_VERSION as PARSER_PROTOCOL_VERSION
+from utils.feed_parser_adapter import SCHEMA as PARSER_SCHEMA
 
 PAGE_SIZE = 50
 MAX_PAGE_SIZE = 100
@@ -92,17 +96,57 @@ def _parser_rows(feed_ids):
         mismatches = value.get("mismatches") or []
         if not isinstance(mismatches, list):
             mismatches = []
+        checked_at = str(value.get("checked_at") or "")[:40]
+        checked = parse_datetime(checked_at) if checked_at else None
+        age_seconds = None
+        if checked is not None:
+            now = timezone.now()
+            if timezone.is_aware(now) and timezone.is_naive(checked):
+                checked = timezone.make_aware(checked, dt_timezone.utc)
+            elif timezone.is_naive(now) and timezone.is_aware(checked):
+                checked = timezone.make_naive(checked, dt_timezone.utc)
+            age_seconds = max(0, int((now - checked).total_seconds()))
+        current_runtime = str(os.environ.get("RUNTIME_COMMIT") or "")
+        runtime_commit = str(value.get("runtime_commit") or "")[:40]
+        ingest = value.get("ingest") if isinstance(value.get("ingest"), dict) else None
+        safe_ingest = None
+        if ingest:
+            safe_ingest = {
+                "ok": bool(ingest.get("ok")),
+                "lease_lost": bool(ingest.get("lease_lost")),
+                "new": int(ingest.get("new") or 0),
+                "updated": int(ingest.get("updated") or 0),
+                "same": int(ingest.get("same") or 0),
+                "error": int(ingest.get("error") or 0),
+                "stories": int(ingest.get("stories") or 0),
+                "at": str(ingest.get("at") or "")[:40],
+            }
         safe[keys[key]] = {
             "mode": mode,
             "effective_mode": str(value.get("effective_mode") or "python")[:20],
             "used": used,
+            "eligible": bool(value.get("eligible")),
             "rust_attempted": bool(value.get("rust_attempted")),
             "rust_ok": bool(value.get("rust_ok")),
             "fallback": bool(value.get("fallback")),
             "error": error,
             "mismatches": [str(item)[:80] for item in mismatches[:5]],
             "entries": int(value.get("entries") or 0),
-            "checked_at": str(value.get("checked_at") or "")[:40],
+            "checked_at": checked_at,
+            "age_seconds": age_seconds,
+            "stale": age_seconds is None or age_seconds > 24 * 60 * 60,
+            "schema": str(value.get("schema") or "")[:40],
+            "protocol_version": int(value.get("protocol_version") or 0),
+            "schema_matches": (
+                value.get("schema") == PARSER_SCHEMA
+                and value.get("protocol_version") == PARSER_PROTOCOL_VERSION
+            ),
+            "source": str(value.get("source") or "unknown")[:20],
+            "runtime_commit": runtime_commit,
+            "runtime_matches": bool(current_runtime and runtime_commit == current_runtime),
+            "app_version": str(value.get("app_version") or "unknown")[:20],
+            "binary_sha256": str(value.get("binary_sha256") or "")[:64],
+            "ingest": safe_ingest,
         }
     return safe
 

@@ -19,6 +19,7 @@ REDIS_CONTAINER="${REDIS_CONTAINER:-newsblur_db_redis}"
 WEB_CONTAINER="${WEB_CONTAINER:-newsblur_web}"
 PGUSER="${PGUSER:-newsblur}"
 PGDATABASE="${PGDATABASE:-newsblur}"
+CORE_TABLES="${CORE_TABLES:-auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author reader_feedrule reader_storysummary django_migrations}"
 MEDIA_PATH="${MEDIA_PATH:-/srv/newsblur/media}"
 REDIS_PORT="${REDIS_PORT:-6579}"
 REDIS_CLI=(redis-cli -p "$REDIS_PORT")
@@ -76,13 +77,19 @@ digest() {
 starred_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM starred_stories")"
 subscription_digest="$(digest "SELECT md5(coalesce(string_agg(user_id || ':' || feed_id, ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription")"
 story_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM stories")"
+counts_json="{"
+for table in $CORE_TABLES; do
+    count="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$scratch" -qAtc "SELECT count(*) FROM \"$table\"" 2>/dev/null || echo null)"
+    counts_json="$counts_json\"$table\": $count,"
+done
+counts_json="${counts_json%,}}"
 cleanup_scratch
 trap - EXIT
 
 cat > "$OUT/manifest.json" <<EOF
 {
   "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "postgres": {"database": "$PGDATABASE", "tables": $pg_tables},
+  "postgres": {"database": "$PGDATABASE", "tables": $pg_tables, "counts": $counts_json},
   "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "databases": "redis-dbs.txt"},
   "media": {"path": "$MEDIA_PATH", "entries": $media_files},
   "content": {

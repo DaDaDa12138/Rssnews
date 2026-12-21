@@ -129,6 +129,30 @@ def store_parser_result(feed_id, result):
         pass
 
 
+def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False):
+    """Attach the real ingest outcome to the last parser decision.
+
+    The parser runs before the feed's stories are stored, so ``rust_ok`` alone
+    cannot claim that a Rust result was committed.  This merge records the
+    actual writer result and story count without storing article bodies.
+    """
+    value = load_parser_result(feed_id)
+    if not isinstance(value, dict):
+        return
+    result = ret_values if isinstance(ret_values, dict) else {}
+    value["ingest"] = {
+        "ok": not bool(result.get("error")) and not bool(lease_lost),
+        "lease_lost": bool(lease_lost),
+        "new": int(result.get("new") or 0),
+        "updated": int(result.get("updated") or 0),
+        "same": int(result.get("same") or 0),
+        "error": int(result.get("error") or 0),
+        "stories": len(story_hashes or []),
+        "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    store_parser_result(feed_id, value)
+
+
 def load_parser_result(feed_id):
     try:
         value = cache.get(parser_cache_key(feed_id))

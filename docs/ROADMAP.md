@@ -258,3 +258,17 @@
 - [x] Feed health 展示真实解析模式/错误/回退，本地化
 - [x] 生产 shadow 实流量复验与 15 分钟观察；`rust_canary` 未在生产启用（R39-005）
 - [x] R39 八项交付物与 tag v0.39.0
+
+## R40 — Rust 语义兼容、边界、可回退接管与阅读可靠性（已完成，v0.40.0）
+
+- [x] Rust v2 DTO / protocol 2，消费者字段映射、strict comparator、负向 mutation 与 12 语料 corpus
+- [x] 真实 FetchFeed/ProcessFeed 两套隔离 PostgreSQL + Redis 重放：3 stories、二次刷新幂等、单写者、写入计数一致
+- [x] XML token 预检、UTF-8/DTD/ENTITY/深度/gzip/输入/输出/条目/超时边界；进程组 kill+reap、并发、最小 env
+- [x] Rust CI：pinned 1.89、locked deps、fmt/clippy/tests、audit/license/SBOM、真实 artifact 交付 Python、强制集成不 skip
+- [x] 多语料 benchmark（raw/adapter/dual/离线 candidate/full downstream），父子 CPU/RSS、actual used/fallback；结论 SHADOW_ONLY（D57）
+- [x] Feed health 诊断 freshness/schema/runtime/binary/ingest，中文与暗色、390px 回归
+- [x] R39 表格/缓存回归：语义表头、嵌套跳过、A→B→A、RSS/全文切换
+- [x] 备份 verifier manifest vs restore、live drift 提示、PG/Redis/media 分 gate；损坏仍 fail
+- [x] R40 八项交付物、CI、生产 shadow fresh refresh、15 分钟观察与 tag v0.40.0
+- [ ] 真实 200% 物理缩放、用户原文复杂表、生产 canary（R40-004/005/006）
+- [ ] 备份脚本 live row-count 假失败（R40-007 记录为已关闭：改为 INFO）

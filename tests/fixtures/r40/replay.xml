@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+<title>R40 Replay Fixture</title>
+<link>https://example.com/</link>
+<description>Replay corpus with content, media, authors and dates.</description>
+<language>en-us</language>
+<lastBuildDate>Mon, 21 Dec 2026 08:00:00 +0000</lastBuildDate>
+<item>
+<title><![CDATA[First <b>story</b>]]></title>
+<link>https://example.com/posts/1</link>
+<guid isPermaLink="false">r40-guid-1</guid>
+<dc:creator>Alice</dc:creator>
+<pubDate>Mon, 21 Dec 2026 07:00:00 +0000</pubDate>
+<category>News</category><category>Rust</category>
+<description><![CDATA[<p>First summary with <a href="https://example.com/a">link</a>.</p>]]></description>
+<content:encoded><![CDATA[<div><p>First full body.</p><img src="https://example.com/image.jpg" alt="fixture"><ul><li>one</li></ul></div>]]></content:encoded>
+<enclosure url="https://example.com/audio.mp3" type="audio/mpeg" length="1234"/>
+<media:content url="https://example.com/video.mp4" type="video/mp4" medium="video"/>
+</item>
+<item>
+<title>Second story</title>
+<link>https://example.com/posts/2</link>
+<guid>r40-guid-2</guid>
+<dc:creator>Bob</dc:creator>
+<pubDate>Sun, 20 Dec 2026 07:00:00 +0000</pubDate>
+<description>Second summary</description>
+<content:encoded><![CDATA[<p>Second full body with <strong>bold</strong>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Third story</title>
+<link>https://example.com/posts/3</link>
+<guid>r40-guid-3</guid>
+<pubDate>Sat, 19 Dec 2026 07:00:00 +0000</pubDate>
+<description>Third summary</description>
+</item>
+</channel>
+</rss>

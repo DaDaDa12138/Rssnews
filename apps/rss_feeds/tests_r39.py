@@ -19,46 +19,120 @@ SAMPLE_RSS = b"""<?xml version="1.0"?>
 <link>https://example.com/a</link><guid>g1</guid><description>Hello <b>world</b></description>
 <pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate></item></channel></rss>"""
 
-RUST_PAYLOAD = {
-    "schema": "newsblur.feed_core.v1",
-    "ok": True,
+RUST_PAYLOAD = json.loads(r'''
+{
+    "schema": "newsblur.feed_core.v2",
+    "protocol_version": 2,
+    "ok": true,
     "feed_type": "rss2",
     "feed": {
         "version": "rss2",
         "title": "Test Feed",
+        "title_detail": {
+            "type": "text/plain",
+            "value": "Test Feed",
+            "language": null,
+            "base": null
+        },
         "link": "https://example.com/",
+        "links": [
+            {
+                "rel": "alternate",
+                "type": "text/html",
+                "href": "https://example.com/",
+                "title": null,
+                "length": null,
+                "href_lang": null
+            }
+        ],
         "description": "Desc",
-        "icon": None,
-        "logo": None,
-        "links": [{"rel": None, "type": None, "href": "https://example.com/", "title": None}],
+        "subtitle_detail": {
+            "type": "text/html",
+            "value": "Desc",
+            "language": null,
+            "base": null
+        },
+        "language": null,
+        "ttl": null,
+        "updated": null,
+        "updated_parsed": null,
+        "published": null,
+        "published_parsed": null,
+        "author": null,
+        "author_detail": null,
+        "authors": [],
+        "tags": [],
+        "icon": null,
+        "logo": null,
         "entries": [
             {
                 "id": "g1",
                 "guid": "g1",
                 "link": "https://example.com/a",
-                "links": [{"rel": None, "type": None, "href": "https://example.com/a", "title": None}],
+                "links": [
+                    {
+                        "rel": "alternate",
+                        "type": "text/html",
+                        "href": "https://example.com/a",
+                        "title": null,
+                        "length": null,
+                        "href_lang": null
+                    }
+                ],
                 "title": "Item One",
+                "title_detail": {
+                    "type": "text/plain",
+                    "value": "Item One",
+                    "language": null,
+                    "base": null
+                },
                 "summary": "Hello <b>world</b>",
-                "summary_detail": {"type": "text/html", "value": "Hello <b>world</b>"},
+                "summary_detail": {
+                    "type": "text/html",
+                    "value": "Hello <b>world</b>",
+                    "language": null,
+                    "base": null
+                },
                 "content": [],
                 "published": "2024-01-01T00:00:00Z",
+                "published_parsed": 1704067200,
                 "updated": "2024-01-01T00:00:00Z",
-                "author": None,
+                "updated_parsed": 1704067200,
+                "author": null,
+                "author_detail": null,
                 "authors": [],
-                "credit": None,
+                "credit": null,
+                "contributors": [],
+                "tags": [],
+                "enclosures": [],
                 "media_content": [],
+                "language": null,
+                "base": null,
+                "source": null,
+                "rights": null
             }
-        ],
+        ]
     },
-    "stats": {"input_bytes": len(SAMPLE_RSS), "decompressed_bytes": len(SAMPLE_RSS), "entries": 1,
-              "entries_truncated": False, "max_depth": 5},
+    "stats": {
+        "input_bytes": 335,
+        "decompressed_bytes": 335,
+        "output_bytes": 1523,
+        "entries": 1,
+        "entries_truncated": false,
+        "max_depth": 5
+    }
 }
-
+''')
 
 def fake_binary(payload):
+    payload = json.loads(json.dumps(payload))
+    for _ in range(4):
+        encoded = json.dumps(payload).encode("utf-8")
+        payload["stats"]["output_bytes"] = len(encoded)
+    encoded = json.dumps(payload).encode("utf-8")
     handle = tempfile.NamedTemporaryFile("w", delete=False)
     handle.write("#!/bin/sh\ncat >/dev/null\n")
-    handle.write("printf '%s\\n' " + json.dumps(json.dumps(payload)))
+    handle.write("printf '%s\\n' " + json.dumps(encoded.decode("utf-8")))
     handle.write("\n")
     handle.close()
     os.chmod(handle.name, stat.S_IRWXU)
@@ -70,12 +144,14 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.binary = fake_binary(RUST_PAYLOAD)
         self.addCleanup(lambda: os.path.exists(self.binary) and os.unlink(self.binary))
         cache.delete(feed_diagnostics.parser_cache_key(1))
+        feed_parser_adapter.reset_runtime_state()
 
     def _env(self, mode, allowlist="1"):
         return {
             "RSSNEWS_FEED_PARSER_MODE": mode,
             "RSSNEWS_FEED_PARSER_ALLOWLIST": allowlist,
             "RSSNEWS_FEED_PARSER_BINARY": self.binary,
+            "RSSNEWS_FEED_PARSER_TEST_BINARY": "1",
         }
 
     def test_python_mode_does_not_invoke_rust(self):
@@ -128,7 +204,9 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertEqual(diagnostic["error"], "not_allowlisted")
 
     def test_real_rust_binary_agrees_on_fixture(self):
-        binary = feed_parser_adapter.parser_binary()
+        binary = feed_parser_adapter._REPO_ROOT / "rust" / "target" / "release" / "feed_core"
+        if not binary.is_file():
+            binary = feed_parser_adapter.parser_binary()
         if not binary:
             self.skipTest("feed_core binary not built")
         env = {

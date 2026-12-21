@@ -415,3 +415,23 @@ Redis + media 的可校验快照。镜像保留 `44d50d9-ci`（当前）、`2f8a
 ## D54 — HelloGithub 清洗只去站点壳，质量守卫保留正文（R39）
 
 `TextImporter._clean_hellogithub_chrome()` 仅在 HelloGithub 来源移除 Repository Details、HelloGitHub Rating/评分、键盘提示和仓库元数据标签，保留作者链接、star history 表格、项目简介和最终正文；原文字符数 ≥300 且清洗后低于 max(80, 20%) 时回退原内容。历史缓存不自动重写，由用户显式 Refresh full text。理由：站点壳会污染阅读，但通用清洗不能误伤短文章；保留 star 数据和正文是内容价值，自动重写旧缓存会带来不可审计的静默变更。
+
+## D55 — Rust feed core 用版本化 DTO 与严格比较器，Python 保持唯一写入者（R40）
+
+`rust/feed_core` 输出 `newsblur.feed_core.v2` / protocol 2，DTO 覆盖 feed 与 entry 的标题/摘要/正文、链接、日期（RFC3339 + epoch）、作者、分类、enclosure/media、语言与来源等消费者字段。Python `utils/feed_parser_adapter.py` 用同一字节先跑 feedparser，再对 Rust 结果做严格 schema/类型/统计校验和 DOM token 级比较；任何字段、类型、日期、作者、标签、链接、媒体或截断差异都回退 Python。Rust 只读 stdin 字节、只写 JSON stdout，不访问网络/DNS/数据库/Redis/文件；Python 是唯一写入者，canary 不改变调度或 schema。理由：解析器接管的前提是消费者语义可证明等价，而不是“能解析 RSS”；严格比较器和失败关闭比少量 allowlist 更重要。
+
+## D56 — 解析边界由真实 token 与有界子进程落实，不靠字符串猜测（R40）
+
+Rust 侧用 quick-xml token 预检拒绝 DOCTYPE、自定义实体、过深嵌套、非 UTF-8 和超条目输入；输入、解压、输出、条目、深度、超时均有硬上限，输出用有界 writer。Python 侧对子进程使用独立进程组、stdout/stderr 硬 cap、最小环境变量、可信二进制校验、信号量 2、失败冷却、超时 kill+reap 与资源限制。JSON 路径继续 Python。理由：substring 扫描与完整序列化后截断都不能构成安全边界；边界必须在真实 XML token 和进程资源层验证。
+
+## D57 — 性能未过阈值前不启用生产 canary（R40）
+
+12 个语料 × 100 次、fresh worker 的 benchmark：Python p50 1.700ms / p95 11.096ms，shadow p50 4.292 / p95 18.191，canary p50 4.179 / p95 18.718，离线 Rust-only p50 2.049 / p95 4.897，raw p50 1.695 / p95 2.718；canary 全 adapter 的 p50 约 2.46× Python、CPU 约 2.06×。因此 R40 生产只启用 `shadow`，不启用 `rust_canary`；`rust_only` 仅作为离线候选。停止/晋升阈值：若 canary 的 p95 或 CPU 超过 Python 1.5×，或任何 strict mismatch/fallback，保持 shadow；只有完整 adapter 达标且 fresh shadow 稳定后才讨论单源 canary，并保留一键回退。理由：原始解析快不等于全链路快，先拿到真实数字再决定接管。
+
+## D58 — 备份验收以 manifest/restore 为准，live 漂移只做提示（R40）
+
+`verify-backup.sh` 对 PostgreSQL 恢复库逐表对比 manifest 的 counts（若有）与内容 digest，Redis 对比 `RS:*` 与 keys_total 容差，media 对比条目数；live 与恢复库的行数差异只打印 `INFO live drift after backup`，不再让备份后正常入库/清理误报失败。损坏的 dump、恢复失败、manifest/digest/Redis/media 不一致仍非零退出；PG/Redis/media 分别输出 gate。`backup-all.sh` 的 manifest 增加 core table counts，且 counts/digest 都从隔离恢复库计算。理由：备份证明的是快照，不是当前时刻；把 live 变化当失败会制造假阴性，掩盖真正的损坏。
+
+## D59 — 诊断详情显示“实际用了什么、是否新鲜、是否入库”（R40）
+
+Feed health 的 parser 详情在既有模式下增加 source、allowlist/eligible、schema/protocol、runtime_commit 匹配、binary sha256、checked_at/age/stale 与 ingest 状态；API 只输出白名单字段，不泄露缓存 extras。中文 JS 文案随 djangojs 编译，390px 不横向溢出，暗色主题切换后文字对比变化。理由：shadow 的价值取决于用户能确认它真的跑了、是当前版本、并且入库成功，而不是只显示“已启用”。

@@ -702,9 +702,9 @@ class FetchFeed:
                                 "   ---> [%-30s] ~FGApplied encoding correction to feed with misencoded HTML entities"
                                 % (self.feed.log_title[:30])
                             )
-                        self.fpf = parse_xml_feed(processed_feed.encode("utf-8"), response_headers=response_headers, feed_id=getattr(self.feed, "pk", None))
+                        self.fpf = parse_xml_feed(processed_feed.encode("utf-8"), response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
                     else:
-                        self.fpf = parse_xml_feed(raw_feed.content, response_headers=response_headers, feed_id=getattr(self.feed, "pk", None))
+                        self.fpf = parse_xml_feed(raw_feed.content, response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
                         detected = self.fpf.get("encoding") or "utf-8"
                         logging.debug(
                             "   ---> [%-30s] ~FBFeed is not UTF-8, parsed raw bytes as %s"
@@ -755,7 +755,7 @@ class FetchFeed:
                 # and parse those. utils/feed_fetcher.py
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None))
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
             except FEEDPARSER_FETCH_ERRORS + (TimeoutError,) as e:
@@ -770,7 +770,7 @@ class FetchFeed:
                 )
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None))
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
             except FEEDPARSER_FETCH_ERRORS as e:
@@ -825,7 +825,7 @@ class FetchFeed:
             else:
                 # Raw bytes, so feedparser honors the feed's own encoding declaration; a
                 # UTF-8 decode here would reject every valid ISO-8859-1 feed.
-                parsed = parse_xml_feed(response.content, feed_id=getattr(self.feed, "pk", None))
+                parsed = parse_xml_feed(response.content, feed_id=getattr(self.feed, "pk", None), source="refresh")
         except Exception as e:
             logging.debug(
                 "   ***> [%-30s] ~FRhttps probe did not parse as a feed: %s" % (self.feed.log_title[:30], e)
@@ -1054,6 +1054,11 @@ class ProcessFeed:
             )
             self.feed.defer_next_fetch(FETCH_LOCK_DEFERRAL_SECONDS)
             return FEED_SAME, dict(new=0, updated=0, same=0, error=0)
+        try:
+            from apps.rss_feeds.feed_diagnostics import record_parser_ingest
+            record_parser_ingest(self.feed.pk, ret_values, story_hashes, lease_lost=bool(self.lease_lost))
+        except Exception:
+            pass
         if self.lease_lost:
             # Part of the batch was stored; the rest comes with the next fetch, brought
             # forward and kept there through Feed.update's own scheduling call.

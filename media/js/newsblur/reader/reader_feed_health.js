@@ -451,16 +451,33 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             );
             if (row.parser) {
                 var parser = row.parser;
-                var parser_label = parser.used === 'rust_canary'
-                    ? gettext('Rust canary')
-                    : (parser.mode === 'shadow' ? gettext('Shadow comparison') : gettext('Python'));
+                var parser_label;
+                if (parser.mode !== 'python' && !parser.eligible) {
+                    parser_label = gettext('Not in parser allowlist');
+                } else if (parser.used === 'rust_canary') {
+                    parser_label = gettext('Rust canary');
+                } else if (parser.mode === 'shadow') {
+                    parser_label = gettext('Shadow comparison');
+                } else {
+                    parser_label = gettext('Python');
+                }
                 var parser_line = gettext('Feed parser: ') + parser_label;
-                if (parser.mode === 'shadow') {
+                if (parser.mode === 'shadow' && parser.eligible) {
                     parser_line += parser.rust_ok
                         ? ' · ' + gettext('Rust parse ok; Python writes')
                         : ' · ' + gettext('Rust parse failed; Python writes');
-                } else if (parser.mode === 'rust_canary' && parser.fallback) {
-                    parser_line += ' · ' + gettext('fell back to Python');
+                } else if (parser.mode === 'rust_canary' && parser.eligible) {
+                    parser_line += parser.used === 'rust_canary'
+                        ? ' · ' + gettext('strict parity; Rust result used')
+                        : ' · ' + gettext('Python writes');
+                    if (parser.fallback) {
+                        parser_line += ' · ' + gettext('fell back to Python');
+                    }
+                }
+                if (parser.ingest) {
+                    parser_line += ' · ' + (parser.ingest.ok
+                        ? gettext('ingest ok')
+                        : gettext('ingest not confirmed'));
                 }
                 if (parser.error) {
                     parser_line += ' · ' + parser.error;
@@ -469,6 +486,27 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     parser_line += ' · ' + gettext('differences: ') + parser.mismatches.join(', ');
                 }
                 $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-line">').text(parser_line));
+
+                var meta_line = gettext('Parser check: ') + (parser.checked_at || gettext('not sampled'));
+                if (parser.age_seconds !== null && parser.age_seconds !== undefined) {
+                    meta_line += ' · ' + Math.max(0, Math.round(parser.age_seconds / 60)) + ' ' + gettext('min ago');
+                }
+                if (parser.source === 'refresh') {
+                    meta_line += ' · ' + gettext('actual refresh');
+                }
+                if (parser.schema_matches === false) {
+                    meta_line += ' · ' + gettext('old protocol');
+                }
+                if (parser.runtime_matches === false) {
+                    meta_line += ' · ' + gettext('old runtime');
+                }
+                if (parser.stale) {
+                    meta_line += ' · ' + gettext('stale');
+                }
+                if (parser.binary_sha256) {
+                    meta_line += ' · sha256 ' + parser.binary_sha256.slice(0, 12);
+                }
+                $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-meta">').text(meta_line));
             }
             if (row.latest_sample) {
                 var sample = row.latest_sample;

@@ -82,8 +82,10 @@ dependencies = [
  "feed-rs",
  "flate2",
  "jiff",
+ "quick-xml",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]

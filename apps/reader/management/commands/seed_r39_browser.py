@@ -10,6 +10,7 @@ import os
 import zlib
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
@@ -134,6 +135,35 @@ class Command(BaseCommand):
         UserSubscriptionFolders.objects.update_or_create(
             user=user, defaults={"folders": json.dumps([feed.pk])}
         )
+
+        if os.environ.get("R40_BROWSER_SEED") == "1":
+            from apps.rss_feeds import feed_diagnostics
+            from utils.feed_parser_adapter import PROTOCOL_VERSION, SCHEMA
+            cache.set(feed_diagnostics.parser_cache_key(feed.pk), {
+                "schema": SCHEMA,
+                "protocol_version": PROTOCOL_VERSION,
+                "mode": "shadow",
+                "effective_mode": "shadow",
+                "feed_id": feed.pk,
+                "used": "python",
+                "eligible": True,
+                "rust_attempted": True,
+                "rust_ok": True,
+                "fallback": False,
+                "error": None,
+                "mismatches": [],
+                "entries": 3,
+                "checked_at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "source": "refresh",
+                "runtime_commit": os.environ.get("RUNTIME_COMMIT", "unknown"),
+                "app_version": os.environ.get("APP_VERSION", "0.40.0"),
+                "binary_sha256": "b" * 64,
+                "ingest": {
+                    "ok": True, "lease_lost": False, "new": 3, "updated": 0,
+                    "same": 0, "error": 0, "stories": 3,
+                    "at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                },
+            }, timeout=3600)
 
         lines = [
             "R39_FEED_ID=%s" % feed.pk,

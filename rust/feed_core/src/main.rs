@@ -1,4 +1,4 @@
-use feed_core::{Limits, error_json, parse_to_json};
+use feed_core::{Limits, error_json, parse_to_json_with_base};
 use std::io::{self, Read, Write};
 use std::sync::mpsc;
 use std::thread;
@@ -35,6 +35,7 @@ fn main() {
         timeout_ms: parse_usize(&args, "--timeout-ms", Limits::default().timeout_ms as usize)
             as u64,
     };
+    let base_url = arg_value(&args, "--base-url");
     let max_input = limits.max_input_bytes;
     let max_output = limits.max_output_bytes;
 
@@ -69,7 +70,7 @@ fn main() {
     let (tx, rx) = mpsc::channel();
     let timeout = Duration::from_millis(limits.timeout_ms.max(1));
     thread::spawn(move || {
-        let _ = tx.send(parse_to_json(&raw, &limits));
+        let _ = tx.send(parse_to_json_with_base(&raw, &limits, base_url.as_deref()));
     });
     let result = match rx.recv_timeout(timeout) {
         Ok(result) => result,

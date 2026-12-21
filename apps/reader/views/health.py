@@ -73,6 +73,40 @@ def _success_rows(feed_ids):
     return {keys[key]: value for key, value in values.items() if key in keys and isinstance(value, dict)}
 
 
+def _parser_rows(feed_ids):
+    """Read the last adapter decision for each feed without exposing feed data."""
+    if not feed_ids:
+        return {}
+    keys = {feed_diagnostics.parser_cache_key(feed_id): feed_id for feed_id in feed_ids}
+    try:
+        values = cache.get_many(list(keys))
+    except Exception:
+        values = {}
+    safe = {}
+    for key, value in values.items():
+        if key not in keys or not isinstance(value, dict):
+            continue
+        mode = str(value.get("mode") or "python")[:20]
+        used = str(value.get("used") or "python")[:20]
+        error = str(value.get("error") or "")[:80]
+        mismatches = value.get("mismatches") or []
+        if not isinstance(mismatches, list):
+            mismatches = []
+        safe[keys[key]] = {
+            "mode": mode,
+            "effective_mode": str(value.get("effective_mode") or "python")[:20],
+            "used": used,
+            "rust_attempted": bool(value.get("rust_attempted")),
+            "rust_ok": bool(value.get("rust_ok")),
+            "fallback": bool(value.get("fallback")),
+            "error": error,
+            "mismatches": [str(item)[:80] for item in mismatches[:5]],
+            "entries": int(value.get("entries") or 0),
+            "checked_at": str(value.get("checked_at") or "")[:40],
+        }
+    return safe
+
+
 def _latest_stories(feed_ids):
     """Newest story per feed: hash/date for freshness and a metadata-only sample.
 
@@ -142,7 +176,7 @@ def _latest_story_hashes(feed_ids):
     return {feed_id: value[0] for feed_id, value in _latest_stories(feed_ids).items()}
 
 
-def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_date=None, last_success=None, latest_sample=None):
+def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_date=None, last_success=None, latest_sample=None, parser=None):
     # Feed.last_story_date is maintained by historical fetchers and can lag behind
     # archived stories (for example after an import). Prefer the real newest story
     # when a feed has never recorded its date, so a populated feed is not called
@@ -258,6 +292,7 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "probe_stale_tested_at": (probe or {}).get("tested_at") if probe_stale else None,
         "latest_story_hash": latest_hash or "",
         "latest_sample": latest_sample or None,
+        "parser": parser or None,
     }
 
 
@@ -282,11 +317,13 @@ def feed_health(request):
     )
     probes = _probe_rows(feed_ids)
     successes = _success_rows(feed_ids)
+    parsers = _parser_rows(feed_ids)
     latest = _latest_stories(feed_ids)
     rows = [
         _row(feed, probes.get(feed.pk), now, stale_after, quiet_after,
              latest.get(feed.pk, (None, None, None))[0], latest.get(feed.pk, (None, None, None))[1],
-             successes.get(feed.pk), latest.get(feed.pk, (None, None, None))[2])
+             successes.get(feed.pk), latest.get(feed.pk, (None, None, None))[2],
+             parsers.get(feed.pk))
         for feed in feeds
     ]
 

@@ -399,3 +399,19 @@ CI 产出压缩 docker archive + `SHA256SUMS` + `build-manifest.json`；生产�
 Redis + media 的可校验快照。镜像保留 `44d50d9-ci`（当前）、`2f8abfb-ci`（上一版）、
 `3f777d3...ci-4`（R11 首次部署）、`b12586c-20261211-1204`（v0.10.0）。理由：回滚需要至少
 上一版，Redis/media 不在 release.sh 的 PostgreSQL dump 内；不执行全局 prune。
+
+## D51 — Feed XML parsing goes through a pure Rust core behind a Python adapter（R39）
+
+`rust/feed_core` 是纯字节输入、JSON 输出的解析器：只接收已经抓取好的 RSS/Atom 字节，不访问网络、DNS、数据库、Redis 或文件；输入/解压/输出/条目/深度/时间均有上限，gzip 解压有界，拒绝 JSON、DOCTYPE/ENTITY 和过深嵌套。Python 侧 `utils/feed_parser_adapter.py` 提供 `python` / `shadow` / `rust_canary` 三种模式，`RSSNEWS_FEED_PARSER_MODE` 选择模式，`RSSNEWS_FEED_PARSER_ALLOWLIST` 限制最多 5 个 feed；Python 始终是唯一写入者，canary 不兼容时回退。JSON feed 仍走 Python。理由：先把解析器从网络/数据库生命周期中隔离出来，以同字节双解析验证兼容性，再按 allowlist 小范围启用；任何不兼容都能立即回退，不改变调度和表结构。
+
+## D52 — Grid 表格按真实 HTML 表格模型重排，不再按单元格数量猜（R39）
+
+`GridReaderView.table_grid_model()` 从直接 `tr`/`td`/`th` 构建占位网格，计算 `rowspan`/`colspan` 的实际覆盖；表头只取 `thead` 或顶部全部为 `th`/`scope=col` 的行，支持多级表头、`scope`、`headers`/`id` 和行表头，没有表头时不伪造标签；嵌套表格跳过，`caption`/`tfoot` 保留；超过 200 行/24 列或仍溢出时进入受控的局部滚动容器。普通表格是否堆叠由 `maxCols * 96 > 可用宽度` 或实际 `scrollWidth` 决定，而不是固定 `cells >= 5`。理由：合并单元格和多级表头用单元格数量无法表达，错误标签比不堆叠更糟；按真实列数和宽度判断，才能在 390/320/1440 和 200% 缩放下保持内容、复制顺序与可访问性。
+
+## D53 — 缓存全文请求按故事代次与挂载模式隔离（R39）
+
+缓存全文请求使用请求代次、`story_hash`、挂载模式（RSS/cached）和销毁状态共同校验；同一 hash 重开、A→B→A、反向返回、RSS/全文切换、超时/取消/缺失缓存都不能让旧响应覆盖当前故事或留下永久 Loading。`fetch_original_text` 使用 `queue: true, maxRequests: 3` 的有界队列，不共享会全局 abort 的 `statistics` 组。理由：R37-001 的根因是共享 `ajax_group` 取消前一请求；仅靠 hash 判断不能解决同一 hash 重开后的代次问题。
+
+## D54 — HelloGithub 清洗只去站点壳，质量守卫保留正文（R39）
+
+`TextImporter._clean_hellogithub_chrome()` 仅在 HelloGithub 来源移除 Repository Details、HelloGitHub Rating/评分、键盘提示和仓库元数据标签，保留作者链接、star history 表格、项目简介和最终正文；原文字符数 ≥300 且清洗后低于 max(80, 20%) 时回退原内容。历史缓存不自动重写，由用户显式 Refresh full text。理由：站点壳会污染阅读，但通用清洗不能误伤短文章；保留 star 数据和正文是内容价值，自动重写旧缓存会带来不可审计的静默变更。

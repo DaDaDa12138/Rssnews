@@ -62,6 +62,7 @@ from qurl import qurl
 
 from utils import log as logging
 from utils.bluesky_fetcher import enrich_bluesky_entries, is_bluesky_feed
+from utils.feed_parser_adapter import parse_xml as parse_xml_feed
 from utils.feed_functions import (
     TimeoutError,
     rewrite_openrss_to_feed_address,
@@ -701,9 +702,9 @@ class FetchFeed:
                                 "   ---> [%-30s] ~FGApplied encoding correction to feed with misencoded HTML entities"
                                 % (self.feed.log_title[:30])
                             )
-                        self.fpf = feedparser.parse(processed_feed, response_headers=response_headers)
+                        self.fpf = parse_xml_feed(processed_feed.encode("utf-8"), response_headers=response_headers, feed_id=getattr(self.feed, "pk", None))
                     else:
-                        self.fpf = feedparser.parse(raw_feed.content, response_headers=response_headers)
+                        self.fpf = parse_xml_feed(raw_feed.content, response_headers=response_headers, feed_id=getattr(self.feed, "pk", None))
                         detected = self.fpf.get("encoding") or "utf-8"
                         logging.debug(
                             "   ---> [%-30s] ~FBFeed is not UTF-8, parsed raw bytes as %s"
@@ -754,7 +755,7 @@ class FetchFeed:
                 # and parse those. utils/feed_fetcher.py
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = feedparser.parse(response.content, response_headers=response.headers)
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None))
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
             except FEEDPARSER_FETCH_ERRORS + (TimeoutError,) as e:
@@ -769,7 +770,7 @@ class FetchFeed:
                 )
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = feedparser.parse(response.content, response_headers=response.headers)
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None))
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
             except FEEDPARSER_FETCH_ERRORS as e:
@@ -824,7 +825,7 @@ class FetchFeed:
             else:
                 # Raw bytes, so feedparser honors the feed's own encoding declaration; a
                 # UTF-8 decode here would reject every valid ISO-8859-1 feed.
-                parsed = feedparser.parse(response.content)
+                parsed = parse_xml_feed(response.content, feed_id=getattr(self.feed, "pk", None))
         except Exception as e:
             logging.debug(
                 "   ***> [%-30s] ~FRhttps probe did not parse as a feed: %s" % (self.feed.log_title[:30], e)

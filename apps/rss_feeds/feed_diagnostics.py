@@ -21,6 +21,7 @@ PROBE_CACHE_TTL = 30 * 24 * 60 * 60
 PROBE_BODY_LIMIT = 64 * 1024
 _STORE_KEY = "rss_feeds:feed_probe:%s"
 _LAST_SUCCESS_KEY = "rss_feeds:feed_last_success:%s"
+_PARSER_KEY = "rss_feeds:feed_parser:%s"
 
 _STATE_VALID = "valid"
 _STATE_VALID_EMPTY = "valid_empty"
@@ -105,6 +106,32 @@ def store_last_success(feed, when=None):
 def load_last_success(feed_id):
     try:
         value = cache.get(last_success_cache_key(feed_id))
+    except Exception:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def parser_cache_key(feed_id):
+    return _PARSER_KEY % int(feed_id)
+
+
+def store_parser_result(feed_id, result):
+    """Remember the last adapter decision for feed-health detail.
+
+    The value is deliberately small and contains no feed body, URL, or headers.
+    It is overwritten on every fetch so the detail shows the live parser mode
+    rather than a stale probe result.
+    """
+    try:
+        value = dict(result or {})
+        cache.set(parser_cache_key(feed_id), value, timeout=PROBE_CACHE_TTL)
+    except Exception:
+        pass
+
+
+def load_parser_result(feed_id):
+    try:
+        value = cache.get(parser_cache_key(feed_id))
     except Exception:
         return None
     return value if isinstance(value, dict) else None

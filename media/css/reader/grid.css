@@ -1368,26 +1368,41 @@ body.NB-dark {
     display: none;
 }
 
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tbody,
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tr,
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked th,
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked td {
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked colgroup {
+    display: none;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > td,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr > th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr > td {
     display: block;
     width: 100%;
 }
 
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tr {
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr {
     margin: 0 0 12px;
     padding: 8px 10px;
     border: 1px solid var(--nb-border);
     border-radius: 6px;
 }
 
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked th,
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked td {
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > td,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr > th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tfoot > tr > td {
     padding: 4px 0;
     border: 0;
     text-align: left;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked .NB-grid-row-header {
+    font-weight: 700;
 }
 
 .NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked [data-label]::before {
@@ -1422,4 +1437,30 @@ body.NB-dark {
     padding-right: 2px;
     border-left: 0;
     border-right: 0;
+}
+/* R39: a bounded fallback for pathologically large tables. The table keeps
+   every cell, but scrolls inside one labelled local region instead of making
+   the reader body or the page scroll horizontally. Normal wide tables use the
+   semantic stacked rows above. */
+.NB-grid-reader-story .NB-feed-story-content .NB-grid-table-scroll-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    border: 1px solid var(--nb-border);
+    border-radius: 6px;
+}
+
+.NB-grid-reader-story .NB-feed-story-content .NB-grid-table-scroll-wrap:focus-visible {
+    outline: 2px solid var(--nb-link);
+    outline-offset: 2px;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-fallback {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+    table-layout: auto;
 }

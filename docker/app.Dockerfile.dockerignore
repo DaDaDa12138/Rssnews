@@ -47,3 +47,7 @@ __pycache__
 node_modules
 node/originals
 originals
+
+# Rust build output is built inside its own stage; never copy host target/.
+rust/target
+**/target

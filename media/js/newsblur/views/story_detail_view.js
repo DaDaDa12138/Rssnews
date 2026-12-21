@@ -61,6 +61,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     initialize: function () {
         _.bindAll(this, 'mouseleave', 'mouseenter', 'mouseup_check_selection', 'highlight_selected_text', 'unhighlight_selected_text', 'edit_highlight_note', 'search_selected_text_site', 'search_selected_text_folder');
+        this._cached_fulltext_request_id = 0;
+        this._cached_fulltext_story_hash = null;
+        this._is_destroyed = false;
         // Round 4 perf: image load events land one per image (dozens per story).
         // Coalesce the sticky-sideoptions layout work into one pass instead of
         // recalculating the layout after every single image.
@@ -108,6 +111,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // =============
 
     render: function () {
+        var story_hash = this.model.get('story_hash');
+        if (this._cached_fulltext_story_hash && this._cached_fulltext_story_hash !== story_hash) {
+            this._cached_fulltext_loaded = false;
+            this._cached_fulltext_request_id += 1;
+        }
+        this._cached_fulltext_story_hash = story_hash;
         var params = this.get_render_params();
         params['story_header'] = this.story_header_template(params);
         this.sideoptions_view = new NEWSBLUR.Views.StorySideoptionsView({
@@ -166,34 +175,45 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return parts.join(' · ');
     },
 
+    is_current_cached_fulltext_request: function (request_id, story_hash) {
+        return !this._is_destroyed &&
+            request_id === this._cached_fulltext_request_id &&
+            this.model &&
+            this.model.get('story_hash') === story_hash &&
+            document.documentElement.contains(this.el);
+    },
+
     maybe_show_cached_fulltext: function () {
         var self = this;
         var story_hash = this.model.get('story_hash');
         if (this.options.overlay_reader || this.options.skip_content) return;
-        if (this._cached_fulltext_loaded) return;
+        if (this._cached_fulltext_loaded && this._cached_fulltext_story_hash === story_hash) return;
         if (!NEWSBLUR.Preferences || NEWSBLUR.Preferences.story_fulltext_preference !== 'cached') return;
         var cached = this.model.get('cached_fulltext') || {};
         if (!cached.available && !this.model.get('original_text')) return;
+        var request_id = ++this._cached_fulltext_request_id;
         this._cached_fulltext_loaded = true;
+        this._cached_fulltext_story_hash = story_hash;
         if (this.model.get('original_text')) {
             this.render_cached_fulltext();
             return;
         }
         this.set_content_status(gettext('Loading saved full text…'));
         NEWSBLUR.assets.fetch_original_text(story_hash, function (data) {
-            if (!self.model || self.model.get('story_hash') !== story_hash) return;
+            if (!self.is_current_cached_fulltext_request(request_id, story_hash)) return;
             if (data && data.original_text && self.model.get('original_text')) {
                 self.render_cached_fulltext();
                 return;
             }
             self.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
         }, function () {
-            if (!self.model || self.model.get('story_hash') !== story_hash) return;
+            if (!self.is_current_cached_fulltext_request(request_id, story_hash)) return;
             self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
         }, { cached_only: true });
     },
 
     render_cached_fulltext: function () {
+        if (this._is_destroyed || !this.model) return;
         var content = this.model.original_text();
         if (!content) return;
         this.$('.NB-feed-story-content').html(content);
@@ -727,6 +747,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     destroy: function () {
+        this._is_destroyed = true;
+        this._cached_fulltext_request_id += 1;
         // console.log(["destroy story detail", this.model.get('story_title')]);
         clearTimeout(this.truncate_delay_function);
         this.images_to_load = null;

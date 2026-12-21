@@ -64,3 +64,6 @@ deploy/.env.local-prod
 
 # Internal audit notes: not published with releases
 docs/reports/_audit_*.md
+
+# Rust build artifacts
+rust/target/

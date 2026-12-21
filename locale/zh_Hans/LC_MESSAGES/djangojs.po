@@ -11590,3 +11590,24 @@ msgstr "主题已过期"
 
 msgid "themes updating"
 msgstr "主题刷新中"
+
+msgid "Rust canary"
+msgstr "Rust 金丝雀"
+
+msgid "Shadow comparison"
+msgstr "影子对比"
+
+msgid "Feed parser: "
+msgstr "Feed 解析器："
+
+msgid "Rust parse ok; Python writes"
+msgstr "Rust 解析成功；Python 写入"
+
+msgid "Rust parse failed; Python writes"
+msgstr "Rust 解析失败；Python 写入"
+
+msgid "fell back to Python"
+msgstr "回退到 Python"
+
+msgid "differences: "
+msgstr "差异："

@@ -449,6 +449,27 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     (row.probe && row.probe.state ? ' · ' + self.probe_line(row.probe) : '')),
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Network route: ') + route_label)
             );
+            if (row.parser) {
+                var parser = row.parser;
+                var parser_label = parser.used === 'rust_canary'
+                    ? gettext('Rust canary')
+                    : (parser.mode === 'shadow' ? gettext('Shadow comparison') : gettext('Python'));
+                var parser_line = gettext('Feed parser: ') + parser_label;
+                if (parser.mode === 'shadow') {
+                    parser_line += parser.rust_ok
+                        ? ' · ' + gettext('Rust parse ok; Python writes')
+                        : ' · ' + gettext('Rust parse failed; Python writes');
+                } else if (parser.mode === 'rust_canary' && parser.fallback) {
+                    parser_line += ' · ' + gettext('fell back to Python');
+                }
+                if (parser.error) {
+                    parser_line += ' · ' + parser.error;
+                }
+                if (parser.mismatches && parser.mismatches.length) {
+                    parser_line += ' · ' + gettext('differences: ') + parser.mismatches.join(', ');
+                }
+                $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-line">').text(parser_line));
+            }
             if (row.latest_sample) {
                 var sample = row.latest_sample;
                 var source = sample.content_source === 'saved_fulltext'

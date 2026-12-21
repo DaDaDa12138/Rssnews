@@ -245,3 +245,16 @@
 - 第三方站点/OPML/规则/事件纠错的隔离端到端
 - 供应商账单对账与价格表，保持 UNKNOWN 直到 owner 确认
 
+
+## R39 — 表格语义、缓存全文代次、HelloGithub 清洗与 Rust feed core（已完成，v0.39.0）
+
+- [x] Grid 表格真实占位网格：rowspan/colspan、多级表头、scope/headers、行表头、无表头不伪造、嵌套跳过、caption/tfoot 保留
+- [x] 表格按真实列数/可用宽度堆叠，390/320/1440 与 200% 缩放；保留内容/复制顺序/链接
+- [x] 缓存全文请求代次、story_hash、挂载模式、销毁状态；A→B→A 与 RSS/全文切换不串故事
+- [x] 全文请求有界队列 `queue:true,maxRequests:3`，不共享全局 abort 组
+- [x] HelloGithub 站点壳清洗、质量守卫、显式 Refresh full text
+- [x] `rust/feed_core`：feed-rs RSS/Atom、纯字节输入、输入/输出/条目/深度/时间上限、gzip、类型化 JSON、恶意输入测试
+- [x] Python adapter `python`/`shadow`/`rust_canary`，allowlist ≤5，Python 单写者，canary 不兼容回退
+- [x] Feed health 展示真实解析模式/错误/回退，本地化
+- [ ] 生产 shadow/canary 实流量复验与 15 分钟观察（本轮 OPS 门禁）
+- [ ] R39 八项交付物与 tag v0.39.0

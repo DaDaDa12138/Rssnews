@@ -13,17 +13,17 @@ const jobs = read('media/js/newsblur/reader/reader_fulltext_jobs.js');
 let checks = 0;
 const check = (name, fn) => { fn(); checks += 1; console.log('ok - ' + name); };
 
-check('cached fulltext uses a non-aborting queue', () => {
-  assert.match(asset, /this\.ajax\['fulltext'\] = \$\.manageAjax\.create\('fulltext', \{ queue: false \}\);/);
+check('cached fulltext uses a bounded non-aborting queue', () => {
+  assert.match(asset, /this\.ajax\['fulltext'\] = \$\.manageAjax\.create\('fulltext', \{ queue: true, maxRequests: 3 \}\);/);
   assert.match(asset, /fetch_original_text:[\s\S]*?ajax_group: 'fulltext'/);
   assert.doesNotMatch(asset, /fetch_original_text:[\s\S]{0,1200}ajax_group: 'statistics'/);
 });
 
-check('cached fulltext callbacks ignore a story switch', () => {
-  assert.match(detail, /var story_hash = this\.model\.get\('story_hash'\);/);
-  assert.match(detail, /self\.model\.get\('story_hash'\) !== story_hash/);
-  assert.match(jobs, /var story_hash = story\.get\('story_hash'\);/);
-  assert.match(jobs, /detail\.model\.get\('story_hash'\) !== story_hash/);
+check('cached fulltext callbacks use a request generation', () => {
+  assert.match(detail, /is_current_cached_fulltext_request: function/);
+  assert.match(detail, /this\._cached_fulltext_request_id/);
+  assert.match(detail, /this\._cached_fulltext_story_hash/);
+  assert.match(jobs, /detail\.model\.get\('story_hash'\)/);
 });
 
 check('grid reader wraps content instead of clipping it', () => {
@@ -34,9 +34,9 @@ check('grid reader wraps content instead of clipping it', () => {
 
 check('wide grid tables become stacked rows with labels', () => {
   assert.match(grid, /sanitize_content_layout: function/);
-  assert.match(grid, /normalize_tables: function/);
+  assert.match(grid, /table_grid_model: function/);
+  assert.match(grid, /table_header_labels: function/);
   assert.doesNotMatch(css, /!important/);
-  assert.match(grid, /max_cells < 5/);
   assert.match(grid, /NB-grid-table-stacked/);
   assert.match(grid, /data-label/);
   assert.match(css, /table\.NB-grid-table-stacked/);

@@ -92,7 +92,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         // Cached full text is per-story and must not share the statistics queue:
         // that queue aborts the previous request, leaving earlier stories stuck on
         // "Loading saved full text…" and losing their responses.
-        this.ajax['fulltext'] = $.manageAjax.create('fulltext', { queue: false });
+        // Cached/full-text reads are bounded but never cleared or aborted by an
+        // unrelated reader action. Three in flight is enough for the visible
+        // list; the rest wait their turn instead of opening an unbounded queue.
+        this.ajax['fulltext'] = $.manageAjax.create('fulltext', { queue: true, maxRequests: 3 });
         this.ajax['interactions'] = $.manageAjax.create('interactions', { queue: 'clear', abortOld: true });
         this.ajax['dashboard'] = $.manageAjax.create('dashboard', { queue: false });
         $.ajaxSettings.traditional = true;

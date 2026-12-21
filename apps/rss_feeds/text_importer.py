@@ -495,6 +495,55 @@ class TextImporter:
         re.IGNORECASE,
     )
 
+    _HELLOGITHUB_LABELS = {
+        "stars", "language", "active", "contributors", "issues",
+        "organization", "latest", "forks", "license",
+    }
+    _HELLOGITHUB_EXACT = {
+        "Repository Details", "HelloGitHub Rating", "10.0", "1 ratings",
+        "No", "Yes", "Chinese", "None",
+    }
+    _KEYBOARD_HINT_RE = re.compile(
+        r"(?:use arrow keys|home and end|escape to dismiss)", re.IGNORECASE
+    )
+
+    def _clean_hellogithub_chrome(self, soup):
+        """Remove HelloGithub's repository shell while keeping the article.
+
+        The feed wraps each project in a flat sequence of short paragraphs:
+        repository labels, rating chrome, a star-history table, metadata pairs
+        and keyboard hints.  The star table, author link, intro and final
+        description are the meaningful parts and stay.
+        """
+        text = soup.get_text(" ", strip=True)
+        if "HelloGitHub Rating" not in text and "Repository Details" not in text:
+            return
+        if "hellogithub.com" not in str(soup):
+            return
+        for anchor in soup.find_all("a", href=True):
+            if "hellogithub.com" in anchor["href"] and anchor.get_text(" ", strip=True).lower() == "shared by":
+                anchor.string = "Author"
+        for tag in list(soup.find_all(True)):
+            label = tag.get_text(" ", strip=True)
+            if label in self._HELLOGITHUB_EXACT:
+                tag.decompose()
+        for tag in list(soup.find_all(["p", "div", "span", "li"])):
+            label = tag.get_text(" ", strip=True).lower()
+            if label not in self._HELLOGITHUB_LABELS:
+                continue
+            previous = tag.find_previous_sibling()
+            if previous is not None and previous.name in ("p", "div", "span", "li"):
+                value = previous.get_text(" ", strip=True)
+                if value and len(value) <= 40 and not previous.find("a"):
+                    previous.decompose()
+            tag.decompose()
+        for node in list(soup.find_all(string=True)):
+            if self._KEYBOARD_HINT_RE.search(str(node)):
+                node.extract()
+        for tag in list(soup.find_all(["p", "div", "span", "li"])):
+            if not tag.get_text(" ", strip=True) and not tag.find(["img", "table", "pre", "figure"]):
+                tag.decompose()
+
     def clean_extracted_content(self, content):
         """Drop obvious page chrome while keeping article structure and media.
 
@@ -505,7 +554,9 @@ class TextImporter:
         """
         if not content:
             return content
+        original_content = content
         soup = BeautifulSoup(content, "lxml")
+        self._clean_hellogithub_chrome(soup)
         for tag in list(soup.find_all(self._NOISE_TAGS)):
             tag.decompose()
         for tag in list(soup.find_all(True)):
@@ -528,7 +579,12 @@ class TextImporter:
         for tag in list(soup.find_all(["p", "div", "li", "span"])):
             if not tag.get_text(" ", strip=True) and not tag.find(["img", "table", "pre", "figure"]):
                 tag.decompose()
-        return str(soup)
+        cleaned = str(soup)
+        original_quality = self.content_quality(original_content)
+        cleaned_quality = self.content_quality(cleaned)
+        if original_quality["chars"] >= 300 and cleaned_quality["chars"] < max(80, original_quality["chars"] * 0.20):
+            return original_content
+        return cleaned
 
     def process_content(
         self, content, title, url, image, skip_save=False, return_document=False, original_text_doc=None

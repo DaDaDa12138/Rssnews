@@ -150,6 +150,10 @@ class TextImporter:
         self._response = None
         self._response_fetched = False
         self._fetch_error = None
+        # Explicit fulltext refresh may replace an old HelloGithub cache that
+        # contains the repository chrome with the cleaned article even though
+        # the cleaned text is shorter than the chrome-heavy RSS body.
+        self.allow_hellogithub_cleanup = False
 
     @property
     def headers(self):
@@ -507,6 +511,35 @@ class TextImporter:
         r"(?:use arrow keys|home and end|escape to dismiss)", re.IGNORECASE
     )
 
+    def is_hellogithub(self):
+        urls = [self.story_url]
+        if self.story:
+            urls.append(getattr(self.story, "story_permalink", None))
+        if self.feed:
+            urls.append(getattr(self.feed, "feed_link", None))
+        for url in urls:
+            if url and "hellogithub.com" in (urlparse(url).netloc or "").lower():
+                return True
+        return False
+
+    def has_hellogithub_chrome(self, content):
+        if not content:
+            return False
+        soup = BeautifulSoup(content, "lxml")
+        text = soup.get_text(" ", strip=True)
+        return "hellogithub.com" in str(content) and (
+            "HelloGitHub Rating" in text or "Repository Details" in text
+        )
+
+    def is_clean_hellogithub_candidate(self, content):
+        if not content:
+            return False
+        soup = BeautifulSoup(content, "lxml")
+        text = soup.get_text(" ", strip=True)
+        if "HelloGitHub Rating" in text or "Repository Details" in text:
+            return False
+        return bool(soup.find("table")) and ("Star history" in text or "Author" in text)
+
     def _clean_hellogithub_chrome(self, soup):
         """Remove HelloGithub's repository shell while keeping the article.
 
@@ -605,8 +638,18 @@ class TextImporter:
 
         candidate_quality = self.content_quality(content)
         existing_quality = self.content_quality(original_story_content)
+        allow_hellogithub_cleanup = (
+            self.allow_hellogithub_cleanup
+            and not (self.feed and self.feed.is_newsletter)
+            and self.is_hellogithub()
+            and self.has_hellogithub_chrome(original_story_content)
+            and self.is_clean_hellogithub_candidate(content)
+            and candidate_quality["chars"] >= 300
+        )
         full_content_is_longer = False
         if self.feed and self.feed.is_newsletter:
+            full_content_is_longer = True
+        elif allow_hellogithub_cleanup:
             full_content_is_longer = True
         elif not original_story_content:
             full_content_is_longer = bool(content)
@@ -619,7 +662,9 @@ class TextImporter:
                 self.story.original_text_meta = {
                     "status": "saved",
                     "reason": "newsletter" if self.feed and self.feed.is_newsletter else (
-                        "empty_rss" if not existing_quality["chars"] else "quality_better"
+                        "hellogithub_cleanup" if allow_hellogithub_cleanup else (
+                            "empty_rss" if not existing_quality["chars"] else "quality_better"
+                        )
                     ),
                     "candidate": candidate_quality,
                     "existing": existing_quality,

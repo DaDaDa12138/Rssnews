@@ -5053,6 +5053,7 @@ class MStory(LegacyDocument):
             failure_reason = "route_unavailable"
         else:
             ti = TextImporter(self, feed=feed, request=request, debug=debug)
+            ti.allow_hellogithub_cleanup = bool(force)
             meta_before_fetch = self.original_text_meta
             try:
                 # Never let TextImporter save: this method owns the single conditional
@@ -5088,14 +5089,27 @@ class MStory(LegacyDocument):
         candidate_score = candidate_q["score"] if candidate_q else 0
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
+        allow_hellogithub_cleanup = bool(
+            force
+            and not is_newsletter
+            and ti is not None
+            and ti.is_hellogithub()
+            and ti.has_hellogithub_chrome(existing_text)
+            and ti.is_clean_hellogithub_candidate(candidate_text)
+            and candidate_q
+            and candidate_q["chars"] >= 300
+        )
+
         store_text = None
         if candidate_text and candidate_q:
-            better_than_existing = (not existing_text) or candidate_score > existing_score
-            better_than_rss = is_newsletter or rss_score == 0 or candidate_score > rss_score
+            better_than_existing = (not existing_text) or candidate_score > existing_score or allow_hellogithub_cleanup
+            better_than_rss = is_newsletter or rss_score == 0 or candidate_score > rss_score or allow_hellogithub_cleanup
             if better_than_existing and better_than_rss:
                 store_text = candidate_text
                 if is_newsletter:
                     reason = "newsletter"
+                elif allow_hellogithub_cleanup:
+                    reason = "hellogithub_cleanup"
                 elif rss_score == 0:
                     reason = "empty_rss"
                 elif existing_text:

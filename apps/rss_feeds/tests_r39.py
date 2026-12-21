@@ -2,6 +2,8 @@ import json
 import os
 import stat
 import tempfile
+import zlib
+from types import SimpleNamespace
 from unittest import mock
 
 from django.core.cache import cache
@@ -161,6 +163,41 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertLessEqual(len(row["mismatches"][1]), 80)
         self.assertNotIn("secret", row)
 
+    def test_explicit_hellogithub_cleanup_replaces_chrome_rss(self):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        old = (
+            "<p>Repository Details</p><p><a href='https://hellogithub.com/en/user/author1'>Shared by</a></p><p>HelloGitHub Rating</p>"
+            "<p>10.0</p><p>1 ratings</p><p>Use arrow keys to explore dates.</p>"
+            "<p>An old article paragraph.</p>"
+        )
+        candidate = (
+            "<p><a href='https://hellogithub.com/en/user/author1'>Author</a></p>"
+            "<p>An intro paragraph about the project that explains what the framework does and why it matters to readers who want a concise summary.</p>"
+            "<table><tr><th>Star history</th></tr><tr><th>Date</th><th>Star</th></tr>"
+            "<tr><td>Mon</td><td>8,237</td></tr></table>"
+            "<p>This is the final article description and must stay because it contains the complete explanation of the project and its practical use cases for developers.</p>"
+        )
+        story = SimpleNamespace(
+            story_permalink="https://hellogithub.com/repository/abc",
+            story_content_z=zlib.compress(old.encode()),
+            image_urls=[],
+            original_text_z=None,
+            original_text_meta={},
+            save=lambda: None,
+        )
+        ti = TextImporter(story=story)
+        ti.allow_hellogithub_cleanup = True
+        result = ti.process_content(
+            candidate, "title", "https://hellogithub.com/repository/abc", None,
+            skip_save=True, return_document=True,
+        )
+        self.assertIsNotNone(result)
+        self.assertNotIn("Repository Details", result["content"])
+        self.assertNotIn("HelloGitHub Rating", result["content"])
+        self.assertIn("Star history", result["content"])
+        self.assertIn("final article description", result["content"])
+
     def test_hellogithub_cleanup_keeps_author_star_history_and_article(self):
         from apps.rss_feeds.text_importer import TextImporter
 
@@ -168,13 +205,13 @@ class R39ParserAdapterTests(SimpleTestCase):
             "<p>Repository Details</p>"
             "<p><a href='https://hellogithub.com/en/user/author1'>Shared by</a></p>"
             "<p>HelloGitHub Rating</p><p>10.0</p><p>1 ratings</p>"
-            "<p>An intro paragraph about the project.</p>"
+            "<p>An intro paragraph about the project that explains what the framework does and why it matters to readers who want a concise summary.</p>"
             "<p>Use arrow keys to explore dates, Home and End for the first and last date, Escape to dismiss.</p>"
             "<table><tr><th>Star history</th></tr><tr><th>Date</th><th>Star</th><th>Daily change</th></tr>"
             "<tr><td>Mon</td><td>8,237</td><td>+108</td></tr></table>"
             "<p>8.5k</p><p>Stars</p><p>Go</p><p>Language</p><p>Yes</p><p>Active</p>"
             "<p>MIT</p><p>License</p>"
-            "<p>This is the final article description and must stay.</p>"
+            "<p>This is the final article description and must stay because it contains the complete explanation of the project and its practical use cases for developers.</p>"
         )
         cleaned = TextImporter().clean_extracted_content(html)
         self.assertNotIn("Repository Details", cleaned)

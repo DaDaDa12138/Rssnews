@@ -117,7 +117,7 @@
     },
     {
       "id": "RUST-INTEGRATION",
-      "status": "PASS_REAL",
+      "status": "PARTIAL",
       "environment": "production+local",
       "data_kind": "real_public+fixture",
       "time": "2026-12-21T07:45Z",
@@ -146,7 +146,10 @@
       "browser_zoom": "n/a",
       "expected": "Complete adapter benchmark with p50/p95/CPU/RSS/throughput.",
       "actual": "python p50 19.951ms/p95 28.661ms; shadow p50 20.940ms/p95 23.353ms; rust_canary p50 20.948ms/p95 21.425ms; raw binary p50 2.502ms/p95 2.744ms; child max RSS 47,756 KB. Full JSON includes throughput/CPU.",
-      "evidence": ["r39-evidence/logs/rust-bench.json", "deploy/ops/bench-feed-parser.py"],
+      "evidence": [
+        "r39-evidence/logs/rust-bench.json",
+        "deploy/ops/bench-feed-parser.py"
+      ],
       "qualifier": "Local benchmark, not production latency."
     },
     {
@@ -161,7 +164,10 @@
       "browser_zoom": "n/a",
       "expected": "Reject or bound malformed/hostile input without network/file/DB access.",
       "actual": "9 Rust tests pass including malformed/security cases; cargo audit no vulnerabilities; parser rejects JSON and DOCTYPE/ENTITY; CLI exits typed codes.",
-      "evidence": ["r39-evidence/logs/rust-core.txt", "rust/feed_core/tests/security.rs"],
+      "evidence": [
+        "r39-evidence/logs/rust-core.txt",
+        "rust/feed_core/tests/security.rs"
+      ],
       "qualifier": "Fuzz coverage is not exhaustive; no production hostile input observed."
     },
     {
@@ -176,7 +182,11 @@
       "browser_zoom": "n/a",
       "expected": "Tag/release target is the deployed runtime commit; runtime image exact commit; static manifest and bundle match.",
       "actual": "v0.39.0 tag peeled to 5dc5c03bceb13304d51741299c59fe3592cce9c8; release published 2026-12-21T08:04:30Z; image 5dc5c03-20261221-1539; served JS common.96d9f294acb4.js sha256 73caaf0de316cfdec7c920c8157444d9bce6907e34cfe7534b13fcefc29cef49; CSS common.2796d0bcc972.css sha256 4ee02abd5f3ab5562eb958110a5110f77b0646205fa8e48026083957dce0b2f6.",
-      "evidence": ["r39-evidence/logs/prod-runtime.txt", "r39-evidence/logs/bundle-hashes.txt", "r39-evidence/logs/ci-runs.txt"],
+      "evidence": [
+        "r39-evidence/logs/prod-runtime.txt",
+        "r39-evidence/logs/bundle-hashes.txt",
+        "r39-evidence/logs/ci-runs.txt"
+      ],
       "qualifier": "Docs commit is separate from runtime commit."
     },
     {
@@ -191,7 +201,12 @@
       "browser_zoom": "n/a",
       "expected": "Full backup verifiable; deploy health 200; observation 15 min; no extra paid AI; probe removed.",
       "actual": "Backup 23M, SHA256SUMS all OK; restore scratch content digests match manifest; 30 samples 30/30 live/ready/worker 200; web CPU max 69.06% (verification included), mem 355.4 MiB; postgres max 4.77%, redis 19.95%; probe deleted; accounts nick/popular; feeds 45; AI ledger 33/578/4686734 unchanged.",
-      "evidence": ["r39-evidence/logs/prod-backup-verify.txt", "r39-evidence/logs/prod-observe-15m.txt", "r39-evidence/logs/prod-observe-summary.json", "r39-evidence/logs/prod-cleanup.txt"],
+      "evidence": [
+        "r39-evidence/logs/prod-backup-verify.txt",
+        "r39-evidence/logs/prod-observe-15m.txt",
+        "r39-evidence/logs/prod-observe-summary.json",
+        "r39-evidence/logs/prod-cleanup.txt"
+      ],
       "qualifier": "verify-backup.sh live-row comparison false-fails after post-backup cleanup (R39-007); restored content digests pass."
     }
   ]

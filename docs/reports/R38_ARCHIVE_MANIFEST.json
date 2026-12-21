@@ -1,0 +1,470 @@
+{
+  "round": "R38",
+  "version": "0.38.0",
+  "generated_at_utc": "2026-12-21T03:02:54Z",
+  "runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+  "runtime_tree": "4a5eb5f6e351c1f2a242499747982d182241d54b",
+  "baseline_commit": "6045a8a004513bbdd28e3777d575d0f3dd7573d1",
+  "baseline_runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+  "previous_runtime_commit": "1514d650cce45e1e8338032d6e48226c0da6bdaa",
+  "docs_commit": "729e492614c629b2dcc06b8c2a24c80615903cee",
+  "docs_commit_role": "commit containing the 7 outer deliverables and docs; manifest is a follow-up commit",
+  "release": {
+    "tag": "v0.38.0",
+    "name": "v0.38.0 — 网格正文零横滚与缓存全文可靠性",
+    "publishedAt": "2026-12-21T02:58:49Z",
+    "targetCommitish": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.38.0",
+    "tag_remote_sha": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8"
+  },
+  "deliverables": [
+    {
+      "path": "docs/reports/R38_DEVELOPMENT_REPORT.md",
+      "bytes": 9883,
+      "sha256": "796d279b18c8f86d387a8da4e467105b08b4f0cd26d3d7160be3f8f889db1383",
+      "role": "human report: grid/cache fixes, gates, evidence, limits"
+    },
+    {
+      "path": "docs/reports/R38_PRODUCT_ACCEPTANCE.json",
+      "bytes": 9904,
+      "sha256": "1edb68e147e2265182669cad4de4a1464c4006f7bf30554cc4c4f772e904dba4",
+      "role": "gate/evidence records, production/local results, cleanup"
+    },
+    {
+      "path": "docs/reports/R38_SUMMARY.json",
+      "bytes": 6593,
+      "sha256": "20c82fc9476fe945114b42f03c863c0f4e5ce1b5d752f40db6ecd4178d315be0",
+      "role": "machine summary: runtime/release/image/grid/cache/ledger"
+    },
+    {
+      "path": "docs/reports/R38_EVIDENCE.zip",
+      "bytes": 163178,
+      "sha256": "24b1c92dd14e2f3e2b95c63bebbad7dbf90b5dbb4b592fb53bd43038f22bfc45",
+      "role": "sanitized evidence pack: docs, logs, code diff, release identity"
+    },
+    {
+      "path": "docs/reports/R38_UI_EVIDENCE.zip",
+      "bytes": 5383873,
+      "sha256": "b8d4194c65219f34416e9a4827f9a68934f7e4c4c502d444867ef227383629e1",
+      "role": "32 UI screenshots + UI index, production/local explicit"
+    },
+    {
+      "path": "docs/reports/R38_FINDINGS.json",
+      "bytes": 697306,
+      "sha256": "d434e8311ea4811658390a79c81b3e4fb2d3a49a11d87c12b86442f1e075417c",
+      "role": "415 findings: 407 R37 preserved + R38-001..008"
+    },
+    {
+      "path": "docs/reports/R38_DESIGN_SYSTEM.md",
+      "bytes": 4516,
+      "sha256": "0b7761302479fcacc71365b3d4f3d41159fec8aececd0e64df2c272c586165fd",
+      "role": "DS2.12 additions"
+    }
+  ],
+  "manifest": {
+    "path": "docs/reports/R38_ARCHIVE_MANIFEST.json",
+    "role": "this manifest",
+    "note": "self; not hashed inside itself"
+  },
+  "zips": {
+    "evidence": {
+      "path": "docs/reports/R38_EVIDENCE.zip",
+      "bytes": 163178,
+      "sha256": "24b1c92dd14e2f3e2b95c63bebbad7dbf90b5dbb4b592fb53bd43038f22bfc45",
+      "entries": 17,
+      "bad_member": null,
+      "members": [
+        {
+          "name": "R38_DEVELOPMENT_REPORT.md",
+          "bytes": 9883,
+          "compressed_bytes": 5226,
+          "sha256": "796d279b18c8f86d387a8da4e467105b08b4f0cd26d3d7160be3f8f889db1383",
+          "crc32": "28dc0240"
+        },
+        {
+          "name": "R38_PRODUCT_ACCEPTANCE.json",
+          "bytes": 9904,
+          "compressed_bytes": 3280,
+          "sha256": "1edb68e147e2265182669cad4de4a1464c4006f7bf30554cc4c4f772e904dba4",
+          "crc32": "faf9971c"
+        },
+        {
+          "name": "R38_SUMMARY.json",
+          "bytes": 6593,
+          "compressed_bytes": 2500,
+          "sha256": "20c82fc9476fe945114b42f03c863c0f4e5ce1b5d752f40db6ecd4178d315be0",
+          "crc32": "49d379c4"
+        },
+        {
+          "name": "R38_FINDINGS.json",
+          "bytes": 697306,
+          "compressed_bytes": 137035,
+          "sha256": "d434e8311ea4811658390a79c81b3e4fb2d3a49a11d87c12b86442f1e075417c",
+          "crc32": "7e71aa0e"
+        },
+        {
+          "name": "R38_DESIGN_SYSTEM.md",
+          "bytes": 4516,
+          "compressed_bytes": 2776,
+          "sha256": "0b7761302479fcacc71365b3d4f3d41159fec8aececd0e64df2c272c586165fd",
+          "crc32": "e97198dd"
+        },
+        {
+          "name": "UI_INDEX.json",
+          "bytes": 8882,
+          "compressed_bytes": 663,
+          "sha256": "e459961c7c291652a40c90ce9be313ac5db2b81ce67feca83c126b4eeff4c543",
+          "crc32": "ca6f838a"
+        },
+        {
+          "name": "RELEASE_IDENTITY.json",
+          "bytes": 1102,
+          "compressed_bytes": 585,
+          "sha256": "4e5630b1c0a01999254987452ae254b97f31ae9a435703af2dd65c3097564e81",
+          "crc32": "4601e196"
+        },
+        {
+          "name": "logs/local-after.json",
+          "bytes": 574,
+          "compressed_bytes": 218,
+          "sha256": "3f41e5f288ff090ab2cb93c27be3473d479fe6c8dc855d108cc4de5cd12070cd",
+          "crc32": "a08999b2"
+        },
+        {
+          "name": "logs/local-before-r37.json",
+          "bytes": 661,
+          "compressed_bytes": 331,
+          "sha256": "2f7120fbfeb8509ea339a65883e43af5a96373213dddd370b8d7c801656b48ca",
+          "crc32": "09e4219a"
+        },
+        {
+          "name": "logs/prod-cached-requests-after.txt",
+          "bytes": 247,
+          "compressed_bytes": 140,
+          "sha256": "6b3f59634cbe5543741a75546ac922db42db853bc636b9e8c6660cd59a625579",
+          "crc32": "e31a85cb"
+        },
+        {
+          "name": "logs/prod-cached-requests.txt",
+          "bytes": 980,
+          "compressed_bytes": 202,
+          "sha256": "c20c987a185cd64640dde1ad83869960837023c4fb3d6688759af5c593386392",
+          "crc32": "715364c0"
+        },
+        {
+          "name": "logs/prod-cleanup.txt",
+          "bytes": 642,
+          "compressed_bytes": 195,
+          "sha256": "8a8758c373831dc7dc3d556183c2a37854f4f38affe5d7ab336d4df9f92e2a2a",
+          "crc32": "9ce05c05"
+        },
+        {
+          "name": "logs/prod-deploy-final.log",
+          "bytes": 7265,
+          "compressed_bytes": 2484,
+          "sha256": "9f5799d43d0430d29ca719a87c5c9623e4162e671d04481831ee1813491241c6",
+          "crc32": "3c5eba87"
+        },
+        {
+          "name": "logs/prod-runtime.txt",
+          "bytes": 671,
+          "compressed_bytes": 402,
+          "sha256": "8e854cf8baddef3f475be1b9b6aad6f7ef8e1a2a5068553f294dd49dd0351a58",
+          "crc32": "b9c4f5dc"
+        },
+        {
+          "name": "code/r38.commits",
+          "bytes": 167,
+          "compressed_bytes": 122,
+          "sha256": "76b67a134755f661da7cf433fc49a53da074136619b477082d65707d34c0d660",
+          "crc32": "03ae0884"
+        },
+        {
+          "name": "code/r38.patch",
+          "bytes": 18051,
+          "compressed_bytes": 4720,
+          "sha256": "b78fc25256ec6c8c817366c3d6c990525f3df48473ce30b13346f62569c3b980",
+          "crc32": "b0fc03e2"
+        },
+        {
+          "name": "code/r38.stat",
+          "bytes": 616,
+          "compressed_bytes": 263,
+          "sha256": "f2794897fdb4a77ddb74be3bfdbd78dd4ecddc459c84c80258397f4fe09a9146",
+          "crc32": "09805509"
+        }
+      ]
+    },
+    "ui": {
+      "path": "docs/reports/R38_UI_EVIDENCE.zip",
+      "bytes": 5383873,
+      "sha256": "b8d4194c65219f34416e9a4827f9a68934f7e4c4c502d444867ef227383629e1",
+      "entries": 33,
+      "bad_member": null,
+      "members": [
+        {
+          "name": "local-after-1440-end.png",
+          "bytes": 183629,
+          "compressed_bytes": 179218,
+          "sha256": "e502883a4cc74af17804d1968481717b4dbf11b2e318cd539e4427bec3ac7eae",
+          "crc32": "4eef8599"
+        },
+        {
+          "name": "local-after-1440-first.png",
+          "bytes": 210129,
+          "compressed_bytes": 205435,
+          "sha256": "05cba7993a3a813368580a4bf9d7265c45211f1b8eef0eb42fb77e8d39858ca2",
+          "crc32": "9c39bd6d"
+        },
+        {
+          "name": "local-after-1440-middle.png",
+          "bytes": 183268,
+          "compressed_bytes": 178506,
+          "sha256": "af63b2fff5aa20c47fe0b39e5568bdaf299181ba3f1685aadb338a5ff34cf58f",
+          "crc32": "6b7c5ae4"
+        },
+        {
+          "name": "local-after-1440.png",
+          "bytes": 210110,
+          "compressed_bytes": 205375,
+          "sha256": "46f2cc88b7e5f155baf07ac3a5cb17cdaa922dee8f4afffa27ba00a07bafc36e",
+          "crc32": "7baf7fca"
+        },
+        {
+          "name": "local-after-320-end.png",
+          "bytes": 46653,
+          "compressed_bytes": 44126,
+          "sha256": "647289aa3f523cdcf5e8fa4232906f3dec218448b43383543c636a5244882682",
+          "crc32": "85671abd"
+        },
+        {
+          "name": "local-after-320-first.png",
+          "bytes": 68441,
+          "compressed_bytes": 66098,
+          "sha256": "d17057d78e7124cc8ebba23c5f3711ea798e410d6e823eaad7511fa470e9e0e3",
+          "crc32": "da3662f8"
+        },
+        {
+          "name": "local-after-320-middle.png",
+          "bytes": 58983,
+          "compressed_bytes": 55851,
+          "sha256": "604ca9d71d57f12475ad67e2ea94477a2382d2b2d7a7cd4db70cc331c9334c8c",
+          "crc32": "2fee81d1"
+        },
+        {
+          "name": "local-after-320.png",
+          "bytes": 68441,
+          "compressed_bytes": 66098,
+          "sha256": "d17057d78e7124cc8ebba23c5f3711ea798e410d6e823eaad7511fa470e9e0e3",
+          "crc32": "da3662f8"
+        },
+        {
+          "name": "local-after-390-end.png",
+          "bytes": 59788,
+          "compressed_bytes": 57166,
+          "sha256": "e0dbb7398f573fd2819b04b75f3ff34203939232cf2ee7b8c349dbae443eabba",
+          "crc32": "9c6e37de"
+        },
+        {
+          "name": "local-after-390-first.png",
+          "bytes": 88270,
+          "compressed_bytes": 85277,
+          "sha256": "15760fe131f0466738a1d384ff7bc302889cd07c394566559f99abfc3f43bde4",
+          "crc32": "bdfc2208"
+        },
+        {
+          "name": "local-after-390-middle.png",
+          "bytes": 62017,
+          "compressed_bytes": 57601,
+          "sha256": "667065fd56a74602ff790b2e8b413367a626fdfc2f7d05e413a1837461696e0b",
+          "crc32": "34291b4f"
+        },
+        {
+          "name": "local-after-390.png",
+          "bytes": 88270,
+          "compressed_bytes": 85277,
+          "sha256": "15760fe131f0466738a1d384ff7bc302889cd07c394566559f99abfc3f43bde4",
+          "crc32": "bdfc2208"
+        },
+        {
+          "name": "local-before-r37-1440.png",
+          "bytes": 213944,
+          "compressed_bytes": 209179,
+          "sha256": "b22003193b85752698cdba439495813584d74c53fd248ea925cdd820ed25ab32",
+          "crc32": "89218d49"
+        },
+        {
+          "name": "local-before-r37-320.png",
+          "bytes": 50241,
+          "compressed_bytes": 48457,
+          "sha256": "bc6b234441f288f4cee27323830c546c10007ea9eb00d63170f917c81665c69c",
+          "crc32": "65cda937"
+        },
+        {
+          "name": "local-before-r37-390.png",
+          "bytes": 82471,
+          "compressed_bytes": 79549,
+          "sha256": "30155b88241bf0ca5a761b366759f79ed5c7256a250142082f1ae0929fb22083",
+          "crc32": "4cc3ff72"
+        },
+        {
+          "name": "local-grid-1440.png",
+          "bytes": 210076,
+          "compressed_bytes": 205352,
+          "sha256": "350514ac8f9a15f2f0fe089ff9f9c118cb5ae9117d141e6b2743f327f20b7b16",
+          "crc32": "27efbaa8"
+        },
+        {
+          "name": "local-grid-320.png",
+          "bytes": 50344,
+          "compressed_bytes": 48559,
+          "sha256": "2c0856c08116dc220ebece1062ef82d1545b097f1a2c5e44e9837eeca9d746f7",
+          "crc32": "42ba47e0"
+        },
+        {
+          "name": "local-grid-390.png",
+          "bytes": 81564,
+          "compressed_bytes": 78761,
+          "sha256": "135e11ca477d784c5cd9ec15543b2efa0284baea10d649eb702ef3cc76f36c75",
+          "crc32": "b8cc2faa"
+        },
+        {
+          "name": "prod-after-dune-1440.png",
+          "bytes": 468495,
+          "compressed_bytes": 465807,
+          "sha256": "d9802494a23d71f31c06fb4bf6cae0c28cb392626e2d2f978f45072be832f2d5",
+          "crc32": "eccbefed"
+        },
+        {
+          "name": "prod-after-dune-320.png",
+          "bytes": 118961,
+          "compressed_bytes": 116706,
+          "sha256": "3f6ff6b62e43c09d0a77c10de35128acc5cfd278452d45c4cc4da74f537b1a73",
+          "crc32": "4d9a6184"
+        },
+        {
+          "name": "prod-after-dune-390.png",
+          "bytes": 168308,
+          "compressed_bytes": 165482,
+          "sha256": "6e6054c25afb524a02648fcce07d508b8d5eff598292869af94fe1c5c613b7b6",
+          "crc32": "1495125c"
+        },
+        {
+          "name": "prod-after-feed22-1440.png",
+          "bytes": 286873,
+          "compressed_bytes": 282812,
+          "sha256": "f3fcb0d04643559bb3c8f558ebd5a383d4256b81524c057d56e74d4b05e82697",
+          "crc32": "94b6781f"
+        },
+        {
+          "name": "prod-after-feed22-390.png",
+          "bytes": 60862,
+          "compressed_bytes": 57894,
+          "sha256": "ce38e1583a2a58144e396e25c4c006dd8b5a5432d742670149369f1cd7e84efc",
+          "crc32": "3fbebea2"
+        },
+        {
+          "name": "prod-before-r37-dune-1440-end.png",
+          "bytes": 337110,
+          "compressed_bytes": 332685,
+          "sha256": "6fe44f739bd617ca9a51697ad5993a471320b1301833f8dc97fc82582c9c2e33",
+          "crc32": "a1a639ab"
+        },
+        {
+          "name": "prod-before-r37-dune-1440-first.png",
+          "bytes": 485396,
+          "compressed_bytes": 482920,
+          "sha256": "259122011d27829449cb020c1fb07971e7d764863c09d17dbf3f09c8351633d5",
+          "crc32": "897b0e58"
+        },
+        {
+          "name": "prod-before-r37-dune-1440-middle.png",
+          "bytes": 359292,
+          "compressed_bytes": 355246,
+          "sha256": "96dc34a5a69de6dba57613f160b7c088a06dc5a8808692b0af8ead98e4279e37",
+          "crc32": "6facde02"
+        },
+        {
+          "name": "prod-before-r37-dune-390-end.png",
+          "bytes": 82184,
+          "compressed_bytes": 78148,
+          "sha256": "1ab9c8f31040460b208dc41d92d7d78b49a65ea3e283a396264a3a692793fcbc",
+          "crc32": "f121f684"
+        },
+        {
+          "name": "prod-before-r37-dune-390-first.png",
+          "bytes": 182409,
+          "compressed_bytes": 179990,
+          "sha256": "1fffdeeb56939866da3a61006c8d73bd0c0d0cee7a8abcae5ced76d3ff366316",
+          "crc32": "fc791349"
+        },
+        {
+          "name": "prod-before-r37-dune-390-middle.png",
+          "bytes": 96030,
+          "compressed_bytes": 92414,
+          "sha256": "6987dc83df07d8b0c22ec841f3b78b526ad9c8fea7a373dc61a4be0e08c78c59",
+          "crc32": "9255e5ca"
+        },
+        {
+          "name": "prod-grid-dune-1440.png",
+          "bytes": 477635,
+          "compressed_bytes": 475311,
+          "sha256": "b30c24c9a89801271afb32cb17e66e1198abcd6efe3c7b7b353046d4baeae383",
+          "crc32": "cf735d9b"
+        },
+        {
+          "name": "prod-grid-dune-320.png",
+          "bytes": 146437,
+          "compressed_bytes": 144147,
+          "sha256": "2e897f30f3b34f784d4ab8f42bfe14083b7bbf3814548fa1bcd5828595279466",
+          "crc32": "df8b13f6"
+        },
+        {
+          "name": "prod-grid-dune-390.png",
+          "bytes": 196538,
+          "compressed_bytes": 193599,
+          "sha256": "1ee84be97aed74ae4a93075b80fd78e2d53c68c3d9a5434ba7b0e35abd8fc57a",
+          "crc32": "7b267964"
+        },
+        {
+          "name": "UI_INDEX.json",
+          "bytes": 8882,
+          "compressed_bytes": 663,
+          "sha256": "e459961c7c291652a40c90ce9be313ac5db2b81ce67feca83c126b4eeff4c543",
+          "crc32": "ca6f838a"
+        }
+      ]
+    }
+  },
+  "identity": {
+    "image": "rssnews/web:3b0ad39-20261221-1051",
+    "image_id": "sha256:052cdf9d645e5d3d228f4719fcf152b6f22d88df8c7bb11199f9bc17c98f8076",
+    "container_id": "43ea1a9134f9767442910762e27b71675e4e2d84651a298a0571d9eb2e3f989b",
+    "ci_run": "50717166006",
+    "backup": "/srv/backups/full-20261221-105411",
+    "findings": 415,
+    "screenshots": 32,
+    "runtime_health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    }
+  },
+  "ledger": {
+    "baseline": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "after_cleanup": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "paid_delta": {
+      "jobs": 0,
+      "attempts": 0,
+      "tokens": 0
+    }
+  }
+}

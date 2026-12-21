@@ -237,8 +237,10 @@ class R40CorpusTests(SimpleTestCase):
             if env_binary
             else feed_parser_adapter._REPO_ROOT / "rust" / "target" / "release" / "feed_core"
         )
-        if not self.binary.exists() and os.environ.get("RSSNEWS_REQUIRE_RUST_BINARY") == "1":
-            self.fail("RSSNEWS_REQUIRE_RUST_BINARY=1 but the real feed_core binary is missing")
+        if not self.binary.exists():
+            if os.environ.get("RSSNEWS_REQUIRE_RUST_BINARY") == "1":
+                self.fail("RSSNEWS_REQUIRE_RUST_BINARY=1 but the real feed_core binary is missing")
+            self.skipTest("real feed_core binary not available")
 
     def _run(self, raw, expected_used, headers=None):
         env = {

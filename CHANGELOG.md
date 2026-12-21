@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.40.0 — Rust feed_core v2 严格契约、故障关闭与健康诊断（2026-12-21）
+
+### 主要变更
+
+- Rust `feed_core` 升级为 `newsblur.feed_core.v2` / `protocol_version=2`，覆盖 feed/entry 标题、链接、作者、日期、分类、媒体、enclosure、语言、rights 等消费者字段；RSS/Atom/RDF 映射对齐 feedparser 语义，包括 RSS guid 基址解析、media:credit、comments 链接过滤与日期 epoch。
+- Python adapter 增加严格 schema/type/stats 校验与完整语义比较（HTML DOM token、日期、作者/标签/媒体/链接、feed 元数据）；任何非法/截断/bozo/差异均回退 Python，Python 始终唯一写入者。
+- 故障关闭边界：输入/输出/gzip/条目/深度上限，DTD/实体/非 UTF-8 保守拒绝；独立进程组、有界 stdout/stderr、超时 kill+reap、最小环境、并发 semaphore=2、连续失败 cooldown。
+- 真实入库等价：两个隔离 PostgreSQL/Redis 种子运行真实 `FetchFeed` + `ProcessFeed`，3 篇故事、二次刷新幂等，JSON 除 mode/diagnostic 外一致。
+- Feed health 生产可见：allowlist、实际解析器、严格比较差异、入库结果、检查时间/age、schema/runtime 匹配、binary sha256 前缀；390/1440 与暗色/i18n 回归通过。
+- CI 新增强制真实 Rust artifact 的 `rust-integration` job；Django job 在无二进制时显式跳过 corpus 测试，集成 job 用 `RSSNEWS_REQUIRE_RUST_BINARY=1` 强制运行；Rust 1.89、SBOM 清单检查。
+- 备份 verifier 区分 manifest-vs-restore 与 live drift，PG/Redis/media 分门校验；live drift 仅 INFO，缺 manifest/dump/摘要或损坏仍失败。
+
+### 验证与限制
+
+- 最终 CI run **50774942410** 成功：Django **1272 tests in 150.237s OK**，Rust 8 unit + 13 security tests，adapter 44 tests，浏览器 R39 10 + R40 5 checks，静态合同 9 checks。
+- 12 corpus × 100 次基准：Python p50 1.739ms/p95 11.032，shadow 4.528/18.396，canary 4.103/18.790，offline rust_only 2.056/4.853，raw 1.633/2.764；0 errors/fallbacks；完整 canary 约 2.36× Python，决定 **SHADOW_ONLY**，未启用生产 canary。
+- 生产镜像 `rssnews/web:eb0e350-20261221-1756`，runtime `eb0e350d84538b7fad082ad27008a9839aaab1ad`；备份 `/srv/backups/full-20261221-175909`（23M，PG/Redis/media gates PASS）；health live/ready/worker/ai 200；15 分钟观察 30/30 健康。
+- 生产 fresh refresh feeds 1/21/22 全部 shadow、Python 写入、ingest ok；feed 22 零差异，feed 1/21 因 feedparser 元数据/HTML sanitizer 差异严格回退。
+- 已知限制：R40-005 生产 canary 未启用；R40-006 物理 200% zoom 与任意用户复杂表未覆盖；R40-009 CDN 缓存旧 `staticfiles.json`（页面加载新 bundle）；gzip/JSON/非 UTF-8 保守回退 Python。
+
 ## v0.39.0 — 表格语义、缓存全文代次、HelloGithub 清洗与 Rust feed core（2026-12-21）
 
 ### 主要变更

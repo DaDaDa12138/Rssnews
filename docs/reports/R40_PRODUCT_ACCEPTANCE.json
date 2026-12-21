@@ -1,0 +1,234 @@
+{
+  "round": "R40",
+  "version": "0.40.0",
+  "evaluated_at_utc": "2026-12-21T10:22:00Z",
+  "runtime_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+  "baseline_version": "0.39.0",
+  "baseline_runtime_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+  "overall_status": "PARTIAL",
+  "overall_reason": "Rust v2 contract, fail-closed bounds, real replay, mandatory CI integration, backup verifier and production shadow diagnostics are implemented and deployed. Production canary is not enabled by the SHADOW_ONLY benchmark decision; physical 200% zoom/arbitrary complex tables remain unverified; CDN serves a stale staticfiles.json manifest while the page loads the new hashed bundle.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production/public evidence",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_NEEDED": "no relevant change/natural condition",
+    "NOT_VERIFIED": "not tested",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "BLOCKED_BUDGET": "budget blocked",
+    "FAIL": "failed",
+    "ROLLED_BACK": "rolled back"
+  },
+  "gates": [
+    {
+      "id": "RUST-CONTRACT",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "isolated+local",
+      "data_kind": "fixture+replay",
+      "time": "2026-12-21T10:00Z",
+      "route": "rust/feed_core v2 + utils/feed_parser_adapter.py",
+      "action": "Run 35 R40 adapter tests and real FetchFeed/ProcessFeed replay against two isolated PostgreSQL/Redis seeds",
+      "expected": "Versioned v2 DTO; strict schema/type/stats and full semantic comparison; any mismatch/bozo/truncation falls back to Python; Python is single writer; real ingest output equivalent.",
+      "actual": "8 unit + 13 security Rust tests; 35 R40 adapter tests; two isolated replays equal excluding mode/diagnostic: 3 stories, hashes 1:349e71/1:f2a299/1:742f61, second refresh same=3/new=0, rust diagnostic used=rust_canary fallback=false mismatches=[].",
+      "evidence": [
+        "r40-evidence/logs/replay-equivalence.json",
+        "r40-evidence/logs/local-full-tests.txt"
+      ],
+      "qualifier": "Gzip and JSON remain conservative Python fallback; production canary not enabled."
+    },
+    {
+      "id": "RUST-BOUND",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "local",
+      "data_kind": "adversarial fixtures",
+      "time": "2026-12-21T10:00Z",
+      "route": "rust/feed_core + adapter subprocess containment",
+      "action": "Mutation/limit/adversarial tests: DTD/entities, malformed XML, JSON, empty, 501 entries, gzip, non-UTF8, output/stderr caps, timeout, process-group kill+reap, cooldown, busy semaphore, minimal environment",
+      "expected": "Fail closed with typed error; bounded input/output/gzip/entries/depth/time; kill and reap; no shell; minimal env; concurrent calls bounded; failures cool down.",
+      "actual": "All adversarial tests pass; invalid payloads fall back to Python; timeout kills process group and reaps; output and stderr bounded; busy/cooldown paths tested; child environment contains only minimal variables.",
+      "evidence": [
+        "r40-evidence/logs/local-full-tests.txt",
+        "apps/rss_feeds/tests_r40.py"
+      ],
+      "qualifier": "Gzip input is accepted by Rust but feedparser marks bozo, so parity path conservatively falls back."
+    },
+    {
+      "id": "RUST-CI",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "environment": "CI",
+      "data_kind": "real artifact",
+      "time": "2026-12-21T09:45Z",
+      "route": "GitHub Actions run 50774942410",
+      "action": "Rust 1.89 build, fmt/clippy/test/audit/license/SBOM; mandatory rust-integration job with real feed_core binary; Django suite; browser R39/R40 behavior",
+      "expected": "Real Rust artifact delivered to Python adapter; mandatory integration does not silently skip; full suite passes.",
+      "actual": "Run 50774942410 success: Compose, Rust, Django (1272 tests), Browser (R39 10 + R40 5 checks), Deploy, Rust adapter integration all pass; rust-integration sets RSSNEWS_REQUIRE_RUST_BINARY=1 and runs tests_r39/tests_r40.",
+      "evidence": [
+        "r40-evidence/logs/ci-runs.txt",
+        ".github/workflows/ci.yml"
+      ],
+      "qualifier": "Django job without a binary explicitly skips corpus tests; mandatory integration job prevents that path from masking a missing artifact."
+    },
+    {
+      "id": "RUST-PERF",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local",
+      "data_kind": "12 real-shaped corpus fixtures",
+      "time": "2026-12-21T10:05Z",
+      "route": "deploy/ops/bench-feed-parser.py",
+      "action": "12 corpora x 100 iterations, fresh worker, python/shadow/rust_canary/rust_only/raw; measure wall p50/p95, parent+child CPU/RSS, actual used, errors/fallback",
+      "expected": "Compare full stack and raw separately; make an explicit promotion decision; do not write diagnostic cache during benchmark.",
+      "actual": "python p50 1.739ms/p95 11.032; shadow 4.528/18.396; canary 4.103/18.790; rust_only 2.056/4.853; raw 1.633/2.764; 0 errors/fallbacks; full canary ~2.36x Python p50; decision SHADOW_ONLY.",
+      "evidence": [
+        "r40-evidence/logs/bench-rust.json",
+        "r40-evidence/logs/bench-summary.txt"
+      ],
+      "qualifier": "Offline rust_only is a candidate measurement, not a production mode."
+    },
+    {
+      "id": "RUST-PROD",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real_public",
+      "time": "2026-12-21T10:18Z",
+      "route": "newsblur.uhi.site feeds 1/21/22",
+      "action": "Fresh natural refresh on final runtime eb0e350; inspect parser cache, health UI and 15-minute observation",
+      "expected": "Final runtime is Python/shadow unless P0 and fresh shadow justify a single low-risk canary; actual used/fallback visible; no paid AI calls.",
+      "actual": "All 3 feeds mode=shadow, used=python, rust_ok=true, source=refresh, ingest ok; feed 22 zero mismatches, feeds 1/21 strict mismatches; 30/30 health samples 200; binary sha 4587c20c...; no canary enabled.",
+      "evidence": [
+        "r40-evidence/logs/prod-parser-cache.json",
+        "r40-evidence/logs/prod-refresh.log",
+        "r40-evidence/logs/prod-observe-summary.json"
+      ],
+      "qualifier": "Production canary not enabled; SHADOW_ONLY is the documented performance decision (R40-005)."
+    },
+    {
+      "id": "FEED-UX",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T10:12Z",
+      "route": "Feed health modal",
+      "action": "Production 1440/390 screenshots for Ars Technica (mismatches) and HelloGithub (zero mismatches); local dark/i18n/overflow browser checks",
+      "expected": "Actual parser, allowlist, strict parity/fallback, ingest, checked_at/age/source, schema/runtime, binary hash prefix visible; no raw exception/secret; 390 no horizontal overflow; dark readable.",
+      "actual": "Production health shows 影子对比 · Rust 解析成功；Python 写入 · 入库成功 and mismatch list/identity/ingest; 6 production screenshots; local R40 browser 5 checks pass including dark/i18n/390; R39 10 checks pass.",
+      "evidence": [
+        "r40-evidence/UI_INDEX.json",
+        "r40-evidence/screenshots/prod-health-1440.png",
+        "r40-evidence/screenshots/prod-health-hellogithub-390.png",
+        "r40-evidence/logs/local-browser-r40.txt"
+      ],
+      "qualifier": "Production screenshots captured with probe account; account removed after capture."
+    },
+    {
+      "id": "TABLE-SEM",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local",
+      "data_kind": "fixture",
+      "time": "2026-12-21T10:05Z",
+      "route": "R39 complex table fixture 1:d974dc",
+      "action": "Regression: 6 tables, rowspan/colspan/multi-level headers, headerless/nested tables, 1440/390/320",
+      "expected": "No regression in table labels, stacking, nested handling, page width.",
+      "actual": "R39 local measurements preserved: 6 tables, 2 stacked at 1440, 4 at 390/320; nested inner table never stacked; headerless no invented labels; labels Name/Status/Owner/Metric A-E, Person/Name, Person/Role, Metrics/Score, Metrics/Rank; no page overflow.",
+      "evidence": [
+        "r39-evidence/logs/local-table-semantics.json",
+        "r39-evidence/screenshots/"
+      ],
+      "qualifier": "R40 final runtime did not repeat a production multi-level table sample; physical 200% zoom remains unverified (R40-006)."
+    },
+    {
+      "id": "GRID-REAL",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local+production-history",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T10:05Z",
+      "route": "R39 production 22:7af99e + R40 local R39 browser checks",
+      "action": "Regression on grid width/image/table stacking; R40 final runtime health UI does not alter grid reader",
+      "expected": "390/1440 no horizontal page overflow; image scales to content width; tables stack only when needed.",
+      "actual": "R39 production final measurements (390 body/content 390/322, 1440 1440/450, simple table 0 stacked, image naturalWidth 2204) carried forward; R39 browser behavior 10 checks pass on final build; R40 final runtime grid not re-measured in production.",
+      "evidence": [
+        "r39-evidence/logs/prod-table-semantics.json",
+        "r39-evidence/screenshots/prod-final-hello-390.png",
+        "r40-evidence/logs/local-browser-r39.txt"
+      ],
+      "qualifier": "Production grid measurement is from R39 runtime; R40 changes are parser/health only, but final-runtime production re-measurement is not present."
+    },
+    {
+      "id": "CACHE-RACE",
+      "priority": "P1",
+      "status": "PASS_LOCAL",
+      "environment": "local+production-history",
+      "data_kind": "fixture+real_public",
+      "time": "2026-12-21T10:05Z",
+      "route": "R39 cached fulltext lifecycle",
+      "action": "Regression: A→B→A cached-only lifecycle; no permanent Loading; R40 parser diagnostics do not change fulltext cache",
+      "expected": "Cached-only requests 200, final content A, no abort/loading trap; parser cache does not rewrite stored fulltext.",
+      "actual": "R39 production A→B→A two original_text?cached_only=1 requests both 200, no abort, final content A; R39 browser 10 checks pass on final build; R40 parser diagnostics only attach to feed cache.",
+      "evidence": [
+        "r39-evidence/logs/prod-cache-lifecycle.json",
+        "r40-evidence/logs/local-browser-r39.txt"
+      ],
+      "qualifier": "Production lifecycle evidence is from R39 runtime; no new R40 production cache race sample."
+    },
+    {
+      "id": "BACKUP-RESTORE",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real backup",
+      "time": "2026-12-21T10:00Z",
+      "route": "/srv/backups/full-20261221-175909",
+      "action": "Pre-deploy full backup; verify manifest vs scratch restore; PG/Redis/media separate gates; live drift informational",
+      "expected": "Manifest counts/digests match restore; PG/Redis/media each pass; corruption/missing fails; live drift after backup not a false failure.",
+      "actual": "Backup 23M, 61 tables, Redis 3290/99, media 6651; SHA256SUMS all OK; restore counts/digests match; gates postgres=PASS redis=PASS media=PASS; verifier tested on R39 backup with live drift INFO only.",
+      "evidence": [
+        "r40-evidence/logs/prod-deploy-final.log",
+        "deploy/ops/verify-backup.sh",
+        "deploy/ops/backup-all.sh"
+      ],
+      "qualifier": "Final backup was taken before deploy; post-deploy live counts may drift and are informational by design."
+    },
+    {
+      "id": "RELEASE-OPS",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production+GitHub",
+      "data_kind": "real release",
+      "time": "2026-12-21T10:20Z",
+      "route": "v0.40.0 / image eb0e350-20261221-1756",
+      "action": "Final image deploy, health, CI, tag/release, evidence archive",
+      "expected": "Runtime commit == tag target; CI success; health 200; backup; docs/evidence; rollback recorded.",
+      "actual": "Runtime eb0e350, image 98c50823..., app 0.40.0, health live/ready/worker/ai 200, CI 50774942410 success; tag v0.40.0 peels to eb0e350; release published 2026-12-21T10:18:54Z; rollback previous image 08a3d08-1746 + backup 175909.",
+      "evidence": [
+        "r40-evidence/logs/prod-runtime.txt",
+        "r40-evidence/logs/ci-runs.txt",
+        "docs/reports/R40_SUMMARY.json"
+      ],
+      "qualifier": "Docs archive commit is the final delivery commit; runtime remains eb0e350."
+    },
+    {
+      "id": "ROADMAP",
+      "priority": "P2",
+      "status": "PASS_LOCAL",
+      "environment": "docs",
+      "data_kind": "documentation",
+      "time": "2026-12-21T10:20Z",
+      "route": "docs/ROADMAP.md, docs/DECISIONS.md",
+      "action": "Record R40 ADRs D55–D59, roadmap checkboxes and limitations",
+      "expected": "R40 work reflected without overclaiming Rust-only production or canary.",
+      "actual": "R40 roadmap and ADRs added; limitations R40-005/006/009 recorded; README/CHANGELOG updated.",
+      "evidence": [
+        "docs/ROADMAP.md",
+        "docs/DECISIONS.md",
+        "docs/reports/R40_FINDINGS.json"
+      ],
+      "qualifier": "Open findings remain visible."
+    }
+  ]
+}

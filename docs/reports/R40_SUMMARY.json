@@ -1,0 +1,250 @@
+{
+  "round": "R40",
+  "version": "0.40.0",
+  "generated_at_utc": "2026-12-21T10:20:00Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+  "runtime_tree": "d2f5b233bc6ffd3bbf19246984c8aff076adcdb5",
+  "baseline": {
+    "version": "0.39.0",
+    "runtime_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+    "findings_count": 423,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "release": {
+    "tag": "v0.40.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.40.0",
+    "published_at_utc": "2026-12-21T10:18:54Z",
+    "target_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+    "remote_tag_sha": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+    "name": "v0.40.0 — Rust feed_core v2 严格契约与故障关闭"
+  },
+  "image": {
+    "ref": "rssnews/web:eb0e350-20261221-1756",
+    "image_id": "sha256:98c50823d2fee6cff22685abc83871f02f686ce56a7bbb800088133f1e62651e",
+    "staticfiles_manifest_sha256": "13ec50345f9ab6418a41499a285acd742b95d7c7f3c32b54f48cc54095a8cca4",
+    "build_source": "docker buildx / local image build from runtime commit",
+    "note": "CI run 50774942410 passed Rust, deploy, Django, compose, browser and mandatory Rust adapter integration jobs"
+  },
+  "ci": {
+    "run": "50774942410",
+    "status": "success",
+    "head_sha": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+    "django_tests": 1272,
+    "django_seconds": 150.237,
+    "rust_tests": 21,
+    "adapter_tests": 44,
+    "browser_behavior_checks": 15,
+    "browser_static_checks": 9,
+    "mandatory_rust_integration": "PASS"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261221-175909",
+    "size": "23M",
+    "restore": "PASS_CONTENT_DIGEST",
+    "postgres_tables": 61,
+    "redis_keys_total": 3290,
+    "rs_keys": 99,
+    "media_entries": 6651,
+    "sha256sums": "all OK",
+    "gates": "postgres=PASS redis=PASS media=PASS",
+    "live_row_drift_note": "none at verification; manifest counts matched restore"
+  },
+  "deploy": {
+    "image": "rssnews/web:eb0e350-20261221-1756",
+    "previous": "rssnews/web:08a3d08-20261221-1746",
+    "migrations": [],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "app_version": "0.40.0",
+    "container_id": "8a06a859bbb67af87e3177dfeb56bcd7653344a3f4c949ef052b5ae422d6963c",
+    "state_phase": "succeeded",
+    "deploy_stamp": "20261221-175909",
+    "binary_sha256": "4587c20c8d905a460e50cf6233b13128de5de962b7025847ed6b8385b31e71a9"
+  },
+  "rust": {
+    "schema": "newsblur.feed_core.v2",
+    "protocol_version": 2,
+    "binary_sha256": "4587c20c8d905a460e50cf6233b13128de5de962b7025847ed6b8385b31e71a9",
+    "toolchain": "1.89 (CI/Docker); local cargo 1.100.1",
+    "tests": {
+      "unit": 8,
+      "security": 13,
+      "adapter_r40": 35,
+      "adapter_r39_r40": 44,
+      "corpus": 12
+    },
+    "contract": {
+      "status": "VERIFIED_CLOSED",
+      "comparator": "strict schema/type/stats + HTML DOM token + date/author/tag/media/enclosure/link/feed metadata",
+      "fail_closed": "invalid/truncated/bozo/mismatch -> Python fallback; Python single writer",
+      "gzip_json_encoding": "conservative Python fallback"
+    },
+    "replay": {
+      "equal_excluding_mode_and_diagnostic": true,
+      "stories": 3,
+      "story_hashes": [
+        "1:349e71",
+        "1:f2a299",
+        "1:742f61"
+      ],
+      "second_refresh": "same=3/new=0",
+      "rust_diagnostic": "used=rust_canary fallback=false mismatches=[]",
+      "fixture_sha256": "06c6fb4d8b0c7c4e0b21aae1a8f252ff53d91dacd21f3ab01b2d57329973de86",
+      "evidence": "r40-evidence/logs/replay-equivalence.json"
+    },
+    "benchmark": {
+      "corpora": 12,
+      "iterations_per_corpus": 100,
+      "samples_per_mode": 1200,
+      "errors": 0,
+      "fallbacks": 0,
+      "modes": {
+        "python": {
+          "p50_ms": 1.739,
+          "p95_ms": 11.032,
+          "cpu_ms_per_parse": 3.1593,
+          "parent_peak_rss_kb": 40532
+        },
+        "shadow": {
+          "p50_ms": 4.528,
+          "p95_ms": 18.396,
+          "cpu_ms_per_parse": 6.4524,
+          "parent_peak_rss_kb": 40940
+        },
+        "rust_canary": {
+          "p50_ms": 4.103,
+          "p95_ms": 18.79,
+          "cpu_ms_per_parse": 6.3016,
+          "parent_peak_rss_kb": 41016,
+          "child_peak_rss_kb": 41016
+        },
+        "rust_only": {
+          "p50_ms": 2.056,
+          "p95_ms": 4.853,
+          "cpu_ms_per_parse": 2.4019,
+          "parent_peak_rss_kb": 40320
+        },
+        "raw": {
+          "p50_ms": 1.633,
+          "p95_ms": 2.764,
+          "cpu_ms_per_parse": 1.5808,
+          "parent_peak_rss_kb": 28192,
+          "child_peak_rss_kb": 28192
+        }
+      },
+      "decision": "SHADOW_ONLY",
+      "decision_reason": "full adapter canary p50 is ~2.36x Python; offline rust_only is ~1.18x Python; no promotion to production canary"
+    },
+    "production": {
+      "mode": "shadow",
+      "allowlist": [
+        1,
+        21,
+        22
+      ],
+      "actual_parser": "python",
+      "fresh_refresh_at_utc": "2026-12-21T10:01:20Z",
+      "feeds": {
+        "1": {
+          "entries": 20,
+          "used": "python",
+          "rust_ok": true,
+          "mismatches": "content/feed metadata",
+          "ingest": "same=20"
+        },
+        "21": {
+          "entries": 35,
+          "used": "python",
+          "rust_ok": true,
+          "mismatches": "summary.value sanitizer",
+          "ingest": "new=2 same=33"
+        },
+        "22": {
+          "entries": 20,
+          "used": "python",
+          "rust_ok": true,
+          "mismatches": [],
+          "ingest": "same=20"
+        }
+      }
+    }
+  },
+  "health_ui": {
+    "status": "PASS_REAL",
+    "fields": [
+      "allowlist",
+      "actual_parser",
+      "strict_parity/fallback",
+      "ingest",
+      "checked_at/age",
+      "schema/runtime match",
+      "binary_sha256 prefix"
+    ],
+    "screenshots": 6,
+    "production_viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "local_browser_checks": {
+      "r40": 5,
+      "r39": 10
+    },
+    "evidence": [
+      "r40-evidence/UI_INDEX.json",
+      "r40-evidence/screenshots/"
+    ]
+  },
+  "observation": {
+    "samples": 30,
+    "health_ok": 30,
+    "start_utc": "2026-12-21T10:01:50Z",
+    "end_utc": "2026-12-21T10:18:04Z",
+    "max_cpu_percent": {
+      "web": 30.21,
+      "postgres": 70.54,
+      "redis": 19.0
+    },
+    "max_mem_mib": {
+      "web": 356.2,
+      "postgres": 409.3,
+      "redis": 18.86
+    },
+    "all_health_200": true
+  },
+  "cleanup": {
+    "probe_account": "r40probe deleted",
+    "users": 2,
+    "feeds": 45,
+    "stories": 5433,
+    "subscriptions": 38,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "findings": {
+    "total": 432,
+    "r39_preserved": 423,
+    "r40_added": 9,
+    "open": [
+      "R40-005",
+      "R40-006",
+      "R40-009"
+    ],
+    "partial": [
+      "R40-005",
+      "R40-006"
+    ]
+  },
+  "known_limits": [
+    "production canary not enabled; shadow only (R40-005)",
+    "physical 200% zoom and arbitrary user complex tables not verified (R40-006)",
+    "CDN caches /static/staticfiles.json for 7 days (R40-009); page loads new hashed bundle"
+  ]
+}

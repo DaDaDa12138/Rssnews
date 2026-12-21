@@ -270,5 +270,6 @@
 - [x] R39 表格/缓存回归：语义表头、嵌套跳过、A→B→A、RSS/全文切换
 - [x] 备份 verifier manifest vs restore、live drift 提示、PG/Redis/media 分 gate；损坏仍 fail
 - [x] R40 八项交付物、CI、生产 shadow fresh refresh、15 分钟观察与 tag v0.40.0
-- [ ] 真实 200% 物理缩放、用户原文复杂表、生产 canary（R40-004/005/006）
-- [ ] 备份脚本 live row-count 假失败（R40-007 记录为已关闭：改为 INFO）
+- [ ] 真实 200% 物理缩放、用户原文复杂表、生产 canary（R40-005/006；R40-004 已由 SHADOW_ONLY 决策关闭）
+- [x] 备份脚本 live row-count 假失败（R40-007 已关闭：改为 INFO）
+- [ ] CDN `/static/staticfiles.json` 7 天缓存旧 manifest（R40-009 P2）

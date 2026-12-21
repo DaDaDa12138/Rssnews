@@ -5,7 +5,7 @@
 //! returns a small, typed JSON document that the Python adapter can turn into
 //! a feedparser-compatible object.
 
-use feed_rs::model::{Entry, Feed, Link, MediaObject, Text};
+use feed_rs::model::{Entry, Feed, Link, LinkTarget, MediaObject, Text};
 use flate2::read::GzDecoder;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -606,12 +606,16 @@ fn map_feed(
     scan: &XmlScan,
     base_url: Option<&str>,
 ) -> CompatFeed {
-    let links: Vec<CompatLink> = feed.links.iter().map(map_link).collect();
-    let link = feed
+    let visible_links: Vec<&Link> = feed
         .links
         .iter()
+        .filter(|link| !is_comment_link(link))
+        .collect();
+    let links: Vec<CompatLink> = visible_links.iter().map(|link| map_link(link)).collect();
+    let link = visible_links
+        .iter()
         .find(|l| l.rel.as_deref() == Some("alternate"))
-        .or_else(|| feed.links.first())
+        .or_else(|| visible_links.first())
         .map(|l| l.href.clone());
     let authors: Vec<CompatPerson> = feed.authors.iter().map(map_person).collect();
     let author = authors.first().map(|p| person_author(p, feed_type));
@@ -666,17 +670,27 @@ fn map_entry(
     rss_guid: Option<&RssGuid>,
     base_url: Option<&str>,
 ) -> CompatEntry {
-    let links: Vec<CompatLink> = entry.links.iter().map(map_link).collect();
-    let link = entry
+    let visible_links: Vec<&Link> = entry
         .links
         .iter()
+        .filter(|link| !is_comment_link(link))
+        .collect();
+    let links: Vec<CompatLink> = visible_links.iter().map(|link| map_link(link)).collect();
+    let link = visible_links
+        .iter()
         .find(|l| l.rel.as_deref() == Some("alternate"))
-        .or_else(|| entry.links.first())
+        .or_else(|| visible_links.first())
         .map(|l| l.href.clone());
     let authors: Vec<CompatPerson> = entry.authors.iter().map(map_person).collect();
     let author = authors.last().map(|p| person_author(p, feed_type));
     let contributors: Vec<CompatPerson> = entry.contributors.iter().map(map_person).collect();
-    let credit = contributors.first().map(|p| person_author(p, feed_type));
+    let credit = entry
+        .media
+        .iter()
+        .flat_map(|media| media.credits.iter())
+        .map(|credit| credit.entity.clone())
+        .next()
+        .or_else(|| contributors.first().map(|p| person_author(p, feed_type)));
     let content = entry
         .content
         .as_ref()
@@ -758,6 +772,13 @@ fn resolve_url(base: &str, value: &str) -> String {
         return joined.to_string();
     }
     value.to_string()
+}
+
+fn is_comment_link(link: &Link) -> bool {
+    matches!(
+        link.target,
+        Some(LinkTarget::Comments | LinkTarget::CommentsFeed)
+    )
 }
 
 fn map_link(link: &Link) -> CompatLink {

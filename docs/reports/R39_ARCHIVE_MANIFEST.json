@@ -7,7 +7,7 @@
   "baseline_commit": "a14cc00fc04ace9c60caaaa9cb8792be90fde1c9",
   "baseline_runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
   "previous_runtime_commit": "aa95a96",
-  "docs_commit": "f23c02308f212111ffb6cca1ef4a7a23e7ac8239",
+  "docs_commit": "6552fa35de07e31dc6285f0f851c20f1d7a6ce6e",
   "docs_commit_role": "commit containing the 7 outer deliverables and docs; manifest is a follow-up commit",
   "release": {
     "tag": "v0.39.0",
@@ -26,8 +26,8 @@
     },
     {
       "path": "docs/reports/R39_PRODUCT_ACCEPTANCE.json",
-      "bytes": 12330,
-      "sha256": "09eca1af677a0fac526ce728b8eab88776b365acbbe83343a2e0e70ad7ba191c",
+      "bytes": 12448,
+      "sha256": "8d93eaf6cd716f66a90068da40b034a74e01b4edba8d4775faca7879dbe253d7",
       "role": "10 R39 gates with evidence, production/local results, qualifiers"
     },
     {
@@ -38,8 +38,8 @@
     },
     {
       "path": "docs/reports/R39_EVIDENCE.zip",
-      "bytes": 222276,
-      "sha256": "bf690e2d03d4e08c7901d53aff2e6c0cac95e44cc310678ab15dce731b5810cc",
+      "bytes": 222269,
+      "sha256": "2a60cbf7c4e6908f1b86977de9adfd1dd26561ef8d9cad9f76921799803d211b",
       "role": "sanitized evidence pack: docs, logs, code diff, release identity"
     },
     {
@@ -69,8 +69,8 @@
   "zips": {
     "evidence": {
       "path": "docs/reports/R39_EVIDENCE.zip",
-      "bytes": 222276,
-      "sha256": "bf690e2d03d4e08c7901d53aff2e6c0cac95e44cc310678ab15dce731b5810cc",
+      "bytes": 222269,
+      "sha256": "2a60cbf7c4e6908f1b86977de9adfd1dd26561ef8d9cad9f76921799803d211b",
       "entries": 30,
       "bad_member": null,
       "members": [
@@ -83,10 +83,10 @@
         },
         {
           "name": "R39_PRODUCT_ACCEPTANCE.json",
-          "bytes": 12330,
-          "compressed_bytes": 4372,
-          "sha256": "09eca1af677a0fac526ce728b8eab88776b365acbbe83343a2e0e70ad7ba191c",
-          "crc32": "6588ff31"
+          "bytes": 12448,
+          "compressed_bytes": 4365,
+          "sha256": "8d93eaf6cd716f66a90068da40b034a74e01b4edba8d4775faca7879dbe253d7",
+          "crc32": "9de1c357"
         },
         {
           "name": "R39_SUMMARY.json",

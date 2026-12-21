@@ -51,3 +51,11 @@ originals
 # Rust build output is built inside its own stage; never copy host target/.
 rust/target
 **/target
+
+# Non-runtime reports, test artifacts and round evidence: they are not needed in
+# the application image and made cold build contexts needlessly large.
+docs
+tests
+r*-evidence
+r*-replay
+*.zip

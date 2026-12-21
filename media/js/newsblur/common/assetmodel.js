@@ -96,6 +96,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         // unrelated reader action. Three in flight is enough for the visible
         // list; the rest wait their turn instead of opening an unbounded queue.
         this.ajax['fulltext'] = $.manageAjax.create('fulltext', { queue: true, maxRequests: 3 });
+        this._original_text_requests = {};
         this.ajax['interactions'] = $.manageAjax.create('interactions', { queue: 'clear', abortOld: true });
         this.ajax['dashboard'] = $.manageAjax.create('dashboard', { queue: false });
         $.ajaxSettings.traditional = true;
@@ -1733,39 +1734,78 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request(NEWSBLUR.URLs['profile-delete-all-sites'], {}, callback, error_callback);
     },
 
+    _original_text_request_state: function (story_hash) {
+        this._original_text_requests = this._original_text_requests || {};
+        if (!this._original_text_requests[story_hash]) {
+            this._original_text_requests[story_hash] = {
+                seq: 0, latest_force: 0, pending_force: 0, applied: 0
+            };
+        }
+        return this._original_text_requests[story_hash];
+    },
+
     fetch_original_text: function (story_hash, callback, error_callback, options) {
+        var self = this;
         var story = this.get_story(story_hash);
+        var status = this._original_text_request_state(story_hash);
+        var request_id = ++status.seq;
+        var is_force = !!(options && options.force);
         var params = { story_hash: story_hash };
         // Existing callers omit options: they keep the cached full text. The reader's
         // explicit refresh passes {force: true} to ask the server to fetch again.
-        if (options && options.force) params['force'] = 1;
+        if (is_force) params['force'] = 1;
         if (options && options.cached_only) params['cached_only'] = 1;
+        if (is_force) {
+            status.latest_force = request_id;
+            status.pending_force = request_id;
+        }
+        var accept_response = function () {
+            if (!story) return false;
+            if (is_force) {
+                return request_id >= status.latest_force;
+            }
+            // A cached-only read is never allowed to overwrite an in-flight or
+            // newer explicit refresh, nor any response already applied after it.
+            if (status.pending_force) return false;
+            if (request_id < status.latest_force) return false;
+            return request_id > status.applied;
+        };
         this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
-            if (!story) return callback(data);
-            var original_meta = data.original_text_meta || {};
-            if (data.original_text) {
-                story.set('original_text', data.original_text);
-                var cached_quality = original_meta.status === 'saved' ?
-                    (original_meta.candidate || original_meta.existing || {}) :
-                    (original_meta.existing || original_meta.candidate || {});
-                story.set('cached_fulltext', {
-                    available: true,
-                    status: original_meta.status || 'saved',
-                    reason: original_meta.reason || '',
-                    fetched_at: original_meta.fetched_at || '',
-                    quality: cached_quality
-                });
+            if (accept_response()) {
+                if (is_force && status.pending_force === request_id) {
+                    status.pending_force = 0;
+                }
+                status.applied = request_id;
+                var original_meta = data.original_text_meta || {};
+                if (data.original_text) {
+                    story.set('original_text', data.original_text);
+                    var cached_quality = original_meta.status === 'saved' ?
+                        (original_meta.candidate || original_meta.existing || {}) :
+                        (original_meta.existing || original_meta.candidate || {});
+                    story.set('cached_fulltext', {
+                        available: true,
+                        status: original_meta.status || 'saved',
+                        reason: original_meta.reason || '',
+                        fetched_at: original_meta.fetched_at || '',
+                        quality: cached_quality
+                    });
+                }
+                story.set('original_text_meta', original_meta);
+                if (data.image_urls) story.set('image_urls', data.image_urls);
+                if (data.secure_image_urls) story.set('secure_image_urls', data.secure_image_urls);
+                if (data.feed_route && data.feed_route.mode) {
+                    story.set('feed_route', data.feed_route);
+                    var feed = story.feed();
+                    if (feed) feed.set('network_route', data.feed_route);
+                }
             }
-            story.set('original_text_meta', original_meta);
-            if (data.image_urls) story.set('image_urls', data.image_urls);
-            if (data.secure_image_urls) story.set('secure_image_urls', data.secure_image_urls);
-            if (data.feed_route && data.feed_route.mode) {
-                story.set('feed_route', data.feed_route);
-                var feed = story.feed();
-                if (feed) feed.set('network_route', data.feed_route);
+            if (callback) callback(data);
+        }, function () {
+            if (is_force && status.pending_force === request_id) {
+                status.pending_force = 0;
             }
-            callback(data);
-        }, error_callback, {
+            if (error_callback) error_callback.apply(this, arguments);
+        }, {
             request_type: 'GET',
             ajax_group: 'fulltext'
         });

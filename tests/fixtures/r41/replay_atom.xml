@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="zh-CN">
+  <title>R41 Atom 中文</title><id>https://example.com/r41/atom</id><updated>2026-12-21T08:00:00Z</updated>
+  <link href="https://example.com/r41/atom"/><author><name>Atom 作者</name></author>
+  <entry><id>atom-guid-1</id><title>Atom 第一条</title><link href="https://example.com/r41/atom/1"/><updated>2026-12-21T08:00:00Z</updated><published>2026-12-20T08:00:00Z</published><author><name>作者丁</name></author><category term="中文"/><summary>Atom 摘要</summary><content type="html">&lt;p&gt;Atom 正文 &amp; 中文&lt;/p&gt;</content></entry>
+  <entry><id>atom-guid-2</id><title>Atom 第二条</title><link href="https://example.com/r41/atom/2"/><updated>2026-12-19T08:00:00Z</updated><published>2026-12-19T08:00:00Z</published><author><name>作者戊</name></author><summary>第二条摘要</summary><content type="html">&lt;p&gt;第二条正文&lt;/p&gt;</content></entry>
+</feed>

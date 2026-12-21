@@ -193,6 +193,7 @@ struct XmlScan {
     max_depth: usize,
     rss_enclosures: Vec<Vec<CompatEnclosure>>,
     rss_guids: Vec<Option<RssGuid>>,
+    rss_media_mediums: Vec<Vec<Option<String>>>,
     entry_count: usize,
 }
 
@@ -380,6 +381,22 @@ fn ensure_supported_encoding(bytes: &[u8]) -> Result<(), ParseError> {
 /// A real XML event preflight. It rejects DTDs, unknown entities, excessive
 /// nesting and malformed markup before feed-rs sees the document. It also
 /// collects RSS `<enclosure>` attributes because feed-rs folds them into media.
+fn media_content_element(e: &quick_xml::events::BytesStart<'_>) -> bool {
+    let raw = e.name();
+    let raw = raw.as_ref();
+    raw.ends_with(":content")
+        && e.attributes()
+            .flatten()
+            .any(|a| local_name(a.key.as_ref()) == "url")
+}
+
+fn media_medium(e: &quick_xml::events::BytesStart<'_>) -> Option<String> {
+    e.attributes()
+        .flatten()
+        .find(|a| local_name(a.key.as_ref()) == "medium")
+        .map(|a| a.value.to_string().trim().to_string())
+}
+
 fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlScan, ParseError> {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(false);
@@ -436,6 +453,7 @@ fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlS
                 {
                     scan.rss_enclosures.push(Vec::new());
                     scan.rss_guids.push(None);
+                    scan.rss_media_mediums.push(Vec::new());
                     item_index = Some(scan.rss_enclosures.len() - 1);
                 }
                 if root.as_deref() == Some("rss")
@@ -447,6 +465,17 @@ fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlS
                     && let Some(list) = scan.rss_enclosures.get_mut(index)
                 {
                     list.push(enclosure);
+                }
+                if root.as_deref() == Some("rss")
+                    && stack.last().is_some_and(|n| n == "item")
+                    && item_index.is_some()
+                    && media_content_element(e)
+                {
+                    if let Some(index) = item_index
+                        && let Some(list) = scan.rss_media_mediums.get_mut(index)
+                    {
+                        list.push(media_medium(e));
+                    }
                 }
                 if root.as_deref() == Some("rss")
                     && name == "guid"
@@ -483,7 +512,19 @@ fn xml_preflight(bytes: &[u8], limits: &Limits, started: Instant) -> Result<XmlS
                 if root.as_deref() == Some("rss") && name == "item" {
                     scan.rss_enclosures.push(Vec::new());
                     scan.rss_guids.push(None);
+                    scan.rss_media_mediums.push(Vec::new());
                     item_index = Some(scan.rss_enclosures.len() - 1);
+                }
+                if root.as_deref() == Some("rss")
+                    && stack.last().is_some_and(|n| n == "item")
+                    && item_index.is_some()
+                    && media_content_element(e)
+                {
+                    if let Some(index) = item_index
+                        && let Some(list) = scan.rss_media_mediums.get_mut(index)
+                    {
+                        list.push(media_medium(e));
+                    }
                 }
                 if root.as_deref() == Some("rss")
                     && name == "enclosure"
@@ -622,12 +663,30 @@ fn map_feed(
     CompatFeed {
         version: feed_type.to_string(),
         title: feed.title.as_ref().map(text_value),
-        title_detail: feed.title.as_ref().map(map_text),
+        title_detail: feed.title.as_ref().map(|text| {
+            map_text(
+                text,
+                base_url,
+                if feed_type == "atom" {
+                    feed.language.as_deref()
+                } else {
+                    None
+                },
+            )
+        }),
         link,
         links,
         description: feed.description.as_ref().map(text_value),
         subtitle_detail: feed.description.as_ref().map(|text| {
-            let mut detail = map_text(text);
+            let mut detail = map_text(
+                text,
+                base_url,
+                if feed_type == "atom" {
+                    feed.language.as_deref()
+                } else {
+                    None
+                },
+            );
             if feed_type != "atom" {
                 detail.media_type = "text/html".to_string();
             }
@@ -656,6 +715,12 @@ fn map_feed(
                     feed_type,
                     scan.rss_enclosures.get(index),
                     scan.rss_guids.get(index).and_then(|g| g.as_ref()),
+                    scan.rss_media_mediums.get(index),
+                    if feed_type == "atom" {
+                        feed.language.as_deref()
+                    } else {
+                        None
+                    },
                     base_url,
                 )
             })
@@ -668,6 +733,8 @@ fn map_entry(
     feed_type: &str,
     rss_enclosures: Option<&Vec<CompatEnclosure>>,
     rss_guid: Option<&RssGuid>,
+    rss_media_mediums: Option<&Vec<Option<String>>>,
+    text_language: Option<&str>,
     base_url: Option<&str>,
 ) -> CompatEntry {
     let visible_links: Vec<&Link> = entry
@@ -698,8 +765,8 @@ fn map_entry(
             c.body.as_ref().map(|body| CompatText {
                 media_type: c.content_type.as_str().to_string(),
                 value: body.clone(),
-                language: None,
-                base: None,
+                language: text_language.map(str::to_string),
+                base: base_url.map(str::to_string),
             })
         })
         .into_iter()
@@ -720,6 +787,7 @@ fn map_entry(
     };
     let resolved_id = match (feed_type, rss_guid, base_url) {
         ("rss2", Some(guid), Some(base)) if guid.is_permalink => resolve_url(base, &guid.raw),
+        ("atom", _, Some(base)) if !entry.id.is_empty() => resolve_url(base, &entry.id),
         _ => entry.id.clone(),
     };
     let (id, guid) = if feed_type == "rss1" {
@@ -736,10 +804,13 @@ fn map_entry(
         link,
         links,
         title: entry.title.as_ref().map(text_value).unwrap_or_default(),
-        title_detail: entry.title.as_ref().map(map_text),
+        title_detail: entry
+            .title
+            .as_ref()
+            .map(|text| map_text(text, base_url, text_language)),
         summary: entry.summary.as_ref().map(text_value),
         summary_detail: entry.summary.as_ref().map(|text| {
-            let mut detail = map_text(text);
+            let mut detail = map_text(text, base_url, text_language);
             if feed_type != "atom" {
                 detail.media_type = "text/html".to_string();
             }
@@ -757,7 +828,23 @@ fn map_entry(
         contributors,
         tags: entry.categories.iter().map(map_category).collect(),
         enclosures,
-        media_content: entry.media.iter().flat_map(map_media).take(15).collect(),
+        media_content: {
+            let mut result = Vec::new();
+            let mut offset = 0usize;
+            for media in &entry.media {
+                let count = media.content.len();
+                let slice = rss_media_mediums
+                    .map(|list| &list[offset.min(list.len())..(offset + count).min(list.len())])
+                    .unwrap_or(&[]);
+                result.extend(map_media(media, slice));
+                offset += count;
+                if result.len() >= 15 {
+                    break;
+                }
+            }
+            result.truncate(15);
+            result
+        },
         language: entry.language.clone(),
         base: entry.base.clone(),
         source: entry.source.clone(),
@@ -830,24 +917,21 @@ fn map_category(category: &feed_rs::model::Category) -> CompatCategory {
     }
 }
 
-fn map_media(media: &MediaObject) -> Vec<CompatMedia> {
+fn map_media(media: &MediaObject, mediums: &[Option<String>]) -> Vec<CompatMedia> {
     media
         .content
         .iter()
-        .filter_map(|content| {
+        .enumerate()
+        .filter_map(|(index, content)| {
             let url = content.url.as_ref()?.to_string();
             let media_type = content
                 .content_type
                 .as_ref()
                 .map(|t| t.as_str().to_string());
-            let medium = media_type
-                .as_ref()
-                .and_then(|t| t.split('/').next())
-                .map(|s| s.to_string());
             Some(CompatMedia {
                 url,
                 media_type,
-                medium,
+                medium: mediums.get(index).cloned().flatten(),
                 size: content.size,
                 width: content.width,
                 height: content.height,
@@ -856,12 +940,12 @@ fn map_media(media: &MediaObject) -> Vec<CompatMedia> {
         .collect()
 }
 
-fn map_text(text: &Text) -> CompatText {
+fn map_text(text: &Text, base: Option<&str>, language: Option<&str>) -> CompatText {
     CompatText {
         media_type: text.content_type.as_str().to_string(),
         value: text.content.clone(),
-        language: None,
-        base: None,
+        language: language.map(str::to_string),
+        base: base.map(str::to_string),
     }
 }
 

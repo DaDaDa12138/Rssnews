@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>R41 中文 RSS 回放更新</title><link>https://example.com/r41</link><description>updated</description><language>zh-cn</language><ttl>60</ttl>
+<atom:link href="https://example.com/r41/feed.xml" rel="self" type="application/rss+xml"/>
+<item>
+<title>第一条：更新后的正文</title><link>https://example.com/r41/a</link><guid isPermaLink="true">https://example.com/r41/a</guid>
+<pubDate>Mon, 21 Dec 2026 08:30:00 GMT</pubDate><dc:creator>作者甲更新</dc:creator>
+<category>更新</category>
+<description><![CDATA[<p>更新正文 <i>斜体</i>。</p>]]></description>
+</item>
+<item>
+<title>第二条重复 GUID</title><link>https://example.com/r41/dup</link><guid isPermaLink="false">dup-guid-41</guid>
+<pubDate>Sun, 20 Dec 2026 09:00:00 GMT</pubDate><author>dup@example.com (Dup Author)</author>
+<description><![CDATA[<p>重复 GUID 保留。</p>]]></description>
+</item>
+<item>
+<title>新增条目：第五</title><link>https://example.com/r41/e</link><guid isPermaLink="false">new-guid-41</guid>
+<pubDate>Mon, 21 Dec 2026 10:00:00 GMT</pubDate><dc:creator>作者丙</dc:creator>
+<category>新增</category>
+<description><![CDATA[<p>新条目</p>]]></description>
+</item>
+</channel></rss>

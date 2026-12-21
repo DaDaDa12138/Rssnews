@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>R41 中文 RSS 回放</title><link>https://example.com/r41</link><description>R41 representative fixture</description><language>zh-cn</language><ttl>60</ttl>
+<atom:link href="https://example.com/r41/feed.xml" rel="self" type="application/rss+xml"/>
+<item>
+<title>第一条：大正文与媒体</title><link>https://example.com/r41/a</link><guid isPermaLink="true">https://example.com/r41/a</guid>
+<pubDate>Mon, 21 Dec 2026 08:00:00 GMT</pubDate><dc:creator>作者甲</dc:creator>
+<category domain="https://example.com/tags">科技</category><category>中文</category>
+<description><![CDATA[<p>第一段 <b>加粗</b> &amp; 实体。</p><pre>  pre line
+    second  line</pre><p><img src="/img/a.png" alt="图" /></p>]]></description>
+<content:encoded><![CDATA[<p>正文第一段</p><p>第二段<img src="https://example.com/r41/a.jpg" /></p>]]></content:encoded>
+<enclosure url="https://example.com/r41/audio.mp3" length="12345" type="audio/mpeg"/>
+</item>
+<item>
+<title>第二条重复 GUID</title><link>https://example.com/r41/dup</link><guid isPermaLink="false">dup-guid-41</guid>
+<pubDate>Sun, 20 Dec 2026 08:00:00 GMT</pubDate><author>dup@example.com (Dup Author)</author>
+<description><![CDATA[<p>重复 GUID 的第一条。</p>]]></description>
+</item>
+<item>
+<title>第二条重复 GUID 更新</title><link>https://example.com/r41/dup</link><guid isPermaLink="false">dup-guid-41</guid>
+<pubDate>Sun, 20 Dec 2026 09:00:00 GMT</pubDate><author>dup@example.com (Dup Author)</author>
+<description><![CDATA[<p>重复 GUID 的第二条，应保留一个稳定哈希。</p>]]></description>
+</item>
+<item>
+<title>第三条：视频与 credit</title><link>https://example.com/r41/video</link><guid isPermaLink="false">video-guid-41</guid>
+<pubDate>Sat, 19 Dec 2026 08:00:00 GMT</pubDate><dc:creator>作者乙</dc:creator>
+<description><![CDATA[<p>short summary</p>]]></description>
+<content:encoded><![CDATA[<p>video body</p>]]></content:encoded>
+<media:content url="https://example.com/r41/v.mp4" type="video/mp4" medium="video" width="640" height="360"><media:credit role="author">视频作者</media:credit></media:content>
+</item>
+</channel></rss>

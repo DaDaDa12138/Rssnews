@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE rss>
+<rss version="2.0"><channel><title>R41 不支持的 XML 声明回退</title><link>https://example.com/r41/dtd</link><description>doctype fallback</description>
+<item><title>DOCTYPE 条目</title><link>https://example.com/r41/dtd/1</link><guid isPermaLink="true">https://example.com/r41/dtd/1</guid><pubDate>Mon, 21 Dec 2026 07:00:00 GMT</pubDate><description><![CDATA[<p>DOCTYPE 回退正文</p>]]></description></item>
+</channel></rss>

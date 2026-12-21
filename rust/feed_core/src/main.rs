@@ -4,6 +4,26 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
+fn set_inherited_limits(as_limit: usize, cpu_seconds: usize) -> Result<(), String> {
+    unsafe {
+        let as_limit = libc::rlimit {
+            rlim_cur: as_limit as libc::rlim_t,
+            rlim_max: as_limit as libc::rlim_t,
+        };
+        if libc::setrlimit(libc::RLIMIT_AS, &as_limit) != 0 {
+            return Err("setrlimit(RLIMIT_AS) failed".to_string());
+        }
+        let cpu_limit = libc::rlimit {
+            rlim_cur: cpu_seconds as libc::rlim_t,
+            rlim_max: cpu_seconds as libc::rlim_t,
+        };
+        if libc::setrlimit(libc::RLIMIT_CPU, &cpu_limit) != 0 {
+            return Err("setrlimit(RLIMIT_CPU) failed".to_string());
+        }
+    }
+    Ok(())
+}
+
 fn arg_value(args: &[String], name: &str) -> Option<String> {
     args.iter()
         .position(|a| a == name)
@@ -36,6 +56,19 @@ fn main() {
             as u64,
     };
     let base_url = arg_value(&args, "--base-url");
+    let as_limit = parse_usize(&args, "--as-limit-bytes", 512 * 1024 * 1024);
+    let cpu_limit = parse_usize(&args, "--cpu-limit-seconds", 3);
+    if let Err(message) = set_inherited_limits(as_limit, cpu_limit) {
+        let _ = writeln!(
+            io::stdout(),
+            "{}",
+            error_json(&feed_core::ParseError {
+                code: "resource_limit_error",
+                message
+            })
+        );
+        std::process::exit(4);
+    }
     let max_input = limits.max_input_bytes;
     let max_output = limits.max_output_bytes;
 

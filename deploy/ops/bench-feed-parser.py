@@ -112,7 +112,7 @@ def worker(args):
             payload, error = adapter._run_rust(raw)
             if error:
                 raise RuntimeError(error)
-            result = adapter._canary_result(payload)
+            result = adapter._rust_first_candidate(payload)
             _preprocess(result)
             return _entries(result), "rust_candidate", False, None
         result = adapter.parse_xml(raw, feed_id=1)
@@ -216,7 +216,7 @@ def main():
             env["RUNTIME_COMMIT"] = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
         except Exception:
             env["RUNTIME_COMMIT"] = "unknown"
-    env.setdefault("APP_VERSION", "0.40.0")
+    env.setdefault("APP_VERSION", "0.41.0")
     rows = []
     for index, (path, mode) in enumerate(pairs, 1):
         command = [

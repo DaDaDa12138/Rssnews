@@ -1056,7 +1056,13 @@ class ProcessFeed:
             return FEED_SAME, dict(new=0, updated=0, same=0, error=0)
         try:
             from apps.rss_feeds.feed_diagnostics import record_parser_ingest
-            record_parser_ingest(self.feed.pk, ret_values, story_hashes, lease_lost=bool(self.lease_lost))
+            record_parser_ingest(
+                self.feed.pk,
+                ret_values,
+                story_hashes,
+                lease_lost=bool(self.lease_lost),
+                attempt_id=getattr(self.fpf, "_parser_attempt_id", None),
+            )
         except Exception:
             pass
         if self.lease_lost:

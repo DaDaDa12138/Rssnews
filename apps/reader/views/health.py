@@ -119,8 +119,15 @@ def _parser_rows(feed_ids):
                 "same": int(ingest.get("same") or 0),
                 "error": int(ingest.get("error") or 0),
                 "stories": int(ingest.get("stories") or 0),
+                "attempt_id": str(ingest.get("attempt_id") or "")[:24],
                 "at": str(ingest.get("at") or "")[:40],
             }
+        attempt_id = str(value.get("attempt_id") or "")[:24]
+        ingest_attempt_matches = bool(
+            safe_ingest
+            and attempt_id
+            and safe_ingest.get("attempt_id") == attempt_id
+        )
         safe[keys[key]] = {
             "mode": mode,
             "effective_mode": str(value.get("effective_mode") or "python")[:20],
@@ -133,6 +140,7 @@ def _parser_rows(feed_ids):
             "mismatches": [str(item)[:80] for item in mismatches[:5]],
             "entries": int(value.get("entries") or 0),
             "checked_at": checked_at,
+            "attempt_id": attempt_id,
             "age_seconds": age_seconds,
             "stale": age_seconds is None or age_seconds > 24 * 60 * 60,
             "schema": str(value.get("schema") or "")[:40],
@@ -147,6 +155,7 @@ def _parser_rows(feed_ids):
             "app_version": str(value.get("app_version") or "unknown")[:20],
             "binary_sha256": str(value.get("binary_sha256") or "")[:64],
             "ingest": safe_ingest,
+            "ingest_attempt_matches": ingest_attempt_matches,
         }
     return safe
 

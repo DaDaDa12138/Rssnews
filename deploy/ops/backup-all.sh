@@ -43,6 +43,48 @@ docker exec "$WEB_CONTAINER" test -d "$MEDIA_PATH" \
 docker exec "$WEB_CONTAINER" tar -C "$(dirname "$MEDIA_PATH")" -czf /tmp/rssnews-media.tar.gz "$(basename "$MEDIA_PATH")"
 docker cp "$WEB_CONTAINER:/tmp/rssnews-media.tar.gz" "$OUT/media.tar.gz" > /dev/null
 docker exec "$WEB_CONTAINER" rm -f /tmp/rssnews-media.tar.gz > /dev/null
+# Validate the archive before it can become a backup: no absolute/.. paths,
+# symlinks/hardlinks/devices, FIFOs or unreadable member bodies.
+media_meta="$(python3 - "$OUT/media.tar.gz" <<'PY'
+import json, posixpath, tarfile, sys
+entries = files = symlinks = total = 0
+with tarfile.open(sys.argv[1], "r:gz") as tf:
+    for member in tf:
+        entries += 1
+        name = member.name
+        norm = posixpath.normpath(name)
+        if name.startswith("/") or norm in ("..", "") or norm.startswith("../") or "/../" in "/" + name + "/":
+            raise SystemExit("unsafe media path: %r" % name)
+        if member.issym():
+            target = member.linkname
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(norm), target))
+            if target.startswith("/") or resolved in ("..", "") or resolved.startswith("../") or "/../" in "/" + resolved + "/" or resolved == "..":
+                raise SystemExit("unsafe media symlink: %r -> %r" % (name, target))
+            symlinks += 1
+            continue
+        if member.islnk() or member.ischr() or member.isblk() or member.isfifo() or member.isdev():
+            raise SystemExit("unsafe media member type: %r" % name)
+        if member.isfile():
+            files += 1
+            stream = tf.extractfile(member)
+            if stream is None:
+                raise SystemExit("unreadable media file: %r" % name)
+            size = 0
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+            if size != member.size:
+                raise SystemExit("short media file: %r" % name)
+            total += size
+print(json.dumps({"entries": entries, "files": files, "symlinks": symlinks, "bytes": total}))
+PY
+)"
+media_files="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["entries"])')"
+media_regular_files="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["files"])')"
+media_symlinks="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["symlinks"])')"
+media_bytes="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["bytes"])')"
 
 redis_size=0
 redis_keys=0
@@ -56,7 +98,6 @@ for db in $(seq 0 15); do
 done
 pg_tables="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$PGDATABASE" -qAtc \
     "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")"
-media_files="$(tar -tzf "$OUT/media.tar.gz" | wc -l | tr -d ' ')"
 # Content digests must describe the dump, not the live database: feed updates
 # can add or replace stories while pg_dump and this script are running. Restore
 # the dump into a scratch database and compute the digests there so the backup
@@ -77,6 +118,20 @@ digest() {
 starred_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM starred_stories")"
 subscription_digest="$(digest "SELECT md5(coalesce(string_agg(user_id || ':' || feed_id, ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription")"
 story_digest="$(digest "SELECT md5(coalesce(string_agg(story_hash, ',' ORDER BY story_hash),'')) FROM stories")"
+stories_core_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', story_hash, extract(epoch from story_date)::text, coalesce(story_title,''), coalesce(story_author_name,''), coalesce(story_permalink,''), coalesce(story_content,''), coalesce(story_tags::text,''), coalesce(story_feed_id::text,''))), ',' ORDER BY story_hash),'')) FROM stories")"
+starred_core_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, story_hash, extract(epoch from starred_date)::text, coalesce(story_title,''), coalesce(story_content,''), coalesce(user_notes,''), coalesce(user_tags::text,''), coalesce(highlights::text,''))), ',' ORDER BY user_id, story_hash),'')) FROM starred_stories")"
+subscription_state_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, feed_id::text, active::text, coalesce(extract(epoch from last_read_date)::text,''), coalesce(extract(epoch from mark_read_date)::text,''), unread_count_neutral::text, unread_count_positive::text, unread_count_negative::text, needs_unread_recalc::text)), ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription")"
+folders_digest="$(digest "SELECT md5(coalesce(string_agg(user_id::text || ':' || coalesce(folders,''), ',' ORDER BY user_id),'')) FROM reader_usersubscriptionfolders")"
+redis_dbs_json="$(python3 - "$OUT/redis-dbs.txt" <<'PY'
+import json, sys
+rows = []
+for line in open(sys.argv[1]):
+    db, keys, rs = line.split()
+    rows.append({"db": int(db), "keys": int(keys), "rs_keys": int(rs)})
+print(json.dumps(rows))
+PY
+)"
+runtime_commit="$(docker exec "$WEB_CONTAINER" printenv RUNTIME_COMMIT 2>/dev/null | tr -d '\r' || true)"
 counts_json="{"
 for table in $CORE_TABLES; do
     count="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$scratch" -qAtc "SELECT count(*) FROM \"$table\"" 2>/dev/null || echo null)"
@@ -88,14 +143,20 @@ trap - EXIT
 
 cat > "$OUT/manifest.json" <<EOF
 {
+  "manifest_version": 2,
   "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "source": {"hostname": "$(hostname)", "database": "$PGDATABASE", "runtime_commit": "$runtime_commit", "script": "deploy/ops/backup-all.sh"},
   "postgres": {"database": "$PGDATABASE", "tables": $pg_tables, "counts": $counts_json},
-  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "databases": "redis-dbs.txt"},
-  "media": {"path": "$MEDIA_PATH", "entries": $media_files},
+  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
+  "media": {"path": "$MEDIA_PATH", "entries": $media_files, "files": $media_regular_files, "symlinks": $media_symlinks, "bytes": $media_bytes},
   "content": {
     "starred_digest": "$starred_digest",
     "subscription_digest": "$subscription_digest",
-    "story_digest": "$story_digest"
+    "story_digest": "$story_digest",
+    "stories_core_digest": "$stories_core_digest",
+    "starred_core_digest": "$starred_core_digest",
+    "subscription_state_digest": "$subscription_state_digest",
+    "folders_digest": "$folders_digest"
   }
 }
 EOF
@@ -103,5 +164,5 @@ EOF
 (cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt > SHA256SUMS)
 chmod 600 "$OUT"/*
 
-echo "[backup] postgres tables=$pg_tables redis keys_total=$redis_size rs_keys=$redis_keys media entries=$media_files"
+echo "[backup] postgres tables=$pg_tables redis keys_total=$redis_size rs_keys=$redis_keys media entries=$media_files files=$media_regular_files symlinks=$media_symlinks bytes=$media_bytes"
 echo "[backup] PASS: $OUT"

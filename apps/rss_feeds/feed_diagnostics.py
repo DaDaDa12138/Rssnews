@@ -8,6 +8,7 @@ reader of that feed sees the same outcome. Nothing in the stored value contains
 the response body, raw headers, proxy hostnames or the feed's query string.
 """
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -22,6 +23,7 @@ PROBE_BODY_LIMIT = 64 * 1024
 _STORE_KEY = "rss_feeds:feed_probe:%s"
 _LAST_SUCCESS_KEY = "rss_feeds:feed_last_success:%s"
 _PARSER_KEY = "rss_feeds:feed_parser:%s"
+_PARSER_LOCK_KEY = "rss_feeds:feed_parser_lock:%s"
 
 _STATE_VALID = "valid"
 _STATE_VALID_EMPTY = "valid_empty"
@@ -115,6 +117,29 @@ def parser_cache_key(feed_id):
     return _PARSER_KEY % int(feed_id)
 
 
+@contextlib.contextmanager
+def _parser_lock(feed_id):
+    """Serialize diagnostic updates when the cache backend supports locks."""
+    lock = None
+    try:
+        lock = cache.lock(_PARSER_LOCK_KEY % int(feed_id), timeout=5, blocking_timeout=0.5)
+        lock.acquire(blocking=True)
+    except Exception:
+        lock = None
+    try:
+        yield
+    finally:
+        if lock is not None:
+            try:
+                lock.release()
+            except Exception:
+                pass
+
+
+def _set_parser_result(feed_id, value):
+    cache.set(parser_cache_key(feed_id), value, timeout=PROBE_CACHE_TTL)
+
+
 def store_parser_result(feed_id, result):
     """Remember the last adapter decision for feed-health detail.
 
@@ -124,33 +149,44 @@ def store_parser_result(feed_id, result):
     """
     try:
         value = dict(result or {})
-        cache.set(parser_cache_key(feed_id), value, timeout=PROBE_CACHE_TTL)
+        with _parser_lock(feed_id):
+            _set_parser_result(feed_id, value)
     except Exception:
         pass
 
 
-def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False):
-    """Attach the real ingest outcome to the last parser decision.
+def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None):
+    """Attach ingest outcome only to the exact parser attempt that produced it.
 
-    The parser runs before the feed's stories are stored, so ``rust_ok`` alone
-    cannot claim that a Rust result was committed.  This merge records the
-    actual writer result and story count without storing article bodies.
+    Updates are serialized with parser-result writes. A late worker that finishes
+    after a newer refresh cannot attach its counts to the newer diagnostic.
     """
-    value = load_parser_result(feed_id)
-    if not isinstance(value, dict):
-        return
-    result = ret_values if isinstance(ret_values, dict) else {}
-    value["ingest"] = {
-        "ok": not bool(result.get("error")) and not bool(lease_lost),
-        "lease_lost": bool(lease_lost),
-        "new": int(result.get("new") or 0),
-        "updated": int(result.get("updated") or 0),
-        "same": int(result.get("same") or 0),
-        "error": int(result.get("error") or 0),
-        "stories": len(story_hashes or []),
-        "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    store_parser_result(feed_id, value)
+    if not attempt_id:
+        return False
+    try:
+        with _parser_lock(feed_id):
+            value = cache.get(parser_cache_key(feed_id))
+            if not isinstance(value, dict) or value.get("attempt_id") != attempt_id:
+                return False
+            existing = value.get("ingest")
+            if isinstance(existing, dict) and existing.get("attempt_id") == attempt_id:
+                return False
+            result = ret_values if isinstance(ret_values, dict) else {}
+            value["ingest"] = {
+                "ok": not bool(result.get("error")) and not bool(lease_lost),
+                "lease_lost": bool(lease_lost),
+                "new": int(result.get("new") or 0),
+                "updated": int(result.get("updated") or 0),
+                "same": int(result.get("same") or 0),
+                "error": int(result.get("error") or 0),
+                "stories": len(story_hashes or []),
+                "attempt_id": attempt_id,
+                "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+            _set_parser_result(feed_id, value)
+            return True
+    except Exception:
+        return False
 
 
 def load_parser_result(feed_id):

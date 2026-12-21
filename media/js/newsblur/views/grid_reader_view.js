@@ -53,6 +53,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_mode = 'rss';
         this.content_request_id = 0;
         this._table_resize_handler = _.debounce(_.bind(this.normalize_tables, this), 120);
+        this.$el.on('load.NB-grid-reader', 'img', this._table_resize_handler);
         this.$el.attr({ 'aria-hidden': 'true' });
     },
 
@@ -89,6 +90,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.update_nav_state();
         $(document).on('keydown.NB-grid-reader', this.on_keydown);
         $(window).off('resize.NB-grid-reader').on('resize.NB-grid-reader', this._table_resize_handler);
+        if (document.fonts && document.fonts.ready) {
+            var self = this;
+            document.fonts.ready.then(function () {
+                if (self.is_open() && self.detail_view) self._table_resize_handler();
+            });
+        }
         return true;
     },
 
@@ -192,25 +199,50 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     },
 
     table_grid_model: function (table) {
-        var rows = Array.prototype.slice.call(table.rows || []);
+        var MAX_ROWS = 200;
+        var MAX_COLS = 24;
+        var MAX_SLOTS = 4096;
+        var row_count = table.rows ? table.rows.length : 0;
+        var rows = Array.prototype.slice.call(table.rows || [], 0, MAX_ROWS);
         var grid = [];
         var origins = [];
         var max_cols = 0;
-        var overflow = false;
-        var read_span = function (cell, name, limit) {
-            var value = parseInt(cell.getAttribute(name) || '1', 10);
-            if (!isFinite(value) || value < 1) return 1;
+        var slots = 0;
+        var overflow = row_count > MAX_ROWS;
+        var read_span = function (cell, name, limit, allow_zero) {
+            var raw = cell.getAttribute(name);
+            if (raw === null || raw === '') return 1;
+            if (!/^\s*\d+\s*$/.test(raw)) return -1;
+            var value = parseInt(raw, 10);
+            if (!isFinite(value) || value < 0 || (!allow_zero && value === 0)) return -1;
+            if (value === 0) return 0;
             return value > limit ? -1 : value;
         };
-        for (var r = 0; r < rows.length; r++) {
+        var row_group_end = function (row_index) {
+            var parent = rows[row_index].parentNode;
+            var end = row_index;
+            for (var i = row_index + 1; i < rows.length; i++) {
+                if (rows[i].parentNode !== parent) break;
+                end = i;
+            }
+            return end;
+        };
+        for (var r = 0; r < rows.length && !overflow; r++) {
             grid[r] = grid[r] || [];
             var col = 0;
             var cells = rows[r].cells || [];
             for (var i = 0; i < cells.length; i++) {
                 while (grid[r][col]) col++;
-                var colspan = read_span(cells[i], 'colspan', 50);
-                var rowspan = read_span(cells[i], 'rowspan', 200);
-                if (colspan < 0 || rowspan < 0) {
+                if (col >= MAX_COLS) { overflow = true; break; }
+                var colspan = read_span(cells[i], 'colspan', 50, false);
+                var rowspan = read_span(cells[i], 'rowspan', MAX_ROWS, true);
+                if (colspan < 0 || rowspan < 0) { overflow = true; break; }
+                if (rowspan === 0) {
+                    // HTML rowspan="0" means the cell extends to the end of its
+                    // row group (tbody/thead/tfoot), not just one row.
+                    rowspan = row_group_end(r) - r + 1;
+                }
+                if (col + colspan > MAX_COLS || slots + rowspan * colspan > MAX_SLOTS) {
                     overflow = true;
                     break;
                 }
@@ -225,29 +257,39 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                             col_span: colspan,
                             origin: dr === 0 && dc === 0
                         };
+                        slots++;
                     }
                 }
                 if (colspan > 0) {
-                    origins.push({
-                        cell: cells[i],
-                        row: r,
-                        col: col,
-                        row_span: rowspan,
-                        col_span: colspan
-                    });
+                    origins.push({ cell: cells[i], row: r, col: col, row_span: rowspan, col_span: colspan });
                 }
                 col += colspan;
             }
-            if (overflow) break;
-            max_cols = Math.max(max_cols, grid[r].length);
+            if (!overflow) max_cols = Math.max(max_cols, grid[r].length);
         }
-        return {
-            rows: rows,
-            grid: grid,
-            origins: origins,
-            max_cols: max_cols,
-            overflow: overflow
-        };
+        return { rows: rows, grid: grid, origins: origins, max_cols: max_cols, overflow: overflow };
+    },
+
+    table_header_ids: function (table) {
+        var ids = {};
+        var cells = table.querySelectorAll('th[id]');
+        for (var i = 0; i < cells.length; i++) {
+            var cell = cells[i];
+            if (cell.closest('table') !== table) continue;
+            var id = cell.id;
+            if (!id) continue;
+            // Duplicate IDs make headers= ambiguous; never borrow a nested or
+            // unrelated table's header just because document.getElementById
+            // happens to return it first.
+            ids[id] = ids[id] === undefined ? cell : null;
+        }
+        return ids;
+    },
+
+    wrap_table_scroll: function ($table) {
+        if ($table.parent().hasClass('NB-grid-table-scroll-wrap')) return;
+        $table.wrap('<div class="NB-grid-table-scroll-wrap" tabindex="0" role="region" aria-label="' +
+            _.escape(gettext('Scrollable table')) + '"></div>');
     },
 
     table_header_labels: function (table, model) {
@@ -337,14 +379,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             }
             var model = self.table_grid_model(table);
             if (!model.rows.length) return;
-            if (model.overflow || model.rows.length > 200 || model.max_cols > 24) {
+            if (model.overflow) {
                 // Bounded fallback: an extreme table keeps its content and gets
                 // one local scroll region, never a body/page horizontal scroll.
                 $table.addClass('NB-grid-table-fallback');
-                if (!$table.parent().hasClass('NB-grid-table-scroll-wrap')) {
-                    $table.wrap('<div class="NB-grid-table-scroll-wrap" tabindex="0" role="region" aria-label="' +
-                        _.escape(gettext('Scrollable table')) + '"></div>');
-                }
+                self.wrap_table_scroll($table);
                 return;
             }
             var parent_width = $table.parent().width() || content_width;
@@ -352,7 +391,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 model.max_cols * 96 > parent_width ||
                 table.scrollWidth > parent_width + 1
             );
-            if (!needs_stack) return;
+            if (!needs_stack) {
+                if (table.scrollWidth > parent_width + 1) {
+                    self.wrap_table_scroll($table);
+                }
+                return;
+            }
             var header_info = self.table_header_labels(table, model);
             $table.addClass('NB-grid-table-stacked');
             for (var oi = 0; oi < model.origins.length; oi++) {
@@ -366,10 +410,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 var label = '';
                 var explicit = (cell.getAttribute('headers') || '').split(/\s+/);
                 var explicit_labels = [];
+                var local_headers = self.table_header_ids(table);
                 for (var hi = 0; hi < explicit.length; hi++) {
                     if (!explicit[hi]) continue;
-                    var referenced = document.getElementById(explicit[hi]);
-                    if (referenced && table.contains(referenced)) {
+                    var referenced = local_headers[explicit[hi]];
+                    if (referenced) {
                         var value = $(referenced).text().replace(/\s+/g, ' ').trim();
                         if (value && explicit_labels.indexOf(value) === -1) explicit_labels.push(value);
                     }
@@ -386,6 +431,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 }
                 if (label) $(cell).attr('data-label', label);
             }
+            if (table.scrollWidth > parent_width + 1) self.wrap_table_scroll($table);
         });
     },
 
@@ -593,6 +639,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             show_feed_title: false,
             hide_sideoptions: true
         });
+        if (!this._image_load_capture) {
+            this._image_load_capture = _.bind(function (e) {
+                if (e.target && e.target.tagName === 'IMG') this._table_resize_handler();
+            }, this);
+        }
+        // Image load does not bubble; capture it before normalizing the table.
+        this.detail_view.el.addEventListener('load', this._image_load_capture, true);
         // Append before render so the view measures the real overlay width.
         // The grid class must be present before StoryDetailView.render so
         // image sizing and content styles see the overlay layout on first paint.

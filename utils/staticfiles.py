@@ -6,7 +6,8 @@ headers, so every page load re-downloads the same assets. This wrapper adds what
 real web server would:
 
 * fingerprinted pipeline bundles (common.0123456789ab.js) get one year of
-  "immutable" caching, every other asset gets a week;
+  "immutable" caching; mutable discovery documents (staticfiles.json and
+  build-info.json) must revalidate on every load, and other assets get a week;
 * precompressed .gz copies written by django-pipeline are sent when the client
   accepts gzip, so the 1.7 MB JS bundle travels as about 420 KB.
 """
@@ -23,7 +24,16 @@ FINGERPRINTED = re.compile(r"\.[0-9a-f]{12}\.(?:css|js)$")
 GZIP_EXTENSIONS = (".css", ".js", ".svg", ".json", ".txt", ".html")
 
 
+# The HTML template reads this manifest to name the current hashed bundles.
+# A CDN or browser holding it for a week keeps pointing old pages at an older
+# (but still existing) bundle, so it is the one static file that must always
+# revalidate.  build-info.json is its build identity companion.
+REVALIDATE_NAMES = frozenset(("staticfiles.json", "build-info.json"))
+
+
 def _cache_control(path):
+    if os.path.basename(path) in REVALIDATE_NAMES:
+        return "no-cache, max-age=0, must-revalidate"
     if FINGERPRINTED.search(path):
         return "public, max-age=31536000, immutable"
     return "public, max-age=604800"
@@ -35,6 +45,10 @@ def serve(request, path, document_root=None, **kwargs):
         return response
 
     response["Cache-Control"] = _cache_control(path)
+    if os.path.basename(path) in REVALIDATE_NAMES:
+        # CDNs that implement the RFC 9213 extension honor this even when a
+        # zone-level browser TTL would otherwise override Cache-Control.
+        response["CDN-Cache-Control"] = "no-cache"
     response["Vary"] = "Accept-Encoding"
     if not path.endswith(GZIP_EXTENSIONS):
         return response
@@ -57,4 +71,6 @@ def serve(request, path, document_root=None, **kwargs):
     gz_response["Content-Length"] = str(os.path.getsize(gz_path))
     gz_response["Vary"] = "Accept-Encoding"
     gz_response["Cache-Control"] = response["Cache-Control"]
+    if response.has_header("CDN-Cache-Control"):
+        gz_response["CDN-Cache-Control"] = response["CDN-Cache-Control"]
     return gz_response

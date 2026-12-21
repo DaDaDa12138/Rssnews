@@ -56,6 +56,26 @@ COMPLEX_HTML = """
 <tr><td>111</td><td>222</td><td>333</td><td>444</td></tr>
 </tbody>
 </table>
+<h3>R41 rowspan zero table</h3>
+<table id="r41-rowspan0" border="1" cellpadding="4" style="min-width:480px">
+<thead><tr><th>Group</th><th>Key</th><th>Value</th><th>Extra</th></tr></thead>
+<tbody>
+<tr><td rowspan="0">TOTAL GROUP</td><td>k1</td><td>v1</td><td>extra 1</td></tr>
+<tr><td>k2</td><td>v2</td><td>extra 2</td></tr>
+</tbody>
+</table>
+<h3>R41 explicit headers table</h3>
+<table id="r41-headers" border="1" cellpadding="4" style="min-width:480px">
+<thead><tr><th id="r41-h-name">Name</th><th id="r41-h-status">Status</th><th id="r41-h-note">Note</th><th id="r41-h-extra">Extra</th></tr></thead>
+<tbody><tr><td headers="r41-h-status">Open</td><td headers="r41-h-name">Alice</td><td headers="r41-h-note">Long note R41</td><td headers="r41-h-extra">extra</td></tr></tbody>
+</table>
+<h3>R41 single column scroll table</h3>
+<table id="r41-single" border="1" cellpadding="4" style="width:700px"><tbody><tr><td style="white-space:nowrap"><div style="width:700px">LONG_SINGLE_COLUMN_TOKEN_ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ</div></td></tr></tbody></table>
+<h3>R41 nested duplicate header id table</h3>
+<table id="r41-dup-outer" border="1" cellpadding="4" style="min-width:480px">
+<thead><tr><th id="r41-dup-id">Outer Name</th><th>Outer Value</th><th>Outer C</th><th>Outer D</th></tr></thead>
+<tbody><tr><td>outer data</td><td><table id="r41-dup-inner"><thead><tr><th id="r41-dup-id">Inner Name</th><th>Inner Value</th></tr></thead><tbody><tr><td>inner data</td><td>inner value</td></tr></tbody></table></td><td>outer c</td><td>outer d</td></tr></tbody>
+</table>
 <h3>R39 nested table</h3>
 <table id="r39-nested" border="1" cellpadding="4">
 <thead><tr><th>Outer A</th><th>Outer B</th><th>Outer C</th><th>Outer D</th></tr></thead>
@@ -158,9 +178,11 @@ class Command(BaseCommand):
                 "runtime_commit": os.environ.get("RUNTIME_COMMIT", "unknown"),
                 "app_version": os.environ.get("APP_VERSION", "0.40.0"),
                 "binary_sha256": "b" * 64,
+                "attempt_id": "r40seedattempt0000000001",
                 "ingest": {
                     "ok": True, "lease_lost": False, "new": 3, "updated": 0,
                     "same": 0, "error": 0, "stories": 3,
+                    "attempt_id": "r40seedattempt0000000001",
                     "at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
                 },
             }, timeout=3600)

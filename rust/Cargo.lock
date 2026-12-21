@@ -82,6 +82,7 @@ dependencies = [
  "feed-rs",
  "flate2",
  "jiff",
+ "libc",
  "quick-xml",
  "serde",
  "serde_json",

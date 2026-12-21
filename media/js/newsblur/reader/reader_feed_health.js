@@ -396,6 +396,51 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 $('<div class="NB-feed-health-reasons-wrap">').append($reasons)
             );
 
+            var parser_quick = '';
+            if (row.parser) {
+                var quick_parser = row.parser;
+                var quick_label;
+                if (quick_parser.mode !== 'python' && !quick_parser.eligible) {
+                    quick_label = gettext('Not in parser allowlist');
+                } else if (quick_parser.used === 'rust_canary') {
+                    quick_label = gettext('Rust canary');
+                } else if (quick_parser.mode === 'shadow') {
+                    quick_label = gettext('Shadow comparison');
+                } else {
+                    quick_label = gettext('Python');
+                }
+                parser_quick = gettext('Feed parser: ') + quick_label;
+                if (quick_parser.mode === 'shadow' && quick_parser.eligible) {
+                    parser_quick += ' · ' + (quick_parser.rust_ok
+                        ? gettext('Rust parse ok; Python writes')
+                        : gettext('Rust parse failed; Python writes'));
+                } else if (quick_parser.mode === 'rust_canary' && quick_parser.eligible) {
+                    parser_quick += ' · ' + (quick_parser.used === 'rust_canary'
+                        ? gettext('strict parity; Rust result used')
+                        : gettext('Python writes'));
+                    if (quick_parser.fallback) {
+                        parser_quick += ' · ' + gettext('fell back to Python');
+                    }
+                }
+                if (quick_parser.ingest) {
+                    parser_quick += ' · ' + (quick_parser.ingest.ok
+                        ? gettext('ingest ok')
+                        : gettext('ingest not confirmed'));
+                    if (quick_parser.ingest_attempt_matches === false) {
+                        parser_quick += ' · ' + gettext('ingest attempt mismatch');
+                    }
+                }
+                if (quick_parser.mismatches && quick_parser.mismatches.length) {
+                    parser_quick += ' · ' + gettext('differences: ') + quick_parser.mismatches.length;
+                }
+                if (quick_parser.stale) {
+                    parser_quick += ' · ' + gettext('stale');
+                }
+            }
+            if (parser_quick) {
+                $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
+            }
+
             var $test_row = $('<div class="NB-feed-health-probe-row">');
             $test_row.append($('<button type="button" class="NB-feed-health-refresh">')
                 .attr('data-feed-id', row.feed_id)
@@ -478,6 +523,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     parser_line += ' · ' + (parser.ingest.ok
                         ? gettext('ingest ok')
                         : gettext('ingest not confirmed'));
+                    if (parser.ingest_attempt_matches === false) {
+                        parser_line += ' · ' + gettext('ingest attempt mismatch');
+                    }
                 }
                 if (parser.error) {
                     parser_line += ' · ' + parser.error;
@@ -493,6 +541,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 }
                 if (parser.source === 'refresh') {
                     meta_line += ' · ' + gettext('actual refresh');
+                }
+                if (parser.attempt_id) {
+                    meta_line += ' · attempt ' + parser.attempt_id.slice(0, 8);
                 }
                 if (parser.schema_matches === false) {
                     meta_line += ' · ' + gettext('old protocol');

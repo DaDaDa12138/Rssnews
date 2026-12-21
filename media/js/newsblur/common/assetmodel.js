@@ -89,6 +89,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             domCompleteTrigger: true
         });
         this.ajax['statistics'] = $.manageAjax.create('statistics', { queue: 'clear', abortOld: true });
+        // Cached full text is per-story and must not share the statistics queue:
+        // that queue aborts the previous request, leaving earlier stories stuck on
+        // "Loading saved full text…" and losing their responses.
+        this.ajax['fulltext'] = $.manageAjax.create('fulltext', { queue: false });
         this.ajax['interactions'] = $.manageAjax.create('interactions', { queue: 'clear', abortOld: true });
         this.ajax['dashboard'] = $.manageAjax.create('dashboard', { queue: false });
         $.ajaxSettings.traditional = true;
@@ -1749,7 +1753,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             callback(data);
         }, error_callback, {
             request_type: 'GET',
-            ajax_group: 'statistics'
+            ajax_group: 'fulltext'
         });
     },
 

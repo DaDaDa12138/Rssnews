@@ -558,6 +558,7 @@
             var attempts = 0;
             var reveal_saved = function () {
                 var detail = story.story_title_view && story.story_title_view.story_detail;
+                var story_hash = story.get('story_hash');
                 var text_tab = NEWSBLUR.app && NEWSBLUR.app.text_tab_view;
                 if (!detail && text_tab && text_tab.story === story) detail = text_tab.story_detail;
                 if (!detail) {
@@ -572,13 +573,15 @@
                     return;
                 }
                 if (detail.set_content_status) detail.set_content_status(gettext('Loading saved full text…'));
-                NEWSBLUR.assets.fetch_original_text(item.story_hash, function (data) {
+                NEWSBLUR.assets.fetch_original_text(story_hash, function (data) {
+                    if (!detail || !detail.model || detail.model.get('story_hash') !== story_hash) return;
                     if (data && data.original_text) {
                         render();
                         return;
                     }
                     if (detail.set_content_status) detail.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
                 }, function () {
+                    if (!detail || !detail.model || detail.model.get('story_hash') !== story_hash) return;
                     if (detail.set_content_status) detail.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
                 }, { cached_only: true });
             };

@@ -165,6 +165,49 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             '</div>';
     },
 
+    sanitize_content_layout: function () {
+        if (!this.detail_view) return;
+        var $content = this.detail_view.$('.NB-feed-story-content');
+        $content.find('*').addBack().each(function () {
+            if (!this.style) return;
+            var props = ['width', 'min-width', 'max-width', 'white-space',
+                'margin', 'margin-left', 'margin-right'];
+            for (var i = 0; i < props.length; i++) {
+                this.style.removeProperty(props[i]);
+            }
+        });
+    },
+
+    normalize_tables: function () {
+        if (!this.detail_view) return;
+        var $content = this.detail_view.$('.NB-feed-story-content');
+        $content.find('table').each(function () {
+            var $table = $(this);
+            var rows = $table.find('tr');
+            var max_cells = 0;
+            rows.each(function () {
+                max_cells = Math.max(max_cells, $(this).children('th, td').length);
+            });
+            if (max_cells < 5) return;
+            var headers = [];
+            var $header_row = $table.find('thead tr').first();
+            if (!$header_row.length) $header_row = rows.first();
+            $header_row.children('th, td').each(function () {
+                headers.push($(this).text().replace(/\s+/g, ' ').trim());
+            });
+            $table.addClass('NB-grid-table-stacked');
+            rows.each(function () {
+                var column = 0;
+                $(this).children('th, td').each(function () {
+                    var span = parseInt($(this).attr('colspan') || '1', 10);
+                    var label = headers.slice(column, column + span).join(' / ');
+                    if (label) $(this).attr('data-label', label);
+                    column += span;
+                });
+            });
+        });
+    },
+
     apply_content: function (html) {
         if (!this.detail_view) return;
         this.detail_view.$('.NB-feed-story-content').html(html);
@@ -172,6 +215,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
             NEWSBLUR.FulltextJobs.normalize_article(this.detail_view.$('.NB-feed-story-content'));
         }
+        this.sanitize_content_layout();
+        this.normalize_tables();
         this.detail_view.attach_handlers();
     },
 
@@ -369,6 +414,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         $body.append(this.detail_view.el);
         this.detail_view.render();
         this.detail_view.$el.addClass('NB-grid-reader-story');
+        this.sanitize_content_layout();
+        this.normalize_tables();
         this.content_mode = 'rss';
         this.content_loading = false;
         this.content_request_id += 1;

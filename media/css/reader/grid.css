@@ -1273,3 +1273,144 @@ body.NB-dark {
         align-items: center;
     }
 }
+
+/* R38: the grid reader is a single reading column. Feed markup is untrusted
+   layout input: fixed widths, nowrap blocks, negative margins, wide tables,
+   long code and images must wrap inside the column rather than being clipped
+   by the story container or forcing horizontal scrolling. */
+.NB-grid-reader-story .NB-story-content-container {
+    overflow: visible;
+    min-height: 0;
+    width: 100%;
+    max-width: var(--nb-reading-measure, 70ch);
+    box-sizing: border-box;
+    background-color: transparent;
+}
+
+.NB-grid-reader-story .NB-story-content-wrapper {
+    max-width: 100%;
+    padding: 0 0 24px;
+}
+
+.NB-grid-reader-story .NB-feed-story-content {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.NB-grid-reader-story .NB-feed-story-content * {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.NB-grid-reader-story .NB-feed-story-content div,
+.NB-grid-reader-story .NB-feed-story-content p,
+.NB-grid-reader-story .NB-feed-story-content li,
+.NB-grid-reader-story .NB-feed-story-content a,
+.NB-grid-reader-story .NB-feed-story-content blockquote,
+.NB-grid-reader-story .NB-feed-story-content th,
+.NB-grid-reader-story .NB-feed-story-content td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.NB-grid-reader-story .NB-feed-story-content pre,
+.NB-grid-reader-story .NB-feed-story-content pre * {
+    max-width: 100%;
+    overflow-x: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.NB-grid-reader-story .NB-feed-story-content .NB-table-scroll,
+.NB-grid-reader-story .NB-feed-story-content table {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: visible;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table {
+    display: table;
+    table-layout: fixed;
+}
+
+.NB-grid-reader-story .NB-feed-story-content th,
+.NB-grid-reader-story .NB-feed-story-content td {
+    padding: 4px;
+}
+
+.NB-grid-reader-story .NB-feed-story-content img,
+.NB-grid-reader-story .NB-feed-story-content video,
+.NB-grid-reader-story .NB-feed-story-content iframe {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+}
+
+.NB-grid-reader-story .NB-feed-story-content figure {
+    max-width: 100%;
+}
+
+/* Wide data tables become a vertical card list in the grid reader. This keeps
+   every cell visible at 320px without an inner horizontal scrollbar. */
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked {
+    display: block;
+    width: 100%;
+    table-layout: auto;
+    border-collapse: separate;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked thead {
+    display: none;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tbody,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tr,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked td {
+    display: block;
+    width: 100%;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked tr {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: 6px;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked td {
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked [data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--nb-meta);
+    font-weight: 600;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked caption {
+    display: block;
+    margin: 0 0 8px;
+    text-align: left;
+    font-weight: 600;
+}
+
+.NB-grid-reader-story .NB-feed-story-content code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.NB-grid-reader-story .NB-feed-story-content pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}

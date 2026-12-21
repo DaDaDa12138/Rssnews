@@ -168,6 +168,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     maybe_show_cached_fulltext: function () {
         var self = this;
+        var story_hash = this.model.get('story_hash');
         if (this.options.overlay_reader || this.options.skip_content) return;
         if (this._cached_fulltext_loaded) return;
         if (!NEWSBLUR.Preferences || NEWSBLUR.Preferences.story_fulltext_preference !== 'cached') return;
@@ -179,13 +180,15 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             return;
         }
         this.set_content_status(gettext('Loading saved full text…'));
-        NEWSBLUR.assets.fetch_original_text(this.model.get('story_hash'), function (data) {
+        NEWSBLUR.assets.fetch_original_text(story_hash, function (data) {
+            if (!self.model || self.model.get('story_hash') !== story_hash) return;
             if (data && data.original_text && self.model.get('original_text')) {
                 self.render_cached_fulltext();
                 return;
             }
             self.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
         }, function () {
+            if (!self.model || self.model.get('story_hash') !== story_hash) return;
             self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
         }, { cached_only: true });
     },

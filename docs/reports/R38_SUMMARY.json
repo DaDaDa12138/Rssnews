@@ -1,0 +1,239 @@
+{
+  "round": "R38",
+  "version": "0.38.0",
+  "generated_at_utc": "2026-12-21T03:05:00Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+  "runtime_tree": "4a5eb5f6e351c1f2a242499747982d182241d54b",
+  "baseline": {
+    "version": "0.37.0",
+    "runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+    "findings_count": 407,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "release": {
+    "tag": "v0.38.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.38.0",
+    "published_at_utc": "2026-12-21T02:58:49Z",
+    "target_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+    "remote_tag_sha": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+    "name": "v0.38.0 — 网格正文零横滚与缓存全文可靠性"
+  },
+  "image": {
+    "ref": "rssnews/web:3b0ad39-20261221-1051",
+    "image_id": "sha256:052cdf9d645e5d3d228f4719fcf152b6f22d88df8c7bb11199f9bc17c98f8076",
+    "staticfiles_manifest_sha256": "01d05b42194bdab1f3f5d65ec1221649ac4d9aa54fc003a4854737100b5bafaf",
+    "build_source": "deploy/release.sh release",
+    "note": "image built and loaded by release script; CI only ran Django/deploy tests"
+  },
+  "ci": {
+    "run": "50717166006",
+    "status": "success",
+    "django_tests": 1228,
+    "django_seconds": 214.135,
+    "deploy_tests": 28,
+    "deploy_seconds": 15.106,
+    "head_sha": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261221-105411",
+    "size": "23M",
+    "restore": "PASS",
+    "postgres_tables": 61,
+    "redis_keys_total": 3285,
+    "rs_keys": 98,
+    "media_entries": 6651
+  },
+  "deploy": {
+    "image": "rssnews/web:3b0ad39-20261221-1051",
+    "previous": "rssnews/web:1514d65-20261221-1037",
+    "migrations": [],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    },
+    "app_version": "0.38.0",
+    "container_id": "43ea1a9134f9767442910762e27b71675e4e2d84651a298a0571d9eb2e3f989b",
+    "state_phase": "succeeded",
+    "deploy_stamp": "20261221-105411"
+  },
+  "grid": {
+    "status": "PASS_LOCAL+production samples",
+    "user_original_article": "not provided",
+    "local_before": {
+      "bodyCW": {
+        "390": 390,
+        "320": 320,
+        "1440": 780
+      },
+      "bodySW": {
+        "390": 1116,
+        "320": 1116,
+        "1440": 1219
+      },
+      "contentCW": {
+        "390": 322,
+        "320": 252,
+        "1440": 478
+      },
+      "contentSW": {
+        "390": 1082,
+        "320": 1082,
+        "1440": 1082
+      },
+      "stacked": 0
+    },
+    "local_after": {
+      "bodyCW": {
+        "390": 390,
+        "320": 320,
+        "1440": 780
+      },
+      "bodySW": {
+        "390": 390,
+        "320": 320,
+        "1440": 780
+      },
+      "contentCW": {
+        "390": 322,
+        "320": 252,
+        "1440": 450
+      },
+      "contentSW": {
+        "390": 322,
+        "320": 252,
+        "1440": 450
+      },
+      "stacked": 1,
+      "sentinel": true
+    },
+    "production_final": {
+      "article": "1:4f524a Dune review",
+      "390": {
+        "docSW": 390,
+        "bodyCW": 390,
+        "bodySW": 390,
+        "contentCW": 322,
+        "contentSW": 322
+      },
+      "320": {
+        "docSW": 320,
+        "bodyCW": 320,
+        "bodySW": 320,
+        "contentCW": 252,
+        "contentSW": 252
+      },
+      "1440": {
+        "docSW": 1440,
+        "bodyCW": 780,
+        "bodySW": 780,
+        "contentCW": 450,
+        "contentSW": 450
+      }
+    },
+    "production_table_sample": {
+      "article": "22:7af99e",
+      "390": {
+        "docSW": 390,
+        "bodyCW": 390,
+        "bodySW": 390,
+        "contentCW": 322,
+        "contentSW": 322,
+        "tables": 1,
+        "stacked": 0
+      },
+      "runtime_commit": "1514d650cce45e1e8338032d6e48226c0da6bdaa",
+      "note": "final 3b0ad39 only changes grid class timing; CSS unchanged"
+    },
+    "root_cause": "inline width:1600px/nowrap/negative margins + legacy pre/table overflow-x + body overflow-y computed x auto + grid class added after first render",
+    "fix": "sanitize_content_layout, normalize_tables, responsive grid CSS, inline code border/padding adjustment, class before render",
+    "limits": [
+      "user original article unavailable",
+      "production complex coverage limited to Dune and feed22 table sample",
+      "R38-004"
+    ]
+  },
+  "cache": {
+    "status": "PASS_REAL",
+    "production_final_requests": 8,
+    "production_all_200": true,
+    "production_aborted_original_text": 0,
+    "hashes": [
+      "1:4f524a",
+      "1:6a4469",
+      "1:c4eafe",
+      "1:153fb1",
+      "1:1292f1",
+      "1:89e6da",
+      "1:9e2add",
+      "1:964c09"
+    ],
+    "local_contract_checks": 5,
+    "stale_guard": "PASS_LOCAL deterministic; no delayed production race injection (R38-008)",
+    "publisher_force": 0,
+    "ai_calls": 0
+  },
+  "read": {
+    "status": "PARTIAL",
+    "saved_fulltext": "Dune production saved 6 paragraphs/2617 chars; grid shows Saved full text",
+    "natural_bad_image": "not found; local fixture 1:bb5722 only",
+    "proxy": "not configured / not tested",
+    "hello_github_chrome": "OPEN R38-007",
+    "history_scroll": "local 320 scrollHeight 736/client 720, bottom reached"
+  },
+  "ui": {
+    "status": "PARTIAL",
+    "widths": [
+      1440,
+      390,
+      320
+    ],
+    "dark": "local PASS",
+    "physical_zoom_200": "NOT_VERIFIED",
+    "screenshots": 32,
+    "index": "r38-evidence/UI_INDEX.json"
+  },
+  "ai": {
+    "paid_jobs": 0,
+    "paid_attempts": 0,
+    "paid_tokens": 0,
+    "ledger_before": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "ledger_after": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "note": "R38 changed no AI behavior; no provider/config/key changes; R37 800/796 remain historical and are not claimed repaired"
+  },
+  "cleanup": {
+    "accounts": [
+      "r38t1 (62)",
+      "r38t2 (63)",
+      "r38final (64)"
+    ],
+    "deleted": true,
+    "attempts_preserved": 578,
+    "tokens_preserved": 4686734,
+    "log": "r38-evidence/logs/prod-cleanup.txt"
+  },
+  "findings": {
+    "total": 415,
+    "previous_preserved": 407,
+    "new": "R38-001..008",
+    "path": "docs/reports/R38_FINDINGS.json"
+  },
+  "risks": [
+    "User original article not supplied (R38-004)",
+    "200% physical zoom unverified (R38-005)",
+    "P1-READ natural bad image/proxy coverage partial (R38-006)",
+    "HelloGithub saved fulltext chrome remains (R38-007)",
+    "Stale response guard deterministic only (R38-008)"
+  ]
+}

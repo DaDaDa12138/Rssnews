@@ -1,0 +1,173 @@
+{
+  "round": "R38",
+  "version": "0.38.0",
+  "evaluated_at_utc": "2026-12-21T03:05:00Z",
+  "runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+  "baseline_version": "0.37.0",
+  "baseline_runtime_commit": "d8bfaa473173a6ab9fe96aeaf18aadade613ff28",
+  "overall_status": "PARTIAL",
+  "overall_reason": "P0 grid/cache are fixed and verified locally plus production samples; GRID-02 complex code/image coverage and READ/UI evidence remain partial; user original article, 200% zoom, natural bad image, proxy and HelloGithub chrome remain open/partial.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production/public evidence",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_NEEDED": "no relevant change/natural condition",
+    "NOT_VERIFIED": "not tested",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "BLOCKED_BUDGET": "budget blocked",
+    "FAIL": "failed",
+    "ROLLED_BACK": "rolled back"
+  },
+  "gates": [
+    {
+      "id": "GRID-01",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T02:56Z",
+      "route": "/site/1/ars-technica grid reader",
+      "action": "Final runtime 3b0ad39 Dune 1:4f524a at 1440/390/320; feed22 22:7af99e at 390; local complex fixture before/after",
+      "viewport": "1440x900, 390x844, 320x900",
+      "browser_zoom": "100% only",
+      "expected": "Grid panel/body/content fit available width; default vertical scroll only; no clipping; complete text to end.",
+      "actual": "Final Dune: docSW=390/320/1440, bodyCW=bodySW=390/320/780, contentCW=contentSW=322/252/450. Feed22 390 on 1514d65 (same CSS): body 390/390, content 322/322. Local fixture before bodySW 1116 vs 390/320; after equal; sentinel THE_LAST_WORD_R38 present.",
+      "evidence": [
+        "r38-evidence/logs/local-before-r37.json",
+        "r38-evidence/logs/local-after.json",
+        "r38-evidence/screenshots/prod-after-dune-390.png",
+        "r38-evidence/screenshots/prod-after-dune-320.png",
+        "r38-evidence/screenshots/prod-after-dune-1440.png",
+        "r38-evidence/screenshots/prod-after-feed22-390.png",
+        "r38-evidence/screenshots/local-after-390-end.png"
+      ],
+      "detail": "Root cause: inline fixed width/nowrap/negative margins, legacy pre/table overflow-x, body x computed auto, grid class after first render. Fixed by sanitize_content_layout, normalize_tables, responsive CSS, class before render.",
+      "qualifier": "User original overflowing article was not provided (R38-004); production complex coverage is Dune + feed22 table sample. Feed22 screenshot is from 1514d65; final 3b0ad39 CSS unchanged."
+    },
+    {
+      "id": "GRID-02",
+      "status": "PASS_LOCAL",
+      "environment": "local+production sample",
+      "data_kind": "fixture+real_public",
+      "time": "2026-12-21T02:50Z",
+      "route": "grid reader complex fixture and feed22 table story",
+      "action": "Local fixture 1:bfedd0 at 1440/390/320; production feed22 22:7af99e at 390",
+      "viewport": "1440x900, 390x844, 320x900",
+      "browser_zoom": "100% only",
+      "expected": "Code wraps, tables stack with all columns/labels, images scale, complex content has no horizontal drag.",
+      "actual": "Local fixture contentSW==CW at 450/322/252, 2 tables with 1 stacked, sentinel present; production feed22 390 content 322/322, 1 table, 2 columns fit. Production long-code/image complex sample not captured.",
+      "evidence": [
+        "r38-evidence/logs/local-after.json",
+        "r38-evidence/screenshots/local-after-390-middle.png",
+        "r38-evidence/screenshots/local-after-390-end.png",
+        "r38-evidence/screenshots/prod-after-feed22-390.png",
+        "tests/browser/r38_ui_contract.mjs"
+      ],
+      "detail": "normalize_tables stacks tables with >=5 cells and data-label per column; pre-wrap and overflow-wrap rules; images max-width 100%; inline code 2px padding no side borders.",
+      "qualifier": "Long code and wide image evidence is local fixture only; production table sample only. Production table sample is from 1514d65 (same CSS)."
+    },
+    {
+      "id": "CACHE-01",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public+contract",
+      "time": "2026-12-21T02:57Z",
+      "route": "/site/1/ars-technica grid reader with cached preference",
+      "action": "Final production cached preference load; 8 saved-fulltext stories requested; local contract test",
+      "viewport": "390x900",
+      "browser_zoom": "100% only",
+      "expected": "Cached-only loads do not abort each other; no permanent Loading; quick switches do not cross-render; no publisher force/AI.",
+      "actual": "8 original_text?cached_only=1 requests for 8 hashes all 200; no ERR_ABORTED; Dune grid shows Saved full text 6 paragraphs; local contract 5 checks pass. No force=1 and no AI call.",
+      "evidence": [
+        "r38-evidence/logs/prod-cached-requests.txt",
+        "r38-evidence/screenshots/prod-after-dune-390.png",
+        "tests/browser/r38_ui_contract.mjs",
+        "media/js/newsblur/common/assetmodel.js",
+        "media/js/newsblur/views/story_detail_view.js"
+      ],
+      "detail": "Dedicated fulltext ajax queue with queue:false; story_hash guards; cached_only endpoint; 8 distinct story requests.",
+      "qualifier": "Stale cross-story guard is deterministic contract only, not a delayed production race (R38-008)."
+    },
+    {
+      "id": "READ-01",
+      "status": "PARTIAL",
+      "environment": "production+local",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T02:30Z",
+      "route": "reader/feed health",
+      "action": "Reused R37 saved-fulltext/health evidence; local broken-image fixture; HelloGithub saved fulltext review",
+      "viewport": "390x900, 1440x900",
+      "browser_zoom": "100% only",
+      "expected": "Clean extraction, image fallback, single-source health/status; configured proxy route only.",
+      "actual": "Dune saved fulltext 6 paragraphs/2617 chars readable; local bad image fallback works; feed health shows saved/quality/status; no natural bad image; no external proxy configured; HelloGithub saved content still has site chrome (R38-007).",
+      "evidence": [
+        "r37-evidence/screenshots/r37-eread-health-390.png",
+        "r38-evidence/screenshots/local-after-390-first.png",
+        "r38-evidence/screenshots/prod-before-r37-dune-390-first.png",
+        "r38-evidence/logs/prod-runtime.txt"
+      ],
+      "detail": "R38 did not change extraction; P1-READ remains partial.",
+      "qualifier": "Natural bad image absent; external proxy unconfigured (R38-006); HelloGithub chrome OPEN."
+    },
+    {
+      "id": "UI-01",
+      "status": "PARTIAL",
+      "environment": "local+production",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T02:50Z",
+      "route": "grid reader/history",
+      "action": "1440/390/320 screenshots; local dark mode; local history scroll",
+      "viewport": "1440x900, 390x844, 320x900",
+      "browser_zoom": "100% only; 200% NOT_VERIFIED",
+      "expected": "Readable desktop/mobile, dark mode, real 200% zoom, focus return, history vertical scroll.",
+      "actual": "Responsive grid and dark local pass; local history 320 scrollHeight 736/client 720, bottom reached; physical 200% zoom not exercised.",
+      "evidence": [
+        "r38-evidence/screenshots/local-after-320-end.png",
+        "r38-evidence/screenshots/local-after-390-middle.png",
+        "r38-evidence/screenshots/prod-after-dune-1440.png",
+        "r38-evidence/UI_INDEX.json"
+      ],
+      "detail": "UI-01 partial due zoom; history is local only.",
+      "qualifier": "No non-empty production history sample; 200% zoom remains unverified."
+    },
+    {
+      "id": "AI-01",
+      "status": "NOT_NEEDED",
+      "environment": "production",
+      "data_kind": "ledger",
+      "time": "2026-12-21T02:57Z",
+      "route": "AI digest",
+      "action": "No R38 AI behavior change; checked ledger unchanged",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Preserve R37 item/language/theme/input behavior; no unnecessary paid jobs.",
+      "actual": "0 paid jobs, 0 attempts, 0 tokens; ledger 33 digests/578 attempts/4,686,734 tokens before and after; CI 1228 tests pass.",
+      "evidence": [
+        "r38-evidence/logs/prod-cleanup.txt",
+        "docs/reports/R38_SUMMARY.json"
+      ],
+      "detail": "R38 changed grid/cache UI only; no provider/model/config/key changes.",
+      "qualifier": "R37 800/796 remain historical and are not claimed repaired."
+    },
+    {
+      "id": "OPS",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_deploy",
+      "time": "2026-12-21T02:58Z",
+      "route": "deploy/release.sh",
+      "action": "Final deploy 3b0ad39-20261221-1051; full backup/restore; health; tag/release; cleanup",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Release succeeds with recoverable backup, health 200, matching runtime/tag/docs distinction, no secrets, cleanup, bounded ledger.",
+      "actual": "Deploy state succeeded; backup /srv/backups/full-20261221-105411 (23M) restore PASS; live/ready/worker 200; app 0.38.0; image and container recorded; CI 50717166006 success; tag v0.38.0 at 3b0ad39; temporary accounts cleaned; attempts preserved; 0 paid AI.",
+      "evidence": [
+        "r38-evidence/logs/prod-deploy-final.log",
+        "r38-evidence/logs/prod-runtime.txt",
+        "r38-evidence/logs/prod-cleanup.txt",
+        "docs/reports/R38_ARCHIVE_MANIFEST.json"
+      ],
+      "detail": "Deploy used release.sh, full backup, restore check, health checks. Docs commit and manifest follow-up are separate from runtime commit.",
+      "qualifier": "No rollback drill; previous tag 1514d65 is available."
+    }
+  ]
+}

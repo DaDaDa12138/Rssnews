@@ -13,6 +13,8 @@
 # BuildKit picks up docker/app.Dockerfile.dockerignore next to this file, which keeps
 # runtime state (logs, volumes, .env) out of the context while keeping media/ intact.
 
+ARG BASE_IMAGE=newsblur/newsblur_python3:latest
+
 # Rust feed parser: compile the small, pure parser in its own stage so the
 # runtime image needs no Rust toolchain. The target directory is excluded from
 # the build context; only the checked-in workspace is copied.
@@ -21,7 +23,6 @@ WORKDIR /src
 COPY rust/ ./rust/
 RUN cargo build --release --locked --manifest-path rust/Cargo.toml --bin feed_core
 
-ARG BASE_IMAGE=newsblur/newsblur_python3:latest
 FROM ${BASE_IMAGE}
 
 ARG APP_VERSION=0.24.0-dev

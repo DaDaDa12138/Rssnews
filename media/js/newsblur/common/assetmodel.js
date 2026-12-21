@@ -1742,10 +1742,21 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (options && options.cached_only) params['cached_only'] = 1;
         this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
             if (!story) return callback(data);
+            var original_meta = data.original_text_meta || {};
             if (data.original_text) {
                 story.set('original_text', data.original_text);
+                var cached_quality = original_meta.status === 'saved' ?
+                    (original_meta.candidate || original_meta.existing || {}) :
+                    (original_meta.existing || original_meta.candidate || {});
+                story.set('cached_fulltext', {
+                    available: true,
+                    status: original_meta.status || 'saved',
+                    reason: original_meta.reason || '',
+                    fetched_at: original_meta.fetched_at || '',
+                    quality: cached_quality
+                });
             }
-            story.set('original_text_meta', data.original_text_meta || {});
+            story.set('original_text_meta', original_meta);
             if (data.image_urls) story.set('image_urls', data.image_urls);
             if (data.secure_image_urls) story.set('secure_image_urls', data.secure_image_urls);
             if (data.feed_route && data.feed_route.mode) {

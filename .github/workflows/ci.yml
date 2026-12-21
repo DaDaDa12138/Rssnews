@@ -203,6 +203,8 @@ jobs:
           pip install "pywebpush>=2.0,<3"
       - name: Install esbuild
         run: npm install -g esbuild
+      - name: Build front-end modules
+        run: python utils/build_modules.py
       - name: Collect static assets
         run: python manage.py collectstatic --noinput --settings=newsblur_web.settings_test
       - name: Migrate and seed the browser fixture

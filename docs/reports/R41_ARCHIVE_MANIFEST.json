@@ -1,0 +1,472 @@
+{
+  "round": "R41",
+  "version": "0.41.0",
+  "generated_at_utc": "2026-12-21T13:09:00Z",
+  "runtime_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+  "runtime_tree": "358484048a29d049b923263dc3789cd2aeeead77",
+  "baseline_commit": "dfe57f065973e9ed1d77f2d229fb0b22dc562c0c",
+  "baseline_runtime_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+  "previous_runtime_commit": "08a3d08e65d74708d34c7e23d5e98181f1959ecc",
+  "docs_commit": "54192df91752793f0e62f1c1752d7d281fb20737",
+  "docs_commit_role": "commit containing the 7 outer deliverables, audit update and docs; this manifest is a follow-up commit",
+  "release": {
+    "tag": "v0.41.0",
+    "name": "v0.41.0 — 严格契约、资源/诊断归属与真实阅读器修复",
+    "publishedAt": "2026-12-21T13:07:08Z",
+    "targetCommitish": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.41.0",
+    "tag_remote_sha": "e2ea86efb14d4d8599ed057242f42ba2d5cad702",
+    "peeled_target_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29"
+  },
+  "deliverables": [
+    {
+      "bytes": 13423,
+      "sha256": "8e290bb6f2a094c270c193206ad47143b930abe6f7f5b2fd0d8e09a9997684e7",
+      "path": "docs/reports/R41_DEVELOPMENT_REPORT.md",
+      "role": "human report: strict contract/resource/parity/diagnostics/reader/benchmark/backup/release/limits"
+    },
+    {
+      "bytes": 16319,
+      "sha256": "7c7d571c9792ddf52b81949e430950717b3ef0e6fdaa0f60a6c7d9bb62e1edc6",
+      "path": "docs/reports/R41_PRODUCT_ACCEPTANCE.json",
+      "role": "13 R41 gates with evidence, production/local results, qualifiers"
+    },
+    {
+      "bytes": 9849,
+      "sha256": "45f9d84a25baf896315b17ffa7b8eda3622be38743327318cec8e3ef42171018",
+      "path": "docs/reports/R41_SUMMARY.json",
+      "role": "machine summary: runtime/release/image/ci/backup/rust/benchmark/reader/production/observation"
+    },
+    {
+      "bytes": 768826,
+      "sha256": "d37b409763833d15401aae1860c384edd7abbf7b969bec876b539b61aba4cffe",
+      "path": "docs/reports/R41_FINDINGS.json",
+      "role": "445 findings: 432 R40 preserved + R41-001..013 with status history"
+    },
+    {
+      "bytes": 5516,
+      "sha256": "ee80cda7a8a65734911c1d1db37b17e541b6d34a81c486cc45e7b1f4dc17e64d",
+      "path": "docs/reports/R41_DESIGN_SYSTEM.md",
+      "role": "DS2.15: table conservative semantics, fulltext cache terminal, feed health concise/detail"
+    },
+    {
+      "bytes": 318549,
+      "sha256": "4aed356289c88e138238af4f99137ac0bf77840578a82294a20e7d34265713a6",
+      "path": "docs/reports/R41_EVIDENCE.zip",
+      "role": "sanitized evidence pack: docs, logs, code diff, release identity"
+    },
+    {
+      "bytes": 1595662,
+      "sha256": "20a6e7e73f8f8a4bd2334410924b40625138d914aca3d3c0024fae77f6655549",
+      "path": "docs/reports/R41_UI_EVIDENCE.zip",
+      "role": "12 UI screenshots + UI_INDEX"
+    }
+  ],
+  "evidence_zip": {
+    "path": "docs/reports/R41_EVIDENCE.zip",
+    "bytes": 318549,
+    "sha256": "4aed356289c88e138238af4f99137ac0bf77840578a82294a20e7d34265713a6",
+    "members": [
+      {
+        "name": "R41_DEVELOPMENT_REPORT.md",
+        "bytes": 13423,
+        "compressed_bytes": 7260,
+        "sha256": "8e290bb6f2a094c270c193206ad47143b930abe6f7f5b2fd0d8e09a9997684e7",
+        "crc32": "7e0c3012"
+      },
+      {
+        "name": "R41_PRODUCT_ACCEPTANCE.json",
+        "bytes": 16319,
+        "compressed_bytes": 5473,
+        "sha256": "7c7d571c9792ddf52b81949e430950717b3ef0e6fdaa0f60a6c7d9bb62e1edc6",
+        "crc32": "5b50e107"
+      },
+      {
+        "name": "R41_SUMMARY.json",
+        "bytes": 9849,
+        "compressed_bytes": 3737,
+        "sha256": "45f9d84a25baf896315b17ffa7b8eda3622be38743327318cec8e3ef42171018",
+        "crc32": "5a8b1ac7"
+      },
+      {
+        "name": "R41_FINDINGS.json",
+        "bytes": 768826,
+        "compressed_bytes": 150777,
+        "sha256": "d37b409763833d15401aae1860c384edd7abbf7b969bec876b539b61aba4cffe",
+        "crc32": "47fc687d"
+      },
+      {
+        "name": "R41_DESIGN_SYSTEM.md",
+        "bytes": 5516,
+        "compressed_bytes": 3197,
+        "sha256": "ee80cda7a8a65734911c1d1db37b17e541b6d34a81c486cc45e7b1f4dc17e64d",
+        "crc32": "abc72204"
+      },
+      {
+        "name": "UI_INDEX.json",
+        "bytes": 8414,
+        "compressed_bytes": 1236,
+        "sha256": "bb23c87afe8bb72465491a456f3c22c3679ed329ea783862f7313511afa30576",
+        "crc32": "c004da2c"
+      },
+      {
+        "name": "RELEASE_IDENTITY.json",
+        "bytes": 983,
+        "compressed_bytes": 554,
+        "sha256": "64ebd0c25f708c172fd743e834a389e5c9f300262f35d9890b3aba24625e1695",
+        "crc32": "5c43e068"
+      },
+      {
+        "name": "logs/bench-r41.json",
+        "bytes": 141069,
+        "compressed_bytes": 23412,
+        "sha256": "1645541790784830c533bc4f0e58949a48c5a9bdb62c6bfd91c8e6d566fb8167",
+        "crc32": "edf0b9dc"
+      },
+      {
+        "name": "logs/ci-run-50800794075.json",
+        "bytes": 1193,
+        "compressed_bytes": 397,
+        "sha256": "83fffeb2ce45980db7c14200986b45feac1a33a48a535e2e92620a7491137a59",
+        "crc32": "59638ffb"
+      },
+      {
+        "name": "logs/local-browser-r40.txt",
+        "bytes": 260,
+        "compressed_bytes": 162,
+        "sha256": "15a1f50a190dae3291c369c932d7b848409b8cee24374cfc10b15d4efc920dc7",
+        "crc32": "0df984e1"
+      },
+      {
+        "name": "logs/local-browser-r41.txt",
+        "bytes": 653,
+        "compressed_bytes": 343,
+        "sha256": "df1982b54d38c3364c2b34cb2ae725870c2007203a3b2246ae42b5a0e8302bba",
+        "crc32": "fad8fa94"
+      },
+      {
+        "name": "logs/local-full-tests.log",
+        "bytes": 229295,
+        "compressed_bytes": 6400,
+        "sha256": "35f41bdfa99241f53f2f360fec577be92fa63de8093a1dd0440a060189b47836",
+        "crc32": "4523a658"
+      },
+      {
+        "name": "logs/local-static-contracts.txt",
+        "bytes": 580,
+        "compressed_bytes": 301,
+        "sha256": "ce0ef8966b0cfb1a6e960236f33baee3f95053fab8652f828b5fac2084ef1ac8",
+        "crc32": "ac9f0e9e"
+      },
+      {
+        "name": "logs/local-tables.json",
+        "bytes": 3349,
+        "compressed_bytes": 343,
+        "sha256": "2d83ce390c77f43b7718de50e76044ba47a0643284dd8bf784d4c2569c821190",
+        "crc32": "22c543e2"
+      },
+      {
+        "name": "logs/prod-audit-pre.txt",
+        "bytes": 1100,
+        "compressed_bytes": 526,
+        "sha256": "320c1c78dad63012f0e9e7c1c72253e35b64a859d5d06804340cb75d38c1b10a",
+        "crc32": "11369f44"
+      },
+      {
+        "name": "logs/prod-audit-pre2.txt",
+        "bytes": 950,
+        "compressed_bytes": 294,
+        "sha256": "5a0d5d6523ccf73f63df878cb9569a27ba7748d37277243ca3f383e09694f9b7",
+        "crc32": "6f350a4d"
+      },
+      {
+        "name": "logs/prod-cached-story.json",
+        "bytes": 1313,
+        "compressed_bytes": 398,
+        "sha256": "c0ea22793a482b7bd03ca3f1cd18e54ea9b0c4d660843ae65f59711be6bbc34b",
+        "crc32": "5e94122f"
+      },
+      {
+        "name": "logs/prod-deploy.log",
+        "bytes": 3239,
+        "compressed_bytes": 1064,
+        "sha256": "f80f8b66b8f5be00949ca603aaf3fe368e970d621a6da869cf97f0ce20817d60",
+        "crc32": "6b3ca4ff"
+      },
+      {
+        "name": "logs/prod-final-audit.txt",
+        "bytes": 727,
+        "compressed_bytes": 425,
+        "sha256": "4b5f5f89d994458ee2f9620f8aef203e7c8e928fc4ed798d01298f7915f4a6a4",
+        "crc32": "d10c30c8"
+      },
+      {
+        "name": "logs/prod-image-build.log",
+        "bytes": 11092,
+        "compressed_bytes": 3382,
+        "sha256": "d4f690bf9dc3648d7317ff5eb07c2dc02d92c180e082fd7742a5bb7850b0a000",
+        "crc32": "0102ba80"
+      },
+      {
+        "name": "logs/prod-image-push.log",
+        "bytes": 176,
+        "compressed_bytes": 133,
+        "sha256": "3607e3196fd8a9e958ea363f113ff37d1cd887c6e898c5944f359f76e1ff08db",
+        "crc32": "f5a2b86b"
+      },
+      {
+        "name": "logs/prod-manifest.txt",
+        "bytes": 1708,
+        "compressed_bytes": 988,
+        "sha256": "7bba9f50187b662bbd883ee33360bfcb5c6fe2dcabdec38ed63bdf3f38cae2df",
+        "crc32": "20c5f4c0"
+      },
+      {
+        "name": "logs/prod-observe-15m.txt",
+        "bytes": 4901,
+        "compressed_bytes": 626,
+        "sha256": "e345bba618a54055aace25490e17781de5854d325221fc9bb3d96fb8ed0b8a30",
+        "crc32": "d3336750"
+      },
+      {
+        "name": "logs/prod-observe-summary.json",
+        "bytes": 649,
+        "compressed_bytes": 306,
+        "sha256": "74da267365bdf6c901628edc1cf3d4fd89093b57fc1c5c77c905a7cb8f0e1d5b",
+        "crc32": "76e87197"
+      },
+      {
+        "name": "logs/prod-parser-cache.json",
+        "bytes": 2112,
+        "compressed_bytes": 547,
+        "sha256": "92f435ff041b855e18a576c2b4968ff73da9dc77698c52d34c5e2302abd46440",
+        "crc32": "1394028a"
+      },
+      {
+        "name": "logs/prod-refresh.log",
+        "bytes": 1812,
+        "compressed_bytes": 435,
+        "sha256": "6366cb9247b830277acdf0702cc0eac75d1319828fd2dddce110ca48276a544c",
+        "crc32": "89faae30"
+      },
+      {
+        "name": "logs/prod-runtime.txt",
+        "bytes": 1642,
+        "compressed_bytes": 929,
+        "sha256": "e68fc02a446157e73ea59bb5539b6a7d66952b9df0923fa90a6c456312675de1",
+        "crc32": "5841f5ed"
+      },
+      {
+        "name": "logs/prod-served-asset.json",
+        "bytes": 1094,
+        "compressed_bytes": 339,
+        "sha256": "a17093827618d0037924ad316125111f1b3fca866830aed7c3d9590e3449a726",
+        "crc32": "e374d892"
+      },
+      {
+        "name": "logs/r41-code-stat.txt",
+        "bytes": 2108,
+        "compressed_bytes": 678,
+        "sha256": "c860cef3b7b4de8d87f33e399a55f9e5c9770a308ed6b05e095a84d00095c3d9",
+        "crc32": "c201d701"
+      },
+      {
+        "name": "logs/r41-code.diff",
+        "bytes": 178315,
+        "compressed_bytes": 45818,
+        "sha256": "e65bb3d58ab1a445f81f47ab624190abdb5caef4f4c6d0cfe108ee95f01a852d",
+        "crc32": "06d47468"
+      },
+      {
+        "name": "logs/r41-commits.txt",
+        "bytes": 317,
+        "compressed_bytes": 225,
+        "sha256": "4c27b44885400a0062d6a7995e75d2eac3ea3b6cd2d04be52c02d6b9da83a366",
+        "crc32": "11085fe7"
+      },
+      {
+        "name": "logs/replay-equivalence.json",
+        "bytes": 5084,
+        "compressed_bytes": 1081,
+        "sha256": "2d75d3bb027bd326783551d730da7f3e942974d152aaaa59746011d3de9672dc",
+        "crc32": "b72e52bd"
+      },
+      {
+        "name": "logs/replay-python.json",
+        "bytes": 15880,
+        "compressed_bytes": 2084,
+        "sha256": "bea71799a45c3f462f502a4b06d0c4bbd9869335ab6c502b324bf1ef61303f50",
+        "crc32": "0e243567"
+      },
+      {
+        "name": "logs/replay-rust.json",
+        "bytes": 15961,
+        "compressed_bytes": 2087,
+        "sha256": "cf70e541b21b16806026ab71f17352431893795d0c3a525a34166184c520f074",
+        "crc32": "03329cdc"
+      },
+      {
+        "name": "logs/rust-tests.txt",
+        "bytes": 1726,
+        "compressed_bytes": 580,
+        "sha256": "2511f23dfdecd08de9db2b124a69b8842520f9eaea5db41facf1826e5afe2741",
+        "crc32": "8cc22463"
+      },
+      {
+        "name": "logs/workload-profile.json",
+        "bytes": 1330,
+        "compressed_bytes": 551,
+        "sha256": "0fe3814adc2a17009203c9cfd81d9878b7a2e6b153d3a41745f3e54554a5bc6e",
+        "crc32": "dafd86a5"
+      },
+      {
+        "name": "code/r41.commits",
+        "bytes": 317,
+        "compressed_bytes": 225,
+        "sha256": "4c27b44885400a0062d6a7995e75d2eac3ea3b6cd2d04be52c02d6b9da83a366",
+        "crc32": "11085fe7"
+      },
+      {
+        "name": "code/r41.patch",
+        "bytes": 178315,
+        "compressed_bytes": 45818,
+        "sha256": "e65bb3d58ab1a445f81f47ab624190abdb5caef4f4c6d0cfe108ee95f01a852d",
+        "crc32": "06d47468"
+      },
+      {
+        "name": "code/r41.stat",
+        "bytes": 2108,
+        "compressed_bytes": 678,
+        "sha256": "c860cef3b7b4de8d87f33e399a55f9e5c9770a308ed6b05e095a84d00095c3d9",
+        "crc32": "c201d701"
+      }
+    ]
+  },
+  "ui_evidence_zip": {
+    "path": "docs/reports/R41_UI_EVIDENCE.zip",
+    "bytes": 1595662,
+    "sha256": "20a6e7e73f8f8a4bd2334410924b40625138d914aca3d3c0024fae77f6655549",
+    "members": [
+      {
+        "name": "UI_INDEX.json",
+        "bytes": 8414,
+        "compressed_bytes": 1236,
+        "sha256": "bb23c87afe8bb72465491a456f3c22c3679ed329ea783862f7313511afa30576",
+        "crc32": "c004da2c"
+      },
+      {
+        "name": "local-tables-1440.png",
+        "bytes": 190931,
+        "compressed_bytes": 186577,
+        "sha256": "b28bf2a33ae65fc36057a456ea63cb295ba68191b7a24602a336423f83ab859b",
+        "crc32": "5ef0db26"
+      },
+      {
+        "name": "local-tables-390.png",
+        "bytes": 37712,
+        "compressed_bytes": 33926,
+        "sha256": "a87cae516a5532103a37e9369b46b082f1380db75e04ca45cec28fa581e6d8d4",
+        "crc32": "66fc5d9b"
+      },
+      {
+        "name": "prod-final-hello-1440.png",
+        "bytes": 267886,
+        "compressed_bytes": 263118,
+        "sha256": "64187b4f87b560a24ed5edc0be8f0824af5b7d611626368fe47faa424f8b4f8f",
+        "crc32": "bc74ac76"
+      },
+      {
+        "name": "prod-final-hello-390.png",
+        "bytes": 71690,
+        "compressed_bytes": 70095,
+        "sha256": "fae2da757d1229f3259652c721a14366d442569424f3ef0b76906a681268d4f0",
+        "crc32": "646098a6"
+      },
+      {
+        "name": "prod-health-1440.png",
+        "bytes": 131349,
+        "compressed_bytes": 125250,
+        "sha256": "dbcd563fd403e97a006abb8ed2935fd0cf29fc037321d860ce4649578f0f97ed",
+        "crc32": "09c5934e"
+      },
+      {
+        "name": "prod-health-390.png",
+        "bytes": 70843,
+        "compressed_bytes": 68717,
+        "sha256": "43368d729d9a31ee5dafb57af11bee7ff8a5d7fb404b3f1f50f8005e48b7f695",
+        "crc32": "e1ea808e"
+      },
+      {
+        "name": "prod-health-before-1440.png",
+        "bytes": 220237,
+        "compressed_bytes": 214542,
+        "sha256": "5d6a2946576808370244eb946043376f1cd8b1e3b22d0bb9b06708a7515b766f",
+        "crc32": "b3f6202a"
+      },
+      {
+        "name": "prod-health-before-390.png",
+        "bytes": 82760,
+        "compressed_bytes": 81409,
+        "sha256": "1d3773077ec81220b81e94b563666a05d37aeac57bd3e6bc5bb4e4e2c4b27e93",
+        "crc32": "20159077"
+      },
+      {
+        "name": "prod-health-hellogithub-1440.png",
+        "bytes": 168448,
+        "compressed_bytes": 162182,
+        "sha256": "dc94241cf226a572288929c13e69b1d857f76ec2e40bc8f7e9d8e84e3ed23bb5",
+        "crc32": "89226282"
+      },
+      {
+        "name": "prod-story-cached-1440.png",
+        "bytes": 261960,
+        "compressed_bytes": 256958,
+        "sha256": "cb57bba5e361903e44f42134e00a05a8040ed0133df4ad5c41924761ed26e64b",
+        "crc32": "51357414"
+      },
+      {
+        "name": "prod-story-cached-390-table.png",
+        "bytes": 62632,
+        "compressed_bytes": 59512,
+        "sha256": "99b1237c90d640e8927742bb2ac3e36f8f17b48435c92144940b7b1fa53868d4",
+        "crc32": "81f90efa"
+      },
+      {
+        "name": "prod-story-cached-390.png",
+        "bytes": 72124,
+        "compressed_bytes": 70512,
+        "sha256": "7d886782809f12e027894a578719e8728c6e4e8d580294198b8bfbacd05672ba",
+        "crc32": "f3616a84"
+      }
+    ]
+  },
+  "identity": {
+    "image_ref": "rssnews/web:2033f39-20261221-2034",
+    "image_id": "sha256:4ab7920b16b3366a147126225627c45a31d358b4ff850dd200e44017ee91bdd3",
+    "production_binary_sha256": "7a13be0a552bccec0a7a47f58b2ed95d165e8b8d61920187de82562dee624df4",
+    "host_replay_binary_sha256": "d78100fa170931f533207c0f5718f1792f3eb33d159a1d5f75032d3b80a63336",
+    "staticfiles_manifest_sha256": "a8a24ad1e29c72f8a4c448033c399b06924a54a6ef57f797d9a575d2d6987c42",
+    "ci_run": "50800794075",
+    "ci_status": "success",
+    "backup": "/srv/backups/full-20261221-203605",
+    "deploy_container": "46035d4557f542748a419a127ff6607b7d6d29fdd27068cb1caec8cde4945f75"
+  },
+  "ledger": {
+    "users": 2,
+    "feeds": 45,
+    "stories": 5434,
+    "subscriptions": 38,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734,
+    "probe_account": "r41probe deleted"
+  },
+  "known_limits": [
+    "R41-005 feed1 6 strict content mismatches; shadow/Python only",
+    "R41-011 profile 3/45 allowlist feeds, equal-weight synthetic benchmark",
+    "R41-012 cross-medium backup atomicity",
+    "R41-013 corruption/legacy verifier CI gap",
+    "R40-006/R39-004 physical 200% zoom/arbitrary tables",
+    "R41 did not re-run dark production screenshots"
+  ]
+}

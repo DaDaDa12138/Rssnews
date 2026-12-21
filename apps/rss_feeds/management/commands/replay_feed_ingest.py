@@ -1,7 +1,7 @@
 """Replay recorded feeds through the real FetchFeed/ProcessFeed path (R41).
 
 R41 requires two physically separate test databases and Redis instances, exact
-database names (``r41_replay_python`` and ``r41_replay_rust``), a local Redis
+database names (``r41_replay_python``, ``r41_replay_rust`` and ``r41_replay_rust_first``), a local Redis
 port explicitly selected by ``R41_REPLAY_REDIS_PORT`` and the test settings
 module.  No publisher is contacted: ``safe_requests_get`` is stubbed inside
 the refresh.  The payload records story content hashes, feed metadata, saved
@@ -135,8 +135,8 @@ class Command(BaseCommand):
         selected_port = os.environ.get("R41_REPLAY_REDIS_PORT", "")
         if redis_host not in {"127.0.0.1", "localhost"} or redis_port != selected_port:
             raise CommandError("R41_REPLAY requires local REDIS_HOST and explicit matching R41_REPLAY_REDIS_PORT")
-        if redis_port not in {"6379", "6380"}:
-            raise CommandError("R41_REPLAY Redis port must be the isolated 6379/6380 instance")
+        if redis_port not in {"6379", "6380", "6381"}:
+            raise CommandError("R41_REPLAY Redis port must be the isolated 6379/6380/6381 instance")
         return db_name
 
     def handle(self, *args, **options):

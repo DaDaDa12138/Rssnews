@@ -622,3 +622,18 @@ R29 只读生产审计覆盖部署后窗口（`2026-12-18T11:08:22Z`–`2026-12-
 | Fault injection | N/A | 本轮范围外；并发竞争由本地确定性 barrier 测试复现，不在生产注入故障 |
 
 状态说明：R29 修复了来源/生成延迟取锁、snapshot 文本与游标分裂、取消/失败终态竞争、多引用第二 hash、锁所有权释放、来源 owner 失败自动二次调用、缓存驱逐/ pending 恢复、空数组序列化和 UI 证据尺寸；R28 的 `PROD-*` 旧状态不变，R29 没有新增生产级 `PROD-NNN`。`R29-REAL-PROVIDER` 因本轮零付费调用保留 PARTIAL，不能用合成探针、mock provider 或共享 Redis 测试替代真实 provider 账单/限流证据。
+
+## R41 更新（2026-12-21，生产 2033f39 / v0.41.0）
+
+R41 只读生产核验覆盖部署后 15 分钟观察窗口（`2026-12-21T12:49:14Z` 起 30 个采样）；完整证据见 `docs/reports/R41_DEVELOPMENT_REPORT.md`、`docs/reports/R41_FINDINGS.json`、`docs/reports/R41_PRODUCT_ACCEPTANCE.json` 与 `docs/reports/R41_EVIDENCE.zip`。R41 保留 R40 的 432 条历史（含 ID/状态历史），追加 `R41-001..013`；历史 `R39-004/R39-005/R39-006/R40-005/R40-006/R38-006` 仍为 PARTIAL，`R40-009` 在 R41 以外部 manifest 证据关闭。详细状态以 `R41_FINDINGS.json` 为准。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready/worker/ai 200；观察期 web 日志错误 0；最终 runtime `2033f39`、镜像 `rssnews/web:2033f39-20261221-2034` |
+| Parser strict/shadow | CHECKED | allowlist 1/21/22；fresh refresh 全部 mode=shadow、used=python、rust_ok=true、attempt/ingest 匹配；feed1 6 content 差异，feed21/22 零差异（R41-005 OPEN，不启用 canary） |
+| Diagnostics/UI | CHECKED | 生产 health 简洁层+可展开详情，1440/390；R41 browser 11 checks、R40 5 checks；本地 fixture 不冒充生产 |
+| Reader table/cache | CHECKED | 生产 cached-only `22:7af99e` 200；表格 9/8 行、390 表宽 358/页宽 390、无页面错误；R39 同故事 before/after；force/cached 竞态本地通过 |
+| Backup | CHECKED | `/srv/backups/full-20261221-203605` 23M；PG 61 表/7 摘要、Redis 分库/抽样、media 6651 entries 实际抽取/可读性三 gate PASS；无迁移；R41-012 跨介质原子性、R41-013 损坏/legacy CI 缺口仍 OPEN |
+| CI/release assets | CHECKED | CI `50800794075` 7/7 success；外部 `/static/staticfiles.json` sha `a8a24...`、no-cache/CDN-Cache-Control no-cache、x-static-cache MISS；页面加载 manifest 对应 `common.eed86171c7da.js` |
+| Account/data cleanup | CHECKED | `r41probe` 删除，users=2/feeds=45/stories=5434/subs=38；临时 replay DB/Redis 清理；AI ledger 33/578/4,686,734 不变 |
+| Limits | PARTIAL | R41-005 feed1 严格差异；R41-011 profile 仅 3/45 allowlist、bench 等权合成；R41-012 跨介质、R41-013 备份失败分支 CI；R40-006/R39-004 物理 200% zoom/任意复杂表；R41 未重做暗色生产截图 |

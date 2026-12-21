@@ -1,0 +1,303 @@
+{
+  "round": "R41",
+  "version": "0.41.0",
+  "generated_at_utc": "2026-12-21T13:07:30Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+  "runtime_tree": "358484048a29d049b923263dc3789cd2aeeead77",
+  "baseline": {
+    "version": "0.40.0",
+    "runtime_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+    "findings_count": 432,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "release": {
+    "tag": "v0.41.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.41.0",
+    "published_at_utc": "2026-12-21T13:07:08Z",
+    "target_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+    "remote_tag_sha": "e2ea86efb14d4d8599ed057242f42ba2d5cad702",
+    "name": "v0.41.0 — 严格契约、资源/诊断归属与真实阅读器修复",
+    "peeled_target_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29"
+  },
+  "image": {
+    "ref": "rssnews/web:2033f39-20261221-2034",
+    "image_id": "sha256:4ab7920b16b3366a147126225627c45a31d358b4ff850dd200e44017ee91bdd3",
+    "production_binary_sha256": "7a13be0a552bccec0a7a47f58b2ed95d165e8b8d61920187de82562dee624df4",
+    "host_replay_binary_sha256": "d78100fa170931f533207c0f5718f1792f3eb33d159a1d5f75032d3b80a63336",
+    "staticfiles_manifest_sha256": "a8a24ad1e29c72f8a4c448033c399b06924a54a6ef57f797d9a575d2d6987c42",
+    "build_source": "docker buildx / local image build from runtime commit"
+  },
+  "ci": {
+    "run": "50800794075",
+    "status": "success",
+    "head_sha": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+    "jobs_total": 7,
+    "jobs_success": 7,
+    "django_tests": 1284,
+    "django_seconds": 150.055,
+    "rust_tests": 21,
+    "adapter_tests": 56,
+    "r41_tests": 12,
+    "browser_behavior_checks": 16,
+    "browser_static_checks": 9,
+    "mandatory_rust_integration": "PASS",
+    "isolated_replay": "PASS"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261221-203605",
+    "size": "23M",
+    "manifest_version": 2,
+    "restore": "PASS_CONTENT_DIGEST",
+    "postgres_tables": 61,
+    "postgres_digests": 7,
+    "redis_keys_total": 3288,
+    "rs_keys": 98,
+    "media_entries": 6651,
+    "media_files": 6604,
+    "media_symlinks": 2,
+    "media_bytes": 11881523,
+    "gates": "postgres=PASS redis=PASS media=PASS",
+    "migrations": []
+  },
+  "deploy": {
+    "image": "rssnews/web:2033f39-20261221-2034",
+    "previous": "rssnews/web:eb0e350-20261221-1756",
+    "migrations": [],
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200
+    },
+    "app_version": "0.41.0",
+    "container_id": "46035d4557f542748a419a127ff6607b7d6d29fdd27068cb1caec8cde4945f75",
+    "state_phase": "succeeded",
+    "deploy_stamp": "20261221-203605",
+    "binary_sha256": "7a13be0a552bccec0a7a47f58b2ed95d165e8b8d61920187de82562dee624df4"
+  },
+  "rust": {
+    "schema": "newsblur.feed_core.v2",
+    "protocol_version": 2,
+    "binary_sha256": "7a13be0a552bccec0a7a47f58b2ed95d165e8b8d61920187de82562dee624df4",
+    "toolchain": "1.89 (CI/Docker)",
+    "tests": {
+      "unit": 8,
+      "security": 13,
+      "adapter_r41": 12,
+      "adapter_r39_r40_r41": 56,
+      "corpus": 12
+    },
+    "contract": {
+      "status": "VERIFIED_CLOSED",
+      "validator": "strict JSON depth/duplicate/NaN + field/type/list/stats/epoch caps + error-code allowlist",
+      "fail_closed": "any malformed/over-limit/mismatch/exception -> Python fallback; Python single writer",
+      "resource": "cross-process flock slots 2 + shared cooldown; Rust pre-stdin RLIMIT_AS 512MiB/RLIMIT_CPU 3s"
+    },
+    "replay": {
+      "equal_excluding_mode_and_diagnostic": true,
+      "feeds": 2,
+      "stories": 6,
+      "story_hashes": [
+        "1:336407",
+        "1:d6b1ac",
+        "1:4320e9",
+        "2:a9ea77",
+        "2:f36d47"
+      ],
+      "second_refresh": "equal",
+      "lease_lost": "equal",
+      "rust_diagnostic": "used=rust_canary fallback=false mismatches=[]",
+      "binary_sha256": "d78100fa170931f533207c0f5718f1792f3eb33d159a1d5f75032d3b80a63336",
+      "evidence": "r41-evidence/logs/replay-equivalence.json"
+    },
+    "benchmark": {
+      "corpora": 12,
+      "iterations_per_corpus": 100,
+      "samples_per_mode": 1200,
+      "errors": 0,
+      "fallbacks": 0,
+      "modes": {
+        "python": {
+          "p50_ms": 1.709,
+          "p95_ms": 10.911,
+          "cpu_ms_per_parse": 3.082,
+          "peak_rss_upper_bound_kb": 40856
+        },
+        "shadow": {
+          "p50_ms": 4.479,
+          "p95_ms": 20.979,
+          "cpu_ms_per_parse": 6.93,
+          "peak_rss_upper_bound_kb": 82824
+        },
+        "rust_canary": {
+          "p50_ms": 4.491,
+          "p95_ms": 21.594,
+          "cpu_ms_per_parse": 7.045,
+          "peak_rss_upper_bound_kb": 82360
+        },
+        "rust_only": {
+          "p50_ms": 2.301,
+          "p95_ms": 7.276,
+          "cpu_ms_per_parse": 3.113,
+          "peak_rss_upper_bound_kb": 81304
+        },
+        "raw": {
+          "p50_ms": 1.53,
+          "p95_ms": 2.871,
+          "cpu_ms_per_parse": 1.607,
+          "peak_rss_upper_bound_kb": 56624
+        }
+      },
+      "decision": "SHADOW_ONLY",
+      "decision_reason": "full canary p50 is ~2.63x Python; offline rust_only with authoritative sanitizer pipeline is ~1.35x Python; no promotion",
+      "profile": "only 3/45 allowlist feeds with fresh metrics; benchmark equal-weight synthetic, not production-weighted (R41-011 OPEN)"
+    },
+    "production": {
+      "mode": "shadow",
+      "allowlist": [
+        1,
+        21,
+        22
+      ],
+      "actual_parser": "python",
+      "fresh_refresh_at_utc": "2026-12-21T12:38:45Z-55Z",
+      "feeds": {
+        "1": {
+          "entries": 20,
+          "used": "python",
+          "rust_ok": true,
+          "fallback": false,
+          "mismatches": 6,
+          "ingest": "new=1 same=19 stories=21"
+        },
+        "21": {
+          "entries": 38,
+          "used": "python",
+          "rust_ok": true,
+          "fallback": false,
+          "mismatches": 0,
+          "ingest": "new=5 same=33 stories=43"
+        },
+        "22": {
+          "entries": 20,
+          "used": "python",
+          "rust_ok": true,
+          "fallback": false,
+          "mismatches": 0,
+          "ingest": "new=0 same=20 stories=21"
+        }
+      }
+    }
+  },
+  "reader": {
+    "table": {
+      "caps": "200 rows / 24 cols / 4096 slots",
+      "rowspan": "rowspan=0 limited to row group; explicit headers local unique TH ids; nested ids rejected",
+      "scroll": "local role=region tabindex=0 for single-column/overflow; image/font remeasure",
+      "production_story": "22:7af99e",
+      "production_table_rows": "9/8",
+      "production_390": "page 390 / table 358",
+      "local_390": "page 390 / table 322",
+      "browser_checks": 11
+    },
+    "fulltext": {
+      "request_generation": "force/cached race guards; stale responses cannot overwrite shared model; terminal/error cleanup",
+      "production_cached_only": "200; cached_only response; no page errors",
+      "queue": "maxRequests=3 non-aborting"
+    },
+    "static_contracts": {
+      "r38": 5,
+      "r39": 4
+    }
+  },
+  "health_ui": {
+    "status": "PASS_REAL",
+    "summary": "non-allowlist/shadow/canary/Python + Rust parse + writer + ingest + mismatch + stale",
+    "details": "paths/schema/protocol/runtime/binary sha/attempt/mismatch in expandable details",
+    "screenshots": 12,
+    "production_viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "local_browser_checks": {
+      "r41": 11,
+      "r40": 5
+    },
+    "evidence": [
+      "r41-evidence/UI_INDEX.json",
+      "r41-evidence/screenshots/"
+    ]
+  },
+  "release_asset": {
+    "external_manifest_sha256": "a8a24ad1e29c72f8a4c448033c399b06924a54a6ef57f797d9a575d2d6987c42",
+    "cache_control": "no-cache, max-age=0, must-revalidate",
+    "cdn_cache_control": "no-cache",
+    "x_static_cache": "MISS",
+    "cf_cache_status": "DYNAMIC",
+    "served_js": "common.eed86171c7da.js",
+    "served_js_sha256_prefix": "f791cc1a",
+    "docker_context": "excludes docs/tests/evidence/replay/zip",
+    "sbom_components": 63,
+    "actions": "pinned; Node24 env"
+  },
+  "observation": {
+    "samples": 30,
+    "health_ok": 30,
+    "start_utc": "2026-12-21T12:49:14Z",
+    "end_utc": "2026-12-21T13:05:15Z",
+    "max_cpu_percent": {
+      "newsblur_web": 16.87,
+      "newsblur_db_postgres": 4.97,
+      "newsblur_db_redis": 7.05
+    },
+    "max_mem_mib": {
+      "newsblur_web": 369.9,
+      "newsblur_db_postgres": 230.3,
+      "newsblur_db_redis": 18.95
+    },
+    "all_health_200": true,
+    "evidence": "r41-evidence/logs/prod-observe-summary.json"
+  },
+  "cleanup": {
+    "probe_account": "r41probe deleted",
+    "users": 2,
+    "feeds": 45,
+    "stories": 5434,
+    "subscriptions": 38,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734,
+    "temp_replay_dbs": "r41_replay_python/r41_replay_rust dropped",
+    "temp_redis": "r41-redis-python/r41-redis-rust removed",
+    "remote_test_backup": "/srv/backups/r41-test-v2 removed"
+  },
+  "findings": {
+    "total": 445,
+    "r40_preserved": 432,
+    "r41_added": 13,
+    "open": [
+      "R41-005",
+      "R41-011",
+      "R41-012",
+      "R41-013"
+    ],
+    "partial": [
+      "R38-006",
+      "R39-004",
+      "R39-005",
+      "R39-006",
+      "R40-005",
+      "R40-006"
+    ]
+  },
+  "known_limits": [
+    "production canary not enabled; feed1 still has 6 strict content mismatches (R41-005)",
+    "benchmark profile only 3/45 allowlist feeds and equal-weight synthetic (R41-011)",
+    "backup cross-medium atomicity open (R41-012); corruption/legacy verifier branches not automated in CI (R41-013)",
+    "physical 200% zoom and arbitrary user complex tables not re-verified (R40-006/R39-004)",
+    "R41 did not re-run dark production screenshots; R39 dark/zoom evidence retained"
+  ]
+}

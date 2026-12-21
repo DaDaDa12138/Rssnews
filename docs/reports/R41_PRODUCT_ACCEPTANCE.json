@@ -1,0 +1,254 @@
+{
+  "round": "R41",
+  "version": "0.41.0",
+  "evaluated_at_utc": "2026-12-21T13:07:30Z",
+  "runtime_commit": "2033f39217c3f8fceceff60324a24578ec6d8d29",
+  "baseline_version": "0.40.0",
+  "baseline_runtime_commit": "eb0e350d84538b7fad082ad27008a9839aaab1ad",
+  "overall_status": "PARTIAL",
+  "overall_reason": "P0 strict contract/resource/parity/attempt binding and reader table/cache/feed-health fixes are implemented, CI green, and final production runtime is deployed in shadow/Python. Remaining gaps are honest: feed1 still has 6 strict content mismatches (R41-005), benchmark profile remains 3/45 allowlist feeds and equal-weight synthetic corpora (R41-011), backup cross-medium atomicity and corruption/legacy CI coverage are incomplete (R41-012/013), and physical 200% zoom/arbitrary tables remain unverified. Rust is not promoted.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production/public evidence",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_NEEDED": "no relevant change/natural condition",
+    "NOT_VERIFIED": "not tested",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "FAIL": "failed",
+    "ROLLED_BACK": "rolled back"
+  },
+  "gates": [
+    {
+      "id": "RUST-FAIL-CLOSED",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "isolated+local",
+      "data_kind": "fixture+adversarial tests",
+      "time": "2026-12-21T11:30Z",
+      "route": "utils/feed_parser_adapter.py strict v2 validator; rust/feed_core/src/main.rs",
+      "action": "Run malformed JSON/type/list/stats/error-code/depth/resource adversarial tests and R39-R41 adapter suites against rebuilt release binary.",
+      "expected": "Every malformed or out-of-contract Rust response falls back to Python without uncaught exceptions; unknown error code rejected; limits enforced before untrusted parse.",
+      "actual": "12 R41 contract tests and 56 R39-R41 adapter tests pass; full Django suite 1284 tests pass. Strict JSON depth 64, duplicate/NaN rejection, field/list/stats caps, error allowlist, bounded selector/process-group kill/reap, Rust pre-stdin RLIMIT_AS 512MiB/RLIMIT_CPU 3s. Zero uncaught Rust exceptions in tests.",
+      "evidence": [
+        "r41-evidence/logs/local-full-tests.log",
+        "r41-evidence/logs/rust-tests.txt",
+        "r41-evidence/logs/replay-equivalence.json"
+      ],
+      "qualifier": "Local/CI fixtures; production canary not enabled."
+    },
+    {
+      "id": "RUST-PARITY",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "isolated+local",
+      "data_kind": "fixture+replay",
+      "time": "2026-12-21T12:00Z",
+      "route": "utils/feed_parser_adapter.py authoritative sanitizer comparator; replay_feed_ingest command",
+      "action": "Run consumer/parity matrix and isolated two-DB/Redis replay with final release binary; compare normalized feed/story/read/star/subscription state and ingest counts.",
+      "expected": "Rust candidate HTML passes through feedparser sanitizer/URI resolution; normalized outputs and business writes equal Python except mode/diagnostic fields; mismatches fall back strictly.",
+      "actual": "2 feeds/6 stories; normalized equality excluding mode/db/redis_port/diagnostic true; story hashes 1:336407/1:d6b1ac/1:4320e9/2:a9ea77/2:f36d47; second refresh and lease-lost path equal; Rust diagnostic used=rust_canary, fallback=false, mismatches=[].",
+      "evidence": [
+        "r41-evidence/logs/replay-equivalence.json",
+        "r41-evidence/logs/replay-python.json",
+        "r41-evidence/logs/replay-rust.json"
+      ],
+      "qualifier": "Replay fixtures cover RSS/Atom and update; production feed1 retains 6 content mismatches and stays Python."
+    },
+    {
+      "id": "RUST-RESOURCE",
+      "priority": "P0",
+      "status": "PASS_LOCAL",
+      "environment": "isolated+local",
+      "data_kind": "process tests",
+      "time": "2026-12-21T11:35Z",
+      "route": "utils/feed_parser_adapter.py flock slots/cooldown; rust/feed_core/src/main.rs rlimit",
+      "action": "Test independent processes competing for Rust slots, shared cooldown propagation, crash/release behavior, and pre-parse rlimit failure.",
+      "expected": "Aggregate Rust executions <=2 across processes; shared cooldown; no silent prlimit failure; Python fallback continues.",
+      "actual": "tests_r41 independent-process flock tests and shared cooldown pass; slot locks release on process exit; Rust sets RLIMIT_AS=512MiB/RLIMIT_CPU=3s before stdin and emits resource_limit_error; adapter bounded deadline/kill/reap. Aggregate limit is host-local flock, not OS sandbox.",
+      "evidence": [
+        "r41-evidence/logs/local-full-tests.log",
+        "r41-evidence/logs/rust-tests.txt"
+      ],
+      "qualifier": "Host-local filesystem slots; not a multi-host quota."
+    },
+    {
+      "id": "DIAG-BIND",
+      "priority": "P0/P1",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "fresh production refresh",
+      "time": "2026-12-21T12:38:45Z-55Z",
+      "route": "parse_xml attempt id; apps/rss_feeds/feed_diagnostics.py; health API/UI",
+      "action": "Refresh production allowlist feeds 1/21/22 in shadow mode and compare parse attempt id with ingest attempt id; verify health API/UI summary and stale/probe separation.",
+      "expected": "Ingest only attaches to same attempt under cache lock; duplicate/mismatched ingest rejected; probe/refresh and old results do not borrow diagnostics; health UI shows concise status and technical details.",
+      "actual": "All three feeds: mode=shadow, used=python, rust_ok=true, fallback=false, attempt_id equals ingest.attempt_id, ingest ok; feed1 6 content mismatches, feed21/22 zero. Health API exposes match and UI renders summary at 1440/390; probe/refresh separation covered by tests.",
+      "evidence": [
+        "r41-evidence/logs/prod-parser-cache.json",
+        "r41-evidence/logs/local-browser-r41.txt",
+        "r41-evidence/UI_INDEX.json"
+      ],
+      "qualifier": "Production shadow only; no Rust writer."
+    },
+    {
+      "id": "PERF-COHORT",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "local benchmark + limited production profile",
+      "data_kind": "12 synthetic corpora; 3 allowlist feeds",
+      "time": "2026-12-21T12:20Z",
+      "route": "deploy/ops/bench-feed-parser.py; workload-profile.json",
+      "action": "Run fair stratified benchmark including authoritative-sanitizer offline rust_only pipeline; collect production workload profile; decide promotion.",
+      "expected": "Representative production histogram/cohort weighting; candidate comparison across formats/scales; no forced promotion without gates.",
+      "actual": "12 corpora x100, 1200 samples/mode, 0 errors/fallbacks. Python p50 1.709ms, shadow 4.479, rust_canary 4.491, rust_only 2.301 (full sanitizer pipeline), raw 1.530. Decision SHADOW_ONLY. Production profile only 3/45 allowlist feeds (78 entries, all RSS); benchmark remains equal-weight synthetic, not production-weighted.",
+      "evidence": [
+        "r41-evidence/logs/bench-r41.json",
+        "r41-evidence/logs/workload-profile.json"
+      ],
+      "qualifier": "R41-011 OPEN: profile/histogram weighting and broader feed cohort missing."
+    },
+    {
+      "id": "RUST-PROD",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "fresh production shadow refresh",
+      "time": "2026-12-21T12:38Z",
+      "route": "RSSNEWS_FEED_PARSER_MODE=shadow allowlist 1,21,22",
+      "action": "Deploy runtime and run fresh natural refreshes without forcing canary; verify actual writer, fallback, runtime/binary identity.",
+      "expected": "Python remains single writer; strict mismatches fall back; no unverified Rust promotion.",
+      "actual": "Production mode=shadow, allowlist 1/21/22, actual parser python; fresh refresh all source=refresh/runtime 2033f39/binary 7a13...; feed1 strict 6 content mismatches, feed21/22 zero; no canary enabled.",
+      "evidence": [
+        "r41-evidence/logs/prod-parser-cache.json",
+        "r41-evidence/logs/prod-runtime.txt",
+        "r41-evidence/logs/prod-deploy.log"
+      ],
+      "qualifier": "R41-005 OPEN for feed1 content mismatches; 2/3 zero does not establish all 45 feeds."
+    },
+    {
+      "id": "READER-TABLE",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production cached story + local fixtures",
+      "data_kind": "real production story + fixture",
+      "time": "2026-12-21T12:40Z",
+      "route": "media/js/newsblur/views/grid_reader_view.js; seed_r39_browser.py",
+      "action": "Exercise real cached table at 1440/390 and local rowspan/header/overflow fixtures; measure page/table widths and labels.",
+      "expected": "Bounded table model, rowspan=0/rowgroup/header semantics, single-column/wide local scroll, remeasure after image/font; no page horizontal overflow.",
+      "actual": "Production 22:7af99e cached-only 200, table 9/8 rows, 390 table width 358/page 390, no page errors; local 390 page 390/table 322, rowspan=0 TOTAL GROUP, explicit headers and local scroll pass; R41 browser 11 checks.",
+      "evidence": [
+        "r41-evidence/logs/prod-cached-story.json",
+        "r41-evidence/logs/local-tables.json",
+        "r41-evidence/logs/local-browser-r41.txt",
+        "r41-evidence/UI_INDEX.json"
+      ],
+      "qualifier": "Physical 200% zoom and arbitrary user complex tables remain PARTIAL (R40-006/R39-004)."
+    },
+    {
+      "id": "READER-CACHE",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production cached story + local browser",
+      "data_kind": "real cached-only + race fixture",
+      "time": "2026-12-21T12:42Z",
+      "route": "media/js/newsblur/common/assetmodel.js fulltext request generations",
+      "action": "Exercise same-hash fulltext force/cached-only race and production cached-only story; verify terminal callbacks and shared model preservation.",
+      "expected": "Late cached/old responses cannot overwrite newer force; error clears pending; queue terminal/non-aborting; production cached-only renders.",
+      "actual": "Local R41 behavior covers force/cached race, stale response ignored, terminal callback and queue; production 22:7af99e cached-only returns 200 with table/image and no page error. No default RSS reader fulltext request is claimed.",
+      "evidence": [
+        "r41-evidence/logs/prod-cached-story.json",
+        "r41-evidence/logs/local-browser-r41.txt",
+        "r41-evidence/UI_INDEX.json"
+      ],
+      "qualifier": "Only cached-only path observed in production; force path local browser."
+    },
+    {
+      "id": "FEED-UX",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "logged-in screenshots",
+      "time": "2026-12-21T12:44Z",
+      "route": "reader_feed_health.js; modern.css; compiled Chinese messages",
+      "action": "Capture feed health at 1440/390 and HelloGithub zero-mismatch state; inspect concise summary and expandable technical details.",
+      "expected": "Concise non-allowlist/shadow/canary/Python summary with ingest/mismatch/stale; paths/sha/mismatches in details; readable narrow viewport, no raw stack/private data.",
+      "actual": "Production health screenshots show shadow/Python/ingest summary and attempt match; details include technical fields; 390 no page overflow; local browser 11 checks and R40 5 checks pass.",
+      "evidence": [
+        "r41-evidence/UI_INDEX.json",
+        "r41-evidence/logs/local-browser-r41.txt",
+        "r41-evidence/logs/local-browser-r40.txt"
+      ],
+      "qualifier": "R41 did not re-run dark production screenshots; R39 dark/zoom evidence retained."
+    },
+    {
+      "id": "BACKUP-RESTORE",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "environment": "production",
+      "data_kind": "real deployment backup",
+      "time": "2026-12-21T20:36Z",
+      "route": "deploy/ops/backup-all.sh; verify-backup.sh v2 manifest",
+      "action": "Create and verify backup during final deployment; restore PG, check counts and 7 digests, validate Redis per-db/sample, validate/extract media and readability.",
+      "expected": "Strict v2 manifest; missing/legacy -> PARTIAL/NOT_VERIFIED; separate PG/Redis/media gates; real extraction and content checks; cross-medium failure not silently PASS.",
+      "actual": "/srv/backups/full-20261221-203605 (23M): 61 PG tables, 3288 Redis keys/98 RS keys, media 6651 entries/6604 files/2 symlinks/11881523 bytes; restore/counts/7 digests and Redis/media gates PASS; no migrations. Remote v2 test backup also passed and was removed. Missing/legacy manifest and unsafe media path validation exercised in verifier tests/compatibility run.",
+      "evidence": [
+        "r41-evidence/logs/prod-deploy.log",
+        "r41-evidence/logs/prod-final-audit.txt",
+        "r41-evidence/logs/prod-final-audit.txt"
+      ],
+      "qualifier": "R41-012 OPEN: cross-medium atomicity; R41-013 OPEN: corruption/legacy failure in CI not fully automated; gate marked PARTIAL."
+    },
+    {
+      "id": "RELEASE-ASSET",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "external HTTP + image build",
+      "time": "2026-12-21T12:47Z",
+      "route": "utils/staticfiles.py; Dockerfile context; CI action/SBOM checks",
+      "action": "Verify external manifest and served hashed JS after clearing stale OpenResty cache; inspect build context/SBOM/action pinning.",
+      "expected": "Manifest/build-info no-cache, hashed assets immutable; external manifest matches page bundle; reduced context; SBOM full lock inventory and pinned supply chain.",
+      "actual": "External manifest 200 sha a8a24..., x-static-cache MISS, cf-cache-status DYNAMIC, no-cache/CDN-Cache-Control no-cache; page loads common.eed86171c7da.js (200 sha f791cc1a...) matching manifest. Docker context excludes docs/tests/evidence; SBOM 63 components vs Cargo.lock; CI pinned actions/toolchains and Node24 env.",
+      "evidence": [
+        "r41-evidence/logs/prod-manifest.txt",
+        "r41-evidence/logs/prod-served-asset.json",
+        "r41-evidence/logs/prod-image-build.log"
+      ],
+      "qualifier": "CDN cache purge was operational action; immutable hashed assets unchanged."
+    },
+    {
+      "id": "RELEASE-OPS",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "environment": "production+CI",
+      "data_kind": "release runtime and observation",
+      "time": "2026-12-21T13:05Z",
+      "route": "release.sh; GitHub Actions; 15-min sampler",
+      "action": "Run CI, build/push/deploy image, fresh production checks, 15-minute observation, cleanup probe/temp resources, verify AI ledger.",
+      "expected": "CI all green; deployed health 200; observation healthy; probe removed; ledger unchanged; no paid AI/extra ingest.",
+      "actual": "CI 50800794075 success 7/7; image deployed container 46035d45..., health live/ready/worker/ai 200; observation 30/30 health 200 (max web CPU 16.87%/369.9MiB, PG 4.97%/230.3MiB, Redis 7.05%/18.95MiB); probe removed; counts 2/45/5434/38; AI ledger 33/578/4,686,734 unchanged; temp replay DB/Redis cleaned.",
+      "evidence": [
+        "r41-evidence/logs/ci-run-50800794075.json",
+        "r41-evidence/logs/prod-deploy.log",
+        "r41-evidence/logs/prod-observe-summary.json",
+        "r41-evidence/logs/prod-final-audit.txt"
+      ],
+      "qualifier": "Observation is a 15-minute window; no long-duration soak claim."
+    },
+    {
+      "id": "ROADMAP",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "environment": "planning",
+      "data_kind": "none",
+      "time": "2026-12-21T13:05Z",
+      "route": "R41 report roadmap",
+      "action": "Evaluate second-module profile ranking and cost/benefit after keeping feed_core shadow-only.",
+      "expected": "Evidence-based second module selection; not implemented in R41.",
+      "actual": "No second module selected or implemented; R41-011 profile/cohort remains open; next step is production-weighted profile and strict parity for candidate feeds.",
+      "evidence": [
+        "docs/reports/R41_DEVELOPMENT_REPORT.md"
+      ],
+      "qualifier": "P2 not required for R41 runtime."
+    }
+  ]
+}

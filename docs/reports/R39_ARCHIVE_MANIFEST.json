@@ -1,0 +1,470 @@
+{
+  "round": "R39",
+  "version": "0.39.0",
+  "generated_at_utc": "2026-12-21T08:10:33Z",
+  "runtime_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+  "runtime_tree": "3e1ffe2c234c5911bc16b189a8bbe5795fee6fed",
+  "baseline_commit": "a14cc00fc04ace9c60caaaa9cb8792be90fde1c9",
+  "baseline_runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+  "previous_runtime_commit": "aa95a96",
+  "docs_commit": "f23c02308f212111ffb6cca1ef4a7a23e7ac8239",
+  "docs_commit_role": "commit containing the 7 outer deliverables and docs; manifest is a follow-up commit",
+  "release": {
+    "tag": "v0.39.0",
+    "name": "v0.39.0 — 表格语义、缓存全文代次、HelloGithub 清洗与 Rust feed core",
+    "publishedAt": "2026-12-21T08:04:30Z",
+    "targetCommitish": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.39.0",
+    "tag_remote_sha": "5dc5c03bceb13304d51741299c59fe3592cce9c8"
+  },
+  "deliverables": [
+    {
+      "path": "docs/reports/R39_DEVELOPMENT_REPORT.md",
+      "bytes": 15834,
+      "sha256": "831fc8ea730969c0b2c39d25352332bdddc05fc5b99e794609bee1be1388babd",
+      "role": "human report: table semantics, cached fulltext, HelloGithub cleanup, Rust core, CI/deploy, residual risks"
+    },
+    {
+      "path": "docs/reports/R39_PRODUCT_ACCEPTANCE.json",
+      "bytes": 12330,
+      "sha256": "09eca1af677a0fac526ce728b8eab88776b365acbbe83343a2e0e70ad7ba191c",
+      "role": "10 R39 gates with evidence, production/local results, qualifiers"
+    },
+    {
+      "path": "docs/reports/R39_SUMMARY.json",
+      "bytes": 5583,
+      "sha256": "0b48a2fc2f8e5dbd59be9942c8e4d84ad95ccc5f2fa154e510271fac8088ef5e",
+      "role": "machine summary: runtime/release/image/ci/backup/grid/cache/rust/ledger"
+    },
+    {
+      "path": "docs/reports/R39_EVIDENCE.zip",
+      "bytes": 222276,
+      "sha256": "bf690e2d03d4e08c7901d53aff2e6c0cac95e44cc310678ab15dce731b5810cc",
+      "role": "sanitized evidence pack: docs, logs, code diff, release identity"
+    },
+    {
+      "path": "docs/reports/R39_UI_EVIDENCE.zip",
+      "bytes": 2262435,
+      "sha256": "6b85fe911af93d1050f6e344ea555d087a905ba790410f9ce3b8973664de3bb6",
+      "role": "19 UI screenshots + UI index, production/local explicit"
+    },
+    {
+      "path": "docs/reports/R39_FINDINGS.json",
+      "bytes": 714860,
+      "sha256": "bdddc6d43d2ce0f3cb54cfe8d07a683c424b694f6436868417f1c5e5dbaffd17",
+      "role": "423 findings: 415 R38 preserved + R39-001..008"
+    },
+    {
+      "path": "docs/reports/R39_DESIGN_SYSTEM.md",
+      "bytes": 5489,
+      "sha256": "ce2265d6bb819deaac0b2e2dc92095b0980158f40fd93f7580a9826d63c33986",
+      "role": "DS2.13 additions"
+    }
+  ],
+  "manifest": {
+    "path": "docs/reports/R39_ARCHIVE_MANIFEST.json",
+    "role": "this manifest",
+    "note": "self; not hashed inside itself"
+  },
+  "zips": {
+    "evidence": {
+      "path": "docs/reports/R39_EVIDENCE.zip",
+      "bytes": 222276,
+      "sha256": "bf690e2d03d4e08c7901d53aff2e6c0cac95e44cc310678ab15dce731b5810cc",
+      "entries": 30,
+      "bad_member": null,
+      "members": [
+        {
+          "name": "R39_DEVELOPMENT_REPORT.md",
+          "bytes": 15834,
+          "compressed_bytes": 8010,
+          "sha256": "831fc8ea730969c0b2c39d25352332bdddc05fc5b99e794609bee1be1388babd",
+          "crc32": "401939ac"
+        },
+        {
+          "name": "R39_PRODUCT_ACCEPTANCE.json",
+          "bytes": 12330,
+          "compressed_bytes": 4372,
+          "sha256": "09eca1af677a0fac526ce728b8eab88776b365acbbe83343a2e0e70ad7ba191c",
+          "crc32": "6588ff31"
+        },
+        {
+          "name": "R39_SUMMARY.json",
+          "bytes": 5583,
+          "compressed_bytes": 2508,
+          "sha256": "0b48a2fc2f8e5dbd59be9942c8e4d84ad95ccc5f2fa154e510271fac8088ef5e",
+          "crc32": "84059497"
+        },
+        {
+          "name": "R39_FINDINGS.json",
+          "bytes": 714860,
+          "compressed_bytes": 140040,
+          "sha256": "bdddc6d43d2ce0f3cb54cfe8d07a683c424b694f6436868417f1c5e5dbaffd17",
+          "crc32": "007c7eb0"
+        },
+        {
+          "name": "R39_DESIGN_SYSTEM.md",
+          "bytes": 5489,
+          "compressed_bytes": 3264,
+          "sha256": "ce2265d6bb819deaac0b2e2dc92095b0980158f40fd93f7580a9826d63c33986",
+          "crc32": "1840b3df"
+        },
+        {
+          "name": "UI_INDEX.json",
+          "bytes": 5866,
+          "compressed_bytes": 857,
+          "sha256": "f1d9bf6ad516b5eb40b3e5b14b9ffe12482963b2333759406e8e4d91f31df7f9",
+          "crc32": "3e620cce"
+        },
+        {
+          "name": "RELEASE_IDENTITY.json",
+          "bytes": 1070,
+          "compressed_bytes": 564,
+          "sha256": "ba457ea929e4916d38ff53222623effd91f78cdeedaa78b8657520d900ba5051",
+          "crc32": "b9365605"
+        },
+        {
+          "name": "logs/bundle-hashes.txt",
+          "bytes": 548,
+          "compressed_bytes": 373,
+          "sha256": "b8babd6a62d01415f0c99294b7a8f862addc8a97d456a1c454dd52aa8dcbcd42",
+          "crc32": "bd0d9ccf"
+        },
+        {
+          "name": "logs/ci-runs.txt",
+          "bytes": 973,
+          "compressed_bytes": 382,
+          "sha256": "020a3bb2155dc40031492bd891febcea6fc68ef0de0cb9695d469c91b681ed44",
+          "crc32": "3c2d0c1a"
+        },
+        {
+          "name": "logs/local-browser-behavior.txt",
+          "bytes": 534,
+          "compressed_bytes": 257,
+          "sha256": "8976e93753efbd13167b166a5de1ee4b531201e7d47153740703844a626e7c86",
+          "crc32": "a3ffab2e"
+        },
+        {
+          "name": "logs/local-static-contracts.txt",
+          "bytes": 636,
+          "compressed_bytes": 328,
+          "sha256": "3234c6e08647218c10997b2aba68d61f37a42373d1a327b7b01a752a02e52cd0",
+          "crc32": "8ef9dfd9"
+        },
+        {
+          "name": "logs/local-table-semantics.json",
+          "bytes": 5445,
+          "compressed_bytes": 521,
+          "sha256": "27bfffa615626465a19cdf0d3c8a99c5813b5ec5761b6992898f60d390c75ef6",
+          "crc32": "e13fa3a4"
+        },
+        {
+          "name": "logs/local-tests.txt",
+          "bytes": 1044,
+          "compressed_bytes": 526,
+          "sha256": "440296e735086f570b8d6fb1ac895a6f46f624248144a6aa43eff1c36fd5d343",
+          "crc32": "aeb8ae2e"
+        },
+        {
+          "name": "logs/prod-backup-verify.txt",
+          "bytes": 1085,
+          "compressed_bytes": 620,
+          "sha256": "055093800add609eb3b6dfe295daeff3b1ed4ed6902f8c5aa8ded70e4486d7dd",
+          "crc32": "d3076c64"
+        },
+        {
+          "name": "logs/prod-cache-lifecycle.json",
+          "bytes": 978,
+          "compressed_bytes": 492,
+          "sha256": "2822b61b38b426ff58dfcbf537243ac0581eb293164302d7d64c2226c23be32a",
+          "crc32": "b189a02a"
+        },
+        {
+          "name": "logs/prod-cleanup.txt",
+          "bytes": 584,
+          "compressed_bytes": 364,
+          "sha256": "9c63d31521e3f4fa7bd027950f0f20af9e407d81f78e1ffcf968e9f18c58e7b7",
+          "crc32": "865c9a80"
+        },
+        {
+          "name": "logs/prod-deploy.log",
+          "bytes": 2500,
+          "compressed_bytes": 895,
+          "sha256": "749cee21cd3642870a3af63deb985eebf4f0d7494f538f224c77018427ba5668",
+          "crc32": "9f9690da"
+        },
+        {
+          "name": "logs/prod-health-parser.txt",
+          "bytes": 463,
+          "compressed_bytes": 314,
+          "sha256": "f0d1427bf485087beb30f975bc26681beca20aff93f731c1c7c30a55b22501ea",
+          "crc32": "299312d3"
+        },
+        {
+          "name": "logs/prod-image-build.log",
+          "bytes": 2938,
+          "compressed_bytes": 1241,
+          "sha256": "899b25a4d318e3b2e0dc603adb7c560174fe0e52573a4d3794be510a8875ac19",
+          "crc32": "000bb605"
+        },
+        {
+          "name": "logs/prod-observe-15m.txt",
+          "bytes": 5995,
+          "compressed_bytes": 741,
+          "sha256": "f3f62fe559ef9197cda82b00b865a25d2160b440b88118dc7fdc748b6112e26a",
+          "crc32": "ed01f2b6"
+        },
+        {
+          "name": "logs/prod-observe-summary.json",
+          "bytes": 778,
+          "compressed_bytes": 354,
+          "sha256": "8268a2310f24bcb4bfb50b61d9f2e3ce3f20bfb2cfe60e0ffda953e8ec7d8f0a",
+          "crc32": "a21f5b86"
+        },
+        {
+          "name": "logs/prod-parser-cache.json",
+          "bytes": 850,
+          "compressed_bytes": 201,
+          "sha256": "474f94d3ca2dc00c83cfbd53eb68a413938d973fab87e74ee2195897701b838f",
+          "crc32": "f4bef51b"
+        },
+        {
+          "name": "logs/prod-read-quality.json",
+          "bytes": 1258,
+          "compressed_bytes": 595,
+          "sha256": "13ce7437d9b543412a3640ca6e9a799121b3cd1d292c33c9e558e4a594ba2803",
+          "crc32": "fd8bcda5"
+        },
+        {
+          "name": "logs/prod-runtime.txt",
+          "bytes": 1127,
+          "compressed_bytes": 664,
+          "sha256": "b599aa20ca3240856901c44969c426aa7f26b85d05254d39c313a4ec9ca667d3",
+          "crc32": "27470678"
+        },
+        {
+          "name": "logs/prod-table-semantics.json",
+          "bytes": 911,
+          "compressed_bytes": 422,
+          "sha256": "4e1d96e41987bcbba6716b85738f8b549811e7b7a522e775eca4a1e6081b0793",
+          "crc32": "e5c01296"
+        },
+        {
+          "name": "logs/rust-bench.json",
+          "bytes": 1151,
+          "compressed_bytes": 337,
+          "sha256": "13694eb135f345daf5138f6aeb8de825c0d0ed8443e3dcda6a30328c288109f1",
+          "crc32": "c2332f1c"
+        },
+        {
+          "name": "logs/rust-core.txt",
+          "bytes": 3647,
+          "compressed_bytes": 1449,
+          "sha256": "521fffe6faad27c38cf405926d25bb72c74b8a248005962828772696bd9fed66",
+          "crc32": "214a2f5b"
+        },
+        {
+          "name": "code/r39.commits",
+          "bytes": 817,
+          "compressed_bytes": 525,
+          "sha256": "9573699d15467e4561647142bfe27a1b0d55beeb4fbe4cf297f5ca010c17ceb5",
+          "crc32": "250f84e1"
+        },
+        {
+          "name": "code/r39.patch",
+          "bytes": 181103,
+          "compressed_bytes": 46620,
+          "sha256": "0f4b6e07ce38d5899f001fe7818b01c6f3f0855e99441feadd45c0778a209666",
+          "crc32": "133b4f9a"
+        },
+        {
+          "name": "code/r39.stat",
+          "bytes": 2566,
+          "compressed_bytes": 776,
+          "sha256": "f25e62f56e0a7faff668a571af734eec7e6f8981f3300f5d463a56421509ead3",
+          "crc32": "388ac3ff"
+        }
+      ]
+    },
+    "ui": {
+      "path": "docs/reports/R39_UI_EVIDENCE.zip",
+      "bytes": 2262435,
+      "sha256": "6b85fe911af93d1050f6e344ea555d087a905ba790410f9ce3b8973664de3bb6",
+      "entries": 20,
+      "bad_member": null,
+      "members": [
+        {
+          "name": "UI_INDEX.json",
+          "bytes": 5866,
+          "compressed_bytes": 857,
+          "sha256": "f1d9bf6ad516b5eb40b3e5b14b9ffe12482963b2333759406e8e4d91f31df7f9",
+          "crc32": "3e620cce"
+        },
+        {
+          "name": "prod-final-health-1440.png",
+          "bytes": 220237,
+          "compressed_bytes": 214542,
+          "sha256": "5d6a2946576808370244eb946043376f1cd8b1e3b22d0bb9b06708a7515b766f",
+          "crc32": "b3f6202a"
+        },
+        {
+          "name": "prod-final-health-390.png",
+          "bytes": 82760,
+          "compressed_bytes": 81409,
+          "sha256": "1d3773077ec81220b81e94b563666a05d37aeac57bd3e6bc5bb4e4e2c4b27e93",
+          "crc32": "20159077"
+        },
+        {
+          "name": "prod-final-hello-1440.png",
+          "bytes": 267886,
+          "compressed_bytes": 263118,
+          "sha256": "64187b4f87b560a24ed5edc0be8f0824af5b7d611626368fe47faa424f8b4f8f",
+          "crc32": "bc74ac76"
+        },
+        {
+          "name": "prod-final-hello-390.png",
+          "bytes": 71690,
+          "compressed_bytes": 70095,
+          "sha256": "fae2da757d1229f3259652c721a14366d442569424f3ef0b76906a681268d4f0",
+          "crc32": "646098a6"
+        },
+        {
+          "name": "r39-local-1440-end.png",
+          "bytes": 155346,
+          "compressed_bytes": 151681,
+          "sha256": "969accdbacc5b1112c097e65109b2a8c3ff0e38a9b91df8282a216ae06c7cbbf",
+          "crc32": "b14bc570"
+        },
+        {
+          "name": "r39-local-1440-first.png",
+          "bytes": 177693,
+          "compressed_bytes": 173192,
+          "sha256": "b8384b8fe8253f6361ba18ccb9942a2a29db1dd819084061dd21ad7c56339619",
+          "crc32": "e8dbac15"
+        },
+        {
+          "name": "r39-local-1440-middle.png",
+          "bytes": 150745,
+          "compressed_bytes": 144079,
+          "sha256": "913fbca6d983e13c25b3dd76266b9d4891c0388767af9d2df69d35ff15acaf81",
+          "crc32": "b94b2fcc"
+        },
+        {
+          "name": "r39-local-320-middle.png",
+          "bytes": 37638,
+          "compressed_bytes": 33757,
+          "sha256": "e46258268c574afea75f58dd559bc36451842a829f0caca48d577659d0427840",
+          "crc32": "1495c588"
+        },
+        {
+          "name": "r39-local-390-end.png",
+          "bytes": 45919,
+          "compressed_bytes": 43046,
+          "sha256": "f8573cb27df097bbf63c33fc13d953cf426be9d7f7b71481d0ced2d50b1cc6e1",
+          "crc32": "89621db4"
+        },
+        {
+          "name": "r39-local-390-first.png",
+          "bytes": 64471,
+          "compressed_bytes": 61817,
+          "sha256": "64786be9b6d9594d6fcc2e3bd2b0571cc999ee2b7779a05390e2a2eb4ecdfd98",
+          "crc32": "35f25d1e"
+        },
+        {
+          "name": "r39-local-390-middle.png",
+          "bytes": 42858,
+          "compressed_bytes": 37830,
+          "sha256": "d81829d3f2d84e0e7d2ba64a52433ffc466e26887dd56458ac9a5c2b3dd28716",
+          "crc32": "fc93241b"
+        },
+        {
+          "name": "r39-local-720-zoom.png",
+          "bytes": 59081,
+          "compressed_bytes": 58082,
+          "sha256": "f64f65f5315d82cf045d28a857d53719fee3b502c400b24381940e7bbaffe43f",
+          "crc32": "01c5add5"
+        },
+        {
+          "name": "r39-local-dark-390.png",
+          "bytes": 46541,
+          "compressed_bytes": 43657,
+          "sha256": "ecc1772d9f38faabf5697cc6ecc166405a80a52e96de17ed981edc3317b8fc42",
+          "crc32": "9ef3bfde"
+        },
+        {
+          "name": "r39-prod-health-1440.png",
+          "bytes": 230161,
+          "compressed_bytes": 225213,
+          "sha256": "327ea94531651adffb5861832a1a2907e0f2ee02fd1da824c80c11badda9c5ce",
+          "crc32": "f56a2705"
+        },
+        {
+          "name": "r39-prod-health-390.png",
+          "bytes": 85853,
+          "compressed_bytes": 84447,
+          "sha256": "3de148a05f1b54012cff93caf073a36335456e3cce7caf6f7d47731a60097465",
+          "crc32": "dc5f382e"
+        },
+        {
+          "name": "r39-prod-hello-after-1440.png",
+          "bytes": 244044,
+          "compressed_bytes": 240822,
+          "sha256": "45cb133daf4852b557faddf53c692e27384a0e6785904dd5928f26fc4bbf129d",
+          "crc32": "6b24b370"
+        },
+        {
+          "name": "r39-prod-hello-after-390.png",
+          "bytes": 57874,
+          "compressed_bytes": 55149,
+          "sha256": "45176c5509b90da8ab5699ff04ac587e475bfa7471533ddb687d931ef171195a",
+          "crc32": "bb7ae241"
+        },
+        {
+          "name": "r39-prod-hello-before-1440.png",
+          "bytes": 226520,
+          "compressed_bytes": 223086,
+          "sha256": "20d3bc2a7312e94567688e3624c3f417b5b23d09c68250e375cca051b5af5f46",
+          "crc32": "7eb4fa16"
+        },
+        {
+          "name": "r39-prod-hello-before-390.png",
+          "bytes": 56916,
+          "compressed_bytes": 54048,
+          "sha256": "18126077f4a156ad000e59540e4b88c16eb9c226710cf3929fd28bb5cbcf7c10",
+          "crc32": "2408a2bf"
+        }
+      ]
+    }
+  },
+  "identity": {
+    "image": "rssnews/web:5dc5c03-20261221-1539",
+    "image_id": "sha256:54a304e24406dbd4efa71a61b02bed7acd7be6d16b071aa238af968e8f093f08",
+    "container_id": "60dc958f04c8f44eea8fa2f3320c20a0c40a6aa6d4b6472e054a6a2db335b2b7",
+    "ci_run": "50752774920",
+    "backup": "/srv/backups/full-20261221-154504",
+    "findings": 423,
+    "screenshots": 19,
+    "runtime_health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200
+    }
+  },
+  "ledger": {
+    "baseline": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "after_cleanup": {
+      "digests": 33,
+      "attempts": 578,
+      "tokens": 4686734
+    },
+    "paid_delta": {
+      "jobs": 0,
+      "attempts": 0,
+      "tokens": 0
+    }
+  }
+}

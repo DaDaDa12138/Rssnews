@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.39.0 — 表格语义、缓存全文代次、HelloGithub 清洗与 Rust feed core（2026-12-21）
+
+### 主要变更
+
+- 网格表格按真实 HTML 占位网格重排：`rowspan`/`colspan`、多级表头、`scope`/`headers`/`id`、行表头、无表头不伪造；嵌套表跳过，`caption`/`tfoot` 保留；超过 200 行/24 列进入受控局部滚动。
+- 表格按真实列数和可用宽度堆叠，不再按“单元格 ≥ 5”猜；390/320/1440 与 720 CSS px 近似下无页面横向滚动。
+- 缓存全文请求按代次、`story_hash`、RSS/缓存挂载模式与销毁状态隔离；A→B→A、延迟响应、RSS/全文切换不串故事；`queue:true,maxRequests:3` 有界队列。
+- HelloGithub 保存全文只保留作者、项目简介、star-history 表与正文，移除 Repository Details/Rating/键盘提示；历史缓存不自动重写，显式 Refresh full text 才更新。
+- 新增 Rust `feed_core`（Rust 1.89 / feed-rs 3.1）：纯字节输入、JSON 输出，无网络/数据库/文件访问；输入、解压、输出、条目、深度、时间有上限；拒绝 JSON/DOCTYPE/ENTITY。
+- Python adapter 支持 `python` / `shadow` / `rust_canary`，allowlist 最多 5 个 feed；Python 始终单写者，canary 不兼容回退；Feed health 展示真实模式、错误与回退。
+- CI 新增 Rust fmt/check/clippy/test/audit/licenses 与 Playwright 浏览器行为 job；浏览器 fixture 种子与静态服务独立于测试设置。
+
+### 验证与限制
+
+- 最终 CI run **50752774920** 成功；Django **1237 tests in 149.774s OK**；Rust 9 tests、fmt/clippy、cargo audit 通过；浏览器行为 10 项与静态合同 9 项通过。
+- 生产镜像 `rssnews/web:5dc5c03-20261221-1539`，runtime `5dc5c03bceb13304d51741299c59fe3592cce9c8`；备份 `/srv/backups/full-20261221-154504`（23M）校验与恢复内容摘要通过；health live/ready/worker 200；15 分钟观察 30/30 样本健康。
+- 生产解析器 feed 1/21/22 为 `shadow`：`rust_ok=true`、`mismatches=[]`、Python 写入；`rust_canary` 未在生产启用。
+- 生产 HelloGithub `22:7af99e` 显式刷新后 4 段干净正文，第二个缓存 `22:baa50f` 保持未变；无新增付费 AI，账本 33/578/4,686,734 不变。
+- 已知限制：物理 200% 浏览器缩放未实测；生产复杂表与用户原文缺失；`verify-backup.sh` 在备份后清理/新增时 live row-count 会误报；HelloGithub 旧缓存需显式刷新。
+
 ## v0.36.0 — 可靠逐篇摘要、同摘要补齐与紧凑工作区（2026-12-20）
 
 ### 主要变更

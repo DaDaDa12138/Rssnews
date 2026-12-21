@@ -48,17 +48,18 @@
 
 ## 架构
 
-web 容器里跑两套进程，外面没有 nginx，Django 自己发静态文件：
+web 容器里跑 gunicorn/Celery 与按需启动的 Rust 解析进程，外面没有 nginx，Django 自己发静态文件：
 
 ```
                      +-------------------- newsblur_web --------------------+
   浏览器 ---:8080--> | gunicorn 1 worker x 16 threads --> Django (WSGI)                  |
                      | celery core worker --pool=solo + celery beat (supervisor.py)      |
                      | celery ai worker --pool=solo -Q ai（R02 起，可关闭）              |
-                     +-------+---------------------+----------------------+--------------+
-                             |                     |                      |
-                     postgres:18               redis:8               deeplx（翻译）
-                     127.0.0.1:5434            127.0.0.1:6579        仅 compose 内网 1188
+                     | Rust feed_core（/usr/local/bin/feed_core；只解析已抓取字节）        |
+                     +-------+---------------------+----------------------+
+                             |                     |
+                     postgres:18               redis:8
+                     127.0.0.1:5434            127.0.0.1:6579
 ```
 
 | 容器 | 镜像 | 端口 | 作用 |
@@ -66,7 +67,8 @@ web 容器里跑两套进程，外面没有 nginx，Django 自己发静态文件
 | `newsblur_web` | 本地构建，`docker/newsblur_base_image.Dockerfile` | `0.0.0.0:8080 -> 8000` | gunicorn + Celery worker + beat |
 | `newsblur_db_postgres` | `postgres:18` | `127.0.0.1:5434 -> 5432` | 全部持久数据：用户、订阅、已抓取正文、评分 |
 | `newsblur_db_redis` | `redis:8.0` | `127.0.0.1:6579` | 缓存、会话、未读计数、Celery 队列与调度 |
-| `newsblur_deeplx` | `ghcr.io/owo-network/deeplx:latest` | 不发布 | 翻译 sidecar，内存上限 192 MB |
+
+Feed XML（RSS/Atom）在 Python adapter 之后可选用纯 Rust `feed_core` 解析：输入是已经抓取的字节，输出 JSON；不访问网络、数据库或文件。`RSSNEWS_FEED_PARSER_MODE` 为 `python`（默认）、`shadow`（双解析诊断）或 `rust_canary`（allowlist 内且兼容时采用 Rust 结果），`RSSNEWS_FEED_PARSER_ALLOWLIST` 最多 5 个 feed；Python 始终是唯一写入者。JSON Feed 仍由 Python 解析。
 
 只有 8080 对外。Postgres 与 Redis 只绑回环地址：Redis 没设密码（`docker/redis/redis.conf` 里 `protected-mode no`），Postgres 的密码就是默认的 `newsblur`。要连数据库用 SSH 隧道，别把这两个端口开到 `0.0.0.0`。
 
@@ -196,10 +198,6 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `ALLOWED_HOSTS` | 空 | 逗号分隔，不能写 `*`；`settings_production` 缺它直接起不来 |
 | `CSRF_TRUSTED_ORIGINS` | 空（回落 `NEWSBLUR_URL`） | 反代改写了 Host 时才需要 |
 | `ATTACK_BAN_PROXY_HOPS` | `1` | 前面有几层反代，决定取哪个 `X-Forwarded-For` |
-| `TRANSLATE_ENABLED` | `True` | 关掉后正文里没有翻译按钮 |
-| `TRANSLATE_ENDPOINT` | `http://newsblur_deeplx:1188/translate` | 只要是 DeepLX 线格式的 `POST {text, source_lang, target_lang}` 都能换 |
-| `TRANSLATE_TOKEN` | 空 | 同时作为 sidecar 的共享密钥 |
-| `TRANSLATE_TARGET_LANG` | `ZH` | 目标语言 |
 | `GUNICORN_WORKERS` / `GUNICORN_THREADS` | `1` / `16` | 单用户一个 worker 足够，每加一个 worker 就多一份 Django 全量内存 |
 | `CELERY_WORKER_MEMORY_LIMIT_MB` | `750` | supervisor 每 30 秒看一次 RSS，超了重启 worker |
 | `ADMIN_EMAIL` / `SERVER_EMAIL` | `admin@localhost` | `ADMINS` / 发件人 |
@@ -360,7 +358,7 @@ curl -sI https://rss.example.com/health-check/ | head -1
 | 改了任务代码没生效 | Celery 还在跑旧模块 | `make celery-restart`；改视图则 `make reload-web` |
 | 报 `no such column` | 没跑迁移 | `make migrate` |
 | 某条 feed 从来没抓过 | beat 没跑，或该 feed 被标 broken | `docker logs newsblur_web \| grep -E 'beat\|task-feeds'`；站点栏右键 Insta-fetch 强制抓一次 |
-| 翻译按钮报错 | sidecar 没起，或被上游限流（429） | `docker compose logs newsblur_deeplx`；或 `TRANSLATE_ENABLED=False` 关掉 |
+| 翻译按钮报错 | AI provider 未配置、被限流或预算耗尽 | 查看设置中的 AI 配置与任务错误；R02 起翻译已改用 AI provider |
 | 磁盘一直涨 | 正文与 Redis AOF 累积 | 调 `STORY_RETENTION_DAYS`、`STORY_RETENTION_MAX_PER_FEED`；`du -sh docker/volumes/* logs` |
 | 想彻底重来 | 数据都在 bind mount 里 | `make down && sudo rm -rf docker/volumes/* static/* && make && make migrate` |
 

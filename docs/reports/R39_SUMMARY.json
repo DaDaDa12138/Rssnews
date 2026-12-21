@@ -1,0 +1,129 @@
+{
+  "round": "R39",
+  "version": "0.39.0",
+  "generated_at_utc": "2026-12-21T08:10:00Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "runtime_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+  "runtime_tree": "3e1ffe2c234c5911bc16b189a8bbe5795fee6fed",
+  "baseline": {
+    "version": "0.38.0",
+    "runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+    "findings_count": 415,
+    "digests": 33,
+    "provider_attempts": 578,
+    "tokens": 4686734
+  },
+  "release": {
+    "tag": "v0.39.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.39.0",
+    "published_at_utc": "2026-12-21T08:04:30Z",
+    "target_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+    "remote_tag_sha": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+    "name": "v0.39.0 — 表格语义、缓存全文代次、HelloGithub 清洗与 Rust feed core"
+  },
+  "image": {
+    "ref": "rssnews/web:5dc5c03-20261221-1539",
+    "image_id": "sha256:54a304e24406dbd4efa71a61b02bed7acd7be6d16b071aa238af968e8f093f08",
+    "staticfiles_manifest_sha256": "b9ae6dc12b208c82ad7aeae9ead18b621ae760493c99669a05238431c8828b49",
+    "build_source": "docker buildx / local image build from runtime commit",
+    "note": "CI run 50752774920 passed Rust, deploy, Django, compose and browser jobs"
+  },
+  "ci": {
+    "run": "50752774920",
+    "status": "success",
+    "head_sha": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+    "django_tests": 1237,
+    "django_seconds": 149.774,
+    "rust_tests": 9,
+    "browser_behavior_checks": 10,
+    "browser_static_checks": 9
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261221-154504",
+    "size": "23M",
+    "restore": "PASS_CONTENT_DIGEST",
+    "postgres_tables": 61,
+    "redis_keys_total": 3290,
+    "rs_keys": 99,
+    "media_entries": 6651,
+    "sha256sums": "all OK",
+    "live_row_drift_note": "verify-backup.sh live row counts differ after post-backup cleanup/ingest; restored content digests match manifest"
+  },
+  "deploy": {
+    "image": "rssnews/web:5dc5c03-20261221-1539",
+    "previous": "rssnews/web:aa95a96-20261221-1504",
+    "migrations": [],
+    "health": {"live": 200, "ready": 200, "worker": 200},
+    "app_version": "0.39.0",
+    "container_id": "60dc958f04c8f44eea8fa2f3320c20a0c40a6aa6d4b6472e054a6a2db335b2b7",
+    "state_phase": "succeeded",
+    "deploy_stamp": "5dc5c03-20261221-1539"
+  },
+  "grid": {
+    "status": "PASS",
+    "user_original_article": "not provided",
+    "local_before": "R38 labels wrong for rowspan/colspan/multi-level tables",
+    "local_after": "6 tables; 2 stacked at 1440, 4 stacked at 390/320; rowspan/colspan occupancy; multi-level labels Person/Name, Metrics/Score; headerless no labels; inner nested table unstacked; no horizontal overflow",
+    "production_final": "HelloGithub 22:7af99e: 390 body/content 390/322, 1440 1440/450; 1 simple table not stacked; image naturalWidth 2204",
+    "production_table_sample": "limited: one simple HelloGithub table; no production multi-level table",
+    "root_cause": "old normalize_tables used find('tr'), cells>=5, per-row column reset and first thead/row; rowspan/colspan not represented",
+    "fix": "table_grid_model() occupancy grid + table_header_labels(); direct cells/rows; multi-level/scope/headers/row headers; caption/tfoot; bounded scroll fallback; width-based stacking; resize reflow",
+    "limits": "physical 200% zoom not tested; user original article unavailable"
+  },
+  "cache": {
+    "status": "PASS",
+    "production_final_requests": 2,
+    "production_all_200": true,
+    "production_aborted_original_text": 0,
+    "hashes": ["22:7af99e", "22:baa50f", "22:7af99e"],
+    "local_contract_checks": 10,
+    "stale_guard": "request generation + story_hash + mode + destroyed/mounted; same-hash reopen and A->B->A covered",
+    "publisher_force": "only explicit Refresh full text; cached-only never fetches publisher",
+    "ai_calls": 0
+  },
+  "read": {
+    "status": "PASS",
+    "saved_fulltext": "22:7af99e clean 4 paragraphs after explicit refresh; second cache untouched",
+    "natural_bad_image": "not tested (R38-006 remains PARTIAL)",
+    "proxy": "not tested (R38-006 remains PARTIAL)",
+    "hello_github_chrome": "removed from explicit-refresh cache; old caches not auto-rewritten",
+    "history_scroll": "not separately tested in production"
+  },
+  "ui": {
+    "status": "PARTIAL",
+    "widths": ["1440", "390", "320", "720-approx"],
+    "dark": "local 390 dark theme screenshot",
+    "physical_zoom_200": "NOT_VERIFIED",
+    "screenshots": 19,
+    "index": "r39-evidence/UI_INDEX.json"
+  },
+  "ai": {
+    "paid_jobs": 0,
+    "paid_attempts": 0,
+    "paid_tokens": 0,
+    "ledger_before": {"digests": 33, "attempts": 578, "tokens": 4686734},
+    "ledger_after": {"digests": 33, "attempts": 578, "tokens": 4686734},
+    "note": "R39 did not change the AI chain or run paid AI jobs"
+  },
+  "cleanup": {
+    "accounts": ["nick", "popular"],
+    "deleted": "r39probe pk65 cascade 5 objects",
+    "attempts_preserved": 578,
+    "tokens_preserved": 4686734,
+    "log": "r39-evidence/logs/prod-cleanup.txt"
+  },
+  "findings": {
+    "total": 423,
+    "previous_preserved": 415,
+    "new": 8,
+    "path": "docs/reports/R39_FINDINGS.json"
+  },
+  "risks": [
+    "R39-004 physical 200% zoom unverified",
+    "R39-005 production canary not enabled; shadow only",
+    "R39-006 production complex-table coverage/user original article limited",
+    "R39-007 verify-backup live-row-count false failure after snapshot drift",
+    "R38-006 natural bad image/proxy still partial",
+    "HelloGithub old caches require explicit refresh"
+  ]
+}

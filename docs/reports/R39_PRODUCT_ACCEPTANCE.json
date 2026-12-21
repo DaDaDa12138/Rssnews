@@ -1,0 +1,198 @@
+{
+  "round": "R39",
+  "version": "0.39.0",
+  "evaluated_at_utc": "2026-12-21T08:12:00Z",
+  "runtime_commit": "5dc5c03bceb13304d51741299c59fe3592cce9c8",
+  "baseline_version": "0.38.0",
+  "baseline_runtime_commit": "3b0ad3903a9734a4c907321eaa63a13ed4c5ceb8",
+  "overall_status": "PARTIAL",
+  "overall_reason": "P0 table semantics, cached fulltext lifecycle, HelloGithub cleanup and Rust feed core are implemented and deployed; remaining gaps are physical 200% zoom, production canary, production complex-table/user-article coverage, and verify-backup live-row drift.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production/public evidence",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_NEEDED": "no relevant change/natural condition",
+    "NOT_VERIFIED": "not tested",
+    "BLOCKED_CONFIG": "external/config blocker",
+    "BLOCKED_BUDGET": "budget blocked",
+    "FAIL": "failed",
+    "ROLLED_BACK": "rolled back"
+  },
+  "gates": [
+    {
+      "id": "TABLE-SEM",
+      "status": "PASS_LOCAL",
+      "environment": "local+production",
+      "data_kind": "fixture+real_public",
+      "time": "2026-12-21T07:50Z",
+      "route": "local grid fixture 1:d974dc; production 22:7af99e",
+      "action": "390/320/1440/720-approx grid table semantics and width checks",
+      "viewport": "1440x900, 390x844, 320x900, 720x900",
+      "browser_zoom": "100% only; 720 CSS px is a 200% approximation",
+      "expected": "Direct rows/cells with effective rowspan/colspan occupancy; multi-level headers; scope/headers/id and row headers; no fake header; caption/tfoot preserved; nested tables ignored; bounded scroll fallback.",
+      "actual": "Local fixture has 6 tables: 8-col merged table labels Name/Status/Owner/Metric A-E; multi-level labels Person/Name, Person/Role, Metrics/Score, Metrics/Rank; row headers Alice/Bob; headerless table has no invented labels; inner nested table never stacked; caption/tfoot preserved. Stacked 2 at 1440, 4 at 390/320; no page horizontal overflow. Production HelloGithub simple table fits (322/322 at 390, 450/450 at 1440), 0 stacked.",
+      "evidence": [
+        "r39-evidence/logs/local-table-semantics.json",
+        "r39-evidence/logs/prod-table-semantics.json",
+        "r39-evidence/screenshots/r39-local-390-middle.png",
+        "r39-evidence/screenshots/prod-final-hello-390.png"
+      ],
+      "qualifier": "Production has no multi-level table sample; user original article unavailable (R39-006)."
+    },
+    {
+      "id": "GRID-REAL",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_public",
+      "time": "2026-12-21T07:50Z",
+      "route": "/reader/feed/22/story/22:7af99e grid reader",
+      "action": "Final runtime 5dc5c03 at 390 and 1440; body/content width, image naturalWidth and table stacking",
+      "viewport": "390x844, 1440x900",
+      "browser_zoom": "100% only",
+      "expected": "No horizontal page scroll; image scales to content width; tables stack only when they do not fit; readable labels.",
+      "actual": "390: body 390/390, content 322/322, one simple table 322x322, 0 stacked, image naturalWidth 2204/client 322. 1440: body 1440/1440, content 450/450, 0 stacked, image client 450. No overflow.",
+      "evidence": [
+        "r39-evidence/logs/prod-table-semantics.json",
+        "r39-evidence/screenshots/prod-final-hello-390.png",
+        "r39-evidence/screenshots/prod-final-hello-1440.png"
+      ],
+      "qualifier": "Production sample is one simple HelloGithub table; complex tables are local-only."
+    },
+    {
+      "id": "CACHE-RACE",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T07:55Z",
+      "route": "production 22:7af99e -> 22:baa50f -> 22:7af99e; local Playwright delayed responses",
+      "action": "A->B->A, reverse response order, RSS/fulltext switch, timeout/cancel/missing cache; production no fault injection",
+      "viewport": "390x844 and 1440x900",
+      "browser_zoom": "100%",
+      "expected": "Request generation + story_hash + mounted mode guards; no old response overwrites current story; bounded queue; no global abort; no permanent Loading.",
+      "actual": "Local 10 checks pass including delayed cached response not overwriting RSS and A->B->A. Production cached-only lifecycle made 2 original_text?cached_only=1 requests, both 200, 0 aborted, final content A, no permanent Loading.",
+      "evidence": [
+        "r39-evidence/logs/local-browser-behavior.txt",
+        "r39-evidence/logs/prod-cache-lifecycle.json"
+      ],
+      "qualifier": "Production does not inject faults; delayed/timeout cases are local Playwright only."
+    },
+    {
+      "id": "READ-QUALITY",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public",
+      "time": "2026-12-21T07:50Z",
+      "route": "production 22:7af99e explicit Refresh full text; 22:baa50f untouched",
+      "action": "Clean old HelloGithub cache, verify author/intro/star history/description preserved and no site chrome; verify second cache not auto-rewritten",
+      "viewport": "390x844, 1440x900",
+      "browser_zoom": "100%",
+      "expected": "Remove Repository Details/Rating/keyboard hints; preserve meaningful content; explicit Refresh only; quality guard prevents destructive cleanup.",
+      "actual": "22:7af99e old 605 chars/28 paragraphs -> clean 426 chars/4 paragraphs; meta status=saved reason=hellogithub_cleanup; body has Author link, intro, star-history table and final description; no Repository Details/Rating. Status after assetmodel fix: 已保存全文 · 4 段. 22:baa50f unchanged (618 chars/28 paragraphs, chrome true).",
+      "evidence": [
+        "r39-evidence/logs/prod-read-quality.json",
+        "r39-evidence/screenshots/prod-final-hello-390.png",
+        "r39-evidence/screenshots/prod-final-hello-1440.png"
+      ],
+      "qualifier": "Old caches are not automatically rewritten; natural bad image/proxy remains R38-006."
+    },
+    {
+      "id": "RUST-CORE",
+      "status": "PASS_LOCAL",
+      "environment": "local+CI",
+      "data_kind": "unit+fixture",
+      "time": "2026-12-21T07:20Z",
+      "route": "rust/feed_core",
+      "action": "Rust fmt/check/clippy/test/audit/licenses; pure parser tests for RSS/Atom, JSON rejection, DOCTYPE/ENTITY, entry limit, depth, oversized input, gzip",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Rust workspace builds with locked deps, MSRV 1.89; pure bytes parser; bounded input/output/entries/depth/time; typed JSON; security tests.",
+      "actual": "9 tests pass; fmt/clippy clean; cargo audit exit 0 (82 crates); license inventory permissive/compatible; release binary sha256 1c827643af3fb044d3b2ad78a7e9b7f7b4aaa61928922c7709cf4ff578151b63.",
+      "evidence": [
+        "r39-evidence/logs/rust-core.txt",
+        "rust/feed_core/src/lib.rs",
+        "rust/feed_core/tests/security.rs",
+        "rust/feed_core/sbom.json"
+      ],
+      "qualifier": "Rust core is local/CI verified; production binary is exercised via adapter in shadow mode."
+    },
+    {
+      "id": "RUST-INTEGRATION",
+      "status": "PASS_REAL",
+      "environment": "production+local",
+      "data_kind": "real_public+fixture",
+      "time": "2026-12-21T07:45Z",
+      "route": "production feeds 1/21/22 with RSSNEWS_FEED_PARSER_MODE=shadow",
+      "action": "Same-bytes double parse, Python single writer, allowlist <=5, fallback diagnostics, feed health detail",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Normal refresh calls adapter; shadow records real mode/error/fallback; canary only for allowlisted fully compatible feeds; no rescheduling/schema migration.",
+      "actual": "Feeds 1/21/22 refreshed: mode=shadow, used=python, rust_attempted=true, rust_ok=true, fallback=false, mismatches=[], entries 20/44/20. Health detail shows Feed 解析器：影子对比 · Rust 解析成功；Python 写入. Canary fallback covered by local tests.",
+      "evidence": [
+        "r39-evidence/logs/prod-parser-cache.json",
+        "r39-evidence/logs/prod-health-parser.txt",
+        "r39-evidence/screenshots/prod-final-health-390.png"
+      ],
+      "qualifier": "Production rust_canary is not enabled (R39-005); production verification is shadow only."
+    },
+    {
+      "id": "RUST-PERF",
+      "status": "PASS_LOCAL",
+      "environment": "local",
+      "data_kind": "fixture",
+      "time": "2026-12-21T07:35Z",
+      "route": "deploy/ops/bench-feed-parser.py",
+      "action": "76,308-byte Ars RSS, 20 entries, 20 iterations; full adapter modes and raw binary",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Complete adapter benchmark with p50/p95/CPU/RSS/throughput.",
+      "actual": "python p50 19.951ms/p95 28.661ms; shadow p50 20.940ms/p95 23.353ms; rust_canary p50 20.948ms/p95 21.425ms; raw binary p50 2.502ms/p95 2.744ms; child max RSS 47,756 KB. Full JSON includes throughput/CPU.",
+      "evidence": ["r39-evidence/logs/rust-bench.json", "deploy/ops/bench-feed-parser.py"],
+      "qualifier": "Local benchmark, not production latency."
+    },
+    {
+      "id": "RUST-SEC",
+      "status": "PASS_LOCAL",
+      "environment": "local+CI",
+      "data_kind": "malformed fixtures",
+      "time": "2026-12-21T07:20Z",
+      "route": "rust/feed_core/tests/security.rs",
+      "action": "Empty/oversized input, JSON, DOCTYPE, ENTITY, entry limit, depth, timeout, bounded gzip",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Reject or bound malformed/hostile input without network/file/DB access.",
+      "actual": "9 Rust tests pass including malformed/security cases; cargo audit no vulnerabilities; parser rejects JSON and DOCTYPE/ENTITY; CLI exits typed codes.",
+      "evidence": ["r39-evidence/logs/rust-core.txt", "rust/feed_core/tests/security.rs"],
+      "qualifier": "Fuzz coverage is not exhaustive; no production hostile input observed."
+    },
+    {
+      "id": "RELEASE-ASSET",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "release",
+      "time": "2026-12-21T08:04Z",
+      "route": "GitHub tag/release v0.39.0",
+      "action": "Tag points to deployed runtime commit; release published; image/build info/static manifest match",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Tag/release target is the deployed runtime commit; runtime image exact commit; static manifest and bundle match.",
+      "actual": "v0.39.0 tag peeled to 5dc5c03bceb13304d51741299c59fe3592cce9c8; release published 2026-12-21T08:04:30Z; image 5dc5c03-20261221-1539; served JS common.96d9f294acb4.js sha256 73caaf0de316cfdec7c920c8157444d9bce6907e34cfe7534b13fcefc29cef49; CSS common.2796d0bcc972.css sha256 4ee02abd5f3ab5562eb958110a5110f77b0646205fa8e48026083957dce0b2f6.",
+      "evidence": ["r39-evidence/logs/prod-runtime.txt", "r39-evidence/logs/bundle-hashes.txt", "r39-evidence/logs/ci-runs.txt"],
+      "qualifier": "Docs commit is separate from runtime commit."
+    },
+    {
+      "id": "OPS-PROD",
+      "status": "PASS_REAL",
+      "environment": "production",
+      "data_kind": "real_public",
+      "time": "2026-12-21T08:03Z",
+      "route": "newsblur.uhi.site health; 15-minute observation",
+      "action": "Backup checksums/restore digests, deploy state, health, parser shadow refresh, 30-sample observation, no paid AI, probe cleanup",
+      "viewport": "n/a",
+      "browser_zoom": "n/a",
+      "expected": "Full backup verifiable; deploy health 200; observation 15 min; no extra paid AI; probe removed.",
+      "actual": "Backup 23M, SHA256SUMS all OK; restore scratch content digests match manifest; 30 samples 30/30 live/ready/worker 200; web CPU max 69.06% (verification included), mem 355.4 MiB; postgres max 4.77%, redis 19.95%; probe deleted; accounts nick/popular; feeds 45; AI ledger 33/578/4686734 unchanged.",
+      "evidence": ["r39-evidence/logs/prod-backup-verify.txt", "r39-evidence/logs/prod-observe-15m.txt", "r39-evidence/logs/prod-observe-summary.json", "r39-evidence/logs/prod-cleanup.txt"],
+      "qualifier": "verify-backup.sh live-row comparison false-fails after post-backup cleanup (R39-007); restored content digests pass."
+    }
+  ]
+}

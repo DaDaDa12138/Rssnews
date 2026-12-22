@@ -364,7 +364,7 @@ class R45TelemetryV3Tests(TestCase):
             "refresh_source": "scheduled", "entries": 2, "new": 2,
             "format": "rss2", "runtime_commit": "abcdef0123456789",
             "binary_sha256": "f" * 64,
-            "db_readback": {"checked": 2, "found": 2},
+            "db_readback": {"checked": 2, "found": 2, "content_sha256": "abc"},
         }, True, diag_stored=False, skip_reason="diag_not_stored")
         data = self.telemetry.summarize_v3(hours=1)
         self.assertEqual(data["totals"].get("consumer_committed"), 1)
@@ -401,3 +401,41 @@ class R45TelemetryV3Tests(TestCase):
         self.assertEqual(data["by_size"].get("lt_262144"), 3)
         self.assertEqual(data["by_entries"].get("lt_10"), 2)
         self.assertEqual(data["latency"].get("lt_20"), 2)
+
+
+class R48ReadbackTests(TestCase):
+    """R48: zero checked rows is not a successful database readback."""
+
+    def setUp(self):
+        self.telemetry = __import__("apps.rss_feeds.parser_telemetry", fromlist=["x"])
+
+    def test_empty_readback_is_counted_but_not_ok(self):
+        self.telemetry.record_ingest_attempt(530, {
+            "mode": "rust_first", "used": "rust_first", "source": "refresh",
+            "refresh_source": "scheduled", "entries": 0, "new": 0,
+            "format": "rss2", "runtime_commit": "abcdef012345", "binary_sha256": "f" * 64,
+            "db_readback": {"checked": 0, "found": 0, "content_sha256": ""},
+        }, True, diag_stored=True)
+        data = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(data["readback"]["ok"], 0)
+        self.assertEqual(data["readback"]["empty"], 1)
+        self.assertEqual(data["totals"].get("consumer_readback:ok"), None)
+
+    def test_readback_is_filtered_by_runtime_and_requires_digest(self):
+        self.telemetry.record_ingest_attempt(531, {
+            "mode": "rust_first", "used": "rust_first", "source": "scheduled",
+            "refresh_source": "scheduled", "entries": 2, "new": 1,
+            "format": "rss2", "runtime_commit": "abcdef012345", "binary_sha256": "f" * 64,
+            "db_readback": {"checked": 2, "found": 2, "content_sha256": "abc"},
+        }, True, diag_stored=True)
+        self.telemetry.record_ingest_attempt(531, {
+            "mode": "shadow", "used": "python", "source": "scheduled",
+            "refresh_source": "scheduled", "entries": 2, "new": 0,
+            "format": "rss2", "runtime_commit": "111111111111", "binary_sha256": "e" * 64,
+            "db_readback": {"checked": 2, "found": 2, "content_sha256": "def"},
+        }, True, diag_stored=True)
+        data = self.telemetry.summarize_v3(hours=1, runtime="abcdef012345")
+        self.assertEqual(data["readback"]["ok"], 1)
+        self.assertEqual(data["totals"].get("consumer_readback:ok"), 1)
+        legacy = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(legacy["readback"]["ok"], 2)

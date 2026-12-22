@@ -3177,6 +3177,7 @@ class Feed(models.Model):
                               or cached_meta.get("quality") or {})
         story["cached_fulltext"] = {
             "available": bool(story_db.original_text_z),
+            "source": "saved" if story_db.original_text_z else "rss",
             "status": cached_meta.get("status") or "",
             "reason": cached_meta.get("reason") or "",
             "fetched_at": cached_meta.get("fetched_at") or "",

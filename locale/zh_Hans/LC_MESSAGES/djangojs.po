@@ -11810,3 +11810,30 @@ msgstr "RSS 正文已更好"
 
 msgid "Existing text is better"
 msgstr "已有正文更好"
+
+msgid "Retry %(count)s failed item(s)? Saved full text is kept."
+msgstr "重试 %(count)s 个失败项？已保存全文会保留。"
+
+msgid "Retry failed (%(count)s)"
+msgstr "重试失败项（%(count)s）"
+
+msgid "Retry failed item"
+msgstr "重试失败项"
+
+msgid "Last refresh failed: %(reason)s"
+msgstr "最近刷新失败：%(reason)s"
+
+msgid "A full-text copy is saved; the last refresh failed. The saved copy is unchanged."
+msgstr "已保存全文；最近刷新失败，已保存的副本保持不变。"
+
+msgid "Embedded widget shell, not article text"
+msgstr "嵌入组件外壳，不是文章正文"
+
+msgid "Saved full-text copy is unavailable"
+msgstr "保存的全文副本已不可用"
+
+msgid "the page is an embedded widget shell, not article text"
+msgstr "页面是嵌入组件外壳，没有文章正文"
+
+msgid "the saved full-text copy is unavailable"
+msgstr "保存的全文副本已不可用"

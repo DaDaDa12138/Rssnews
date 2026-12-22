@@ -279,6 +279,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             'rss_better': gettext('the RSS content is already better than the fetched article'),
             'existing_better': gettext('the saved full text is already better than the fetched article'),
             'no_candidates': gettext('no readable article text was found')
+            ,'embedded_shell': gettext('the page is an embedded widget shell, not article text')
+            ,'cache_missing': gettext('the saved full-text copy is unavailable')
         };
         return labels[reason] || gettext('the page could not be fetched as readable full text');
     },
@@ -410,6 +412,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             if (!isNaN(when.getTime())) parts.push(when.toLocaleDateString(document.documentElement.lang || undefined, {
                 year: 'numeric', month: 'short', day: 'numeric'
             }));
+        }
+        if (cached.refresh_failed) {
+            parts.push(interpolate(gettext('Last refresh failed: %(reason)s'), {
+                reason: this.fulltext_reason_label(cached.refresh_failed)
+            }, true));
         }
         return parts.join(' · ');
     },

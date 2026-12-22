@@ -125,6 +125,7 @@ def _job_is_stale(job):
 def _stale_job(job):
     """Turn an abandoned queued/running job into a terminal, explained state."""
     job = dict(job)
+    job["items"] = [dict(item) for item in (job.get("items") or []) if isinstance(item, dict)]
     for item in job.get("items") or []:
         if item.get("status") in ("queued", "running"):
             item["status"] = "not_attempted"
@@ -144,10 +145,61 @@ def _public_job(job):
     if not isinstance(job, dict):
         return None
     public = dict(job)
+    public["items"] = [dict(item) for item in (job.get("items") or []) if isinstance(item, dict)]
     public["ttl_seconds"] = FULLTEXT_PREPARE_JOB_TTL
     if _job_is_stale(public):
         public = _stale_job(public)
+        public["items"] = [dict(item) for item in (public.get("items") or [])]
+    _reconcile_job_items(public)
     return public
+
+
+def _reconcile_job_items(job):
+    """Make terminal item states reflect the saved cache, not an old poll.
+
+    A later retry/refresh can save text while an older job still says
+    no_fulltext/blocked. The saved copy is authoritative: report it as
+    existing_fulltext and keep the original outcome in original_status.
+    Conversely, a row reported saved but whose cache was removed is not
+    allowed to keep claiming success.
+    """
+    items = job.get("items") or []
+    hashes = [
+        item.get("story_hash") for item in items
+        if item.get("status") not in ("queued", "running") and item.get("story_hash")
+    ]
+    if not hashes:
+        return
+    try:
+        rows = {
+            row.story_hash: row for row in MStory.objects.filter(
+                story_hash__in=hashes[:FULLTEXT_PREPARE_MAX_ITEMS]
+            ).only("story_hash", "original_text_z", "original_text_meta")
+        }
+    except Exception:
+        return
+    for item in items:
+        if item.get("status") in ("queued", "running"):
+            continue
+        row = rows.get(item.get("story_hash"))
+        if row is None:
+            continue
+        meta = row.original_text_meta if isinstance(row.original_text_meta, dict) else {}
+        has_text = bool(row.original_text_z)
+        if has_text and item.get("status") not in ("saved", "existing_fulltext"):
+            item["original_status"] = item.get("status")
+            item["original_reason"] = item.get("reason")
+            item["status"] = "existing_fulltext"
+            item["reason"] = "already_cached"
+            item["reconciled"] = "cache_present"
+            item["meta_status"] = meta.get("status")
+            item["meta_reason"] = meta.get("reason")
+        elif not has_text and item.get("status") in ("saved", "existing_fulltext"):
+            item["original_status"] = item.get("status")
+            item["original_reason"] = item.get("reason")
+            item["status"] = "no_fulltext"
+            item["reason"] = "cache_missing"
+            item["reconciled"] = "cache_missing"
 
 
 def _load_job(user_id, job_id):

@@ -29,6 +29,8 @@
         var labels = {
             already_cached: t('Already cached'),
             quality_better: t('Saved'),
+            embedded_shell: t('Embedded widget shell, not article text'),
+            cache_missing: t('Saved full-text copy is unavailable'),
             batch_time_limit: t('Batch time limit reached'),
             story_missing: t('Story is gone'),
             not_authorized: t('No longer available'),
@@ -429,6 +431,28 @@
             if (this.callbacks.onClose) this.callbacks.onClose();
         },
 
+        retryable: function (item) {
+            return !!item && ['blocked', 'no_fulltext', 'timeout', 'not_attempted'].indexOf(item.status) !== -1;
+        },
+
+        retry_items: function (items) {
+            var self = this;
+            var hashes = [];
+            _.each(items || [], function (item) {
+                if (self.retryable(item) && item.story_hash && hashes.indexOf(item.story_hash) === -1) {
+                    hashes.push(item.story_hash);
+                }
+            });
+            if (!hashes.length) return;
+            if (!window.confirm(t('Retry %(count)s failed item(s)? Saved full text is kept.', { count: hashes.length }))) return;
+            this.start(hashes, {
+                onError: function (message) {
+                    var $status = $('#NB-fulltext-jobs-overlay .NB-fulltext-jobs-status');
+                    $status.text(message || gettext('Could not start full-text preparation.'));
+                }
+            });
+        },
+
         counts: function (job) {
             var counts = {
                 saved: 0, existing_fulltext: 0, blocked: 0, no_fulltext: 0,
@@ -478,6 +502,13 @@
             this.job = job;
             this.job_id = job.job_id || this.job_id;
             $status.text(this.summary(job));
+            var failed_items = _.filter(job.items || [], function (item) { return self.retryable(item); });
+            if (failed_items.length) {
+                var $retry_all = $('<button type="button" class="NB-fulltext-jobs-retry-all"></button>')
+                    .text(t('Retry failed (%(count)s)', { count: failed_items.length }));
+                $retry_all.on('click', function () { self.retry_items(failed_items); });
+                $status.append(' ').append($retry_all);
+            }
             _.each(job.items || [], function (item) {
                 var $details = $('<details class="NB-fulltext-job-item"></details>');
                 $details.addClass('NB-fulltext-job-' + (item.status || 'queued'));
@@ -503,6 +534,11 @@
                 var $open = $('<button type="button" class="NB-fulltext-job-open"></button>').text(t('Open in reader'));
                 $open.on('click', function () { self.open_item(item); });
                 $actions.append($open);
+                if (self.retryable(item)) {
+                    var $retry = $('<button type="button" class="NB-fulltext-job-retry"></button>').text(t('Retry failed item'));
+                    $retry.on('click', function () { self.retry_items([item]); });
+                    $actions.append($retry);
+                }
                 var original = safe_http_url(item.permalink);
                 if (original) {
                     $actions.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', original).text(t('Original article')));
@@ -547,6 +583,8 @@
                         status: item.meta_status || 'saved',
                         reason: item.meta_reason || item.reason || 'already_cached',
                         fetched_at: item.updated_at || current.fetched_at,
+                        refresh_failed: '',
+                        refresh_failed_at: '',
                         quality: {
                             score: (current.quality || {}).score,
                             paragraphs: item.paragraphs || (current.quality || {}).paragraphs || 0,
@@ -555,13 +593,25 @@
                     });
                 } else if (item.status === 'blocked' || item.status === 'no_fulltext' ||
                            item.status === 'timeout') {
-                    story.set('cached_fulltext', {
-                        available: false,
-                        status: 'failed',
-                        reason: item.meta_reason || item.reason || 'fetch_error',
-                        fetched_at: current.fetched_at || '',
-                        quality: current.quality || {}
-                    });
+                    if (current.available) {
+                        // The article already has a reading copy. A later batch
+                        // failure describes this refresh attempt, never the copy.
+                        story.set('cached_fulltext', _.extend({}, current, {
+                            available: true,
+                            refresh_failed: item.meta_reason || item.reason || 'fetch_error',
+                            refresh_failed_at: item.updated_at || current.fetched_at || ''
+                        }));
+                    } else {
+                        story.set('cached_fulltext', {
+                            available: false,
+                            status: 'failed',
+                            reason: item.meta_reason || item.reason || 'fetch_error',
+                            fetched_at: current.fetched_at || '',
+                            quality: current.quality || {},
+                            refresh_failed: item.meta_reason || item.reason || 'fetch_error',
+                            refresh_failed_at: item.updated_at || ''
+                        });
+                    }
                 } else {
                     return;
                 }

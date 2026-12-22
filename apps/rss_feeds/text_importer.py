@@ -71,6 +71,47 @@ def is_google_consent_text(text):
     return privacy_link or (accept and reject)
 
 
+# R48: some sites answer a link with an embed shell instead of the article. The
+# shell is a handful of UI labels and a widget script, and its length can beat a
+# short RSS body. Keep these markers structural: an article that quotes the word
+# "Copy" or embeds a social post inside real prose must still pass.
+_EMBED_SCRIPT_RE = re.compile(
+    r"(?:data-telegram-post|telegram-widget\.js|data-instgrm-permalink|"
+    r"instagram\.com/embed|platform\.twitter\.com/widgets|"
+    r"&lt;\s*(?:script|iframe)\b|<\s*(?:script|iframe)\b)",
+    re.IGNORECASE,
+)
+_EMBED_LABELS = (
+    "download for mac", "download for pc", "download app", "view in channel",
+    "open in app", "context", "embed", "copy", "share", "follow channel",
+    "join channel", "view post", "see more",
+)
+
+
+def is_embedded_shell_text(text):
+    """True for a short embed-widget shell that is not article text.
+
+    A widget script or escaped widget markup must be present.  The shell labels
+    then confirm it: either several labels or a strong channel/download pair.
+    Normal articles can contain "Copy" or an iframe inside substantive prose,
+    so the visible text is bounded as well.
+    """
+    if not text:
+        return False
+    raw = smart_str(text)
+    visible = BeautifulSoup(raw, "lxml").get_text(" ", strip=True)
+    lowered = visible.lower()
+    if len(lowered) > 360:
+        return False
+    if not _EMBED_SCRIPT_RE.search(raw) and "data-telegram-post" not in raw.lower():
+        return False
+    hits = [label for label in _EMBED_LABELS if label in lowered]
+    strong = ("view in channel" in lowered or "open in app" in lowered) and (
+        "download for mac" in lowered or "download for pc" in lowered or "download app" in lowered
+    )
+    return len(hits) >= 2 or strong
+
+
 # A site that blocks NewsBlur's servers answers an article-page request with one of these
 # statuses, or with a 200 whose body is a bot challenge instead of the article. Shared by
 # TextImporter (Text view) and PageImporter (Story view), which fall back to ScrapingBee.
@@ -638,6 +679,25 @@ class TextImporter:
 
         candidate_quality = self.content_quality(content)
         existing_quality = self.content_quality(original_story_content)
+        if content and is_embedded_shell_text(content):
+            if self.story and not skip_save:
+                self.story.original_text_meta = {
+                    "status": "failed",
+                    "reason": "embedded_shell",
+                    "candidate": candidate_quality,
+                    "existing": existing_quality,
+                    "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                }
+                try:
+                    self.story.save()
+                except NotUniqueError:
+                    pass
+            logging.user(
+                self.request,
+                "~SN~FRRefused~FY full text: embedded widget shell, not article text",
+                warn_color=False,
+            )
+            return
         allow_hellogithub_cleanup = (
             self.allow_hellogithub_cleanup
             and not (self.feed and self.feed.is_newsletter)

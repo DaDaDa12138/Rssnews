@@ -168,7 +168,9 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             return {
                 key: 'saved',
                 label: gettext('Saved full text'),
-                title: gettext('A full-text copy is saved for this story')
+                title: cached.refresh_failed ?
+                    gettext('A full-text copy is saved; the last refresh failed. The saved copy is unchanged.') :
+                    gettext('A full-text copy is saved for this story')
             };
         }
         if (cached.status === 'failed' || failed_reasons[cached.reason]) {

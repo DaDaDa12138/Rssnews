@@ -7,6 +7,7 @@ errors, and computes intelligence scores after each fetch.
 
 import copy
 import datetime
+import hashlib
 import html
 import multiprocessing
 import time
@@ -1148,20 +1149,38 @@ class ProcessFeed:
             if len(checked) >= 10:
                 break
         if not checked:
-            return {"checked": 0, "found": 0, "hashes": [], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            return {
+                "checked": 0, "found": 0, "hashes": [], "missing": [],
+                "content_sha256": "", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            }
+        found = {}
         try:
-            found = set(
+            rows = (
                 MStory.objects.filter(
                     story_feed_id=self.feed.pk, story_hash__in=checked
-                ).values_list("story_hash", flat=True)
+                ).values_list("story_hash", "story_date", "story_content_z")
             )
+            found = {row[0]: row for row in rows}
         except Exception:
-            found = set()
+            found = {}
+        fingerprints = []
+        for hash_value in checked:
+            row = found.get(hash_value)
+            if not row:
+                continue
+            body = row[2] if isinstance(row[2], (bytes, bytearray)) else b""
+            fingerprints.append("%s|%s|%s" % (
+                hash_value, row[1].isoformat() if getattr(row[1], "isoformat", None) else row[1],
+                hashlib.sha256(body).hexdigest(),
+            ))
+        fingerprints.sort()
+        digest = hashlib.sha256("\n".join(fingerprints).encode("utf-8")).hexdigest() if fingerprints else ""
         return {
             "checked": len(checked),
             "found": len(found),
             "hashes": [hash_value[:12] for hash_value in checked],
             "missing": [hash_value[:12] for hash_value in checked if hash_value not in found],
+            "content_sha256": digest,
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
 

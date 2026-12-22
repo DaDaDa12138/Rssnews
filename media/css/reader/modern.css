@@ -11780,6 +11780,17 @@ body.NB-fulltext-selecting.NB-fulltext-filter-unprepared .NB-story-title[data-fu
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
+.NB-fulltext-jobs-retry-all {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface);
+    color: var(--nb-accent);
+    font: inherit;
+    font-size: var(--nb-fs-1);
+    cursor: pointer;
+}
 .NB-fulltext-jobs-list {
     flex: 1 1 auto;
     min-height: 0;

@@ -5,7 +5,7 @@
 //! returns a small, typed JSON document that the Python adapter can turn into
 //! a feedparser-compatible object.
 
-use feed_rs::model::{Entry, Feed, Link, MediaObject, Text};
+use feed_rs::model::{Entry, Feed, Link, LinkTarget, MediaObject, Text};
 use flate2::read::GzDecoder;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -744,6 +744,7 @@ fn map_feed(
     let links: Vec<CompatLink> = feed
         .links
         .iter()
+        .filter(|link| !(feed_type.starts_with("rss") && is_comment_link(link)))
         .map(|link| map_link(link, feed_base))
         .collect();
     let link = links
@@ -841,6 +842,7 @@ fn map_entry(
     let links: Vec<CompatLink> = entry
         .links
         .iter()
+        .filter(|link| !(feed_type.starts_with("rss") && is_comment_link(link)))
         .map(|link| map_link(link, base_url))
         .collect();
     let link = links
@@ -971,6 +973,13 @@ fn resolve_url(base: &str, value: &str) -> String {
         return joined.to_string();
     }
     value.to_string()
+}
+
+fn is_comment_link(link: &Link) -> bool {
+    matches!(
+        link.target,
+        Some(LinkTarget::Comments | LinkTarget::CommentsFeed)
+    )
 }
 
 fn map_link(link: &Link, base: Option<&str>) -> CompatLink {

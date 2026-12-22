@@ -67,6 +67,7 @@ try {
         const story = NEWSBLUR.assets.stories.get_by_story_hash(hash);
         story.set('cached_fulltext', { available: false, status: '', reason: '' });
         NEWSBLUR.FulltextJobs.sync_story_state(story);
+        NEWSBLUR.FulltextSelection.sync_all();
         return hash;
     });
     await page.locator('.NB-toolbar-fulltext-prepare').first().click();

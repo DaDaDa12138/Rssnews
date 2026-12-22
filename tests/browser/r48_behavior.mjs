@@ -70,6 +70,18 @@ try {
         assert.equal(preserved.state, 'saved');
     });
 
+    const noBetter = await page.evaluate(() => {
+        const hash = document.querySelector('.NB-story-title[data-nb-story-hash]').getAttribute('data-nb-story-hash');
+        const story = NEWSBLUR.assets.stories.get_by_story_hash(hash);
+        story.set('cached_fulltext', { available: false, status: 'failed', reason: 'quality_not_better' });
+        const state = story.fulltext_state();
+        return { key: state.key, label: state.label, title: state.title };
+    });
+    check('a no-better candidate reads as RSS content, not a failure', () => {
+        assert.equal(noBetter.key, 'summary');
+        assert.match(noBetter.title, /更好|better/i);
+    });
+
     await page.evaluate(() => {
         document.querySelectorAll('.NB-fulltext-jobs-close-button, .NB-fulltext-jobs-close').forEach((el) => el.click());
         window.confirm = () => true;

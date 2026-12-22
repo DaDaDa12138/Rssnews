@@ -11837,3 +11837,9 @@ msgstr "页面是嵌入组件外壳，没有文章正文"
 
 msgid "the saved full-text copy is unavailable"
 msgstr "保存的全文副本已不可用"
+
+msgid "RSS content"
+msgstr "RSS 内容"
+
+msgid "The RSS content is already the better reading copy"
+msgstr "当前 RSS 内容已是更好的阅读版本"

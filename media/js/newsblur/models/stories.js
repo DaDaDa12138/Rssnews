@@ -164,6 +164,9 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             http_error: true, fetch_error: true, route_unavailable: true,
             no_candidates: true, unsafe_url: true, no_fulltext: true
         };
+        var better_reasons = {
+            quality_not_better: true, rss_better: true, existing_better: true
+        };
         if (cached.available) {
             return {
                 key: 'saved',
@@ -171,6 +174,13 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
                 title: cached.refresh_failed ?
                     gettext('A full-text copy is saved; the last refresh failed. The saved copy is unchanged.') :
                     gettext('A full-text copy is saved for this story')
+            };
+        }
+        if (better_reasons[cached.reason]) {
+            return {
+                key: 'summary',
+                label: gettext('RSS content'),
+                title: gettext('The RSS content is already the better reading copy')
             };
         }
         if (cached.status === 'failed' || failed_reasons[cached.reason]) {

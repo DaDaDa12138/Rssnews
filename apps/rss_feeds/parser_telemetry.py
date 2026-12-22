@@ -678,7 +678,7 @@ def _record_v3_parse_terminal(feed_id, result, duration_ms=None, raw_bytes=None)
     result = result if isinstance(result, dict) else {}
     dims = _v3_dims(result, raw_bytes)
     latency = _v3_latency(duration_ms)
-    stage = "parse_error" if result.get("error") else "parse_completed"
+    stage = "parse_error" if (result.get("error") and result.get("error") != "not_allowlisted") else "parse_completed"
     fields = {
         _v3_field(stage, dims["source"], dims["mode"], dims["used"], dims["fmt"],
                   dims["size"], dims["entries"], dims["runtime"], dims["binary"], latency): 1,

@@ -360,7 +360,10 @@ def _generation_allowed(current, incoming, authoritative):
     current_epoch = current.get("generation_epoch")
     if isinstance(current_gen, bool) or not isinstance(current_gen, int):
         return True
-    if current_epoch and current_epoch != incoming_epoch:
+    if current_epoch != incoming_epoch:
+        # A missing epoch is a pre-fence diagnostic (or state was evicted and
+        # the authority restarted at generation 1).  The new epoch is
+        # authoritative; the old generation counter must not block it.
         return True
     if current_gen > incoming_gen:
         return False

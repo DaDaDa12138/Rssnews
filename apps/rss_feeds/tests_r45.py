@@ -221,6 +221,24 @@ class R45TelemetryV3Tests(TestCase):
         other = self.telemetry.summarize_v3(hours=1, source="forced", runtime="ddddddd44444")
         self.assertTrue(other["no_data"])
 
+    def test_not_allowlisted_is_not_a_parse_error(self):
+        result = {"source": "refresh", "refresh_source": "scheduled", "mode": "shadow",
+                  "used": "python", "entries": 3, "runtime_commit": "aaaaaaa111111111",
+                  "binary_sha256": None, "format": "rss", "error": "not_allowlisted"}
+        self.telemetry.record_parse_started(507, source="scheduled", raw_bytes=100)
+        self.telemetry.record_parse_attempt(507, result, duration_ms=12, raw_bytes=100)
+        data = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(data["totals"].get("parse_completed"), 1)
+        self.assertEqual(data["totals"].get("parse_error", 0), 0)
+
+    def test_legacy_diagnostic_without_epoch_can_be_replaced(self):
+        from apps.rss_feeds import feed_diagnostics
+        current = {"generation": 9, "generation_epoch": None, "attempt_id": "old"}
+        incoming = {"generation": 1, "generation_epoch": "new-epoch", "attempt_id": "new"}
+        self.assertTrue(feed_diagnostics._generation_allowed(current, incoming, {"epoch": "new-epoch", "generation": 1}))
+        current["generation_epoch"] = "new-epoch"
+        self.assertFalse(feed_diagnostics._generation_allowed(current, incoming, {"epoch": "new-epoch", "generation": 1}))
+
     def test_skip_reason_is_filtered_by_source_and_runtime(self):
         result = {"source": "refresh", "refresh_source": "scheduled", "mode": "shadow",
                   "used": "python", "entries": 3, "runtime_commit": "aaaaaaa111111111",

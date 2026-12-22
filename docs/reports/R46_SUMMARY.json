@@ -1,0 +1,171 @@
+{
+  "round": "R46",
+  "version": "0.46.0",
+  "evaluated_at_utc": "2026-12-22T09:55:30Z",
+  "runtime": {
+    "commit": "6fecc79fd369dbbace7c757fb537292284bda96d",
+    "tree": "99f0d2f3168574412adb9d1246644ec0e31bc7be",
+    "version": "0.46.0",
+    "tag": "v0.46.0",
+    "tag_object": "ca1506bb3017a15046113224170bdf8aa02e608f",
+    "peeled": "6fecc79fd369dbbace7c757fb537292284bda96d"
+  },
+  "oci": {
+    "image": "rssnews/web:6fecc79-20261222-1732",
+    "image_config_id": "sha256:e8d774086033bfaf26211094dcde7e830b9ee8de97429b413ea11956fea37f03",
+    "docker_inspect_id": "sha256:8944bd23bbf1131d47a059927fdfa257a616ab5e3bfd9c122e5186d3ad860818",
+    "archive_sha256": "1b93b2b311aa0e7d300f84fed26b0d216732eba20f95b79e17031554bc8655cf",
+    "platform": "linux/amd64",
+    "built_at_utc": "2026-12-22T09:33:07Z"
+  },
+  "container": {
+    "id": "61c60c161c348f7b00daa2df5e334660c714be9522ca4203a27917669d4bbba1",
+    "image_id": "sha256:e8d774086033bfaf26211094dcde7e830b9ee8de97429b413ea11956fea37f03"
+  },
+  "ci": {
+    "run": "51022559156",
+    "result": "success",
+    "jobs": 7
+  },
+  "build": {
+    "workflow": "51022575605",
+    "staticfiles_manifest_sha256": "6be898a94becb662b952c9901cbda8a18f6cc4bdf3343c651c4957ad5ba3c314",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "archive_sha256": "1b93b2b311aa0e7d300f84fed26b0d216732eba20f95b79e17031554bc8655cf"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261222-173530",
+    "gates": {
+      "postgres": "PASS",
+      "redis": "PASS",
+      "media": "PASS"
+    },
+    "restored_files": 6604,
+    "symlinks": 2,
+    "media_bytes": 11915863
+  },
+  "tests": {
+    "focused_r44_r45": "32 tests OK",
+    "r45": "26 tests OK",
+    "deploy": "68 tests OK",
+    "browser_r46": "4 checks OK",
+    "browser_r45": "6 checks OK",
+    "ci": "7/7 success",
+    "full_django": "NOT_RUN_IN_R46"
+  },
+  "ui": {
+    "light_screenshots": 14,
+    "dark_screenshots": 19,
+    "total": 33,
+    "health_rows": 3,
+    "story_a": {
+      "hash": "22:7af99e",
+      "normal_mode": "全文",
+      "grid_mode": "全文",
+      "normal_chars": 570,
+      "grid_chars": 557,
+      "tables": 1,
+      "sha256": "c8faee6e05"
+    },
+    "story_b": {
+      "hash": "1:ee0685",
+      "normal_mode": "RSS 摘要",
+      "grid_mode": "RSS 摘要",
+      "chars": 1856,
+      "tables": 0,
+      "sha256": "abedb0d1bb"
+    },
+    "physical_zoom": "NOT_VERIFIED",
+    "page_scale_2": "separate evidence"
+  },
+  "telemetry": {
+    "schema": "newsblur.feed_parser_telemetry.v3",
+    "read_at_utc": "2026-12-22T09:39:17Z",
+    "collector_start_utc": "2026-12-22T06:36:10Z",
+    "hours_requested": 24,
+    "observed_hours": 4,
+    "missing_hours": 21,
+    "heartbeat_hours": 1,
+    "complete": false,
+    "status": "PARTIAL",
+    "next_read_at_utc": "2026-12-23T06:36:10Z",
+    "totals": {
+      "refresh_started": 147,
+      "refresh_completed": 147,
+      "parse_started": 143,
+      "parse_completed": 113,
+      "parse_error": 30,
+      "consumer_committed": 113,
+      "consumer_skipped": 31
+    },
+    "by_source": {
+      "forced": 24,
+      "scheduled": 842
+    }
+  },
+  "replay": {
+    "feeds": 3,
+    "stories_per_mode": 9,
+    "consumer_projection_equal": true,
+    "difference_count": 0,
+    "projection_sha256": "bbc794f116ac0c6240a65eec69c70928cc396b850653db6cd98d8ea8b92a819d",
+    "raw_sha256": {
+      "python": "ef6b6c3e00ca578c29c744081f03558b87a0aec26c8922213fbffdcd4c5263d8",
+      "rust_first": "5bd1e65bde96729490fe195848bf0b15bb96a20c6c986b728faea3d9d5f69483"
+    }
+  },
+  "observations": {
+    "samples": 30,
+    "start_utc": "2026-12-22T09:39:27Z",
+    "end_utc": "2026-12-22T09:55:12Z",
+    "health_200": {
+      "live": 30,
+      "ready": 30,
+      "worker": 30,
+      "ai": 30
+    },
+    "max_cpu_pct": {
+      "web": 90.85,
+      "postgres": 100.86,
+      "redis": 2.62
+    },
+    "max_mem_mib": {
+      "web": 383.6,
+      "postgres": 451.6,
+      "redis": 25.98
+    }
+  },
+  "cleanup": {
+    "probe_deleted": true,
+    "users": 2,
+    "feeds": 45,
+    "stories": 5461,
+    "subscriptions": 38,
+    "ai_attempts": 579,
+    "ai_tokens": 4693779,
+    "disk_used_percent": 73
+  },
+  "findings": {
+    "total": 506,
+    "new": 6,
+    "historical_preserved": 500
+  },
+  "gates": [
+    "P0-USER-DARK",
+    "P1-USER-READER",
+    "P0-HEALTH-AUTHORITY",
+    "P1-USER-HEALTH",
+    "P0-TELEMETRY-TRUTH",
+    "P1-NATURAL-WINDOW",
+    "P1-RUST-PERF/REVIEW",
+    "P1-SAME-OCI",
+    "P1-RESTORE",
+    "P1-RELEASE-PROVENANCE",
+    "P1-OBSERVATION",
+    "P2-RUST-PRODUCTION"
+  ],
+  "release": {
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.46.0",
+    "published_at_utc": "2026-12-22T09:57:36Z"
+  }
+}

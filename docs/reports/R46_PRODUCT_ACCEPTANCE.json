@@ -1,0 +1,91 @@
+{
+  "round": "R46",
+  "version": "0.46.0",
+  "evaluated_at_utc": "2026-12-22T09:55:30Z",
+  "runtime_commit": "6fecc79fd369dbbace7c757fb537292284bda96d",
+  "baseline_version": "0.45.0",
+  "baseline_runtime_commit": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R46 修复阅读器统一工具栏、深色主题证据、health 原子围栏、telemetry heartbeat 与浏览器 CI；剩余自然 24h 窗口仅 4h、物理缩放未验证、Rust 生产仍 SHADOW_ONLY、完整 Django 套件未在 R46 全量重跑。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-USER-DARK",
+      "status": "PASS_REAL",
+      "evidence": "最终生产 light 14 张、dark 19 张；等待 NB-theme-transitioning 移除后采集，深色 health/story 可读；不再出现灰白中间态。",
+      "evidence_path": "r46-evidence/screenshots-dark/health-dark-390.png"
+    },
+    {
+      "id": "P1-USER-READER",
+      "status": "PASS_REAL",
+      "evidence": "正常阅读器与 grid overlay 均只有一层工具栏，共用 RSS/全文/已保存/刷新语义；story A 570/557 chars + 1 table，story B 1856 chars；grid_story 正确；物理缩放 NOT_VERIFIED。",
+      "evidence_path": "r46-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P0-HEALTH-AUTHORITY",
+      "status": "PASS_REAL",
+      "evidence": "health state 使用 Lua token/binding CAS；旧 attempt 不覆盖新终态；生产 3 行健康工作区正常，刷新终态明确；26 R45 tests。",
+      "evidence_path": "r46-evidence/logs/r45-tests.txt"
+    },
+    {
+      "id": "P1-USER-HEALTH",
+      "status": "PASS_REAL",
+      "evidence": "最近尝试/最近成功更新或检查/当前结果/最近内容入库/下一步；已观察与历史正常分开；owner-scoped API。",
+      "evidence_path": "r46-evidence/screenshots/ui-capture.json"
+    },
+    {
+      "id": "P0-TELEMETRY-TRUTH",
+      "status": "PASS_REAL",
+      "evidence": "v3 heartbeat/read_errors 完整度门；skip cohort 过滤；最终生产 refresh 147/147、parse_completed 113、parse_error 30 历史值；--source forced 无泄漏。",
+      "evidence_path": "r46-evidence/logs/telemetry-v3-prod.json"
+    },
+    {
+      "id": "P1-NATURAL-WINDOW",
+      "status": "PARTIAL",
+      "evidence": "24h 请求，仅 observed 4h、missing 21h、heartbeat_hours 1、complete=false；下一次读取 2026-12-23T06:36:10Z。",
+      "evidence_path": "r46-evidence/logs/natural-window.json"
+    },
+    {
+      "id": "P1-RUST-PERF/REVIEW",
+      "status": "PARTIAL",
+      "evidence": "R46 未新增生产流量/性能样本；保持 SHADOW_ONLY，不满足晋升条件；R44/R45 数据与 analyzer 保持。",
+      "evidence_path": "r45-evidence/logs/analyzer-r45.json"
+    },
+    {
+      "id": "P1-SAME-OCI",
+      "status": "PASS_REAL",
+      "evidence": "最终镜像 6fecc79 独立 DB/Redis 回放 3 feeds/9 stories；projection 0 diff；raw SHA 不同；DTD 预期 fallback。",
+      "evidence_path": "r46-evidence/replay-final/provenance.json"
+    },
+    {
+      "id": "P1-RESTORE",
+      "status": "PASS_REAL",
+      "evidence": "最终备份 full-20261222-173530 在隔离 scratch PG/Redis/安全解包 media 中恢复对账；postgres/redis/media 均 PASS。",
+      "evidence_path": "r46-evidence/logs/backup-verify-restore.txt"
+    },
+    {
+      "id": "P1-RELEASE-PROVENANCE",
+      "status": "PASS_REAL",
+      "evidence": "CI 51022559156 7/7；image 51022575605；生产 build-info/static/binary 与镜像一致；tag/release v0.46.0；归档 manifest 逐成员哈希。",
+      "evidence_path": "docs/reports/R46_ARCHIVE_MANIFEST.json"
+    },
+    {
+      "id": "P1-OBSERVATION",
+      "status": "PASS_REAL",
+      "evidence": "15 分钟 30/30 样本，四端点全部 200；最大 CPU web 90.85%/PG 100.86%/Redis 2.62%，最大内存 383.6/451.6/25.98 MiB。",
+      "evidence_path": "r46-evidence/logs/observation-summary.json"
+    },
+    {
+      "id": "P2-RUST-PRODUCTION",
+      "status": "PARTIAL",
+      "evidence": "生产保持 SHADOW_ONLY，未强制晋升；自然窗口不足，未触发 promotion。",
+      "evidence_path": "r46-evidence/logs/natural-window.json"
+    }
+  ]
+}

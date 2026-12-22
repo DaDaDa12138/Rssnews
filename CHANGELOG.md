@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.46.0 — 统一阅读器工具栏、健康状态原子围栏与 telemetry heartbeat（2026-12-22）
+
+### 主要变更
+
+- 正常阅读器新增统一内容工具栏（RSS 摘要/全文/已保存全文/刷新全文），与 grid overlay 共用 mode、loading、request identity、status、retry 语义；grid overlay 只渲染自身一层工具栏。
+- 深色证据改为等待 `NB-theme-transitioning` 移除后采集；修复 R45 深色截图在过渡中间态采样导致的灰白误判。
+- 健康状态改用 Redis Lua begin/end token 与 route binding CAS，旧 attempt 不能覆盖新终态；304、内容入库、新文章、probe 独立，生产健康行显示“已观察/历史正常/未观察”。
+- Telemetry v3 写入 heartbeat，complete 要求无缺失、无读错误、heartbeat 覆盖全部小时且无丢弃；skip cohort 继续按 source/runtime 过滤。
+- R45 浏览器测试在直接全文请求前关闭 split reader，修复 CI 挂起；CI `51022559156` 7/7。
+- 最终镜像 `rssnews/web:6fecc79-20261222-1732`；同 OCI 回放 3 feeds/9 stories、projection 0 diff；最终备份隔离恢复 postgres/redis/media 全 PASS；15 分钟观察 30/30。
+- 限制：自然 24h 窗口仅 observed 4h/missing 21h，PARTIAL；物理缩放 NOT_VERIFIED；Rust 生产保持 SHADOW_ONLY。
+
 ## v0.45.0 — Rust-first 全异常边界、telemetry v3、健康真实生命周期与安全备份解包（2026-12-22）
 
 ### 主要变更

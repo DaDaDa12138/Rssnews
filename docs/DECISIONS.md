@@ -455,3 +455,15 @@ v3 使用小时桶保存 refresh/parse/compare/consumer 生命周期，source �
 ## D64 — 自然 24h 不足时明确 PARTIAL，不用强制流量补样本（R45）
 
 自然 telemetry 窗口不足 24 小时时，交付状态为 PARTIAL 并给出 `next_read_at_utc`，不注入生产故障、不强制额外刷新来制造样本；生产探针最多 1–2 次正常刷新。理由：自然样本的价值在于真实调度与真实解析，强制流量会把性能与采纳结论污染成自证；不足就是不足，等待下一读取时间比补数据更可信。
+
+## D65 — 正常阅读器与网格 overlay 共用内容状态，但只渲染一层工具栏（R46）
+
+`StoryDetailView` 新增正常阅读器工具栏与内容控制器；grid overlay 通过 `options.overlay_reader` 抑制内层正常工具栏，由 `NB-grid-reader-content-toolbar` 提供唯一入口。两者共用 `content_mode`、request identity、loading、status、retry 语义，已保存全文直接显示缓存正文，网络刷新只在明确点击后发生。理由：两层工具栏会出现互相矛盾的 active 状态，且 grid 与正常视图的内容模式/状态无法对应；统一状态但分离渲染才能让用户看到的入口与真实内容一致。
+
+## D66 — 健康终态必须由 attempt token 与 route binding 原子围栏（R46）
+
+`feed_health_state.py` 用 Lua `begin_attempt` 写入 token/binding/start/seq，`record_outcome` 仅在 token 与当前 binding 匹配时合并终态；旧 attempt 或旧路由不能覆盖新状态。`cjson.null` 不覆盖已有内容入库成功，304 计入 checked_ok 但不计入内容入库。理由：没有围栏时并发/迟到终态会把“已观察”写回旧结果；route 变更后旧结果也不再可信。健康工作区必须能区分“历史正常”和“本轮已观察”。
+
+## D67 — Telemetry 完整度必须包含 heartbeat 与读错误（R46）
+
+v3 每次写入带 `heartbeat=1`，`summarize_v3` 统计 `heartbeat_hours` 和 `read_errors`；`complete` 要求无缺失、无读错误、heartbeat 覆盖全部小时、无丢弃。理由：只有“有小时桶”不足以证明采集器持续运行；读错误或整小时无 heartbeat 时，缺失可能被误判为没有流量，必须显式降低完整度。

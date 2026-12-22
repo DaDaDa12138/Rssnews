@@ -744,7 +744,10 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
                   dims["size"], dims["entries"], dims["runtime"], dims["binary"], "unknown"): 1,
     }
     if skip_reason:
-        fields["consumer_skip:" + _v3_enum(skip_reason, ("diag_not_stored", "late", "duplicate", "probe", "no_authority", "no_lock", "missing_attempt", "attempt_mismatch", "error", "unknown"))] = 1
+        reason = _v3_enum(skip_reason, ("diag_not_stored", "late", "duplicate", "probe", "no_authority", "no_lock", "missing_attempt", "attempt_mismatch", "error", "unknown"))
+        cohort = "|".join((dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                           dims["size"], dims["entries"], dims["runtime"], dims["binary"]))
+        fields["consumer_skip:" + reason + ":" + cohort] = 1
     return _v3_write(feed_id, _v3_hour(), fields, dims, stage)
 
 
@@ -843,8 +846,28 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
     for hour in sorted(buckets):
         for key, count in buckets[hour].items():
             if not key.startswith("e:"):
-                if key.startswith("drop:") or key.startswith("consumer_skip:"):
+                if key.startswith("drop:"):
                     totals[key] = totals.get(key, 0) + count
+                elif key.startswith("consumer_skip:"):
+                    parts = key.split(":", 2)
+                    if len(parts) == 3 and parts[2].count("|") == 7:
+                        skip_parts = parts[2].split("|")
+                        skip = {"source": skip_parts[0], "mode": skip_parts[1], "used": skip_parts[2],
+                                "format": skip_parts[3], "size": skip_parts[4], "entries": skip_parts[5],
+                                "runtime": skip_parts[6], "binary": skip_parts[7]}
+                        if source_f and skip["source"] != source_f:
+                            continue
+                        if runtime_f and skip["runtime"] != runtime_f:
+                            continue
+                        if binary_f and skip["binary"] != binary_f:
+                            continue
+                        if cohort and not _v3_cohort_key(skip).startswith(cohort):
+                            continue
+                        if stage:
+                            continue
+                        totals["consumer_skip:" + parts[1]] = totals.get("consumer_skip:" + parts[1], 0) + count
+                    elif not (source_f or runtime_f or binary_f or cohort or stage):
+                        totals[key] = totals.get(key, 0) + count
                 continue
             parsed = _v3_parse_field(key)
             if not parsed:

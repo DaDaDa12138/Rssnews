@@ -221,6 +221,20 @@ class R45TelemetryV3Tests(TestCase):
         other = self.telemetry.summarize_v3(hours=1, source="forced", runtime="ddddddd44444")
         self.assertTrue(other["no_data"])
 
+    def test_skip_reason_is_filtered_by_source_and_runtime(self):
+        result = {"source": "refresh", "refresh_source": "scheduled", "mode": "shadow",
+                  "used": "python", "entries": 3, "runtime_commit": "aaaaaaa111111111",
+                  "binary_sha256": "f" * 64, "format": "rss"}
+        self.telemetry.record_ingest_attempt(501, result, ok=False, diag_stored=False, skip_reason="attempt_mismatch")
+        result["refresh_source"] = "forced"
+        result["runtime_commit"] = "bbbbbbb222222222"
+        self.telemetry.record_ingest_attempt(502, result, ok=False, diag_stored=False, skip_reason="attempt_mismatch")
+        forced = self.telemetry.summarize_v3(hours=1, source="forced")
+        self.assertEqual(forced["totals"].get("consumer_skip:attempt_mismatch"), 1)
+        self.assertEqual(forced["totals"].get("consumer_skipped"), 1)
+        scheduled = self.telemetry.summarize_v3(hours=1, source="scheduled")
+        self.assertEqual(scheduled["totals"].get("consumer_skip:attempt_mismatch"), 1)
+
     def test_mismatch_requires_compared_and_rust_ok(self):
         self._record(505, compared=False, rust_attempted=True, rust_ok=False, mismatches=[])
         data = self.telemetry.summarize_v3(hours=1)

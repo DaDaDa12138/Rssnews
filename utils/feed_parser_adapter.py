@@ -164,6 +164,40 @@ def parser_mode():
     return mode if mode in VALID_MODES else MODE_PYTHON
 
 
+def parser_feed_modes():
+    """Bounded per-feed mode overrides, e.g. ``1:rust_canary,21:shadow``.
+
+    This keeps the global mode and every non-pilot feed unchanged while one
+    production source is promoted.  The map is intentionally tiny and parsed
+    on every call so a restartless env change is observable.
+    """
+    raw = os.environ.get("RSSNEWS_FEED_PARSER_FEED_MODES") or ""
+    modes = {}
+    for part in re.split(r"[,\s]+", raw.strip()):
+        if not part or ":" not in part:
+            continue
+        feed_part, mode_part = part.split(":", 1)
+        try:
+            feed_id = int(feed_part)
+        except (TypeError, ValueError):
+            continue
+        mode = mode_part.strip().lower()
+        if feed_id > 0 and mode in VALID_MODES:
+            modes[feed_id] = mode
+        if len(modes) >= MAX_ALLOWLIST:
+            break
+    return modes
+
+
+def parser_mode_for_feed(feed_id):
+    base = parser_mode()
+    try:
+        feed_id = int(feed_id)
+    except (TypeError, ValueError):
+        return base
+    return parser_feed_modes().get(feed_id, base)
+
+
 def parser_allowlist():
     raw = os.environ.get("RSSNEWS_FEED_PARSER_ALLOWLIST") or ""
     ids = []
@@ -1882,7 +1916,7 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
     else:
         raw_bytes = bytes(raw_bytes or b"")
 
-    mode = parser_mode()
+    base_mode = parser_mode()
     _PARSE_TIMING.started = time.monotonic()
     _PARSE_TIMING.bytes = len(raw_bytes)
     feed_id_int = None
@@ -1890,6 +1924,7 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
         feed_id_int = int(feed_id) if feed_id is not None else None
     except (TypeError, ValueError):
         feed_id_int = None
+    mode = parser_mode_for_feed(feed_id_int) if feed_id_int is not None else base_mode
     attempt_id = uuid.uuid4().hex[:24]
     generation = None
     generation_epoch = None

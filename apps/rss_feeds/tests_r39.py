@@ -172,6 +172,21 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertTrue(diagnostic["rust_ok"])
         self.assertEqual(diagnostic["mismatches"], [])
 
+    def test_feed_mode_override_keeps_other_sources_in_global_mode(self):
+        cache.delete(feed_diagnostics.parser_cache_key(2))
+        env = self._env("shadow", "1,2")
+        env["RSSNEWS_FEED_PARSER_FEED_MODES"] = "1:rust_canary"
+        with mock.patch.dict(os.environ, env, clear=False):
+            feed_parser_adapter.parse_xml(SAMPLE_RSS, feed_id=1)
+            feed_parser_adapter.parse_xml(SAMPLE_RSS, feed_id=2)
+        first = feed_diagnostics.load_parser_result(1)
+        second = feed_diagnostics.load_parser_result(2)
+        self.assertEqual(first["mode"], "rust_canary")
+        self.assertEqual(first["used"], "rust_canary")
+        self.assertEqual(second["mode"], "shadow")
+        self.assertEqual(second["used"], "python")
+        self.assertEqual(second["actual_parser"], "python")
+
     def test_canary_uses_rust_result_when_compatible(self):
         with mock.patch.dict(os.environ, self._env("rust_canary"), clear=False):
             parsed = feed_parser_adapter.parse_xml(SAMPLE_RSS, feed_id=1)

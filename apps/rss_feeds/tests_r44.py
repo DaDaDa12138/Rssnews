@@ -129,3 +129,4 @@ class R44RustFirstTests(SimpleTestCase):
         self.assertEqual(diagnostic["effective_mode"], "rust_first")
         self.assertTrue(diagnostic["rust_ok"])
         self.assertFalse(diagnostic["compared"])
+        self.assertEqual(parsed.get("_parser_attempt_id"), diagnostic["attempt_id"])

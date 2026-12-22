@@ -81,7 +81,7 @@ _TRUSTED_BINARIES = {
 }
 _STATE_LOCK = threading.Lock()
 _RUST_SEMAPHORE = threading.BoundedSemaphore(MAX_CONCURRENT_RUST)
-_RUST_STATE = {"consecutive_failures": 0, "cooldown_until": 0.0}
+_RUST_STATE = {"consecutive_failures": 0, "cooldown_until": 0.0, "local_epoch": 0}
 _RUST_SLOTS_DEFAULT = "/tmp/newsblur-feed-core-slots"
 _SHARED_STATE_VERSION = 2
 _MAX_STATE_BYTES = 4096
@@ -345,30 +345,44 @@ def _safe_open_lockfile(path, flags, dir_fd=None):
             pass
         return None
 
-def _lock_state_file(base):
-    """Acquire state.lock with a short bounded wait; never unlink the inode."""
+def _lock_state_dir(base):
+    """Lock state.lock and keep its directory fd open for the whole operation.
+
+    The lock and the state file must be resolved through the same directory
+    inode: reopening the parent after acquiring the lock would let a renamed
+    directory make the lock guard one directory while state reads/writes hit
+    another. Returns ``(base_fd, lock_fd)``; caller closes both.
+    """
     base_fd = _open_slot_dir_fd(base)
     if base_fd is None:
-        return None
-    try:
-        fd = _safe_open_lockfile("state.lock", os.O_CREAT | os.O_RDWR, dir_fd=base_fd)
-    finally:
-        os.close(base_fd)
+        return None, None
+    fd = _safe_open_lockfile("state.lock", os.O_CREAT | os.O_RDWR, dir_fd=base_fd)
     if fd is None:
-        return None
+        os.close(base_fd)
+        return None, None
     deadline = time.monotonic() + _STATE_LOCK_TIMEOUT
     while True:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return fd
+            return base_fd, fd
         except BlockingIOError:
             if time.monotonic() >= deadline:
                 os.close(fd)
-                return None
+                os.close(base_fd)
+                return None, None
             time.sleep(0.01)
         except OSError:
             os.close(fd)
-            return None
+            os.close(base_fd)
+            return None, None
+
+
+def _lock_state_file(base):
+    """Compatibility wrapper; callers that need state I/O must use _lock_state_dir."""
+    base_fd, fd = _lock_state_dir(base)
+    if base_fd is not None:
+        os.close(base_fd)
+    return fd
 
 def _unlock_state_file(fd):
     if fd is None:
@@ -442,11 +456,13 @@ def _parse_shared_state(raw):
         "cooldown_until": cooldown_value,
     }, None
 
-def _read_shared_state(base):
+def _read_shared_state(base, base_fd=None):
     path = base / "state.json"
-    base_fd = _open_slot_dir_fd(base)
-    if base_fd is None:
-        return None, "state_dir_unavailable"
+    owns_fd = base_fd is None
+    if owns_fd:
+        base_fd = _open_slot_dir_fd(base)
+        if base_fd is None:
+            return None, "state_dir_unavailable"
     fd = None
     try:
         fd = _safe_open_lockfile(path, os.O_RDONLY, dir_fd=base_fd)
@@ -489,18 +505,21 @@ def _read_shared_state(base):
                 os.close(fd)
             except OSError:
                 pass
-        os.close(base_fd)
+        if owns_fd:
+            os.close(base_fd)
 
-def _write_shared_state(base, state):
+def _write_shared_state(base, state, base_fd=None):
     try:
         payload = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     except (TypeError, ValueError):
         return False
     if len(payload) > _MAX_STATE_BYTES:
         return False
-    base_fd = _open_slot_dir_fd(base)
-    if base_fd is None:
-        return False
+    owns_fd = base_fd is None
+    if owns_fd:
+        base_fd = _open_slot_dir_fd(base)
+        if base_fd is None:
+            return False
     temp_name = ".state.tmp.%s.%s.%s" % (os.getpid(), threading.get_ident(), uuid.uuid4().hex[:8])
     fd = None
     try:
@@ -533,19 +552,21 @@ def _write_shared_state(base, state):
             os.unlink(temp_name, dir_fd=base_fd)
         except OSError:
             pass
-        os.close(base_fd)
+        if owns_fd:
+            os.close(base_fd)
 
 def _shared_state_snapshot():
     base = _safe_slot_dir()
     if base is None:
         return None, "state_dir_unavailable"
-    lock_fd = _lock_state_file(base)
+    base_fd, lock_fd = _lock_state_dir(base)
     if lock_fd is None:
         return None, "state_lock_unavailable"
     try:
-        return _read_shared_state(base)
+        return _read_shared_state(base, base_fd)
     finally:
         _unlock_state_file(lock_fd)
+        os.close(base_fd)
 
 
 def _clear_shared_state():
@@ -564,23 +585,27 @@ def _clear_shared_state():
     base = _safe_slot_dir()
     if base is None:
         return
-    lock_fd = _lock_state_file(base)
+    base_fd, lock_fd = _lock_state_dir(base)
     if lock_fd is None:
         return
     try:
         try:
-            (base / "state.json").unlink()
-        except FileNotFoundError:
-            pass
+            os.unlink("state.json", dir_fd=base_fd)
         except OSError:
             pass
-        for child in base.glob(".state.tmp.*"):
-            try:
-                child.unlink()
-            except OSError:
-                pass
+        try:
+            names = os.listdir(base_fd)
+        except OSError:
+            names = []
+        for name in names:
+            if name.startswith(".state.tmp."):
+                try:
+                    os.unlink(name, dir_fd=base_fd)
+                except OSError:
+                    pass
     finally:
         _unlock_state_file(lock_fd)
+        os.close(base_fd)
 
 
 @contextlib.contextmanager
@@ -656,11 +681,11 @@ def _note_shared_failure():
     base = _safe_slot_dir()
     if base is None:
         return "state_dir_unavailable"
-    lock_fd = _lock_state_file(base)
+    base_fd, lock_fd = _lock_state_dir(base)
     if lock_fd is None:
         return "state_lock_unavailable"
     try:
-        state, reason = _read_shared_state(base)
+        state, reason = _read_shared_state(base, base_fd)
         if reason:
             return reason
         now = time.time()
@@ -680,22 +705,23 @@ def _note_shared_failure():
         state["generation"] += 1
         if state["failures"] >= RUST_FAILURE_THRESHOLD:
             state["cooldown_until"] = now + RUST_FAILURE_COOLDOWN_SECONDS
-        if not _write_shared_state(base, state):
+        if not _write_shared_state(base, state, base_fd):
             return "state_write_failed"
         return None
     finally:
         _unlock_state_file(lock_fd)
+        os.close(base_fd)
 
 
 def _note_shared_success(generation=None):
     base = _safe_slot_dir()
     if base is None:
         return "state_dir_unavailable"
-    lock_fd = _lock_state_file(base)
+    base_fd, lock_fd = _lock_state_dir(base)
     if lock_fd is None:
         return "state_lock_unavailable"
     try:
-        state, reason = _read_shared_state(base)
+        state, reason = _read_shared_state(base, base_fd)
         if reason or state is None:
             return reason
         now = time.time()
@@ -710,11 +736,12 @@ def _note_shared_success(generation=None):
         state["failures"] = 0
         state["cooldown_until"] = 0.0
         state["generation"] += 1
-        if not _write_shared_state(base, state):
+        if not _write_shared_state(base, state, base_fd):
             return "state_write_failed"
         return None
     finally:
         _unlock_state_file(lock_fd)
+        os.close(base_fd)
 
 
 def reset_runtime_state():
@@ -722,6 +749,7 @@ def reset_runtime_state():
     with _STATE_LOCK:
         _RUST_STATE["consecutive_failures"] = 0
         _RUST_STATE["cooldown_until"] = 0.0
+        _RUST_STATE["local_epoch"] += 1
     _clear_shared_state()
 
 
@@ -734,29 +762,52 @@ def _cooldown_remaining():
     return max(_local_cooldown_remaining(), _shared_state_remaining())
 
 
+def _trip_local_cooldown():
+    with _STATE_LOCK:
+        _RUST_STATE["cooldown_until"] = max(
+            _RUST_STATE["cooldown_until"],
+            time.monotonic() + RUST_FAILURE_COOLDOWN_SECONDS,
+        )
+
+
 def _note_failure(error):
     with _STATE_LOCK:
         _RUST_STATE["consecutive_failures"] += 1
+        _RUST_STATE["local_epoch"] += 1
         if _RUST_STATE["consecutive_failures"] >= RUST_FAILURE_THRESHOLD:
             _RUST_STATE["cooldown_until"] = time.monotonic() + RUST_FAILURE_COOLDOWN_SECONDS
     try:
-        return _note_shared_failure()
+        reason = _note_shared_failure()
     except Exception:
-        return "state_error"
+        reason = "state_error"
+    # A state layer that cannot record failures/cooldowns must degrade the
+    # Rust path promptly instead of retrying it on every parse.
+    if reason in {
+        "state_write_failed", "state_corrupt", "state_schema", "state_io",
+        "state_too_large", "state_dir_unavailable", "state_lock_unavailable",
+        "generation_exhausted", "state_error",
+    }:
+        _trip_local_cooldown()
+    return reason
 
 
 def _note_success(generation=None):
+    with _STATE_LOCK:
+        local_epoch = _RUST_STATE["local_epoch"]
     try:
         reason = _note_shared_success(generation)
     except Exception:
         reason = "state_error"
-    # Local state is cleared only after the shared success was accepted. A
-    # late/stale success or a failed state write must not erase a newer local
-    # cooldown.
+    # Local state is cleared only after the shared success was accepted and no
+    # newer local failure raced with that shared update. A late/stale success
+    # or a failed state write must not erase a newer local cooldown.
     if reason is None:
         with _STATE_LOCK:
-            _RUST_STATE["consecutive_failures"] = 0
-            _RUST_STATE["cooldown_until"] = 0.0
+            if _RUST_STATE["local_epoch"] == local_epoch:
+                _RUST_STATE["consecutive_failures"] = 0
+                _RUST_STATE["cooldown_until"] = 0.0
+    else:
+        _trip_local_cooldown()
     return reason
 
 
@@ -1269,7 +1320,13 @@ def _run_rust(raw_bytes, base_url=None):
             if _is_rust_failure(error):
                 _note_failure(error)
             return None, error
-        _note_success(generation)
+        success_reason = _note_success(generation)
+        if success_reason:
+            # A valid payload is not enough to mark Rust healthy when the
+            # shared fence/state could not be updated. Fail closed for this
+            # call so shadow/canary/rust_first all fall back to Python and
+            # the next call sees the local cooldown.
+            return None, success_reason
         return payload, None
     except Exception:
         try:

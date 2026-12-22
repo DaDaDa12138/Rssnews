@@ -89,6 +89,58 @@ class R43SharedStateTests(SimpleTestCase):
         self.assertIsNone(reason)
         self.assertEqual(state["generation"], max_gen)
 
+    def test_state_io_uses_the_same_directory_fd_as_the_lock(self):
+        self._write_state({"version": 2, "generation": 7, "failures": 0, "cooldown_until": 0})
+        old_dir = Path(self.slot_dir + ".old")
+        real_lock = feed_parser_adapter._lock_state_dir
+
+        def swap_after_lock(base):
+            base_fd, lock_fd = real_lock(base)
+            if base_fd is not None:
+                os.rename(base, old_dir)
+                os.mkdir(base, 0o700)
+                os.chmod(base, 0o700)
+                Path(base, "state.json").write_text(json.dumps({
+                    "version": 2, "generation": 99, "failures": 0, "cooldown_until": 0,
+                }))
+                os.chmod(Path(base, "state.json"), 0o600)
+            return base_fd, lock_fd
+
+        try:
+            with mock.patch.object(feed_parser_adapter, "_lock_state_dir", side_effect=swap_after_lock):
+                state, reason = feed_parser_adapter._shared_state_snapshot()
+            self.assertIsNone(reason)
+            self.assertEqual(state["generation"], 7)
+        finally:
+            import shutil
+            shutil.rmtree(self.slot_dir, ignore_errors=True)
+            if old_dir.exists():
+                os.rename(old_dir, self.slot_dir)
+
+    def test_late_shared_success_does_not_clear_newer_local_failure(self):
+        with feed_parser_adapter._STATE_LOCK:
+            feed_parser_adapter._RUST_STATE["cooldown_until"] = time.monotonic() + 30
+            feed_parser_adapter._RUST_STATE["consecutive_failures"] = 2
+            feed_parser_adapter._RUST_STATE["local_epoch"] += 1
+
+        def racing_success(generation):
+            with feed_parser_adapter._STATE_LOCK:
+                feed_parser_adapter._RUST_STATE["local_epoch"] += 1
+            return None
+
+        with mock.patch.object(feed_parser_adapter, "_note_shared_success", side_effect=racing_success):
+            self.assertIsNone(feed_parser_adapter._note_success(1))
+        self.assertGreater(feed_parser_adapter._local_cooldown_remaining(), 20)
+
+    def test_rust_success_fails_closed_when_state_cannot_advance(self):
+        self._write_state({"version": 2, "generation": 1, "failures": 0, "cooldown_until": 0})
+        with mock.patch.object(feed_parser_adapter, "parser_binary", return_value="/bin/true"), \
+             mock.patch.object(feed_parser_adapter, "_execute_rust", return_value=({"ok": True}, None)), \
+             mock.patch.object(feed_parser_adapter, "_note_success", return_value="state_write_failed"):
+            payload, error = feed_parser_adapter._run_rust(SAMPLE_RSS, base_url=None)
+        self.assertIsNone(payload)
+        self.assertEqual(error, "state_write_failed")
+
     def test_slot_recheck_aborts_on_newer_generation(self):
         self._write_state({"version": 2, "generation": 1, "failures": 0, "cooldown_until": 0})
         snapshots = [

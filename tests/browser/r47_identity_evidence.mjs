@@ -137,11 +137,11 @@ async function normalSample(story, mode) {
     const data = await projection(selector, story.hash);
     const shots = {};
     shots['normal-1440'] = await capture(`story-${story.label}-normal`, 1440, 900);
+    shots['normal-390'] = await capture(`story-${story.label}-normal`, 390, 844);
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
     await settleTheme();
     shots['normal-dark-1440'] = await capture(`story-${story.label}-normal-dark`, 1440, 900);
     const dark = await themeState();
-    shots['normal-390'] = await capture(`story-${story.label}-normal`, 390, 844);
     shots['normal-dark-390'] = await capture(`story-${story.label}-normal-dark`, 390, 844);
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
     await settleTheme();
@@ -176,11 +176,11 @@ async function gridSample(story) {
     const data = await projection('.NB-grid-reader-story .NB-feed-story-content', story.hash);
     const shots = {};
     shots['grid-1440'] = await capture(`story-${story.label}-grid`, 1440, 900);
+    shots['grid-390'] = await capture(`story-${story.label}-grid`, 390, 844);
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
     await settleTheme();
     shots['grid-dark-1440'] = await capture(`story-${story.label}-grid-dark`, 1440, 900);
     const dark = await themeState();
-    shots['grid-390'] = await capture(`story-${story.label}-grid`, 390, 844);
     shots['grid-dark-390'] = await capture(`story-${story.label}-grid-dark`, 390, 844);
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
     await settleTheme();

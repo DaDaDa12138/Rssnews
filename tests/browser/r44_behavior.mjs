@@ -38,7 +38,7 @@ try {
     check('lifecycle distinguishes attempt, success and current result', () => {
         const text = rows[0].lifecycle;
         assert.match(text, /最近尝试|Last attempt/);
-        assert.match(text, /最后成功|Last successful/);
+        assert.match(text, /最近成功更新|最后成功|Last successful/);
         assert.match(text, /当前结果|Current result/);
         assert.doesNotMatch(text, /undefined|Invalid Date/);
     });

@@ -12,5 +12,12 @@
       <description>Body</description>
       <pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate>
     </item>
+    <item>
+      <title>Empty Summary</title>
+      <link>https://example.com/post/2</link>
+      <guid>https://example.com/post/2</guid>
+      <description></description>
+      <pubDate>Mon, 01 Jan 2024 00:01:00 GMT</pubDate>
+    </item>
   </channel>
 </rss>

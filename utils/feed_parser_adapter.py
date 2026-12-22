@@ -1579,6 +1579,11 @@ def _canonical_python(python_result):
     }
     entry_data = []
     for entry in entries:
+        summary_value = entry.get("summary")
+        summary_detail = entry.get("summary_detail")
+        if not _text(summary_value or ""):
+            summary_value = None
+            summary_detail = None
         content = [
             _canon_text_detail(item, item.get("value"))
             for item in (entry.get("content") or [])
@@ -1591,8 +1596,8 @@ def _canonical_python(python_result):
                 "links": _canon_links(entry.get("links")),
                 "title": _canon_title_detail(entry.get("title_detail"), entry.get("title")),
                 "title_text": _text(entry.get("title")) if entry.get("title") is not None else None,
-                "summary": _canon_text_detail(entry.get("summary_detail"), entry.get("summary")),
-                "summary_text": _text(entry.get("summary")) if entry.get("summary") is not None else None,
+                "summary": _canon_text_detail(summary_detail, summary_value),
+                "summary_text": _text(summary_value) if summary_value is not None else None,
                 "content": content,
                 "published_parsed": _epoch_from_struct(entry.get("published_parsed")),
                 "updated_parsed": _epoch_from_struct(entry.get("updated_parsed")),
@@ -1649,6 +1654,10 @@ def _canonical_rust(payload, encoding="utf-8"):
         summary_value = entry.get("summary")
         summary_detail = entry.get("summary_detail")
         summary_sanitized = _sanitize_candidate_html(summary_value, summary_detail, encoding)
+        if summary_sanitized is None or not _text(summary_sanitized):
+            summary_value = None
+            summary_detail = None
+            summary_sanitized = None
         entry_data.append(
             {
                 "id": entry.get("id") or "",

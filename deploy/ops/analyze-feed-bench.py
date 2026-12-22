@@ -140,6 +140,22 @@ def main():
         seen_rows.add(key)
         if row.get("errors") and not isinstance(row.get("errors"), list):
             raise SystemExit("bench errors must be a list: %s/%s" % key)
+        if row.get("cold_error") not in (None, ""):
+            raise SystemExit("bench cold_error must be empty: %s/%s" % key)
+        if not isinstance(row.get("input_bytes"), int) or isinstance(row.get("input_bytes"), bool) or row["input_bytes"] <= 0:
+            raise SystemExit("bench input_bytes missing/invalid: %s/%s" % key)
+        if row["input_bytes"] != corpus_bytes[row["corpus"]]:
+            raise SystemExit("bench input_bytes does not match corpus: %s/%s" % key)
+        used = row.get("actual_used")
+        expected_used = {
+            "python": ["python"], "shadow": ["python"],
+            "rust_canary": ["rust_canary"], "rust_only": ["rust_candidate"],
+            "raw": ["rust_raw"],
+        }[mode]
+        if not isinstance(used, list) or sorted(used) != sorted(expected_used):
+            raise SystemExit("bench actual_used mixed/unknown for %s/%s: %r" % (key[0], key[1], used))
+        if not isinstance(row.get("iterations"), int) or isinstance(row.get("iterations"), bool) or row["iterations"] <= 0:
+            raise SystemExit("bench iterations missing/invalid: %s/%s" % key)
         for field in ("fallback_count", "error_count"):
             value = row.get(field, 0)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:

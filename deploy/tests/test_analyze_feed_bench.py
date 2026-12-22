@@ -8,10 +8,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ANALYZER = REPO_ROOT / "deploy" / "ops" / "analyze-feed-bench.py"
 
 
-def row(corpus, mode, p50, p95, cpu, used):
+def row(corpus, mode, p50, p95, cpu, used, size=3000):
     return {
         "corpus": corpus, "mode": mode, "actual_used": [used],
-        "errors": [], "error": None, "fallback_count": 0,
+        "errors": [], "error": None, "fallback_count": 0, "cold_error": None,
+        "input_bytes": size, "iterations": 10,
         "wall_samples_ms": [p50] * 10,
         "p50_ms": p50, "p95_ms": p95, "total_cpu_ms_per_parse": cpu,
         "peak_rss_upper_bound_kb": 1000,
@@ -32,11 +33,11 @@ class AnalyzerTests(unittest.TestCase):
         rows = []
         for corpus in ("a.xml", "b.xml"):
             rows += [
-                row(corpus, "python", 100, 100, 50, "python"),
-                row(corpus, "shadow", 120, 120, 60, "python"),
-                row(corpus, "rust_canary", 120, 120, 60, "rust_canary"),
-                row(corpus, "rust_only", 50, 100, 30, "rust_candidate"),
-                row(corpus, "raw", 30, 30, 10, "rust_raw"),
+                row(corpus, "python", 100, 100, 50, "python", size=(3011 if corpus == "a.xml" else 4011)),
+                row(corpus, "shadow", 120, 120, 60, "python", size=(3011 if corpus == "a.xml" else 4011)),
+                row(corpus, "rust_canary", 120, 120, 60, "rust_canary", size=(3011 if corpus == "a.xml" else 4011)),
+                row(corpus, "rust_only", 50, 100, 30, "rust_candidate", size=(3011 if corpus == "a.xml" else 4011)),
+                row(corpus, "raw", 30, 30, 10, "rust_raw", size=(3011 if corpus == "a.xml" else 4011)),
             ]
         self.bench = self.root / "bench.json"
         self.bench.write_text(json.dumps({"rows": rows}))
@@ -90,6 +91,20 @@ class AnalyzerTests(unittest.TestCase):
         )
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("missing raw rows", proc.stderr)
+
+    def test_mixed_actual_used_is_rejected(self):
+        rows = json.loads(self.bench.read_text())["rows"]
+        for row in rows:
+            if row["corpus"] == "a.xml" and row["mode"] == "rust_only":
+                row["actual_used"] = ["rust_candidate", "python"]
+        self.bench.write_text(json.dumps({"rows": rows}))
+        proc = subprocess.run(
+            ["python3", str(ANALYZER), "--bench", str(self.bench), "--profile", str(self.profile),
+             "--corpus-dir", str(self.corpus), "--out", str(self.root / "out.json")],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("actual_used mixed", proc.stderr)
 
     def test_duplicate_corpus_is_rejected(self):
         (self.corpus / "copy.xml").write_bytes((self.corpus / "a.xml").read_bytes())

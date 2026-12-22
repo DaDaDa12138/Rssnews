@@ -24,7 +24,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         since = options.get("since")
         until = options.get("until")
-        if not since and not until and options.get("schema") != "v1":
+        if not since and not until and options.get("schema") == "v2":
             now = datetime.datetime.now(datetime.timezone.utc)
             hours = max(1, min(168, int(options.get("hours") or 24)))
             since = (now - datetime.timedelta(hours=hours)).date().isoformat()

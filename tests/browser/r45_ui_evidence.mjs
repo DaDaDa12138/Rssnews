@@ -29,6 +29,9 @@ async function login() {
         await page.locator('input[name="login-password"]').press('Enter');
     }
     await page.waitForFunction(() => window.NEWSBLUR && NEWSBLUR.reader && NEWSBLUR.assets, null, { timeout: 60000 });
+    await page.evaluate(() => {
+        if (window.NEWSBLUR && NEWSBLUR.Preferences) NEWSBLUR.Preferences.story_fulltext_preference = 'cached';
+    });
 }
 
 async function capture(name, width, height) {
@@ -71,6 +74,10 @@ try {
     await page.waitForTimeout(300);
 
     for (const story of STORIES) {
+        if (await page.locator('.NB-grid-reader-open').count()) {
+            await page.locator('.NB-grid-reader-close').first().click({ timeout: 5000 }).catch(() => {});
+            await page.waitForTimeout(500);
+        }
         // Normal reader: split layout, click the real story title. This is the
         // same reading surface a user gets from the feed page, not a mock.
         await page.evaluate((feedId) => NEWSBLUR.assets.view_setting(feedId, { layout: 'split' }), story.feed);
@@ -86,10 +93,18 @@ try {
         await title.waitFor({ state: 'visible', timeout: 30000 });
         await title.click();
         await page.waitForSelector('.NB-story-content-container', { timeout: 30000 });
-        await page.waitForTimeout(700);
+        await page.waitForFunction(() => {
+            const lengths = Array.from(document.querySelectorAll('.NB-feed-story-content'))
+                .filter((el) => el.offsetParent !== null)
+                .map((el) => el.innerText.length);
+            return Math.max(0, ...lengths) > 500;
+        }, null, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(500);
         const normalIdentity = await page.evaluate((h) => {
             const story = NEWSBLUR.assets.get_story(h);
-            const content = document.querySelector('.NB-story-content-container');
+            const content = Array.from(document.querySelectorAll('.NB-feed-story-content'))
+                .filter((el) => el.offsetParent !== null)
+                .sort((a, b) => b.innerText.length - a.innerText.length)[0] || null;
             return {
                 story_hash: story && story.get('story_hash'),
                 story_guid: story && story.get('story_guid'),
@@ -110,15 +125,32 @@ try {
             normalShots['normal-dark-390'] = await capture(`story-${story.label}-normal-dark`, 390, 844);
             await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
         }
-        // Grid reader: reopen the feed in grid layout, as R44's capture did.
+        // Grid reader: reload at desktop width, then open the feed in grid
+        // layout. The 390px normal pass can leave only a small story page in
+        // memory; a fresh load gives the grid its full first page.
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+        await page.waitForFunction(() => window.NEWSBLUR && NEWSBLUR.reader && NEWSBLUR.assets, null, { timeout: 60000 });
+        await page.evaluate(() => {
+            if (window.NEWSBLUR && NEWSBLUR.Preferences) NEWSBLUR.Preferences.story_fulltext_preference = 'cached';
+        });
         await page.evaluate((feedId) => NEWSBLUR.assets.view_setting(feedId, { layout: 'grid' }), story.feed);
         await page.evaluate((feedId) => NEWSBLUR.reader.open_feed(feedId, { force: true }), story.feed);
         await page.waitForFunction(() => document.querySelectorAll('.NB-grid-card').length > 0, null, { timeout: 30000 });
+        await page.waitForFunction((h) => !!NEWSBLUR.assets.get_story(h), story.hash, { timeout: 30000 }).catch(() => {});
         const hash = await page.evaluate((h) => {
             const story = NEWSBLUR.assets.get_story(h);
             return story && story.get('story_hash');
         }, story.hash);
-        if (!hash) throw new Error(`story not found: ${story.hash}`);
+        if (!hash) {
+            const debug = await page.evaluate(() => ({
+                active_feed: NEWSBLUR.reader.active_feed,
+                layout: NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'),
+                hashes: NEWSBLUR.assets.stories.map((s) => s.get('story_hash')),
+                cards: Array.from(document.querySelectorAll('.NB-grid-card')).length,
+            }));
+            throw new Error(`story not found: ${story.hash} ${JSON.stringify(debug)}`);
+        }
         await page.evaluate((h) => NEWSBLUR.app.grid_reader.open(NEWSBLUR.assets.get_story(h)), hash);
         await page.waitForSelector('.NB-grid-reader-story', { timeout: 30000 });
         const identity = await page.evaluate((h) => {

@@ -113,7 +113,14 @@ try {
             };
         }, jobStoryHash);
         console.log('selection debug: ' + JSON.stringify(debug));
-        await page.evaluate((hash) => NEWSBLUR.FulltextSelection.toggle(hash, true), jobStoryHash);
+        // CI's fixture is already fully saved; select the row directly so the
+        // batch path still runs without pretending the server data changed.
+        await page.evaluate((hash) => {
+            NEWSBLUR.FulltextSelection.selected[hash] = true;
+            NEWSBLUR.FulltextSelection.update_ui();
+            const checkbox = document.querySelector('.NB-fulltext-select[value="' + hash + '"]');
+            if (checkbox) checkbox.checked = true;
+        }, jobStoryHash);
     }
     const selected = await page.evaluate(() => ({
         text: document.querySelector('.NB-fulltext-selection-count')?.textContent || '',

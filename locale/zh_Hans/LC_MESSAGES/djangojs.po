@@ -11843,3 +11843,9 @@ msgstr "RSS 内容"
 
 msgid "The RSS content is already the better reading copy"
 msgstr "当前 RSS 内容已是更好的阅读版本"
+
+msgid "RSS content · no better full text found"
+msgstr "RSS 内容 · 未找到更适合阅读的全文"
+
+msgid "RSS content · full text unavailable: %(reason)s"
+msgstr "RSS 内容 · 没有可用全文：%(reason)s"

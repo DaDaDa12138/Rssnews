@@ -432,7 +432,11 @@
         },
 
         retryable: function (item) {
-            return !!item && ['blocked', 'no_fulltext', 'timeout', 'not_attempted'].indexOf(item.status) !== -1;
+            if (!item || ['blocked', 'no_fulltext', 'timeout', 'not_attempted'].indexOf(item.status) === -1) return false;
+            if (item.status === 'no_fulltext' && ['quality_not_better', 'rss_better', 'existing_better'].indexOf(item.reason) !== -1) {
+                return false;
+            }
+            return true;
         },
 
         retry_items: function (items) {

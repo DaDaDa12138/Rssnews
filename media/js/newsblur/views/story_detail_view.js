@@ -158,6 +158,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.generate_gradients();
         this.attach_handlers();
         this.maybe_show_cached_fulltext();
+        if (this._content_mode !== 'fulltext') {
+            var rss_status = this.rss_content_status_label();
+            if (rss_status) this.set_content_status(rss_status);
+        }
         // if (!this.model.get('image_urls') || (this.model.get('image_urls') && this.model.get('image_urls').length == 0)) {
         // }
 
@@ -373,7 +377,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             self._content_mode = 'rss';
             self._content_refresh_failed = false;
             self.apply_content_html(current_story.story_content() || '');
-            self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
+            self.set_content_status(self.rss_content_status_label() || gettext('No saved full text yet. Use Refresh to fetch the article.'));
             self.update_content_toolbar();
         }, function (xhr, status, error, outcome) {
             if (!self.is_current_content_request(request_id, story_hash)) return;
@@ -387,7 +391,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             var current_story = (outcome && outcome.current_story) || self.model;
             self._content_mode = 'rss';
             self.apply_content_html(current_story.story_content() || '');
-            self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+            self.set_content_status(self.rss_content_status_label() || gettext('Could not read the saved full text. Showing the RSS content.'));
             self.update_content_toolbar();
         }, { cached_only: true });
     },
@@ -396,6 +400,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var $status = this.$('.NB-story-content-status');
         if (!$status.length) return;
         $status.prop('hidden', !message).text(message || '');
+    },
+
+    rss_content_status_label: function () {
+        var cached = (this.model && (this.model.get('cached_fulltext') || {})) || {};
+        if (cached.available) return '';
+        var reason = cached.reason;
+        if (['quality_not_better', 'rss_better', 'existing_better'].indexOf(reason) !== -1) {
+            return gettext('RSS content · no better full text found');
+        }
+        if (reason || cached.status === 'failed') {
+            return interpolate(gettext('RSS content · full text unavailable: %(reason)s'), {
+                reason: this.fulltext_reason_label(reason || 'http_error')
+            }, true);
+        }
+        return '';
     },
 
     cached_fulltext_status_label: function () {

@@ -589,6 +589,21 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.show_cached_fulltext();
     },
 
+    rss_content_status_label: function () {
+        var cached = (this.story && (this.story.get('cached_fulltext') || {})) || {};
+        if (cached.available) return '';
+        var reason = cached.reason;
+        if (['quality_not_better', 'rss_better', 'existing_better'].indexOf(reason) !== -1) {
+            return gettext('RSS content · no better full text found');
+        }
+        if (reason || cached.status === 'failed') {
+            return interpolate(gettext('RSS content · full text unavailable: %(reason)s'), {
+                reason: this.fulltext_reason_label(reason || 'http_error')
+            }, true);
+        }
+        return '';
+    },
+
     saved_fulltext_label: function () {
         var cached = this.story.get('cached_fulltext') || {};
         var parts = [gettext('Saved full text')];
@@ -760,6 +775,10 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             // an explicit RSS preference. In RSS mode the toolbar shows a clear
             // one-click saved-fulltext button instead.
             this.show_cached_fulltext();
+        }
+        if (this.content_mode === 'rss') {
+            var rss_status = this.rss_content_status_label();
+            if (rss_status) this.set_content_status(rss_status);
         }
         // The overlay opens whatever card was clicked, which is not necessarily the
         // selected story, so translate it here instead of relying on the selection.

@@ -75,11 +75,19 @@ try {
         const story = NEWSBLUR.assets.stories.get_by_story_hash(hash);
         story.set('cached_fulltext', { available: false, status: 'failed', reason: 'quality_not_better' });
         const state = story.fulltext_state();
-        return { key: state.key, label: state.label, title: state.title };
+        let status = '';
+        const view = story.story_view;
+        if (view && view.rss_content_status_label) {
+            view._content_mode = 'rss';
+            view.set_content_status(view.rss_content_status_label());
+            status = view.$('.NB-story-content-status').text();
+        }
+        return { key: state.key, label: state.label, title: state.title, status };
     });
     check('a no-better candidate reads as RSS content, not a failure', () => {
         assert.equal(noBetter.key, 'summary');
         assert.match(noBetter.title, /更好|better/i);
+        assert.match(noBetter.status, /未找到|no better/i);
     });
 
     await page.evaluate(() => {
@@ -90,6 +98,7 @@ try {
             items: [
                 { story_hash: 'r48:blocked', status: 'blocked', reason: 'http_error', title: 'Blocked', feed_id: 2 },
                 { story_hash: 'r48:empty', status: 'no_fulltext', reason: 'no_candidates', title: 'Empty', feed_id: 2 },
+                { story_hash: 'r48:nobetter', status: 'no_fulltext', reason: 'quality_not_better', title: 'No better', feed_id: 2 },
                 { story_hash: 'r48:saved', status: 'saved', reason: 'quality_better', title: 'Saved', feed_id: 2 }
             ]
         });
@@ -101,6 +110,7 @@ try {
         text: document.querySelector('.NB-fulltext-jobs-retry-all')?.textContent || '',
         savedRetry: Array.from(document.querySelectorAll('.NB-fulltext-job-item')).map((el) => ({
             status: el.className,
+            text: (el.innerText || '').replace(/\s+/g, ' '),
             retry: !!el.querySelector('.NB-fulltext-job-retry')
         }))
     }));
@@ -110,6 +120,8 @@ try {
         assert.match(buttons.text, /2/);
         const saved = buttons.savedRetry.find((row) => /saved/.test(row.status));
         assert.equal(saved.retry, false);
+        const noBetter = buttons.savedRetry.find((row) => /no_fulltext/.test(row.status) && /No better/.test(row.text || ''));
+        assert.equal(noBetter ? noBetter.retry : false, false);
     });
     await page.locator('.NB-fulltext-jobs-retry-all').click();
     await page.waitForTimeout(300);

@@ -59,6 +59,8 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(data["profile_coverage"], 1.0)
         self.assertEqual(data["benchmark_coverage"], 1.0)
         self.assertTrue(data["cohorts"]["2-16KiB"]["modes"]["rust_only"]["eligible"])
+        self.assertEqual(data["priority_eligible"], [])
+        self.assertIn({"cohort": "2-16KiB", "action": "keep_python"}, data["adoption_priority"])
 
     def test_allow_adoption_is_review_only(self):
         data = self.run_analyzer("--allow-adoption")

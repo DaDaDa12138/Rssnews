@@ -579,7 +579,7 @@ class TextImporter:
         text = soup.get_text(" ", strip=True)
         if "HelloGitHub Rating" in text or "Repository Details" in text:
             return False
-        return bool(soup.find("table")) and ("Star history" in text or "Author" in text)
+        return ("Author" in text or bool(soup.find("a", href=re.compile(r"hellogithub\.com", re.I)))) and len(text) >= 80
 
     def _clean_hellogithub_chrome(self, soup):
         """Remove HelloGithub's repository shell while keeping the article.
@@ -589,9 +589,6 @@ class TextImporter:
         and keyboard hints.  The star table, author link, intro and final
         description are the meaningful parts and stay.
         """
-        text = soup.get_text(" ", strip=True)
-        if "HelloGitHub Rating" not in text and "Repository Details" not in text:
-            return
         if "hellogithub.com" not in str(soup):
             return
         for anchor in soup.find_all("a", href=True):
@@ -611,6 +608,14 @@ class TextImporter:
                 if value and len(value) <= 40 and not previous.find("a"):
                     previous.decompose()
             tag.decompose()
+        for table in list(soup.find_all("table")):
+            table_text = table.get_text(" ", strip=True)
+            if "Star history" in table_text or re.search(r"\bDate\b.*\bStar\b.*\bDaily change\b", table_text):
+                table.decompose()
+        for tag in list(soup.find_all(["p", "div", "span", "li"])):
+            text = tag.get_text(" ", strip=True)
+            if re.match(r"^Past \d+ days Received .*stars", text, re.I):
+                tag.decompose()
         for node in list(soup.find_all(string=True)):
             if self._KEYBOARD_HINT_RE.search(str(node)):
                 node.extract()

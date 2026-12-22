@@ -293,7 +293,9 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertIsNotNone(result)
         self.assertNotIn("Repository Details", result["content"])
         self.assertNotIn("HelloGitHub Rating", result["content"])
-        self.assertIn("Star history", result["content"])
+        self.assertNotIn("Star history", result["content"])
+        self.assertNotIn("8,237", result["content"])
+        self.assertIn("Author", result["content"])
         self.assertIn("final article description", result["content"])
 
     def test_hellogithub_cleanup_keeps_author_star_history_and_article(self):
@@ -318,8 +320,8 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertNotIn("Use arrow keys", cleaned)
         self.assertNotIn("Stars</p>", cleaned)
         self.assertNotIn("Language</p>", cleaned)
-        self.assertIn("Star history", cleaned)
-        self.assertIn("8,237", cleaned)
+        self.assertNotIn("Star history", cleaned)
+        self.assertNotIn("8,237", cleaned)
         self.assertIn("An intro paragraph", cleaned)
         self.assertIn("final article description", cleaned)
         self.assertIn("https://hellogithub.com/en/user/author1", cleaned)

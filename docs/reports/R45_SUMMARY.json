@@ -32,8 +32,9 @@
     "runtime_success": true,
     "runtime_commit": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9",
     "image_workflow": 50996919008,
-    "docs_run": "PENDING",
-    "docs_commit": "PENDING"
+    "docs_run": 51002639961,
+    "docs_commit": "00680804",
+    "docs_success": true
   },
   "backup": {
     "path": "/srv/backups/full-20261222-151624",

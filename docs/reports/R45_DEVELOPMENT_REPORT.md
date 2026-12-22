@@ -77,7 +77,7 @@ R45 在 v0.44.0（runtime `9231886`）基础上，完成 `rust_first` 全异常�
 - 镜像工作流 `50996919008`：`rssnews/web:a62676a-20261222-1508`，image_id `sha256:126eb1995315cc6177c92826a915961b6a9e992f348b160eded7c6b7530ffdc8`，archive sha `04c69e8d0ecf26be3a0e43a0fc2416f9585b9e26605b49a2dc3d14e154375faa`，static manifest `75b3f2e602ff3e705ebc64541999a6c63beded03db9ca224d64ba7931a2d01e3`，binary `f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5`。
 - 部署：current `a62676a-20261222-1508`，previous `f202e70-20261222-1500`，phase `succeeded`，container `a99ffa7fc5ae91b500af668b7dc21907a6119a74c45840068d70c0a1c3a4de68`。
 - 外部 `/static/staticfiles.json` 返回 `75b3f2e6...`；生产 runtime 0.45.0、build-info 提交 `a62676a`、binary sha `f92e0128...`。
-- 文档 CI：见 `R45_SUMMARY.json` 与文档 CI 记录。
+- 文档 CI：`51002639961` @ `0068080`，7/7 success。
 
 ## 5. 生产验证
 

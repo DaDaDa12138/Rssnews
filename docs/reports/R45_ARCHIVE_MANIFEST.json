@@ -18,12 +18,12 @@
   "total_findings": 500,
   "deliverables": {
     "R45_DEVELOPMENT_REPORT.md": {
-      "bytes": 9378,
-      "sha256": "ffb8b2642ff3984ba7c483b05231059bb0bc798a18686e8c1bef01a5ba407875"
+      "bytes": 9375,
+      "sha256": "fa403a4c9ebd460a00ddd1fb46666da6643e3ed8388f20c93e3b5f1dee584fc6"
     },
     "R45_SUMMARY.json": {
-      "bytes": 6542,
-      "sha256": "d9fee841ce920703644259b8e80ea1b68a6a5e13b458043b2bc935540ad1f3ce"
+      "bytes": 6571,
+      "sha256": "e560fde4cd6cbcc4759d57bd806c9e8802c1248bdf697f2e686056e591f9f859"
     },
     "R45_PRODUCT_ACCEPTANCE.json": {
       "bytes": 5112,

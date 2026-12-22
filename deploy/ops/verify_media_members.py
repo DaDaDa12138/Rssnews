@@ -40,6 +40,8 @@ def main():
             name = safe_name(member.name)
             if name in seen:
                 raise SystemExit("media archive duplicate name: %r" % name)
+            if member.isdir():
+                continue
             seen.add(name)
             row = expected.get(name)
             if row is None:

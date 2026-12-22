@@ -22,6 +22,9 @@ class MediaMemberVerifierTests(unittest.TestCase):
         self.members = self.root / "media-members.json"
         payload = b"hello media"
         with tarfile.open(self.tar, "w:gz") as tf:
+            root = tarfile.TarInfo("img")
+            root.type = tarfile.DIRTYPE
+            tf.addfile(root)
             info = tarfile.TarInfo("img/a.txt")
             info.size = len(payload)
             tf.addfile(info, io.BytesIO(payload))
@@ -48,6 +51,10 @@ class MediaMemberVerifierTests(unittest.TestCase):
         result = self.run_verify()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("media members OK", result.stdout)
+
+    def test_directory_members_are_not_manifest_entries(self):
+        result = self.run_verify()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_sha_mismatch_fails(self):
         self.doc["members"][0]["sha256"] = "0" * 64

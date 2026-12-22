@@ -1924,6 +1924,10 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
                 **_runtime_identity(),
             }
             _record(feed_id, diagnostic)
+            try:
+                candidate["_parser_attempt_id"] = attempt_id
+            except Exception:
+                pass
             return candidate
     python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     diagnostic = {

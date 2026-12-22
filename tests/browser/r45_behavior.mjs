@@ -112,6 +112,10 @@ try {
 
     // Reader fulltext: one terminal callback, failure leaves the model intact,
     // and an explicit retry gets a new request id and applies fresh content.
+    // Close the split reader first so a stale normal-view detail cannot
+    // re-render while the direct asset request is under test.
+    await page.evaluate(() => { NEWSBLUR.reader.switch_story_layout('list'); });
+    await page.waitForTimeout(300);
     let fulltextCalls = 0;
     let allowFulltextSuccess = false;
     await page.route('**/rss_feeds/original_text**', async (route) => {

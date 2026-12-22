@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.45.0 — Rust-first 全异常边界、telemetry v3、健康真实生命周期与安全备份解包（2026-12-22）
+
+### 主要变更
+
+- `rust_first` 路径整体包在异常回退边界内，候选构造/sanitizer/绑定/诊断失败回退 Python，`BaseException` 不吞；回退原因显式记录，成功路径不调用 feedparser。
+- 诊断 epoch/generation 以十进制字符串存储，避免 2^53 附近 cjson 科学计数法；state 淘汰/重启后新 epoch 可替换无 epoch 旧诊断；probe/real 分离与 CAS 保持。
+- Telemetry v3：小时桶、严格 source 枚举、refresh→parse→compare→consumer 生命周期、联合 cohort、过滤先于 totals/unique、skip 带 cohort、容量/丢弃/TTL、滚动窗口与 completeness；`not_allowlisted` 不计 parse_error。
+- Analyzer 严格 schema/有限正数/必填 mode/输入绑定/错误一致/分层判定；`production_promotion_allowed=false`，`--allow-adoption` 仅 review；保持 `SHADOW_ONLY`。
+- 同 OCI 回放区分原始文件 SHA256 与 consumer projection SHA256；最终镜像 3 feeds/9 stories，projection 相等，DTD 回退 `unsupported_doctype`。
+- 健康工作区真实生命周期：真实 fetch attempt、checked-ok（含 304）、内容入库、新文章、probe 独立、outcome/stage/next action；单源刷新终态；中文标签。
+- 阅读器 overlay 身份/内容检查、宽表键盘滚动；生产两篇真实故事 normal/grid 1440/390、dark、中文日期、page scale 2。
+- 备份安全解包拒绝绝对路径/穿越/碰撞/PAX/硬链接/设备/FIFO/循环符号链接；媒体逐成员 SHA/CRC；备份快照重试与 users/AI 摘要；归档逐 ZIP 成员 path/bytes/SHA256/CRC32。
+- 最终 CI `50996919394` 7/7；镜像 `a62676a-20261222-1508`；生产部署、健康 200、15 分钟观察 30/30、probe 清理、AI ledger 不变。
+
 ## v0.44.0 — 解析器权威代际、Rust 状态 fail-closed、健康生命周期与同 OCI 回放（2026-12-22）
 
 ### 主要变更

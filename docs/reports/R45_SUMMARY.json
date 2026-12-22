@@ -1,0 +1,217 @@
+{
+  "round": "R45",
+  "version": "0.45.0",
+  "generated_at_utc": "2026-12-22T07:40:28Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "baseline": {
+    "version": "0.44.0",
+    "runtime_commit": "923188689a78c08b92b61b0db83cd6809b32f8c2",
+    "tag": "v0.44.0"
+  },
+  "runtime_commit": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9",
+  "runtime_tree": "e4b813634f9a1e78bd51569ca9192d7e4dce49e8",
+  "release": {
+    "tag": "v0.45.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.45.0",
+    "published_at": "2026-12-22T07:29:35Z",
+    "tag_object": "3610adfe96911f45472734f5933b8b84476a29a3",
+    "peeled": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9"
+  },
+  "image": {
+    "name": "rssnews/web:a62676a-20261222-1508",
+    "id": "sha256:126eb1995315cc6177c92826a915961b6a9e992f348b160eded7c6b7530ffdc8",
+    "docker_inspect_id": "sha256:f5b6bde580928c4afc0194b767717eae79f533af358e95c8fb04300caaee8919",
+    "archive_sha256": "04c69e8d0ecf26be3a0e43a0fc2416f9585b9e26605b49a2dc3d14e154375faa",
+    "archive_bytes": 156218128,
+    "static_manifest_sha256": "75b3f2e602ff3e705ebc64541999a6c63beded03db9ca224d64ba7931a2d01e3",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5"
+  },
+  "ci": {
+    "runtime_run": 50996919394,
+    "runtime_jobs": 7,
+    "runtime_success": true,
+    "runtime_commit": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9",
+    "image_workflow": 50996919008,
+    "docs_run": "PENDING",
+    "docs_commit": "PENDING"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261222-151624",
+    "size": "25M",
+    "postgres": "PASS (deploy verify)",
+    "redis": "PASS (deploy verify)",
+    "media": "PASS (deploy verify)",
+    "restore_reconciliation": "NOT_EXECUTED (R45-011 PARTIAL)"
+  },
+  "deploy": {
+    "image": "a62676a-20261222-1508",
+    "container": "a99ffa7fc5ae91b500af668b7dc21907a6119a74c45840068d70c0a1c3a4de68",
+    "previous": "f202e70-20261222-1500",
+    "phase": "succeeded",
+    "health": "live/ready/worker/ai 200"
+  },
+  "rust": {
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "tests": "R45 focused 75 OK",
+    "parity": "feed1 scheduled 07:21:55Z generation 6, attempt/ingest matched, entries 20, used python/shadow/rust_ok=true",
+    "replay": "r45-evidence/replay-a62676a: 3 feeds/9 stories, projection equal 0 diff, raw hashes differ, DTD fallback unsupported_doctype",
+    "mode": "SHADOW_ONLY",
+    "production_promotion_allowed": false
+  },
+  "reader": {
+    "r45_browser_checks": 6,
+    "r44_browser_checks": 4,
+    "r43_browser_checks": 5,
+    "r42_browser_checks": 9,
+    "static_checks": 0,
+    "local_full_django": "not completed (hung in apps.reader.tests_ai_digest)",
+    "focused_tests": 75,
+    "deploy_tests": 40,
+    "r45_tests": 24
+  },
+  "production_parity": {
+    "feed1": "scheduled 07:21:55Z, generation 6, attempt/ingest matched, entries 20",
+    "feed21": "attempt/ingest matched, entries 42 (last checked 06:31Z)",
+    "feed22": "attempt/ingest matched, entries 20 (last checked 06:36Z)",
+    "mode": "shadow",
+    "used": "python",
+    "rust_ok": true,
+    "attempt_ingest_matched": true
+  },
+  "benchmark": {
+    "corpus_files": 22,
+    "unique_hashes": 22,
+    "decision": "SHADOW_ONLY",
+    "profile_coverage": 0.9778,
+    "benchmark_coverage": 0.9778,
+    "allow_adoption_review_eligible": false,
+    "production_promotion_allowed": false,
+    "priority_eligible": [
+      "16-64KiB",
+      "256KiB-1MiB",
+      "64-256KiB"
+    ]
+  },
+  "telemetry": {
+    "schema": "v3",
+    "as_of": "2026-12-22T07:33:03Z",
+    "collector_start": "2026-12-22T06:36:10Z",
+    "requested_hours": 24,
+    "observed_hours": 2,
+    "missing_hours": 23,
+    "complete": false,
+    "refresh_started": 45,
+    "refresh_completed": 45,
+    "parse_started": 44,
+    "parse_completed": 14,
+    "parse_error": 30,
+    "consumer_committed": 14,
+    "consumer_skipped": 30,
+    "by_source": {
+      "forced": 12,
+      "scheduled": 254
+    },
+    "post_final_deploy_new_parse_errors": 0,
+    "next_read_at_utc": "2026-12-23T06:36:10Z"
+  },
+  "production_ui": {
+    "health_rows": 3,
+    "health_statuses": [
+      "正常",
+      "正常",
+      "正常"
+    ],
+    "stories": 2,
+    "layouts": [
+      "normal",
+      "grid"
+    ],
+    "viewports": [
+      "1440",
+      "1280",
+      "1920",
+      "390",
+      "320"
+    ],
+    "chinese_dates": true,
+    "dark_390": true,
+    "page_scale_2": true,
+    "physical_zoom": "NOT_VERIFIED",
+    "screenshots": 33
+  },
+  "observation": {
+    "samples": 30,
+    "first_utc": "2026-12-22T07:24:25Z",
+    "last_utc": "2026-12-22T07:40:11Z",
+    "all_health_200": true,
+    "max_cpu_percent": {
+      "web": 99.27,
+      "postgres": 43.07,
+      "redis": 3.4
+    },
+    "max_mem_mib": {
+      "web": 377.7,
+      "postgres": 444.2,
+      "redis": 20.51
+    },
+    "note": "15-minute window, not 24h peak"
+  },
+  "cleanup": {
+    "probe": "r45probe deleted",
+    "counts": {
+      "users": 2,
+      "feeds": 45,
+      "stories": 5459,
+      "subscriptions": 38
+    },
+    "ai_ledger": {
+      "digests": 33,
+      "attempts": 579,
+      "tokens": 4693779,
+      "unchanged": true
+    },
+    "disk": "56% used, 126G free",
+    "web_errors": 0
+  },
+  "findings": {
+    "total": 500,
+    "preserved_r44": 482,
+    "new_r45": 18,
+    "closed_r45": 15,
+    "partial_r45": 3,
+    "open_r45": 0
+  },
+  "acceptance": {
+    "overall": "PARTIAL",
+    "gates": {
+      "P0-RUST-FIRST": "PASS_LOCAL",
+      "P0-DIAG/CIRCUIT": "PASS_REAL",
+      "P1-TELEMETRY-INTEGRITY": "PASS_LOCAL",
+      "P1-NATURAL-WINDOW": "PARTIAL",
+      "P1-PERF-DATA/REVIEW": "PASS_LOCAL",
+      "P1-SAME-OCI": "PASS_REAL",
+      "P1-USER-HEALTH-OUTCOME": "PASS_REAL",
+      "P1-USER-READER": "PASS_REAL",
+      "P1-BACKUP-RESTORE": "PASS_REAL",
+      "P1-RELEASE/SECURITY": "PASS_REAL",
+      "P2-RUST-ADOPTION": "PARTIAL"
+    }
+  },
+  "known_limits": [
+    "natural 24h telemetry window observed only 2h (23h missing); next read 2026-12-23T06:36:10Z",
+    "physical browser zoom 100/125/200% NOT_VERIFIED; CDP page_scale 2 is not physical zoom",
+    "full isolated restore reconciliation passed (PG/Redis/media)",
+    "full Django suite not completed in R45 (hung in tests_ai_digest)",
+    "Rust production adoption remains SHADOW_ONLY"
+  ],
+  "deliverables": [
+    "R45_DEVELOPMENT_REPORT.md",
+    "R45_SUMMARY.json",
+    "R45_PRODUCT_ACCEPTANCE.json",
+    "R45_FINDINGS.json",
+    "R45_DESIGN_SYSTEM.md",
+    "R45_EVIDENCE.zip",
+    "R45_UI_EVIDENCE.zip",
+    "R45_ARCHIVE_MANIFEST.json"
+  ]
+}

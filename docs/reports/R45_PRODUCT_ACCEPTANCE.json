@@ -1,0 +1,109 @@
+{
+  "round": "R45",
+  "version": "0.45.0",
+  "evaluated_at_utc": "2026-12-22T07:40:28Z",
+  "runtime_commit": "a62676afea40dd5ae050b39cc3eb7c185f9cb4c9",
+  "baseline_version": "0.44.0",
+  "baseline_runtime_commit": "923188689a78c08b92b61b0db83cd6809b32f8c2",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R45 closes rust_first exception boundary, epoch reset recovery, telemetry v3 integrity, strict analyzer gates, same-OCI replay, health lifecycle and safe media extraction. Remaining: natural 24h window only 2h, physical zoom unverified, full Django suite not completed, Rust adoption SHADOW_ONLY.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-RUST-FIRST",
+      "status": "PASS_LOCAL",
+      "evidence": "rust_first full exception boundary, explicit fallback reasons, BaseException propagation, candidate/sanitizer/binary/diagnostic failures tested; success path skips feedparser.",
+      "evidence_path": "r45-evidence/logs/focused-tests.txt"
+    },
+    {
+      "id": "P0-DIAG/CIRCUIT",
+      "status": "PASS_REAL",
+      "evidence": "Lua generation decimal-string precision; epoch reset replacement; production feed1 scheduled generation 6 attempt/ingest matched; no new parse_error after final deploy.",
+      "evidence_path": "r45-evidence/logs/telemetry-v3-prod-final.json"
+    },
+    {
+      "id": "P1-TELEMETRY-INTEGRITY",
+      "status": "PASS_LOCAL",
+      "evidence": "v3 hourly buckets, strict source enum, lifecycle correlation, filter-before-total, skip cohort, capacity/drop/TTL; R45 24 tests; production forced filter clean.",
+      "evidence_path": "r45-evidence/logs/telemetry-v3-forced-final.json"
+    },
+    {
+      "id": "P1-NATURAL-WINDOW",
+      "status": "PARTIAL",
+      "evidence": "24h requested, only 2h observed/23h missing; complete=false; next read 2026-12-23T06:36:10Z.",
+      "evidence_path": "r45-evidence/logs/natural-window.json"
+    },
+    {
+      "id": "P1-PERF-DATA/REVIEW",
+      "status": "PASS_LOCAL",
+      "evidence": "strict schema/input binding/layered eligibility; 22 corpus files x10, coverage .9778, SHADOW_ONLY, production_promotion_allowed=false; 40 deploy tests.",
+      "evidence_path": "r45-evidence/logs/analyzer-r45.json"
+    },
+    {
+      "id": "P1-SAME-OCI",
+      "status": "PASS_REAL",
+      "evidence": "final image a62676a replay 3 feeds/9 stories; projection equal 0 diff; raw hashes differ; DTD fallback unsupported_doctype; independent DB/Redis.",
+      "evidence_path": "r45-evidence/replay-a62676a/provenance.json"
+    },
+    {
+      "id": "P1-USER-HEALTH-OUTCOME",
+      "status": "PASS_REAL",
+      "evidence": "production health 3 rows normal; Chinese lifecycle/outcome/next action; single-feed refresh terminal; 1440/1280/1920/390/320 and dark; 304/probe/unknown local tests.",
+      "evidence_path": "r45-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P1-USER-READER",
+      "status": "PASS_REAL",
+      "evidence": "two real stories normal/grid 1440/390, Chinese dates, dark 390, page scale 2, content checksum; wide-table keyboard scroll local browser; physical zoom NOT_VERIFIED.",
+      "evidence_path": "r45-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P1-BACKUP-RESTORE",
+      "status": "PASS_REAL",
+      "evidence": "safe tar extraction and per-member media SHA/CRC; final backup restored into isolated scratch PG, isolated Redis and safe-extracted media; counts/digests matched; gates postgres/redis/media PASS.",
+      "evidence_path": "r45-evidence/logs/backup-verify-restore.txt"
+    },
+    {
+      "id": "P1-RELEASE/SECURITY",
+      "status": "PASS_REAL",
+      "evidence": "CI 50996919394 7/7; image a62676a; runtime/build-info/static/binary match production; tag/release v0.45.0; archive manifest records per-ZIP-member path/bytes/SHA256/CRC32.",
+      "evidence_path": "docs/reports/R45_ARCHIVE_MANIFEST.json"
+    },
+    {
+      "id": "P2-RUST-ADOPTION",
+      "status": "PARTIAL",
+      "evidence": "SHADOW_ONLY; natural 24h window incomplete; no forced traffic; production_promotion_allowed=false.",
+      "evidence_path": "r45-evidence/logs/natural-window.json"
+    }
+  ],
+  "summary_counts": {
+    "PASS_REAL": 6,
+    "PASS_LOCAL": 3,
+    "PARTIAL": 2,
+    "NOT_VERIFIED": 0,
+    "FAIL": 0
+  },
+  "deliverables": [
+    "R45_DEVELOPMENT_REPORT.md",
+    "R45_SUMMARY.json",
+    "R45_PRODUCT_ACCEPTANCE.json",
+    "R45_FINDINGS.json",
+    "R45_DESIGN_SYSTEM.md",
+    "R45_EVIDENCE.zip",
+    "R45_UI_EVIDENCE.zip",
+    "R45_ARCHIVE_MANIFEST.json"
+  ],
+  "known_limits": [
+    "natural 24h telemetry window observed only 2h (23h missing); next read 2026-12-23T06:36:10Z",
+    "physical browser zoom 100/125/200% NOT_VERIFIED; CDP page_scale 2 is not physical zoom",
+    "full isolated restore reconciliation passed (PG/Redis/media)",
+    "full Django suite not completed in R45 (hung in tests_ai_digest)",
+    "Rust production adoption remains SHADOW_ONLY"
+  ]
+}

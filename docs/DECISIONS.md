@@ -443,3 +443,15 @@ Feed health 的 parser 详情在既有模式下增加 source、allowlist/eligibl
 ## D61 — Rust 共享状态同目录 fd 与 fail-closed，Rust-first 独立回放（R44）
 
 共享锁、读、写使用同一个目录 fd，跨 rename 稳定；状态写失败返回错误，所有模式 fail-closed；本地 epoch 防止迟到共享成功清除新的本地失败。`rust_first` 直接运行 Rust 而不调用 feedparser，结果携带 attempt id；同 OCI 回放用独立数据库/Redis 验证消费者状态一致。理由：路径重开会在 rename 竞态中读到另一份状态，写失败被忽略会把“未持久化”误判为“已降级”；Rust-first 只有真实跳过 feedparser 并在同一镜像中验证，才证明接管路径而非 Python 回退。
+
+## D62 — Rust-first 边界必须覆盖候选构造，诊断 epoch 可跨重置替换（R45）
+
+`parse_xml` 的 `rust_first` 路径整体置于 `_RustFirstFallback` 边界：Rust 子进程、候选构造、sanitizer、attempt/refresh 绑定、诊断写入任一失败都回退 Python；`BaseException` 继续向上传播。诊断状态在 Redis 淘汰/重启后以新 epoch、generation=1 重新开始，`_generation_allowed` 将任何 epoch 不匹配（包括旧诊断无 epoch）视为陈旧并允许新权威替换，避免旧 generation 阻塞新代。理由：异常逃逸会让 rust_first 没有 Python 结果，违背“可回退”的承诺；state 被淘汰时若继续比较旧 generation，会让 feed 永久卡在旧诊断和 attempt_mismatch。
+
+## D63 — Telemetry v3 以小时桶、严格枚举和过滤先于聚合为准（R45）
+
+v3 使用小时桶保存 refresh/parse/compare/consumer 生命周期，source 严格为 scheduled/forced/probe/replay/unknown；所有 totals/unique_sources 先应用 source/runtime/binary/cohort/stage 过滤再聚合；`consumer_skip` 带完整 cohort 维度；`not_allowlisted` 是正常 Python 解析而不是 parse_error；窗口显式给出 collector_start/as_of/requested/effective/observed/missing/complete。理由：v2 的过滤发生在聚合之后，skip 计数器会跨 source 泄漏；自然窗口必须能证明“观察到多少小时”，不能用日期边界冒充 24 小时。
+
+## D64 — 自然 24h 不足时明确 PARTIAL，不用强制流量补样本（R45）
+
+自然 telemetry 窗口不足 24 小时时，交付状态为 PARTIAL 并给出 `next_read_at_utc`，不注入生产故障、不强制额外刷新来制造样本；生产探针最多 1–2 次正常刷新。理由：自然样本的价值在于真实调度与真实解析，强制流量会把性能与采纳结论污染成自证；不足就是不足，等待下一读取时间比补数据更可信。

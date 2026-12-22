@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.47.0 — 全文准备闭环与单源 Rust 试点（2026-12-22）
+
+### 主要变更
+
+- 阅读列表、网格、杂志视图显示每篇文章的全文状态（已保存全文 / RSS 摘要 / 获取失败）；状态由服务端 `cached_fulltext` 派生。
+- “准备全文”默认只显示未准备文章，可切换全部；任务结果区分新增保存、已有全文、无全文与失败原因，行状态和选择复选框即时同步。
+- 任务保存后已渲染详情自动刷新；开始批量任务保留选择模式与当前筛选；打开正确文章并保留返回列表状态。
+- 健康状态 `_END_LUA` 只消费一次终态，`attempt_seq` 单调；无 attempt 路径不覆盖 in-flight。
+- Telemetry v3 区分真实 `consumer_committed`、`consumer_no_change`、`consumer_skip` 与 DB readback；诊断落盘失败不再改变真实消费结论；Rust 成功回退计 `parse_completed + parse_fallback`，不计 `parse_error`。
+- 适配器补齐 `requested_mode`、`actual_parser`、`format` 与真实 `compared`；支持最多 5 个源通过 `RSSNEWS_FEED_PARSER_FEED_MODES` 受保护启用。
+- Feed 21（V2EX）完成 `rust_canary` → `rust_first` 单源生产试点，DB readback 10/10，回退 Python 验证通过；修复 Rust null `summary_detail` 崩溃；全局仍为 `shadow`。
+- 同 OCI 回放 projection 0 diff；真实 Feed 21 小样本测量 p50 62.7ms → 43.0ms（仅单源 10 次候选，不代表全站）。
+- 健康工作区正确显示 `rust_first` 的“Rust 优先（失败回退 Python）/采用 Rust 结果”，不再误标为直接 Python。
+- 最终 CI `51063880922` 7/7；镜像 `rssnews/web:a6e810c-20261222-2102`；生产部署、健康 200、29 张 UI 证据、15 分钟观察 30/30、probe 清理、AI ledger 不变。
+- 限制：自然 24h 窗口 observed 8h/missing 17h，PARTIAL；物理缩放 NOT_VERIFIED；完整 Django 套件未全量重跑。
+
 ## v0.46.0 — 统一阅读器工具栏、健康状态原子围栏与 telemetry heartbeat（2026-12-22）
 
 ### 主要变更

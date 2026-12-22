@@ -1,0 +1,199 @@
+{
+  "schema": "newsblur.r47.summary.v1",
+  "round": "R47",
+  "version": "0.47.0",
+  "evaluated_at_utc": "2026-12-22T13:29:30Z",
+  "overall_status": "PARTIAL",
+  "runtime": {
+    "commit": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458",
+    "tree": "10691d208752f304681b2685d6c5c02bc5f1612c",
+    "version": "0.47.0",
+    "tag": "v0.47.0",
+    "tag_object": "76746d0679c631763a30ca8a1d53f8159a9a4caa",
+    "peeled": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.47.0",
+    "release_published_at_utc": "2026-12-22T12:53:44Z",
+    "main_commit": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458"
+  },
+  "oci": {
+    "image": "rssnews/web:a6e810c-20261222-2102",
+    "image_id": "sha256:4962aee76cc49ca2403beacdc844c265b8182e224b8cc3543a0d02f01783e540",
+    "docker_inspect_id": "sha256:8eef57ed3a8816d0e63606eb567eef663c3e4413ae04cceb6f6cdddbac6f495a",
+    "archive_sha256": "1c8626e17c03882c7de5be2bdf408cb9b34a23e031c1b00339edabc917f979c1",
+    "staticfiles_manifest_sha256": "4a30e6435f12537e81f5cdcb9a277b9fcb25db7ad6ee26871e20e88f423938e8",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "built_at_utc": "2026-12-22T13:05:20Z",
+    "workflow": "51063910740"
+  },
+  "ci": {
+    "runtime_run": "51063880922",
+    "result": "success",
+    "jobs": 7,
+    "script_run": "51061379420",
+    "script_result": "success 7/7"
+  },
+  "container": {
+    "id": "bd3026e193693b004ffde46540e30829c29a32fa83d5e0a19f0a1b61f60390eb",
+    "image_id": "sha256:4962aee76cc49ca2403beacdc844c265b8182e224b8cc3543a0d02f01783e540",
+    "build_info": {
+      "app_version": "0.47.0",
+      "runtime_commit": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458",
+      "static_manifest_sha256": "4a30e6435f12537e81f5cdcb9a277b9fcb25db7ad6ee26871e20e88f423938e8"
+    },
+    "backup": "/srv/backups/full-20261222-211005",
+    "backup_restore_gates": {
+      "postgres": "PASS",
+      "redis": "PASS",
+      "media": "PASS"
+    }
+  },
+  "user_visible": [
+    "列表/网格/杂志显示 已保存全文 / RSS 摘要 / 获取失败 状态徽标",
+    "准备全文选择模式默认仅未准备，可切换全部",
+    "任务结果区分新增保存、已有全文、无全文、失败原因",
+    "任务更新已渲染详情，选中文章自动显示缓存全文",
+    "返回列表保留选择模式、筛选与滚动位置",
+    "健康工作区显示 Rust 优先（失败回退 Python）与采用 Rust 结果"
+  ],
+  "production_actions": [
+    "全文任务：Feed 11，5/5 部分完成，新增 3，无全文 2；打开 11:1de09c 全文 190 chars",
+    "健康刷新与状态行 11 行；0 page error",
+    "Rust 单源：Feed 21 canary→rust_first→shadow 回退→恢复 rust_first",
+    "部署 a6e810c 并完成 15 分钟观察；清理 r47probe"
+  ],
+  "pilot": {
+    "feed_id": 21,
+    "feed": "V2EX-最新主题",
+    "global_mode": "shadow",
+    "feed_modes": "21:rust_first",
+    "allowlist": "1,21,22",
+    "canary": {
+      "used": "rust_canary",
+      "format": "rss2",
+      "compared": true,
+      "entries": 46,
+      "new": 2,
+      "db_readback": "10/10",
+      "refresh_id": "cf0362105cd74214",
+      "attempt_id": "41376ba6fff94d23949c3d71"
+    },
+    "rust_first": {
+      "used": "rust_first",
+      "format": "rss2",
+      "entries": 46,
+      "new": 0,
+      "db_readback": "10/10",
+      "refresh_id": "f4fb9426de9e4fd3",
+      "attempt_id": "d2bdddad9e3b4d8bae8492ab"
+    },
+    "rollback": {
+      "mode": "shadow",
+      "used": "python",
+      "compared": true,
+      "entries": 46,
+      "db_readback": "10/10"
+    },
+    "known_new_stories": [
+      "21:23aa92",
+      "21:1db23b",
+      "21:446c54",
+      "21:b71964"
+    ],
+    "guard": "only feed 21; global remains shadow; no expansion"
+  },
+  "telemetry": {
+    "as_of_utc": "2026-12-22T13:18:07Z",
+    "observed_hours": 8,
+    "missing_hours": 17,
+    "heartbeat_hours": 5,
+    "complete": false,
+    "consumer_committed": 210,
+    "consumer_readback_ok": 104,
+    "by_used": {
+      "rust_first": 14,
+      "python": 918,
+      "unknown": 1048
+    },
+    "by_mode": {
+      "rust_first": 14,
+      "rust_canary": 9,
+      "shadow": 918,
+      "unknown": 1039
+    }
+  },
+  "natural_window": {
+    "status": "PARTIAL",
+    "complete": false,
+    "next_read_at_utc": "2026-12-23T06:36:10Z",
+    "expansion_allowed": false
+  },
+  "measurement": {
+    "feed_id": 21,
+    "input_bytes": 68629,
+    "iterations": 10,
+    "python_p50_ms": 62.702,
+    "rust_candidate_p50_ms": 42.991,
+    "p50_reduction_pct": 31.44,
+    "python_total_cpu_ms": 61.4068,
+    "rust_candidate_total_cpu_ms": 45.5327,
+    "cpu_reduction_pct": 25.85,
+    "python_peak_rss_kb": 56052,
+    "rust_candidate_peak_rss_kb": 82432,
+    "rss_increase_pct": 47.06,
+    "limits": [
+      "single source, 10 iterations",
+      "rust_only offline candidate; excludes production fallback/telemetry",
+      "no full queue wait instrumentation"
+    ]
+  },
+  "replay": {
+    "dir": "r47-evidence/replay-final-a6e810c",
+    "equal": true,
+    "difference_count": 0,
+    "projection_sha256": "bbc794f116ac0c6240a65eec69c70928cc396b850653db6cd98d8ea8b92a819d",
+    "fallback": "feed 3 DTD unsupported_doctype"
+  },
+  "observation": {
+    "samples": 30,
+    "all_health_200": true,
+    "started_at_utc": "2026-12-22T13:12:37Z",
+    "ended_at_utc": "2026-12-22T13:28:24Z",
+    "max_cpu_pct": {
+      "web": 59.09,
+      "postgres": 68.09,
+      "redis": 3.59
+    },
+    "max_mem_mib": {
+      "web": 410.6,
+      "postgres": 441.9,
+      "redis": 22.64
+    },
+    "evidence": "r47-evidence/observation-final.json"
+  },
+  "cleanup": {
+    "deleted_user": "r47probe",
+    "probe_remaining": 0,
+    "final_counts": {
+      "users": 2,
+      "feeds": 45,
+      "stories": 5459,
+      "subscriptions": 38
+    },
+    "ai_attempts": 579,
+    "ai_tokens": 4693779,
+    "ai_ledger_unchanged": true,
+    "evidence": "r47-evidence/cleanup.json"
+  },
+  "cost": {
+    "paid_ai_attempts": 579,
+    "paid_ai_tokens": 4693779,
+    "paid_ai_changed": false,
+    "note": "no new paid AI calls; existing ledger unchanged"
+  },
+  "limitations": [
+    "natural 24h window incomplete (8h observed, 17h missing)",
+    "Rust measurement partial",
+    "physical zoom NOT_VERIFIED",
+    "full Django suite not rerun"
+  ]
+}

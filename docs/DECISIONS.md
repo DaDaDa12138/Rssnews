@@ -467,3 +467,19 @@ v3 使用小时桶保存 refresh/parse/compare/consumer 生命周期，source �
 ## D67 — Telemetry 完整度必须包含 heartbeat 与读错误（R46）
 
 v3 每次写入带 `heartbeat=1`，`summarize_v3` 统计 `heartbeat_hours` 和 `read_errors`；`complete` 要求无缺失、无读错误、heartbeat 覆盖全部小时、无丢弃。理由：只有“有小时桶”不足以证明采集器持续运行；读错误或整小时无 heartbeat 时，缺失可能被误判为没有流量，必须显式降低完整度。
+
+## D68 — 全文状态以服务端缓存元数据为唯一来源，任务结果必须刷新已渲染详情（R47）
+
+列表/网格的 saved/summary/failed 徽标只读 `cached_fulltext`，不从正文长度或 DOM 猜测；任务 `apply_job` 与 `toggle_selected` 必须刷新预渲染的 StoryDetailView，避免列表已保存而详情仍停留在 RSS 摘要。
+
+## D69 — 单源 Rust 采用必须走 canary→rust_first→rollback 的真实生产闭环（R47）
+
+全局保持 `shadow`；仅 allowlist 内的单个源通过 `RSSNEWS_FEED_PARSER_FEED_MODES` 进入 `rust_canary` 或 `rust_first`。每次采用必须记录 actual_parser/used、真实 DB readback 与回退路径；没有 24h 自然窗口不扩容。
+
+## D70 — 消费提交不由诊断持久化决定，回退成功不计 parse_error（R47）
+
+`consumer_committed` 来自 ProcessFeed 成功与真实 new/updated（含诊断 payload 的 ingest 计数）；诊断落盘失败保留真实消费结论。Rust 成功回退记 `parse_completed + parse_fallback`；`compared` 只在真实兼容比较后置 true。
+
+## D71 — 健康解析器标签必须区分 rust_first 与直接 Python（R47）
+
+健康工作区的 quick/detail 标签同时读取 `parser.mode` 与 `parser.used`：`rust_canary` 显示金丝雀，`shadow` 显示影子对比，`rust_first` 显示“Rust 优先（失败回退 Python）”，并在结果行区分“采用 Rust 结果”与“Python 写入”。理由：`rust_first` 的成功采用与回退都真实发生，若落到默认 Python 分支，会把已启用的 Rust 结果误报为直接 Python，破坏健康权威性。

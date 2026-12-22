@@ -1,0 +1,106 @@
+{
+  "schema": "newsblur.r47.product_acceptance.v1",
+  "round": "R47",
+  "version": "0.47.0",
+  "evaluated_at_utc": "2026-12-22T13:29:30Z",
+  "runtime_commit": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458",
+  "baseline_version": "0.46.0",
+  "baseline_runtime_commit": "6fecc79fd369dbbace7c757fb537292284bda96d",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R47 完成用户全文准备闭环、最终生产镜像与单源 Rust 试点；自然 24h 窗口仅观察到 8h、Rust 测量为单源小样本、物理缩放与完整 Django 套件未重跑。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-USER-WORKFLOW",
+      "status": "PASS_REAL",
+      "evidence": "最终生产 Feed 11 任务 5/5 部分完成、新增 3、无全文 2；打开 11:1de09c 全文 190 chars；返回保留选择模式和滚动位置。",
+      "evidence_path": "r47-evidence/workflow-prod-final/workflow.json"
+    },
+    {
+      "id": "P1-USER-IDENTITY",
+      "status": "PASS_REAL",
+      "evidence": "保存文章 22:baa50f normal/grid 均 824 chars + 1 table，SHA 3fcb6fb6...；摘要 22:dfc9f3 均 80 chars，SHA e9631437...；截图、DOM、JSON 身份一致；0 page error。",
+      "evidence_path": "r47-evidence/identity-prod-final/identity.json"
+    },
+    {
+      "id": "P1-USER-THEME",
+      "status": "PASS_REAL",
+      "evidence": "最终生产 29 张截图含 light/dark 1440/390；dark body rgb(20,26,36)，light/dark 文件 SHA 不同；物理缩放 NOT_VERIFIED。",
+      "evidence_path": "r47-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P0-HEALTH-AUTHORITY",
+      "status": "PASS_REAL",
+      "evidence": "_END_LUA 终态只消费一次、attempt_seq 单调、无 attempt 不覆盖 in-flight；生产健康行显示 Rust 优先（失败回退 Python）/采用 Rust 结果；11 行 0 page error。",
+      "evidence_path": "r47-evidence/health-prod-final/health.json"
+    },
+    {
+      "id": "P0-RUST-OUTCOME",
+      "status": "PASS_REAL",
+      "evidence": "Telemetry v3 consumer_committed 来自 ProcessFeed 成功与 new/updated；Rust 成功回退计 parse_completed+parse_fallback；DB readback 10/10；最终 by_used rust_first 14。",
+      "evidence_path": "r47-evidence/logs/telemetry-v3-prod-final.json"
+    },
+    {
+      "id": "P0-RUST-PILOT",
+      "status": "PASS_REAL",
+      "evidence": "Feed 21 canary→rust_first→shadow 回退→恢复 rust_first；实际 used rust_canary/rust_first/python 均有诊断与 readback；全局仍 shadow。",
+      "evidence_path": "r47-evidence/pilot/pilot-summary.json"
+    },
+    {
+      "id": "P1-RUST-MEASURE",
+      "status": "PARTIAL",
+      "evidence": "Feed 21 单源 10 次：Python p50 62.702ms→Rust candidate 42.991ms（-31.44%），CPU -25.85%，RSS 上界 +47.06%；rust_only 候选不含 fallback/telemetry，无全队列等待。",
+      "evidence_path": "r47-evidence/bench/real-feed21-measure.json"
+    },
+    {
+      "id": "P1-NATURAL",
+      "status": "PARTIAL",
+      "evidence": "24h 自然窗口未到期：observed 8h、missing 17h、heartbeat 5h、complete false；下一次只读评估 2026-12-23T06:36:10Z，不扩容。",
+      "evidence_path": "r47-evidence/logs/natural-window.json"
+    },
+    {
+      "id": "P0-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "CI 51063880922 7/7；镜像工作流 51063910740；生产 a6e810c，tag v0.47.0；部署备份 fresh restore postgres/redis/media PASS。",
+      "evidence_path": "r47-evidence/RELEASE_IDENTITY.json"
+    },
+    {
+      "id": "P1-OBSERVE-CLEAN",
+      "status": "PASS_REAL",
+      "evidence": "最终 runtime 15 分钟观察 30/30，四个健康端点全部 200，最大 CPU web 59.09% / PG 68.09% / Redis 3.59%；r47probe 已删除，最终 2 users / 45 feeds / 5459 stories / 38 subscriptions；AI ledger 579 attempts / 4,693,779 tokens 未变。",
+      "evidence_path": "r47-evidence/cleanup.json"
+    }
+  ],
+  "ui": {
+    "status": "PASS_REAL",
+    "entries": 29,
+    "kinds": {
+      "identity": 16,
+      "workflow": 9,
+      "health": 4
+    },
+    "physical_zoom": "NOT_VERIFIED",
+    "evidence_path": "docs/reports/R47_UI_EVIDENCE.zip"
+  },
+  "rust": {
+    "status": "PARTIAL",
+    "pilot": "PASS_REAL",
+    "measurement": "PARTIAL",
+    "natural_window": "PARTIAL",
+    "global_mode": "shadow",
+    "feed_modes": "21:rust_first",
+    "evidence_path": "r47-evidence/pilot/pilot-summary.json"
+  },
+  "limitations": [
+    "自然 24h 窗口未满",
+    "单源 10 次测量不代表全站",
+    "物理缩放未验证",
+    "完整 Django 套件未全量重跑"
+  ]
+}

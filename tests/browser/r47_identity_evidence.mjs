@@ -116,6 +116,9 @@ async function normalSample(story, mode) {
     await page.evaluate((feedId) => NEWSBLUR.reader.open_feed(feedId, { force: true }), story.feed);
     await page.waitForFunction((feedId) => NEWSBLUR.reader.active_feed === feedId, story.feed, { timeout: 30000 });
     await page.waitForFunction((h) => !!NEWSBLUR.assets.get_story(h), story.hash, { timeout: 30000 });
+    await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
+    await settleTheme();
+    await page.waitForFunction(() => !document.body.classList.contains('NB-dark'), null, { timeout: 8000 });
     await page.waitForTimeout(1500);
     const title = await page.evaluate((h) => {
         const s = NEWSBLUR.assets.get_story(h);

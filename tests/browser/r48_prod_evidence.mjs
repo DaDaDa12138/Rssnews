@@ -76,6 +76,7 @@ async function openFeed(feedId, layout = 'split') {
 
 async function openStory(hash) {
     await page.evaluate(() => { NEWSBLUR.Preferences.story_fulltext_preference = 'cached'; });
+    await page.waitForTimeout(800);
     await page.locator(`.NB-story-title[data-nb-story-hash="${hash}"]`).first().click();
     await page.waitForFunction((h) => NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get('story_hash') === h, hash, { timeout: 20000 });
     await page.waitForTimeout(600);
@@ -186,10 +187,32 @@ async function contrast(hash, scope) {
     }, { hash, scope });
 }
 
-async function openSelectionAndSelect(feedId, wanted, maxSelect = 5) {
+async function openSelectionAndSelect(feedId, wanted, maxSelect = 5, showAll = false) {
     await openFeed(feedId, 'split');
     await page.locator('.NB-toolbar-fulltext-prepare').first().click();
     await page.waitForSelector('#NB-fulltext-selection-bar:not([hidden])', { timeout: 10000 });
+    await page.waitForTimeout(300);
+    result.default_filter = await page.evaluate(() => {
+        const rows = Array.from(document.querySelectorAll('.NB-story-title[data-nb-story-hash]'));
+        const visible = rows.filter((el) => el.offsetParent !== null && el.closest('.NB-feed-story')?.offsetParent !== null);
+        const states = {};
+        for (const el of visible) states[el.getAttribute('data-fulltext-state') || 'none'] = (states[el.getAttribute('data-fulltext-state') || 'none'] || 0) + 1;
+        return {
+            feed: NEWSBLUR.reader.active_feed,
+            filter_pressed: document.querySelector('.NB-fulltext-selection-filter')?.getAttribute('aria-pressed') || null,
+            rows_total: rows.length,
+            rows_visible: visible.length,
+            visible_states: states,
+            enabled_checkboxes: document.querySelectorAll('.NB-fulltext-select:not(:disabled)').length,
+        };
+    });
+    if (process.env.R48_FILTER_SHOT === '1') {
+        await shot('default-filter', 1440, 900, { mode: 'selection-default', feed: feedId });
+    }
+    if (showAll && (await page.locator('.NB-fulltext-selection-filter').getAttribute('aria-pressed')) === 'true') {
+        await page.locator('.NB-fulltext-selection-filter').click();
+        await page.waitForTimeout(300);
+    }
     const selected = [];
     if (wanted) {
         for (const hash of wanted) {
@@ -271,6 +294,10 @@ try {
             scroll_top: document.querySelector('#story_titles')?.scrollTop ?? null,
             active_story: NEWSBLUR.reader.active_story ? NEWSBLUR.reader.active_story.get('story_hash') : null,
         })) });
+        await shot('return-filter', 1440, 900, { mode: 'selection-filter' });
+        await shot('return-filter', 390, 844, { mode: 'selection-filter' });
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.waitForTimeout(200);
         if ((await page.locator('.NB-fulltext-selection-filter').getAttribute('aria-pressed')) === 'true') {
             await page.locator('.NB-fulltext-selection-filter').click();
             await page.waitForTimeout(300);
@@ -279,7 +306,30 @@ try {
             await page.locator('.NB-fulltext-selection-exit').click();
             await page.waitForTimeout(300);
         }
+        await page.waitForTimeout(800);
+        await openFeed(1, 'split');
+        await page.waitForTimeout(800);
+        await page.evaluate(() => { if (NEWSBLUR.Preferences) NEWSBLUR.Preferences.story_fulltext_preference = 'cached'; });
         await openStory(saved.story_hash);
+        result.saved_control_clicked = await page.evaluate((h) => {
+            const c = document.querySelector(`.NB-feed-story[data-nb-story-hash="${h}"] .NB-story-content-saved`);
+            if (!c || c.hidden || c.disabled) return false;
+            c.click();
+            return true;
+        }, saved.story_hash);
+        await page.waitForTimeout(1500);
+        result.normal_debug = await page.evaluate((h) => {
+            const s = NEWSBLUR.assets.get_story(h);
+            const act = NEWSBLUR.reader.active_story;
+            const containers = Array.from(document.querySelectorAll(`.NB-feed-story[data-nb-story-hash="${h}"]`));
+            return {
+                orig: !!s.get('original_text'), active_orig: !!act?.get('original_text'),
+                active_same: act === s, view_mode: s.story_view?._content_mode, loading: s.story_view?._content_loading,
+                selected: s.get('selected'), selection_mode: document.body.classList.contains('NB-fulltext-selecting'),
+                containers: containers.map((el) => ({ visible: el.offsetParent !== null, mode: el.querySelector('.NB-story-content-toolbar [aria-pressed="true"]')?.textContent, savedHidden: el.querySelector('.NB-story-content-saved')?.hidden })),
+                status: document.querySelector('.NB-story-content-status:not([hidden])')?.textContent || '',
+            };
+        }, saved.story_hash);
         await page.waitForFunction((h) => {
             const c = document.querySelector(`.NB-feed-story[data-nb-story-hash="${h}"]`);
             return c && /全文|Full text/.test(c.querySelector('.NB-story-content-toolbar [aria-pressed="true"]')?.textContent || '');
@@ -345,9 +395,30 @@ try {
         await shot('grid-fulltext-dark', 1440, 900, { hash: saved.story_hash, mode: grid.mode });
         await shot('grid-fulltext-dark', 390, 844, { hash: saved.story_hash, mode: grid.mode });
         await shot('grid-fulltext-dark', 320, 700, { hash: saved.story_hash, mode: grid.mode });
+    } else if (STAGE === 'filter') {
+        const feedId = Number(process.env.R48_MIXED_FEED || 15);
+        result.selected = await openSelectionAndSelect(feedId, [], 0, false);
+        result.selection_rects = [];
+        for (const [width, height] of [[1440, 900], [390, 844], [320, 700]]) {
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(150);
+            result.selection_rects.push(await page.evaluate(() => {
+                const bar = document.querySelector('#NB-fulltext-selection-bar');
+                const r = bar ? bar.getBoundingClientRect() : null;
+                return {
+                    viewport: [window.innerWidth, window.innerHeight],
+                    bar_left: r?.left, bar_right: r?.right, bar_width: r?.width,
+                    bar_horizontal_overflow: r ? (r.left < 0 || r.right > window.innerWidth) : null,
+                    page_horizontal_overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+                };
+            }));
+        }
+        await shot('default-filter', 1440, 900, { mode: 'selection-default', feed: feedId });
+        await shot('default-filter', 390, 844, { mode: 'selection-default', feed: feedId });
+        await shot('default-filter', 320, 700, { mode: 'selection-default', feed: feedId });
     } else if (STAGE === 'mixed') {
         const wanted = (process.env.R48_MIXED_HASHES || '').split(',').filter(Boolean);
-        const selected = await openSelectionAndSelect(Number(process.env.R48_MIXED_FEED || 15), wanted.length ? wanted : null, 5);
+        const selected = await openSelectionAndSelect(Number(process.env.R48_MIXED_FEED || 15), wanted.length ? wanted : null, 5, true);
         result.selected = selected;
         const { job, request } = await startJobAndWait();
         result.steps.push({ name: 'mixed_job', request, job, job_requests: jobRequests.slice() });
@@ -355,7 +426,22 @@ try {
         const first_saved = (job.model_items || []).find((i) => i.status === 'saved' || i.status === 'existing_fulltext');
         if (first_saved) result.saved_hash = first_saved.story_hash;
         await shot('mixed-result', 1440, 900, { mode: 'job-overlay' });
+        await shot('mixed-result', 390, 844, { mode: 'job-overlay' });
+        await shot('mixed-result', 320, 700, { mode: 'job-overlay' });
+        result.overlay_rects = [];
+        for (const [width, height] of [[1440, 900], [390, 844], [320, 700]]) {
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(150);
+            result.overlay_rects.push(await page.evaluate(() => {
+                const el = document.querySelector('.NB-fulltext-jobs-dialog');
+                const r = el ? el.getBoundingClientRect() : null;
+                return { viewport: [window.innerWidth, window.innerHeight], left: r?.left, right: r?.right, top: r?.top, bottom: r?.bottom, width: r?.width, height: r?.height, horizontal_overflow: r ? (r.left < 0 || r.right > window.innerWidth) : null };
+            }));
+        }
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.waitForTimeout(200);
         await page.evaluate(() => { window.confirm = () => true; });
+        await page.waitForTimeout(12000);
         const beforeRetry = jobRequests.length;
         if (await page.locator('.NB-fulltext-jobs-retry-all').count()) {
             await page.locator('.NB-fulltext-jobs-retry-all').first().click();
@@ -370,6 +456,8 @@ try {
             result.retry_items_snapshot = await page.evaluate(() => (window.NEWSBLUR.FulltextJobs.job && NEWSBLUR.FulltextJobs.job.items) || []);
             result.steps.push({ name: 'retry_failed', retry_request: result.retry_request, retry_status: result.retry_status });
             await shot('mixed-retry', 1440, 900, { mode: 'job-overlay' });
+            await shot('mixed-retry', 390, 844, { mode: 'job-overlay' });
+            await shot('mixed-retry', 320, 700, { mode: 'job-overlay' });
         } else {
             result.steps.push({ name: 'retry_failed', note: 'no retry button visible' });
         }

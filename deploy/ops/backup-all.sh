@@ -19,7 +19,7 @@ REDIS_CONTAINER="${REDIS_CONTAINER:-newsblur_db_redis}"
 WEB_CONTAINER="${WEB_CONTAINER:-newsblur_web}"
 PGUSER="${PGUSER:-newsblur}"
 PGDATABASE="${PGDATABASE:-newsblur}"
-CORE_TABLES="${CORE_TABLES:-auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author reader_feedrule reader_storysummary django_migrations}"
+CORE_TABLES="${CORE_TABLES:-auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author reader_feedrule reader_storysummary django_migrations reader_aiproviderattempt}"
 MEDIA_PATH="${MEDIA_PATH:-/srv/newsblur/media}"
 REDIS_PORT="${REDIS_PORT:-6579}"
 REDIS_CLI=(redis-cli -p "$REDIS_PORT")
@@ -27,22 +27,51 @@ REDIS_CLI=(redis-cli -p "$REDIS_PORT")
 mkdir -p "$OUT"
 chmod 700 "$OUT"
 
+retry() {
+    local label="$1"; shift
+    local attempt=1
+    while [ "$attempt" -le 3 ]; do
+        if "$@"; then
+            return 0
+        fi
+        echo "[backup] retry $attempt/3: $label" >&2
+        attempt=$((attempt + 1))
+        sleep 2
+    done
+    echo "[backup] FAIL: $label after 3 attempts" >&2
+    return 1
+}
+
+dump_postgres() {
+    docker exec "$PG_CONTAINER" pg_dump -U "$PGUSER" -Fc --serializable-deferrable "$PGDATABASE" > "$OUT/postgres.dump.tmp" || return 1
+    docker exec -i "$PG_CONTAINER" pg_restore --list < "$OUT/postgres.dump.tmp" > /dev/null || return 1
+    mv "$OUT/postgres.dump.tmp" "$OUT/postgres.dump"
+}
+
+dump_redis() {
+    docker exec "$REDIS_CONTAINER" "${REDIS_CLI[@]}" --rdb /tmp/rssnews-backup.rdb > /dev/null || return 1
+    docker cp "$REDIS_CONTAINER:/tmp/rssnews-backup.rdb" "$OUT/redis.rdb.tmp" > /dev/null || return 1
+    docker exec "$REDIS_CONTAINER" rm -f /tmp/rssnews-backup.rdb > /dev/null || true
+    mv "$OUT/redis.rdb.tmp" "$OUT/redis.rdb"
+}
+
+archive_media() {
+    docker exec "$WEB_CONTAINER" test -d "$MEDIA_PATH" || return 1
+    docker exec "$WEB_CONTAINER" tar -C "$(dirname "$MEDIA_PATH")" -czf /tmp/rssnews-media.tar.gz "$(basename "$MEDIA_PATH")" || return 1
+    docker cp "$WEB_CONTAINER:/tmp/rssnews-media.tar.gz" "$OUT/media.tar.gz.tmp" > /dev/null || return 1
+    docker exec "$WEB_CONTAINER" rm -f /tmp/rssnews-media.tar.gz > /dev/null || true
+    python3 -c 'import sys,tarfile; t=tarfile.open(sys.argv[1],"r:gz"); [m for m in t]; t.close()' "$OUT/media.tar.gz.tmp" || return 1
+    mv "$OUT/media.tar.gz.tmp" "$OUT/media.tar.gz"
+}
+
 echo "[backup] postgres -> $OUT/postgres.dump"
-docker exec "$PG_CONTAINER" pg_dump -U "$PGUSER" -Fc "$PGDATABASE" > "$OUT/postgres.dump"
-docker exec -i "$PG_CONTAINER" pg_restore --list < "$OUT/postgres.dump" > /dev/null \
-    || { echo "[backup] FAIL: pg_dump archive is unreadable" >&2; exit 1; }
+retry "postgres snapshot" dump_postgres || { echo "[backup] FAIL: pg_dump archive is unreadable" >&2; exit 1; }
 
 echo "[backup] redis -> $OUT/redis.rdb"
-docker exec "$REDIS_CONTAINER" "${REDIS_CLI[@]}" --rdb /tmp/rssnews-backup.rdb > /dev/null
-docker cp "$REDIS_CONTAINER:/tmp/rssnews-backup.rdb" "$OUT/redis.rdb" > /dev/null
-docker exec "$REDIS_CONTAINER" rm -f /tmp/rssnews-backup.rdb > /dev/null
+retry "redis snapshot" dump_redis || { echo "[backup] FAIL: redis snapshot failed" >&2; exit 1; }
 
 echo "[backup] media -> $OUT/media.tar.gz"
-docker exec "$WEB_CONTAINER" test -d "$MEDIA_PATH" \
-    || { echo "[backup] FAIL: $MEDIA_PATH missing in $WEB_CONTAINER" >&2; exit 1; }
-docker exec "$WEB_CONTAINER" tar -C "$(dirname "$MEDIA_PATH")" -czf /tmp/rssnews-media.tar.gz "$(basename "$MEDIA_PATH")"
-docker cp "$WEB_CONTAINER:/tmp/rssnews-media.tar.gz" "$OUT/media.tar.gz" > /dev/null
-docker exec "$WEB_CONTAINER" rm -f /tmp/rssnews-media.tar.gz > /dev/null
+retry "media archive" archive_media || { echo "[backup] FAIL: $MEDIA_PATH archive failed in $WEB_CONTAINER" >&2; exit 1; }
 # Validate the archive before it can become a backup: no absolute/.. paths,
 # symlinks/hardlinks/devices, FIFOs or unreadable member bodies.
 media_meta="$(python3 - "$OUT/media.tar.gz" <<'PY'
@@ -130,6 +159,8 @@ stories_core_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|',
 starred_core_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, story_hash, extract(epoch from starred_date)::text, coalesce(story_title,''), coalesce(story_content,''), coalesce(user_notes,''), coalesce(user_tags::text,''), coalesce(highlights::text,''))), ',' ORDER BY user_id, story_hash),'')) FROM starred_stories")"
 subscription_state_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, feed_id::text, active::text, coalesce(extract(epoch from last_read_date)::text,''), coalesce(extract(epoch from mark_read_date)::text,''), unread_count_neutral::text, unread_count_positive::text, unread_count_negative::text, needs_unread_recalc::text)), ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription")"
 folders_digest="$(digest "SELECT md5(coalesce(string_agg(user_id::text || ':' || coalesce(folders,''), ',' ORDER BY user_id),'')) FROM reader_usersubscriptionfolders")"
+user_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', id::text, username, coalesce(email,''), is_active::text, is_staff::text, is_superuser::text, date_joined::text, last_login::text)), ',' ORDER BY id),'')) FROM auth_user")"
+ai_attempt_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', request_id, job_id, category, style, model, status, coalesce(http_status::text,''), retry_index::text, coalesce(latency_ms::text,''), coalesce(prompt_tokens::text,''), coalesce(completion_tokens::text,''), coalesce(total_tokens::text,''), usage_source, created_at::text)), ',' ORDER BY request_id),'')) FROM reader_aiproviderattempt")"
 redis_dbs_json="$(python3 - "$OUT/redis-dbs.txt" <<'PY'
 import json, sys
 rows = []
@@ -164,7 +195,9 @@ cat > "$OUT/manifest.json" <<EOF
     "stories_core_digest": "$stories_core_digest",
     "starred_core_digest": "$starred_core_digest",
     "subscription_state_digest": "$subscription_state_digest",
-    "folders_digest": "$folders_digest"
+    "folders_digest": "$folders_digest",
+    "user_digest": "$user_digest",
+    "ai_attempt_digest": "$ai_attempt_digest"
   }
 }
 EOF

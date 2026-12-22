@@ -14,7 +14,7 @@ BACKUP_DIR="${BACKUP_DIR:-/srv/backups}"
 PG_CONTAINER="${PG_CONTAINER:-newsblur_db_postgres}"
 PGUSER="${PGUSER:-newsblur}"
 SOURCE_DB="${SOURCE_DB:-newsblur}"
-CORE_TABLES="${CORE_TABLES:-auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author reader_feedrule reader_storysummary django_migrations}"
+CORE_TABLES="${CORE_TABLES:-auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author reader_feedrule reader_storysummary django_migrations reader_aiproviderattempt}"
 
 DUMP="${1:-}"
 REDIS_DUMP="${REDIS_DUMP:-}"
@@ -160,6 +160,8 @@ check_digest "stories content digest" "SELECT md5(coalesce(string_agg(md5(concat
 check_digest "starred content digest" "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, story_hash, extract(epoch from starred_date)::text, coalesce(story_title,''), coalesce(story_content,''), coalesce(user_notes,''), coalesce(user_tags::text,''), coalesce(highlights::text,''))), ',' ORDER BY user_id, story_hash),'')) FROM starred_stories" starred_core_digest
 check_digest "read state digest" "SELECT md5(coalesce(string_agg(md5(concat_ws('|', user_id::text, feed_id::text, active::text, coalesce(extract(epoch from last_read_date)::text,''), coalesce(extract(epoch from mark_read_date)::text,''), unread_count_neutral::text, unread_count_positive::text, unread_count_negative::text, needs_unread_recalc::text)), ',' ORDER BY user_id, feed_id),'')) FROM reader_usersubscription" subscription_state_digest
 check_digest "folders digest" "SELECT md5(coalesce(string_agg(user_id::text || ':' || coalesce(folders,''), ',' ORDER BY user_id),'')) FROM reader_usersubscriptionfolders" folders_digest
+check_digest "users digest" "SELECT md5(coalesce(string_agg(md5(concat_ws('|', id::text, username, coalesce(email,''), is_active::text, is_staff::text, is_superuser::text, date_joined::text, last_login::text)), ',' ORDER BY id),'')) FROM auth_user" user_digest
+check_digest "AI attempts digest" "SELECT md5(coalesce(string_agg(md5(concat_ws('|', request_id, job_id, category, style, model, status, coalesce(http_status::text,''), retry_index::text, coalesce(latency_ms::text,''), coalesce(prompt_tokens::text,''), coalesce(completion_tokens::text,''), coalesce(total_tokens::text,''), usage_source, created_at::text)), ',' ORDER BY request_id),'')) FROM reader_aiproviderattempt" ai_attempt_digest
 postgres_gate="PASS (restore/manifest)"
 if [ "$content_failed" != "0" ]; then
     echo "[verify] gate postgres=FAIL (content digest differs)" >&2
@@ -349,7 +351,7 @@ PY
     media_symlinks="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["symlinks"])')"
     media_bytes="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["bytes"])')"
     echo "[verify] media archive entries=$entries files=$media_files symlinks=$media_symlinks bytes=$media_bytes"
-    tar -xzf "$MEDIA_TAR" -C "$MEDIA_TMP" || { rm -rf "$MEDIA_TMP"; echo "[verify] FAIL: media extraction failed" >&2; exit 1; }
+    python3 "$(dirname "$0")/safe_extract_media.py" "$MEDIA_TAR" "$MEDIA_TMP" || { rm -rf "$MEDIA_TMP"; echo "[verify] FAIL: media safe extraction failed" >&2; exit 1; }
     extracted_meta="$(python3 - "$MEDIA_TMP" <<'PY'
 import json, os, sys
 root = os.path.realpath(sys.argv[1])

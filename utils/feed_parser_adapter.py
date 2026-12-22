@@ -1827,12 +1827,15 @@ def _canary_result(rust_payload, python_result=None):
     return result
 
 
-def _rust_first_candidate(rust_payload, encoding="utf-8"):
-    """Offline Rust-first candidate: Rust parse plus Python's authoritative
-    sanitizer/URI/date/ID adaptation, without running feedparser.parse().
+class _RustFirstFallback(Exception):
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
 
-    This is intentionally *not* a production mode.  The benchmark uses it to
-    price the full downstream candidate path rather than the raw JSON kernel.
+
+def _rust_first_candidate(rust_payload, encoding="utf-8"):
+    """Rust-first candidate: Rust parse plus Python's authoritative
+    sanitizer/URI/date/ID adaptation, without running feedparser.parse().
     """
     result = _canary_result(rust_payload)
     feed = result.get("feed") or {}
@@ -1851,7 +1854,7 @@ def _rust_first_candidate(rust_payload, encoding="utf-8"):
     return result
 
 
-def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
+def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", refresh_source=None, refresh_id=None):
     """Parse XML bytes through the selected parser mode.
 
     ``response_headers`` is passed to feedparser exactly as before.  Rust always
@@ -1888,18 +1891,36 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
     if feed_id_int is not None:
         try:
             from apps.rss_feeds.parser_telemetry import record_parse_started
-            record_parse_started(feed_id_int, source=str(source or "unknown"), raw_bytes=len(raw_bytes))
+            record_parse_started(feed_id_int, source=str(refresh_source or source or "unknown"), raw_bytes=len(raw_bytes), attempt_id=attempt_id, refresh_id=refresh_id)
         except Exception:
             pass
     rust_first_error = None
     if mode == MODE_RUST_FIRST and allowlisted:
-        base_url = None
-        if response_headers:
-            lower_headers = {str(k).lower(): v for k, v in response_headers.items()}
-            base_url = lower_headers.get("content-location")
-        rust_payload, rust_first_error = _run_rust(raw_bytes, base_url=base_url)
-        if not rust_first_error and isinstance(rust_payload, dict):
-            candidate = _rust_first_candidate(rust_payload)
+        # The entire Rust-first path is a fallback boundary.  Candidate
+        # construction, sanitization, attempt binding and diagnostic assembly
+        # must never escape into the caller without a Python result.
+        try:
+            base_url = None
+            if response_headers:
+                lower_headers = {str(k).lower(): v for k, v in response_headers.items()}
+                base_url = lower_headers.get("content-location")
+            rust_payload, rust_first_error = _run_rust(raw_bytes, base_url=base_url)
+            if rust_first_error:
+                raise _RustFirstFallback(str(rust_first_error)[:80])
+            if not isinstance(rust_payload, dict):
+                raise _RustFirstFallback("rust_first_invalid_payload")
+            try:
+                candidate = _rust_first_candidate(rust_payload)
+            except Exception as exc:
+                raise _RustFirstFallback("rust_first_candidate_failed:%s" % type(exc).__name__)
+            if candidate is None or getattr(candidate, "entries", None) is None:
+                raise _RustFirstFallback("rust_first_invalid_candidate")
+            try:
+                candidate["_parser_attempt_id"] = attempt_id
+                candidate["_parser_refresh_id"] = refresh_id
+                candidate["_parser_refresh_source"] = refresh_source
+            except Exception as exc:
+                raise _RustFirstFallback("rust_first_attempt_bind_failed:%s" % type(exc).__name__)
             diagnostic = {
                 "schema": SCHEMA,
                 "protocol_version": PROTOCOL_VERSION,
@@ -1919,16 +1940,20 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
                 "generation": generation,
                 "generation_epoch": generation_epoch,
                 "source": str(source or "unknown")[:20],
+                "refresh_source": str(refresh_source or source or "unknown")[:20],
+                "refresh_id": refresh_id,
                 "eligible": True,
                 "binary_sha256": _binary_sha256(parser_binary()),
                 **_runtime_identity(),
             }
             _record(feed_id, diagnostic)
-            try:
-                candidate["_parser_attempt_id"] = attempt_id
-            except Exception:
-                pass
             return candidate
+        except _RustFirstFallback as exc:
+            rust_first_error = exc.reason
+        except Exception as exc:
+            # BaseException (KeyboardInterrupt/SystemExit) intentionally
+            # propagates; ordinary adapter/sanitizer/state failures fall back.
+            rust_first_error = "rust_first_error:%s" % type(exc).__name__
     python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     diagnostic = {
         "schema": SCHEMA,
@@ -1948,12 +1973,16 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
         "generation": generation,
         "generation_epoch": generation_epoch,
         "source": str(source or "unknown")[:20],
+        "refresh_source": str(refresh_source or source or "unknown")[:20],
+        "refresh_id": refresh_id,
         "eligible": bool(allowlisted and mode != MODE_PYTHON),
         "binary_sha256": None,
         **_runtime_identity(),
     }
     try:
         python_result._parser_attempt_id = diagnostic["attempt_id"]
+        python_result._parser_refresh_id = refresh_id
+        python_result._parser_refresh_source = refresh_source
     except Exception:
         pass
     if mode == MODE_PYTHON or not allowlisted:

@@ -301,6 +301,18 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if ($table.parent().hasClass('NB-grid-table-scroll-wrap')) return;
         $table.wrap('<div class="NB-grid-table-scroll-wrap" tabindex="0" role="region" aria-label="' +
             _.escape(gettext('Scrollable table')) + '"></div>');
+        $table.parent().on('keydown.NB-grid-table-scroll', function (e) {
+            var wrap = this;
+            var step = Math.max(40, Math.round(wrap.clientWidth * 0.8));
+            var target = null;
+            if (e.key === 'ArrowRight') target = wrap.scrollLeft + step;
+            else if (e.key === 'ArrowLeft') target = wrap.scrollLeft - step;
+            else if (e.key === 'Home') target = 0;
+            else if (e.key === 'End') target = wrap.scrollWidth;
+            if (target === null) return;
+            e.preventDefault();
+            wrap.scrollLeft = Math.max(0, Math.min(target, wrap.scrollWidth - wrap.clientWidth));
+        });
     },
 
     table_header_labels: function (table, model) {

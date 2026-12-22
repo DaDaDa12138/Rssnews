@@ -200,9 +200,15 @@ def _atomic_parser_write(lock, key, value, expected=_UNSET, auth_key=None, auth_
                     auth_state = json.loads(auth_raw.decode() if isinstance(auth_raw, bytes) else auth_raw) if auth_raw else None
                 except Exception:
                     auth_state = None
+                auth_gen = None
+                if isinstance(auth_state, dict):
+                    try:
+                        auth_gen = int(auth_state.get("generation"))
+                    except (TypeError, ValueError):
+                        auth_gen = None
                 if (not isinstance(auth_state, dict)
                         or auth_state.get("epoch") != auth_epoch
-                        or auth_state.get("generation") != auth_generation):
+                        or auth_gen != auth_generation):
                     pipe.unwatch()
                     return False
             if expected is not _UNSET:
@@ -259,6 +265,8 @@ def _authoritative_state(feed_id, probe=False):
     generation = state.get("generation")
     if not isinstance(epoch, str) or not epoch:
         return None
+    if isinstance(generation, str) and generation.isdigit():
+        generation = int(generation)
     if isinstance(generation, bool) or not isinstance(generation, int):
         return None
     if generation < 1 or generation > _PARSER_GEN_MAX:
@@ -273,20 +281,22 @@ local generation = 1
 local max_generation = tonumber(ARGV[2])
 if current then
   local ok, state = pcall(cjson.decode, current)
-  if ok and type(state) == 'table' and type(state.epoch) == 'string' and state.epoch ~= ''
-     and type(state.generation) == 'number' and state.generation >= 1
-     and state.generation == math.floor(state.generation)
-     and state.generation < max_generation then
-    epoch = state.epoch
-    generation = state.generation + 1
-  elseif ok and type(state) == 'table' and type(state.epoch) == 'string' and state.epoch ~= ''
-     and type(state.generation) == 'number' and state.generation == math.floor(state.generation)
-     and state.generation >= max_generation then
-    return {'', 0}
+  if ok and type(state) == 'table' and type(state.epoch) == 'string' and state.epoch ~= '' then
+    local previous = tonumber(state.generation)
+    if previous and previous >= 1 and previous == math.floor(previous) then
+      if previous >= max_generation then
+        return {'', '0'}
+      end
+      epoch = state.epoch
+      generation = previous + 1
+    end
   end
 end
-redis.call('SET', KEYS[1], cjson.encode({epoch = epoch, generation = generation}))
-return {epoch, generation}
+-- Generations are encoded as decimal strings: cjson encodes large JSON
+-- numbers in scientific notation, which would make the authority unreadable
+-- near 2^53 even though the value is still an integer.
+redis.call('SET', KEYS[1], cjson.encode({epoch = epoch, generation = tostring(generation)}))
+return {epoch, tostring(generation)}
 """
 
 
@@ -390,7 +400,7 @@ def store_parser_result(feed_id, result):
         return False
 
 
-def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None):
+def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None, refresh_id=None, refresh_source=None):
     """Attach ingest outcome only to the exact parser attempt that produced it.
 
     A newer allocation fences a late ingest even when the older diagnostic is
@@ -398,24 +408,44 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
     the diagnostic, so a late worker cannot attach counts after a newer parse
     has started.
     """
+    def _telemetry(result, ok, stored, skip_reason=None):
+        try:
+            from apps.rss_feeds.parser_telemetry import record_ingest_attempt
+            payload = dict(result or {})
+            if refresh_source:
+                payload["refresh_source"] = refresh_source
+            record_ingest_attempt(
+                feed_id, payload, bool(ok), lease_lost=bool(lease_lost),
+                diag_stored=bool(stored), skip_reason=skip_reason,
+            )
+        except Exception:
+            pass
+
     if not attempt_id:
+        _telemetry({"source": refresh_source or "unknown"}, False, False, "missing_attempt")
         return False
     try:
         authoritative = _authoritative_state(feed_id, probe=False)
         if authoritative is None:
+            _telemetry({"source": refresh_source or "unknown"}, False, False, "no_authority")
             return False
         with _parser_lock(feed_id) as lock:
             if lock is None:
+                _telemetry({"source": refresh_source or "unknown"}, False, False, "no_lock")
                 return False
             value = cache.get(parser_cache_key(feed_id))
             if not isinstance(value, dict) or value.get("attempt_id") != attempt_id:
+                _telemetry({"source": refresh_source or "unknown"}, False, False, "attempt_mismatch")
                 return False
             if value.get("source") == "probe":
+                _telemetry(value, False, False, "probe")
                 return False
             if value.get("generation_epoch") != authoritative["epoch"] or value.get("generation") != authoritative["generation"]:
+                _telemetry(value, False, False, "late")
                 return False
             existing = value.get("ingest")
             if isinstance(existing, dict) and existing.get("attempt_id") == attempt_id:
+                _telemetry(value, False, True, "duplicate")
                 return False
             expected = value
             result = ret_values if isinstance(ret_values, dict) else {}
@@ -439,13 +469,12 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
                 auth_generation=authoritative["generation"],
             )
             if written:
-                try:
-                    from apps.rss_feeds.parser_telemetry import record_ingest_attempt
-                    record_ingest_attempt(feed_id, value, value["ingest"].get("ok"))
-                except Exception:
-                    pass
+                _telemetry(value, value["ingest"].get("ok"), True)
+            else:
+                _telemetry(value, False, False, "diag_not_stored")
             return written
     except Exception:
+        _telemetry({"source": refresh_source or "unknown"}, False, False, "error")
         return False
 
 def load_parser_probe_result(feed_id):

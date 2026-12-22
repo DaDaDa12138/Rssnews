@@ -415,18 +415,32 @@ def RefreshFeedHealth(feed_id, user_id, job_id):
         if feed is None:
             record("failed", ok=False, error_code="feed_missing")
             return
-        feed.update(force=True, compute_scores=False)
+        feed.update(force=True, compute_scores=False, health_source="forced")
         refreshed = Feed.get_by_id(feed_id) or feed
         errors = refreshed.errors_since_good or 0
-        ok = not refreshed.has_feed_exception and errors == 0
+        from apps.rss_feeds import feed_health_state
+        state = feed_health_state.load_state(refreshed) or {}
+        outcome = state.get("latest_outcome") or "unknown"
+        ok = bool(
+            not refreshed.has_feed_exception
+            and errors == 0
+            and outcome in feed_health_state.SUCCESS_OUTCOMES
+        )
         if ok:
             feed_diagnostics.store_last_success(refreshed)
         record(
             "done",
-            ok=bool(ok),
-            error_code="" if ok else "fetch_failed",
+            ok=ok,
+            error_code="" if ok else ("refresh_failed" if outcome == "unknown" else outcome),
+            outcome=outcome,
+            stage=state.get("latest_stage") or "",
             errors_since_good=errors,
             last_update=refreshed.last_update.isoformat() if refreshed.last_update else None,
+            last_attempt_at=state.get("last_attempt_at"),
+            last_checked_ok=state.get("last_checked_ok"),
+            last_content_ingest_success=state.get("last_content_ingest_success"),
+            latest_new=int(state.get("latest_new") or 0),
+            latest_updated=int(state.get("latest_updated") or 0),
         )
     except SoftTimeLimitExceeded:
         record("failed", ok=False, error_code="timeout")

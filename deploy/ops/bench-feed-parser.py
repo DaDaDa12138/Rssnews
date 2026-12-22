@@ -165,6 +165,7 @@ def worker(args):
         "mode": mode,
         "corpus": Path(args.input).name,
         "input_bytes": len(raw),
+        "input_sha256": __import__("hashlib").sha256(raw).hexdigest(),
         "iterations": args.iterations,
         "entries": sorted(entries_seen),
         "actual_used": sorted(used_set),
@@ -216,7 +217,7 @@ def main():
             env["RUNTIME_COMMIT"] = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
         except Exception:
             env["RUNTIME_COMMIT"] = "unknown"
-    env.setdefault("APP_VERSION", "0.44.0")
+    env.setdefault("APP_VERSION", "0.45.0")
     rows = []
     for index, (path, mode) in enumerate(pairs, 1):
         command = [

@@ -702,9 +702,9 @@ class FetchFeed:
                                 "   ---> [%-30s] ~FGApplied encoding correction to feed with misencoded HTML entities"
                                 % (self.feed.log_title[:30])
                             )
-                        self.fpf = parse_xml_feed(processed_feed.encode("utf-8"), response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
+                        self.fpf = parse_xml_feed(processed_feed.encode("utf-8"), response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh", refresh_source=(self.options or {}).get("health_source"), refresh_id=(self.options or {}).get("refresh_id"))
                     else:
-                        self.fpf = parse_xml_feed(raw_feed.content, response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
+                        self.fpf = parse_xml_feed(raw_feed.content, response_headers=response_headers, feed_id=getattr(self.feed, "pk", None), source="refresh", refresh_source=(self.options or {}).get("health_source"), refresh_id=(self.options or {}).get("refresh_id"))
                         detected = self.fpf.get("encoding") or "utf-8"
                         logging.debug(
                             "   ---> [%-30s] ~FBFeed is not UTF-8, parsed raw bytes as %s"
@@ -755,7 +755,7 @@ class FetchFeed:
                 # and parse those. utils/feed_fetcher.py
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh", refresh_source=(self.options or {}).get("health_source"), refresh_id=(self.options or {}).get("refresh_id"))
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent, etag=etag, modified=modified)
             except FEEDPARSER_FETCH_ERRORS + (TimeoutError,) as e:
@@ -770,7 +770,7 @@ class FetchFeed:
                 )
                 if _is_http_url(address):
                     response = self._safe_get(address, timeout=15)
-                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh")
+                    self.fpf = parse_xml_feed(response.content, response_headers=response.headers, feed_id=getattr(self.feed, "pk", None), source="refresh", refresh_source=(self.options or {}).get("health_source"), refresh_id=(self.options or {}).get("refresh_id"))
                 else:
                     self.fpf = feedparser.parse(address, agent=self.feed.user_agent)
             except FEEDPARSER_FETCH_ERRORS as e:
@@ -825,7 +825,7 @@ class FetchFeed:
             else:
                 # Raw bytes, so feedparser honors the feed's own encoding declaration; a
                 # UTF-8 decode here would reject every valid ISO-8859-1 feed.
-                parsed = parse_xml_feed(response.content, feed_id=getattr(self.feed, "pk", None), source="refresh")
+                parsed = parse_xml_feed(response.content, feed_id=getattr(self.feed, "pk", None), source="refresh", refresh_source=(self.options or {}).get("health_source"), refresh_id=(self.options or {}).get("refresh_id"))
         except Exception as e:
             logging.debug(
                 "   ***> [%-30s] ~FRhttps probe did not parse as a feed: %s" % (self.feed.log_title[:30], e)
@@ -1059,12 +1059,19 @@ class ProcessFeed:
             attempt_id = getattr(self.fpf, "_parser_attempt_id", None)
             if attempt_id is None and isinstance(self.fpf, dict):
                 attempt_id = self.fpf.get("_parser_attempt_id")
+            refresh_id = getattr(self.fpf, "_parser_refresh_id", None)
+            refresh_source = getattr(self.fpf, "_parser_refresh_source", None)
+            if isinstance(self.fpf, dict):
+                refresh_id = refresh_id or self.fpf.get("_parser_refresh_id")
+                refresh_source = refresh_source or self.fpf.get("refresh_source")
             record_parser_ingest(
                 self.feed.pk,
                 ret_values,
                 story_hashes,
                 lease_lost=bool(self.lease_lost),
                 attempt_id=attempt_id,
+                refresh_id=refresh_id,
+                refresh_source=refresh_source,
             )
         except Exception:
             pass
@@ -1519,6 +1526,7 @@ class FeedFetcherWorker:
         for feed_id in feed_queue:
             feed_code = None
             ret_entries = None
+            pfeed = None
             start_time = time.time()
             ret_feed = FEED_ERREXC
             # Phase timings for the "Processed in" line at the end of this loop. Each stays
@@ -1625,6 +1633,7 @@ class FeedFetcherWorker:
                     "   ---> [%-30s] ~FRFeed throws HTTP error: ~SB%s" % (str(feed_id)[:30], e.reason)
                 )
                 feed_code = 404
+                ret_feed = FEED_ERRHTTP
                 feed.save_feed_history(feed_code, str(e.reason), e)
                 fetched_feed = None
             except Feed.DoesNotExist:
@@ -1639,6 +1648,7 @@ class FeedFetcherWorker:
             except TimeoutError as e:
                 logging.debug("   ---> [%-30s] ~FRFeed fetch timed out..." % (feed.log_title[:30]))
                 feed_code = 505
+                ret_feed = FEED_ERRHTTP
                 feed.save_feed_history(feed_code, "Timeout", e)
                 fetched_feed = None
             except Exception:
@@ -1778,6 +1788,29 @@ class FeedFetcherWorker:
 
             if ret_entries and ret_entries["new"]:
                 self.publish_to_subscribers(feed, ret_entries["new"])
+
+            # Record the user-facing terminal refresh result.  This is a real
+            # fetch attempt only; skipped/fake fetches never reach this point.
+            try:
+                from apps.rss_feeds.feed_health_state import record_outcome
+                attempt_id = None
+                if pfeed is not None:
+                    fpf = getattr(pfeed, "fpf", None)
+                    attempt_id = getattr(fpf, "_parser_attempt_id", None)
+                    if attempt_id is None and isinstance(fpf, dict):
+                        attempt_id = fpf.get("_parser_attempt_id")
+                record_outcome(
+                    feed,
+                    ret_feed,
+                    ret_entries,
+                    source=self.options.get("health_source") or ("forced" if self.options.get("force") else "scheduled"),
+                    http_status=feed_code,
+                    attempt_id=attempt_id,
+                    error=(self.feed_trans.get(ret_feed, "") if ret_feed in self.feed_trans else ""),
+                    lease_lost=bool(pfeed is not None and getattr(pfeed, "lease_lost", False)),
+                )
+            except Exception:
+                logging.debug("   ---> [%-30s] ~FRCould not record health outcome~SN" % (str(feed_id)[:30],))
 
             done_msg = "%2s ---> [%-30s] ~FYProcessed in ~FM~SB%.4ss~FY~SN (~FB%s~FY) [%s]%s" % (
                 identity,

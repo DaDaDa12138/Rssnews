@@ -15,6 +15,31 @@ def safe_name(name):
     return norm
 
 
+def safe_symlink(name, target):
+    if not isinstance(target, str) or not target or target.startswith("/") or "\x00" in target:
+        raise SystemExit("unsafe media symlink: %r -> %r" % (name, target))
+    resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+    if resolved in ("..", ".") or resolved.startswith("../") or "/../" in "/" + resolved + "/":
+        raise SystemExit("unsafe media symlink: %r -> %r" % (name, target))
+    return resolved
+
+
+def check_link_graph(links):
+    for name in links:
+        seen = set()
+        current = name
+        target = links[name]
+        while True:
+            resolved = safe_symlink(current, target)
+            if resolved not in links:
+                break
+            if current in seen:
+                raise SystemExit("media symlink loop: %r" % name)
+            seen.add(current)
+            current = resolved
+            target = links[current]
+
+
 def main():
     if len(sys.argv) != 3:
         raise SystemExit("usage: verify_media_members.py MEDIA_TAR MEDIA_MEMBERS_JSON")
@@ -26,6 +51,7 @@ def main():
     if doc.get("schema") != "newsblur.media_members.v1" or not isinstance(doc.get("members"), list):
         raise SystemExit("media-members.json schema invalid")
     expected = {}
+    links = {}
     for row in doc["members"]:
         if not isinstance(row, dict) or not isinstance(row.get("name"), str) or row.get("type") not in ("file", "symlink"):
             raise SystemExit("media-members.json entry invalid: %r" % (row,))
@@ -49,6 +75,8 @@ def main():
             if member.issym():
                 if row.get("type") != "symlink" or row.get("target") != member.linkname:
                     raise SystemExit("media symlink manifest mismatch: %r" % name)
+                safe_symlink(name, member.linkname)
+                links[name] = member.linkname
                 symlinks += 1
                 continue
             if not member.isfile() or row.get("type") != "file":
@@ -79,6 +107,10 @@ def main():
     extra = set(expected) - seen
     if extra:
         raise SystemExit("media manifest entries missing from archive: %r" % sorted(extra)[:5])
+    check_link_graph(links)
+    for name, row in expected.items():
+        if row.get("type") == "symlink":
+            safe_symlink(name, row.get("target"))
     print("[verify] media members OK files=%d symlinks=%d bytes=%d" % (files, symlinks, total))
 
 

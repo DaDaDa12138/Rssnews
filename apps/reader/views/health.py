@@ -266,6 +266,14 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
     route = feed.route_status()
     route_unavailable = route.get("mode") == "unavailable"
 
+    try:
+        from apps.rss_feeds import feed_health_state
+        health_state = feed_health_state.load_state(feed, route)
+    except Exception:
+        feed_health_state = None
+        health_state = None
+    state = health_state if isinstance(health_state, dict) else {}
+
     current_probe = probe if feed_diagnostics.probe_matches(probe, feed, route) else None
     probe_stale = bool(probe) and not current_probe
     probe_state = current_probe.get("state") if current_probe else None
@@ -300,6 +308,35 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         feed.fetched_once and last_fetch and not feed.has_feed_exception
         and not route_unavailable and not (feed.errors_since_good or 0)
     )
+    # A route-bound state written by the worker is authoritative.  The old
+    # Feed.last_update fallback is kept only for legacy rows, and is marked as
+    # such rather than pretending it proves a content ingest.
+    state_outcome = state.get("latest_outcome") or ""
+    state_attempt = state.get("last_attempt_at")
+    last_checked_ok = state.get("last_checked_ok")
+    health_state_source = "live" if health_state else "unknown"
+    if not health_state and fetch_ok:
+        last_checked_ok = _iso(last_fetch)
+        health_state_source = "legacy"
+    if health_state and not state_attempt:
+        health_state_source = "unknown"
+    last_content_ingest_success = state.get("last_content_ingest_success")
+    last_new_article_at = state.get("last_new_article_at")
+    latest_outcome = state_outcome or ("unknown" if not health_state else "unknown")
+    latest_stage = state.get("latest_stage") or ""
+    latest_reason = state.get("latest_reason") or ""
+    if not health_state and (feed.errors_since_good or 0) > 0:
+        latest_outcome = "request_failed"
+        latest_stage = "http"
+    elif not health_state and feed.has_feed_exception:
+        latest_outcome = "request_failed"
+        latest_stage = "http"
+    elif not health_state and route_unavailable:
+        latest_outcome = "request_failed"
+        latest_stage = "http"
+    next_action = "wait"
+    if feed_health_state is not None:
+        next_action = feed_health_state.next_action(latest_outcome, route_unavailable, probe_bad)
     observed = bool(
         feed.fetched_once
         or last_fetch
@@ -333,6 +370,8 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
 
     if (feed.errors_since_good or 0) > 0 or feed.has_feed_exception or route_unavailable or probe_bad:
         status = "error"
+    elif latest_outcome in ("request_failed", "parse_failed", "ingest_failed", "partial", "lease_lost"):
+        status = "error"
     elif not observed:
         status = "unknown"
         reasons.append("no_observation")
@@ -360,6 +399,10 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         attempt_values.append(_as_aware(current_probe.get("tested_at")))
     attempt_values = [v for v in attempt_values if v is not None]
     last_attempt = max(attempt_values) if attempt_values else None
+    # New contract: last_attempt_at is only a real fetch attempt.  Parser cache
+    # timestamps and probes are deliberately kept in their own fields.
+    last_attempt_at = state_attempt or (_iso(last_fetch) if fetch_ok or (feed.errors_since_good or 0) or feed.has_feed_exception else None)
+    last_attempt_source = state.get("last_attempt_source") or ("unknown" if last_attempt_at else "")
     if (feed.errors_since_good or 0) > 0 or feed.has_feed_exception:
         current_result = "fetch_error"
     elif route_unavailable:
@@ -398,9 +441,30 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "stale": bool(last_story and last_story < quiet_after),
         "status": status,
         "reasons": reasons,
-        "last_success": _iso(success_at),
-        "last_success_source": success_source,
+        # Legacy fields stay for older clients/tests; new clients use the
+        # explicit contract below and never treat a probe as a fetch success.
+        "last_success": _iso(last_checked_ok) if last_checked_ok else (_iso(success_at) if success_source == "fetch" else None),
+        "last_success_source": "fetch" if last_checked_ok else success_source,
         "last_attempt": _iso(last_attempt),
+        "last_attempt_at": _iso(last_attempt_at),
+        "last_attempt_source": last_attempt_source,
+        "last_checked_ok": _iso(last_checked_ok),
+        "last_content_ingest_success": _iso(last_content_ingest_success),
+        "last_new_article_at": _iso(last_new_article_at),
+        "last_new_article_count": int(state.get("last_new_article_count") or 0),
+        "last_probe_at": _iso(current_probe.get("tested_at")) if current_probe else None,
+        "last_probe_result": probe_state if current_probe else None,
+        "latest_outcome": latest_outcome,
+        "latest_stage": latest_stage,
+        "latest_reason": latest_reason,
+        "latest_new": int(state.get("latest_new") or 0),
+        "latest_updated": int(state.get("latest_updated") or 0),
+        "latest_same": int(state.get("latest_same") or 0),
+        "latest_error": int(state.get("latest_error") or 0),
+        "latest_lease_lost": bool(state.get("latest_lease_lost")),
+        "latest_http_status": state.get("last_http_status"),
+        "next_action": next_action,
+        "health_state_source": health_state_source,
         "current_result": current_result,
         "route": {
             "mode": route.get("mode"),

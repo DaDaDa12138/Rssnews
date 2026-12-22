@@ -75,6 +75,10 @@ def record_parse_attempt(feed_id, result, duration_ms=None, raw_bytes=None):
         _record_v2_parse(feed_id, result, duration_ms=duration_ms, raw_bytes=raw_bytes)
     except Exception:
         pass
+    try:
+        _record_v3_parse_terminal(feed_id, result, duration_ms=duration_ms, raw_bytes=raw_bytes)
+    except Exception:
+        pass
 
 
 def read_days(since=None, until=None):
@@ -119,7 +123,7 @@ def summarize(since=None, until=None):
     }
 
 
-def record_refresh_attempt(feed_id, outcome, forced=False):
+def record_refresh_attempt(feed_id, outcome, forced=False, source=None, status_code=None, has_body=None):
     if not feed_id:
         return
     try:
@@ -141,12 +145,16 @@ def record_refresh_attempt(feed_id, outcome, forced=False):
     except Exception:
         pass
     try:
-        _record_v2_refresh(feed_id, outcome, forced=forced)
+        _record_v2_refresh(feed_id, outcome, forced=forced, source=source, status_code=status_code, has_body=has_body)
+    except Exception:
+        pass
+    try:
+        _record_v3_refresh_terminal(feed_id, outcome, source=source, status_code=status_code, has_body=has_body, forced=forced)
     except Exception:
         pass
 
 
-def record_ingest_attempt(feed_id, result, ok):
+def record_ingest_attempt(feed_id, result, ok, lease_lost=False, diag_stored=True, skip_reason=None):
     if not feed_id:
         return
     try:
@@ -170,7 +178,11 @@ def record_ingest_attempt(feed_id, result, ok):
     except Exception:
         pass
     try:
-        _record_v2_ingest(feed_id, result, ok, diag_stored=True)
+        _record_v2_ingest(feed_id, result, ok, diag_stored=diag_stored)
+    except Exception:
+        pass
+    try:
+        _record_v3_consumer(feed_id, result, ok, lease_lost=lease_lost, diag_stored=diag_stored, skip_reason=skip_reason)
     except Exception:
         pass
 
@@ -241,11 +253,15 @@ def _v2_cohort(result, raw_bytes, source):
     return "cohort:%s:%s:%s:%s:%s:%s:%s:%s" % (source, mode, used, fmt, size, entries, runtime, binary)
 
 
-def record_parse_started(feed_id, source="unknown", raw_bytes=None):
+def record_parse_started(feed_id, source="unknown", raw_bytes=None, attempt_id=None, refresh_id=None):
     if not feed_id:
         return
     try:
         _record_v2_parse(feed_id, {"source": source}, raw_bytes=raw_bytes, phase="started")
+    except Exception:
+        pass
+    try:
+        _record_v3_parse_started(feed_id, source=source, raw_bytes=raw_bytes, attempt_id=attempt_id, refresh_id=refresh_id)
     except Exception:
         pass
 
@@ -277,10 +293,10 @@ def _record_v2_parse(feed_id, result, duration_ms=None, raw_bytes=None, phase="c
         if phase != "started":
             if result.get("mismatches"):
                 fields["mismatch:mismatch"] = 1
+            elif result.get("compared") is True and result.get("rust_attempted") is True and result.get("rust_ok") is True:
+                fields["mismatch:matched"] = 1
             elif result.get("compared") is False:
                 fields["mismatch:not_compared"] = 1
-            elif result.get("rust_attempted"):
-                fields["mismatch:matched"] = 1
             else:
                 fields["mismatch:unavailable"] = 1
             if isinstance(raw_bytes, int):
@@ -450,3 +466,483 @@ def summarize_v2(since=None, until=None, source=None, runtime=None, cohort=None)
         "source_filter": source, "runtime_filter": runtime, "cohort_filter": cohort,
         "unique_sources": _unique_sources_v2(since, until),
     }
+
+
+# R45 v3: hourly buckets with exact window semantics, strict enums, atomic
+# capacity/drop accounting, opaque source sets and per-stage denominators.
+KEY_PREFIX_V3 = "rss_feeds:parser_telemetry:v3:h:"
+SOURCES_PREFIX_V3 = "rss_feeds:parser_telemetry:v3:sources:"
+COLLECTOR_START_KEY_V3 = "rss_feeds:parser_telemetry:v3:collector_start"
+TTL_SECONDS_V3 = 8 * 24 * 3600
+FIELD_CAP_V3 = 512
+SOURCE_SET_CAP_V3 = 4096
+MAX_WINDOW_HOURS_V3 = 168
+V3_SCHEMA = "newsblur.feed_parser_telemetry.v3"
+V3_COLLECTOR_VERSION = "3.0"
+
+SOURCES_V3 = ("scheduled", "forced", "probe", "replay", "unknown")
+MODES_V3 = ("python", "shadow", "rust_canary", "rust_first", "rust_only", "probe", "unknown")
+USED_V3 = ("python", "rust", "rust_first", "rust_only", "probe", "unknown")
+FORMATS_V3 = ("rss", "atom", "rdf", "json", "xml", "unknown")
+STAGES_V3 = (
+    "refresh_started", "refresh_304", "refresh_no_body", "refresh_completed", "refresh_error",
+    "parse_started", "parse_completed", "parse_error",
+    "compare_matched", "compare_mismatch", "compare_not_compared", "compare_unavailable",
+    "consumer_attempted", "consumer_committed", "consumer_no_change", "consumer_failed",
+    "consumer_lease_lost", "consumer_skipped",
+)
+
+_V3_ADD_LUA = """
+local key = KEYS[1]
+local setkey = KEYS[2]
+local ttl = tonumber(ARGV[1])
+local cap = tonumber(ARGV[2])
+local member = ARGV[3]
+local setcap = tonumber(ARGV[4])
+local i = 5
+while i <= #ARGV do
+  local field = ARGV[i]
+  local amount = tonumber(ARGV[i + 1])
+  i = i + 2
+  if amount then
+    if redis.call('HEXISTS', key, field) == 1 or redis.call('HLEN', key) < cap then
+      redis.call('HINCRBY', key, field, amount)
+    else
+      redis.call('HINCRBY', key, 'drop:fields', amount)
+    end
+  end
+end
+if member ~= '' then
+  if redis.call('SISMEMBER', setkey, member) == 0 and redis.call('SCARD', setkey) >= setcap then
+    redis.call('HINCRBY', key, 'drop:source_ids', 1)
+  else
+    redis.call('SADD', setkey, member)
+    redis.call('EXPIRE', setkey, ttl)
+  end
+end
+redis.call('EXPIRE', key, ttl)
+return 1
+"""
+
+
+def _v3_now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _v3_hour(now=None):
+    now = now or _v3_now()
+    return now.replace(minute=0, second=0, microsecond=0)
+
+
+def hour_key_v3(hour):
+    if isinstance(hour, str):
+        hour = datetime.datetime.fromisoformat(hour.replace("Z", "+00:00"))
+    if hour.tzinfo is None:
+        hour = hour.replace(tzinfo=datetime.timezone.utc)
+    hour = hour.astimezone(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    return KEY_PREFIX_V3 + hour.strftime("%Y%m%d%H")
+
+
+def sources_key_v3(hour, stage, source, runtime="unknown", binary="unknown"):
+    return "%s%s:%s:%s:%s:%s" % (
+        SOURCES_PREFIX_V3, hour_key_v3(hour).rsplit(":", 1)[-1],
+        stage, source, runtime, binary,
+    )
+
+
+def _v3_enum(value, allowed, default="unknown"):
+    text = str(value or "").strip().lower()
+    return text if text in allowed else default
+
+
+def _v3_source(value):
+    text = str(value or "").strip().lower()
+    if text == "refresh":
+        return "scheduled"
+    if text in ("forced", "force", "user"):
+        return "forced"
+    if text in SOURCES_V3:
+        return text
+    return "unknown"
+
+
+def _v3_runtime(result):
+    value = str((result or {}).get("runtime_commit") or "").strip().lower()
+    return value[:12] if len(value) >= 7 and all(c in "0123456789abcdef" for c in value) else "unknown"
+
+
+def _v3_binary(result):
+    value = str((result or {}).get("binary_sha256") or "").strip().lower()
+    return value[:12] if len(value) >= 12 and all(c in "0123456789abcdef" for c in value) else "unknown"
+
+
+def _v3_bucket(value, edges):
+    return _bucket(value, edges) if isinstance(value, int) and value >= 0 else "unknown"
+
+
+def _v3_latency(value):
+    if isinstance(value, (int, float)) and value >= 0 and value == value:
+        return _v3_bucket(int(value), (5, 20, 100, 500, 2000))
+    return "unknown"
+
+
+def _v3_field(stage, source, mode, used, fmt, size, entries, runtime, binary, latency):
+    return "e:%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % (
+        stage, source, mode, used, fmt, size, entries, runtime, binary, latency,
+    )
+
+
+def _v3_dims(result, raw_bytes=None):
+    return {
+        "source": _v3_source(result.get("refresh_source") or result.get("source")),
+        "mode": _v3_enum(result.get("mode"), MODES_V3),
+        "used": _v3_enum(result.get("used"), USED_V3),
+        "fmt": _v3_enum(result.get("format"), FORMATS_V3),
+        "size": _v3_bucket(raw_bytes, (2048, 16384, 65536, 262144, 1048576, 4194304)),
+        "entries": _v3_bucket(result.get("entries"), (1, 10, 50, 200, 1000)),
+        "runtime": _v3_runtime(result),
+        "binary": _v3_binary(result),
+    }
+
+
+def _v3_member(feed_id):
+    import hashlib
+
+    return hashlib.sha256(("%s:%s" % (V3_COLLECTOR_VERSION, feed_id)).encode("utf-8")).hexdigest()[:24]
+
+
+def _v3_write(feed_id, hour, fields, dims, stage, drop_source=False):
+    if not feed_id or not fields:
+        return False
+    try:
+        client = _v2_client()
+        if client is None:
+            return False
+        if not fields.get("collector_started"):
+            try:
+                client.set(COLLECTOR_START_KEY_V3, _v3_now().strftime("%Y-%m-%dT%H:%M:%SZ"), nx=True)
+            except Exception:
+                pass
+        key = hour_key_v3(hour)
+        setkey = sources_key_v3(hour, stage, dims["source"], dims["runtime"], dims["binary"])
+        member = _v3_member(feed_id) if (feed_id and not drop_source) else ""
+        args = [TTL_SECONDS_V3, FIELD_CAP_V3, member, SOURCE_SET_CAP_V3]
+        for field, amount in fields.items():
+            if amount:
+                args.extend([field, int(amount)])
+        client.eval(_V3_ADD_LUA, 2, key, setkey, *args)
+        return True
+    except Exception:
+        return False
+
+
+def _v3_add_stage(feed_id, stage, result, raw_bytes=None, duration_ms=None, phase=None, latency=None, extra_fields=None):
+    dims = _v3_dims(result, raw_bytes)
+    fields = {}
+    if phase:
+        fields.update(phase)
+    if extra_fields:
+        fields.update(extra_fields)
+    if stage:
+        latency_label = latency if latency is not None else _v3_latency(duration_ms)
+        fields[_v3_field(stage, dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                         dims["size"], dims["entries"], dims["runtime"], dims["binary"], latency_label)] = 1
+    return _v3_write(feed_id, _v3_hour(), fields, dims, stage or "unknown")
+
+
+def record_v3_refresh_started(feed_id, source="unknown", refresh_id=None):
+    if not feed_id:
+        return False
+    dims = {"source": _v3_source(source), "mode": "unknown", "used": "unknown", "fmt": "unknown",
+            "size": "unknown", "entries": "unknown", "runtime": "unknown", "binary": "unknown"}
+    return _v3_write(feed_id, _v3_hour(), {
+        _v3_field("refresh_started", dims["source"], "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown"): 1,
+    }, dims, "refresh_started")
+
+
+def _record_v3_parse_started(feed_id, source="unknown", raw_bytes=None, attempt_id=None, refresh_id=None):
+    if not feed_id:
+        return False
+    result = {"source": source, "refresh_source": source, "mode": "unknown", "used": "unknown",
+              "entries": None, "runtime_commit": None, "binary_sha256": None}
+    dims = _v3_dims(result, raw_bytes)
+    return _v3_write(feed_id, _v3_hour(), {
+        _v3_field("parse_started", dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                  dims["size"], dims["entries"], dims["runtime"], dims["binary"], "unknown"): 1,
+    }, dims, "parse_started")
+
+
+def _record_v3_parse_terminal(feed_id, result, duration_ms=None, raw_bytes=None):
+    if not feed_id:
+        return False
+    result = result if isinstance(result, dict) else {}
+    dims = _v3_dims(result, raw_bytes)
+    latency = _v3_latency(duration_ms)
+    stage = "parse_error" if result.get("error") else "parse_completed"
+    fields = {
+        _v3_field(stage, dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                  dims["size"], dims["entries"], dims["runtime"], dims["binary"], latency): 1,
+    }
+    if result.get("mismatches"):
+        compare = "compare_mismatch"
+    elif result.get("compared") is True and result.get("rust_attempted") is True and result.get("rust_ok") is True:
+        compare = "compare_matched"
+    elif result.get("compared") is False:
+        compare = "compare_not_compared"
+    else:
+        compare = "compare_unavailable"
+    compare_fields = {
+        _v3_field(compare, dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                  dims["size"], dims["entries"], dims["runtime"], dims["binary"], latency): 1,
+    }
+    _v3_write(feed_id, _v3_hour(), fields, dims, stage)
+    return _v3_write(feed_id, _v3_hour(), compare_fields, dims, compare)
+
+
+def _record_v3_refresh_terminal(feed_id, outcome, source=None, status_code=None, has_body=None, forced=False):
+    if not feed_id:
+        return False
+    source_label = _v3_source(source or ("forced" if forced else "scheduled"))
+    outcome_label = str(outcome or "unknown").strip().lower()
+    if outcome_label in ("not_modified", "304"):
+        stage = "refresh_304"
+    elif outcome_label in ("no_body", "empty", "no_feed"):
+        stage = "refresh_no_body"
+    elif outcome_label in ("completed", "ok"):
+        stage = "refresh_completed"
+    else:
+        stage = "refresh_error"
+    dims = {"source": source_label, "mode": "unknown", "used": "unknown", "fmt": "unknown",
+            "size": "unknown", "entries": "unknown", "runtime": "unknown", "binary": "unknown"}
+    fields = {_v3_field(stage, source_label, "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown"): 1}
+    if isinstance(status_code, int):
+        fields["http:" + _v3_bucket(status_code, (200, 300, 400, 500)) + ":" + source_label] = 1
+    if has_body is False:
+        fields["body:empty:" + source_label] = 1
+    elif has_body is True:
+        fields["body:present:" + source_label] = 1
+    return _v3_write(feed_id, _v3_hour(), fields, dims, stage)
+
+
+def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None, skip_reason=None):
+    if not feed_id:
+        return False
+    result = result if isinstance(result, dict) else {}
+    dims = _v3_dims(result)
+    if lease_lost:
+        stage = "consumer_lease_lost"
+    elif ok and diag_stored:
+        stage = "consumer_committed"
+    elif ok:
+        stage = "consumer_no_change"
+    elif diag_stored:
+        stage = "consumer_failed"
+    else:
+        stage = "consumer_skipped"
+    fields = {
+        _v3_field(stage, dims["source"], dims["mode"], dims["used"], dims["fmt"],
+                  dims["size"], dims["entries"], dims["runtime"], dims["binary"], "unknown"): 1,
+    }
+    if skip_reason:
+        fields["consumer_skip:" + _v3_enum(skip_reason, ("diag_not_stored", "late", "duplicate", "probe", "no_authority", "no_lock", "missing_attempt", "attempt_mismatch", "error", "unknown"))] = 1
+    return _v3_write(feed_id, _v3_hour(), fields, dims, stage)
+
+
+def _v3_parse_field(field):
+    parts = field.split("|")
+    if len(parts) != 10 or not parts[0].startswith("e:"):
+        return None
+    stage = parts[0][2:]
+    if stage not in STAGES_V3:
+        return None
+    return {
+        "stage": stage, "source": parts[1], "mode": parts[2], "used": parts[3],
+        "format": parts[4], "size": parts[5], "entries": parts[6],
+        "runtime": parts[7], "binary": parts[8], "latency": parts[9],
+    }
+
+
+def _v3_window(since=None, until=None, hours=24, as_of=None):
+    now = as_of or _v3_now()
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    now = now.astimezone(datetime.timezone.utc)
+    if since or until:
+        if hours is not None and hours != 24:
+            raise ValueError("hours cannot be combined with since/until")
+        if not since or not until:
+            raise ValueError("since and until are required together")
+        start = datetime.datetime.fromisoformat(str(since).replace("Z", "+00:00"))
+        end = datetime.datetime.fromisoformat(str(until).replace("Z", "+00:00"))
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=datetime.timezone.utc)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=datetime.timezone.utc)
+        start = start.astimezone(datetime.timezone.utc)
+        end = end.astimezone(datetime.timezone.utc)
+        if end <= start:
+            raise ValueError("until must be after since")
+        if end - start > datetime.timedelta(hours=MAX_WINDOW_HOURS_V3):
+            raise ValueError("window exceeds 168 hours")
+        requested = {"since": start.isoformat(), "until": end.isoformat()}
+    else:
+        hours = max(1, min(MAX_WINDOW_HOURS_V3, int(hours or 24)))
+        end = now
+        start = end - datetime.timedelta(hours=hours)
+        requested = {"hours": hours}
+    first = start.replace(minute=0, second=0, microsecond=0)
+    last = (end - datetime.timedelta(microseconds=1)).replace(minute=0, second=0, microsecond=0)
+    return {
+        "start": start, "end": end, "first": first, "last": last,
+        "requested": requested, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, binary=None,
+                 cohort=None, stage=None, limit=50, as_of=None):
+    try:
+        window = _v3_window(since, until, hours=hours, as_of=as_of)
+    except Exception as exc:
+        return {"schema": V3_SCHEMA, "collector_version": V3_COLLECTOR_VERSION, "error": str(exc), "no_data": True}
+    source_f = _v3_source(source) if source else None
+    runtime_f = str(runtime or "").strip().lower()[:12] if runtime else None
+    binary_f = str(binary or "").strip().lower()[:12] if binary else None
+    client = _v2_client()
+    buckets = {}
+    if client is not None:
+        hour = window["first"]
+        while hour <= window["last"]:
+            try:
+                raw = client.hgetall(hour_key_v3(hour))
+            except Exception:
+                raw = {}
+            if raw:
+                parsed = {}
+                for k, v in raw.items():
+                    key = k.decode() if isinstance(k, bytes) else str(k)
+                    try:
+                        parsed[key] = int(v)
+                    except Exception:
+                        continue
+                if parsed:
+                    buckets[hour] = parsed
+            hour += datetime.timedelta(hours=1)
+    totals = {}
+    cohorts = {}
+    latency_dist = {}
+    by_source = {}
+    by_used = {}
+    by_mode = {}
+    by_format = {}
+    by_runtime = {}
+    by_binary = {}
+    by_size = {}
+    by_entries = {}
+    stages_seen = set()
+    stage_specs = {}
+    for hour in sorted(buckets):
+        for key, count in buckets[hour].items():
+            if not key.startswith("e:"):
+                if key.startswith("drop:") or key.startswith("consumer_skip:"):
+                    totals[key] = totals.get(key, 0) + count
+                continue
+            parsed = _v3_parse_field(key)
+            if not parsed:
+                continue
+            if source_f and parsed["source"] != source_f:
+                continue
+            if runtime_f and parsed["runtime"] != runtime_f:
+                continue
+            if binary_f and parsed["binary"] != binary_f:
+                continue
+            if stage and parsed["stage"] != stage:
+                continue
+            if cohort and not _v3_cohort_key(parsed).startswith(cohort):
+                continue
+            st = parsed["stage"]
+            stages_seen.add(st)
+            stage_specs.setdefault(st, set()).add((hour, parsed["source"], parsed["runtime"], parsed["binary"]))
+            totals[st] = totals.get(st, 0) + count
+            for bucket, dim in ((by_source, "source"), (by_used, "used"), (by_mode, "mode"),
+                                (by_format, "format"), (by_runtime, "runtime"), (by_binary, "binary"),
+                                (by_size, "size"), (by_entries, "entries")):
+                label = parsed[dim]
+                bucket[label] = bucket.get(label, 0) + count
+            latency_dist[parsed["latency"]] = latency_dist.get(parsed["latency"], 0) + count
+            ckey = _v3_cohort_key(parsed)
+            entry = cohorts.setdefault(ckey, {"key": ckey, "count": 0, "stages": {}})
+            entry["count"] += count
+            entry["stages"][st] = entry["stages"].get(st, 0) + count
+    for key, value in totals.items():
+        if key.startswith("e:"):
+            continue
+    selected = []
+    for key, entry in sorted(cohorts.items(), key=lambda item: (-item[1]["count"], item[0]))[:max(1, min(500, int(limit or 50)))]:
+        parts = key.split("|")
+        selected.append({
+            "key": key, "source": parts[0], "mode": parts[1], "used": parts[2], "format": parts[3],
+            "size": parts[4], "entries": parts[5], "runtime": parts[6], "binary": parts[7],
+            "count": entry["count"], "stages": dict(sorted(entry["stages"].items())),
+        })
+    unique_sources = {}
+    if client is not None:
+        for st in sorted(stages_seen):
+            seen = set()
+            for hour, src, rt, bn in stage_specs.get(st, ()):
+                try:
+                    raw = client.smembers(sources_key_v3(hour, st, src, rt, bn))
+                    seen.update(raw or [])
+                except Exception:
+                    pass
+            unique_sources[st] = len(seen)
+    observed_hours = len(buckets)
+    total_hours = int((window["last"] - window["first"]).total_seconds() // 3600) + 1
+    missing = []
+    hour = window["first"]
+    while hour <= window["last"]:
+        if hour not in buckets:
+            missing.append(hour.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        hour += datetime.timedelta(hours=1)
+    collector_start = None
+    if client is not None:
+        try:
+            value = client.get(COLLECTOR_START_KEY_V3)
+            collector_start = value.decode() if isinstance(value, bytes) else value
+        except Exception:
+            pass
+    return {
+        "schema": V3_SCHEMA,
+        "collector_version": V3_COLLECTOR_VERSION,
+        "window_start": window["start"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "window_end": window["end"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "effective_start": window["first"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "effective_end": (window["last"] + datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "boundary_error_seconds": 3600,
+        "requested": window["requested"],
+        "as_of": window["as_of"],
+        "collector_start": collector_start,
+        "hours_requested": int((window["end"] - window["start"]).total_seconds() // 3600),
+        "observed_hours": observed_hours,
+        "missing_hours": missing,
+        "completeness": {
+            "complete": not missing,
+            "observed_hours": observed_hours,
+            "total_hours": total_hours,
+            "missing_hours": len(missing),
+            "drop_fields": int(totals.get("drop:fields", 0)),
+            "drop_source_ids": int(totals.get("drop:source_ids", 0)),
+        },
+        "filters": {"source": source_f, "runtime": runtime_f, "binary": binary_f, "cohort": cohort, "stage": stage},
+        "totals": dict(sorted(totals.items())),
+        "by_source": by_source, "by_used": by_used, "by_mode": by_mode, "by_format": by_format,
+        "by_runtime": by_runtime, "by_binary": by_binary, "by_size": by_size, "by_entries": by_entries,
+        "latency": latency_dist,
+        "cohorts": selected, "cohort_count": len(cohorts), "cohort_omitted": max(0, len(cohorts) - len(selected)),
+        "unique_sources": unique_sources,
+        "no_data": not bool(totals),
+    }
+
+
+def _v3_cohort_key(parsed):
+    return "|".join((parsed["source"], parsed["mode"], parsed["used"], parsed["format"],
+                     parsed["size"], parsed["entries"], parsed["runtime"], parsed["binary"]))

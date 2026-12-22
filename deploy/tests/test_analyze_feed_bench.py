@@ -119,3 +119,70 @@ class AnalyzerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnalyzerStrictTests(AnalyzerTests):
+    def _mutate(self, mutate):
+        rows = json.loads(self.bench.read_text())["rows"]
+        mutate(rows)
+        self.bench.write_text(json.dumps({"rows": rows}))
+
+    def assert_rejected(self, needle):
+        proc = subprocess.run(
+            ["python3", str(ANALYZER), "--bench", str(self.bench), "--profile", str(self.profile),
+             "--corpus-dir", str(self.corpus), "--out", str(self.root / "out.json")],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(needle, proc.stderr)
+
+    def test_iterations_must_match_sample_length(self):
+        def mutate(rows):
+            for row in rows:
+                if row["corpus"] == "a.xml" and row["mode"] == "rust_only":
+                    row["iterations"] = 1
+        self._mutate(mutate)
+        self.assert_rejected("wall_samples length must equal iterations")
+
+    def test_negative_cpu_is_rejected(self):
+        def mutate(rows):
+            for row in rows:
+                if row["corpus"] == "a.xml" and row["mode"] == "rust_only":
+                    row["total_cpu_ms_per_parse"] = -1
+        self._mutate(mutate)
+        self.assert_rejected("must be finite and >= 0")
+
+    def test_error_count_mismatch_is_rejected(self):
+        def mutate(rows):
+            for row in rows:
+                if row["corpus"] == "a.xml" and row["mode"] == "rust_only":
+                    row["error_count"] = 7
+        self._mutate(mutate)
+        self.assert_rejected("error_count does not match errors length")
+
+    def test_profile_bucket_sum_mismatch_is_rejected(self):
+        self.profile.write_text(json.dumps({"active_refresh_sources": 10, "buckets": {"2-16KiB": 9}}))
+        self.assert_rejected("profile bucket sum")
+
+    def test_missing_baseline_mode_is_rejected(self):
+        rows = json.loads(self.bench.read_text())["rows"]
+        rows = [row for row in rows if not (row["corpus"] == "a.xml" and row["mode"] == "python")]
+        self.bench.write_text(json.dumps({"rows": rows}))
+        self.assert_rejected("missing python rows")
+
+    def test_stale_profile_is_not_production_ready(self):
+        self.profile.write_text(json.dumps({
+            "active_refresh_sources": 10, "buckets": {"2-16KiB": 10},
+            "generated_at": "2020-01-01T00:00:00Z", "schema": "newsblur.feed_workload_profile.v1",
+        }))
+        data = self.run_analyzer()
+        self.assertTrue(data["inputs"]["profile_stale"])
+        self.assertFalse(data["production_prerequisites_met"])
+
+    def test_corpus_hash_row_binding_rejects_changed_bytes(self):
+        def mutate(rows):
+            for row in rows:
+                if row["corpus"] == "a.xml" and row["mode"] == "raw":
+                    row["input_sha256"] = "0" * 64
+        self._mutate(mutate)
+        self.assert_rejected("input_sha256 does not match corpus")

@@ -236,6 +236,40 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         }
     },
 
+    outcome_label: function (row) {
+        var code = row.latest_outcome || 'unknown';
+        switch (code) {
+            case 'new_articles':
+                return interpolate(gettext('New articles: %(count)s'), { count: row.latest_new || 0 }, true);
+            case 'updated_articles':
+                return interpolate(gettext('Updated articles: %(count)s'), { count: row.latest_updated || 0 }, true);
+            case 'no_new_articles': return gettext('No new articles');
+            case 'not_modified': return gettext('Not modified (304)');
+            case 'request_failed': return gettext('Request failed');
+            case 'parse_failed': return gettext('Parse failed');
+            case 'ingest_failed': return gettext('Ingest failed');
+            case 'partial': return gettext('Partially ingested');
+            case 'lease_lost': return gettext('Lease lost; partial ingest');
+            case 'unknown': return gettext('Not observed');
+            default: return gettext('Unknown');
+        }
+    },
+
+    next_action_label: function (code) {
+        if (code === 'retry') return gettext('You can retry the refresh');
+        if (code === 'route_settings') return gettext('Check the saved network route');
+        if (code === 'none') return gettext('No action needed');
+        return gettext('Wait for the next refresh');
+    },
+
+    attempt_source_label: function (code) {
+        if (code === 'forced') return gettext('forced');
+        if (code === 'scheduled') return gettext('scheduled');
+        if (code === 'probe') return gettext('probe');
+        if (code === 'replay') return gettext('replay');
+        return gettext('unknown');
+    },
+
     status_label: function (status) {
         if (status === 'error') return gettext('Needs attention');
         if (status === 'quiet') return gettext('Quiet');
@@ -471,16 +505,21 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             if (parser_quick) {
                 $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
             }
-            var success_label = row.last_success_source === 'probe'
-                ? gettext('Last successful route test: ')
-                : gettext('Last successful fetch: ');
+            var attempt_at = row.last_attempt_at || row.last_attempt;
+            var checked_ok = row.last_checked_ok || row.last_success;
             var lifecycle = gettext('Last attempt: ') +
-                self.format_time(row.last_attempt) +
-                ' · ' + success_label +
-                self.format_time(row.last_success) +
+                self.format_time(attempt_at) +
+                (row.last_attempt_source ? ' (' + self.attempt_source_label(row.last_attempt_source) + ')' : '') +
+                ' · ' + gettext('Last successful update/check: ') +
+                self.format_time(checked_ok) +
                 ' · ' + gettext('Current result: ') +
-                self.current_result_label(row.current_result);
+                self.outcome_label(row);
             $row.append($('<div class="NB-feed-health-lifecycle">').text(lifecycle));
+            var ingest_at = row.last_content_ingest_success
+                ? gettext('Last content ingest: ') + self.format_time(row.last_content_ingest_success)
+                : gettext('Last content ingest: not observed');
+            var outcome_line = ingest_at + ' · ' + gettext('Next: ') + self.next_action_label(row.next_action);
+            $row.append($('<div class="NB-feed-health-outcome">').text(outcome_line));
 
             var $test_row = $('<div class="NB-feed-health-probe-row">');
             $test_row.append($('<button type="button" class="NB-feed-health-refresh">')

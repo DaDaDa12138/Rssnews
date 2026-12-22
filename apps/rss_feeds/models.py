@@ -2265,6 +2265,11 @@ class Feed(models.Model):
             "requesting_user_id": kwargs.get("requesting_user_id", None),
             "archive_page": kwargs.get("archive_page", None),
             "max_stories": kwargs.get("max_stories"),
+            # A caller that explicitly asks for force is a user/health refresh;
+            # ordinary scheduled updates keep the scheduled source.  The worker
+            # may randomly set options["force"], so this is captured before it.
+            "health_source": kwargs.get("health_source") or ("forced" if kwargs.get("force") else "scheduled"),
+            "refresh_id": kwargs.get("refresh_id") or __import__("uuid").uuid4().hex[:16],
         }
 
         if getattr(settings, "TEST_DEBUG", False) and "NEWSBLUR_DIR" in self.feed_address:
@@ -2305,6 +2310,11 @@ class Feed(models.Model):
                 feed.fetched_once = True
                 feed.save(update_fields=["fetched_once"])
         else:
+            try:
+                from apps.rss_feeds.parser_telemetry import record_v3_refresh_started
+                record_v3_refresh_started(original_feed_id, source=options.get("health_source"), refresh_id=options.get("refresh_id"))
+            except Exception:
+                pass
             disp = feed_fetcher.Dispatcher(options, 1)
             disp.add_jobs([[self.pk]])
             try:
@@ -2312,13 +2322,13 @@ class Feed(models.Model):
             except Exception:
                 try:
                     from apps.rss_feeds.parser_telemetry import record_refresh_attempt
-                    record_refresh_attempt(original_feed_id, "error", bool(options.get("force")))
+                    record_refresh_attempt(original_feed_id, "error", bool(options.get("force")), source=options.get("health_source"))
                 except Exception:
                     pass
                 raise
             try:
                 from apps.rss_feeds.parser_telemetry import record_refresh_attempt
-                record_refresh_attempt(original_feed_id, "completed" if feed else "no_feed", bool(options.get("force")))
+                record_refresh_attempt(original_feed_id, "completed" if feed else "no_feed", bool(options.get("force")), source=options.get("health_source"))
             except Exception:
                 pass
 

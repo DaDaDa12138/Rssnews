@@ -11693,3 +11693,69 @@ msgstr "从未"
 
 msgid "stale"
 msgstr "已过期"
+
+msgid "Last successful update/check: "
+msgstr "最近成功更新/检查："
+
+msgid "Last content ingest: "
+msgstr "最近内容入库："
+
+msgid "Last content ingest: not observed"
+msgstr "最近内容入库：尚未观察"
+
+msgid "Next: "
+msgstr "下一步："
+
+msgid "New articles: %(count)s"
+msgstr "已新增 %(count)s 篇"
+
+msgid "Updated articles: %(count)s"
+msgstr "已更新 %(count)s 篇"
+
+msgid "No new articles"
+msgstr "本次无新文章"
+
+msgid "Not modified (304)"
+msgstr "未变更（304）"
+
+msgid "Request failed"
+msgstr "请求失败"
+
+msgid "Parse failed"
+msgstr "解析失败"
+
+msgid "Ingest failed"
+msgstr "入库失败"
+
+msgid "Partially ingested"
+msgstr "部分入库"
+
+msgid "Lease lost; partial ingest"
+msgstr "租约中断，部分入库"
+
+msgid "Not observed"
+msgstr "未观察"
+
+msgid "You can retry the refresh"
+msgstr "可重试刷新"
+
+msgid "Check the saved network route"
+msgstr "检查已保存的网络路由"
+
+msgid "No action needed"
+msgstr "无需操作"
+
+msgid "Wait for the next refresh"
+msgstr "等待下次刷新"
+
+msgid "forced"
+msgstr "手动"
+
+msgid "scheduled"
+msgstr "定时"
+
+msgid "probe"
+msgstr "探测"
+
+msgid "replay"
+msgstr "回放"

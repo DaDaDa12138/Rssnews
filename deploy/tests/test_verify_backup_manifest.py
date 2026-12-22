@@ -13,11 +13,12 @@ CORE = [
     "auth_user", "feeds", "stories", "reader_usersubscription",
     "starred_stories", "story_tags", "classifier_author",
     "reader_feedrule", "reader_storysummary", "django_migrations",
+    "reader_aiproviderattempt",
 ]
 DIGESTS = [
     "starred_digest", "subscription_digest", "story_digest",
     "stories_core_digest", "starred_core_digest", "read_state_digest",
-    "folders_digest",
+    "folders_digest", "user_digest", "ai_attempt_digest",
 ]
 
 

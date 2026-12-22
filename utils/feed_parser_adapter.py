@@ -268,6 +268,22 @@ def _runtime_identity():
     }
 
 
+def _format_label(python_result=None, rust_payload=None):
+    """Return the real container format, never a generic XML label."""
+    if isinstance(rust_payload, dict):
+        feed_type = str(rust_payload.get("feed_type") or "").strip().lower()
+        if feed_type in ("rss1", "rss2", "atom"):
+            return feed_type
+    version = str(getattr(python_result, "version", "") or "").strip().lower()
+    if version in ("rss1", "rss2", "atom"):
+        return version
+    if version.startswith("rss"):
+        return "rss2" if version in ("rss20", "rss2") else "rss1"
+    if version.startswith("atom"):
+        return "atom"
+    return "unknown"
+
+
 def _slot_dir():
     return Path(os.environ.get("RSSNEWS_FEED_PARSER_SLOT_DIR") or _RUST_SLOTS_DEFAULT)
 
@@ -1928,6 +1944,9 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
                 "effective_mode": mode,
                 "feed_id": feed_id_int,
                 "used": MODE_RUST_FIRST,
+                "requested_mode": mode,
+                "actual_parser": MODE_RUST_FIRST,
+                "format": _format_label(None, rust_payload),
                 "rust_attempted": True,
                 "rust_ok": True,
                 "fallback": False,
@@ -1962,6 +1981,9 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
         "effective_mode": MODE_PYTHON,
         "feed_id": feed_id_int,
         "used": MODE_PYTHON,
+        "requested_mode": mode,
+        "actual_parser": MODE_PYTHON,
+        "format": _format_label(python_result, None),
         "rust_attempted": False,
         "rust_ok": False,
         "fallback": False,
@@ -1996,6 +2018,7 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
         diagnostic["error"] = rust_first_error or "rust_first_failed"
         diagnostic["fallback"] = True
         diagnostic["used"] = MODE_PYTHON
+        diagnostic["actual_parser"] = MODE_PYTHON
         _record(feed_id, diagnostic)
         return python_result
     try:
@@ -2012,13 +2035,16 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
             _record(feed_id, diagnostic)
             return python_result
 
+        diagnostic["format"] = _format_label(python_result, rust_payload)
         mismatches = _compat_mismatches(python_result, rust_payload)
+        diagnostic["compared"] = True
         diagnostic["rust_ok"] = True
         diagnostic["mismatches"] = mismatches
         diagnostic["effective_mode"] = mode
 
         if mode == MODE_SHADOW:
             diagnostic["used"] = MODE_PYTHON
+            diagnostic["actual_parser"] = MODE_PYTHON
             _record(feed_id, diagnostic)
             return python_result
 
@@ -2040,6 +2066,7 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
         except Exception:
             pass
         diagnostic["used"] = MODE_CANARY
+        diagnostic["actual_parser"] = MODE_CANARY
         _record(feed_id, diagnostic)
         return canary
     except Exception:
@@ -2048,6 +2075,7 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown", 
         diagnostic["error"] = "adapter_error"
         diagnostic["fallback"] = True
         diagnostic["used"] = MODE_PYTHON
+        diagnostic["actual_parser"] = MODE_PYTHON
         try:
             _record(feed_id, diagnostic)
         except Exception:

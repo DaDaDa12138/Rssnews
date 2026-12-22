@@ -174,6 +174,29 @@ class R45HealthStateTests(TestCase):
         self.assertEqual(current["latest_outcome"], "new_articles")
         self.assertEqual(current["last_attempt_source"], "forced")
 
+    def test_duplicate_terminal_write_is_rejected(self):
+        attempt = feed_health_state.begin_attempt(self.feed, source="scheduled")
+        first = feed_health_state.record_outcome(
+            self.feed, FEED_OK, {"new": 2, "updated": 0, "same": 0, "error": 0},
+            source="scheduled", http_status=200, attempt=attempt)
+        second = feed_health_state.record_outcome(
+            self.feed, FEED_ERRPARSE, {}, source="scheduled", http_status=200, attempt=attempt)
+        self.assertIsNotNone(first)
+        self.assertIsNone(second)
+        state = feed_health_state.load_state(self.feed)
+        self.assertEqual(state["latest_outcome"], "new_articles")
+        self.assertEqual(state["latest_new"], 2)
+
+    def test_legacy_write_cannot_replace_in_flight_attempt(self):
+        attempt = feed_health_state.begin_attempt(self.feed, source="scheduled")
+        legacy = feed_health_state.record_outcome(
+            self.feed, FEED_ERRPARSE, {}, source="scheduled", http_status=200)
+        self.assertIsNotNone(legacy)
+        self.assertEqual(legacy["latest_outcome"], "refreshing")
+        state = feed_health_state.load_state(self.feed)
+        self.assertEqual(state["attempt_token"], attempt["token"])
+        self.assertEqual(state["latest_outcome"], "refreshing")
+
     def test_health_api_observation_state_distinguishes_history(self):
         from apps.reader.views.health import _row
         self._state(ret_feed=FEED_OK, ret_values={"new": 0, "updated": 0, "same": 1, "error": 0},
@@ -326,7 +349,7 @@ class R45TelemetryV3Tests(TestCase):
         self._record(509)
         self.telemetry.record_ingest_attempt(509, {
             "mode": "shadow", "used": "python", "source": "refresh",
-            "refresh_source": "scheduled", "entries": 3,
+            "refresh_source": "scheduled", "entries": 3, "new": 1,
             "runtime_commit": "abcdef0123456789", "binary_sha256": "f" * 64,
         }, True, diag_stored=True)
         data = self.telemetry.summarize_v3(hours=1)
@@ -334,6 +357,32 @@ class R45TelemetryV3Tests(TestCase):
         self.assertEqual(data["unique_sources"].get("parse_completed"), 1)
         self.assertEqual(data["unique_sources"].get("consumer_committed"), 1)
         self.assertEqual(data["unique_sources"].get("compare_not_compared"), 1)
+
+    def test_consumer_commit_does_not_depend_on_diagnostic_persistence(self):
+        self.telemetry.record_ingest_attempt(511, {
+            "mode": "rust_first", "used": "rust_first", "source": "refresh",
+            "refresh_source": "scheduled", "entries": 2, "new": 2,
+            "format": "rss2", "runtime_commit": "abcdef0123456789",
+            "binary_sha256": "f" * 64,
+            "db_readback": {"checked": 2, "found": 2},
+        }, True, diag_stored=False, skip_reason="diag_not_stored")
+        data = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(data["totals"].get("consumer_committed"), 1)
+        self.assertEqual(data["totals"].get("consumer_skip:diag_not_stored"), 1)
+        self.assertEqual(data["totals"].get("consumer_readback:ok"), 1)
+
+    def test_successful_rust_fallback_is_not_a_parse_error(self):
+        self.telemetry.record_parse_attempt(512, {
+            "mode": "rust_first", "used": "python", "error": "rust_first_candidate_failed",
+            "fallback": True, "compared": False, "rust_attempted": True,
+            "rust_ok": False, "format": "rss2", "source": "refresh",
+            "refresh_source": "scheduled", "entries": 1,
+            "runtime_commit": "abcdef0123456789", "binary_sha256": "f" * 64,
+        }, duration_ms=12, raw_bytes=2048)
+        data = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(data["totals"].get("parse_completed"), 1)
+        self.assertEqual(data["totals"].get("parse_fallback"), 1)
+        self.assertNotIn("parse_error", data["totals"])
 
     def test_latency_size_and_entries_buckets(self):
         self._record(510, raw_bytes=70000)

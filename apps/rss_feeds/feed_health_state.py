@@ -50,6 +50,9 @@ old.last_attempt_source = source
 old.latest_outcome = 'refreshing'
 old.latest_stage = 'request'
 old.latest_reason = ''
+if old.attempt_seq and seq <= tonumber(old.attempt_seq) then
+  seq = tonumber(old.attempt_seq) + 1
+end
 old.attempt_seq = seq
 redis.call('SET', key, cjson.encode(old), 'EX', ARGV[6])
 return cjson.encode(old)
@@ -72,6 +75,7 @@ local ok, old = pcall(cjson.decode, raw)
 if not ok or type(old) ~= 'table' then return {0, 'corrupt'} end
 if old.attempt_token ~= token then return {0, 'stale'} end
 if not same_binding(old.binding, binding) then return {0, 'route'} end
+if old.latest_outcome ~= 'refreshing' then return {0, 'consumed'} end
 local patch = cjson.decode(ARGV[3])
 for k, v in pairs(patch) do old[k] = v end
 redis.call('SET', key, cjson.encode(old), 'EX', ARGV[4])
@@ -189,6 +193,8 @@ def record_outcome(
         # let an explicitly older completion replace a newer observed start.
         existing = _raw_get(state_key(feed.pk))
         if isinstance(existing, dict) and existing.get("binding") == current_binding:
+            if existing.get("latest_outcome") == "refreshing":
+                return existing
             old_at = existing.get("last_attempt_at")
             if old_at:
                 try:

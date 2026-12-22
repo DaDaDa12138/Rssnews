@@ -11655,6 +11655,34 @@ body.NB-fulltext-selecting .NB-story-title.NB-story-title-grid { padding-left: 0
 }
 .NB-fulltext-select:disabled { cursor: not-allowed; opacity: .45; }
 
+/* R47: compact full-text state in the existing meta row. */
+.NB-story-fulltext-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    color: var(--nb-muted);
+    font-size: var(--nb-fs-1);
+    line-height: 1.2;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.NB-fulltext-state-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+.NB-fulltext-state-saved { color: var(--nb-accent); }
+.NB-fulltext-state-failed { color: var(--nb-danger); }
+.NB-fulltext-state-summary { color: var(--nb-muted); }
+body.NB-fulltext-selecting.NB-fulltext-filter-unprepared .NB-story-title[data-fulltext-state="saved"] { display: none; }
+.NB-fulltext-selection-bar .NB-fulltext-selection-filter[aria-pressed="true"] {
+    border-color: var(--nb-accent);
+    color: var(--nb-accent);
+}
+
 .NB-fulltext-selection-bar {
     position: fixed;
     left: 50%;

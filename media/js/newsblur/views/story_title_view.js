@@ -488,10 +488,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // dates, so mixed scripts keep their punctuation and truncate at the end of their own text
     // in both LTR and RTL interfaces (see media/css/reader/reader_rtl.css).
     template: _.template('\
-        <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
+        <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %>" data-fulltext-state="<%= story.fulltext_state().key %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; var fulltext_state = story.fulltext_state(); %>\
             <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
                 <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
             </label>\
@@ -524,6 +524,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                         <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
                     <% } %>\
+                    <span class="NB-story-fulltext-state NB-fulltext-state-<%= fulltext_state.key %>" title="<%= fulltext_state.title %>" aria-label="<%= fulltext_state.label %>"><span class="NB-fulltext-state-dot" aria-hidden="true"></span><%= fulltext_state.label %></span>\
                 </div>\
             </a>\
         </div>\
@@ -531,10 +532,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     '),
 
     list_template: _.template('\
-        <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
+        <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %>" data-fulltext-state="<%= story.fulltext_state().key %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; var fulltext_state = story.fulltext_state(); %>\
             <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
                 <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
             </label>\
@@ -566,6 +567,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (!feed) { %>\
                     <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                 <% } %>\
+                <span class="NB-story-fulltext-state NB-fulltext-state-<%= fulltext_state.key %>" title="<%= fulltext_state.title %>" aria-label="<%= fulltext_state.label %>"><span class="NB-fulltext-state-dot" aria-hidden="true"></span><%= fulltext_state.label %></span>\
             </div>\
         </div>\
         <div class="NB-story-detail"></div>\
@@ -578,10 +580,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // no picture in their content get no cover slot at all, so the card is sized by
     // its text instead of a forced empty frame.
     grid_template: _.template('\
-        <div class="NB-story-title NB-story-title-grid NB-grid-card<% if (!show_content_preview) { %> NB-story-title-hide-preview<% } %><% if (has_card_image) { %> NB-grid-card-has-media<% } else { %> NB-grid-card-no-media<% } %>">\
+        <div class="NB-story-title NB-story-title-grid NB-grid-card<% if (!show_content_preview) { %> NB-story-title-hide-preview<% } %><% if (has_card_image) { %> NB-grid-card-has-media<% } else { %> NB-grid-card-no-media<% } %>" data-fulltext-state="<%= story.fulltext_state().key %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; var fulltext_state = story.fulltext_state(); %>\
             <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
                 <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
             </label>\
@@ -612,6 +614,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <span class="NB-grid-card-meta">\
                     <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_relative_date() %></span>\
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span><% } %>\
+                    <span class="NB-story-fulltext-state NB-fulltext-state-<%= fulltext_state.key %>" title="<%= fulltext_state.title %>" aria-label="<%= fulltext_state.label %>"><span class="NB-fulltext-state-dot" aria-hidden="true"></span><%= fulltext_state.label %></span>\
                 </span>\
                 <div class="NB-grid-card-actions">\
                     <button type="button" class="NB-grid-card-action NB-grid-card-save" title="<%= gettext("Save story") %>" aria-label="<%= gettext("Save story") %>"><span class="NB-grid-card-icon NB-grid-card-icon-save" aria-hidden="true"></span></button>\
@@ -624,10 +627,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     '),
 
     magazine_template: _.template('\
-        <div class="NB-story-title NB-story-title-magazine <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>">\
+        <div class="NB-story-title NB-story-title-magazine <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" data-fulltext-state="<%= story.fulltext_state().key %>">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-<% var fulltext_cached = story.get("cached_fulltext") || {}; %>\
+<% var fulltext_cached = story.get("cached_fulltext") || {}; var fulltext_state = story.fulltext_state(); %>\
             <label class="NB-fulltext-select-wrap" title="<%= gettext(\'Select for full-text preparation\') %>">\
                 <input type="checkbox" class="NB-fulltext-select" value="<%- story.get("story_hash") %>" <% if (fulltext_cached.available) { %>disabled<% } %> aria-label="<%= gettext(\'Select for full-text preparation\') %>">\
             </label>\
@@ -658,6 +661,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <span class="story_date NB-hidden-fade" dir="auto"><%- story.formatted_short_date() %></span>\
                 <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                 <span class="NB-storytitles-author" dir="auto"><%- story.story_authors() %></span>\
+                <span class="NB-story-fulltext-state NB-fulltext-state-<%= fulltext_state.key %>" title="<%= fulltext_state.title %>" aria-label="<%= fulltext_state.label %>"><span class="NB-fulltext-state-dot" aria-hidden="true"></span><%= fulltext_state.label %></span>\
             </div>\
         </div>\
         <div class="NB-story-detail"></div>\

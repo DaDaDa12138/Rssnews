@@ -46,7 +46,22 @@ async function capture(name, width, height) {
     await page.waitForTimeout(350);
     const pathName = path.join(OUT, `${name}-${width}.png`);
     await page.screenshot({ path: pathName, fullPage: false });
-    return { width, height, path: pathName, doc_width: await page.evaluate(() => document.documentElement.scrollWidth) };
+    const fileHash = crypto.createHash('sha256').update(fs.readFileSync(pathName)).digest('hex');
+    const visible = await page.evaluate(() => {
+        const gridStory = document.querySelector('.NB-grid-reader-story');
+        let story = null;
+        if (gridStory && gridStory.offsetParent && NEWSBLUR.app.grid_reader) {
+            story = NEWSBLUR.app.grid_reader.story;
+        } else if (NEWSBLUR.reader.active_story) {
+            story = NEWSBLUR.reader.active_story;
+        }
+        return {
+            visible_story_hash: story ? story.get('story_hash') : null,
+            visible_story_title: story ? story.get('story_title') : null,
+            visible_layout: gridStory && gridStory.offsetParent ? 'grid' : (NEWSBLUR.reader.active_story ? 'normal' : 'list'),
+        };
+    });
+    return { width, height, path: pathName, file_sha256: fileHash, doc_width: await page.evaluate(() => document.documentElement.scrollWidth), ...visible };
 }
 
 try {
@@ -109,11 +124,14 @@ try {
             return Math.max(0, ...lengths) > 500;
         }, null, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(500);
+        await page.waitForFunction((h) => {
+            return NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get('story_hash') === h;
+        }, story.hash, { timeout: 15000 });
         const normalIdentity = await page.evaluate((h) => {
             const story = NEWSBLUR.assets.get_story(h);
-            const content = document.querySelector(`.NB-feed-story[data-nb-story-hash="${h}"] .NB-feed-story-content`) ||
-                Array.from(document.querySelectorAll('.NB-feed-story-content')).filter((el) => el.offsetParent !== null)[0] || null;
+            const content = document.querySelector(`.NB-feed-story[data-nb-story-hash="${h}"] .NB-feed-story-content`);
             const toolbar = document.querySelector('.NB-feed-story[data-nb-story-hash="' + h + '"] .NB-story-content-toolbar');
+            if (!content) throw new Error('active story content not found: ' + h);
             return {
                 story_hash: story && story.get('story_hash'),
                 story_guid: story && story.get('story_guid'),
@@ -127,7 +145,12 @@ try {
                 active_story: NEWSBLUR.reader.active_story ? NEWSBLUR.reader.active_story.get('story_hash') : null,
             };
         }, story.hash);
+        if (normalIdentity.active_story !== story.hash) {
+            throw new Error(`normal reader active story mismatch: ${normalIdentity.active_story} != ${story.hash}`);
+        }
         normalIdentity.content_sha256 = sha256(normalIdentity.content_text);
+        normalIdentity.content_normalized_sha256 = sha256(normalIdentity.content_text.replace(/\s+/g, ' ').trim());
+        normalIdentity.content_normalized_chars = normalIdentity.content_text.replace(/\s+/g, ' ').trim().length;
         delete normalIdentity.content_text;
         const normalShots = {};
         for (const width of [1440, 390]) {
@@ -191,6 +214,8 @@ try {
             };
         }, hash);
         identity.content_sha256 = sha256(identity.content_text);
+        identity.content_normalized_sha256 = sha256(identity.content_text.replace(/\s+/g, ' ').trim());
+        identity.content_normalized_chars = identity.content_text.replace(/\s+/g, ' ').trim().length;
         delete identity.content_text;
         const shots = {};
         for (const width of [1440, 390]) {

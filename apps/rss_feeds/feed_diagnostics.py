@@ -403,7 +403,7 @@ def store_parser_result(feed_id, result):
         return False
 
 
-def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None, refresh_id=None, refresh_source=None):
+def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None, refresh_id=None, refresh_source=None, db_readback=None):
     """Attach ingest outcome only to the exact parser attempt that produced it.
 
     A newer allocation fences a late ingest even when the older diagnostic is
@@ -415,6 +415,8 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
         try:
             from apps.rss_feeds.parser_telemetry import record_ingest_attempt
             payload = dict(result or {})
+            if db_readback:
+                payload["db_readback"] = db_readback
             if refresh_source:
                 payload["refresh_source"] = refresh_source
             record_ingest_attempt(
@@ -453,8 +455,11 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
             expected = value
             result = ret_values if isinstance(ret_values, dict) else {}
             value = dict(value)
+            if db_readback:
+                value["db_readback"] = db_readback
             value["ingest"] = {
                 "ok": not bool(result.get("error")) and not bool(lease_lost),
+                "db_readback": db_readback,
                 "lease_lost": bool(lease_lost),
                 "new": int(result.get("new") or 0),
                 "updated": int(result.get("updated") or 0),
@@ -474,7 +479,7 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
             if written:
                 _telemetry(value, value["ingest"].get("ok"), True)
             else:
-                _telemetry(value, False, False, "diag_not_stored")
+                _telemetry(value, value["ingest"].get("ok"), False, "diag_not_stored")
             return written
     except Exception:
         _telemetry({"source": refresh_source or "unknown"}, False, False, "error")

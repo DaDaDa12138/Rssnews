@@ -1072,6 +1072,7 @@ class ProcessFeed:
                 attempt_id=attempt_id,
                 refresh_id=refresh_id,
                 refresh_source=refresh_source,
+                db_readback=self._readback_story_hashes(story_hashes),
             )
         except Exception:
             pass
@@ -1133,6 +1134,36 @@ class ProcessFeed:
         if self.lease_lost:
             return FETCH_LOCK_DEFERRAL_SECONDS
         return self.cache_control_max_age * 60 if self.cache_control_max_age else None
+
+    def _readback_story_hashes(self, story_hashes):
+        """Read back a bounded sample of the rows ProcessFeed just wrote.
+
+        This is intentionally a plain readonly ORM query: diagnostic success
+        alone is not evidence that a parser result reached the database.
+        """
+        checked = []
+        for value in (story_hashes or []):
+            if value and value not in checked:
+                checked.append(str(value))
+            if len(checked) >= 10:
+                break
+        if not checked:
+            return {"checked": 0, "found": 0, "hashes": [], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        try:
+            found = set(
+                MStory.objects.filter(
+                    story_feed_id=self.feed.pk, story_hash__in=checked
+                ).values_list("story_hash", flat=True)
+            )
+        except Exception:
+            found = set()
+        return {
+            "checked": len(checked),
+            "found": len(found),
+            "hashes": [hash_value[:12] for hash_value in checked],
+            "missing": [hash_value[:12] for hash_value in checked if hash_value not in found],
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
 
     def save_feed_and_stories(self):
         """Writes the stories, then the response's validators and feed attributes, under the

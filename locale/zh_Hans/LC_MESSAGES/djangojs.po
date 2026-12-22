@@ -11771,3 +11771,36 @@ msgstr "历史正常 · 最近未观察"
 
 msgid "Not verified"
 msgstr "未验证"
+
+msgid "RSS summary only"
+msgstr "仅摘要"
+
+msgid "Full text failed"
+msgstr "获取失败"
+
+msgid "A full-text copy is saved for this story"
+msgstr "这篇故事已保存全文"
+
+msgid "The last full-text fetch did not succeed"
+msgstr "最近一次全文获取未成功"
+
+msgid "Full text has not been prepared"
+msgstr "尚未准备全文"
+
+msgid "Only unprepared"
+msgstr "仅未准备全文"
+
+msgid "Show all"
+msgstr "显示全部"
+
+msgid "Address is unsafe"
+msgstr "地址不安全"
+
+msgid "Saved text is not better than RSS"
+msgstr "保存的正文未优于 RSS"
+
+msgid "RSS text is already better"
+msgstr "RSS 正文已更好"
+
+msgid "Existing text is better"
+msgstr "已有正文更好"

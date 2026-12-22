@@ -64,6 +64,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     initialize: function () {
         _.bindAll(this, 'mouseleave', 'mouseenter', 'mouseup_check_selection', 'highlight_selected_text', 'unhighlight_selected_text', 'edit_highlight_note', 'search_selected_text_site', 'search_selected_text_folder');
+        this.$el.attr('data-nb-story-hash', this.model.get('story_hash') || '');
         this._cached_fulltext_request_id = 0;
         this._cached_fulltext_story_hash = null;
         this._content_mode = 'rss';

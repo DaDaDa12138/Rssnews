@@ -179,6 +179,9 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertEqual(parsed.entries[0].summary, "Hello <b>world</b>")
         diagnostic = feed_diagnostics.load_parser_result(1)
         self.assertEqual(diagnostic["used"], "rust_canary")
+        self.assertEqual(diagnostic["actual_parser"], "rust_canary")
+        self.assertTrue(diagnostic["compared"])
+        self.assertEqual(diagnostic["format"], "rss2")
         self.assertFalse(diagnostic["fallback"])
 
     def test_canary_falls_back_on_compatibility_mismatch(self):
@@ -220,6 +223,8 @@ class R39ParserAdapterTests(SimpleTestCase):
         diagnostic = feed_diagnostics.load_parser_result(1)
         self.assertTrue(diagnostic["rust_ok"], diagnostic)
         self.assertEqual(diagnostic["used"], "rust_canary", diagnostic)
+        self.assertTrue(diagnostic["compared"], diagnostic)
+        self.assertEqual(diagnostic["format"], "rss2", diagnostic)
         self.assertEqual(diagnostic["mismatches"], [])
 
     def test_parser_health_row_is_sanitized(self):

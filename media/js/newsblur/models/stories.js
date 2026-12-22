@@ -154,6 +154,37 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return authors.replace(/</g, '&lt;').replace(/>/g, '&gt;');
     },
 
+    // Full-text state is server metadata from the cached copy, never inferred
+    // from the RSS body length. A failed fetch stays failed until a new attempt
+    // replaces the metadata; a saved copy always wins over an older failure.
+    fulltext_state: function () {
+        var cached = this.get('cached_fulltext') || {};
+        var failed_reasons = {
+            banned_url: true, consent_wall: true, access_blocked: true,
+            http_error: true, fetch_error: true, route_unavailable: true,
+            no_candidates: true, unsafe_url: true, no_fulltext: true
+        };
+        if (cached.available) {
+            return {
+                key: 'saved',
+                label: gettext('Saved full text'),
+                title: gettext('A full-text copy is saved for this story')
+            };
+        }
+        if (cached.status === 'failed' || failed_reasons[cached.reason]) {
+            return {
+                key: 'failed',
+                label: gettext('Full text failed'),
+                title: gettext('The last full-text fetch did not succeed')
+            };
+        }
+        return {
+            key: 'summary',
+            label: gettext('RSS summary only'),
+            title: gettext('Full text has not been prepared')
+        };
+    },
+
     user_highlights: function () {
         var highlights = this.get('highlights');
         return highlights;

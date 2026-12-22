@@ -680,11 +680,14 @@ def _record_v3_parse_terminal(feed_id, result, duration_ms=None, raw_bytes=None)
     result = result if isinstance(result, dict) else {}
     dims = _v3_dims(result, raw_bytes)
     latency = _v3_latency(duration_ms)
-    stage = "parse_error" if (result.get("error") and result.get("error") != "not_allowlisted") else "parse_completed"
+    final_error = bool(result.get("error")) and not result.get("fallback") and result.get("error") != "not_allowlisted"
+    stage = "parse_error" if final_error else "parse_completed"
     fields = {
         _v3_field(stage, dims["source"], dims["mode"], dims["used"], dims["fmt"],
                   dims["size"], dims["entries"], dims["runtime"], dims["binary"], latency): 1,
     }
+    if result.get("fallback"):
+        fields["parse_fallback"] = 1
     if result.get("mismatches"):
         compare = "compare_mismatch"
     elif result.get("compared") is True and result.get("rust_attempted") is True and result.get("rust_ok") is True:
@@ -733,10 +736,14 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
     dims = _v3_dims(result)
     if lease_lost:
         stage = "consumer_lease_lost"
-    elif ok and diag_stored:
-        stage = "consumer_committed"
     elif ok:
-        stage = "consumer_no_change"
+        # A successful ProcessFeed call is the consumer boundary.  Diagnostic
+        # persistence is a separate signal: it must never turn a real DB write
+        # into "no change" or a diagnostic-only success into "committed".
+        if int(result.get("new") or 0) or int(result.get("updated") or 0):
+            stage = "consumer_committed"
+        else:
+            stage = "consumer_no_change"
     elif diag_stored:
         stage = "consumer_failed"
     else:
@@ -750,6 +757,10 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
         cohort = "|".join((dims["source"], dims["mode"], dims["used"], dims["fmt"],
                            dims["size"], dims["entries"], dims["runtime"], dims["binary"]))
         fields["consumer_skip:" + reason + ":" + cohort] = 1
+    readback = result.get("db_readback") if isinstance(result.get("db_readback"), dict) else None
+    if readback:
+        rb_ok = int(readback.get("found") or 0) == int(readback.get("checked") or 0)
+        fields["consumer_readback:" + ("ok" if rb_ok else "fail")] = 1
     return _v3_write(feed_id, _v3_hour(), fields, dims, stage)
 
 
@@ -855,6 +866,10 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
                     heartbeat_hours += 1
                     continue
                 if key.startswith("drop:"):
+                    totals[key] = totals.get(key, 0) + count
+                elif key == "parse_fallback":
+                    totals["parse_fallback"] = totals.get("parse_fallback", 0) + count
+                elif key.startswith("consumer_readback:"):
                     totals[key] = totals.get(key, 0) + count
                 elif key.startswith("consumer_skip:"):
                     parts = key.split(":", 2)

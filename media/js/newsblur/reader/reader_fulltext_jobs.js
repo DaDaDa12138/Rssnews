@@ -40,6 +40,12 @@
             http_error: t('Fetch failed'),
             fetch_error: t('Fetch failed'),
             no_candidates: t('No usable full text'),
+            banned_url: t('Address is blocked'),
+            unsafe_url: t('Address is unsafe'),
+            quality_not_better: t('Saved text is not better than RSS'),
+            rss_better: t('RSS text is already better'),
+            existing_better: t('Existing text is better'),
+            empty: t('No usable full text'),
             stale_job: t('Job expired'),
             user_missing: t('Account is gone'),
             queue_unavailable: t('Could not queue the job'),
@@ -128,6 +134,7 @@
     NEWSBLUR.FulltextSelection = {
         mode: false,
         selected: {},
+        filter_unprepared: true,
         max: 10,
 
         ensure_bar: function () {
@@ -136,10 +143,12 @@
             if ($bar.length) return $bar;
             $bar = $('<div id="NB-fulltext-selection-bar" class="NB-fulltext-selection-bar" role="region" hidden></div>');
             $bar.append($('<span class="NB-fulltext-selection-count" aria-live="polite"></span>'));
+            $bar.append($('<button type="button" class="NB-fulltext-selection-filter" aria-pressed="true"></button>'));
             $bar.append($('<button type="button" class="NB-fulltext-selection-start"></button>').text(t('Prepare full text')));
             $bar.append($('<button type="button" class="NB-fulltext-selection-clear"></button>').text(t('Clear')));
             $bar.append($('<button type="button" class="NB-fulltext-selection-jobs"></button>').text(t('Jobs')));
             $bar.append($('<button type="button" class="NB-fulltext-selection-exit"></button>').text(t('Cancel')));
+            $bar.on('click', '.NB-fulltext-selection-filter', function () { self.toggle_filter(); });
             $bar.on('click', '.NB-fulltext-selection-start', function () { self.start_selected(); });
             $bar.on('click', '.NB-fulltext-selection-clear', function () { self.clear(); });
             $bar.on('click', '.NB-fulltext-selection-jobs', function () { if (NEWSBLUR.FulltextJobs) NEWSBLUR.FulltextJobs.open(); });
@@ -151,7 +160,8 @@
         enter: function () {
             this.mode = true;
             this.selected = {};
-            $('body').addClass('NB-fulltext-selecting');
+            this.filter_unprepared = true;
+            $('body').addClass('NB-fulltext-selecting NB-fulltext-filter-unprepared');
             this.ensure_bar().prop('hidden', false);
             this.update_ui();
             this.sync_all();
@@ -161,7 +171,7 @@
         exit: function () {
             this.mode = false;
             this.selected = {};
-            $('body').removeClass('NB-fulltext-selecting');
+            $('body').removeClass('NB-fulltext-selecting NB-fulltext-filter-unprepared');
             $('#NB-fulltext-selection-bar').prop('hidden', true);
             $('.NB-toolbar-fulltext-prepare').attr('aria-pressed', 'false');
             this.sync_all();
@@ -206,12 +216,21 @@
             }, 2500);
         },
 
+        toggle_filter: function () {
+            this.filter_unprepared = !this.filter_unprepared;
+            $('body').toggleClass('NB-fulltext-filter-unprepared', this.filter_unprepared);
+            this.update_ui();
+        },
+
         update_ui: function () {
             var count = this.count();
             var $bar = this.ensure_bar();
             $bar.find('.NB-fulltext-selection-count').text(
                 t('Selected %(count)s / %(max)s', { count: count, max: this.max })
             );
+            var $filter = $bar.find('.NB-fulltext-selection-filter');
+            $filter.text(this.filter_unprepared ? t('Only unprepared') : t('Show all'))
+                .attr('aria-pressed', this.filter_unprepared ? 'true' : 'false');
             $bar.find('.NB-fulltext-selection-start').prop('disabled', count === 0);
         },
 
@@ -491,26 +510,55 @@
             this.apply_job(job);
         },
 
+        sync_story_state: function (story) {
+            if (!story || !story.story_title_view) return;
+            var state = story.fulltext_state();
+            var $view = story.story_title_view.$el;
+            $view.attr('data-fulltext-state', state.key);
+            $view.find('.NB-story-title').attr('data-fulltext-state', state.key);
+            var $badge = $view.find('.NB-story-fulltext-state').first();
+            if (!$badge.length) return;
+            $badge.attr('class', 'NB-story-fulltext-state NB-fulltext-state-' + state.key)
+                .attr('title', state.title).attr('aria-label', state.label);
+            $badge.empty().append($('<span class="NB-fulltext-state-dot" aria-hidden="true"></span>'))
+                .append(document.createTextNode(state.label));
+        },
+
         apply_job: function (job) {
+            var self = this;
             var signature = [];
             _.each((job && job.items) || [], function (item) {
-                if (item.status !== 'saved' && item.status !== 'existing_fulltext') return;
+                if (['queued', 'running'].indexOf(item.status) !== -1) return;
                 signature.push(item.story_hash + ':' + item.status + ':' + (item.updated_at || ''));
                 var story = NEWSBLUR.assets && NEWSBLUR.assets.stories &&
                     NEWSBLUR.assets.stories.get_by_story_hash(item.story_hash);
                 if (!story) return;
                 var current = story.get('cached_fulltext') || {};
-                story.set('cached_fulltext', {
-                    available: true,
-                    status: item.meta_status || 'saved',
-                    reason: item.meta_reason || item.reason || 'already_cached',
-                    fetched_at: item.updated_at || current.fetched_at,
-                    quality: {
-                        score: (current.quality || {}).score,
-                        paragraphs: item.paragraphs || (current.quality || {}).paragraphs || 0,
-                        chars: item.chars || (current.quality || {}).chars || 0
-                    }
-                });
+                if (item.status === 'saved' || item.status === 'existing_fulltext') {
+                    story.set('cached_fulltext', {
+                        available: true,
+                        status: item.meta_status || 'saved',
+                        reason: item.meta_reason || item.reason || 'already_cached',
+                        fetched_at: item.updated_at || current.fetched_at,
+                        quality: {
+                            score: (current.quality || {}).score,
+                            paragraphs: item.paragraphs || (current.quality || {}).paragraphs || 0,
+                            chars: item.chars || (current.quality || {}).chars || 0
+                        }
+                    });
+                } else if (item.status === 'blocked' || item.status === 'no_fulltext' ||
+                           item.status === 'timeout') {
+                    story.set('cached_fulltext', {
+                        available: false,
+                        status: 'failed',
+                        reason: item.meta_reason || item.reason || 'fetch_error',
+                        fetched_at: current.fetched_at || '',
+                        quality: current.quality || {}
+                    });
+                } else {
+                    return;
+                }
+                self.sync_story_state(story);
             });
             var joined = signature.join('|');
             if (joined !== this.last_signature) {

@@ -275,6 +275,10 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         if success_source != "fetch":
             success_at = last_update
             success_source = "fetch"
+    fetch_ok = bool(
+        feed.fetched_once and last_update and not feed.has_feed_exception
+        and not route_unavailable and not (feed.errors_since_good or 0)
+    )
     observed = bool(
         feed.fetched_once
         or last_update
@@ -344,6 +348,10 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         current_result = "parser_fallback"
     elif parser_data.get("used"):
         current_result = "parser_ok"
+    elif fetch_ok:
+        current_result = "fetch_ok"
+    elif success_source == "probe":
+        current_result = "probe_ok"
     elif observed:
         current_result = "observed"
     else:

@@ -228,6 +228,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             case 'probe_failed': return gettext('Route test failed');
             case 'route_unavailable': return gettext('Saved route unavailable');
             case 'fetch_error': return gettext('Fetch failed');
+            case 'fetch_ok': return gettext('Fetch completed');
+            case 'probe_ok': return gettext('Route test succeeded; no fetch yet');
             case 'observed': return gettext('Observed; no parser result yet');
             case 'not_run': return gettext('Not run yet');
             default: return gettext('Unknown');

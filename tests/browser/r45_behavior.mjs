@@ -109,6 +109,46 @@ try {
         assert.ok(scroll.tabindex === '0' || scroll.tabindex === 0, JSON.stringify(scroll));
         assert.ok(scroll.after > scroll.before, JSON.stringify(scroll));
     });
+
+    // Reader fulltext: one terminal callback, failure leaves the model intact,
+    // and an explicit retry gets a new request id and applies fresh content.
+    let fulltextCalls = 0;
+    let allowFulltextSuccess = false;
+    await page.route('**/rss_feeds/original_text**', async (route) => {
+        fulltextCalls += 1;
+        if (!allowFulltextSuccess) {
+            await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ failed: true }) });
+        } else {
+            await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+                code: 0,
+                original_text: '<p>R45_RETRY_OK</p>',
+                original_text_meta: { status: 'saved', reason: 'test', fetched_at: '2026-12-22T06:00:00Z', candidate: { chars: 16 } },
+            }) });
+        }
+    });
+    const fulltextHash = await page.evaluate(() => NEWSBLUR.assets.stories.at(0).get('story_hash'));
+    const firstFulltext = await page.evaluate((hash) => new Promise((resolve) => {
+        const calls = [];
+        NEWSBLUR.assets.fetch_original_text(hash, (data, outcome) => calls.push({ kind: 'success', request_id: outcome.request_id, accepted: outcome.accepted }), (a, b, c, d, outcome) => calls.push({ kind: 'error', request_id: outcome && outcome.request_id, accepted: outcome && outcome.accepted }), { force: true });
+        setTimeout(() => resolve({ calls, text: NEWSBLUR.assets.get_story(hash).get('original_text') || '' }), 6000);
+    }), fulltextHash);
+    allowFulltextSuccess = true;
+    const secondFulltext = await page.evaluate((hash) => new Promise((resolve) => {
+        const calls = [];
+        NEWSBLUR.assets.fetch_original_text(hash, (data, outcome) => calls.push({ kind: 'success', request_id: outcome.request_id, accepted: outcome.accepted }), (a, b, c, d, outcome) => calls.push({ kind: 'error', request_id: outcome && outcome.request_id, accepted: outcome && outcome.accepted }), { force: true });
+        setTimeout(() => resolve({ calls, text: NEWSBLUR.assets.get_story(hash).get('original_text') || '' }), 800);
+    }), fulltextHash);
+    check('fulltext failure has one terminal callback and retry applies new content', () => {
+        assert.equal(firstFulltext.calls.length, 1);
+        assert.equal(firstFulltext.calls[0].kind, 'error');
+        assert.doesNotMatch(firstFulltext.text, /R45_RETRY_OK/);
+        assert.equal(secondFulltext.calls.length, 1);
+        assert.equal(secondFulltext.calls[0].kind, 'success');
+        assert.ok(secondFulltext.calls[0].request_id > firstFulltext.calls[0].request_id);
+        assert.match(secondFulltext.text, /R45_RETRY_OK/);
+    });
+    await page.unroute('**/rss_feeds/original_text**');
+
     check('no uncaught page errors', () => { assert.deepEqual(pageErrors, []); });
     console.log(`${checks} checks passed`);
 } finally {

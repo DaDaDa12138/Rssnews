@@ -195,11 +195,12 @@ try {
     result.steps.push({ name: 'open_saved_fulltext', at_utc: new Date().toISOString(), ...saved });
     result.screenshots['saved-fulltext-1440'] = await shot('workflow-saved-fulltext', 1440, 900);
 
-    // Dark and mobile samples of the same saved story.
+    // Light mobile sample must be captured before switching the theme.
+    result.screenshots['saved-fulltext-390'] = await shot('workflow-saved-fulltext', 390, 844);
+    // Dark samples of the same saved story.
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
     await settleTheme();
     result.screenshots['saved-fulltext-dark-1440'] = await shot('workflow-saved-fulltext-dark', 1440, 900);
-    result.screenshots['saved-fulltext-390'] = await shot('workflow-saved-fulltext', 390, 844);
     result.screenshots['saved-fulltext-dark-390'] = await shot('workflow-saved-fulltext-dark', 390, 844);
     await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
     await settleTheme();

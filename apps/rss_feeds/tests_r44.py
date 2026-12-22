@@ -44,6 +44,16 @@ class R44TelemetryV2Tests(SimpleTestCase):
         self.assertEqual(data["cohorts"][0]["mode"], "shadow")
         self.assertEqual(data["cohorts"][0]["used"], "python")
 
+    def test_not_allowlisted_is_not_a_parse_error(self):
+        parser_telemetry.record_parse_attempt(106, {
+            "mode": "shadow", "used": "python", "source": "refresh",
+            "format": "rss", "entries": 1, "compared": False,
+            "rust_attempted": False, "error": "not_allowlisted",
+        }, duration_ms=1.0, raw_bytes=10)
+        totals = parser_telemetry.summarize_v2(self.day, self.day)["totals"]
+        self.assertEqual(totals["parse_completed"], 1)
+        self.assertEqual(totals.get("parse_error", 0), 0)
+
     def test_refresh_ingest_and_error_counters(self):
         parser_telemetry.record_refresh_attempt(102, "completed", forced=True)
         parser_telemetry.record_refresh_attempt(102, "error", forced=False)

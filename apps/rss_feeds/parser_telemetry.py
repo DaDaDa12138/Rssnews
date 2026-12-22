@@ -263,7 +263,7 @@ def _record_v2_parse(feed_id, result, duration_ms=None, raw_bytes=None, phase="c
         fields = {
             "parse_started": 1 if phase == "started" else 0,
             "parse_completed": 1 if phase == "completed" else 0,
-            "parse_error": 1 if (phase == "error" or result.get("error")) else 0,
+            "parse_error": 1 if (phase == "error" or (result.get("error") and result.get("error") != "not_allowlisted")) else 0,
             "source_started:" + source if phase == "started" else "source:" + source: 1,
         }
         if phase != "started":

@@ -49,11 +49,14 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
         var self = this;
         var story_hash = story.get('story_hash');
         NEWSBLUR.assets.fetch_original_text(story_hash, function (data, outcome) {
+            if (outcome && outcome.model_missing) {
+                self.error();
+                return;
+            }
             if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== self.story) return;
             self.render(data, outcome);
         }, function (xhr, status, error, outcome) {
             if (!self.story || self.story.get('story_hash') !== story_hash) return;
-            if (outcome && outcome.model_missing) return;
             self.error();
         });
 

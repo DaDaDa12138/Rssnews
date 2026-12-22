@@ -584,6 +584,10 @@
                 };
                 NEWSBLUR.assets.fetch_original_text(story_hash, function (data, outcome) {
                     if (!current()) return;
+                    if (outcome && outcome.model_missing) {
+                        if (detail.set_content_status) detail.set_content_status(gettext('This story is no longer available.'));
+                        return;
+                    }
                     if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== detail.model) return;
                     if (data && data.original_text) {
                         render();
@@ -592,7 +596,10 @@
                     if (detail.set_content_status) detail.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
                 }, function (xhr, status, error, outcome) {
                     if (!current()) return;
-                    if (outcome && outcome.model_missing) return;
+                    if (outcome && outcome.model_missing) {
+                        if (detail.set_content_status) detail.set_content_status(gettext('This story is no longer available.'));
+                        return;
+                    }
                     if (detail.set_content_status) detail.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
                 }, { cached_only: true });
             };

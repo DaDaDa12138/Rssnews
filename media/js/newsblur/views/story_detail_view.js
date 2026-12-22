@@ -203,6 +203,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.set_content_status(gettext('Loading saved full text…'));
         NEWSBLUR.assets.fetch_original_text(story_hash, function (data, outcome) {
             if (!self.is_current_cached_fulltext_request(request_id, story_hash)) return;
+            if (outcome && outcome.model_missing) {
+                self.set_content_status(gettext('This story is no longer available.'));
+                return;
+            }
             if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== self.model) return;
             if (data && data.original_text && self.model.get('original_text')) {
                 self.render_cached_fulltext();
@@ -211,7 +215,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             self.set_content_status(gettext('No saved full text could be read. Showing the RSS content.'));
         }, function (xhr, status, error, outcome) {
             if (!self.is_current_cached_fulltext_request(request_id, story_hash)) return;
-            if (outcome && outcome.model_missing) return;
+            if (outcome && outcome.model_missing) {
+                self.set_content_status(gettext('This story is no longer available.'));
+                return;
+            }
             self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
         }, { cached_only: true });
     },

@@ -110,7 +110,7 @@ class ProbeBindingTests(R33Base):
     def test_refresh_task_records_real_result_and_last_success(self):
         with mock.patch.object(Feed, "update") as update:
             RefreshFeedHealth.apply(args=(self.feed.pk, self.user.pk, "job-r33"))
-        self.assertEqual(update.call_args.kwargs, {"force": True, "compute_scores": False})
+        self.assertEqual(update.call_args.kwargs, {"force": True, "compute_scores": False, "health_source": "forced"})
         job = cache.get("feed_health_refresh_job:%s:%s" % (self.user.pk, "job-r33"))
         self.assertEqual(job["state"], "done")
         self.assertTrue(job["ok"])

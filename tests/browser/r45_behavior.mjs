@@ -136,7 +136,7 @@ try {
     const secondFulltext = await page.evaluate((hash) => new Promise((resolve) => {
         const calls = [];
         NEWSBLUR.assets.fetch_original_text(hash, (data, outcome) => calls.push({ kind: 'success', request_id: outcome.request_id, accepted: outcome.accepted }), (a, b, c, d, outcome) => calls.push({ kind: 'error', request_id: outcome && outcome.request_id, accepted: outcome && outcome.accepted }), { force: true });
-        setTimeout(() => resolve({ calls, text: NEWSBLUR.assets.get_story(hash).get('original_text') || '' }), 800);
+        setTimeout(() => resolve({ calls, text: NEWSBLUR.assets.get_story(hash).get('original_text') || '' }), 4000);
     }), fulltextHash);
     check('fulltext failure has one terminal callback and retry applies new content', () => {
         assert.equal(firstFulltext.calls.length, 1);

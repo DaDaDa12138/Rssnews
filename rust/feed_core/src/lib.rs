@@ -198,6 +198,10 @@ struct XmlScan {
     entry_bases: Vec<Option<String>>,
     feed_base: Option<String>,
     feed_lang: Option<String>,
+    rss_language: Option<String>,
+    rss_link: Option<String>,
+    capture_language: bool,
+    capture_link: bool,
     entry_count: usize,
 }
 
@@ -509,6 +513,13 @@ fn xml_preflight(
                 {
                     scan.feed_lang = Some(lang);
                 }
+                if root.as_deref() == Some("rss") && stack.last().is_some_and(|n| n == "channel") {
+                    if name == "language" {
+                        scan.capture_language = true;
+                    } else if name == "link" {
+                        scan.capture_link = true;
+                    }
+                }
                 depth += 1;
                 scan.max_depth = scan.max_depth.max(depth);
                 if depth > limits.max_depth {
@@ -645,6 +656,18 @@ fn xml_preflight(
                 if name == "item" {
                     item_index = None;
                 }
+                if name == "language" && scan.capture_language {
+                    scan.capture_language = false;
+                    if let Some(value) = scan.rss_language.as_mut() {
+                        *value = value.trim().to_string();
+                    }
+                }
+                if name == "link" && scan.capture_link {
+                    scan.capture_link = false;
+                    if let Some(value) = scan.rss_link.as_mut() {
+                        *value = value.trim().to_string();
+                    }
+                }
                 base_stack.pop();
                 stack.pop();
             }
@@ -652,10 +675,30 @@ fn xml_preflight(
                 if guid_index.is_some() {
                     guid_text.push_str(e.as_ref());
                 }
+                if scan.capture_language {
+                    scan.rss_language
+                        .get_or_insert_with(String::new)
+                        .push_str(e.as_ref());
+                }
+                if scan.capture_link {
+                    scan.rss_link
+                        .get_or_insert_with(String::new)
+                        .push_str(e.as_ref());
+                }
             }
             Event::CData(ref e) => {
                 if guid_index.is_some() {
                     guid_text.push_str(e.as_ref());
+                }
+                if scan.capture_language {
+                    scan.rss_language
+                        .get_or_insert_with(String::new)
+                        .push_str(e.as_ref());
+                }
+                if scan.capture_link {
+                    scan.rss_link
+                        .get_or_insert_with(String::new)
+                        .push_str(e.as_ref());
                 }
             }
             Event::DocType(_) => {
@@ -741,17 +784,31 @@ fn map_feed(
     base_url: Option<&str>,
 ) -> CompatFeed {
     let feed_base = scan.feed_base.as_deref().or(base_url);
-    let links: Vec<CompatLink> = feed
+    let mut links: Vec<CompatLink> = feed
         .links
         .iter()
         .filter(|link| !(feed_type.starts_with("rss") && is_comment_link(link)))
         .map(|link| map_link(link, feed_base))
         .collect();
-    let link = links
-        .iter()
-        .find(|l| l.rel.as_deref() == Some("alternate"))
-        .or_else(|| links.first())
-        .map(|l| l.href.clone());
+    let raw_rss_link = feed_type
+        .starts_with("rss")
+        .then_some(scan.rss_link.as_deref())
+        .flatten()
+        .filter(|value| !value.is_empty());
+    if let Some(raw) = raw_rss_link {
+        for link in &mut links {
+            if link.rel.as_deref() == Some("alternate") {
+                link.href = raw.to_string();
+            }
+        }
+    }
+    let link = raw_rss_link.map(str::to_string).or_else(|| {
+        links
+            .iter()
+            .find(|l| l.rel.as_deref() == Some("alternate"))
+            .or_else(|| links.first())
+            .map(|l| l.href.clone())
+    });
     let authors: Vec<CompatPerson> = feed.authors.iter().map(map_person).collect();
     let author = authors.first().map(|p| person_author(p, feed_type));
     CompatFeed {
@@ -786,7 +843,12 @@ fn map_feed(
             }
             detail
         }),
-        language: scan.feed_lang.clone().or_else(|| feed.language.clone()),
+        language: scan
+            .rss_language
+            .clone()
+            .filter(|value| !value.is_empty())
+            .or_else(|| scan.feed_lang.clone())
+            .or_else(|| feed.language.clone()),
         ttl: feed.ttl.map(|n| n.to_string()),
         updated: feed.updated.as_ref().and_then(date_string),
         updated_parsed: feed.updated.as_ref().map(parsed_epoch),

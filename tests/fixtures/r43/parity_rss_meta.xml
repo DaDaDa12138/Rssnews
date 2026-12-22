@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>RSS Meta</title>
+    <link>https://example.com</link>
+    <language>en-US</language>
+    <description>Fixture</description>
+    <item>
+      <title>Entry</title>
+      <link>https://example.com/post/1</link>
+      <guid>https://example.com/post/1</guid>
+      <description>Body</description>
+      <pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

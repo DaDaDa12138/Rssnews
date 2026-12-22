@@ -259,3 +259,25 @@ class R43ParityLinkTests(SimpleTestCase):
         self.assertTrue(parsed.get("entries"))
         diagnostic = feed_diagnostics.load_parser_result(943)
         self.assertEqual(diagnostic["mismatches"], [])
+
+    def test_rss_feed_language_and_link_match_release_binary(self):
+        binary = Path("/srv/newsblur/rust/target/release/feed_core")
+        fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/r43/parity_rss_meta.xml"
+        if not binary.exists() or not fixture.exists():
+            self.skipTest("release binary or R43 fixture unavailable")
+        slot_dir = tempfile.mkdtemp(prefix="r43-parity-rss-")
+        env = mock.patch.dict(os.environ, {
+            "RSSNEWS_FEED_PARSER_MODE": "shadow",
+            "RSSNEWS_FEED_PARSER_ALLOWLIST": "944",
+            "RSSNEWS_FEED_PARSER_SLOT_DIR": slot_dir,
+            "RSSNEWS_FEED_PARSER_TEST_BINARY": "1",
+            "RSSNEWS_FEED_PARSER_BINARY": str(binary),
+        }, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        feed_parser_adapter.reset_runtime_state()
+        parsed = feed_parser_adapter.parse_xml(fixture.read_bytes(), feed_id=944, source="refresh")
+        self.assertEqual(parsed["feed"]["language"], "en-US")
+        self.assertEqual(parsed["feed"]["link"], "https://example.com")
+        diagnostic = feed_diagnostics.load_parser_result(944)
+        self.assertEqual(diagnostic["mismatches"], [])

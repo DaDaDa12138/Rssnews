@@ -239,9 +239,11 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
     # denormalized date hide a newly delivered one.
     story_dates = [value for value in (feed.last_story_date, latest_date) if value]
     last_story = max(story_dates) if story_dates else None
-    last_update = feed.last_update
+    # Feed.last_update is auto-filled at creation time; only a completed fetch
+    # makes it an actual attempt/success observation.
+    last_fetch = feed.last_update if feed.fetched_once else None
     days_since_story = (now - last_story).days if last_story else None
-    days_since_update = (now - last_update).days if last_update else None
+    days_since_update = (now - last_fetch).days if last_fetch else None
     route = feed.route_status()
     route_unavailable = route.get("mode") == "unavailable"
 
@@ -270,18 +272,18 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
             success_source = "probe"
     # A fetch that completed without an exception/error streak is the real
     # subscription success signal. Do not let a route probe masquerade as one.
-    if (feed.fetched_once and last_update and not feed.has_feed_exception
+    if (feed.fetched_once and last_fetch and not feed.has_feed_exception
             and not route_unavailable and not (feed.errors_since_good or 0)):
         if success_source != "fetch":
-            success_at = last_update
+            success_at = last_fetch
             success_source = "fetch"
     fetch_ok = bool(
-        feed.fetched_once and last_update and not feed.has_feed_exception
+        feed.fetched_once and last_fetch and not feed.has_feed_exception
         and not route_unavailable and not (feed.errors_since_good or 0)
     )
     observed = bool(
         feed.fetched_once
-        or last_update
+        or last_fetch
         or last_story
         or (feed.errors_since_good or 0) > 0
         or feed.has_feed_exception
@@ -331,7 +333,7 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         reasons.append("feed_empty")
 
     parser_data = parser if isinstance(parser, dict) else {}
-    attempt_values = [last_update, (parser_data or {}).get("checked_at")]
+    attempt_values = [last_fetch, (parser_data or {}).get("checked_at")]
     if current_probe:
         attempt_values.append(current_probe.get("tested_at"))
     attempt_values = [v for v in attempt_values if v]
@@ -366,7 +368,7 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "has_feed_exception": bool(feed.has_feed_exception),
         "fetched_once": bool(feed.fetched_once),
         "known_good": bool(feed.known_good),
-        "last_update": _iso(last_update),
+        "last_update": _iso(last_fetch),
         "last_story_date": _iso(last_story),
         "days_since_story": days_since_story,
         "days_since_update": days_since_update,

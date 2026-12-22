@@ -478,6 +478,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     quick_label = gettext('Rust canary');
                 } else if (quick_parser.mode === 'shadow') {
                     quick_label = gettext('Shadow comparison');
+                } else if (quick_parser.mode === 'rust_first' || quick_parser.used === 'rust_first') {
+                    quick_label = gettext('Rust first');
                 } else {
                     quick_label = gettext('Python');
                 }
@@ -489,6 +491,13 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 } else if (quick_parser.mode === 'rust_canary' && quick_parser.eligible) {
                     parser_quick += ' · ' + (quick_parser.used === 'rust_canary'
                         ? gettext('strict parity; Rust result used')
+                        : gettext('Python writes'));
+                    if (quick_parser.fallback) {
+                        parser_quick += ' · ' + gettext('fell back to Python');
+                    }
+                } else if (quick_parser.mode === 'rust_first' && quick_parser.eligible) {
+                    parser_quick += ' · ' + (quick_parser.used === 'rust_first'
+                        ? gettext('Rust result used')
                         : gettext('Python writes'));
                     if (quick_parser.fallback) {
                         parser_quick += ' · ' + gettext('fell back to Python');
@@ -590,6 +599,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     parser_label = gettext('Rust canary');
                 } else if (parser.mode === 'shadow') {
                     parser_label = gettext('Shadow comparison');
+                } else if (parser.mode === 'rust_first' || parser.used === 'rust_first') {
+                    parser_label = gettext('Rust first');
                 } else {
                     parser_label = gettext('Python');
                 }
@@ -601,6 +612,13 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 } else if (parser.mode === 'rust_canary' && parser.eligible) {
                     parser_line += parser.used === 'rust_canary'
                         ? ' · ' + gettext('strict parity; Rust result used')
+                        : ' · ' + gettext('Python writes');
+                    if (parser.fallback) {
+                        parser_line += ' · ' + gettext('fell back to Python');
+                    }
+                } else if (parser.mode === 'rust_first' && parser.eligible) {
+                    parser_line += parser.used === 'rust_first'
+                        ? ' · ' + gettext('Rust result used')
                         : ' · ' + gettext('Python writes');
                     if (parser.fallback) {
                         parser_line += ' · ' + gettext('fell back to Python');

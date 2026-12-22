@@ -11592,6 +11592,12 @@ msgstr "主题刷新中"
 msgid "Rust canary"
 msgstr "Rust 金丝雀"
 
+msgid "Rust first"
+msgstr "Rust 优先（失败回退 Python）"
+
+msgid "Rust result used"
+msgstr "采用 Rust 结果"
+
 msgid "Shadow comparison"
 msgstr "影子对比"
 

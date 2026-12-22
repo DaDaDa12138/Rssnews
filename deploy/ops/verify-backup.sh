@@ -38,6 +38,7 @@ else
     partial=1
 fi
 backup_root="$(dirname "$DUMP")"
+MEDIA_MEMBERS="${MEDIA_MEMBERS:-$backup_root/media-members.json}"
 if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
     if ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d.get("redis"),dict) and isinstance(d.get("media"),dict) else 1)' "$MANIFEST"; then
         echo "[verify] manifest is PostgreSQL-only (redis/media metadata absent); PARTIAL"
@@ -50,6 +51,23 @@ if [ -f "$backup_root/SHA256SUMS" ]; then
 else
     echo "[verify] SHA256SUMS missing; PARTIAL"
     partial=1
+fi
+
+if [ -n "$MEDIA_TAR" ] && [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+    media_entries="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("media",{}).get("entries",0) or 0)' "$MANIFEST" 2>/dev/null || echo 0)"
+    if [ "${media_entries:-0}" != "0" ]; then
+        if [ ! -f "$MEDIA_MEMBERS" ]; then
+            echo "[verify] FAIL: media archive supplied but media-members.json missing" >&2
+            exit 1
+        fi
+        manifest_members="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("media",{}).get("members",""))' "$MANIFEST" 2>/dev/null || true)"
+        if [ -n "$manifest_members" ] && [ "$manifest_members" != "$(basename "$MEDIA_MEMBERS")" ]; then
+            echo "[verify] FAIL: manifest media.members=$manifest_members != $(basename "$MEDIA_MEMBERS")" >&2
+            exit 1
+        fi
+        python3 "$(dirname "$0")/verify_media_members.py" "$MEDIA_TAR" "$MEDIA_MEMBERS" \
+            || { echo "[verify] FAIL: media per-member manifest mismatch" >&2; exit 1; }
+    fi
 fi
 
 SCRATCH="newsblur_restore_check_$(date +%Y%m%d%H%M%S)_$$"

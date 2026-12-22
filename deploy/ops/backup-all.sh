@@ -46,8 +46,9 @@ docker exec "$WEB_CONTAINER" rm -f /tmp/rssnews-media.tar.gz > /dev/null
 # Validate the archive before it can become a backup: no absolute/.. paths,
 # symlinks/hardlinks/devices, FIFOs or unreadable member bodies.
 media_meta="$(python3 - "$OUT/media.tar.gz" <<'PY'
-import json, posixpath, tarfile, sys
+import hashlib, json, posixpath, tarfile, sys, zlib
 entries = files = symlinks = total = 0
+members = []
 with tarfile.open(sys.argv[1], "r:gz") as tf:
     for member in tf:
         entries += 1
@@ -61,6 +62,7 @@ with tarfile.open(sys.argv[1], "r:gz") as tf:
             if target.startswith("/") or resolved in ("..", "") or resolved.startswith("../") or "/../" in "/" + resolved + "/" or resolved == "..":
                 raise SystemExit("unsafe media symlink: %r -> %r" % (name, target))
             symlinks += 1
+            members.append({"name": norm, "type": "symlink", "target": target})
             continue
         if member.islnk() or member.ischr() or member.isblk() or member.isfifo() or member.isdev():
             raise SystemExit("unsafe media member type: %r" % name)
@@ -70,21 +72,27 @@ with tarfile.open(sys.argv[1], "r:gz") as tf:
             if stream is None:
                 raise SystemExit("unreadable media file: %r" % name)
             size = 0
+            sha = hashlib.sha256()
+            crc = 0
             while True:
                 chunk = stream.read(1024 * 1024)
                 if not chunk:
                     break
                 size += len(chunk)
+                sha.update(chunk)
+                crc = zlib.crc32(chunk, crc)
             if size != member.size:
                 raise SystemExit("short media file: %r" % name)
             total += size
-print(json.dumps({"entries": entries, "files": files, "symlinks": symlinks, "bytes": total}))
+            members.append({"name": norm, "type": "file", "size": size, "sha256": sha.hexdigest(), "crc32": "%08x" % (crc & 0xffffffff)})
+print(json.dumps({"entries": entries, "files": files, "symlinks": symlinks, "bytes": total, "members": members}, sort_keys=True))
 PY
 )"
 media_files="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["entries"])')"
 media_regular_files="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["files"])')"
 media_symlinks="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["symlinks"])')"
 media_bytes="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["bytes"])')"
+printf '%s' "$media_meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); open(sys.argv[1],"w").write(json.dumps({"schema":"newsblur.media_members.v1","members":d["members"]}, sort_keys=True)+"\n")' "$OUT/media-members.json"
 
 redis_size=0
 redis_keys=0
@@ -148,7 +156,7 @@ cat > "$OUT/manifest.json" <<EOF
   "source": {"hostname": "$(hostname)", "database": "$PGDATABASE", "runtime_commit": "$runtime_commit", "script": "deploy/ops/backup-all.sh"},
   "postgres": {"database": "$PGDATABASE", "tables": $pg_tables, "counts": $counts_json},
   "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
-  "media": {"path": "$MEDIA_PATH", "entries": $media_files, "files": $media_regular_files, "symlinks": $media_symlinks, "bytes": $media_bytes},
+  "media": {"path": "$MEDIA_PATH", "entries": $media_files, "files": $media_regular_files, "symlinks": $media_symlinks, "bytes": $media_bytes, "members": "media-members.json"},
   "content": {
     "starred_digest": "$starred_digest",
     "subscription_digest": "$subscription_digest",
@@ -161,7 +169,7 @@ cat > "$OUT/manifest.json" <<EOF
 }
 EOF
 
-(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt > SHA256SUMS)
+(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt media-members.json > SHA256SUMS)
 chmod 600 "$OUT"/*
 
 echo "[backup] postgres tables=$pg_tables redis keys_total=$redis_size rs_keys=$redis_keys media entries=$media_files files=$media_regular_files symlinks=$media_symlinks bytes=$media_bytes"

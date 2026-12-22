@@ -6775,7 +6775,8 @@ body.NB-focus-mode .NB-feed-story-content {
     overflow-wrap: anywhere;
 }
 
-.NB-feed-health-parser-summary {
+.NB-feed-health-parser-summary,
+.NB-feed-health-lifecycle {
     grid-column: 1 / -1;
     color: var(--nb-meta);
     font-size: var(--nb-fs-1);

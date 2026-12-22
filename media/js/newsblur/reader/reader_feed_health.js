@@ -205,6 +205,35 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         }, 0);
     },
 
+    format_time: function (value) {
+        if (!value) return gettext('never');
+        var date = new Date(value);
+        if (isNaN(date.getTime())) return value;
+        var lang = (document.documentElement.lang || '').toLowerCase();
+        try {
+            return date.toLocaleString(lang.indexOf('zh') === 0 ? 'zh-CN' : undefined, {
+                year: 'numeric', month: 'numeric', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        } catch (e) {
+            return date.toISOString();
+        }
+    },
+
+    current_result_label: function (code) {
+        switch (code) {
+            case 'parser_error': return gettext('Parser error');
+            case 'parser_fallback': return gettext('Parser fell back to Python');
+            case 'parser_ok': return gettext('Parser completed');
+            case 'probe_failed': return gettext('Route test failed');
+            case 'route_unavailable': return gettext('Saved route unavailable');
+            case 'fetch_error': return gettext('Fetch failed');
+            case 'observed': return gettext('Observed; no parser result yet');
+            case 'not_run': return gettext('Not run yet');
+            default: return gettext('Unknown');
+        }
+    },
+
     status_label: function (status) {
         if (status === 'error') return gettext('Needs attention');
         if (status === 'quiet') return gettext('Quiet');
@@ -440,6 +469,16 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             if (parser_quick) {
                 $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
             }
+            var success_label = row.last_success_source === 'probe'
+                ? gettext('Last successful route test: ')
+                : gettext('Last successful fetch: ');
+            var lifecycle = gettext('Last attempt: ') +
+                self.format_time(row.last_attempt) +
+                ' · ' + success_label +
+                self.format_time(row.last_success) +
+                ' · ' + gettext('Current result: ') +
+                self.current_result_label(row.current_result);
+            $row.append($('<div class="NB-feed-health-lifecycle">').text(lifecycle));
 
             var $test_row = $('<div class="NB-feed-health-probe-row">');
             $test_row.append($('<button type="button" class="NB-feed-health-refresh">')

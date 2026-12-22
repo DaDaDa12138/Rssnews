@@ -125,27 +125,60 @@ def main():
         by_bucket[bucket(size)].append(name)
 
     rows_by_mode = defaultdict(list)
+    seen_rows = set()
     for row in bench.get("rows") or []:
+        if not isinstance(row, dict):
+            raise SystemExit("bench row is not an object")
         if row.get("corpus") not in corpus_bytes:
             raise SystemExit("bench row corpus not in --corpus-dir: %s" % row.get("corpus"))
-        rows_by_mode[row.get("mode")].append(row)
+        mode = row.get("mode")
+        if mode not in ("python", "shadow", "rust_canary", "rust_only", "raw"):
+            raise SystemExit("unknown bench mode: %r" % (mode,))
+        key = (row.get("corpus"), mode)
+        if key in seen_rows:
+            raise SystemExit("duplicate bench row: %s/%s" % key)
+        seen_rows.add(key)
+        if row.get("errors") and not isinstance(row.get("errors"), list):
+            raise SystemExit("bench errors must be a list: %s/%s" % key)
+        for field in ("fallback_count", "error_count"):
+            value = row.get(field, 0)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SystemExit("invalid %s: %s/%s" % (field, key[0], key[1]))
+        rows_by_mode[mode].append(row)
+    for mode in ("python", "shadow", "rust_canary", "rust_only", "raw"):
+        have = {r["corpus"] for r in rows_by_mode.get(mode, [])}
+        missing_rows = sorted(set(corpus_bytes) - have)
+        if missing_rows:
+            raise SystemExit("bench missing %s rows for: %s" % (mode, missing_rows[:5]))
 
     cohorts = {}
     missing = []
-    for cohort, names in sorted(by_bucket.items()):
+    all_buckets = sorted(set(by_bucket) | set(prod))
+    for cohort in all_buckets:
+        names = by_bucket.get(cohort, [])
         production_count = int(prod.get(cohort, 0) or 0)
         if production_count <= 0:
             missing.append({"cohort": cohort, "reason": "no production feeds"})
             continue
+        if not names:
+            missing.append({"cohort": cohort, "reason": "no corpus files"})
+            continue
         weight = production_count / len(names)
-        coverage = 1.0 if names else 0.0
+        rows_for_names = {
+            mode: {r["corpus"] for r in rows_by_mode.get(mode, []) if r.get("corpus") in names}
+            for mode in ("python", "shadow", "rust_canary", "rust_only", "raw")
+        }
+        covered_names = set.intersection(*rows_for_names.values()) if rows_for_names else set()
+        coverage = round(len(covered_names) / len(names), 4)
         modes = {}
         for mode in ("python", "shadow", "rust_canary", "rust_only", "raw"):
             selected = [(r, weight) for r in rows_by_mode.get(mode, []) if r.get("corpus") in names]
             if not selected:
-                modes[mode] = {"samples": 0, "error_count": 1, "reason": "missing rows"}
+                modes[mode] = {"samples": 0, "error_count": 1, "reason": "missing rows", "eligible": False}
                 continue
             modes[mode] = summarize(selected)
+            if modes[mode]["samples"] == 0:
+                modes[mode]["eligible"] = False
         python = modes.get("python", {})
         for mode in ("shadow", "rust_canary", "rust_only"):
             m = modes.get(mode, {})
@@ -181,32 +214,55 @@ def main():
         }
 
     covered_weight = sum(c["production_feeds"] for c in cohorts.values())
+    profile_coverage = round(min(1.0, covered_weight / active), 4)
+    # A cohort contributes to benchmark coverage only when all required modes
+    # ran and its rust_only samples meet the sample floor. Profile coverage is
+    # reported separately so a complete profile cannot mask missing rows.
+    benchmark_weight = sum(
+        c["production_feeds"] for c in cohorts.values()
+        if all(c["modes"].get(mode, {}).get("samples", 0) >= args.min_samples
+               for mode in ("python", "shadow", "rust_canary", "rust_only", "raw"))
+    )
+    benchmark_coverage = round(min(1.0, benchmark_weight / active), 4)
+    eligible = [
+        name for name, c in cohorts.items()
+        if c["modes"].get("rust_only", {}).get("eligible")
+    ]
+    all_eligible = bool(cohorts) and len(eligible) == len(cohorts)
+    raw_hashes = {
+        "bench_sha256": hashlib.sha256(Path(args.bench).read_bytes()).hexdigest(),
+        "profile_sha256": hashlib.sha256(Path(args.profile).read_bytes()).hexdigest(),
+        "corpus_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+    }
     out = {
-        "schema": "newsblur.r43.cohort_analysis.v1",
+        "schema": "newsblur.r44.cohort_analysis.v1",
         "bench": args.bench,
         "profile": args.profile,
         "corpus_dir": args.corpus_dir,
+        "raw_hashes": raw_hashes,
         "unique_corpus_files": len(files),
         "duplicates": duplicates,
         "production_buckets": prod,
         "active_refresh_sources": active,
         "covered_production_feeds": covered_weight,
-        "coverage": round(min(1.0, covered_weight / active), 4),
+        "coverage": profile_coverage,
+        "profile_coverage": profile_coverage,
+        "benchmark_coverage": benchmark_coverage,
         "min_samples": args.min_samples,
         "min_coverage": args.min_coverage,
         "missing_cohorts": missing,
         "cohorts": cohorts,
         "decision": "SHADOW_ONLY",
         "adoption_allowed": False,
-        "decision_reason": "Default remains SHADOW_ONLY; no production promotion in R43.",
+        "production_promotion_allowed": False,
+        "decision_reason": "Default remains SHADOW_ONLY; production promotion requires a separate reviewed change.",
     }
     if args.allow_adoption:
-        eligible = [name for name, c in cohorts.items() if any(
-            c["modes"].get(mode, {}).get("eligible") for mode in ("rust_only",)
-        )]
-        out["adoption_allowed"] = bool(eligible) and covered_weight / active >= args.min_coverage
+        # This is a review signal, never a production switch. Promotion is a
+        # separate code/config change with its own canary and rollback.
+        out["review_eligible"] = bool(all_eligible and benchmark_coverage >= args.min_coverage)
         out["eligible_cohorts"] = eligible
-        out["decision"] = "ELIGIBLE_FOR_REVIEW" if out["adoption_allowed"] else "SHADOW_ONLY"
+        out["decision"] = "ELIGIBLE_FOR_REVIEW" if out["review_eligible"] else "SHADOW_ONLY"
     Path(args.out).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print(json.dumps(out, indent=2, sort_keys=True))
 

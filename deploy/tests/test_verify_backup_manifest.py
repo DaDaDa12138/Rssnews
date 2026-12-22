@@ -79,7 +79,7 @@ exit 0
             lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
         (self.backup / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
-    def run_verify(self):
+    def run_verify(self, extra_env=None):
         env = os.environ.copy()
         env.update({
             "PATH": f"{self.bin}:{env.get('PATH', '')}",
@@ -88,8 +88,9 @@ exit 0
             "PGUSER": "newsblur",
             "SOURCE_DB": "newsblur",
         })
-        for key in ("REDIS_DUMP", "MEDIA_TAR"):
+        for key in ("REDIS_DUMP", "MEDIA_TAR", "MEDIA_MEMBERS"):
             env.pop(key, None)
+        env.update(extra_env or {})
         return subprocess.run(
             ["bash", str(VERIFY), str(self.dump)],
             text=True, capture_output=True, env=env, timeout=60,
@@ -121,6 +122,35 @@ exit 0
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("PostgreSQL-only", result.stdout)
 
+    def test_media_archive_without_member_manifest_fails(self):
+        self.write_manifest(full=True)
+        media = self.backup / "media.tar.gz"
+        import io, tarfile
+        with tarfile.open(media, "w:gz") as tf:
+            info = tarfile.TarInfo("a.txt")
+            info.size = 1
+            tf.addfile(info, io.BytesIO(b"x"))
+        self.write_checksums()
+        result = self.run_verify({"MEDIA_TAR": str(media)})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("media-members.json missing", result.stderr)
+
+    def test_media_member_hash_mismatch_fails(self):
+        self.write_manifest(full=True)
+        media = self.backup / "media.tar.gz"
+        import io, tarfile, zlib
+        with tarfile.open(media, "w:gz") as tf:
+            info = tarfile.TarInfo("a.txt")
+            info.size = 1
+            tf.addfile(info, io.BytesIO(b"x"))
+        members = self.backup / "media-members.json"
+        members.write_text(json.dumps({"schema": "newsblur.media_members.v1", "members": [
+            {"name": "a.txt", "type": "file", "size": 1,
+             "sha256": "0" * 64, "crc32": "%08x" % (zlib.crc32(b"x") & 0xffffffff)}]}))
+        self.write_checksums()
+        result = self.run_verify({"MEDIA_TAR": str(media)})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("sha256 mismatch", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

@@ -257,12 +257,24 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
     # document is allowed to mark the subscription as an error.
     probe_bad = probe_failed or probe_invalid
     success_at = None
+    success_source = "none"
     if isinstance(last_success, dict) and last_success.get("binding") == feed_diagnostics.binding_for_feed(feed, route):
         success_at = last_success.get("tested_at")
+        success_source = "probe" if success_at else "none"
     if current_probe and probe_reachable and probe_state in (
         feed_diagnostics._STATE_VALID, feed_diagnostics._STATE_VALID_EMPTY
     ):
-        success_at = max(filter(None, [success_at, current_probe.get("tested_at")])) if (success_at or current_probe.get("tested_at")) else None
+        probe_at = current_probe.get("tested_at")
+        if probe_at and (not success_at or probe_at >= success_at):
+            success_at = probe_at
+            success_source = "probe"
+    # A fetch that completed without an exception/error streak is the real
+    # subscription success signal. Do not let a route probe masquerade as one.
+    if (feed.fetched_once and last_update and not feed.has_feed_exception
+            and not route_unavailable and not (feed.errors_since_good or 0)):
+        if success_source != "fetch":
+            success_at = last_update
+            success_source = "fetch"
     observed = bool(
         feed.fetched_once
         or last_update
@@ -314,6 +326,29 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
     if probe_state == feed_diagnostics._STATE_VALID_EMPTY and status == "ok":
         reasons.append("feed_empty")
 
+    parser_data = parser if isinstance(parser, dict) else {}
+    attempt_values = [last_update, (parser_data or {}).get("checked_at")]
+    if current_probe:
+        attempt_values.append(current_probe.get("tested_at"))
+    attempt_values = [v for v in attempt_values if v]
+    last_attempt = max(attempt_values) if attempt_values else None
+    if (feed.errors_since_good or 0) > 0 or feed.has_feed_exception:
+        current_result = "fetch_error"
+    elif route_unavailable:
+        current_result = "route_unavailable"
+    elif probe_bad:
+        current_result = "probe_failed"
+    elif parser_data.get("error"):
+        current_result = "parser_error"
+    elif parser_data.get("fallback"):
+        current_result = "parser_fallback"
+    elif parser_data.get("used"):
+        current_result = "parser_ok"
+    elif observed:
+        current_result = "observed"
+    else:
+        current_result = "not_run"
+
     return {
         "feed_id": feed.pk,
         "feed_title": feed.feed_title,
@@ -332,6 +367,9 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "status": status,
         "reasons": reasons,
         "last_success": success_at,
+        "last_success_source": success_source,
+        "last_attempt": _iso(last_attempt),
+        "current_result": current_result,
         "route": {
             "mode": route.get("mode"),
             "profile_name": route.get("profile_name"),

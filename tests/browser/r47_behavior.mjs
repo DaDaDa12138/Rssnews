@@ -151,6 +151,16 @@ try {
         assert.equal(job.state, 'saved');
         assert.ok(job.badge.length > 0);
     });
+    const kept = await page.evaluate(() => ({
+        selecting: document.body.classList.contains('NB-fulltext-selecting'),
+        filter: document.querySelector('.NB-fulltext-selection-filter')?.getAttribute('aria-pressed'),
+        selected: document.querySelector('.NB-fulltext-selection-count')?.textContent || '',
+    }));
+    check('starting a batch keeps the selection filter for the return', () => {
+        assert.equal(kept.selecting, true);
+        assert.equal(kept.filter, 'true');
+        assert.match(kept.selected, /0/);
+    });
     await page.locator('.NB-fulltext-jobs-close-button').click();
     await page.evaluate(() => {
         NEWSBLUR.FulltextJobs.open(null, {

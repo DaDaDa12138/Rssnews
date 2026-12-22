@@ -273,7 +273,11 @@
             NEWSBLUR.FulltextJobs.start(hashes, {
                 onStarted: function () {
                     $button.prop('disabled', false);
-                    self.exit();
+                    // Keep the filter and the list position. The job panel is
+                    // modal; closing it must return to the same selection view.
+                    self.selected = {};
+                    self.update_ui();
+                    self.sync_all();
                 },
                 onError: function (message) {
                     $button.prop('disabled', false);

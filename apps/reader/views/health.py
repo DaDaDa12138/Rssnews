@@ -465,6 +465,8 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "latest_http_status": state.get("last_http_status"),
         "next_action": next_action,
         "health_state_source": health_state_source,
+        "observation_state": ("observed" if state and latest_outcome and latest_outcome != "unknown"
+                              else ("historical" if (fetch_ok or last_checked_ok) else "never")),
         "current_result": current_result,
         "route": {
             "mode": route.get("mode"),

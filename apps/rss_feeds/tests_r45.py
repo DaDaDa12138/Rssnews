@@ -159,6 +159,34 @@ class R45HealthStateTests(TestCase):
         self.assertIsNone(row["last_content_ingest_success"])
         self.assertIsNone(row["last_attempt_at"])
 
+    def test_started_attempt_token_fences_late_terminal_write(self):
+        first = feed_health_state.begin_attempt(self.feed, source="scheduled")
+        second = feed_health_state.begin_attempt(self.feed, source="forced")
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        stale = feed_health_state.record_outcome(
+            self.feed, FEED_ERRHTTP, {}, source="scheduled", http_status=500, attempt=first)
+        self.assertIsNone(stale)
+        current = feed_health_state.record_outcome(
+            self.feed, FEED_OK, {"new": 1, "updated": 0, "same": 0, "error": 0},
+            source="forced", http_status=200, attempt=second)
+        self.assertIsNotNone(current)
+        self.assertEqual(current["latest_outcome"], "new_articles")
+        self.assertEqual(current["last_attempt_source"], "forced")
+
+    def test_health_api_observation_state_distinguishes_history(self):
+        from apps.reader.views.health import _row
+        self._state(ret_feed=FEED_OK, ret_values={"new": 0, "updated": 0, "same": 1, "error": 0},
+                    source="scheduled", http_status=200)
+        row = _row(self.feed, None, timezone.now(), timezone.now() - timezone.timedelta(days=60),
+                   timezone.now() - timezone.timedelta(days=30), parser={})
+        self.assertEqual(row["observation_state"], "observed")
+        from django.core.cache import cache
+        cache.client.get_client().delete(feed_health_state.state_key(self.feed.pk))
+        row = _row(self.feed, None, timezone.now(), timezone.now() - timezone.timedelta(days=60),
+                   timezone.now() - timezone.timedelta(days=30), parser={})
+        self.assertIn(row["observation_state"], ("historical", "never"))
+
 
 class R45GenerationPrecisionTests(SimpleTestCase):
     def test_generation_state_is_stored_as_decimal_string(self):

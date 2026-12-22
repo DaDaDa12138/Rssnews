@@ -614,6 +614,8 @@ def _v3_member(feed_id):
 def _v3_write(feed_id, hour, fields, dims, stage, drop_source=False):
     if not feed_id or not fields:
         return False
+    fields = dict(fields)
+    fields.setdefault("heartbeat", 1)
     try:
         client = _v2_client()
         if client is None:
@@ -812,12 +814,14 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
     binary_f = str(binary or "").strip().lower()[:12] if binary else None
     client = _v2_client()
     buckets = {}
+    read_errors = 0
     if client is not None:
         hour = window["first"]
         while hour <= window["last"]:
             try:
                 raw = client.hgetall(hour_key_v3(hour))
             except Exception:
+                read_errors += 1
                 raw = {}
             if raw:
                 parsed = {}
@@ -843,9 +847,13 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
     by_entries = {}
     stages_seen = set()
     stage_specs = {}
+    heartbeat_hours = 0
     for hour in sorted(buckets):
         for key, count in buckets[hour].items():
             if not key.startswith("e:"):
+                if key == "heartbeat":
+                    heartbeat_hours += 1
+                    continue
                 if key.startswith("drop:"):
                     totals[key] = totals.get(key, 0) + count
                 elif key.startswith("consumer_skip:"):
@@ -948,8 +956,12 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
         "observed_hours": observed_hours,
         "missing_hours": missing,
         "completeness": {
-            "complete": not missing,
+            "complete": (not missing and read_errors == 0 and heartbeat_hours >= total_hours
+                         and int(totals.get("drop:fields", 0)) == 0
+                         and int(totals.get("drop:source_ids", 0)) == 0),
             "observed_hours": observed_hours,
+            "heartbeat_hours": heartbeat_hours,
+            "read_errors": read_errors,
             "total_hours": total_hours,
             "missing_hours": len(missing),
             "drop_fields": int(totals.get("drop:fields", 0)),

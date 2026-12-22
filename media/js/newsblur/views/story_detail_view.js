@@ -21,6 +21,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-story-mobile-next": "next_unread_from_bar",
         "click .NB-story-mobile-translate": "toggle_mobile_translation",
         "click .NB-feed-story-content a": "click_link_in_story",
+        "click .NB-story-content-mode": "switch_content_mode",
+        "click .NB-story-content-saved": "read_saved_fulltext",
+        "click .NB-story-content-refresh": "refresh_fulltext",
         "click .NB-feed-story-title": "click_link_in_story",
         "mouseenter .NB-feed-story-manage-icon": "mouseenter_manage_icon",
         "mouseleave .NB-feed-story-manage-icon": "mouseleave_manage_icon",
@@ -63,6 +66,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         _.bindAll(this, 'mouseleave', 'mouseenter', 'mouseup_check_selection', 'highlight_selected_text', 'unhighlight_selected_text', 'edit_highlight_note', 'search_selected_text_site', 'search_selected_text_folder');
         this._cached_fulltext_request_id = 0;
         this._cached_fulltext_story_hash = null;
+        this._content_mode = 'rss';
+        this._content_loading = false;
+        this._content_refresh_failed = false;
         this._is_destroyed = false;
         // Round 4 perf: image load events land one per image (dozens per story).
         // Coalesce the sticky-sideoptions layout work into one pass instead of
@@ -134,6 +140,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             '<img loading="lazy" decoding="async" '
         );
         this.$el.html(story_html);
+        this._content_mode = 'rss';
+        this._content_loading = false;
+        this._content_refresh_failed = false;
+        this.update_content_toolbar();
         this.apply_story_image_context();
 
         if (this.feed) {
@@ -151,6 +161,232 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         // }
 
         return this;
+    },
+
+    update_content_toolbar: function () {
+        var self = this;
+        this.$('.NB-story-content-mode').each(function () {
+            $(this).attr('aria-pressed', $(this).data('content-mode') === self._content_mode ? 'true' : 'false');
+        });
+        var $saved = this.$('.NB-story-content-saved');
+        var cached = this.model ? (this.model.get('cached_fulltext') || {}) : {};
+        $saved.prop('hidden', !(this.model && (this.model.get('original_text') || cached.available)) || this._content_mode === 'fulltext');
+        $saved.prop('disabled', !!this._content_loading);
+        var $refresh = this.$('.NB-story-content-refresh');
+        $refresh.prop('hidden', this._content_mode !== 'fulltext' && !this._content_refresh_failed);
+        $refresh.prop('disabled', !!this._content_loading);
+        $refresh.text(this._content_refresh_failed ? gettext('Retry full text') : gettext('Refresh full text'));
+    },
+
+    is_current_content_request: function (request_id, story_hash) {
+        return !this._is_destroyed && request_id === this._cached_fulltext_request_id &&
+            this.model && this.model.get('story_hash') === story_hash &&
+            document.documentElement.contains(this.el);
+    },
+
+    apply_content_html: function (html) {
+        this.$('.NB-feed-story-content').html(html);
+        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
+            NEWSBLUR.FulltextJobs.normalize_article(this.$('.NB-feed-story-content'));
+        }
+        this.apply_story_image_context();
+        this.lazy_load_story_images();
+        this.attach_media_enhancements();
+    },
+
+    fetch_fulltext: function (force) {
+        var self = this;
+        var story = this.model;
+        var story_hash = story && story.get('story_hash');
+        if (!story || !story_hash) return;
+        var request_id = ++this._cached_fulltext_request_id;
+        this._content_mode = 'fulltext';
+        this._content_loading = true;
+        this.update_content_toolbar();
+        this.set_content_status(force ? gettext('Refreshing full text…') : gettext('Fetching full text…'));
+        NEWSBLUR.assets.fetch_original_text(story_hash, function (data, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash)) return;
+            self._content_loading = false;
+            if (!outcome || !outcome.current_story || outcome.current_story !== self.model) {
+                self._content_mode = 'rss';
+                self._content_refresh_failed = true;
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_toolbar();
+                return;
+            }
+            var current_story = outcome.current_story;
+            var meta = current_story.get('original_text_meta') || {};
+            if (!outcome.accepted) {
+                self._content_mode = 'rss';
+                self._content_refresh_failed = true;
+                self.set_content_status(gettext('The full text request was superseded. Use Retry full text.'));
+                self.update_content_toolbar();
+                return;
+            }
+            if (!data || data.failed || !current_story.get('original_text')) {
+                self._content_refresh_failed = true;
+                if (current_story.get('original_text')) {
+                    self.show_fulltext();
+                    self._content_refresh_failed = true;
+                    self.update_content_toolbar();
+                    return;
+                }
+                self._content_mode = 'rss';
+                self.set_content_status(meta.reason ?
+                    gettext('Full text unavailable: %(reason)s. Showing the RSS content.').replace('%(reason)s', self.fulltext_reason_label(meta.reason)) :
+                    gettext('Full text unavailable. Showing the RSS content.'));
+                self.update_content_toolbar();
+                return;
+            }
+            self._content_refresh_failed = false;
+            self.show_fulltext();
+        }, function (xhr, status, error, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash)) return;
+            self._content_loading = false;
+            if (outcome && outcome.model_missing) {
+                self._content_mode = 'rss';
+                self._content_refresh_failed = true;
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_toolbar();
+                return;
+            }
+            var current_story = (outcome && outcome.current_story) || self.model;
+            if (current_story.get('original_text')) {
+                self.show_fulltext();
+                self._content_refresh_failed = true;
+                self.set_content_status(gettext('Showing saved full text. Refresh failed.'));
+                self.update_content_toolbar();
+                return;
+            }
+            self._content_refresh_failed = true;
+            self._content_mode = 'rss';
+            self.set_content_status(gettext('Full text unavailable. Showing the RSS content.'));
+            self.update_content_toolbar();
+        }, { force: !!force });
+    },
+
+    fulltext_reason_label: function (reason) {
+        var labels = {
+            'route_unavailable': gettext('the saved network route is unavailable'),
+            'blocked': gettext('the publisher refused access'),
+            'banned_url': gettext('the publisher disallows automated readers'),
+            'consent_wall': gettext('the publisher requires passing a consent or login wall'),
+            'http_error': gettext('the publisher returned an error'),
+            'network_error': gettext('the network request failed'),
+            'unsafe_url': gettext('the article address is not a public, safe URL'),
+            'quality_not_better': gettext('the fetched text was not better than what is already shown'),
+            'rss_better': gettext('the RSS content is already better than the fetched article'),
+            'existing_better': gettext('the saved full text is already better than the fetched article'),
+            'no_candidates': gettext('no readable article text was found')
+        };
+        return labels[reason] || gettext('the page could not be fetched as readable full text');
+    },
+
+    switch_content_mode: function (e) {
+        e.preventDefault();
+        var mode = $(e.currentTarget).data('content-mode');
+        if (!this.model || (mode !== 'rss' && mode !== 'fulltext')) return;
+        if (mode === this._content_mode) return;
+        if (mode === 'rss') {
+            this._content_mode = 'rss';
+            this._cached_fulltext_request_id += 1;
+            this._content_loading = false;
+            this.apply_content_html(this.model.story_content() || '');
+            this.set_content_status('');
+            this.update_content_toolbar();
+            return;
+        }
+        this._content_mode = 'fulltext';
+        this.update_content_toolbar();
+        if (this.model.get('original_text')) {
+            this.show_fulltext();
+            return;
+        }
+        var cached = this.model.get('cached_fulltext') || {};
+        if (cached.available) {
+            this.show_cached_fulltext();
+            return;
+        }
+        this.fetch_fulltext(false);
+    },
+
+    refresh_fulltext: function (e) {
+        if (e) e.preventDefault();
+        if (!this.model) return;
+        this.fetch_fulltext(true);
+    },
+
+    read_saved_fulltext: function (e) {
+        if (e) e.preventDefault();
+        this.show_cached_fulltext();
+    },
+
+    show_fulltext: function () {
+        this._content_loading = false;
+        this._content_mode = 'fulltext';
+        this.apply_content_html(this.model.original_text());
+        var meta = this.model.get('original_text_meta') || {};
+        if (meta.status === 'refresh_failed') {
+            this._content_refresh_failed = true;
+            this.set_content_status(meta.reason ?
+                gettext('Showing saved full text. Refresh failed: %(reason)s.').replace('%(reason)s', this.fulltext_reason_label(meta.reason)) :
+                gettext('Showing saved full text. Refresh failed.'));
+        } else {
+            this._content_refresh_failed = false;
+            this.set_content_status(this.cached_fulltext_status_label());
+        }
+        this.update_content_toolbar();
+    },
+
+    show_cached_fulltext: function () {
+        var self = this;
+        var story = this.model;
+        var story_hash = story && story.get('story_hash');
+        if (!story || !story_hash) return;
+        if (story.get('original_text')) {
+            this.show_fulltext();
+            return;
+        }
+        var request_id = ++this._cached_fulltext_request_id;
+        this._content_mode = 'fulltext';
+        this._content_loading = true;
+        this.update_content_toolbar();
+        this.set_content_status(gettext('Loading saved full text…'));
+        NEWSBLUR.assets.fetch_original_text(story_hash, function (data, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash)) return;
+            self._content_loading = false;
+            if (!outcome || !outcome.current_story || outcome.current_story !== self.model) {
+                self._content_mode = 'rss';
+                self._content_refresh_failed = true;
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_toolbar();
+                return;
+            }
+            var current_story = outcome.current_story;
+            if (outcome.accepted && data && data.original_text && current_story.get('original_text')) {
+                self.show_fulltext();
+                return;
+            }
+            self._content_mode = 'rss';
+            self._content_refresh_failed = false;
+            self.apply_content_html(current_story.story_content() || '');
+            self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
+            self.update_content_toolbar();
+        }, function (xhr, status, error, outcome) {
+            if (!self.is_current_content_request(request_id, story_hash)) return;
+            self._content_loading = false;
+            if (outcome && outcome.model_missing) {
+                self._content_mode = 'rss';
+                self.set_content_status(gettext('This story is no longer available.'));
+                self.update_content_toolbar();
+                return;
+            }
+            var current_story = (outcome && outcome.current_story) || self.model;
+            self._content_mode = 'rss';
+            self.apply_content_html(current_story.story_content() || '');
+            self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+            self.update_content_toolbar();
+        }, { cached_only: true });
     },
 
     set_content_status: function (message) {
@@ -196,6 +432,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var request_id = ++this._cached_fulltext_request_id;
         this._cached_fulltext_loaded = true;
         this._cached_fulltext_story_hash = story_hash;
+        this._content_mode = 'fulltext';
         if (this.model.get('original_text')) {
             this.render_cached_fulltext();
             return;
@@ -227,14 +464,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (this._is_destroyed || !this.model) return;
         var content = this.model.original_text();
         if (!content) return;
-        this.$('.NB-feed-story-content').html(content);
-        if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
-            NEWSBLUR.FulltextJobs.normalize_article(this.$('.NB-feed-story-content'));
-        }
-        this.apply_story_image_context();
-        this.lazy_load_story_images();
-        this.attach_media_enhancements();
+        this._content_mode = 'fulltext';
+        this.apply_content_html(content);
         this.set_content_status(this.cached_fulltext_status_label());
+        this.update_content_toolbar();
     },
 
     render_starred_tags: function () {
@@ -639,6 +872,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         <% } %>\
         <%= story_header %>\
         <div class="NB-story-content-container">\
+            <% if (!options.skip_content) { %>\
+            <div class="NB-story-content-toolbar" role="group" aria-label="<%- gettext(\"Reading content\") %>">\
+                <button type="button" class="NB-story-content-mode" data-content-mode="rss" aria-pressed="true"><%- gettext(\"RSS summary\") %></button>\
+                <button type="button" class="NB-story-content-mode" data-content-mode="fulltext" aria-pressed="false"><%- gettext(\"Full text\") %></button>\
+                <button type="button" class="NB-story-content-saved" hidden><%- gettext(\"Saved full text · Read\") %></button>\
+                <button type="button" class="NB-story-content-refresh" hidden><%- gettext(\"Refresh full text\") %></button>\
+            </div>\
+            <% } %>\
             <div class="NB-story-content-status" hidden></div>\
             <div class="NB-story-content-wrapper <% if (truncatable) { %>NB-story-content-truncatable<% } %>">\
                 <div class="NB-story-content-positioning-wrapper">\

@@ -270,6 +270,12 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         return gettext('unknown');
     },
 
+    observation_label: function (row) {
+        if (row.observation_state === 'observed') return gettext('Observed recently');
+        if (row.observation_state === 'historical') return gettext('Historically healthy; recently unobserved');
+        return gettext('Not verified');
+    },
+
     status_label: function (status) {
         if (status === 'error') return gettext('Needs attention');
         if (status === 'quiet') return gettext('Quiet');
@@ -457,7 +463,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     ),
                 $('<span class="NB-feed-health-status">')
                     .addClass('NB-feed-health-status-' + row.status)
-                    .text(self.status_label(row.status)),
+                    .attr('data-observation', row.observation_state || 'never')
+                    .text(self.status_label(row.status) + ' · ' + self.observation_label(row)),
                 $('<div class="NB-feed-health-reasons-wrap">').append($reasons)
             );
 

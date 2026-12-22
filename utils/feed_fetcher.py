@@ -1527,6 +1527,8 @@ class FeedFetcherWorker:
             feed_code = None
             ret_entries = None
             pfeed = None
+            health_attempt = None
+            health_source = self.options.get("health_source") or ("forced" if self.options.get("force") else "scheduled")
             start_time = time.time()
             ret_feed = FEED_ERREXC
             # Phase timings for the "Processed in" line at the end of this loop. Each stays
@@ -1583,6 +1585,13 @@ class FeedFetcherWorker:
                     )
                     continue
 
+                # Capture the route binding and a fencing token BEFORE the HTTP
+                # request. A slow attempt must not overwrite a newer result.
+                try:
+                    from apps.rss_feeds.feed_health_state import begin_attempt
+                    health_attempt = begin_attempt(feed, source=health_source)
+                except Exception:
+                    logging.debug("   ---> [%-30s] ~FRCould not begin health attempt~SN" % (str(feed_id)[:30],))
                 ffeed = FetchFeed(feed_id, self.options)
                 fetch_started = time.time()
                 ret_feed, fetched_feed = ffeed.fetch()
@@ -1799,16 +1808,18 @@ class FeedFetcherWorker:
                     attempt_id = getattr(fpf, "_parser_attempt_id", None)
                     if attempt_id is None and isinstance(fpf, dict):
                         attempt_id = fpf.get("_parser_attempt_id")
-                record_outcome(
-                    feed,
-                    ret_feed,
-                    ret_entries,
-                    source=self.options.get("health_source") or ("forced" if self.options.get("force") else "scheduled"),
-                    http_status=feed_code,
-                    attempt_id=attempt_id,
-                    error=(self.feed_trans.get(ret_feed, "") if ret_feed in self.feed_trans else ""),
-                    lease_lost=bool(pfeed is not None and getattr(pfeed, "lease_lost", False)),
-                )
+                if health_attempt is not None:
+                    record_outcome(
+                        feed,
+                        ret_feed,
+                        ret_entries,
+                        source=health_source,
+                        http_status=feed_code,
+                        attempt_id=attempt_id,
+                        error=(self.feed_trans.get(ret_feed, "") if ret_feed in self.feed_trans else ""),
+                        lease_lost=bool(pfeed is not None and getattr(pfeed, "lease_lost", False)),
+                        attempt=health_attempt,
+                    )
             except Exception:
                 logging.debug("   ---> [%-30s] ~FRCould not record health outcome~SN" % (str(feed_id)[:30],))
 

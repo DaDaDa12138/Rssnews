@@ -11759,3 +11759,15 @@ msgstr "探测"
 
 msgid "replay"
 msgstr "回放"
+
+msgid "The full text request was superseded. Use Retry full text."
+msgstr "全文请求已被新请求取代。请重试全文。"
+
+msgid "Observed recently"
+msgstr "最近已观察"
+
+msgid "Historically healthy; recently unobserved"
+msgstr "历史正常 · 最近未观察"
+
+msgid "Not verified"
+msgstr "未验证"

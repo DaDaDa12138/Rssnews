@@ -217,7 +217,7 @@ def main():
             env["RUNTIME_COMMIT"] = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
         except Exception:
             env["RUNTIME_COMMIT"] = "unknown"
-    env.setdefault("APP_VERSION", "0.45.0")
+    env.setdefault("APP_VERSION", "0.46.0")
     rows = []
     for index, (path, mode) in enumerate(pairs, 1):
         command = [

@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const BASE_URL = (process.env.R45_BASE_URL || 'http://127.0.0.1:8091').replace(/\/$/, '');
@@ -19,6 +20,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e)));
+const sha256 = (text) => crypto.createHash('sha256').update(text || '').digest('hex');
 const result = { base_url: BASE_URL, captured_at_utc: new Date().toISOString(), viewports: {}, health: {}, stories: [], page_errors: pageErrors };
 
 async function login() {
@@ -32,6 +34,11 @@ async function login() {
     await page.evaluate(() => {
         if (window.NEWSBLUR && NEWSBLUR.Preferences) NEWSBLUR.Preferences.story_fulltext_preference = 'cached';
     });
+}
+
+async function settleTheme() {
+    await page.waitForFunction(() => !document.body.classList.contains('NB-theme-transitioning'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(120);
 }
 
 async function capture(name, width, height) {
@@ -58,8 +65,10 @@ try {
     }
     if (DARK) {
         await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
+        await settleTheme();
         result.viewports['health-dark-390'] = await capture('health-dark', 390, 844);
         await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
+        await settleTheme();
     }
     // Page scale is a viewport transform, not browser/OS physical zoom; record
     // it separately and never label it as physical zoom.
@@ -102,28 +111,34 @@ try {
         await page.waitForTimeout(500);
         const normalIdentity = await page.evaluate((h) => {
             const story = NEWSBLUR.assets.get_story(h);
-            const content = Array.from(document.querySelectorAll('.NB-feed-story-content'))
-                .filter((el) => el.offsetParent !== null)
-                .sort((a, b) => b.innerText.length - a.innerText.length)[0] || null;
+            const content = document.querySelector(`.NB-feed-story[data-nb-story-hash="${h}"] .NB-feed-story-content`) ||
+                Array.from(document.querySelectorAll('.NB-feed-story-content')).filter((el) => el.offsetParent !== null)[0] || null;
+            const toolbar = document.querySelector('.NB-feed-story[data-nb-story-hash="' + h + '"] .NB-story-content-toolbar');
             return {
                 story_hash: story && story.get('story_hash'),
                 story_guid: story && story.get('story_guid'),
                 title: story && story.get('story_title'),
                 date: story && story.get('story_date'),
+                content_text: content ? content.innerText : '',
+                content_mode: toolbar ? (toolbar.querySelector('.NB-story-content-mode[aria-pressed="true"]')?.textContent || '') : '',
                 content_chars: content ? content.innerText.length : 0,
                 content_tables: content ? content.querySelectorAll('table').length : 0,
                 content_html_chars: content ? content.innerHTML.length : 0,
                 active_story: NEWSBLUR.reader.active_story ? NEWSBLUR.reader.active_story.get('story_hash') : null,
             };
         }, story.hash);
+        normalIdentity.content_sha256 = sha256(normalIdentity.content_text);
+        delete normalIdentity.content_text;
         const normalShots = {};
         for (const width of [1440, 390]) {
             normalShots[`normal-${width}`] = await capture(`story-${story.label}-normal`, width, width <= 390 ? 844 : 900);
         }
         if (DARK) {
             await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
+            await settleTheme();
             normalShots['normal-dark-390'] = await capture(`story-${story.label}-normal-dark`, 390, 844);
             await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
+            await settleTheme();
         }
         // Grid reader: reload at desktop width, then open the feed in grid
         // layout. The 390px normal pass can leave only a small story page in
@@ -162,6 +177,8 @@ try {
                 title: story && story.get('story_title'),
                 date: story && story.get('story_date'),
                 content_sha256: content ? null : null,
+                content_text: content ? content.innerText : '',
+                content_mode: toolbar ? (toolbar.querySelector('.NB-story-content-mode[aria-pressed="true"]')?.textContent || '') : '',
                 content_chars: content ? content.innerText.length : 0,
                 content_tables: content ? content.querySelectorAll('table').length : 0,
                 content_html_chars: content ? content.innerHTML.length : 0,
@@ -169,14 +186,18 @@ try {
                 grid_story: NEWSBLUR.app.grid_reader && NEWSBLUR.app.grid_reader.story ? NEWSBLUR.app.grid_reader.story.get('story_hash') : null,
             };
         }, hash);
+        identity.content_sha256 = sha256(identity.content_text);
+        delete identity.content_text;
         const shots = {};
         for (const width of [1440, 390]) {
             shots[`grid-${width}`] = await capture(`story-${story.label}-grid`, width, width <= 390 ? 844 : 900);
         }
         if (DARK) {
             await page.evaluate(() => NEWSBLUR.reader.switch_theme('dark'));
+            await settleTheme();
             shots['dark-390'] = await capture(`story-${story.label}-dark`, 390, 844);
             await page.evaluate(() => NEWSBLUR.reader.switch_theme('light'));
+            await settleTheme();
         }
         result.stories.push({ ...story, ...identity, normal: normalIdentity, normal_shots: normalShots, shots });
         await page.evaluate(() => { if (window.jQuery && jQuery.modal && jQuery.modal.close) jQuery.modal.close(); });

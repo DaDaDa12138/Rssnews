@@ -51,6 +51,20 @@ class FeedHealthTests(TestCase):
         self.assertEqual(payload["error_count"], 1)
         self.assertEqual(payload["broken"][0]["feed_title"], "Broken")
 
+    def test_parser_cache_timestamp_does_not_break_health_rows(self):
+        from django.core.cache import cache
+        from apps.rss_feeds import feed_diagnostics
+
+        cache.set(feed_diagnostics.parser_cache_key(self.good.pk), {
+            "checked_at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "used": "python", "mode": "shadow", "eligible": True,
+            "mismatches": [], "ingest": {"ok": True},
+        }, timeout=60)
+        payload = json.loads(self.client.get("/reader/feed-health").content)
+        self.assertEqual(payload["code"], 1)
+        row = next(r for r in payload["rows"] if r["feed_id"] == self.good.pk)
+        self.assertIsNotNone(row["last_attempt"])
+
     def test_quiet_feeds_are_marked_stale(self):
         self.good.last_story_date = timezone.now() - timedelta(days=45)
         self.good.save()

@@ -66,6 +66,22 @@ def _probe_rows(feed_ids):
     return safe
 
 
+def _as_aware(value):
+    """Normalize stored cache timestamps before comparing/maxing them."""
+    if isinstance(value, datetime.datetime):
+        parsed = value
+    elif isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    return parsed
+
+
 def _success_rows(feed_ids):
     if not feed_ids:
         return {}
@@ -333,10 +349,13 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         reasons.append("feed_empty")
 
     parser_data = parser if isinstance(parser, dict) else {}
-    attempt_values = [last_fetch, (parser_data or {}).get("checked_at")]
+    attempt_values = [
+        _as_aware(last_fetch),
+        _as_aware(parser_data.get("checked_at")),
+    ]
     if current_probe:
-        attempt_values.append(current_probe.get("tested_at"))
-    attempt_values = [v for v in attempt_values if v]
+        attempt_values.append(_as_aware(current_probe.get("tested_at")))
+    attempt_values = [v for v in attempt_values if v is not None]
     last_attempt = max(attempt_values) if attempt_values else None
     if (feed.errors_since_good or 0) > 0 or feed.has_feed_exception:
         current_result = "fetch_error"

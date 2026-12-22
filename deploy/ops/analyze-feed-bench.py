@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Profile-weighted cohort decision for the feed parser benchmark.
+
+The analyzer is deliberately conservative: a cohort is marked ELIGIBLE only
+when the measured candidate has no errors/fallbacks, covers enough production
+weight, and improves p50/CPU without regressing p95. The deployment decision
+stays SHADOW_ONLY unless the operator explicitly passes --allow-adoption.
+"""
+import argparse
+import hashlib
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+
+def finite(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def bucket(n):
+    if not finite(n) or n <= 0:
+        return "unknown"
+    if n < 2048:
+        return "<2KiB"
+    if n < 16384:
+        return "2-16KiB"
+    if n < 65536:
+        return "16-64KiB"
+    if n < 262144:
+        return "64-256KiB"
+    if n < 1048576:
+        return "256KiB-1MiB"
+    if n < 4194304:
+        return "1-4MiB"
+    return ">=4MiB"
+
+
+def wquantile(pairs, q):
+    pairs = sorted((x, w) for x, w in pairs if finite(x) and finite(w) and w > 0)
+    if not pairs:
+        return None
+    total = sum(w for _, w in pairs)
+    target = q * total
+    acc = 0.0
+    for x, w in pairs:
+        acc += w
+        if acc >= target:
+            return round(x, 3)
+    return round(pairs[-1][0], 3)
+
+
+def weighted(pairs):
+    pairs = [(x, w) for x, w in pairs if finite(x) and finite(w) and w > 0]
+    if not pairs:
+        return None
+    return round(sum(x * w for x, w in pairs) / sum(w for _, w in pairs), 4)
+
+
+def summarize(rows):
+    walls, cpu, rss = [], [], []
+    errors = fallbacks = 0
+    used = set()
+    for row, weight in rows:
+        if row.get("error") is not None or row.get("errors"):
+            errors += 1
+            continue
+        for sample in row.get("wall_samples_ms") or []:
+            if finite(sample) and sample > 0:
+                walls.append((sample, weight / max(1, len(row["wall_samples_ms"]))))
+        if finite(row.get("total_cpu_ms_per_parse")):
+            cpu.append((row["total_cpu_ms_per_parse"], weight))
+        if finite(row.get("peak_rss_upper_bound_kb")):
+            rss.append((row["peak_rss_upper_bound_kb"], weight))
+        fallbacks += int(row.get("fallback_count") or 0)
+        used.update(row.get("actual_used") or [])
+    return {
+        "samples": len(walls),
+        "p50_ms": wquantile(walls, 0.50),
+        "p95_ms": wquantile(walls, 0.95),
+        "weighted_mean_total_cpu_ms": weighted(cpu),
+        "max_peak_rss_upper_bound_kb": max((x for x, _ in rss), default=0),
+        "error_count": errors,
+        "fallback_count": fallbacks,
+        "actual_used": sorted(used),
+    }
+
+
+def pct(value, base):
+    if not finite(value) or not finite(base) or base == 0:
+        return None
+    return round((value / base - 1.0) * 100.0, 1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bench", required=True)
+    ap.add_argument("--profile", required=True)
+    ap.add_argument("--corpus-dir", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--min-samples", type=int, default=30)
+    ap.add_argument("--min-coverage", type=float, default=0.80)
+    ap.add_argument("--allow-adoption", action="store_true")
+    args = ap.parse_args()
+
+    bench = json.load(open(args.bench))
+    profile = json.load(open(args.profile))
+    prod = profile.get("buckets") or {}
+    if not isinstance(prod, dict) or not prod:
+        raise SystemExit("profile has no buckets")
+    active = int(profile.get("active_refresh_sources") or 0)
+    if active <= 0:
+        raise SystemExit("profile has no active refresh sources")
+
+    files = sorted(Path(args.corpus_dir).glob("*.xml"))
+    by_hash = defaultdict(list)
+    for path in files:
+        by_hash[hashlib.sha256(path.read_bytes()).hexdigest()].append(path.name)
+    duplicates = [names for names in by_hash.values() if len(names) > 1]
+    if duplicates:
+        raise SystemExit("duplicate corpus payloads: %s" % duplicates)
+    corpus_bytes = {path.name: path.stat().st_size for path in files}
+    by_bucket = defaultdict(list)
+    for name, size in corpus_bytes.items():
+        by_bucket[bucket(size)].append(name)
+
+    rows_by_mode = defaultdict(list)
+    for row in bench.get("rows") or []:
+        if row.get("corpus") not in corpus_bytes:
+            raise SystemExit("bench row corpus not in --corpus-dir: %s" % row.get("corpus"))
+        rows_by_mode[row.get("mode")].append(row)
+
+    cohorts = {}
+    missing = []
+    for cohort, names in sorted(by_bucket.items()):
+        production_count = int(prod.get(cohort, 0) or 0)
+        if production_count <= 0:
+            missing.append({"cohort": cohort, "reason": "no production feeds"})
+            continue
+        weight = production_count / len(names)
+        coverage = 1.0 if names else 0.0
+        modes = {}
+        for mode in ("python", "shadow", "rust_canary", "rust_only", "raw"):
+            selected = [(r, weight) for r in rows_by_mode.get(mode, []) if r.get("corpus") in names]
+            if not selected:
+                modes[mode] = {"samples": 0, "error_count": 1, "reason": "missing rows"}
+                continue
+            modes[mode] = summarize(selected)
+        python = modes.get("python", {})
+        for mode in ("shadow", "rust_canary", "rust_only"):
+            m = modes.get(mode, {})
+            m["p50_change_pct"] = pct(m.get("p50_ms"), python.get("p50_ms"))
+            m["p95_change_pct"] = pct(m.get("p95_ms"), python.get("p95_ms"))
+            m["cpu_change_pct"] = pct(m.get("weighted_mean_total_cpu_ms"), python.get("weighted_mean_total_cpu_ms"))
+            reasons = []
+            if m.get("samples", 0) < args.min_samples:
+                reasons.append("insufficient_samples")
+            if coverage < args.min_coverage:
+                reasons.append("cohort_coverage_below_min")
+            if m.get("error_count", 1) != 0:
+                reasons.append("errors")
+            if m.get("fallback_count", 1) != 0:
+                reasons.append("fallbacks")
+            if mode == "rust_only" and "rust_candidate" not in (m.get("actual_used") or []):
+                reasons.append("not_rust_candidate")
+            if m.get("p50_change_pct") is None or m["p50_change_pct"] > -20:
+                reasons.append("p50_reduction_below_20pct")
+            if m.get("p95_change_pct") is None or m["p95_change_pct"] > 5:
+                reasons.append("p95_regression_over_5pct")
+            if m.get("cpu_change_pct") is None or m["cpu_change_pct"] >= 0:
+                reasons.append("cpu_not_reduced")
+            m["gate_reasons"] = reasons
+            m["eligible"] = not reasons
+        cohorts[cohort] = {
+            "production_feeds": production_count,
+            "weight_per_file": round(weight, 6),
+            "weight_share": round(production_count / active, 4),
+            "coverage": round(coverage, 4),
+            "files": names,
+            "modes": modes,
+        }
+
+    covered_weight = sum(c["production_feeds"] for c in cohorts.values())
+    out = {
+        "schema": "newsblur.r43.cohort_analysis.v1",
+        "bench": args.bench,
+        "profile": args.profile,
+        "corpus_dir": args.corpus_dir,
+        "unique_corpus_files": len(files),
+        "duplicates": duplicates,
+        "production_buckets": prod,
+        "active_refresh_sources": active,
+        "covered_production_feeds": covered_weight,
+        "coverage": round(min(1.0, covered_weight / active), 4),
+        "min_samples": args.min_samples,
+        "min_coverage": args.min_coverage,
+        "missing_cohorts": missing,
+        "cohorts": cohorts,
+        "decision": "SHADOW_ONLY",
+        "adoption_allowed": False,
+        "decision_reason": "Default remains SHADOW_ONLY; no production promotion in R43.",
+    }
+    if args.allow_adoption:
+        eligible = [name for name, c in cohorts.items() if any(
+            c["modes"].get(mode, {}).get("eligible") for mode in ("rust_only",)
+        )]
+        out["adoption_allowed"] = bool(eligible) and covered_weight / active >= args.min_coverage
+        out["eligible_cohorts"] = eligible
+        out["decision"] = "ELIGIBLE_FOR_REVIEW" if out["adoption_allowed"] else "SHADOW_ONLY"
+    Path(args.out).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(out, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

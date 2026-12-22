@@ -95,7 +95,8 @@ class R43SharedStateTests(SimpleTestCase):
             ({"version": 2, "generation": 1, "failures": 0, "cooldown_until": 0}, None),
             ({"version": 2, "generation": 2, "failures": 0, "cooldown_until": 0}, None),
         ]
-        with mock.patch.object(feed_parser_adapter, "_shared_state_snapshot", side_effect=snapshots), \
+        with mock.patch.object(feed_parser_adapter, "parser_binary", return_value="/bin/true"), \
+             mock.patch.object(feed_parser_adapter, "_shared_state_snapshot", side_effect=snapshots), \
              mock.patch.object(feed_parser_adapter, "_execute_rust") as execute:
             payload, error = feed_parser_adapter._run_rust(SAMPLE_RSS, base_url=None)
         self.assertIsNone(payload)

@@ -38,7 +38,10 @@ _STATUS_RANK = {"error": 0, "quiet": 1, "unknown": 2, "ok": 3}
 def _iso(value):
     if not value:
         return None
-    return value.isoformat()
+    if isinstance(value, str):
+        return value
+    parsed = _as_aware(value)
+    return parsed.isoformat() if parsed else value.isoformat()
 
 
 def _probe_rows(feed_ids):
@@ -395,7 +398,7 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         "stale": bool(last_story and last_story < quiet_after),
         "status": status,
         "reasons": reasons,
-        "last_success": success_at,
+        "last_success": _iso(success_at),
         "last_success_source": success_source,
         "last_attempt": _iso(last_attempt),
         "current_result": current_result,

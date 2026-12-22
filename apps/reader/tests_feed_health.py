@@ -64,6 +64,12 @@ class FeedHealthTests(TestCase):
         self.assertEqual(payload["code"], 1)
         row = next(r for r in payload["rows"] if r["feed_id"] == self.good.pk)
         self.assertIsNotNone(row["last_attempt"])
+        self.good.last_update = timezone.now()
+        self.good.fetched_once = True
+        self.good.save()
+        payload = json.loads(self.client.get("/reader/feed-health").content)
+        row = next(r for r in payload["rows"] if r["feed_id"] == self.good.pk)
+        self.assertTrue(row["last_success"].endswith("+00:00"), row["last_success"])
 
     def test_quiet_feeds_are_marked_stale(self):
         self.good.last_story_date = timezone.now() - timedelta(days=45)

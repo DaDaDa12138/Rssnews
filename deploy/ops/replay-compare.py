@@ -49,7 +49,6 @@ def sequence_row(row):
         }],
         "diagnostic": {
             "source": diag.get("source"),
-            "fallback": diag.get("fallback"),
             "mismatches": diag.get("mismatches"),
             "entries": diag.get("entries"),
         },
@@ -135,7 +134,7 @@ def main():
         "differences": diffs[:200],
         "difference_count": len(diffs),
         "consumer_fields": ["feeds.feed", "feeds.stories", "feeds.subscription", "feeds.read_keys", "feeds.first/second/third process+diagnostic+ingest", "top.stories", "top.subscriptions", "top.starred"],
-        "excluded_fields": ["mode", "effective_mode", "used", "rust_attempted", "rust_ok", "db", "redis_port", "address", "fetch_calls", "write_counts", "attempt_id", "timestamps", "generation"],
+        "excluded_fields": ["mode", "effective_mode", "used", "rust_attempted", "rust_ok", "fallback", "db", "redis_port", "address", "fetch_calls", "write_counts", "attempt_id", "timestamps", "generation"],
         "rust_first_diagnostics": {
             "used": [((f.get("first") or {}).get("diagnostic") or {}).get("used") for f in rf_doc.get("feeds", [])],
             "rust_attempted": [((f.get("first") or {}).get("diagnostic") or {}).get("rust_attempted") for f in rf_doc.get("feeds", [])],

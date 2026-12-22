@@ -740,7 +740,15 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
         # A successful ProcessFeed call is the consumer boundary.  Diagnostic
         # persistence is a separate signal: it must never turn a real DB write
         # into "no change" or a diagnostic-only success into "committed".
-        if int(result.get("new") or 0) or int(result.get("updated") or 0):
+        new_count = result.get("new")
+        updated_count = result.get("updated")
+        ingest = result.get("ingest")
+        if isinstance(ingest, dict):
+            if new_count is None:
+                new_count = ingest.get("new")
+            if updated_count is None:
+                updated_count = ingest.get("updated")
+        if int(new_count or 0) or int(updated_count or 0):
             stage = "consumer_committed"
         else:
             stage = "consumer_no_change"

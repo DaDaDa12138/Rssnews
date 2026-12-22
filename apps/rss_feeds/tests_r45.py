@@ -371,6 +371,17 @@ class R45TelemetryV3Tests(TestCase):
         self.assertEqual(data["totals"].get("consumer_skip:diag_not_stored"), 1)
         self.assertEqual(data["totals"].get("consumer_readback:ok"), 1)
 
+    def test_diagnostic_ingest_payload_counts_real_new_stories(self):
+        self.telemetry.record_ingest_attempt(513, {
+            "mode": "rust_first", "used": "rust_first", "source": "refresh",
+            "refresh_source": "scheduled", "format": "rss2",
+            "runtime_commit": "abcdef0123456789", "binary_sha256": "f" * 64,
+            "ingest": {"ok": True, "new": 3, "updated": 0, "same": 40},
+        }, True, diag_stored=True)
+        data = self.telemetry.summarize_v3(hours=1)
+        self.assertEqual(data["totals"].get("consumer_committed"), 1)
+        self.assertEqual(data["totals"].get("consumer_no_change"), None)
+
     def test_successful_rust_fallback_is_not_a_parse_error(self):
         self.telemetry.record_parse_attempt(512, {
             "mode": "rust_first", "used": "python", "error": "rust_first_candidate_failed",

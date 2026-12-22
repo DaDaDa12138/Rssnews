@@ -11645,3 +11645,51 @@ msgstr "旧运行时"
 #: media/js/newsblur/views/grid_reader_view.js
 msgid "Retry full text"
 msgstr "重试全文"
+
+msgid "Current result: "
+msgstr "当前结果："
+
+msgid "Fetch completed"
+msgstr "抓取完成"
+
+msgid "Last attempt: "
+msgstr "最近尝试："
+
+msgid "Last successful fetch: "
+msgstr "最近成功更新："
+
+msgid "Last successful route test: "
+msgstr "最近一次路由测试成功："
+
+msgid "Not run yet"
+msgstr "尚未运行"
+
+msgid "Observed; no parser result yet"
+msgstr "已观察；尚无解析结果"
+
+msgid "Parser completed"
+msgstr "解析完成"
+
+msgid "Parser error"
+msgstr "解析错误"
+
+msgid "Parser fell back to Python"
+msgstr "解析器已回退到 Python"
+
+msgid "Python"
+msgstr "直接写入 Python"
+
+msgid "Route test failed"
+msgstr "路由测试失败"
+
+msgid "Route test succeeded; no fetch yet"
+msgstr "路由测试成功；尚未抓取"
+
+msgid "ingest attempt mismatch"
+msgstr "入库尝试不匹配"
+
+msgid "never"
+msgstr "从未"
+
+msgid "stale"
+msgstr "已过期"

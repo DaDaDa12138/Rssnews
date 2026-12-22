@@ -64,11 +64,11 @@ cmd_build() {
     take_heavy_lock
     "$REPO_ROOT/deploy/ops/resource-gate.sh" build
     local tag="${1:-$(new_tag)}"
-    log "building newsblur/newsblur_python3:latest (dependency image)"
-    docker build -f "$REPO_ROOT/docker/newsblur_base_image.Dockerfile" -t newsblur/newsblur_python3:latest "$REPO_ROOT"
+    log "building newsblur/newsblur_python3:r44 (dependency image)"
+    docker build -f "$REPO_ROOT/docker/newsblur_base_image.Dockerfile" -t newsblur/newsblur_python3:r44 "$REPO_ROOT"
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
-        --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+        --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
         --build-arg APP_VERSION="${APP_VERSION:-0.43.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"

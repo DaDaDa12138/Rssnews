@@ -48,13 +48,13 @@ jobs:
       - name: Build dependency image
         run: |
           docker build -f docker/newsblur_base_image.Dockerfile \
-            -t newsblur/newsblur_python3:latest .
+            -t newsblur/newsblur_python3:r44 .
 
       - name: Build application image
         run: |
           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
             --platform linux/amd64 \
-            --build-arg BASE_IMAGE=newsblur/newsblur_python3:latest \
+            --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
             --build-arg APP_VERSION="${APP_VERSION:-0.44.0}" \
             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
             --label org.opencontainers.image.title=Rssnews \

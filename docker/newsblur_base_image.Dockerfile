@@ -22,10 +22,19 @@ RUN set -ex \
         libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
+# Install uv from the official release archive with a fixed version and
+# checksum (the installer script is version-pinned, but the archive hash is the
+# artifact that actually enters the build).
 ARG UV_VERSION=0.14.0
-RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_VERSION=${UV_VERSION} sh
-ENV PATH="/root/.local/bin:${PATH}"
+ARG UV_SHA256=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+RUN set -ex \
+    && curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/uv.tar.gz \
+    && echo "${UV_SHA256}  /tmp/uv.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/uv.tar.gz -C /tmp \
+    && install -m 0755 /tmp/uv-x86_64-unknown-linux-gnu/uv /usr/local/bin/uv \
+    && install -m 0755 /tmp/uv-x86_64-unknown-linux-gnu/uvx /usr/local/bin/uvx \
+    && rm -rf /tmp/uv.tar.gz /tmp/uv-x86_64-unknown-linux-gnu
+ENV PATH="/usr/local/bin:${PATH}"
 
 # Create virtual environment. It lives at a fixed path so the runtime stage can
 # copy the whole tree instead of reinstalling anything.

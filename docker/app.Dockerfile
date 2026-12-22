@@ -18,7 +18,7 @@ ARG BASE_IMAGE=newsblur/newsblur_python3:latest
 # Rust feed parser: compile the small, pure parser in its own stage so the
 # runtime image needs no Rust toolchain. The target directory is excluded from
 # the build context; only the checked-in workspace is copied.
-FROM rust:1.89-slim-bookworm AS feed-core-builder
+FROM rust:1.89-slim-bookworm@sha256:d7fc7de78bb8c1469933aeecbf801314d30d7d6e9f0578bba4cfa285bfa37fe6 AS feed-core-builder
 WORKDIR /src
 COPY rust/ ./rust/
 RUN cargo build --release --locked --manifest-path rust/Cargo.toml --bin feed_core

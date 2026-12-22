@@ -99,6 +99,7 @@ try {
                 { story_hash: 'r48:blocked', status: 'blocked', reason: 'http_error', title: 'Blocked', feed_id: 2 },
                 { story_hash: 'r48:empty', status: 'no_fulltext', reason: 'no_candidates', title: 'Empty', feed_id: 2 },
                 { story_hash: 'r48:nobetter', status: 'no_fulltext', reason: 'quality_not_better', title: 'No better', feed_id: 2 },
+                { story_hash: 'r48:noaccess', status: 'blocked', reason: 'access_blocked', title: 'No access', feed_id: 2 },
                 { story_hash: 'r48:saved', status: 'saved', reason: 'quality_better', title: 'Saved', feed_id: 2 }
             ]
         });

@@ -433,7 +433,11 @@
 
         retryable: function (item) {
             if (!item || ['blocked', 'no_fulltext', 'timeout', 'not_attempted'].indexOf(item.status) === -1) return false;
-            if (item.status === 'no_fulltext' && ['quality_not_better', 'rss_better', 'existing_better'].indexOf(item.reason) !== -1) {
+            var reason = item.reason || '';
+            if (['quality_not_better', 'rss_better', 'existing_better', 'banned_url',
+                 'unsafe_url', 'embedded_shell', 'not_authorized', 'feed_missing',
+                 'route_unavailable', 'access_blocked', 'blocked_url', 'consent_wall',
+                 'stale_job'].indexOf(reason) !== -1) {
                 return false;
             }
             return true;

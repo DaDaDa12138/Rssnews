@@ -522,6 +522,9 @@
                 .attr('title', state.title).attr('aria-label', state.label);
             $badge.empty().append($('<span class="NB-fulltext-state-dot" aria-hidden="true"></span>'))
                 .append(document.createTextNode(state.label));
+            if (NEWSBLUR.FulltextSelection) {
+                NEWSBLUR.FulltextSelection.sync_view(story.story_title_view);
+            }
         },
 
         apply_job: function (job) {

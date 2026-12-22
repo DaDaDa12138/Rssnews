@@ -566,6 +566,12 @@
                     return;
                 }
                 self.sync_story_state(story);
+                if (story.story_view) {
+                    if (story.story_view.update_content_toolbar) story.story_view.update_content_toolbar();
+                    if (story.get('selected') && story.story_view.maybe_show_cached_fulltext) {
+                        story.story_view.maybe_show_cached_fulltext();
+                    }
+                }
             });
             var joined = signature.join('|');
             if (joined !== this.last_signature) {

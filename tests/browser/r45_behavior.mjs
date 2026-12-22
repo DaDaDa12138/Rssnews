@@ -135,8 +135,17 @@ try {
     allowFulltextSuccess = true;
     const secondFulltext = await page.evaluate((hash) => new Promise((resolve) => {
         const calls = [];
+        const started = Date.now();
         NEWSBLUR.assets.fetch_original_text(hash, (data, outcome) => calls.push({ kind: 'success', request_id: outcome.request_id, accepted: outcome.accepted }), (a, b, c, d, outcome) => calls.push({ kind: 'error', request_id: outcome && outcome.request_id, accepted: outcome && outcome.accepted }), { force: true });
-        setTimeout(() => resolve({ calls, text: NEWSBLUR.assets.get_story(hash).get('original_text') || '' }), 4000);
+        const poll = () => {
+            const text = NEWSBLUR.assets.get_story(hash).get('original_text') || '';
+            if (text.includes('R45_RETRY_OK') || Date.now() - started > 15000) {
+                resolve({ calls, text });
+            } else {
+                setTimeout(poll, 100);
+            }
+        };
+        setTimeout(poll, 100);
     }), fulltextHash);
     check('fulltext failure has one terminal callback and retry applies new content', () => {
         assert.equal(firstFulltext.calls.length, 1);

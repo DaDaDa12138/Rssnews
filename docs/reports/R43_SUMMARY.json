@@ -1,0 +1,213 @@
+{
+  "round": "R43",
+  "version": "0.43.0",
+  "generated_at_utc": "2026-12-22T02:29:11Z",
+  "repo": "https://github.com/DaDaDa12138/Rssnews",
+  "baseline": {
+    "version": "0.42.0",
+    "runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+    "tag": "v0.42.0"
+  },
+  "runtime_commit": "d18feb23d182553b2600e37f0821b97429c4e36e",
+  "runtime_tree": "bfe478b71a2c75f1f194474d2ac1ea4f9e9636ad",
+  "release": {
+    "tag": "v0.43.0",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.43.0",
+    "published_at": "2026-12-22T02:40:16Z",
+    "tag_object": "56ccc447d356152af41c3aef55f92fec7784ae65",
+    "peeled": "d18feb23d182553b2600e37f0821b97429c4e36e"
+  },
+  "image": {
+    "name": "rssnews/web:d18feb2-20261222-1010",
+    "id": "sha256:de37b271ec2f3794014169ae4fa7716f525931cf7b862069fa9e58c049935dee",
+    "size_bytes": 485295611,
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "local_test_binary_sha256": "75b5384db595c72946dc091e6062c641aa6604df6b44a1e8a41654dba1b622eb"
+  },
+  "ci": {
+    "runtime_run": 50949732663,
+    "runtime_jobs": 7,
+    "runtime_success": 7,
+    "runtime_commit": "d18feb23d182553b2600e37f0821b97429c4e36e",
+    "docs_run": null,
+    "docs_commit": null,
+    "docs_note": "docs commit/CI verified separately in final response"
+  },
+  "backup": {
+    "path": "/srv/backups/full-20261222-100646",
+    "size": "23M",
+    "postgres": "PASS",
+    "redis": "PASS",
+    "media": "PASS"
+  },
+  "deploy": {
+    "image": "d18feb2-20261222-1010",
+    "container": "70821340e2bd50a0c0bd94b95b94cedc5ce2f6ff22e0972ba23aa7f8dbcf7f74",
+    "previous": "12d4ce5-20261222-0954",
+    "phase": "succeeded"
+  },
+  "rust": {
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "tests": "8 unit + 13 security",
+    "parity": "feeds 1/21/22 zero mismatches",
+    "replay": "local python vs rust_first 2 feeds/6 stories equal; same-OCI replay not run"
+  },
+  "reader": {
+    "r43_browser_checks": 5,
+    "r42_browser_checks": 9,
+    "static_checks": 9,
+    "local_full_django": "1318 tests OK",
+    "adapter": "90 tests OK",
+    "r43_tests": 17
+  },
+  "production_parity": {
+    "feed1": {
+      "entries": 20,
+      "mismatches": 0,
+      "generation": 11
+    },
+    "feed21": {
+      "entries": 40,
+      "mismatches": 0,
+      "generation": 12
+    },
+    "feed22": {
+      "entries": 20,
+      "mismatches": 0,
+      "generation": 10
+    },
+    "mode": "shadow",
+    "used": "python",
+    "rust_ok": true
+  },
+  "benchmark": {
+    "unique_files": 22,
+    "cohorts": 6,
+    "coverage": 0.9778,
+    "python": {
+      "p50_ms": 10.322,
+      "p95_ms": 443.51,
+      "cpu_ms": 75.6228
+    },
+    "rust_only": {
+      "p50_ms": 6.46,
+      "p95_ms": 264.326,
+      "cpu_ms": 49.155
+    },
+    "shadow": {
+      "p50_ms": 19.168,
+      "p95_ms": 909.612,
+      "cpu_ms": 160.8024
+    },
+    "decision": "SHADOW_ONLY",
+    "eligible_cohorts": "5/6",
+    "failed_cohort": "2-16KiB p50 -0.7%",
+    "errors": 0,
+    "fallbacks": 0
+  },
+  "telemetry": {
+    "day": "2026-12-22",
+    "parse_attempts": 74,
+    "refresh_attempts": 61,
+    "scheduled_refresh": 44,
+    "forced_refresh": 17,
+    "ingest_attempts": 10,
+    "mismatch_yes": 17,
+    "window": "partial day, not 24h"
+  },
+  "production_ui": {
+    "stories": 2,
+    "screenshots": 11,
+    "viewport": [
+      "1440x900",
+      "390x844"
+    ],
+    "dark": true,
+    "page_scale": 2,
+    "force_refresh": true,
+    "health_rows": 3,
+    "health_mismatches": 0,
+    "locale": "zh-Hans"
+  },
+  "observation": {
+    "samples": 30,
+    "first_utc": "2026-12-22T02:21:24Z",
+    "last_utc": "2026-12-22T02:37:11Z",
+    "all_health_200": true,
+    "max_cpu_percent": {
+      "web": 93.61,
+      "postgres": 16.34,
+      "redis": 6.72
+    },
+    "max_mem_mib": {
+      "web": 451.2,
+      "postgres": 422.0,
+      "redis": 19.7
+    },
+    "note": "15-minute window, not a 24h peak"
+  },
+  "cleanup": {
+    "probe": "r43probe deleted",
+    "counts": {
+      "users": 2,
+      "feeds": 45,
+      "stories": 5449,
+      "subscriptions": 38
+    },
+    "ai_ledger": {
+      "digests": 33,
+      "attempts": 579,
+      "tokens": 4693779,
+      "note": "+1 manual attempt / 7,045 tokens since R42; not an R43 call"
+    },
+    "disk": "69% used / 29G free"
+  },
+  "findings": {
+    "total": 469,
+    "preserved_r42": 458,
+    "new_r43": 11,
+    "closed_r43": [
+      "R43-001",
+      "R43-002",
+      "R43-003",
+      "R43-004",
+      "R43-006",
+      "R43-010"
+    ],
+    "partial_r43": [
+      "R43-005",
+      "R43-007",
+      "R43-008",
+      "R43-009"
+    ],
+    "open_r43": [
+      "R43-011"
+    ]
+  },
+  "acceptance": {
+    "overall": "PARTIAL",
+    "gates": 10,
+    "pass_real": 2,
+    "pass_local": 3,
+    "partial": 4,
+    "not_verified": 1
+  },
+  "known_limits": [
+    "24h natural telemetry/denominator not collected",
+    "same-OCI independent replay not run",
+    "single metadata profile; 2-16KiB cohort fails p50 gate",
+    "cross-medium backup atomicity open (R41-012/R42-012)",
+    "Rust production adoption remains SHADOW_ONLY",
+    "15-minute observation window is not a 24h peak"
+  ],
+  "deliverables": [
+    "R43_DEVELOPMENT_REPORT.md",
+    "R43_SUMMARY.json",
+    "R43_PRODUCT_ACCEPTANCE.json",
+    "R43_FINDINGS.json",
+    "R43_DESIGN_SYSTEM.md",
+    "R43_EVIDENCE.zip",
+    "R43_UI_EVIDENCE.zip",
+    "R43_ARCHIVE_MANIFEST.json"
+  ]
+}

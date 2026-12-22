@@ -1,0 +1,79 @@
+{
+  "round": "R43",
+  "version": "0.43.0",
+  "evaluated_at_utc": "2026-12-22T02:20:43Z",
+  "runtime_commit": "d18feb23d182553b2600e37f0821b97429c4e36e",
+  "baseline_version": "0.42.0",
+  "baseline_runtime_commit": "81b89fb04b015e25963e23de089059b0dfc5ef31",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R43 closes P0 state/diagnostics, production reader UI/force/dark/zoom, feed parity and release verification; remaining gaps are 24h natural telemetry/cohort, same-OCI independent replay, cross-medium backup atomicity, and Rust production adoption.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-RUST-STATE",
+      "status": "PASS_LOCAL",
+      "evidence": "R43 17 tests + 90 adapter tests; huge int/FIFO/dangling/write/cooldown/generation/slot covered.",
+      "evidence_path": "r43-evidence/logs/r43-adapter-tests-final.txt"
+    },
+    {
+      "id": "P0-DIAG-ORDER",
+      "status": "PASS_LOCAL",
+      "evidence": "Generation/epoch allocation, expected CAS, same-gen attempt rejection, probe separation; production attempt/ingest match.",
+      "evidence_path": "r43-evidence/logs/prod-parser-final3.json"
+    },
+    {
+      "id": "P1-USER-TERMINAL",
+      "status": "PASS_LOCAL",
+      "evidence": "R43 browser 5 checks + R42 browser 9 checks; terminal callbacks, missing model, retry.",
+      "evidence_path": "r43-evidence/logs/local-browser.txt"
+    },
+    {
+      "id": "P1-USER-UI",
+      "status": "PASS_REAL",
+      "evidence": "Production 2 stories normal/grid 1440/390, dark, 200% page scale, force refresh, health 0 mismatch.",
+      "evidence_path": "r43-evidence/logs/prod-ui-final.json"
+    },
+    {
+      "id": "P1-NATURAL-TELEMETRY",
+      "status": "PARTIAL",
+      "evidence": "Collector and summarize command implemented and tested; 24h natural production day not yet collected.",
+      "evidence_path": "r43-evidence/logs/prod-telemetry-raw.txt"
+    },
+    {
+      "id": "P1-PARITY/REPLAY-IMAGE",
+      "status": "PARTIAL",
+      "evidence": "Feeds 1/21/22 zero mismatches; local rust_first replay equal; same-OCI independent replay not run.",
+      "evidence_path": "r43-evidence/logs/prod-parser-final3.json"
+    },
+    {
+      "id": "P1-PERF-DECISION",
+      "status": "PARTIAL",
+      "evidence": "22 unique files, cohort weights, 5/6 eligible; 2-16KiB fails p50 gate; single metadata profile; SHADOW_ONLY.",
+      "evidence_path": "r43-evidence/logs/cohort-decision-r43.json"
+    },
+    {
+      "id": "P1-BACKUP",
+      "status": "PARTIAL",
+      "evidence": "Final backup PASS, verifier and 4 negative tests; cross-medium atomicity remains open (R41-012/R42-012).",
+      "evidence_path": "r43-evidence/logs/deploy-r43-final3.log"
+    },
+    {
+      "id": "P1-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "CI 50949732663 7/7; pinned actions/base; SBOM; CDN no-cache; deploy d18feb2; health 200.",
+      "evidence_path": "r43-evidence/logs/ci-run-50949732663.json"
+    },
+    {
+      "id": "P2-RUST-ADOPTION",
+      "status": "NOT_VERIFIED",
+      "evidence": "No production promotion; default SHADOW_ONLY; adoption requires 24h telemetry and same-OCI replay.",
+      "evidence_path": "r43-evidence/logs/cohort-decision-r43.json"
+    }
+  ]
+}

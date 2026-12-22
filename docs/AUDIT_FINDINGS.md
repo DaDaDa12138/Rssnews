@@ -653,3 +653,21 @@ R42 只读生产核验覆盖部署后观察窗口（`2026-12-21T16:40:27Z`–`16
 | Account/data cleanup | CHECKED | `r42probe` 删除，users=2/feeds=45/stories=5439/subs=38/starred=10；AI ledger 33/578/4,686,734 不变；磁盘 68% used/31G free；无 web error |
 | Observation | CHECKED | 30/30 samples health 200，`16:40:27Z`–`16:56:14Z`；峰值 CPU web 11.03% / PG 8.58% / Redis 4.04%；内存 web 360.2MiB / PG 432.6MiB / Redis 19.8MiB |
 | Limits | PARTIAL | R42-004 feed1 3 metadata；R42-005 rust_first replay 2 feeds/6 stories 本地 host binary；R42-006 单次 45-feed profile、无 24h 自然 cohort；R42-002 TTL；R42-008 生产 force/dark/物理 zoom；R42-012 跨介质；R42-013 base/uv |
+
+## R43 更新（2026-12-22，生产 d18feb2 / v0.43.0）
+
+R43 只读生产核验覆盖部署后观察窗口（`2026-12-22T02:21:24Z`–`02:37:11Z`，30 个采样）；完整证据见 `docs/reports/R43_DEVELOPMENT_REPORT.md`、`docs/reports/R43_FINDINGS.json`、`docs/reports/R43_PRODUCT_ACCEPTANCE.json`、`docs/reports/R43_EVIDENCE.zip` 与 `docs/reports/R43_UI_EVIDENCE.zip`。R43 保留 R42 的 458 条历史（含 ID/状态历史），追加 `R43-001..011`，共 469 条；`R42-004`、`R42-008`、`R42-013` 在 R43 关闭，`R42-005` 从 OPEN 改为 PARTIAL。详细状态以 `R43_FINDINGS.json` 为准。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready/worker/ai 200；观察期 30/30 samples health 200；web 日志错误 0；最终 runtime `d18feb2`、镜像 `rssnews/web:d18feb2-20261222-1010` |
+| Parser strict/shadow | CHECKED | allowlist 1/21/22；fresh refresh 全部 mode=shadow、used=python、rust_ok=true、attempt/ingest 匹配；feed1 20/0、feed21 40/0、feed22 20/0；仍不启用 canary |
+| Parser state/diagnostics | CHECKED | R43 17 tests、R39-R43 adapter 90 tests；huge int/FIFO/dangling/write/cooldown/generation/slot 覆盖；generation/epoch、expected CAS、同代不同 attempt 拒绝；probe 分离；诊断 TTL 窗口未单独测（R42-002 PARTIAL） |
+| Telemetry | PARTIAL | collector + summarize command；2026-12-22 部分日：parse 74 / refresh 61（scheduled 44、forced 17）/ ingest 10、mismatch yes 17；无 24h 自然日分母（R43-005 PARTIAL） |
+| Reader/UI | CHECKED | 生产 zh-Hans 两篇真实故事（mygo、Ars）1440/390 + grid；mygo 表格/图片；暗色 390、真实 page scale 2、强制刷新后中文日期更新；health 3 行 0 mismatch；R43 browser 5、R42 browser 9、static 9 |
+| Benchmark/decision | PARTIAL | 22 个唯一 corpus 文件、6 cohort、coverage 44/45=0.9778；rust_only p50 6.46ms/p95 264.326ms，python 10.322/443.510；2-16KiB cohort p50 -0.7% 未过门，5/6 eligible；决策 SHADOW_ONLY；单次 profile、无 24h cohort（R43-008 PARTIAL） |
+| Backup | CHECKED | `/srv/backups/full-20261222-100646` 23M；PG/Redis/media PASS；verifier 保留必需组件、稳定键与 4 个负向测试；跨介质原子性仍 OPEN（R41-012/R42-012，R43-009 PARTIAL） |
+| CI/release assets | CHECKED | CI `50949732663` 7/7 success；actions 固定；base image 固定 `python:3.13-slim@sha256:168d3a5d...`、`UV_VERSION=0.14.0`；SBOM 63 Rust components；外部 manifest `ecc9edbc...` no-cache、x-static-cache MISS |
+| Account/data cleanup | CHECKED | `r43probe` 删除，users=2/feeds=45/stories=5449/subs=38；磁盘 69% used/29G free；AI ledger 33/579/4,693,779（较 R42 +1 manual/7,045 tokens，非 R43 调用） |
+| Observation | CHECKED | 30/30 samples health 200，`02:21:24Z`–`02:37:11Z`；峰值 CPU web 93.61% / PG 16.34% / Redis 6.72%；内存 web 451.2MiB / PG 422.0MiB / Redis 19.7MiB；仅 15 分钟窗口，非 24h 峰值 |
+| Limits | PARTIAL | R43-005 无 24h 自然 telemetry；R43-007 同镜像独立 replay 未跑；R43-008 单 profile/2-16KiB 门未过；R43-009/R41-012 跨介质备份；R42-002 TTL；Rust 仍 SHADOW_ONLY |

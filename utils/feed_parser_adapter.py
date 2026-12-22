@@ -53,7 +53,8 @@ logger = logging.getLogger(__name__)
 MODE_PYTHON = "python"
 MODE_SHADOW = "shadow"
 MODE_CANARY = "rust_canary"
-VALID_MODES = {MODE_PYTHON, MODE_SHADOW, MODE_CANARY}
+MODE_RUST_FIRST = "rust_first"
+VALID_MODES = {MODE_PYTHON, MODE_SHADOW, MODE_CANARY, MODE_RUST_FIRST}
 SCHEMA = "newsblur.feed_core.v2"
 PROTOCOL_VERSION = 2
 MAX_ALLOWLIST = 5
@@ -220,6 +221,9 @@ def _record(feed_id, result):
         pass
     if not feed_id:
         return
+    # Measure adapter/parse time before the Redis diagnostic write; including
+    # store_parser_result would make the parse histogram depend on cache health.
+    duration_ms = (time.monotonic() - started) * 1000 if started else None
     try:
         from apps.rss_feeds.feed_diagnostics import store_parser_result
 
@@ -229,7 +233,6 @@ def _record(feed_id, result):
     try:
         from apps.rss_feeds.parser_telemetry import record_parse_attempt
 
-        duration_ms = (time.monotonic() - started) * 1000 if started else None
         record_parse_attempt(feed_id, result, duration_ms=duration_ms, raw_bytes=raw_bytes)
     except Exception:
         logger.debug("could not record feed parser telemetry", exc_info=True)
@@ -1821,11 +1824,51 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
         try:
             from apps.rss_feeds.feed_diagnostics import allocate_parser_generation
 
-            generation, generation_epoch = allocate_parser_generation(feed_id_int)
+            generation, generation_epoch = allocate_parser_generation(feed_id_int, probe=str(source or "") == "probe")
         except Exception:
             generation, generation_epoch = None, None
-    python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     allowlisted = feed_id_int is not None and feed_id_int in parser_allowlist()
+    if feed_id_int is not None:
+        try:
+            from apps.rss_feeds.parser_telemetry import record_parse_started
+            record_parse_started(feed_id_int, source=str(source or "unknown"), raw_bytes=len(raw_bytes))
+        except Exception:
+            pass
+    rust_first_error = None
+    if mode == MODE_RUST_FIRST and allowlisted:
+        base_url = None
+        if response_headers:
+            lower_headers = {str(k).lower(): v for k, v in response_headers.items()}
+            base_url = lower_headers.get("content-location")
+        rust_payload, rust_first_error = _run_rust(raw_bytes, base_url=base_url)
+        if not rust_first_error and isinstance(rust_payload, dict):
+            candidate = _rust_first_candidate(rust_payload)
+            diagnostic = {
+                "schema": SCHEMA,
+                "protocol_version": PROTOCOL_VERSION,
+                "mode": mode,
+                "effective_mode": mode,
+                "feed_id": feed_id_int,
+                "used": MODE_RUST_FIRST,
+                "rust_attempted": True,
+                "rust_ok": True,
+                "fallback": False,
+                "error": None,
+                "mismatches": [],
+                "compared": False,
+                "entries": len(getattr(candidate, "entries", None) or []),
+                "checked_at": _now(),
+                "attempt_id": attempt_id,
+                "generation": generation,
+                "generation_epoch": generation_epoch,
+                "source": str(source or "unknown")[:20],
+                "eligible": True,
+                "binary_sha256": _binary_sha256(parser_binary()),
+                **_runtime_identity(),
+            }
+            _record(feed_id, diagnostic)
+            return candidate
+    python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     diagnostic = {
         "schema": SCHEMA,
         "protocol_version": PROTOCOL_VERSION,
@@ -1858,6 +1901,13 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
         _record(feed_id, diagnostic)
         return python_result
 
+    if mode == MODE_RUST_FIRST:
+        diagnostic["rust_attempted"] = True
+        diagnostic["error"] = rust_first_error or "rust_first_failed"
+        diagnostic["fallback"] = True
+        diagnostic["used"] = MODE_PYTHON
+        _record(feed_id, diagnostic)
+        return python_result
     try:
         base_url = None
         if response_headers:

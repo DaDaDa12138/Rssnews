@@ -109,14 +109,21 @@ class R43DiagnosticsTests(SimpleTestCase):
         self.feed_id = 1
         cache.delete(feed_diagnostics.parser_cache_key(self.feed_id))
         cache.delete(feed_diagnostics.parser_probe_cache_key(self.feed_id))
-        cache.delete(feed_diagnostics._PARSER_GEN_STATE_KEY % self.feed_id)
+        cache.delete(feed_diagnostics._generation_state_key(self.feed_id))
+        cache.delete(feed_diagnostics._generation_state_key(self.feed_id, probe=True))
+        gen, epoch = feed_diagnostics.allocate_parser_generation(self.feed_id)
+        self.assertIsNotNone(gen)
         feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "a1", "generation": 2, "source": "refresh", "used": "python",
+            "attempt_id": "a1", "generation": gen, "generation_epoch": epoch,
+            "source": "refresh", "used": "python",
         })
 
     def test_same_generation_different_attempt_is_rejected(self):
+        current = feed_diagnostics.load_parser_result(self.feed_id)
         self.assertFalse(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "a2", "generation": 2, "source": "refresh", "used": "rust",
+            "attempt_id": "a2", "generation": current["generation"],
+            "generation_epoch": current["generation_epoch"],
+            "source": "refresh", "used": "rust",
         }))
         self.assertEqual(feed_diagnostics.load_parser_result(self.feed_id)["attempt_id"], "a1")
 
@@ -127,23 +134,33 @@ class R43DiagnosticsTests(SimpleTestCase):
 
     def test_epoch_eviction_restart_rejects_old_epoch(self):
         gen1, epoch1 = feed_diagnostics.allocate_parser_generation(self.feed_id)
-        cache.delete(feed_diagnostics._PARSER_GEN_STATE_KEY % self.feed_id)
+        self.assertTrue(feed_diagnostics.store_parser_result(self.feed_id, {
+            "attempt_id": "old", "generation": gen1, "generation_epoch": epoch1,
+            "source": "refresh", "used": "rust",
+        }))
+        cache.delete(feed_diagnostics._generation_state_key(self.feed_id))
         gen2, epoch2 = feed_diagnostics.allocate_parser_generation(self.feed_id)
         self.assertNotEqual(epoch1, epoch2)
         self.assertGreaterEqual(gen2, 1)
-        self.assertTrue(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "current-epoch", "generation": gen2 + 10,
-            "generation_epoch": epoch2, "source": "refresh", "used": "rust",
-        }))
         self.assertFalse(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "old-epoch", "generation": gen2 + 10,
-            "generation_epoch": epoch1, "source": "refresh", "used": "rust",
+            "attempt_id": "old-epoch", "generation": gen2, "generation_epoch": epoch1,
+            "source": "refresh", "used": "rust",
         }))
         self.assertTrue(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "new-epoch", "generation": gen2 + 20,
-            "generation_epoch": epoch2, "source": "refresh", "used": "rust",
+            "attempt_id": "current-epoch", "generation": gen2, "generation_epoch": epoch2,
+            "source": "refresh", "used": "rust",
         }))
-        self.assertEqual(feed_diagnostics.load_parser_result(self.feed_id)["attempt_id"], "new-epoch")
+        self.assertEqual(feed_diagnostics.load_parser_result(self.feed_id)["attempt_id"], "current-epoch")
+
+    def test_newer_allocation_fences_late_old_result(self):
+        gen, epoch = feed_diagnostics.allocate_parser_generation(self.feed_id)
+        newer_gen, newer_epoch = feed_diagnostics.allocate_parser_generation(self.feed_id)
+        self.assertEqual(newer_epoch, epoch)
+        self.assertEqual(newer_gen, gen + 1)
+        self.assertFalse(feed_diagnostics.store_parser_result(self.feed_id, {
+            "attempt_id": "late", "generation": gen, "generation_epoch": epoch,
+            "source": "refresh", "used": "rust",
+        }))
 
     def test_target_changed_cas_is_rejected(self):
         lock = cache.lock(feed_diagnostics._PARSER_LOCK_KEY % self.feed_id, timeout=5, blocking_timeout=0.5)
@@ -162,11 +179,14 @@ class R43DiagnosticsTests(SimpleTestCase):
             lock.release()
 
     def test_probe_same_generation_different_attempt_is_rejected(self):
+        pgen, pepoch = feed_diagnostics.allocate_parser_generation(self.feed_id, probe=True)
         self.assertTrue(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "p1", "generation": 4, "source": "probe", "used": "python",
+            "attempt_id": "p1", "generation": pgen, "generation_epoch": pepoch,
+            "source": "probe", "used": "python",
         }))
         self.assertFalse(feed_diagnostics.store_parser_result(self.feed_id, {
-            "attempt_id": "p2", "generation": 4, "source": "probe", "used": "python",
+            "attempt_id": "p2", "generation": pgen, "generation_epoch": pepoch,
+            "source": "probe", "used": "python",
         }))
         self.assertEqual(feed_diagnostics.load_parser_probe_result(self.feed_id)["attempt_id"], "p1")
 

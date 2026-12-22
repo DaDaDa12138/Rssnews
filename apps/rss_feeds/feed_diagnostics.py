@@ -28,6 +28,7 @@ _PARSER_PROBE_KEY = "rss_feeds:feed_parser_probe:%s"
 _PARSER_GEN_KEY = "rss_feeds:feed_parser_gen:%s"
 _PARSER_GEN_STATE_KEY = "rss_feeds:feed_parser_gen_state:%s"
 _PARSER_GEN_LOCK_KEY = "rss_feeds:feed_parser_gen_lock:%s"
+_PARSER_GEN_MAX = (1 << 53) - 1
 _PARSER_LOCK_KEY = "rss_feeds:feed_parser_lock:%s"
 
 _STATE_VALID = "valid"
@@ -167,7 +168,7 @@ def _set_parser_result(feed_id, value):
 _UNSET = object()
 
 
-def _atomic_parser_write(lock, key, value, expected=_UNSET):
+def _atomic_parser_write(lock, key, value, expected=_UNSET, auth_key=None, auth_epoch=None, auth_generation=None):
     """Write one diagnostic only while this process still owns the Redis lock.
 
     The lock token and the target value are both WATCHed. If the lease expires,
@@ -188,9 +189,22 @@ def _atomic_parser_write(lock, key, value, expected=_UNSET):
         pipe = client.pipeline(transaction=True)
         try:
             pipe.watch(lock.name, cache_key)
+            if auth_key:
+                pipe.watch(cache.make_key(auth_key))
             if pipe.get(lock.name) != token:
                 pipe.unwatch()
                 return False
+            if auth_key:
+                auth_raw = pipe.get(cache.make_key(auth_key))
+                try:
+                    auth_state = json.loads(auth_raw.decode() if isinstance(auth_raw, bytes) else auth_raw) if auth_raw else None
+                except Exception:
+                    auth_state = None
+                if (not isinstance(auth_state, dict)
+                        or auth_state.get("epoch") != auth_epoch
+                        or auth_state.get("generation") != auth_generation):
+                    pipe.unwatch()
+                    return False
             if expected is not _UNSET:
                 current_raw = pipe.get(cache_key)
                 if expected is None:
@@ -217,109 +231,179 @@ def parser_probe_cache_key(feed_id):
     return _PARSER_PROBE_KEY % int(feed_id)
 
 
-def allocate_parser_generation(feed_id):
-    """Allocate a fencing token before the parse starts.
+def _generation_state_key(feed_id, probe=False):
+    base = _PARSER_GEN_STATE_KEY % int(feed_id)
+    return base + (":probe" if probe else "")
 
-    The epoch survives counter TTL/eviction/restart in the value itself: if
-    the counter state disappears, a new random epoch is created and old
-    diagnostics from the previous epoch can no longer overwrite it. The state
-    key has no expiry; the lock is bounded and failure returns ``(None, None)``
-    so diagnostics are skipped rather than blocking the feed refresh.
+
+def _authoritative_state(feed_id, probe=False):
+    """Read the authoritative epoch/generation fence for one feed.
+
+    This state is intentionally written without a TTL and is the only source of
+    truth for accepting diagnostics. Missing, malformed, or partially evicted
+    state is unavailable; a caller must allocate a new token instead of guessing.
     """
     try:
-        lock = cache.lock(_PARSER_GEN_LOCK_KEY % int(feed_id), timeout=2, blocking_timeout=0.5)
-        if not bool(lock.acquire(blocking=True)):
+        client = cache.client.get_client()
+        if client is None:
+            return None
+        raw = client.get(cache.make_key(_generation_state_key(feed_id, probe=probe)))
+        if not raw:
+            return None
+        state = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
+    except Exception:
+        return None
+    if not isinstance(state, dict):
+        return None
+    epoch = state.get("epoch")
+    generation = state.get("generation")
+    if not isinstance(epoch, str) or not epoch:
+        return None
+    if isinstance(generation, bool) or not isinstance(generation, int):
+        return None
+    if generation < 1 or generation > _PARSER_GEN_MAX:
+        return None
+    return {"epoch": epoch, "generation": generation}
+
+
+_GENERATION_ALLOCATE_LUA = """
+local current = redis.call('GET', KEYS[1])
+local epoch = ARGV[1]
+local generation = 1
+local max_generation = tonumber(ARGV[2])
+if current then
+  local ok, state = pcall(cjson.decode, current)
+  if ok and type(state) == 'table' and type(state.epoch) == 'string' and state.epoch ~= ''
+     and type(state.generation) == 'number' and state.generation >= 1
+     and state.generation == math.floor(state.generation)
+     and state.generation < max_generation then
+    epoch = state.epoch
+    generation = state.generation + 1
+  elseif ok and type(state) == 'table' and type(state.epoch) == 'string' and state.epoch ~= ''
+     and type(state.generation) == 'number' and state.generation == math.floor(state.generation)
+     and state.generation >= max_generation then
+    return {'', 0}
+  end
+end
+redis.call('SET', KEYS[1], cjson.encode({epoch = epoch, generation = generation}))
+return {epoch, generation}
+"""
+
+
+def allocate_parser_generation(feed_id, probe=False):
+    """Atomically allocate the next fencing token before parsing starts.
+
+    The state key has no TTL. A missing/evicted key creates a fresh random epoch
+    at generation 1, so old diagnostics from the previous epoch are fenced out.
+    Allocation is one Redis Lua operation: no lock lease can expire between the
+    read and the increment, and failure returns ``(None, None)`` so diagnostics
+    are skipped rather than blocking the feed refresh.
+    """
+    try:
+        client = cache.client.get_client()
+        if client is None:
             return None, None
-        try:
-            state_key = _PARSER_GEN_STATE_KEY % int(feed_id)
-            state = cache.get(state_key)
-            if isinstance(state, dict) and isinstance(state.get("epoch"), str) and state.get("epoch"):
-                epoch = state["epoch"]
-                generation = state.get("generation")
-                if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
-                    generation = 0
-            else:
-                epoch = uuid.uuid4().hex[:16]
-                generation = 0
-            generation += 1
-            cache.set(state_key, {"epoch": epoch, "generation": generation}, timeout=None)
-            return generation, epoch
-        finally:
-            try:
-                lock.release()
-            except Exception:
-                pass
+        state_key = _generation_state_key(feed_id, probe=probe)
+        epoch = uuid.uuid4().hex[:16]
+        result = client.eval(
+            _GENERATION_ALLOCATE_LUA,
+            1,
+            cache.make_key(state_key),
+            epoch,
+            str(_PARSER_GEN_MAX),
+        )
+        if not isinstance(result, (list, tuple)) or len(result) != 2:
+            return None, None
+        returned_epoch = result[0].decode() if isinstance(result[0], bytes) else str(result[0])
+        returned_generation = int(result[1])
+        if not returned_epoch or returned_generation < 1 or returned_generation > _PARSER_GEN_MAX:
+            return None, None
+        return returned_generation, returned_epoch
     except Exception:
         return None, None
 
-
-def next_parser_generation(feed_id):
+def next_parser_generation(feed_id, probe=False):
     """Compatibility helper returning just the allocated generation."""
-    generation, _ = allocate_parser_generation(feed_id)
+    generation, _ = allocate_parser_generation(feed_id, probe=probe)
     return generation
 
 
-def _generation_allowed(current, incoming):
-    if not isinstance(incoming, dict):
+def _generation_allowed(current, incoming, authoritative):
+    if not isinstance(incoming, dict) or not isinstance(authoritative, dict):
         return False
     incoming_gen = incoming.get("generation")
-    if isinstance(incoming_gen, bool) or not isinstance(incoming_gen, int):
+    incoming_epoch = incoming.get("generation_epoch")
+    incoming_attempt = incoming.get("attempt_id")
+    if isinstance(incoming_gen, bool) or not isinstance(incoming_gen, int) or incoming_gen < 1:
+        return False
+    if not isinstance(incoming_epoch, str) or not incoming_epoch:
+        return False
+    if not isinstance(incoming_attempt, str) or not incoming_attempt:
+        return False
+    if incoming_epoch != authoritative.get("epoch"):
+        return False
+    if incoming_gen != authoritative.get("generation"):
         return False
     if not isinstance(current, dict):
         return True
     current_gen = current.get("generation")
+    current_epoch = current.get("generation_epoch")
     if isinstance(current_gen, bool) or not isinstance(current_gen, int):
         return True
-    incoming_epoch = incoming.get("generation_epoch")
-    current_epoch = current.get("generation_epoch")
-    if incoming_epoch and current_epoch and incoming_epoch != current_epoch:
+    if current_epoch and current_epoch != incoming_epoch:
+        return True
+    if current_gen > incoming_gen:
         return False
-    if incoming_gen < current_gen:
-        return False
-    if incoming_gen == current_gen:
-        # Same generation is not enough: a different attempt may overwrite a
-        # valid diagnostic and then steal/misattach ingest. Only an exact
-        # duplicate (same attempt) is idempotently rejected below.
+    if current_gen == incoming_gen:
+        # Exact duplicate or a different attempt in the same generation is not
+        # allowed to overwrite an existing diagnostic or steal its ingest.
         return False
     return True
 
 def store_parser_result(feed_id, result):
     """Remember the last adapter decision for feed-health detail.
 
-    Probe results use a separate key and never overwrite a real refresh result.
-    A late older generation, a different attempt in the same generation, or an
-    old epoch cannot replace a newer result. The target value is read and
-    WATCHed under the parser lock; if the lock expires or the target changes,
-    the write is skipped and business data is never blocked.
+    Probe and real refresh fences are separate. The authoritative epoch and
+    generation must match exactly; a newer parse start invalidates an older
+    in-flight result. The target and authority keys are WATCHed together under
+    the parser lock, so a lease loss or newer allocation aborts the write.
     """
     try:
         value = dict(result or {})
         source = str(value.get("source") or "unknown")[:20]
+        is_probe = source == "probe"
+        authoritative = _authoritative_state(feed_id, probe=is_probe)
+        key = parser_probe_cache_key(feed_id) if is_probe else parser_cache_key(feed_id)
         with _parser_lock(feed_id) as lock:
             if lock is None:
                 return False
-            if source == "probe":
-                current = cache.get(parser_probe_cache_key(feed_id))
-                if not _generation_allowed(current, value):
-                    return False
-                return _atomic_parser_write(lock, parser_probe_cache_key(feed_id), value, expected=current)
-            current = cache.get(parser_cache_key(feed_id))
-            if not _generation_allowed(current, value):
+            current = cache.get(key)
+            if not _generation_allowed(current, value, authoritative):
                 return False
-            return _atomic_parser_write(lock, parser_cache_key(feed_id), value, expected=current)
+            return _atomic_parser_write(
+                lock, key, value, expected=current,
+                auth_key=_generation_state_key(feed_id, probe=is_probe),
+                auth_epoch=authoritative["epoch"],
+                auth_generation=authoritative["generation"],
+            )
     except Exception:
         return False
+
 
 def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None):
     """Attach ingest outcome only to the exact parser attempt that produced it.
 
-    Updates are serialized with parser-result writes. A late worker that
-    finishes after a newer refresh cannot attach its counts to the newer
-    diagnostic.
+    A newer allocation fences a late ingest even when the older diagnostic is
+    still the latest completed value. The authoritative state is WATCHed with
+    the diagnostic, so a late worker cannot attach counts after a newer parse
+    has started.
     """
     if not attempt_id:
         return False
     try:
+        authoritative = _authoritative_state(feed_id, probe=False)
+        if authoritative is None:
+            return False
         with _parser_lock(feed_id) as lock:
             if lock is None:
                 return False
@@ -327,6 +411,8 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
             if not isinstance(value, dict) or value.get("attempt_id") != attempt_id:
                 return False
             if value.get("source") == "probe":
+                return False
+            if value.get("generation_epoch") != authoritative["epoch"] or value.get("generation") != authoritative["generation"]:
                 return False
             existing = value.get("ingest")
             if isinstance(existing, dict) and existing.get("attempt_id") == attempt_id:
@@ -346,7 +432,12 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
                 "generation": value.get("generation"),
                 "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
-            written = _atomic_parser_write(lock, parser_cache_key(feed_id), value, expected=expected)
+            written = _atomic_parser_write(
+                lock, parser_cache_key(feed_id), value, expected=expected,
+                auth_key=_generation_state_key(feed_id, probe=False),
+                auth_epoch=authoritative["epoch"],
+                auth_generation=authoritative["generation"],
+            )
             if written:
                 try:
                     from apps.rss_feeds.parser_telemetry import record_ingest_attempt
@@ -356,7 +447,6 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
             return written
     except Exception:
         return False
-
 
 def load_parser_probe_result(feed_id):
     try:

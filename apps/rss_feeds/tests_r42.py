@@ -112,8 +112,12 @@ class R42DiagnosticsCasTests(SimpleTestCase):
     def setUp(self):
         cache.delete(feed_diagnostics.parser_cache_key(1))
         cache.delete(feed_diagnostics.parser_probe_cache_key(1))
+        cache.delete(feed_diagnostics._generation_state_key(1))
+        cache.delete(feed_diagnostics._generation_state_key(1, probe=True))
+        self.gen, self.epoch = feed_diagnostics.allocate_parser_generation(1)
         feed_diagnostics.store_parser_result(1, {
-            "attempt_id": "a1", "generation": 2, "source": "refresh", "used": "python",
+            "attempt_id": "a1", "generation": self.gen, "generation_epoch": self.epoch,
+            "source": "refresh", "used": "python",
             "entries": 1, "checked_at": "2026-12-21T00:00:00Z",
         })
 
@@ -166,17 +170,22 @@ class R42DiagnosticsCasTests(SimpleTestCase):
         self.assertEqual(feed_diagnostics.load_parser_result(1)["attempt_id"], "a1")
 
     def test_older_generation_cannot_overwrite_newer(self):
+        gen2, epoch2 = feed_diagnostics.allocate_parser_generation(1)
         self.assertFalse(feed_diagnostics.store_parser_result(1, {
-            "attempt_id": "old", "generation": 1, "source": "refresh", "used": "rust",
+            "attempt_id": "old", "generation": self.gen, "generation_epoch": self.epoch,
+            "source": "refresh", "used": "rust",
         }))
         self.assertTrue(feed_diagnostics.store_parser_result(1, {
-            "attempt_id": "new", "generation": 3, "source": "refresh", "used": "rust",
+            "attempt_id": "new", "generation": gen2, "generation_epoch": epoch2,
+            "source": "refresh", "used": "rust",
         }))
         self.assertEqual(feed_diagnostics.load_parser_result(1)["attempt_id"], "new")
 
     def test_probe_does_not_replace_refresh_or_receive_ingest(self):
+        pgen, pepoch = feed_diagnostics.allocate_parser_generation(1, probe=True)
         self.assertTrue(feed_diagnostics.store_parser_result(1, {
-            "attempt_id": "p1", "generation": 4, "source": "probe", "used": "python",
+            "attempt_id": "p1", "generation": pgen, "generation_epoch": pepoch,
+            "source": "probe", "used": "python",
         }))
         self.assertEqual(feed_diagnostics.load_parser_result(1)["attempt_id"], "a1")
         self.assertEqual(feed_diagnostics.load_parser_probe_result(1)["attempt_id"], "p1")

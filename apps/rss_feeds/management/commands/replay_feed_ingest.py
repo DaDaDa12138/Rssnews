@@ -146,19 +146,12 @@ class Command(BaseCommand):
         update_file = options.get("update_file")
         raw_files = [open(path, "rb").read() for path in files]
         update_bytes = open(update_file, "rb").read() if update_file else None
-        os.environ["RSSNEWS_FEED_PARSER_MODE"] = "rust_canary" if options["mode"] == "rust_first" else options["mode"]
+        os.environ["RSSNEWS_FEED_PARSER_MODE"] = options["mode"]
         os.environ["RSSNEWS_FEED_PARSER_BINARY"] = os.environ.get(
             "RSSNEWS_FEED_PARSER_BINARY", "/srv/newsblur/rust/target/release/feed_core"
         )
 
         from utils import feed_parser_adapter as adapter
-        original_canary_result = adapter._canary_result
-        if options["mode"] == "rust_first":
-            def rust_first_result(payload, python_result=None):
-                if python_result is None:
-                    return original_canary_result(payload)
-                return adapter._rust_first_candidate(payload, getattr(python_result, "encoding", "utf-8") or "utf-8")
-            adapter._canary_result = rust_first_result
         from django.contrib.auth.models import User
 
         if User.objects.filter(username=options["username"]).exists():
@@ -330,6 +323,4 @@ class Command(BaseCommand):
         }
         with open(options["output"], "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2, sort_keys=True)
-        if options["mode"] == "rust_first":
-            adapter._canary_result = original_canary_result
         self.stdout.write(json.dumps({"mode": options["mode"], "feeds": len(feeds), "stories": len(all_stories), "output": options["output"]}))

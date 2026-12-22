@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.44.0 — 解析器权威代际、Rust 状态 fail-closed、健康生命周期与同 OCI 回放（2026-12-22）
+
+### 主要变更
+
+- 解析器诊断改为 Redis Lua 原子 epoch/generation 分配（无 TTL，最新开始者胜出）；probe/真实刷新分离；CAS 写入与迟到 ingest 拒绝；新增代际/探针/重启边界测试。
+- Rust 共享状态使用同目录 fd、迟到成功保护与写失败 fail-closed；新增真实 `rust_first` 路径（跳过 feedparser，携带 ingest attempt id，失败回退 Python）。
+- 阅读器每个终态只回调一次，missing/superseded 终止，旧错误不覆盖新成功；RSS 模式刷新失败仍显示重试。
+- 健康工作区区分最近尝试/最近成功更新/当前结果，中文生命周期与 UTC 序列化修复；16 条中文翻译。
+- Telemetry v2：parse/refresh/ingest 生命周期、scheduled/forced、mode/used/format/size/entries/runtime/binary cohort、唯一 source、24h 过滤、7 天上限与 TTL。
+- Analyzer 负向门：唯一 corpus/raw hashes/混合 mode 与输入绑定拒绝、profile/benchmark coverage、`--allow-adoption` 仅 review；保持 SHADOW_ONLY。
+- 最终镜像 9231886 同 OCI 独立回放 2 feeds/6 stories，consumer state 相等，`rust_first` ingest matched。
+- 备份增加 `media-members.json` 逐成员 SHA/CRC/size/symlink 校验，verifier 强制引用；固定 uv archive checksum、Rust builder digest、base tag。
+
+### 验证与限制
+
+- 最终 CI `50973021682` 7/7 success；本地完整 Django `Ran 1329 tests in 152.499s OK`；R44 browser 4、R43 5、R42 9；deploy 46。
+- 生产部署 `9231886-20261222-1235`，备份 `/srv/backups/full-20261222-124033` 24M PASS；feeds 1/21/22 零 mismatch；15 分钟观察 30/30 health 200；probe 已删除。
+- 已知限制：物理浏览器缩放未验证（CDP page_scale 不等同）；390/320 表格无横向溢出，本地键盘滚动未触发；telemetry v2 仅部分日覆盖；未执行 restore reconciliation；Rust 生产晋升仍为 SHADOW_ONLY。
+
 ## v0.40.0 — Rust feed_core v2 严格契约、故障关闭与健康诊断（2026-12-21）
 
 ### 主要变更

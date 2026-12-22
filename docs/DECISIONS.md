@@ -435,3 +435,11 @@ Rust 侧用 quick-xml token 预检拒绝 DOCTYPE、自定义实体、过深嵌�
 ## D59 — 诊断详情显示“实际用了什么、是否新鲜、是否入库”（R40）
 
 Feed health 的 parser 详情在既有模式下增加 source、allowlist/eligible、schema/protocol、runtime_commit 匹配、binary sha256、checked_at/age/stale 与 ingest 状态；API 只输出白名单字段，不泄露缓存 extras。中文 JS 文案随 djangojs 编译，390px 不横向溢出，暗色主题切换后文字对比变化。理由：shadow 的价值取决于用户能确认它真的跑了、是当前版本、并且入库成功，而不是只显示“已启用”。
+
+## D60 — 解析器代际以最新开始者为准，权威状态无 TTL（R44）
+
+`allocate_parser_generation` 用 Redis Lua 原子写入 epoch/generation 状态键（不设 TTL），每次开始解析递增 generation；`_generation_allowed` 要求 incoming 的 epoch/generation 与权威状态精确一致且 attempt 非空，同代不同 attempt 被拒绝；probe 与真实刷新使用独立 state 键。`_atomic_parser_write` 在 WATCH 中校验权威 epoch/generation，`record_parser_ingest` 拒绝迟到 ingest。理由：R43 的分配/检查分离会让慢解析覆盖新代，或让旧代 ingest 在新代开始后写入；最新开始者胜出并让迟到结果明确失败，才能形成可验证的单一权威。
+
+## D61 — Rust 共享状态同目录 fd 与 fail-closed，Rust-first 独立回放（R44）
+
+共享锁、读、写使用同一个目录 fd，跨 rename 稳定；状态写失败返回错误，所有模式 fail-closed；本地 epoch 防止迟到共享成功清除新的本地失败。`rust_first` 直接运行 Rust 而不调用 feedparser，结果携带 attempt id；同 OCI 回放用独立数据库/Redis 验证消费者状态一致。理由：路径重开会在 rename 竞态中读到另一份状态，写失败被忽略会把“未持久化”误判为“已降级”；Rust-first 只有真实跳过 feedparser 并在同一镜像中验证，才证明接管路径而非 Python 回退。

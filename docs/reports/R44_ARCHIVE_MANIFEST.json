@@ -1,0 +1,114 @@
+{
+  "schema": "newsblur.r44.archive_manifest.v1",
+  "round": "R44",
+  "version": "0.44.0",
+  "generated_at_utc": "2026-12-22T05:10:00Z",
+  "runtime_commit": "923188689a78c08b92b61b0db83cd6809b32f8c2",
+  "runtime_tree": "e372246c51c28f5c0a71176856d7c753c597c9a5",
+  "image": "rssnews/web:9231886-20261222-1235",
+  "image_id": "sha256:6463bcda7aec2798d42c0c8e1824850f7231bc545a1a7fc76bcec8faf31f3e8a",
+  "static_manifest_sha256": "3161fdab18b7ff229a50d307072f27207befc9e2f101c3b09d69ae51d71e120f",
+  "tag": "v0.44.0",
+  "tag_sha": "3a72a7b464e71c925b5f68ddf8e39a2cf1636771",
+  "peeled": "923188689a78c08b92b61b0db83cd6809b32f8c2",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.44.0",
+  "release_published_at_utc": "2026-12-22T05:08:57Z",
+  "baseline_findings_preserved": 469,
+  "r44_findings_added": 13,
+  "total_findings": 482,
+  "deliverables": {
+    "R44_DEVELOPMENT_REPORT.md": {
+      "bytes": 7193,
+      "sha256": "5018567d740031f1a95028556ae975a364201adf40e797103624525f15089380"
+    },
+    "R44_SUMMARY.json": {
+      "bytes": 5270,
+      "sha256": "7290ba806b191fa1c429d3270c773cdfb8de2a3b9667a215c16a5060df29cb77"
+    },
+    "R44_PRODUCT_ACCEPTANCE.json": {
+      "bytes": 4219,
+      "sha256": "ef7fdb868de396c0a60ddb17c300dbcf6736d74b3c616b25f7eb40aacddbdd8f"
+    },
+    "R44_FINDINGS.json": {
+      "bytes": 844765,
+      "sha256": "1b25c78bf7ce85c100ab973e35b64e0fa031085a6ce8c6fec516348e80bb37d6"
+    },
+    "R44_DESIGN_SYSTEM.md": {
+      "bytes": 1838,
+      "sha256": "20287577b2d6b34e89ec83d77361852c34d95242228530583f8b35187d01cbbb"
+    },
+    "R44_EVIDENCE.zip": {
+      "bytes": 74858,
+      "sha256": "6d094ddfbf5ee82be0d031ed384c2abdbc2bb3596008d938af7853aec067435e",
+      "members": 35,
+      "files": [
+        "r44-evidence/logs/analyzer-r43-static.json",
+        "r44-evidence/logs/bench-r44-unique.json",
+        "r44-evidence/logs/browser-r39-local.txt",
+        "r44-evidence/logs/browser-r40-local.txt",
+        "r44-evidence/logs/browser-r41-local.txt",
+        "r44-evidence/logs/browser-r42-local.txt",
+        "r44-evidence/logs/browser-r43-local.txt",
+        "r44-evidence/logs/browser-r44-local.txt",
+        "r44-evidence/logs/cohort-decision-r44-allow.json",
+        "r44-evidence/logs/cohort-decision-r44.json",
+        "r44-evidence/logs/deploy-tests.txt",
+        "r44-evidence/logs/focused-tests.txt",
+        "r44-evidence/logs/local-final-full-tests.txt",
+        "r44-evidence/logs/local-full-django-summary.txt",
+        "r44-evidence/logs/local-health-rows.json",
+        "r44-evidence/logs/prod-final-audit.txt",
+        "r44-evidence/logs/prod-health-ui.json",
+        "r44-evidence/logs/prod-observe-15m.txt",
+        "r44-evidence/logs/prod-observe-summary.json",
+        "r44-evidence/logs/prod-refresh-parity.txt",
+        "r44-evidence/logs/prod-table-scroll.json",
+        "r44-evidence/logs/prod-ui-dom-accurate.json",
+        "r44-evidence/logs/prod-ui-dom.json",
+        "r44-evidence/logs/prod-ui-extra.json",
+        "r44-evidence/logs/release-identity.json",
+        "r44-evidence/logs/telemetry-v1-prod.json",
+        "r44-evidence/logs/telemetry-v2-prod.json",
+        "r44-evidence/replay-final/consumer-diff.json",
+        "r44-evidence/replay-final/provenance.json",
+        "r44-evidence/replay-final/python.json",
+        "r44-evidence/replay-final/rust_first.json",
+        "r44-evidence/code/r44.patch",
+        "r44-evidence/corpus-manifest.json",
+        "r44-evidence/image-final/rssnews-web-9231886-20261222-1235/build-manifest.json",
+        "r44-evidence/image-final/rssnews-web-9231886-20261222-1235/SHA256SUMS"
+      ]
+    },
+    "R44_UI_EVIDENCE.zip": {
+      "bytes": 3076373,
+      "sha256": "47c96d6bc6b3ecfc69ff621635375c8f8529d10679e7711e9bd405e953f90396",
+      "members": 24,
+      "files": [
+        "r44-evidence/screenshots/local-health-1440.png",
+        "r44-evidence/screenshots/local-health-390.png",
+        "r44-evidence/screenshots/prod-health-1440.png",
+        "r44-evidence/screenshots/prod-health-390.png",
+        "r44-evidence/screenshots/prod-story-a-dark-390.png",
+        "r44-evidence/screenshots/prod-story-a-force-refresh-1440.png",
+        "r44-evidence/screenshots/prod-story-a-grid-1440.png",
+        "r44-evidence/screenshots/prod-story-a-grid-390.png",
+        "r44-evidence/screenshots/prod-story-a-normal-1440.png",
+        "r44-evidence/screenshots/prod-story-a-normal-390.png",
+        "r44-evidence/screenshots/prod-story-a-page-scale-2.png",
+        "r44-evidence/screenshots/prod-story-a-table-scroll-320.png",
+        "r44-evidence/screenshots/prod-story-a-table-scroll-390.png",
+        "r44-evidence/screenshots/prod-story-a-zoom.png",
+        "r44-evidence/screenshots/prod-story-b-grid-1440.png",
+        "r44-evidence/screenshots/prod-story-b-grid-390.png",
+        "r44-evidence/screenshots/prod-story-b-normal-1440.png",
+        "r44-evidence/screenshots/prod-story-b-normal-390.png",
+        "r44-evidence/UI_INDEX.json",
+        "r44-evidence/logs/prod-ui-dom-accurate.json",
+        "r44-evidence/logs/prod-health-ui.json",
+        "r44-evidence/logs/prod-table-scroll.json",
+        "r44-evidence/logs/prod-ui-extra.json",
+        "r44-evidence/logs/local-health-rows.json"
+      ]
+    }
+  }
+}

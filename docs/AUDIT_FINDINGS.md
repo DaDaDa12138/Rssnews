@@ -671,3 +671,23 @@ R43 只读生产核验覆盖部署后观察窗口（`2026-12-22T02:21:24Z`–`02
 | Account/data cleanup | CHECKED | `r43probe` 删除，users=2/feeds=45/stories=5449/subs=38；磁盘 69% used/29G free；AI ledger 33/579/4,693,779（较 R42 +1 manual/7,045 tokens，非 R43 调用） |
 | Observation | CHECKED | 30/30 samples health 200，`02:21:24Z`–`02:37:11Z`；峰值 CPU web 93.61% / PG 16.34% / Redis 6.72%；内存 web 451.2MiB / PG 422.0MiB / Redis 19.7MiB；仅 15 分钟窗口，非 24h 峰值 |
 | Limits | PARTIAL | R43-005 无 24h 自然 telemetry；R43-007 同镜像独立 replay 未跑；R43-008 单 profile/2-16KiB 门未过；R43-009/R41-012 跨介质备份；R42-002 TTL；Rust 仍 SHADOW_ONLY |
+
+## R44 更新（2026-12-22，生产 9231886 / v0.44.0）
+
+R44 只读生产核验覆盖部署后观察窗口（`2026-12-22T04:50:56Z`–`05:06:41Z`，30 个采样）；完整证据见 `docs/reports/R44_DEVELOPMENT_REPORT.md`、`docs/reports/R44_FINDINGS.json`、`docs/reports/R44_PRODUCT_ACCEPTANCE.json`、`docs/reports/R44_EVIDENCE.zip` 与 `docs/reports/R44_UI_EVIDENCE.zip`。R44 保留 R43 的 469 条历史（含 ID/状态历史），追加 `R44-001..013`，共 482 条；详细状态以 `R44_FINDINGS.json` 为准。
+
+| Area | Status | Window / method |
+| --- | --- | --- |
+| Web/Gunicorn/proxy | CHECKED | live/ready/worker/ai 200；观察期 30/30 samples health 200；web 日志错误 0；最终 runtime `9231886`、镜像 `rssnews/web:9231886-20261222-1235` |
+| Parser state/diagnostics | CHECKED | Lua 原子 epoch/generation（无 TTL，最新开始者胜出）；probe/真实刷新分离；CAS 与迟到 ingest 拒绝；R42-R44 43 tests；生产 feeds 1/21/22 零 mismatch、attempt/ingest 匹配 |
+| Rust state boundary | CHECKED | 同目录 fd、锁/读写共用、迟到成功保护、写失败 fail-closed；新增 3 项边界测试；真实 `rust_first` 跳过 feedparser |
+| Telemetry | PARTIAL | v2 parse_started/completed 47、parse_error 17、refresh 41（scheduled 35/forced 6）、ingest 6；v1 attempts 205（refresh 190/forced 24/ingest 19）；窗口 2 天且部分日，24h 自然覆盖有限 |
+| Reader/UI | PARTIAL | 生产两篇真实故事（mygo、Mercedes-AMG GT 55）normal/grid 1440/390、中文日期、dark 390、force refresh、CDP page_scale 2；health 3 行中文生命周期；物理缩放与本地表格键盘滚动未验证 |
+| Health workspace | CHECKED | 3 行（22/1/21）正常；最近尝试/最近成功更新均为 12:43；中文翻译 16 条；UTC 序列化修复 |
+| Benchmark/decision | CHECKED | 22 唯一 corpus ×10；SHADOW_ONLY；profile/benchmark coverage 0.9778；`production_promotion_allowed=false`；`--allow-adoption` 仍 SHADOW_ONLY/review false |
+| Same-OCI replay | CHECKED | 最终镜像 9231886 独立回放 2 feeds/6 stories；consumer state 相等；rust_first ingest matched；第三次 lease lost 预期 |
+| Backup | PARTIAL | `/srv/backups/full-20261222-124033` 24M；PG/Redis/media PASS；media-members 逐成员 SHA/CRC/size/symlink、tar 目录成员修复与负向测试；未执行完整 restore reconciliation |
+| CI/release assets | CHECKED | CI `50973021682` 7/7；actions/base/uv/Rust builder pinned；外部 manifest `3161fdab...` no-cache、x-static-cache MISS；生产部署成功 |
+| Account/data cleanup | CHECKED | `r44probe` 删除，users=2/feeds=45/stories=5457/subs=38；AI ledger 33/579/4,693,779 不变；磁盘 70% used/29G free |
+| Observation | CHECKED | 30/30 samples health 200，`04:50:56Z`–`05:06:41Z`；峰值 CPU web 27.65% / PG 3.10% / Redis 2.62%；内存 web 375.3MiB / PG 446.1MiB / Redis 24.27MiB；15 分钟窗口，非 24h 峰值 |
+| Limits | PARTIAL | 物理浏览器缩放、本地表格键盘滚动、24h 完整 telemetry、restore reconciliation、Rust 生产晋升仍 SHADOW_ONLY |

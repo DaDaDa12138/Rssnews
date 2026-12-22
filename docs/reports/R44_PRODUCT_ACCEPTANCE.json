@@ -1,0 +1,79 @@
+{
+  "round": "R44",
+  "version": "0.44.0",
+  "evaluated_at_utc": "2026-12-22T05:00:00Z",
+  "runtime_commit": "923188689a78c08b92b61b0db83cd6809b32f8c2",
+  "baseline_version": "0.43.0",
+  "baseline_runtime_commit": "d18feb23d182553b2600e37f0821b97429c4e36e",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R44 closes authoritative epoch/generation fencing, Rust state fail-closed boundary, terminal callbacks, health workspace, telemetry v2, negative analyzer gates, same-OCI Rust-first replay, strict backup verifier and release verification. Remaining gaps: physical browser zoom/local table scroll not verified, full 24h natural telemetry coverage limited, restore reconciliation not executed, and Rust production adoption remains SHADOW_ONLY.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-DIAG-EPOCH",
+      "status": "PASS_REAL",
+      "evidence": "Lua atomic epoch/generation allocation, probe separation, CAS and late-ingest rejection; R42-R44 43 tests; production feeds 1/21/22 zero mismatches, attempt/ingest matched.",
+      "evidence_path": "r44-evidence/logs/prod-refresh-parity.txt"
+    },
+    {
+      "id": "P0-RUST-STATE",
+      "status": "PASS_LOCAL",
+      "evidence": "Stable directory fd across rename, shared lock/read/write, late-success guard, fail-closed state errors; 3 new boundary tests, 43 focused tests.",
+      "evidence_path": "r44-evidence/logs/focused-tests.txt"
+    },
+    {
+      "id": "P1-USER-TERMINAL",
+      "status": "PASS_LOCAL",
+      "evidence": "R44 browser 4 checks, R42 browser 9 checks; single terminal callback, missing/superseded handling, stale-error protection, retry visible.",
+      "evidence_path": "r44-evidence/logs/browser-r44-local.txt"
+    },
+    {
+      "id": "P1-USER-UI",
+      "status": "PARTIAL",
+      "evidence": "Production health 3 rows Chinese lifecycle; two real stories normal/grid 1440/390 with Chinese dates; dark, force refresh, CDP page_scale 2. Physical browser zoom not verified; tables fit at 390/320 so local keyboard scroll not exercised.",
+      "evidence_path": "r44-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P1-NATURAL-TELEMETRY",
+      "status": "PARTIAL",
+      "evidence": "Telemetry v2 lifecycle/cohorts/unique sources/24h filters/TTL implemented and production captured; observed window spans 2 days with partial-day coverage.",
+      "evidence_path": "r44-evidence/logs/telemetry-v2-prod.json"
+    },
+    {
+      "id": "P1-PARITY/REPLAY-IMAGE",
+      "status": "PASS_REAL",
+      "evidence": "Production feeds 1/21/22 zero mismatches; final image 9231886 same-OCI independent replay 2 feeds/6 stories, consumer state equal, rust_first ingest matched.",
+      "evidence_path": "r44-evidence/replay-final/consumer-diff.json"
+    },
+    {
+      "id": "P1-PERF-DECISION",
+      "status": "PASS_LOCAL",
+      "evidence": "Unique corpus/raw hashes/coverage and mixed-mode/input-bytes rejection tests; 22 files x10; default SHADOW_ONLY, production_promotion_allowed=false; --allow-adoption review-only.",
+      "evidence_path": "r44-evidence/logs/cohort-decision-r44.json"
+    },
+    {
+      "id": "P1-BACKUP",
+      "status": "PARTIAL",
+      "evidence": "media-members.json per-member SHA/CRC/size/symlink; verify-backup requires manifest; tar directory member fix; negative tests; production backup 24M PASS. Full restore reconciliation not executed.",
+      "evidence_path": "r44-evidence/logs/deploy-tests.txt"
+    },
+    {
+      "id": "P1-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "CI 50973021682 7/7; image 9231886-20261222-1235; pinned actions/base/uv/Rust builder; CDN no-cache; production health live/ready/worker/ai 200; rollback recorded.",
+      "evidence_path": "r44-evidence/logs/release-identity.json"
+    },
+    {
+      "id": "P2-RUST-ADOPTION",
+      "status": "PARTIAL",
+      "evidence": "Default SHADOW_ONLY; production_promotion_allowed=false; no forced promotion.",
+      "evidence_path": "r44-evidence/logs/cohort-decision-r44.json"
+    }
+  ]
+}

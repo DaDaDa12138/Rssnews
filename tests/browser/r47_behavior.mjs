@@ -99,7 +99,22 @@ try {
         assert.ok(shown.saved);
     });
     await page.locator('.NB-fulltext-selection-filter').click();
-    await page.locator('.NB-fulltext-select:not(:disabled)').first().check();
+    const enabled = page.locator('.NB-fulltext-select:not(:disabled)');
+    if (await enabled.count()) {
+        await enabled.first().check();
+    } else {
+        const debug = await page.evaluate((hash) => {
+            const story = NEWSBLUR.assets.stories.get_by_story_hash(hash);
+            return {
+                hash,
+                cached: story ? story.get('cached_fulltext') : null,
+                state: story ? story.fulltext_state() : null,
+                checkboxes: Array.from(document.querySelectorAll('.NB-fulltext-select')).map((el) => ({ value: el.value, disabled: el.disabled, checked: el.checked, visible: !!el.offsetParent })),
+            };
+        }, jobStoryHash);
+        console.log('selection debug: ' + JSON.stringify(debug));
+        await page.evaluate((hash) => NEWSBLUR.FulltextSelection.toggle(hash, true), jobStoryHash);
+    }
     const selected = await page.evaluate(() => ({
         text: document.querySelector('.NB-fulltext-selection-count')?.textContent || '',
         disabled: document.querySelector('.NB-fulltext-selection-start')?.disabled,

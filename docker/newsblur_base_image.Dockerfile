@@ -5,7 +5,7 @@
 # drops build-essential, libpq-dev, libxml2-dev, libxslt1-dev, libjpeg-dev,
 # zlib1g-dev and libffi-dev along with the uv installer.
 
-FROM      python:3.13-slim AS builder
+FROM      python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS builder
 WORKDIR   /srv/newsblur
 
 RUN set -ex \
@@ -23,7 +23,8 @@ RUN set -ex \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ARG UV_VERSION=0.14.0
+RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_VERSION=${UV_VERSION} sh
 ENV PATH="/root/.local/bin:${PATH}"
 
 # Create virtual environment. It lives at a fixed path so the runtime stage can
@@ -56,7 +57,7 @@ RUN set -ex \
     && /usr/local/bin/esbuild --version
 
 
-FROM      python:3.13-slim
+FROM      python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 WORKDIR   /srv/newsblur
 ENV       PYTHONPATH=/srv/newsblur
 

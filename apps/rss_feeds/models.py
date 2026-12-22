@@ -2307,7 +2307,20 @@ class Feed(models.Model):
         else:
             disp = feed_fetcher.Dispatcher(options, 1)
             disp.add_jobs([[self.pk]])
-            feed = disp.run_jobs()
+            try:
+                feed = disp.run_jobs()
+            except Exception:
+                try:
+                    from apps.rss_feeds.parser_telemetry import record_refresh_attempt
+                    record_refresh_attempt(original_feed_id, "error", bool(options.get("force")))
+                except Exception:
+                    pass
+                raise
+            try:
+                from apps.rss_feeds.parser_telemetry import record_refresh_attempt
+                record_refresh_attempt(original_feed_id, "completed" if feed else "no_feed", bool(options.get("force")))
+            except Exception:
+                pass
 
         if feed:
             feed = Feed.get_by_id(feed.pk)

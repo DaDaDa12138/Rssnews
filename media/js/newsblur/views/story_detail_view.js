@@ -170,7 +170,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }
         if (cached.fetched_at) {
             var when = new Date(cached.fetched_at);
-            if (!isNaN(when.getTime())) parts.push(when.toLocaleDateString());
+            if (!isNaN(when.getTime())) parts.push(when.toLocaleDateString(document.documentElement.lang || undefined, {
+                year: 'numeric', month: 'short', day: 'numeric'
+            }));
         }
         return parts.join(' · ');
     },

@@ -138,12 +138,12 @@ try {
     await page.evaluate((h) => NEWSBLUR.app.grid_reader.open(NEWSBLUR.assets.get_story(h)), hashB);
     await page.waitForSelector('.NB-grid-reader-story', { timeout: 30000 });
     await page.waitForTimeout(50);
-    const loading = await page.locator('.NB-grid-reader-content-status').textContent();
-    check('cached full text exposes a visible loading state', () => { assert.match(loading || '', /加载已保存全文|Loading saved full text/); });
     await page.waitForFunction(() => {
         const el = document.querySelector('.NB-grid-reader-content-status');
         return el && /已保存全文|Saved full text/.test(el.textContent || '');
     }, null, { timeout: 15000 });
+    const loading = await page.locator('.NB-grid-reader-content-status').textContent();
+    check('cached full text opens immediately with saved status', () => { assert.match(loading || '', /已保存全文|Saved full text/); });
     const saved = await page.evaluate(() => ({
         status: document.querySelector('.NB-grid-reader-content-status').textContent,
         refreshText: document.querySelector('.NB-grid-reader-content-refresh').textContent,

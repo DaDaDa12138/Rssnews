@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import time
+import uuid
 
 from django.core.cache import cache
 from urllib.parse import urlparse
@@ -25,6 +26,8 @@ _LAST_SUCCESS_KEY = "rss_feeds:feed_last_success:%s"
 _PARSER_KEY = "rss_feeds:feed_parser:%s"
 _PARSER_PROBE_KEY = "rss_feeds:feed_parser_probe:%s"
 _PARSER_GEN_KEY = "rss_feeds:feed_parser_gen:%s"
+_PARSER_GEN_STATE_KEY = "rss_feeds:feed_parser_gen_state:%s"
+_PARSER_GEN_LOCK_KEY = "rss_feeds:feed_parser_gen_lock:%s"
 _PARSER_LOCK_KEY = "rss_feeds:feed_parser_lock:%s"
 
 _STATE_VALID = "valid"
@@ -161,11 +164,14 @@ def _set_parser_result(feed_id, value):
     cache.set(parser_cache_key(feed_id), value, timeout=PROBE_CACHE_TTL)
 
 
-def _atomic_parser_write(lock, key, value):
+_UNSET = object()
+
+
+def _atomic_parser_write(lock, key, value, expected=_UNSET):
     """Write one diagnostic only while this process still owns the Redis lock.
 
-    Redis WATCH + MULTI makes the lock-ownership check and the SET one atomic
-    operation. If the lease expires or another writer wins, the transaction
+    The lock token and the target value are both WATCHed. If the lease expires,
+    another writer wins, or the target changed after the caller read it, EXEC
     aborts and the diagnostic is skipped; the feed refresh itself is untouched.
     """
     if lock is None or not _lock_still_owned(lock):
@@ -185,6 +191,15 @@ def _atomic_parser_write(lock, key, value):
             if pipe.get(lock.name) != token:
                 pipe.unwatch()
                 return False
+            if expected is not _UNSET:
+                current_raw = pipe.get(cache_key)
+                if expected is None:
+                    if current_raw is not None:
+                        pipe.unwatch()
+                        return False
+                elif current_raw != cache.client.encode(expected):
+                    pipe.unwatch()
+                    return False
             pipe.multi()
             pipe.set(cache_key, encoded, ex=PROBE_CACHE_TTL)
             pipe.execute()
@@ -198,43 +213,84 @@ def _atomic_parser_write(lock, key, value):
     except Exception:
         return False
 
-
 def parser_probe_cache_key(feed_id):
     return _PARSER_PROBE_KEY % int(feed_id)
 
 
-def next_parser_generation(feed_id):
-    """Monotonic per-feed generation, used to reject late older writes."""
+def allocate_parser_generation(feed_id):
+    """Allocate a fencing token before the parse starts.
+
+    The epoch survives counter TTL/eviction/restart in the value itself: if
+    the counter state disappears, a new random epoch is created and old
+    diagnostics from the previous epoch can no longer overwrite it. The state
+    key has no expiry; the lock is bounded and failure returns ``(None, None)``
+    so diagnostics are skipped rather than blocking the feed refresh.
+    """
     try:
-        key = _PARSER_GEN_KEY % int(feed_id)
+        lock = cache.lock(_PARSER_GEN_LOCK_KEY % int(feed_id), timeout=2, blocking_timeout=0.5)
+        if not bool(lock.acquire(blocking=True)):
+            return None, None
         try:
-            return int(cache.incr(key))
-        except ValueError:
-            cache.add(key, 0, timeout=PROBE_CACHE_TTL)
-            return int(cache.incr(key))
+            state_key = _PARSER_GEN_STATE_KEY % int(feed_id)
+            state = cache.get(state_key)
+            if isinstance(state, dict) and isinstance(state.get("epoch"), str) and state.get("epoch"):
+                epoch = state["epoch"]
+                generation = state.get("generation")
+                if isinstance(generation, bool) or not isinstance(generation, int) or generation < 0:
+                    generation = 0
+            else:
+                epoch = uuid.uuid4().hex[:16]
+                generation = 0
+            generation += 1
+            cache.set(state_key, {"epoch": epoch, "generation": generation}, timeout=None)
+            return generation, epoch
+        finally:
+            try:
+                lock.release()
+            except Exception:
+                pass
     except Exception:
-        return None
+        return None, None
 
 
-def _newer_or_equal_generation(current, incoming):
-    if not isinstance(current, dict) or not isinstance(incoming, dict):
-        return True
-    current_gen = current.get("generation")
+def next_parser_generation(feed_id):
+    """Compatibility helper returning just the allocated generation."""
+    generation, _ = allocate_parser_generation(feed_id)
+    return generation
+
+
+def _generation_allowed(current, incoming):
+    if not isinstance(incoming, dict):
+        return False
     incoming_gen = incoming.get("generation")
-    if isinstance(current_gen, bool) or not isinstance(current_gen, int):
-        return True
     if isinstance(incoming_gen, bool) or not isinstance(incoming_gen, int):
         return False
-    return incoming_gen >= current_gen
-
+    if not isinstance(current, dict):
+        return True
+    current_gen = current.get("generation")
+    if isinstance(current_gen, bool) or not isinstance(current_gen, int):
+        return True
+    incoming_epoch = incoming.get("generation_epoch")
+    current_epoch = current.get("generation_epoch")
+    if incoming_epoch and current_epoch and incoming_epoch != current_epoch:
+        return False
+    if incoming_gen < current_gen:
+        return False
+    if incoming_gen == current_gen:
+        # Same generation is not enough: a different attempt may overwrite a
+        # valid diagnostic and then steal/misattach ingest. Only an exact
+        # duplicate (same attempt) is idempotently rejected below.
+        return False
+    return True
 
 def store_parser_result(feed_id, result):
     """Remember the last adapter decision for feed-health detail.
 
     Probe results use a separate key and never overwrite a real refresh result.
-    A late older refresh cannot replace a newer generation. If the cache lock
-    is unavailable or expires, the write is skipped; ingest/business data is
-    never blocked by diagnostics.
+    A late older generation, a different attempt in the same generation, or an
+    old epoch cannot replace a newer result. The target value is read and
+    WATCHed under the parser lock; if the lock expires or the target changes,
+    the write is skipped and business data is never blocked.
     """
     try:
         value = dict(result or {})
@@ -243,14 +299,16 @@ def store_parser_result(feed_id, result):
             if lock is None:
                 return False
             if source == "probe":
-                return _atomic_parser_write(lock, parser_probe_cache_key(feed_id), value)
+                current = cache.get(parser_probe_cache_key(feed_id))
+                if not _generation_allowed(current, value):
+                    return False
+                return _atomic_parser_write(lock, parser_probe_cache_key(feed_id), value, expected=current)
             current = cache.get(parser_cache_key(feed_id))
-            if not _newer_or_equal_generation(current, value):
+            if not _generation_allowed(current, value):
                 return False
-            return _atomic_parser_write(lock, parser_cache_key(feed_id), value)
+            return _atomic_parser_write(lock, parser_cache_key(feed_id), value, expected=current)
     except Exception:
         return False
-
 
 def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=False, attempt_id=None):
     """Attach ingest outcome only to the exact parser attempt that produced it.
@@ -273,7 +331,9 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
             existing = value.get("ingest")
             if isinstance(existing, dict) and existing.get("attempt_id") == attempt_id:
                 return False
+            expected = value
             result = ret_values if isinstance(ret_values, dict) else {}
+            value = dict(value)
             value["ingest"] = {
                 "ok": not bool(result.get("error")) and not bool(lease_lost),
                 "lease_lost": bool(lease_lost),
@@ -286,7 +346,14 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
                 "generation": value.get("generation"),
                 "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
-            return _atomic_parser_write(lock, parser_cache_key(feed_id), value)
+            written = _atomic_parser_write(lock, parser_cache_key(feed_id), value, expected=expected)
+            if written:
+                try:
+                    from apps.rss_feeds.parser_telemetry import record_ingest_attempt
+                    record_ingest_attempt(feed_id, value, value["ingest"].get("ok"))
+                except Exception:
+                    pass
+            return written
     except Exception:
         return False
 

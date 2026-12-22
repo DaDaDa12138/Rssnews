@@ -30,6 +30,7 @@ import html
 import json
 import logging
 import math
+import errno
 import os
 import re
 import stat
@@ -86,6 +87,8 @@ _MAX_STATE_BYTES = 4096
 _STATE_LOCK_TIMEOUT = 0.25
 _MAX_FAILURES = 1000
 _MAX_COOLDOWN_SECONDS = 7 * 24 * 60 * 60
+_MAX_GENERATION = (1 << 63) - 1
+_PARSE_TIMING = threading.local()
 _BINARY_HASH_CACHE = {}
 _IDENTITY_LOCK = threading.Lock()
 
@@ -208,6 +211,13 @@ def _now():
 
 
 def _record(feed_id, result):
+    started = getattr(_PARSE_TIMING, "started", None)
+    raw_bytes = getattr(_PARSE_TIMING, "bytes", None)
+    try:
+        _PARSE_TIMING.started = None
+        _PARSE_TIMING.bytes = None
+    except Exception:
+        pass
     if not feed_id:
         return
     try:
@@ -216,6 +226,13 @@ def _record(feed_id, result):
         store_parser_result(feed_id, result)
     except Exception:
         logger.debug("could not store feed parser diagnostic", exc_info=True)
+    try:
+        from apps.rss_feeds.parser_telemetry import record_parse_attempt
+
+        duration_ms = (time.monotonic() - started) * 1000 if started else None
+        record_parse_attempt(feed_id, result, duration_ms=duration_ms, raw_bytes=raw_bytes)
+    except Exception:
+        logger.debug("could not record feed parser telemetry", exc_info=True)
 
 
 def _binary_sha256(binary):
@@ -276,9 +293,37 @@ def _safe_slot_dir():
         return None
 
 
-def _safe_open_lockfile(path, flags):
+def _open_slot_dir_fd(base=None):
+    """Open the private slot directory itself with O_NOFOLLOW.
+
+    Using the returned directory fd for state/lock/temp operations closes the
+    parent-path replacement window that a path-based check would leave open.
+    """
     try:
-        fd = os.open(path, flags | os.O_NOFOLLOW, 0o600)
+        base = base or _safe_slot_dir()
+        if base is None:
+            return None
+        fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        st = os.fstat(fd)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid():
+            os.close(fd)
+            return None
+        if st.st_mode & 0o077:
+            os.close(fd)
+            return None
+        return fd
+    except OSError:
+        return None
+
+
+def _safe_open_lockfile(path, flags, dir_fd=None):
+    """Open a private regular file without following links or blocking on FIFOs."""
+    try:
+        if dir_fd is not None:
+            fd = os.open(Path(path).name, flags | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         dir_fd=dir_fd, mode=0o600)
+        else:
+            fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     except OSError:
         return None
     try:
@@ -286,7 +331,7 @@ def _safe_open_lockfile(path, flags):
         if not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid():
             os.close(fd)
             return None
-        if st.st_mode & 0o077:
+        if (st.st_mode & 0o777) != 0o600:
             os.close(fd)
             return None
         return fd
@@ -297,10 +342,15 @@ def _safe_open_lockfile(path, flags):
             pass
         return None
 
-
 def _lock_state_file(base):
     """Acquire state.lock with a short bounded wait; never unlink the inode."""
-    fd = _safe_open_lockfile(base / "state.lock", os.O_CREAT | os.O_RDWR)
+    base_fd = _open_slot_dir_fd(base)
+    if base_fd is None:
+        return None
+    try:
+        fd = _safe_open_lockfile("state.lock", os.O_CREAT | os.O_RDWR, dir_fd=base_fd)
+    finally:
+        os.close(base_fd)
     if fd is None:
         return None
     deadline = time.monotonic() + _STATE_LOCK_TIMEOUT
@@ -316,7 +366,6 @@ def _lock_state_file(base):
         except OSError:
             os.close(fd)
             return None
-
 
 def _unlock_state_file(fd):
     if fd is None:
@@ -335,80 +384,125 @@ def _reject_json_constant(value):
     raise ValueError("non-finite json constant")
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate json key")
+        result[key] = value
+    return result
+
+
 def _parse_shared_state(raw):
     if len(raw) > _MAX_STATE_BYTES:
         return None, "state_too_large"
     try:
-        data = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant)
+        data = json.loads(
+            raw.decode("utf-8"),
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_reject_duplicate_keys,
+        )
     except (UnicodeDecodeError, ValueError, TypeError, RecursionError):
         return None, "state_corrupt"
     if not isinstance(data, dict):
         return None, "state_corrupt"
-    if data.get("version") != _SHARED_STATE_VERSION:
+    if set(data.keys()) != {"version", "generation", "failures", "cooldown_until"}:
+        return None, "state_schema"
+    version = data.get("version")
+    if type(version) is not int or version != _SHARED_STATE_VERSION:
         return None, "state_schema"
     generation = data.get("generation")
     failures = data.get("failures")
     cooldown = data.get("cooldown_until")
-    if isinstance(generation, bool) or not isinstance(generation, int):
+    if type(generation) is not int or not 0 <= generation <= _MAX_GENERATION:
         return None, "state_schema"
-    if isinstance(failures, bool) or not isinstance(failures, int):
+    if type(failures) is not int or not 0 <= failures <= _MAX_FAILURES:
         return None, "state_schema"
-    if not 0 <= generation <= 10**9 or not 0 <= failures <= _MAX_FAILURES:
+    if type(cooldown) is bool or not isinstance(cooldown, (int, float)):
         return None, "state_schema"
-    if isinstance(cooldown, bool) or not isinstance(cooldown, (int, float)):
-        return None, "state_schema"
-    if not math.isfinite(float(cooldown)):
-        return None, "state_schema"
-    if cooldown < 0 or cooldown > time.time() + _MAX_COOLDOWN_SECONDS:
-        return None, "state_schema"
+    # Bound an int before float(): a 400-digit JSON integer must produce a
+    # stable schema reason, not OverflowError from float(cooldown).
+    if isinstance(cooldown, int):
+        if cooldown < 0 or cooldown > int(time.time() + _MAX_COOLDOWN_SECONDS):
+            return None, "state_schema"
+        cooldown_value = float(cooldown)
+    else:
+        if not math.isfinite(cooldown):
+            return None, "state_schema"
+        if cooldown < 0 or cooldown > time.time() + _MAX_COOLDOWN_SECONDS:
+            return None, "state_schema"
+        cooldown_value = float(cooldown)
     return {
         "version": _SHARED_STATE_VERSION,
         "generation": generation,
         "failures": failures,
-        "cooldown_until": float(cooldown),
+        "cooldown_until": cooldown_value,
     }, None
-
 
 def _read_shared_state(base):
     path = base / "state.json"
-    fd = _safe_open_lockfile(path, os.O_RDONLY)
-    if fd is None:
-        if not path.exists():
-            return None, None
-        return None, "state_io"
-    try:
-        st = os.fstat(fd)
-        if st.st_size > _MAX_STATE_BYTES:
-            return None, "state_too_large"
-        chunks = []
-        remaining = _MAX_STATE_BYTES + 1
-        while remaining > 0:
-            chunk = os.read(fd, min(4096, remaining))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            remaining -= len(chunk)
-        raw = b"".join(chunks)
-    except OSError:
-        return None, "state_io"
-    finally:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-    if len(raw) > _MAX_STATE_BYTES:
-        return None, "state_too_large"
-    return _parse_shared_state(raw)
-
-
-def _write_shared_state(base, state):
-    payload = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    if len(payload) > _MAX_STATE_BYTES:
-        return False
-    temp = base / (".state.tmp.%s.%s.%s" % (os.getpid(), threading.get_ident(), uuid.uuid4().hex[:8]))
+    base_fd = _open_slot_dir_fd(base)
+    if base_fd is None:
+        return None, "state_dir_unavailable"
     fd = None
     try:
-        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        fd = _safe_open_lockfile(path, os.O_RDONLY, dir_fd=base_fd)
+        if fd is None:
+            try:
+                os.stat("state.json", dir_fd=base_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                return None, None
+            except OSError:
+                return None, "state_io"
+            # An entry exists but was refused (symlink, FIFO, wrong owner/mode).
+            return None, "state_io"
+        try:
+            st = os.fstat(fd)
+            if st.st_size > _MAX_STATE_BYTES:
+                return None, "state_too_large"
+            chunks = []
+            remaining = _MAX_STATE_BYTES + 1
+            while remaining > 0:
+                chunk = os.read(fd, min(4096, remaining))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            raw = b"".join(chunks)
+        except OSError:
+            return None, "state_io"
+        finally:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            fd = None
+        if len(raw) > _MAX_STATE_BYTES:
+            return None, "state_too_large"
+        return _parse_shared_state(raw)
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        os.close(base_fd)
+
+def _write_shared_state(base, state):
+    try:
+        payload = json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError):
+        return False
+    if len(payload) > _MAX_STATE_BYTES:
+        return False
+    base_fd = _open_slot_dir_fd(base)
+    if base_fd is None:
+        return False
+    temp_name = ".state.tmp.%s.%s.%s" % (os.getpid(), threading.get_ident(), uuid.uuid4().hex[:8])
+    fd = None
+    try:
+        fd = os.open(temp_name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     0o600, dir_fd=base_fd)
         view = memoryview(payload)
         while view:
             written = os.write(fd, view)
@@ -418,28 +512,25 @@ def _write_shared_state(base, state):
         os.fsync(fd)
         os.close(fd)
         fd = None
-        os.replace(temp, base / "state.json")
+        os.replace(temp_name, "state.json", src_dir_fd=base_fd, dst_dir_fd=base_fd)
         try:
-            dir_fd = os.open(base, os.O_RDONLY)
-            try:
-                os.fsync(dir_fd)
-            finally:
-                os.close(dir_fd)
+            os.fsync(base_fd)
         except OSError:
-            pass
+            return False
         return True
     except OSError:
+        return False
+    finally:
         if fd is not None:
             try:
                 os.close(fd)
             except OSError:
                 pass
         try:
-            temp.unlink()
+            os.unlink(temp_name, dir_fd=base_fd)
         except OSError:
             pass
-        return False
-
+        os.close(base_fd)
 
 def _shared_state_snapshot():
     base = _safe_slot_dir()
@@ -500,14 +591,15 @@ def _shared_rust_slot():
     cluster-wide quota.
     """
     fd = None
+    base_fd = None
     try:
-        base = _safe_slot_dir()
-        if base is None:
+        base_fd = _open_slot_dir_fd()
+        if base_fd is None:
             yield False
             return
         for index in range(MAX_CONCURRENT_RUST):
-            candidate = base / ("slot-%s.lock" % index)
-            handle = _safe_open_lockfile(candidate, os.O_CREAT | os.O_RDWR)
+            candidate = "slot-%s.lock" % index
+            handle = _safe_open_lockfile(candidate, os.O_CREAT | os.O_RDWR, dir_fd=base_fd)
             if handle is None:
                 continue
             try:
@@ -519,6 +611,13 @@ def _shared_rust_slot():
             break
     except OSError:
         fd = None
+    finally:
+        if base_fd is not None:
+            try:
+                os.close(base_fd)
+            except OSError:
+                pass
+
     try:
         yield fd is not None
     finally:
@@ -573,10 +672,13 @@ def _note_shared_failure():
             state["failures"] = 0
             state["cooldown_until"] = 0.0
         state["failures"] = min(_MAX_FAILURES, state["failures"] + 1)
+        if state["generation"] >= _MAX_GENERATION:
+            return "generation_exhausted"
         state["generation"] += 1
         if state["failures"] >= RUST_FAILURE_THRESHOLD:
             state["cooldown_until"] = now + RUST_FAILURE_COOLDOWN_SECONDS
-        _write_shared_state(base, state)
+        if not _write_shared_state(base, state):
+            return "state_write_failed"
         return None
     finally:
         _unlock_state_file(lock_fd)
@@ -600,10 +702,13 @@ def _note_shared_success(generation=None):
             return "cooldown"
         if generation is not None and generation != state["generation"]:
             return "stale_generation"
+        if state["generation"] >= _MAX_GENERATION:
+            return "generation_exhausted"
         state["failures"] = 0
         state["cooldown_until"] = 0.0
         state["generation"] += 1
-        _write_shared_state(base, state)
+        if not _write_shared_state(base, state):
+            return "state_write_failed"
         return None
     finally:
         _unlock_state_file(lock_fd)
@@ -638,13 +743,18 @@ def _note_failure(error):
 
 
 def _note_success(generation=None):
-    with _STATE_LOCK:
-        _RUST_STATE["consecutive_failures"] = 0
-        _RUST_STATE["cooldown_until"] = 0.0
     try:
-        return _note_shared_success(generation)
+        reason = _note_shared_success(generation)
     except Exception:
-        return "state_error"
+        reason = "state_error"
+    # Local state is cleared only after the shared success was accepted. A
+    # late/stale success or a failed state write must not erase a newer local
+    # cooldown.
+    if reason is None:
+        with _STATE_LOCK:
+            _RUST_STATE["consecutive_failures"] = 0
+            _RUST_STATE["cooldown_until"] = 0.0
+    return reason
 
 
 def _write_stdin(stream, raw):
@@ -1141,6 +1251,16 @@ def _run_rust(raw_bytes, base_url=None):
         with _shared_rust_slot() as acquired:
             if not acquired:
                 return None, "busy"
+            # Recheck after taking a slot: another worker may have entered
+            # cooldown or advanced the generation while we waited.
+            state_after, reason_after = _shared_state_snapshot()
+            if reason_after:
+                return None, reason_after
+            if state_after:
+                if max(0.0, state_after["cooldown_until"] - time.time()) > 0:
+                    return None, "cooldown"
+                if state_after["generation"] != generation:
+                    return None, "stale_generation"
             payload, error = _execute_rust(binary, raw_bytes, base_url=base_url)
         if error:
             if _is_rust_failure(error):
@@ -1674,13 +1794,28 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
     else:
         raw_bytes = bytes(raw_bytes or b"")
 
-    python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     mode = parser_mode()
+    _PARSE_TIMING.started = time.monotonic()
+    _PARSE_TIMING.bytes = len(raw_bytes)
     feed_id_int = None
     try:
         feed_id_int = int(feed_id) if feed_id is not None else None
     except (TypeError, ValueError):
         feed_id_int = None
+    attempt_id = uuid.uuid4().hex[:24]
+    generation = None
+    generation_epoch = None
+    # Allocate the fencing token before Python parsing starts: a slow parse
+    # that began earlier must not be able to overwrite a fast parse that began
+    # later and already wrote a diagnostic.
+    if feed_id_int is not None:
+        try:
+            from apps.rss_feeds.feed_diagnostics import allocate_parser_generation
+
+            generation, generation_epoch = allocate_parser_generation(feed_id_int)
+        except Exception:
+            generation, generation_epoch = None, None
+    python_result = feedparser.parse(raw_bytes, response_headers=response_headers)
     allowlisted = feed_id_int is not None and feed_id_int in parser_allowlist()
     diagnostic = {
         "schema": SCHEMA,
@@ -1696,22 +1831,14 @@ def parse_xml(raw_bytes, response_headers=None, feed_id=None, source="unknown"):
         "mismatches": [],
         "entries": len(getattr(python_result, "entries", None) or []),
         "checked_at": _now(),
-        "attempt_id": uuid.uuid4().hex[:24],
+        "attempt_id": attempt_id,
+        "generation": generation,
+        "generation_epoch": generation_epoch,
         "source": str(source or "unknown")[:20],
         "eligible": bool(allowlisted and mode != MODE_PYTHON),
         "binary_sha256": None,
         **_runtime_identity(),
     }
-    generation = None
-    if feed_id_int is not None:
-        try:
-            from apps.rss_feeds.feed_diagnostics import next_parser_generation
-
-            generation = next_parser_generation(feed_id_int)
-        except Exception:
-            generation = None
-    diagnostic["generation"] = generation
-
     try:
         python_result._parser_attempt_id = diagnostic["attempt_id"]
     except Exception:

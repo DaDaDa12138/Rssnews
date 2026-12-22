@@ -5,7 +5,7 @@
 //! returns a small, typed JSON document that the Python adapter can turn into
 //! a feedparser-compatible object.
 
-use feed_rs::model::{Entry, Feed, Link, LinkTarget, MediaObject, Text};
+use feed_rs::model::{Entry, Feed, Link, MediaObject, Text};
 use flate2::read::GzDecoder;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -197,6 +197,7 @@ struct XmlScan {
     rss_media_urls: Vec<Vec<Option<String>>>,
     entry_bases: Vec<Option<String>>,
     feed_base: Option<String>,
+    feed_lang: Option<String>,
     entry_count: usize,
 }
 
@@ -411,6 +412,18 @@ fn media_url(e: &quick_xml::events::BytesStart<'_>) -> Option<String> {
         .map(|a| a.value.to_string().trim().to_string())
 }
 
+fn xml_lang_value(e: &quick_xml::events::BytesStart<'_>) -> Option<String> {
+    e.attributes().flatten().find_map(|a| {
+        let key = a.key.as_ref().to_ascii_lowercase();
+        if key == "lang" || key.ends_with(":lang") {
+            let value = a.value.trim().to_string();
+            if value.is_empty() { None } else { Some(value) }
+        } else {
+            None
+        }
+    })
+}
+
 fn xml_base_value(e: &quick_xml::events::BytesStart<'_>) -> Option<String> {
     e.attributes().flatten().find_map(|a| {
         let key = a.key.as_ref().to_ascii_lowercase();
@@ -452,7 +465,7 @@ fn xml_preflight(
 
     loop {
         events += 1;
-        if events % 256 == 0 {
+        if events.is_multiple_of(256) {
             check_timeout(started, limits)?;
         }
         let event = reader.read_event_into(&mut buf).map_err(|e| ParseError {
@@ -490,6 +503,11 @@ fn xml_preflight(
                 }
                 if name == "channel" || name == "feed" {
                     scan.feed_base = element_base.clone();
+                }
+                if matches!(name.as_str(), "channel" | "feed")
+                    && let Some(lang) = xml_lang_value(e)
+                {
+                    scan.feed_lang = Some(lang);
                 }
                 depth += 1;
                 scan.max_depth = scan.max_depth.max(depth);
@@ -723,12 +741,8 @@ fn map_feed(
     base_url: Option<&str>,
 ) -> CompatFeed {
     let feed_base = scan.feed_base.as_deref().or(base_url);
-    let visible_links: Vec<&Link> = feed
+    let links: Vec<CompatLink> = feed
         .links
-        .iter()
-        .filter(|link| !is_comment_link(link))
-        .collect();
-    let links: Vec<CompatLink> = visible_links
         .iter()
         .map(|link| map_link(link, feed_base))
         .collect();
@@ -771,7 +785,7 @@ fn map_feed(
             }
             detail
         }),
-        language: feed.language.clone(),
+        language: scan.feed_lang.clone().or_else(|| feed.language.clone()),
         ttl: feed.ttl.map(|n| n.to_string()),
         updated: feed.updated.as_ref().and_then(date_string),
         updated_parsed: feed.updated.as_ref().map(parsed_epoch),
@@ -824,12 +838,8 @@ fn map_entry(
     text_language: Option<&str>,
     base_url: Option<&str>,
 ) -> CompatEntry {
-    let visible_links: Vec<&Link> = entry
+    let links: Vec<CompatLink> = entry
         .links
-        .iter()
-        .filter(|link| !is_comment_link(link))
-        .collect();
-    let links: Vec<CompatLink> = visible_links
         .iter()
         .map(|link| map_link(link, base_url))
         .collect();
@@ -963,19 +973,13 @@ fn resolve_url(base: &str, value: &str) -> String {
     value.to_string()
 }
 
-fn is_comment_link(link: &Link) -> bool {
-    matches!(
-        link.target,
-        Some(LinkTarget::Comments | LinkTarget::CommentsFeed)
-    )
-}
-
 fn map_link(link: &Link, base: Option<&str>) -> CompatLink {
     let rel = link.rel.clone().or_else(|| Some("alternate".to_string()));
-    let media_type = link
-        .media_type
-        .clone()
-        .or_else(|| (rel.as_deref() == Some("alternate")).then(|| "text/html".to_string()));
+    let media_type = link.media_type.clone().or_else(|| match rel.as_deref() {
+        Some("alternate") | Some("replies") | Some("comments") => Some("text/html".to_string()),
+        Some("self") => Some("application/atom+xml".to_string()),
+        _ => None,
+    });
     let href = match base {
         Some(base) => resolve_url(base, &link.href),
         None => link.href.clone(),

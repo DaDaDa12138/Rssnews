@@ -1822,7 +1822,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             outcome.data = data;
             outcome.current_story = current_story;
-            if (callback && !error) callback(data, outcome);
+            // Every request reaches exactly one terminal callback. Views decide
+            // whether they are still current; the model never silently swallows
+            // a superseded/missing outcome and leaves a spinner behind.
+            if (callback) callback(data, outcome);
         };
 
         this.make_request(NEWSBLUR.URLs['original-text'], params, function (data) {
@@ -1846,7 +1849,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             var stale_error = is_force ? status.latest_force !== request_id :
                 (!!status.pending_force || status.latest_force > request_id);
             settle(false, {}, args[0] || {failed: true});
-            if (error_callback && !stale_error) error_callback.apply(this, args.concat([{
+            if (error_callback) error_callback.apply(this, args.concat([{
                 accepted: false, superseded: stale_error, request_id: request_id, story_hash: story_hash,
                 force: is_force, error: true, model_missing: !self.get_story(story_hash),
                 current_story: self.get_story(story_hash) || null

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-US" xml:base="https://example.com/atom/">
+  <title>Link Feed</title>
+  <link rel="self" href="feed.xml"/>
+  <link rel="alternate" href="/site/"/>
+  <link rel="replies" href="comments.xml"/>
+  <updated>2024-01-01T00:00:00Z</updated>
+  <entry>
+    <title>Entry</title>
+    <id>tag:example.com,2024:1</id>
+    <link rel="alternate" href="posts/1"/>
+    <link rel="replies" href="posts/1/comments"/>
+    <updated>2024-01-01T00:00:00Z</updated>
+    <summary>Summary text</summary>
+  </entry>
+</feed>

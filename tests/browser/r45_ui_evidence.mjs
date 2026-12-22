@@ -168,9 +168,13 @@ try {
         }
         await page.evaluate((h) => NEWSBLUR.app.grid_reader.open(NEWSBLUR.assets.get_story(h)), hash);
         await page.waitForSelector('.NB-grid-reader-story', { timeout: 30000 });
+        // The grid may paint the RSS summary first and then the cached full text
+        // (or an explicit saved-text state). Measure after that terminal paint.
+        await page.waitForTimeout(1000);
         const identity = await page.evaluate((h) => {
             const story = NEWSBLUR.assets.get_story(h);
             const content = document.querySelector('.NB-grid-reader-story .NB-feed-story-content');
+            const toolbar = document.querySelector('.NB-grid-reader-content-toolbar');
             return {
                 story_hash: story && story.get('story_hash'),
                 story_guid: story && story.get('story_guid'),
@@ -178,7 +182,7 @@ try {
                 date: story && story.get('story_date'),
                 content_sha256: content ? null : null,
                 content_text: content ? content.innerText : '',
-                content_mode: toolbar ? (toolbar.querySelector('.NB-story-content-mode[aria-pressed="true"]')?.textContent || '') : '',
+                content_mode: toolbar ? (toolbar.querySelector('.NB-grid-reader-content-mode[aria-pressed="true"]')?.textContent || '') : '',
                 content_chars: content ? content.innerText.length : 0,
                 content_tables: content ? content.querySelectorAll('table').length : 0,
                 content_html_chars: content ? content.innerHTML.length : 0,

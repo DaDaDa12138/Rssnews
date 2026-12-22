@@ -872,7 +872,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         <% } %>\
         <%= story_header %>\
         <div class="NB-story-content-container">\
-            <% if (!options.skip_content) { %>\
+            <% if (!options.skip_content && !options.overlay_reader) { %>\
             <div class="NB-story-content-toolbar" role="group" aria-label="<%- gettext(\"Reading content\") %>">\
                 <button type="button" class="NB-story-content-mode" data-content-mode="rss" aria-pressed="true"><%- gettext(\"RSS summary\") %></button>\
                 <button type="button" class="NB-story-content-mode" data-content-mode="fulltext" aria-pressed="false"><%- gettext(\"Full text\") %></button>\

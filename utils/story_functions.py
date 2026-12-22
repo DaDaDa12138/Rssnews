@@ -386,8 +386,9 @@ def pre_process_story(entry, encoding):
     # Normalize story content/summary
     summary = entry.get("summary") or ""
     content = ""
-    if not summary and "summary_detail" in entry:
-        summary = entry["summary_detail"].get("value", "")
+    summary_detail = entry.get("summary_detail")
+    if not summary and isinstance(summary_detail, dict):
+        summary = summary_detail.get("value", "")
     if entry.get("content"):
         # Some feeds (e.g. Ghost-published 404media) emit a media:description
         # alongside content:encoded, which feedparser merges into entry.content.
@@ -407,7 +408,7 @@ def pre_process_story(entry, encoding):
     if not entry["story_content"] and entry.get("subtitle"):
         entry["story_content"] = entry.get("subtitle")
 
-    if "summary_detail" in entry and entry["summary_detail"].get("type", None) == "text/plain":
+    if isinstance(summary_detail, dict) and summary_detail.get("type", None) == "text/plain":
         try:
             entry["story_content"] = feedparser.sanitizer._sanitize_html(
                 entry["story_content"], encoding, "text/plain"

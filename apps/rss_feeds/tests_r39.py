@@ -324,3 +324,17 @@ class R39ParserAdapterTests(SimpleTestCase):
         self.assertIn("final article description", cleaned)
         self.assertIn("https://hellogithub.com/en/user/author1", cleaned)
         self.assertIn("Author", cleaned)
+
+    def test_pre_process_story_tolerates_null_summary_detail(self):
+        from utils.story_functions import pre_process_story
+
+        entry = {
+            "title": "Null summary detail",
+            "link": "https://example.com/null-summary",
+            "guid": "null-summary-detail",
+            "summary": "",
+            "summary_detail": None,
+            "content": [],
+        }
+        processed = pre_process_story(entry, "utf-8")
+        self.assertEqual(processed["story_content"], "")

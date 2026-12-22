@@ -111,10 +111,12 @@ async function projection(selector, expectedHash) {
 
 async function normalSample(story, mode) {
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForFunction((feedId) => NEWSBLUR.assets && NEWSBLUR.assets.get_feed && NEWSBLUR.assets.get_feed(feedId), story.feed, { timeout: 30000 }).catch(() => {});
     await page.evaluate((feedId) => NEWSBLUR.assets.view_setting(feedId, { layout: 'split' }), story.feed);
     await page.evaluate((feedId) => NEWSBLUR.reader.open_feed(feedId, { force: true }), story.feed);
     await page.waitForFunction((feedId) => NEWSBLUR.reader.active_feed === feedId, story.feed, { timeout: 30000 });
     await page.waitForFunction((h) => !!NEWSBLUR.assets.get_story(h), story.hash, { timeout: 30000 });
+    await page.waitForTimeout(1500);
     const title = await page.evaluate((h) => {
         const s = NEWSBLUR.assets.get_story(h);
         return s ? (s.get('story_title') || s.get('title') || '') : '';

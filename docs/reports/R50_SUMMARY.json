@@ -1,0 +1,169 @@
+{
+  "schema": "newsblur.r50.summary.v1",
+  "round": "R50",
+  "version": "0.50.0",
+  "evaluated_at_utc": "2026-12-23T07:30:00Z",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R50 交付可信缓存校验、正文结果分类、健康工作台闭环、Rust mutation/unchanged 读回和最终运行时证据；最终运行时 Feed21 rust_first 21/21、Feed10 shadow Python 1/1 通过。严格同 runtime 24h 未满（至 07:27Z 约 30 分钟），P1-RUST-EXPAND=NOT_ALLOWED；生产未自然出现 retryable 全文项，P0-RECOVERY-REAL=PARTIAL；物理缩放未验证。",
+  "runtime": {
+    "commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+    "tree": "d819687b2f88b331f428078f21d07e948bcc8c1a",
+    "version": "0.50.0",
+    "tag": "v0.50.0",
+    "tag_type": "lightweight",
+    "tag_object": null,
+    "peeled": "61d59684fe53709468956b37e3e3e2419cb118f2",
+    "tag_pointer_note": "Tag was created at 2c3a80d and corrected to final 61d5968 before any GitHub Release; no release references the old commit.",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.50.0",
+    "release_published_at_utc": "2026-12-23T07:30:46Z",
+    "test_and_evidence_commit": null,
+    "main_commit": null
+  },
+  "oci": {
+    "image": "rssnews/web:61d5968-20261223-1450",
+    "oci_config_digest": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
+    "build_manifest_docker_inspect_id": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
+    "production_docker_image_inspect_id": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
+    "container_inspect_image": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
+    "container_id": "aced806ba9bda06e20aca0b837befc456fa98956603e84bdaa2f821acc6d4783",
+    "archive_sha256": "636acc9dd3d37cc6bb6b5c649a7ea31651d351b2f5b336c0d4fa4595c3b19224",
+    "staticfiles_manifest_sha256": "61ae77081d4a5fedd73c779267ad367e66c6414d30fbf6b805c1a0340b39059d",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "manifest_digest": "N/A (local docker archive; no registry manifest)",
+    "size_bytes": 155422267,
+    "built_at_utc": "2026-12-23T06:50:01Z",
+    "workflow": "51269403647"
+  },
+  "ci": {
+    "runtime_run": "51268498571",
+    "runtime_result": "success 7/7",
+    "test_evidence_run": "51268498571",
+    "test_evidence_result": "success 7/7",
+    "image_run": "51269403647",
+    "image_result": "success",
+    "django_tests": 1403,
+    "django_skipped": 17,
+    "deploy_tests": 68,
+    "rust_adapter_tests": 167,
+    "rust_adapter_skipped": 4,
+    "local_focused_tests": 13,
+    "browser_r50_checks": 5,
+    "browser_r49_checks": 9
+  },
+  "container": {
+    "started_at_utc": "2026-12-23T06:56:13Z",
+    "build_info": {
+      "app_version": "0.50.0",
+      "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+      "static_manifest_sha256": "61ae77081d4a5fedd73c779267ad367e66c6414d30fbf6b805c1a0340b39059d"
+    },
+    "backup": "/srv/backups/full-20261223-145424",
+    "backup_restore_gates": {
+      "postgres": "PASS",
+      "redis": "PASS",
+      "media": "PASS"
+    },
+    "deploy_state": "succeeded",
+    "previous_image": "rssnews/web:2c3a80d-ci-144",
+    "first_attempt": null,
+    "health": {
+      "samples": 30,
+      "ok": 30,
+      "http_200": 30,
+      "started_at_utc": "2026-12-23T06:57:34Z",
+      "ended_at_utc": "2026-12-23T07:12:38Z"
+    },
+    "config": {
+      "parser_mode": "shadow",
+      "feed_modes": "21:rust_first"
+    },
+    "cleanup": {
+      "deleted_user": "r50probe",
+      "deleted_user_pk": 76,
+      "deleted_feed": 83,
+      "users_after": 2,
+      "subscriptions_after": 38,
+      "feeds_after": 45
+    }
+  },
+  "telemetry": {
+    "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+    "runtime_prefix": "61d59684fe53",
+    "window_start": "2026-12-23T06:56:13Z",
+    "window_end": "2026-12-23T07:27:00Z",
+    "source": "scheduled",
+    "parse_completed": 23,
+    "consumer_committed": 14,
+    "consumer_no_change": 9,
+    "readback_ok": 14,
+    "readback_unchanged": 9,
+    "verified_mutations": 14,
+    "unchanged_checked": 9,
+    "expected": 205,
+    "actual": 205,
+    "expected_unchanged": 369,
+    "actual_unchanged": 369,
+    "mismatch": 0,
+    "missing": 0,
+    "truncated": 0,
+    "by_used_events": {
+      "python": 66,
+      "rust_first": 3
+    },
+    "note": "by_used_events counts telemetry stage events, not parse_completed events; readback verified_mutations counts mutation readback events, not rows."
+  },
+  "rust": {
+    "feed21": {
+      "attempt_id": "0ecf00531a4b40138b4455d3",
+      "checked_at": "2026-12-23T07:22:19Z",
+      "mode": "rust_first",
+      "used": "rust_first",
+      "format": "rss2",
+      "entries": 41,
+      "expected": 21,
+      "actual": 21,
+      "found": 21,
+      "digest": "d11877e0bebd32e3b016aa1b6c96eea12d819990af9a8e815e2b4403f6ad5c20",
+      "missing": 0,
+      "mismatch": 0,
+      "truncated": false
+    },
+    "feed10": {
+      "attempt_id": "1059285c1376438384452f91",
+      "checked_at": "2026-12-23T07:21:19Z",
+      "mode": "shadow",
+      "used": "python",
+      "format": "rss2",
+      "entries": 50,
+      "expected": 1,
+      "actual": 1,
+      "found": 1,
+      "digest": "12d54dc1f56c758cb25dbfb8e2b9b31bba10fa492a3ce14935abe58af126f9f8",
+      "missing": 0,
+      "mismatch": 0,
+      "truncated": false
+    }
+  },
+  "natural_window": {
+    "start_utc": "2026-12-23T06:56:13Z",
+    "next_read_only_evaluation_utc": "2026-12-24T06:56:13Z",
+    "complete": false,
+    "expansion": "NOT_ALLOWED",
+    "note": "R50 产品变更导致运行时钟重置；R49 运行约 2 小时，不能替代本轮 24 小时。"
+  },
+  "limits": [
+    "strict same-runtime 24h natural window incomplete",
+    "no natural retryable fulltext item in production; P0-RECOVERY-REAL PARTIAL",
+    "physical browser zoom 100/125/200% NOT_VERIFIED",
+    "AI provider key/model empty; AI generation quality not measured",
+    "R50 tag pointer corrected before GitHub Release"
+  ],
+  "report_paths": [
+    "docs/reports/R50_DEVELOPMENT_REPORT.md",
+    "docs/reports/R50_SUMMARY.json",
+    "docs/reports/R50_FINDINGS.json",
+    "docs/reports/R50_PRODUCT_ACCEPTANCE.json",
+    "docs/reports/R50_DESIGN_SYSTEM.md",
+    "docs/reports/R50_SESSION_HANDOFF.md"
+  ]
+}

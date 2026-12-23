@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.50.0 — 可信缓存、真实恢复与健康工作台（2026-12-23）
+
+### 主要变更
+
+- 缓存两层语义：`fulltext_cache.state` 区分可用性与校验状态（`verified`/`metadata_only`/`unverified_legacy`/`invalid`/`unavailable`）；`verify=True` 解压并比较权威 `cache_revision`/`content_sha256`，尊重 `cache_valid=false`；损坏/截断/空正文/摘要不符给出原因；旧缓存首次读取做一次有界 CAS 升级；8MiB 压缩/12MiB 解压上限。
+- 正文结果拆分：`saved`/`existing_fulltext`、`rss_no_better`、`retryable`、`permanent`、`unknown`；`blocked` 归永久；408/425/429/503/5xx 归可重试；`rss_no_better` 在 UI 显示为“RSS 正文已足够好”，不再显示红色“无全文”。
+- 混合批只计一次：saved/existing 不再按 retry_class 重复计数；生产 4/4 批 saved 2、rss_no_better 1、permanent blocked 1，面板不再出现“6/4 · 新增 3”。
+- 订阅源健康工作台：复用既有入口，补齐需关注筛选、最近尝试/成功/失败、连续失败、解析器白名单、缓存验证、定向刷新与服务端冷却；1280/1920/390/320 light/dark 无横向溢出。
+- 最终运行时阅读器：五宽度 active/selected/visiblePrimary 均为 `1:0f46d4`；普通/grid 专注按钮可用；`15:04675d` 19,669 字符/5 表格，首表 4x2 424x234@1440、358x241@390；长链接截屏时可见；`1:0f46d4` 图片 1152x648。
+- Rust mutation/unchanged 读回：`consumer_readback:ok` 与 `consumer_readback:unchanged` 分开；`summarize_v3` 增加 `verified_mutations`、`unchanged_checked`、`mismatch/missing/truncated`。最终运行时 Feed21 `rust_first` 21/21 digest `d11877e0...`；Feed10 shadow Python 1/1 digest `12d54dc1...`；06:56:13Z–07:27:00Z scheduled 窗口 23 parse_completed、14 committed、9 no_change，205/205 与 369/369，0 mismatch。
+- 发布：CI `51268498571` 7/7（Django 1403/skipped 17，Browser R49 9 + R50 5，Deploy 68，Rust adapter 167/skipped 4）；镜像 `rssnews/web:61d5968-20261223-1450`；备份 `/srv/backups/full-20261223-145424` 三库 PASS；30/30 健康 200；probe `r50probe` 与坏 feed83 已清理。
+- 限制：同运行时 24h 未满（下一次只读评估 `2026-12-24T06:56:13Z`，扩容 `NOT_ALLOWED`）；生产未自然出现 retryable 全文项，`P0-RECOVERY-REAL=PARTIAL`；物理缩放 `NOT_VERIFIED`。tag `v0.50.0` 早期曾指向 `2c3a80d`，在 GitHub Release 前纠正到最终 `61d5968`，无 release 引用旧指向。
+
 ## v0.49.0 — 阅读身份一致、有效缓存与真实 mutation 读回（2026-12-23）
 
 ### 主要变更

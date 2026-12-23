@@ -395,6 +395,8 @@ curl -sI https://rss.example.com/health-check/ | head -1
 
 ## 开发与测试
 
+- 运行、CI、部署、DNS Fake IP 约束、当前生产 identity 与下一评估点见 [docs/DEVELOPMENT_CONTEXT.md](docs/DEVELOPMENT_CONTEXT.md)。
+
 ```bash
 make test                                    # 隔离测试库 + 全部 apps/newsblur_web/utils 测试
 make test SCOPE=apps.rss_feeds ARGS="-v 2"   # 单个应用，详细输出

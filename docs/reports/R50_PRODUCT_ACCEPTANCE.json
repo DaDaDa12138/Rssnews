@@ -1,0 +1,105 @@
+{
+  "schema": "newsblur.r50.product_acceptance.v1",
+  "round": "R50",
+  "version": "0.50.0",
+  "evaluated_at_utc": "2026-12-23T07:30:00Z",
+  "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+  "baseline_version": "0.49.0",
+  "baseline_runtime_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+  "overall_status": "PARTIAL",
+  "overall_reason": "缓存校验、最终运行时身份/表格/长链接/图片、健康工作台闭环、Rust mutation/unchanged 读回、CI/镜像/备份/健康/清理均已完成；严格同 runtime 24h 未满，P1-RUST-EXPAND=NOT_ALLOWED；生产未自然出现 retryable 全文项，P0-RECOVERY-REAL=PARTIAL；物理缩放 NOT_VERIFIED。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_ALLOWED": "gate not satisfied; expansion blocked",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-CACHE-SAFETY",
+      "status": "PASS_REAL",
+      "evidence": "fulltext_cache.state 区分 available/valid/verification；verify=True 解压并比较权威 cache_revision/content_sha256，尊重 cache_valid=false；8MiB/12MiB 有界解压；旧缓存首次读取在 CAS 下有界升级。最终生产 cache.json：15:04675d 25148 chars、1:0f46d4 3440 chars，首次 lazy upgrade 后 expected==actual==meta，cache_verification=verified，0 error。tests_r50 13 项通过。",
+      "evidence_path": "r50-evidence/prod/cache.json"
+    },
+    {
+      "id": "P0-IDENTITY-REAL",
+      "status": "PASS_REAL",
+      "evidence": "最终 runtime identity.json：1440/390/1280/1920/320 active/selected/visiblePrimary 均为 1:0f46d4，可见标题为 heart-disease；普通/grid 专注按钮 on/off 与 aria 同步；0 page error。",
+      "evidence_path": "r50-evidence/prod/identity.json"
+    },
+    {
+      "id": "P0-RECOVERY-REAL",
+      "status": "PARTIAL",
+      "evidence": "最终混合批 4/4：1:0cc9e3/1:0f46d4 saved、15:ce8cad rss_no_better、21:81745c permanent blocked；面板只计一次。生产未自然出现 retryable 全文项；分类、http_failure_reason、retry_of/冷却/深度由 tests_r50/tests_r49 覆盖，故保持 PARTIAL。",
+      "evidence_path": "r50-evidence/prod-mixed/mixed.json"
+    },
+    {
+      "id": "P1-SOURCE-HEALTH-UI",
+      "status": "PASS_REAL",
+      "evidence": "最终 health.json：5 active/1 attention；临时坏 feed83 刷新失败、第二次触发服务端冷却；attention 筛选显示该源；1280/1920/390/320 light/dark 5 行/1 attention，无横向溢出。",
+      "evidence_path": "r50-evidence/health/health-problem.json"
+    },
+    {
+      "id": "P1-PRODUCT-READER",
+      "status": "PASS_REAL",
+      "evidence": "15:04675d 全文 19669 可见字符、5 表格；首表 4x2 424x234@1440、358x241@390；长链接目标截屏时可见；1:0f46d4 图片 1152x648 真实加载；light/dark、无页面横向溢出；feed21 新文章 21:ffb1d0 active/visible。",
+      "evidence_path": "r50-evidence/prod/reader.json"
+    },
+    {
+      "id": "P1-SOURCE-QUALITY",
+      "status": "PASS_REAL",
+      "evidence": "真实内容用例：表格、长链接、图片、RSS 摘要、混合批与保存全文；不再以 Rust JSON 代替阅读内容。R49 的坏壳/HelloGithub/中文 RSS 基线保持不变。",
+      "evidence_path": "r50-evidence/prod/reader.json"
+    },
+    {
+      "id": "P0-RUST-MUTATION",
+      "status": "PASS_REAL",
+      "evidence": "最终 runtime Feed21 scheduled rust_first attempt 0ecf00531a4b40138b4455d3：21/21，expected==actual digest d11877e0...；Feed10 shadow Python attempt 1059285c1376438384452f91：1/1，digest 12d54dc1...；missing/mismatch/truncated 0。Telemetry readback verified_mutations 14、unchanged_checked 9，205/205、369/369。",
+      "evidence_path": "r50-evidence/prod-rust-feed21.json"
+    },
+    {
+      "id": "P0-RUST-PILOT",
+      "status": "PASS_REAL",
+      "evidence": "最终 runtime 配置 global shadow、FEED_MODES=21:rust_first；Feed21 自然 scheduled 实际 used=rust_first，format rss2，fallback false，readback 21/21；未扩第二个源。",
+      "evidence_path": "r50-evidence/prod-rust-feed21.json"
+    },
+    {
+      "id": "P1-RUST-EXPAND",
+      "status": "NOT_ALLOWED",
+      "evidence": "最终 runtime 从 2026-12-23T06:56:13Z 开始，严格 24h 未满；保持单源 21，不扩白名单。下一次只读评估 2026-12-24T06:56:13Z。",
+      "evidence_path": "r50-evidence/prod-telemetry.json"
+    },
+    {
+      "id": "P1-MEASURE",
+      "status": "PARTIAL",
+      "evidence": "最终 runtime 06:56:13Z-07:27:00Z scheduled：parse_completed 23、consumer_committed 14、no_change 9；readback verified_mutations 14、unchanged_checked 9；205/205 与 369/369，0 mismatch。窗口约 30 分钟，不是 24h；by_used_events 只作事件分布，不作解析成功率。",
+      "evidence_path": "r50-evidence/prod-telemetry.json"
+    },
+    {
+      "id": "P0-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "CI 51268498571 7/7（Django 1403/skipped 17、Browser R49 9 + R50 5、Deploy 68、Rust adapter 167/skipped 4）；release 51269403647 成功；镜像 61d5968-20261223-1450；生产 docker image inspect == 容器 .Image；备份三库 PASS；tag v0.50.0 指向 61d5968。",
+      "evidence_path": "r50-evidence/ops/runtime.json"
+    },
+    {
+      "id": "P1-OPERATIONS",
+      "status": "PASS_REAL",
+      "evidence": "最终 runtime 30/30 live/ready/worker/AI 200，worker age max 35.0s，AI age max 43.8s，queue 0；日志 0 5xx/duplicate/rollback；资源/备份/清理见 ops 与 cleanup。",
+      "evidence_path": "r50-evidence/health/health-samples.json"
+    },
+    {
+      "id": "P1-EVIDENCE",
+      "status": "PASS_REAL",
+      "evidence": "UI_INDEX 39 项，含 runtime/image/width/theme/story/target rect/scroll/action/hash；技术证据 JSON 与 UI 压缩包、manifest 见 R50_ARCHIVE_MANIFEST.json。",
+      "evidence_path": "r50-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P1-SESSION-HANDOFF",
+      "status": "PASS_REAL",
+      "evidence": "docs/DEVELOPMENT_CONTEXT.md 记录架构、CI、部署、DNS Fake IP、当前 identity、下一评估点；R50_SESSION_HANDOFF.md 记录已完成/未完成/下一步。",
+      "evidence_path": "docs/DEVELOPMENT_CONTEXT.md"
+    }
+  ]
+}

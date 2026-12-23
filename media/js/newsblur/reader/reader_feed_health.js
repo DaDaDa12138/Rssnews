@@ -483,7 +483,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 } else {
                     quick_label = gettext('Python');
                 }
-                parser_quick = gettext('Feed parser: ') + quick_label;
+                parser_quick = (quick_parser.current === false ? gettext('Last parser sample (not current): ') : gettext('Feed parser: ')) + quick_label;
                 if (quick_parser.mode === 'shadow' && quick_parser.eligible) {
                     parser_quick += ' · ' + (quick_parser.rust_ok
                         ? gettext('Rust parse ok; Python writes')
@@ -521,9 +521,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             if (parser_quick) {
                 $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
             }
-            var attempt_at = row.last_attempt_at || row.last_attempt;
+            var attempt_at = row.last_attempt_at;
             var checked_ok = row.last_checked_ok || row.last_success;
-            var lifecycle = gettext('Last attempt: ') +
+            var lifecycle = gettext('Last fetch attempt: ') +
                 self.format_time(attempt_at) +
                 (row.last_attempt_source ? ' (' + self.attempt_source_label(row.last_attempt_source) + ')' : '') +
                 ' · ' + gettext('Last successful update/check: ') +
@@ -578,10 +578,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     .text(gettext('Open feed')),
                 $('<button type="button" class="NB-feed-health-settings">')
                     .attr('data-feed-id', row.feed_id)
-                    .text(gettext('Feed settings')),
-                $('<button type="button" class="NB-feed-health-refresh">')
-                    .attr('data-feed-id', row.feed_id)
-                    .text(gettext('Refresh feed'))
+                    .text(gettext('Feed settings'))
             );
             $details.append(
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Address: ') + (row.feed_address || '')),
@@ -604,7 +601,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 } else {
                     parser_label = gettext('Python');
                 }
-                var parser_line = gettext('Feed parser: ') + parser_label;
+                var parser_line = (parser.current === false ? gettext('Last parser sample (not current): ') : gettext('Feed parser: ')) + parser_label;
                 if (parser.mode === 'shadow' && parser.eligible) {
                     parser_line += parser.rust_ok
                         ? ' · ' + gettext('Rust parse ok; Python writes')
@@ -640,7 +637,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 }
                 $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-line">').text(parser_line));
 
-                var meta_line = gettext('Parser check: ') + (parser.checked_at || gettext('not sampled'));
+                var meta_line = gettext('Parser sample: ') + (parser.checked_at || gettext('not sampled'));
                 if (parser.age_seconds !== null && parser.age_seconds !== undefined) {
                     meta_line += ' · ' + Math.max(0, Math.round(parser.age_seconds / 60)) + ' ' + gettext('min ago');
                 }

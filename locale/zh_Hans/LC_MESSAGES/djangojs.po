@@ -11610,6 +11610,9 @@ msgstr "影子对比"
 msgid "Feed parser: "
 msgstr "Feed 解析器："
 
+msgid "Last parser sample (not current): "
+msgstr "上次解析样本（非当前版本）："
+
 msgid "Rust parse ok; Python writes"
 msgstr "Rust 解析成功；Python 写入"
 
@@ -11636,8 +11639,8 @@ msgstr "入库成功"
 msgid "ingest not confirmed"
 msgstr "入库未确认"
 
-msgid "Parser check: "
-msgstr "解析器检查："
+msgid "Parser sample: "
+msgstr "解析样本："
 
 msgid "not sampled"
 msgstr "未采样"
@@ -11666,6 +11669,9 @@ msgstr "抓取完成"
 
 msgid "Last attempt: "
 msgstr "最近尝试："
+
+msgid "Last fetch attempt: "
+msgstr "最近抓取尝试："
 
 msgid "Last successful fetch: "
 msgstr "最近成功更新："

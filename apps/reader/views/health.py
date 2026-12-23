@@ -171,6 +171,15 @@ def _parser_rows(feed_ids):
             "source": str(value.get("source") or "unknown")[:20],
             "runtime_commit": runtime_commit,
             "runtime_matches": bool(current_runtime and runtime_commit == current_runtime),
+            "current": bool(
+                checked is not None
+                and age_seconds is not None
+                and age_seconds <= 24 * 60 * 60
+                and current_runtime
+                and runtime_commit == current_runtime
+                and value.get("schema") == PARSER_SCHEMA
+                and value.get("protocol_version") == PARSER_PROTOCOL_VERSION
+            ),
             "app_version": str(value.get("app_version") or "unknown")[:20],
             "binary_sha256": str(value.get("binary_sha256") or "")[:64],
             "ingest": safe_ingest,
@@ -397,6 +406,7 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         reasons.append("feed_empty")
 
     parser_data = parser if isinstance(parser, dict) else {}
+    parser_current = bool(parser_data.get("current"))
     attempt_values = [
         _as_aware(last_fetch),
         _as_aware(parser_data.get("checked_at")),
@@ -415,11 +425,11 @@ def _row(feed, probe, now, stale_after, quiet_after, latest_hash=None, latest_da
         current_result = "route_unavailable"
     elif probe_bad:
         current_result = "probe_failed"
-    elif parser_data.get("error"):
+    elif parser_current and parser_data.get("error"):
         current_result = "parser_error"
-    elif parser_data.get("fallback"):
+    elif parser_current and parser_data.get("fallback"):
         current_result = "parser_fallback"
-    elif parser_data.get("used"):
+    elif parser_current and parser_data.get("used"):
         current_result = "parser_ok"
     elif fetch_ok:
         current_result = "fetch_ok"

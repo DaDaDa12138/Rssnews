@@ -123,18 +123,37 @@ media_symlinks="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print
 media_bytes="$(printf '%s' "$media_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["bytes"])')"
 printf '%s' "$media_meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); open(sys.argv[1],"w").write(json.dumps({"schema":"newsblur.media_members.v1","members":d["members"]}, sort_keys=True)+"\n")' "$OUT/media-members.json"
 
-redis_size=0
-redis_keys=0
-: > "$OUT/redis-dbs.txt"
-for db in $(seq 0 15); do
-    db_size="$(docker exec "$REDIS_CONTAINER" "${REDIS_CLI[@]}" -n "$db" DBSIZE | tr -d '\r')"
-    db_rs="$(docker exec "$REDIS_CONTAINER" "${REDIS_CLI[@]}" -n "$db" --scan --pattern 'RS:*' | wc -l | tr -d ' ')"
-    printf '%s %s %s\n' "$db" "$db_size" "$db_rs" >> "$OUT/redis-dbs.txt"
-    redis_size=$((redis_size + db_size))
-    redis_keys=$((redis_keys + db_rs))
+# Derive Redis manifest metrics from the frozen RDB, never from live Redis.
+# Volatile session/cache keys can expire between the snapshot and the count;
+# counting the live server was the R50 manifest race.
+redis_metrics_helper=""
+for candidate in "${REDIS_METRICS_HELPER:-}" "$(dirname "$0")/redis-rdb-metrics.py" "$(dirname "$0")/.r51-redis-rdb-metrics.py"; do
+    if [ -n "$candidate" ] && [ -f "$candidate" ]; then redis_metrics_helper="$candidate"; break; fi
 done
-pg_tables="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$PGDATABASE" -qAtc \
-    "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")"
+if [ -z "$redis_metrics_helper" ]; then
+    echo "[backup] FAIL: redis-rdb-metrics.py helper is missing" >&2
+    exit 1
+fi
+redis_metrics_json="$(python3 "$redis_metrics_helper" --rdb "$OUT/redis.rdb")" || {
+    echo "[backup] FAIL: could not derive Redis metrics from redis.rdb" >&2
+    exit 1
+}
+printf '%s' "$redis_metrics_json" > "$OUT/redis-dbs.json"
+printf '%s' "$redis_metrics_json" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+with open(sys.argv[1], "w") as handle:
+    for row in data["dbs"]:
+        handle.write("%s %s %s\n" % (row["db"], row["keys"], row["rs_keys"]))
+' "$OUT/redis-dbs.txt"
+redis_size="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["keys_total"])')"
+redis_keys="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_keys"])')"
+redis_ttl="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["keys_with_ttl"])')"
+redis_durable="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["durable_keys"])')"
+redis_durable_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["durable_digest"])')"
+redis_rs_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_digest"])')"
+redis_rs_card_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_card_digest"])')"
+redis_rs_non_set="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_non_set"])')"
 # Content digests must describe the dump, not the live database: feed updates
 # can add or replace stories while pg_dump and this script are running. Restore
 # the dump into a scratch database and compute the digests there so the backup
@@ -149,6 +168,8 @@ docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d postgres -qAtc \
     "CREATE DATABASE \"$scratch\"" >/dev/null
 docker exec -i "$PG_CONTAINER" pg_restore -U "$PGUSER" -d "$scratch" \
     --no-owner --no-privileges --exit-on-error < "$OUT/postgres.dump" >/dev/null
+pg_tables="$(docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$scratch" -qAtc \
+    "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")"
 digest() {
     docker exec "$PG_CONTAINER" psql -U "$PGUSER" -d "$scratch" -qAtc "$1" | tr -d '\r'
 }
@@ -161,15 +182,7 @@ subscription_state_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_w
 folders_digest="$(digest "SELECT md5(coalesce(string_agg(user_id::text || ':' || coalesce(folders,''), ',' ORDER BY user_id),'')) FROM reader_usersubscriptionfolders")"
 user_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', id::text, username, coalesce(email,''), is_active::text, is_staff::text, is_superuser::text, date_joined::text, last_login::text)), ',' ORDER BY id),'')) FROM auth_user")"
 ai_attempt_digest="$(digest "SELECT md5(coalesce(string_agg(md5(concat_ws('|', request_id, job_id, category, style, model, status, coalesce(http_status::text,''), retry_index::text, coalesce(latency_ms::text,''), coalesce(prompt_tokens::text,''), coalesce(completion_tokens::text,''), coalesce(total_tokens::text,''), usage_source, created_at::text)), ',' ORDER BY request_id),'')) FROM reader_aiproviderattempt")"
-redis_dbs_json="$(python3 - "$OUT/redis-dbs.txt" <<'PY'
-import json, sys
-rows = []
-for line in open(sys.argv[1]):
-    db, keys, rs = line.split()
-    rows.append({"db": int(db), "keys": int(keys), "rs_keys": int(rs)})
-print(json.dumps(rows))
-PY
-)"
+redis_dbs_json="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["dbs"]))')"
 runtime_commit="$(docker exec "$WEB_CONTAINER" printenv RUNTIME_COMMIT 2>/dev/null | tr -d '\r' || true)"
 counts_json="{"
 for table in $CORE_TABLES; do
@@ -182,11 +195,11 @@ trap - EXIT
 
 cat > "$OUT/manifest.json" <<EOF
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "source": {"hostname": "$(hostname)", "database": "$PGDATABASE", "runtime_commit": "$runtime_commit", "script": "deploy/ops/backup-all.sh"},
   "postgres": {"database": "$PGDATABASE", "tables": $pg_tables, "counts": $counts_json},
-  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
+  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "keys_with_ttl": $redis_ttl, "durable_keys": $redis_durable, "durable_digest": "$redis_durable_digest", "rs_digest": "$redis_rs_digest", "rs_card_digest": "$redis_rs_card_digest", "rs_non_set": $redis_rs_non_set, "snapshot": "redis.rdb", "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
   "media": {"path": "$MEDIA_PATH", "entries": $media_files, "files": $media_regular_files, "symlinks": $media_symlinks, "bytes": $media_bytes, "members": "media-members.json"},
   "content": {
     "starred_digest": "$starred_digest",
@@ -202,7 +215,7 @@ cat > "$OUT/manifest.json" <<EOF
 }
 EOF
 
-(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt media-members.json > SHA256SUMS)
+(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt redis-dbs.json media-members.json > SHA256SUMS)
 chmod 600 "$OUT"/*
 
 echo "[backup] postgres tables=$pg_tables redis keys_total=$redis_size rs_keys=$redis_keys media entries=$media_files files=$media_regular_files symlinks=$media_symlinks bytes=$media_bytes"

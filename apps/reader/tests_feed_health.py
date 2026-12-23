@@ -77,6 +77,42 @@ class FeedHealthTests(TestCase):
         payload = json.loads(self.client.get("/reader/feed-health").content)
         self.assertEqual(payload["stale_count"], 1)
 
+    def test_old_runtime_parser_diagnostic_is_not_the_current_result(self):
+        from django.core.cache import cache
+        from apps.rss_feeds import feed_diagnostics
+        from utils.feed_parser_adapter import PROTOCOL_VERSION, SCHEMA
+
+        cache.set(feed_diagnostics.parser_cache_key(self.good.pk), {
+            "checked_at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "used": "python", "mode": "rust_first", "eligible": True,
+            "error": "old-runtime failure", "runtime_commit": "old",
+            "schema": SCHEMA, "protocol_version": PROTOCOL_VERSION,
+            "mismatches": [], "ingest": {"ok": True},
+        }, timeout=60)
+        old_env = __import__("os").environ.get("RUNTIME_COMMIT")
+        __import__("os").environ["RUNTIME_COMMIT"] = "new"
+        try:
+            payload = json.loads(self.client.get("/reader/feed-health").content)
+            row = next(r for r in payload["rows"] if r["feed_id"] == self.good.pk)
+            self.assertFalse(row["parser"]["current"])
+            self.assertNotEqual(row["current_result"], "parser_error")
+            cache.set(feed_diagnostics.parser_cache_key(self.good.pk), {
+                "checked_at": timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "used": "python", "mode": "rust_first", "eligible": True,
+                "error": "new-runtime failure", "runtime_commit": "new",
+                "schema": SCHEMA, "protocol_version": PROTOCOL_VERSION,
+                "mismatches": [], "ingest": {"ok": True},
+            }, timeout=60)
+            payload = json.loads(self.client.get("/reader/feed-health").content)
+            row = next(r for r in payload["rows"] if r["feed_id"] == self.good.pk)
+            self.assertTrue(row["parser"]["current"])
+            self.assertEqual(row["current_result"], "parser_error")
+        finally:
+            if old_env is None:
+                __import__("os").environ.pop("RUNTIME_COMMIT", None)
+            else:
+                __import__("os").environ["RUNTIME_COMMIT"] = old_env
+
 
 class FeedHealthFilterTests(TestCase):
     def setUp(self):

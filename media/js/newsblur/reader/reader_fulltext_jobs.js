@@ -545,6 +545,7 @@
                 var $summary = $('<summary class="NB-fulltext-job-summary"></summary>');
                 $summary.append($('<span class="NB-fulltext-job-title"></span>').text(item.title || t('Untitled')));
                 var item_status = item.retry_class === 'rss_no_better' ? 'rss_no_better' : item.status;
+                $details.addClass('NB-fulltext-job-' + item_status);
                 $summary.append($('<span class="NB-fulltext-job-status"></span>').text(status_label(item_status)));
                 $details.append($summary);
                 var $body = $('<div class="NB-fulltext-job-detail"></div>');

@@ -8,10 +8,24 @@
 set -euo pipefail
 
 BACKUP_DIR="${BACKUP_DIR:-/srv/backups}"
-RETAIN_DAYS="${RETAIN_DAYS:-14}"
+STATE_DIR="${STATE_DIR:-/srv/newsblur}"
+RETAIN_DAYS="${RETAIN_DAYS:-7}"
 CONTAINER="${CONTAINER:-newsblur_db_postgres}"
 DB_USER="${DB_USER:-newsblur}"
 DB_NAME="${DB_NAME:-newsblur}"
+
+# Never race a deploy or storage maintenance.  The nightly timer is allowed to
+# skip a cycle; a skipped dump is safer than a dump made while files are being
+# rotated.
+if [ -e "$STATE_DIR/.deploy.lock" ]; then
+    echo "backup skipped: deploy lock present" >&2
+    exit 75
+fi
+exec 9>"$STATE_DIR/.storage.lock"
+if ! flock -n 9; then
+    echo "backup skipped: storage maintenance holds .storage.lock" >&2
+    exit 75
+fi
 
 stamp="$(date +%Y%m%d-%H%M%S)"
 target="$BACKUP_DIR/newsblur-$stamp.dump"

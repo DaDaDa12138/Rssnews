@@ -11836,6 +11836,12 @@ body.NB-fulltext-selecting.NB-fulltext-filter-unprepared .NB-story-title[data-fu
 .NB-fulltext-job-timeout .NB-fulltext-job-status {
     color: var(--nb-danger, #b3261e);
 }
+/* RSS was already at least as good as the fetched body: this is a successful
+   outcome, not a failure. */
+.NB-fulltext-job-rss_no_better .NB-fulltext-job-status {
+    color: var(--nb-text-2);
+    background: var(--nb-hover);
+}
 .NB-fulltext-job-detail {
     padding: 0 12px 12px;
     color: var(--nb-text-2);

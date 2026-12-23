@@ -207,6 +207,12 @@ class ReleaseScriptTest(unittest.TestCase):
             "IMAGE_REPO": "rssnews/web",
             "FAKE_STATE_DIR": str(self.state_dir),
             "R12_BACKUP_MODE": "db",
+            # The fake host runs on the test runner's filesystem; the real
+            # capacity gate is exercised separately against temporary mounts.
+            "MIN_FREE_BYTES": "0",
+            "EXTRA_PEAK_BYTES": "0",
+            "MAX_USE_PCT": "100",
+            "MAX_INODE_PCT": "100",
         }
         environment.update({key: str(value) for key, value in env.items()})
         return subprocess.run(

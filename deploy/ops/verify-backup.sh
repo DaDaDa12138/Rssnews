@@ -208,14 +208,21 @@ if [ -n "$REDIS_DUMP" ]; then
         docker logs "$REDIS_SCRATCH" >&2 2>&1 || true
         exit 1
     fi
-    restored_size=0
-    restored_rs=0
-    for db in $(seq 0 15); do
-        db_size="$(docker exec "$REDIS_SCRATCH" redis-cli -n "$db" DBSIZE | tr -d '\r')"
-        db_rs="$(docker exec "$REDIS_SCRATCH" redis-cli -n "$db" --scan --pattern 'RS:*' | wc -l | tr -d ' ')"
-        restored_size=$((restored_size + db_size))
-        restored_rs=$((restored_rs + db_rs))
+    metrics_helper=""
+    for candidate in "${REDIS_METRICS_HELPER:-}" "$(dirname "$0")/redis-rdb-metrics.py" "$(dirname "$0")/.r51-redis-rdb-metrics.py"; do
+        if [ -n "$candidate" ] && [ -f "$candidate" ]; then metrics_helper="$candidate"; break; fi
     done
+    if [ -z "$metrics_helper" ]; then
+        echo "[verify] FAIL: redis-rdb-metrics.py helper is missing" >&2
+        exit 1
+    fi
+    restored_json="$(python3 "$metrics_helper" --container "$REDIS_SCRATCH")" || {
+        echo "[verify] FAIL: could not measure the restored Redis RDB" >&2
+        exit 1
+    }
+    printf '%s' "$restored_json" > "$REDIS_TMP/restored-metrics.json"
+    restored_size="$(printf '%s' "$restored_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["keys_total"])')"
+    restored_rs="$(printf '%s' "$restored_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_keys"])')"
     expected_size=""
     expected_rs=""
     if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
@@ -250,6 +257,48 @@ PY
     else
         echo "[verify] redis manifest missing NOT_VERIFIED"
         partial=1
+    fi
+    if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+        manifest_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("manifest_version", 0))' "$MANIFEST" 2>/dev/null || echo 0)"
+        if [ "${manifest_version:-0}" -ge 3 ] 2>/dev/null; then
+            set +e
+            python3 - "$REDIS_TMP/restored-metrics.json" "$MANIFEST" <<'PY'
+import json, sys
+actual = json.load(open(sys.argv[1]))
+redis = json.load(open(sys.argv[2])).get("redis", {})
+required = ("keys_total", "rs_keys", "keys_with_ttl", "durable_keys",
+            "durable_digest", "rs_digest", "rs_card_digest", "rs_non_set")
+missing = [key for key in required if key not in redis]
+if missing:
+    print("[verify] redis manifest missing snapshot fields: %s" % ",".join(missing))
+    raise SystemExit(2)
+failed = 0
+for key in ("durable_keys", "durable_digest", "rs_keys", "rs_digest", "rs_card_digest", "rs_non_set"):
+    if actual.get(key) != redis.get(key):
+        print("[verify] FAIL: Redis %s restored=%r manifest=%r" % (key, actual.get(key), redis.get(key)))
+        failed = 1
+if actual["keys_with_ttl"] > redis["keys_with_ttl"]:
+    print("[verify] FAIL: Redis TTL keys %s > manifest %s" % (actual["keys_with_ttl"], redis["keys_with_ttl"]))
+    failed = 1
+if actual["keys_total"] > redis["keys_total"]:
+    print("[verify] FAIL: Redis keys_total %s > manifest %s" % (actual["keys_total"], redis["keys_total"]))
+    failed = 1
+expired = redis["keys_with_ttl"] - actual["keys_with_ttl"]
+if failed:
+    raise SystemExit(1)
+print("[verify] redis snapshot metrics OK: durable=%s exact, rs=%s exact, ttl_expired=%s legal" % (
+    actual["durable_keys"], actual["rs_keys"], expired))
+PY
+            rc=$?
+            set -e
+            if [ "$rc" = "2" ]; then
+                redis_gate_partial=1
+            elif [ "$rc" != "0" ]; then
+                exit 1
+            fi
+        else
+            echo "[verify] redis manifest v2 (legacy snapshot semantics; exact durable metrics unavailable)"
+        fi
     fi
     if [ -z "$expected_rs" ] || [ -z "$expected_size" ]; then
         echo "[verify] redis totals NOT_VERIFIED"

@@ -94,26 +94,39 @@ acquire_lock() {
 
 backup_full() {
     local target="$BACKUP_DIR/full-$STAMP"
+    local partial="$target.partial.$$"
     mkdir -p "$BACKUP_DIR"
-    local avail
-    avail=$(df -Pk "$BACKUP_DIR" | awk 'NR==2 {print $4}')
-    if [ "${avail:-0}" -lt 524288 ]; then
-        fail "less than 512 MB free in $BACKUP_DIR; refusing to deploy"
+    if ! bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
+        fail "deploy capacity gate refused the full backup"
         return 1
     fi
-    rm -rf "$target"
-    if ! bash .r12-backup-all.sh "$target"; then
+    if [ -e "$target" ]; then
+        fail "full backup target already exists: $target"
+        return 1
+    fi
+    if [ -e "$partial" ]; then
+        fail "full backup partial target already exists: $partial"
+        return 1
+    fi
+    if ! bash .r12-backup-all.sh "$partial"; then
         fail "full backup failed (postgres + redis + media)"
         return 1
     fi
-    if ! (cd "$target" && sha256sum -c SHA256SUMS >/dev/null); then
+    if ! (cd "$partial" && sha256sum -c SHA256SUMS >/dev/null); then
         fail "full backup checksums did not verify"
         return 1
     fi
-    if ! REDIS_DUMP="$target/redis.rdb" MEDIA_TAR="$target/media.tar.gz" MANIFEST="$target/manifest.json" \
-        bash .r12-verify-backup.sh "$target/postgres.dump"; then
+    if ! REDIS_DUMP="$partial/redis.rdb" MEDIA_TAR="$partial/media.tar.gz" MANIFEST="$partial/manifest.json" \
+        bash .r12-verify-backup.sh "$partial/postgres.dump"; then
         fail "full backup did not restore cleanly into the isolated check"
         return 1
+    fi
+    printf 'verified_at=%s\nbackup=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$target" > "$partial/.verified"
+    mv "$partial" "$target"
+    local previous=""
+    if [ -f .last-full-backup ]; then previous="$(cat .last-full-backup)"; fi
+    if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
+        printf '%s\n' "$previous" > .previous-full-backup
     fi
     printf '%s\n' "$target" > .last-full-backup
     printf '%s\n' "$target/postgres.dump" > .last-backup
@@ -124,15 +137,20 @@ backup_full() {
 
 backup_db() {
     local target="$BACKUP_DIR/newsblur-$STAMP.dump"
-    local partial="$target.partial"
+    local partial="$target.partial.$$"
     mkdir -p "$BACKUP_DIR"
-    local avail
-    avail=$(df -Pk "$BACKUP_DIR" | awk 'NR==2 {print $4}')
-    if [ "${avail:-0}" -lt 524288 ]; then
-        fail "less than 512 MB free in $BACKUP_DIR; refusing to deploy"
+    if ! bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
+        fail "deploy capacity gate refused the database backup"
         return 1
     fi
-    rm -f "$partial"
+    if [ -e "$target" ]; then
+        fail "database backup target already exists: $target"
+        return 1
+    fi
+    if [ -e "$partial" ]; then
+        fail "database backup partial target already exists: $partial"
+        return 1
+    fi
     if ! docker exec newsblur_db_postgres pg_dump -U newsblur -Fc newsblur > "$partial"; then
         rm -f "$partial"
         fail "pg_dump failed"

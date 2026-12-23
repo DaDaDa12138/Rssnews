@@ -11327,6 +11327,13 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
     color: var(--nb-text);
 }
 
+.NB-feed-health-recovery {
+    margin: 4px 0 2px;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-1);
+    line-height: 1.45;
+}
+
 .NB-feed-health-details {
     grid-column: 1 / -1;
     padding: 10px 12px;

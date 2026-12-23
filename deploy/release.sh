@@ -69,7 +69,7 @@ cmd_build() {
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
         --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-        --build-arg APP_VERSION="${APP_VERSION:-0.51.0}" \
+        --build-arg APP_VERSION="${APP_VERSION:-0.52.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
@@ -80,7 +80,14 @@ cmd_push() {
     take_heavy_lock
     local tag="${1:?usage: release.sh push <tag>}"
     docker image inspect "$IMAGE_REPO:$tag" >/dev/null 2>&1 || die "no local image $IMAGE_REPO:$tag"
-    log "shipping $IMAGE_REPO:$tag over ssh (gzip -1, ~$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}') uncompressed)"
+    local image_bytes
+    image_bytes="$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" 2>/dev/null || echo 0)"
+    case "$image_bytes" in ''|*[!0-9]*) image_bytes=0 ;; esac
+    rscp "$REPO_ROOT/deploy/ops/capacity-gate.sh" "$REMOTE:$REMOTE_DIR/.r51-capacity-gate.sh"
+    rscp "$REPO_ROOT/deploy/ops/backup_verified.py" "$REMOTE:$REMOTE_DIR/backup_verified.py"
+    rssh "CANDIDATE_IMAGE_BYTES=$image_bytes bash $REMOTE_DIR/.r51-capacity-gate.sh $BACKUP_DIR" \
+        || die "remote capacity gate refused the image load"
+    log "shipping $IMAGE_REPO:$tag over ssh (gzip -1, ~$(awk -v b="$image_bytes" 'BEGIN {printf "%.0f", b/1024/1024}') MB uncompressed)"
     docker save "$IMAGE_REPO:$tag" | gzip -1 | rssh "gunzip | docker load"
     rssh "docker image inspect $IMAGE_REPO:$tag >/dev/null && echo '[remote] image present'"
 }
@@ -89,6 +96,7 @@ cmd_push() {
 # state machine cannot drift between the two paths.
 run_remote() {
     local mode="$1" tag="${2:-}"
+    local image_bytes="${CANDIDATE_IMAGE_BYTES:-0}"
     rscp "$REPO_ROOT/deploy/docker-compose.prod.yml" "$REMOTE:$REMOTE_DIR/.docker-compose.yml.new"
     rscp "$REPO_ROOT/deploy/ops/backup-all.sh" "$REMOTE:$REMOTE_DIR/.r12-backup-all.sh"
     rscp "$REPO_ROOT/deploy/ops/verify-backup.sh" "$REMOTE:$REMOTE_DIR/.r12-verify-backup.sh"
@@ -96,11 +104,13 @@ run_remote() {
     rscp "$REPO_ROOT/deploy/ops/safe_extract_media.py" "$REMOTE:$REMOTE_DIR/safe_extract_media.py"
     rscp "$REPO_ROOT/deploy/ops/redis-rdb-metrics.py" "$REMOTE:$REMOTE_DIR/.r51-redis-rdb-metrics.py"
     rscp "$REPO_ROOT/deploy/ops/capacity-gate.sh" "$REMOTE:$REMOTE_DIR/.r51-capacity-gate.sh"
+    rscp "$REPO_ROOT/deploy/ops/backup_verified.py" "$REMOTE:$REMOTE_DIR/backup_verified.py"
     rssh bash -s -- \
         "$mode" "$tag" "$IMAGE_REPO" "$COMPOSE_FILE" "$BACKUP_DIR" \
         "${ALLOW_IRREVERSIBLE_MIGRATIONS:-0}" "${ALLOW_FORWARD_SCHEMA_ROLLBACK:-0}" \
         "${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}" "${ROLLBACK_REASON:--}" "$REMOTE_DIR" \
         "${R12_BACKUP_MODE:-full}" \
+        "$image_bytes" \
         < "$REPO_ROOT/deploy/remote-release.sh"
 }
 

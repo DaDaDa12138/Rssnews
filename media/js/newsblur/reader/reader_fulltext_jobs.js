@@ -491,11 +491,37 @@
             return counts;
         },
 
+        partition: function (job) {
+            // One item belongs to exactly one visible outcome.  Status and
+            // retry_class overlap by design (no_fulltext + rss_no_better, or
+            // blocked + permanent), so the old additive count could report a
+            // batch as more than its size.  This partition is what the summary
+            // and the per-item badges use.
+            var out = {
+                saved: 0, existing_fulltext: 0, blocked: 0, no_fulltext: 0,
+                not_attempted: 0, timeout: 0, queued: 0, running: 0,
+                rss_no_better: 0, retryable: 0, unknown: 0
+            };
+            _.each((job && job.items) || [], function (item) {
+                var status = item.status || 'unknown';
+                var retry = item.retry_class || '';
+                if (status === 'saved') out.saved += 1;
+                else if (status === 'existing_fulltext') out.existing_fulltext += 1;
+                else if (retry === 'rss_no_better') out.rss_no_better += 1;
+                else if (retry === 'retryable') out.retryable += 1;
+                else if (retry === 'unknown') out.unknown += 1;
+                else if (status === 'blocked' || retry === 'permanent') out.blocked += 1;
+                else if (status === 'no_fulltext') out.no_fulltext += 1;
+                else if (out[status] !== undefined) out[status] += 1;
+                else out.unknown += 1;
+            });
+            return out;
+        },
+
         summary: function (job) {
-            var counts = this.counts(job);
+            var counts = this.partition(job);
             var total = (job.items || []).length;
-            var done = counts.saved + counts.existing_fulltext + counts.blocked +
-                counts.no_fulltext + counts.not_attempted + counts.timeout;
+            var done = total - counts.queued - counts.running;
             var parts = [];
             if (job.state === 'done' && job.partial) {
                 parts.push(t('Partially completed %(done)s/%(total)s', { done: done, total: total }));
@@ -508,13 +534,15 @@
             }
             if (counts.saved) parts.push(t('New %(n)s', { n: counts.saved }));
             if (counts.existing_fulltext) parts.push(t('Already saved %(n)s', { n: counts.existing_fulltext }));
-            if (counts.blocked) parts.push(t('Blocked %(n)s', { n: counts.blocked }));
             if (counts.rss_no_better) parts.push(t('RSS body already as good %(n)s', { n: counts.rss_no_better }));
-            var no_fulltext = counts.no_fulltext - counts.rss_no_better;
-            if (no_fulltext > 0) parts.push(t('No full text %(n)s', { n: no_fulltext }));
+            if (counts.blocked) parts.push(t('Access limited or permanent %(n)s', { n: counts.blocked }));
+            if (counts.no_fulltext) parts.push(t('No full text %(n)s', { n: counts.no_fulltext }));
             if (counts.retryable) parts.push(t('Retryable %(n)s', { n: counts.retryable }));
+            if (counts.queued) parts.push(t('Queued %(n)s', { n: counts.queued }));
+            if (counts.running) parts.push(t('Running %(n)s', { n: counts.running }));
             if (counts.not_attempted) parts.push(t('Not attempted %(n)s', { n: counts.not_attempted }));
             if (counts.timeout) parts.push(t('Timed out %(n)s', { n: counts.timeout }));
+            if (counts.unknown) parts.push(t('Unclear outcome %(n)s', { n: counts.unknown }));
             if (job.error_code) parts.push(reason_label(job.error_code));
             return parts.join(' · ');
         },

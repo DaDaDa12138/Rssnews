@@ -68,7 +68,7 @@ web 容器里跑 gunicorn/Celery 与按需启动的 Rust 解析进程，外面�
 | `newsblur_db_postgres` | `postgres:18` | `127.0.0.1:5434 -> 5432` | 全部持久数据：用户、订阅、已抓取正文、评分 |
 | `newsblur_db_redis` | `redis:8.0` | `127.0.0.1:6579` | 缓存、会话、未读计数、Celery 队列与调度 |
 
-Feed XML（RSS/Atom/RDF）在 Python adapter 之后可选用纯 Rust `feed_core` 解析：输入是已经抓取的字节，输出 `newsblur.feed_core.v2` JSON；不访问网络、数据库或文件。v2 输出覆盖 feed/entry 的标题、链接、作者、日期、分类、媒体、enclosure、语言与 rights；adapter 用严格 schema/type/stats 校验和完整语义比较（HTML DOM token、日期、作者/标签/媒体/链接）后才接受 Rust 结果，任何差异、截断、bozo 或非法 payload 都回退 Python。Rust 侧对输入/输出/gzip/条目/深度/时间设上限，拒绝 DTD/实体/非 UTF-8；adapter 使用独立进程组、有界 stdout/stderr、超时 kill+reap、最小环境、并发信号量与失败 cooldown。`RSSNEWS_FEED_PARSER_MODE` 为 `python`（默认）、`shadow`（双解析诊断）、`rust_canary`（allowlist 内且兼容时采用 Rust 结果）或 `rust_first`（直接运行 Rust 并携带 ingest attempt id，完整异常边界内失败回退 Python），`RSSNEWS_FEED_PARSER_ALLOWLIST` 最多 5 个 feed；当前源码 0.51.0（生产仍 0.50.0）全局保持 `shadow`，仅 Feed 21 通过 `RSSNEWS_FEED_PARSER_FEED_MODES=21:rust_first` 受保护启用；最终 runtime 已获得自然 scheduled `rust_first` 解析、新增与 DB 读回证据，同 runtime 24 小时自然窗未完成，不扩容第二个源。全文候选会拒绝短小嵌入组件/脚本外壳，任务失败不会覆盖已保存全文，只重试可重试项。JSON Feed、gzip 与编码回退仍由 Python 解析。Feed health 展示 allowlist、实际解析器、严格比较差异、入库结果、检查时间、schema/runtime 与二进制 sha256 前缀。
+Feed XML（RSS/Atom/RDF）在 Python adapter 之后可选用纯 Rust `feed_core` 解析：输入是已经抓取的字节，输出 `newsblur.feed_core.v2` JSON；不访问网络、数据库或文件。v2 输出覆盖 feed/entry 的标题、链接、作者、日期、分类、媒体、enclosure、语言与 rights；adapter 用严格 schema/type/stats 校验和完整语义比较（HTML DOM token、日期、作者/标签/媒体/链接）后才接受 Rust 结果，任何差异、截断、bozo 或非法 payload 都回退 Python。Rust 侧对输入/输出/gzip/条目/深度/时间设上限，拒绝 DTD/实体/非 UTF-8；adapter 使用独立进程组、有界 stdout/stderr、超时 kill+reap、最小环境、并发信号量与失败 cooldown。`RSSNEWS_FEED_PARSER_MODE` 为 `python`（默认）、`shadow`（双解析诊断）、`rust_canary`（allowlist 内且兼容时采用 Rust 结果）或 `rust_first`（直接运行 Rust 并携带 ingest attempt id，完整异常边界内失败回退 Python），`RSSNEWS_FEED_PARSER_ALLOWLIST` 最多 5 个 feed；当前源码 0.52.0（生产仍 0.50.0）全局保持 `shadow`，仅 Feed 21 通过 `RSSNEWS_FEED_PARSER_FEED_MODES=21:rust_first` 受保护启用；最终 runtime 已获得自然 scheduled `rust_first` 解析、新增与 DB 读回证据，同 runtime 24 小时自然窗未完成，不扩容第二个源。全文候选会拒绝短小嵌入组件/脚本外壳，任务失败不会覆盖已保存全文，只重试可重试项。JSON Feed、gzip 与编码回退仍由 Python 解析。Feed health 展示 allowlist、实际解析器、严格比较差异、入库结果、检查时间、schema/runtime 与二进制 sha256 前缀。
 
 只有 8080 对外。Postgres 与 Redis 只绑回环地址：Redis 没设密码（`docker/redis/redis.conf` 里 `protected-mode no`），Postgres 的密码就是默认的 `newsblur`。要连数据库用 SSH 隧道，别把这两个端口开到 `0.0.0.0`。
 
@@ -145,7 +145,7 @@ curl -fsS http://localhost:8080/health-check/                                   
 curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/account/login/     # 200
 ```
 
-`make ps` 四个容器都该是 `Up`。web 启动时先跑 `manage.py check_db` 等 Postgres 可连（每 5 秒重试），等不到会打印 `[supervisor] check_db failed with ..., starting anyway` 然后照常启动——看到这行说明数据库还没就绪，等十几秒再重试请求即可。想看启动过程用 `make logs`，正常会依次出现 `bundling ES modules`、`collecting static assets`、Celery 的 `ready`、gunicorn 的 `Listening at: http://0.0.0.0:8000`。
+`make ps` 三个容器都该是 `Up`。web 启动时先跑 `manage.py check_db` 等 Postgres 可连（每 5 秒重试），等不到会打印 `[supervisor] check_db failed with ..., starting anyway` 然后照常启动——看到这行说明数据库还没就绪，等十几秒再重试请求即可。想看启动过程用 `make logs`，正常会依次出现 `bundling ES modules`、`collecting static assets`、Celery 的 `ready`、gunicorn 的 `Listening at: http://0.0.0.0:8000`。
 
 宿主机上确认监听：
 
@@ -254,7 +254,7 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `make stats` | `docker stats --no-stream` |
 | `make down` | 停容器，保留数据 |
 | `make build` | 重建镜像（改了 `config/requirements*` 或 Dockerfile 之后） |
-| `make prune` | 清掉重建留下的悬空镜像 |
+| `make prune` | 仅本地开发：清掉重建留下的悬空镜像（全局 dangling prune，生产禁用） |
 
 **最容易踩的一条**：Celery 和 gunicorn 在同一个容器里，但各自 import 一份代码。改了任何被任务用到的东西（任务模块、模型、抓取、评分），不跑 `make reload-web` 或 `make celery-restart`，worker 会继续用旧代码，日志看起来一切正常。
 
@@ -296,6 +296,8 @@ make migrate
 ```
 
 迁移按向前兼容写（新列可空、先加后收紧），但没有回滚脚本；跨大版本升级前先 `make backup`。
+
+生产环境不使用 `make prune` 或 `docker system prune`。生产全量备份是 PostgreSQL + Redis RDB + media 三件套：`deploy/ops/backup-all.sh` 生成 v4 manifest，`deploy/ops/verify-backup.sh` 在隔离数据库/Redis/媒体目录中恢复并写入绑定哈希的 `.verified`；至少保留 2 份（目标 3 份）真实 verified 备份。`deploy/ops/storage-maintenance.py --backup-dir /srv/backups --state-dir /srv/newsblur` 默认只报告，`--apply` 在 `.storage.lock` 与部署锁保护下只清理项目归属产物，保留 current/previous/candidate、回滚指针和已验证备份；容量与锁规则见 `deploy/README.md` 与 `docs/RELEASE_POLICY.md`。
 
 ## 暴露到公网
 
@@ -389,7 +391,7 @@ curl -sI https://rss.example.com/health-check/ | head -1
 ├── utils/                 日志、编码、抓取工具
 ├── legacy/                历史脚本，未接入当前运行路径
 ├── Makefile               所有运维入口
-├── docker-compose.yml     四个服务
+├── docker-compose.yml     三个服务
 └── .env.example           配置模板
 ```
 
@@ -709,7 +711,7 @@ sed -i "s/^CURRENT_UID=.*/CURRENT_UID=$(id -u)/; s/^CURRENT_GID=.*/CURRENT_GID=$
 # 2. 启动（首次构建镜像，3-10 分钟，exit 0）
 make
 
-# 3. 四个容器都要 Up
+# 3. 三个容器都要 Up
 make ps
 
 # 4. 建表（exit 0）

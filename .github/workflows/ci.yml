@@ -428,7 +428,7 @@ jobs:
       R39_BROWSER_SEED: "1"
       R40_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.51.0"
+      APP_VERSION: "0.52.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -490,3 +490,4 @@ jobs:
           node tests/browser/r49_behavior.mjs
           node tests/browser/r50_behavior.mjs
           node tests/browser/r51_behavior.mjs
+          node tests/browser/r52_behavior.mjs

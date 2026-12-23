@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
-"""Bounded, auditable production storage maintenance.
+"""Bounded, auditable RSSnews storage maintenance (R52).
 
-Default is a read-only report.  `--apply` is required to delete anything.  The
-command only removes RSSnews-owned artifacts in canonical backup/state paths and
-never touches containers, volumes, databases, live config, or other projects.
+Default is a read-only report.  `--apply` deletes only artifacts that belong to
+the RSSnews project, have passed ownership/path checks, and are not protected by
+the live deploy/rollback chain.  It never touches containers, volumes,
+databases, live config, user media, or another project's files.
+
+R52 makes the safety boundary explicit:
+  * a full backup is "verified" only when its hash-bound `.verified` marker
+    matches manifest.json, SHA256SUMS and every archive hash;
+  * two real verified full backups are a hard floor (three is the target);
+  * every deploy/rollback pointer is protected even when invalid, and an
+    unreadable state/pointer refuses deletion instead of being treated as empty;
+  * images are compared by full sha256 ID, including every container reference;
+  * a failed `docker image rm` is never reported as deleted.
 """
 from __future__ import annotations
 
@@ -16,14 +26,24 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA = "newsblur.storage_maintenance.v1"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import backup_verified  # noqa: E402
+
+SCHEMA = "newsblur.storage_maintenance.v2"
 STAMP_RE = re.compile(r"bak-(?:push-)?(\d{8}-\d{6})$")
 CONFIG_RE = re.compile(r"\.bak-(?:push-)?(\d{8}-\d{6})$")
-FULL_RE = re.compile(r"^full-(\d{8}-\d{6})$")
+FULL_RE = re.compile(r"^full-(\d{8}-\d{6})(?:\.partial\.\d+|\.failed.*)?$")
 PG_RE = re.compile(r"^newsblur-(\d{8}-\d{6})\.dump$")
-STAGING_RE = re.compile(r"(?:\.partial|\.tmp|\.tar(?:\.gz)?)$")
+FAILED_RE = re.compile(r"^full-\d{8}-\d{6}\.(?:partial\.\d+|failed.*)$")
+SOFT_BUDGET = 1024 ** 3
+UPPER_BUDGET = 2 * 1024 ** 3
+STAGING_LIMIT = 512 * 1024 ** 2
+FAILED_LIMIT = 1024 ** 3
+MAX_FAILED = 5
+PG_DAYS = 7
 
 
 def bytes_h(n):
@@ -44,55 +64,89 @@ def load_json(path, default=None):
         return default
 
 
+def load_json_strict(path):
+    with open(path) as handle:
+        return json.load(handle)
+
+
 def read_state(state_dir):
-    values = {}
     path = state_dir / ".deploy-state"
+    if not path.exists():
+        return {}, "deploy state is missing"
+    if path.is_symlink() or not path.is_file():
+        return {}, "deploy state is not a regular file"
     try:
+        values = {}
         for line in path.read_text().splitlines():
             if "=" in line:
                 key, value = line.split("=", 1)
                 values[key] = value
-    except Exception:
-        pass
-    return values
+        if not values.get("current_tag") and not values.get("phase"):
+            return values, "deploy state has no phase/current_tag"
+        return values, None
+    except Exception as exc:
+        return {}, "deploy state unreadable: %s" % exc
 
 
-def read_pointer(path):
+def pointer_info(path, label, backup_dir):
+    info = {"label": label, "file": str(path), "present": False, "valid": False,
+            "raw": "", "resolved": None, "reason": ""}
+    if label == "deploy_detail":
+        # .deploy-state stores the backup path directly, not a pointer file.
+        info["present"] = True
+        raw = str(path)
+        candidate = path
+        if not candidate.is_absolute():
+            info["reason"] = "deploy detail is not absolute"
+            return info
+        if not candidate.exists():
+            info["reason"] = "deploy detail target does not exist"
+            return info
+        if not candidate.is_dir():
+            info["reason"] = "deploy detail target is not a backup directory"
+            return info
+    else:
+        if not path.exists():
+            return info
+        info["present"] = True
+        try:
+            raw = path.read_text().strip()
+        except Exception as exc:
+            info["reason"] = "pointer unreadable: %s" % exc
+            return info
+        if not raw:
+            info["reason"] = "pointer is empty"
+            return info
+        candidate = Path(raw)
+        if not candidate.is_absolute():
+            info["reason"] = "pointer is not absolute"
+            return info
+    info["raw"] = raw
+    if candidate.is_symlink():
+        info["reason"] = "pointer is a symlink"
+        return info
     try:
-        return Path(path.read_text().strip()).resolve()
-    except Exception:
-        return None
+        resolved = candidate.resolve(strict=True)
+    except Exception as exc:
+        info["reason"] = "pointer target does not exist: %s" % exc
+        return info
+    if not under(resolved, backup_dir):
+        info["reason"] = "pointer escapes backup root"
+        return info
+    if resolved.is_symlink():
+        info["reason"] = "pointer target is a symlink"
+        return info
+    info["resolved"] = str(resolved)
+    info["valid"] = True
+    return info
 
 
 def under(path, parent):
     try:
-        path.resolve().relative_to(parent.resolve())
+        Path(path).resolve().relative_to(Path(parent).resolve())
         return True
     except Exception:
         return False
-
-
-def full_backup_info(path):
-    manifest = load_json(path / "manifest.json", {})
-    checksums = (path / "SHA256SUMS").is_file()
-    manifest_version = manifest.get("manifest_version") if isinstance(manifest, dict) else None
-    valid = bool(checksums and isinstance(manifest_version, int) and manifest_version >= 2
-                 and (path / "postgres.dump").is_file() and (path / "redis.rdb").is_file()
-                 and (path / "media.tar.gz").is_file())
-    verified = (path / ".verified").is_file() and valid
-    redis = manifest.get("redis", {}) if isinstance(manifest, dict) else {}
-    snapshot_metrics = isinstance(redis, dict) and all(k in redis for k in
-        ("keys_total", "rs_keys", "keys_with_ttl", "durable_keys", "durable_digest", "rs_digest", "rs_card_digest"))
-    return {
-        "name": path.name,
-        "path": str(path),
-        "bytes": sum(p.stat().st_size for p in path.rglob("*") if p.is_file()),
-        "manifest_version": manifest_version,
-        "checksums": checksums,
-        "valid": valid,
-        "verified": verified,
-        "snapshot_metrics": snapshot_metrics,
-    }
 
 
 def size_of(path):
@@ -111,44 +165,20 @@ def size_of(path):
     return total
 
 
-def docker_lines(args):
-    try:
-        out = subprocess.check_output(["docker"] + args, stderr=subprocess.DEVNULL)
-    except Exception:
-        return []
-    return [line.strip() for line in out.decode().splitlines() if line.strip()]
-
-
-def image_inventory(protected_tags):
-    rows = docker_lines(["image", "ls", "--format", "{{.Repository}}:{{.Tag}} {{.ID}}"])
-    tag_to_id = {}
-    rss = []
-    for row in rows:
-        parts = row.rsplit(" ", 1)
-        if len(parts) != 2:
-            continue
-        tag, image_id = parts
-        if tag.startswith("rssnews/web:"):
-            rss.append(tag)
-            tag_to_id[tag] = image_id
-    rss.sort()
-    containers = docker_lines(["ps", "-a", "--format", "{{.Image}}"])
-    protected = set(protected_tags) | set(containers)
-    # A container may reference an image by ID or digest; protect every tag
-    # that resolves to the same image ID.
-    protected_ids = set()
-    for ref in list(protected):
-        if ref.startswith("rssnews/web:"):
-            if ref in tag_to_id:
-                protected_ids.add(tag_to_id[ref])
-        else:
-            protected_ids.add(ref.replace("sha256:", ""))
-    delete = []
-    for tag in rss:
-        if tag in protected or tag_to_id.get(tag) in protected_ids:
-            continue
-        delete.append(tag)
-    return {"all": rss, "protected": sorted(protected), "delete": delete}
+def allocated_of(path):
+    if path.is_file() or path.is_symlink():
+        try:
+            return path.stat().st_blocks * 512
+        except Exception:
+            return 0
+    total = 0
+    for p in path.rglob("*"):
+        if p.is_file() and not p.is_symlink():
+            try:
+                total += p.stat().st_blocks * 512
+            except Exception:
+                pass
+    return total
 
 
 def disk_info(path):
@@ -164,13 +194,160 @@ def disk_info(path):
             "inode_used_pct": round(ipct, 2)}
 
 
+def parse_utc(value):
+    if not value:
+        return 0.0
+    try:
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return 0.0
+
+
+def full_backup_info(path):
+    manifest = load_json(path / "manifest.json", {})
+    if not isinstance(manifest, dict):
+        manifest = {}
+    manifest_version = manifest.get("manifest_version")
+    checksums = (path / "SHA256SUMS").is_file()
+    files = all((path / name).is_file() for name in ("postgres.dump", "redis.rdb", "media.tar.gz"))
+    redis = manifest.get("redis", {}) if isinstance(manifest.get("redis"), dict) else {}
+    snapshot_metrics = all(k in redis for k in (
+        "keys_total", "rs_keys", "keys_with_ttl", "durable_keys", "durable_digest",
+        "rs_digest", "rs_card_digest", "rs_members_digest", "rs_non_set", "ttl_digest",
+        "ttl_file"))
+    # A v4 manifest plus checksums and files is "valid"; only a marker whose
+    # hashes still match is "verified".  Older manifests are legacy, never
+    # counted toward the two-copy verified floor.
+    valid = bool(checksums and files and isinstance(manifest_version, int)
+                 and manifest_version >= 4 and snapshot_metrics)
+    legacy = bool(checksums and files and isinstance(manifest_version, int)
+                  and manifest_version < 4)
+    verified = False
+    marker_reason = "not checked"
+    if valid:
+        try:
+            verified, marker_reason = backup_verified.validate(path, path / ".verified")
+        except Exception as exc:
+            verified, marker_reason = False, "marker check failed: %s" % exc
+    elif not legacy:
+        marker_reason = "manifest is not a complete v4 backup"
+    created_at = manifest.get("created_at") or ""
+    created_ts = parse_utc(created_at)
+    if not created_ts:
+        try:
+            created_ts = path.stat().st_mtime
+        except Exception:
+            created_ts = 0.0
+    return {
+        "name": path.name,
+        "path": str(path),
+        "bytes": size_of(path),
+        "allocated": allocated_of(path),
+        "manifest_version": manifest_version,
+        "created_at": created_at,
+        "created_ts": created_ts,
+        "checksums": checksums,
+        "valid": valid,
+        "legacy": legacy,
+        "verified": verified,
+        "marker": marker_reason,
+        "snapshot_metrics": snapshot_metrics,
+    }
+
+
+class DockerError(RuntimeError):
+    pass
+
+
+def docker_run(args):
+    try:
+        proc = subprocess.run(["docker"] + args, text=True, capture_output=True, timeout=60)
+    except Exception as exc:
+        raise DockerError("docker unavailable: %s" % exc)
+    if proc.returncode != 0:
+        raise DockerError("docker %s failed: %s" % (" ".join(args[:3]), (proc.stderr or proc.stdout).strip()[:300]))
+    return proc.stdout
+
+
+def docker_lines(args):
+    return [line.strip() for line in docker_run(args).splitlines() if line.strip()]
+
+
+def image_inventory(protected_tags):
+    rows = docker_lines(["image", "ls", "--no-trunc", "--format", "{{.Repository}}:{{.Tag}}|{{.ID}}"])
+    tag_to_id = {}
+    rss = []
+    for row in rows:
+        if "|" not in row:
+            continue
+        tag, image_id = row.rsplit("|", 1)
+        if tag.startswith("rssnews/web:") and "<none>" not in tag:
+            rss.append(tag)
+            tag_to_id[tag] = image_id if image_id.startswith("sha256:") else "sha256:" + image_id
+    rss.sort()
+    container_ids = []
+    container_refs = []
+    ids = docker_lines(["ps", "-aq", "--no-trunc"])
+    if ids:
+        out = docker_run(["inspect", "--format", "{{.Image}}", *ids])
+        for line in out.splitlines():
+            value = line.strip()
+            if value:
+                container_refs.append(value)
+                container_ids.append(value if value.startswith("sha256:") else "sha256:" + value)
+    protected = set(protected_tags) | set(container_refs)
+    protected_ids = set(container_ids)
+    for ref in protected_tags:
+        if ref in tag_to_id:
+            protected_ids.add(tag_to_id[ref])
+    delete = []
+    for tag in rss:
+        if tag in protected:
+            continue
+        if tag_to_id.get(tag) in protected_ids:
+            continue
+        delete.append(tag)
+    return {"available": True, "all": rss, "protected": sorted(protected),
+            "protected_ids": sorted(protected_ids), "container_refs": sorted(set(container_refs)),
+            "delete": delete, "tag_to_id": tag_to_id}
+
+
 def config_stamp(name):
     match = CONFIG_RE.search(name)
-    if match:
-        return match.group(1)
-    if name.endswith(".bak-20261207"):
-        return "20261207"
+    return match.group(1) if match else None
+
+
+def root_safe(path, label):
+    if path.is_symlink() or not path.is_dir():
+        return "%s is not a regular directory" % label
+    if path == Path("/"):
+        return "%s is the filesystem root" % label
+    st = path.stat()
+    # Root is the production operator and may manage the app-owned state
+    # directory; non-root must own the path or use a root-owned path.
+    if os.geteuid() != 0 and st.st_uid not in (os.geteuid(), 0):
+        return "%s owner uid=%s is not current uid=%s" % (label, st.st_uid, os.geteuid())
+    if st.st_mode & 0o002:
+        return "%s is world-writable" % label
     return None
+
+
+def snapshot_paths(paths):
+    result = []
+    for path in paths:
+        try:
+            st = path.lstat()
+            result.append({"path": str(path), "dev": st.st_dev, "ino": st.st_ino,
+                           "size": st.st_size, "mtime_ns": st.st_mtime_ns})
+        except Exception:
+            result.append({"path": str(path), "missing": True})
+    return result
 
 
 def main():
@@ -186,11 +363,17 @@ def main():
 
     backup_dir = Path(args.backup_dir).resolve()
     state_dir = Path(args.state_dir).resolve()
-    if not backup_dir.is_dir() or not state_dir.is_dir():
-        print("backup-dir and state-dir must exist", file=sys.stderr)
+    errors = []
+    for path, label in ((backup_dir, "backup-dir"), (state_dir, "state-dir")):
+        problem = root_safe(path, label)
+        if problem:
+            errors.append(problem)
+    if errors:
+        print("; ".join(errors), file=sys.stderr)
         return 2
-    if backup_dir == Path("/") or state_dir == Path("/"):
-        print("refusing root as storage root", file=sys.stderr)
+
+    if args.no_lock and (str(backup_dir).startswith("/srv/") or str(state_dir).startswith("/srv/")):
+        print("--no-lock is only allowed on test fixtures, not production roots", file=sys.stderr)
         return 2
 
     lock = None
@@ -201,81 +384,79 @@ def main():
         except BlockingIOError:
             print("another storage maintenance or backup holds .storage.lock", file=sys.stderr)
             return 75
+    # Same order everywhere: storage lock first, then observe the deploy lock.
     if (state_dir / ".deploy.lock").exists():
         print("deploy lock present; refusing storage maintenance", file=sys.stderr)
         return 75
 
-    state = read_state(state_dir)
-    last_full = read_pointer(state_dir / ".last-full-backup")
-    previous_full = read_pointer(state_dir / ".previous-full-backup")
-    last_backup = read_pointer(state_dir / ".last-backup")
-    detail_backup = None
-    if state.get("detail", "").startswith("backup="):
-        try:
-            detail_backup = Path(state["detail"].split("=", 1)[1]).resolve()
-        except Exception:
-            pass
-    protected_full = {p for p in (last_full, previous_full, detail_backup) if p is not None}
+    state, state_error = read_state(state_dir)
+    if state_error:
+        errors.append(state_error)
+    pointers = [
+        pointer_info(state_dir / ".last-full-backup", "last_full", backup_dir),
+        pointer_info(state_dir / ".previous-full-backup", "previous_full", backup_dir),
+        pointer_info(state_dir / ".last-backup", "last_backup", backup_dir),
+    ]
+    detail = state.get("detail", "")
+    if detail.startswith("backup="):
+        detail_path = detail.split("=", 1)[1].strip()
+        pointers.append(pointer_info(Path(detail_path), "deploy_detail", backup_dir))
+    for p in pointers:
+        if p["present"] and not p["valid"]:
+            errors.append("%s pointer invalid: %s" % (p["label"], p["reason"]))
+
+    protected_candidates = {Path(p["resolved"]) for p in pointers if p["valid"] and p["resolved"]}
+    # A present-but-invalid pointer target that still exists must also be kept.
+    for p in pointers:
+        if p["present"] and p["resolved"]:
+            protected_candidates.add(Path(p["resolved"]))
 
     fulls = []
     for path in sorted(backup_dir.glob("full-*")):
         if path.is_symlink() or not path.is_dir():
             continue
-        info = full_backup_info(path)
-        fulls.append(info)
-    fulls.sort(key=lambda row: row["name"], reverse=True)
+        fulls.append(full_backup_info(path))
+    fulls.sort(key=lambda row: (row["created_ts"], row["name"]), reverse=True)
     by_path = {Path(row["path"]).resolve(): row for row in fulls}
+    # .last-backup points at a PostgreSQL dump, not a full-backup directory;
+    # only protect paths that are actually full-backup members.
+    protected_full = {p for p in protected_candidates if p in by_path}
     verified_fulls = [row for row in fulls if row["verified"]]
     valid_fulls = [row for row in fulls if row["valid"]]
-    # Current/previous/deploy-lineage pointers are never candidates for
-    # deletion, even if their verification marker is missing.
-    keep_full = [p for p in protected_full if p in by_path]
-    # Prefer independently verified snapshots for the three-copy target.
+
+    keep_full = set(protected_full)
+    verified_kept = [p for p in keep_full if by_path.get(p, {}).get("verified")]
     for row in verified_fulls:
         p = Path(row["path"]).resolve()
-        if p not in keep_full and len(keep_full) < 3:
-            keep_full.append(p)
-    # Legacy backups without a marker may fill a shortfall, but never displace
-    # a verified snapshot.
-    for row in valid_fulls:
-        p = Path(row["path"]).resolve()
-        if p not in keep_full and len(keep_full) < 3:
-            keep_full.append(p)
-    # Never drop below two valid snapshots, even if the budget is tight.
-    if len([p for p in keep_full if by_path.get(p, {}).get("valid")]) < 2:
-        for row in valid_fulls:
-            p = Path(row["path"]).resolve()
-            if p not in keep_full:
-                keep_full.append(p)
-            if len([q for q in keep_full if by_path.get(q, {}).get("valid")]) >= 2:
-                break
-    # Soft 1 GiB / upper 2 GiB project backup budget.  Keep protected lineage
-    # and never go below two full snapshots; drop oldest unprotected snapshots
-    # first when over the upper bound.
+        if len(verified_kept) >= 3:
+            break
+        if p not in keep_full:
+            keep_full.add(p)
+            verified_kept.append(p)
+    # Hard floor: never use a legacy/corrupt directory to pretend the floor is
+    # met.  If fewer than two verified snapshots exist, keep every full.
+    verified_floor_ok = len(verified_kept) >= 2
+    if not verified_floor_ok:
+        keep_full |= {Path(row["path"]).resolve() for row in fulls}
+
+    # Soft 1 GiB / upper 2 GiB budget.  Protected snapshots are never dropped,
+    # and the last two verified snapshots are never dropped either.
     def full_bytes(paths):
         return sum(size_of(Path(p)) for p in paths)
-    if full_bytes(keep_full) > 2 * 1024 * 1024 * 1024 and len(keep_full) > 2:
-        ordered = sorted(keep_full, key=lambda p: p.name, reverse=True)
-        for candidate in reversed(ordered):
-            if len(keep_full) <= 2 or full_bytes(keep_full) <= 2 * 1024 * 1024 * 1024:
-                break
-            if candidate in protected_full:
-                continue
-            keep_full.remove(candidate)
-    keep_full = set(keep_full)
 
     pg_dumps = []
     for path in sorted(backup_dir.glob("newsblur-*.dump")):
         if path.is_file() and not path.is_symlink():
             pg_dumps.append({"path": str(path), "name": path.name, "mtime": path.stat().st_mtime,
-                             "bytes": path.stat().st_size})
+                             "bytes": path.stat().st_size, "allocated": path.stat().st_blocks * 512})
     pg_dumps.sort(key=lambda row: row["mtime"], reverse=True)
-    cutoff = time.time() - 7 * 86400
+    cutoff = time.time() - PG_DAYS * 86400
     keep_pg = set()
     if pg_dumps:
         keep_pg.add(pg_dumps[0]["path"])
-        if last_backup and last_backup.is_file() and last_backup.parent == backup_dir:
-            keep_pg.add(str(last_backup))
+        last_backup = next((p for p in pointers if p["label"] == "last_backup" and p["valid"]), None)
+        if last_backup and Path(last_backup["resolved"]).is_file():
+            keep_pg.add(last_backup["resolved"])
         for row in pg_dumps:
             if row["mtime"] >= cutoff:
                 keep_pg.add(row["path"])
@@ -289,138 +470,303 @@ def main():
                                      "bytes": path.stat().st_size})
     stamps = sorted({row["stamp"] for row in config_files}, reverse=True)
     keep_stamps = set(stamps[:3])
-    keep_stamps.add(state.get("stamp", ""))
+    if state.get("stamp"):
+        keep_stamps.add(state["stamp"])
     keep_config = {row["path"] for row in config_files if row["stamp"] in keep_stamps}
 
-    # Failed/partial samples: bound age and count; never count valid retained fulls.
     failed = []
     for path in backup_dir.glob("full-*"):
-        if path.is_dir() and not path.is_symlink() and path.resolve() not in keep_full:
-            info = full_backup_info(path)
-            if not info["valid"] or ".partial" in path.name or ".failed" in path.name:
-                failed.append(path)
+        if path.is_symlink() or not path.is_dir():
+            continue
+        if path.resolve() in keep_full:
+            continue
+        if FAILED_RE.match(path.name) or not full_backup_info(path)["valid"]:
+            failed.append(path)
     failed.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    keep_failed = set(failed[:5])
+    keep_failed = set()
+    failed_bytes = 0
+    failed_cutoff = time.time() - 7 * 86400
+    for path in failed:
+        if len(keep_failed) >= MAX_FAILED or path.stat().st_mtime < failed_cutoff:
+            continue
+        size = size_of(path)
+        if failed_bytes + size > FAILED_LIMIT and keep_failed:
+            continue
+        keep_failed.add(path)
+        failed_bytes += size
     for path in failed:
         if path.resolve() in protected_full:
             keep_failed.add(path)
 
+    # Only the dedicated staging root is eligible.  Arbitrary *.tmp/*.tar files
+    # in the state root are unknown project data and are never deleted.
+    staging_root = state_dir / "staging"
     staging = []
-    for path in state_dir.iterdir():
-        if path.is_file() and not path.is_symlink() and STAGING_RE.search(path.name):
+    if staging_root.is_dir() and not staging_root.is_symlink():
+        for path in staging_root.iterdir():
+            if path.is_symlink() or not path.is_file():
+                continue
+            if os.geteuid() != 0 and path.stat().st_uid not in (os.geteuid(), 0):
+                continue
             staging.append({"path": str(path), "bytes": path.stat().st_size,
                             "mtime": path.stat().st_mtime, "name": path.name})
     staging.sort(key=lambda row: row["mtime"])
+    now = time.time()
+    # A recent file may be an in-flight transfer.  Only completed staging
+    # files older than the grace period are eligible; unknown activity stays.
+    eligible_staging = [row for row in staging if now - row["mtime"] >= STAGING_MIN_AGE]
     staging_total = sum(row["bytes"] for row in staging)
     staging_delete = set()
-    for row in staging:
-        if staging_total <= 512 * 1024 * 1024:
+    for row in eligible_staging:
+        if staging_total <= STAGING_LIMIT:
             break
         staging_delete.add(row["path"])
         staging_total -= row["bytes"]
 
-    # Config copies are small, but still report/apply their old generations.
-    config_delete = [row for row in config_files if row["path"] not in keep_config]
+    # R52-A07: the 1 GiB / 2 GiB project budget covers retained full backups,
+    # failed samples, PG dumps, config generations and staging, not only the
+    # verified full set.  Trim only non-protected, non-floor items.
+    def retained_bytes():
+        return (full_bytes(keep_full)
+                + sum(size_of(p) for p in keep_failed)
+                + sum(Path(row["path"]).stat().st_size for row in pg_dumps if row["path"] in keep_pg)
+                + sum(row["bytes"] for row in config_files if row["path"] in keep_config)
+                + sum(row["bytes"] for row in staging if row["path"] not in staging_delete))
 
-    image_info = {"all": [], "protected": [], "delete": []}
+    over_budget = retained_bytes() > UPPER_BUDGET
+    if over_budget:
+        # Failed samples have the least recovery value.
+        for path in sorted(keep_failed, key=lambda p: p.stat().st_mtime):
+            if retained_bytes() <= UPPER_BUDGET:
+                break
+            if path.resolve() in protected_full:
+                continue
+            keep_failed.discard(path)
+        # Keep the newest PG dump and the pointer target; trim older dumps.
+        protected_pg = {pg_dumps[0]["path"]} if pg_dumps else set()
+        for p in pointers:
+            if p["label"] == "last_backup" and p["valid"] and p["resolved"]:
+                protected_pg.add(p["resolved"])
+        for row in sorted(pg_dumps, key=lambda r: r["mtime"]):
+            if retained_bytes() <= UPPER_BUDGET:
+                break
+            if row["path"] in protected_pg:
+                continue
+            keep_pg.discard(row["path"])
+        # Keep the current state stamp and the newest config generation.
+        protected_config = {row["path"] for row in config_files if row["stamp"] == state.get("stamp")}
+        newest_stamp = max((row["stamp"] for row in config_files), default="")
+        protected_config |= {row["path"] for row in config_files if row["stamp"] == newest_stamp}
+        for row in sorted(config_files, key=lambda r: r["stamp"]):
+            if retained_bytes() <= UPPER_BUDGET:
+                break
+            if row["path"] in protected_config:
+                continue
+            keep_config.discard(row["path"])
+        # Fulls: drop only non-protected verified copies beyond the hard floor.
+        for candidate in sorted(keep_full, key=lambda p: (by_path.get(p, {}).get("created_ts", 0), p.name)):
+            if retained_bytes() <= UPPER_BUDGET:
+                break
+            if candidate in protected_full:
+                continue
+            verified_in_keep = [p for p in keep_full if by_path.get(p, {}).get("verified")]
+            if by_path.get(candidate, {}).get("verified") and len(verified_in_keep) <= 2:
+                continue
+            keep_full.discard(candidate)
+        # Staging older than grace is next; protected/active staging stays.
+        for row in eligible_staging:
+            if retained_bytes() <= UPPER_BUDGET:
+                break
+            if row["path"] not in staging_delete:
+                staging_delete.add(row["path"])
+
+    image_info = {"available": False, "all": [], "protected": [], "delete": []}
+    docker_error = None
     if not args.no_docker:
         protected_tags = set()
         for key in ("current_tag", "previous_tag", "candidate_tag"):
             value = state.get(key, "").strip()
             if value:
                 protected_tags.add("rssnews/web:" + value)
-        image_info = image_inventory(protected_tags)
+        try:
+            image_info = image_inventory(protected_tags)
+        except DockerError as exc:
+            docker_error = str(exc)
+            errors.append(docker_error)
+            image_info = {"available": False, "all": [], "protected": [], "delete": [],
+                          "error": docker_error}
 
-    # Invalid/partial directories are handled by the failed-sample list; only
-    # valid, non-retained snapshots belong to the full-backup rotation list.
-    full_delete = [row for row in fulls if row["valid"] and Path(row["path"]).resolve() not in keep_full]
-    failed_names = {p.name for p in keep_failed}
-    failed_delete = [p for p in failed if p.name not in failed_names]
+    full_delete = []
+    if verified_floor_ok and not errors:
+        full_delete = [row["path"] for row in valid_fulls
+                       if Path(row["path"]).resolve() not in keep_full
+                       and str(Path(row["path"]).resolve()) not in {str(p) for p in keep_failed}]
+    failed_delete = [str(p) for p in failed if p not in keep_failed] if not errors else []
+    pg_delete = [row["path"] for row in pg_dumps if row["path"] not in keep_pg] if not errors else []
+    config_delete = [row for row in config_files if row["path"] not in keep_config] if not errors else []
+    staging_delete = staging_delete if not errors else set()
+    image_delete = image_info.get("delete", []) if not errors else []
 
-    delete = {
-        "full_backups": [row["path"] for row in full_delete],
-        "failed_backups": [str(p) for p in failed_delete],
-        "pg_dumps": [row["path"] for row in pg_dumps if row["path"] not in keep_pg],
-        "config_backups": [row["path"] for row in config_delete],
-        "staging": sorted(staging_delete),
-        "images": image_info.get("delete", []),
-    }
-    total_delete = (sum(size_of(Path(p)) for p in delete["full_backups"] + delete["failed_backups"])
-                    + sum(Path(p).stat().st_size for p in delete["pg_dumps"] + delete["config_backups"])
-                    + sum(Path(p).stat().st_size for p in delete["staging"]))
+    block_apply = bool(errors) or not verified_floor_ok
+    planned = []
+    for path_s in full_delete:
+        planned.append({"kind": "full_backup", "path": path_s, "reason": "unprotected and over retention"})
+    for path_s in failed_delete:
+        planned.append({"kind": "failed_backup", "path": path_s, "reason": "failed sample beyond retention"})
+    for path_s in pg_delete:
+        planned.append({"kind": "pg_dump", "path": path_s, "reason": "older than 7 days and unprotected"})
+    for row in config_delete:
+        planned.append({"kind": "config_backup", "path": row["path"], "reason": "outside newest 3 config generations"})
+    for path_s in sorted(staging_delete):
+        planned.append({"kind": "staging", "path": path_s, "reason": "dedicated staging root over 512 MiB"})
+    for tag in image_delete:
+        planned.append({"kind": "image", "tag": tag, "reason": "unreferenced rssnews/web image"})
+
+    total_delete = (sum(size_of(Path(p)) for p in full_delete + failed_delete)
+                    + sum(Path(p).stat().st_size for p in pg_delete)
+                    + sum(row["bytes"] for row in config_delete)
+                    + sum(Path(p).stat().st_size for p in staging_delete))
     report = {
         "schema": SCHEMA,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "mode": "apply" if args.apply else "dry-run",
         "roots": {"backup_dir": str(backup_dir), "state_dir": str(state_dir)},
         "disk": {"backup": disk_info(backup_dir), "state": disk_info(state_dir)},
-        "full_backups": {"total": len(fulls), "valid": len(valid_fulls), "keep": sorted(str(p) for p in keep_full),
-                          "delete": delete["full_backups"]},
-        "pg_dumps": {"total": len(pg_dumps), "keep": sorted(keep_pg), "delete": delete["pg_dumps"]},
+        "state": {"errors": errors, "deploy_state": state, "pointers": pointers},
+        "full_backups": {
+            "total": len(fulls), "valid": len(valid_fulls), "verified": len(verified_fulls),
+            "keep": sorted(str(p) for p in keep_full),
+            "delete": full_delete,
+            "verified_floor": {"required": 2, "found": len(verified_kept), "satisfied": verified_floor_ok},
+        },
+        "pg_dumps": {"total": len(pg_dumps), "keep": sorted(keep_pg), "delete": pg_delete},
         "config_backups": {"total": len(config_files), "keep_stamps": sorted(keep_stamps),
-                           "keep": len(keep_config), "delete": delete["config_backups"]},
+                           "keep": len(keep_config), "delete": [row["path"] for row in config_delete]},
         "failed_backups": {"total": len(failed), "keep": sorted(str(p) for p in keep_failed),
-                           "delete": delete["failed_backups"]},
-        "staging": {"total_bytes": sum(row["bytes"] for row in staging), "delete": delete["staging"]},
+                           "delete": failed_delete},
+        "staging": {"root": str(staging_root), "total_bytes": sum(row["bytes"] for row in staging),
+                    "delete": sorted(staging_delete)},
         "images": image_info,
-        "delete": delete,
+        "protected": {"full": sorted(str(p) for p in protected_full)},
+        "over_budget": {
+            "soft": SOFT_BUDGET, "upper": UPPER_BUDGET,
+            "retained_bytes": retained_bytes(),
+            "retained_full_bytes": full_bytes(keep_full),
+            "status": "OVER_BUDGET_PROTECTED" if over_budget else "OK",
+        },
+        "planned": planned,
+        "delete": {
+            "full_backups": full_delete, "failed_backups": failed_delete,
+            "pg_dumps": pg_delete, "config_backups": [row["path"] for row in config_delete],
+            "staging": sorted(staging_delete), "images": image_delete,
+        },
         "would_free_bytes": total_delete,
         "would_free_human": bytes_h(total_delete),
-        "protected": {"last_full": str(last_full) if last_full else None,
-                      "previous_full": str(previous_full) if previous_full else None,
-                      "last_backup": str(last_backup) if last_backup else None,
-                      "deploy_stamp": state.get("stamp", "")},
+        "apply_blocked": block_apply,
         "notes": [],
     }
-    if any(row["snapshot_metrics"] is False for row in fulls if row["valid"]):
-        report["notes"].append("some full backups use pre-R51 manifest (no snapshot-derived Redis metrics)")
+    if not verified_floor_ok:
+        report["notes"].append("verified floor not met; refusing to delete any full backup")
+    if over_budget:
+        report["notes"].append("retained verified snapshots exceed the 2 GiB upper budget; protected, not deleted")
+    if args.no_docker:
+        report["notes"].append("docker inventory skipped by --no-docker; no image deletion")
 
     if args.apply:
-        deleted = []
-        # Re-read pointers immediately before deletion.  If they changed, abort
-        # rather than delete a snapshot a concurrent deploy just protected.
-        now_last = read_pointer(state_dir / ".last-full-backup")
-        now_prev = read_pointer(state_dir / ".previous-full-backup")
-        if now_last != last_full or now_prev != previous_full:
-            print("protection pointers changed during maintenance; refusing apply", file=sys.stderr)
+        if block_apply:
+            print("refusing apply: %s" % ("; ".join(errors) if errors else "verified floor not met"),
+                  file=sys.stderr)
+            if args.json:
+                print(json.dumps(report, indent=2, sort_keys=True))
+            return 2
+        # Re-read all protection pointers in the same held lock before deleting.
+        now_state, now_error = read_state(state_dir)
+        now_pointers = [
+            pointer_info(state_dir / ".last-full-backup", "last_full", backup_dir),
+            pointer_info(state_dir / ".previous-full-backup", "previous_full", backup_dir),
+            pointer_info(state_dir / ".last-backup", "last_backup", backup_dir),
+        ]
+        if now_error or now_state.get("stamp") != state.get("stamp"):
+            print("deploy state changed during maintenance; refusing apply", file=sys.stderr)
             return 75
-        for path_s in delete["full_backups"] + delete["failed_backups"]:
+        for p in now_pointers:
+            if p["present"] != next((q["present"] for q in pointers if q["label"] == p["label"]), False):
+                print("protection pointer changed during maintenance; refusing apply", file=sys.stderr)
+                return 75
+            if p["present"] and p["resolved"] != next((q["resolved"] for q in pointers if q["label"] == p["label"]), None):
+                print("protection pointer target changed during maintenance; refusing apply", file=sys.stderr)
+                return 75
+        # Confirm the files we are about to delete are the same inode/dev we
+        # inspected, so a concurrent replacement cannot be swept away.
+        expected = {str(Path(p).resolve()): Path(p) for p in full_delete + failed_delete}
+        before_snapshot = {str(p.resolve()): snapshot_paths([p])[0] for p in expected.values()}
+        for path_s, path in expected.items():
+            current = snapshot_paths([path])[0]
+            if current.get("dev") != before_snapshot[path_s].get("dev") or current.get("ino") != before_snapshot[path_s].get("ino"):
+                print("planned full backup changed before apply; refusing", file=sys.stderr)
+                return 75
+
+        deleted = []
+        failed_actions = []
+        for path_s in full_delete + failed_delete:
             path = Path(path_s)
             if not under(path, backup_dir) or path.is_symlink():
+                failed_actions.append({"path": path_s, "error": "path escaped or became symlink"})
                 continue
             if path.resolve() in keep_full or path.resolve() in protected_full:
                 continue
             if path.exists():
                 before = size_of(path)
+                alloc = allocated_of(path)
                 shutil.rmtree(path)
-                deleted.append({"path": path_s, "bytes": before})
-        for path_s in delete["pg_dumps"]:
+                deleted.append({"kind": "full_backup", "path": path_s, "bytes": before, "allocated": alloc})
+        for path_s in pg_delete:
             path = Path(path_s)
             if not under(path, backup_dir) or path.is_symlink() or not path.is_file():
                 continue
             if str(path) in keep_pg:
                 continue
+            before = path.stat().st_size
+            alloc = path.stat().st_blocks * 512
             path.unlink()
-            deleted.append({"path": path_s, "bytes": 0})
-        for path_s in delete["config_backups"]:
-            path = Path(path_s)
+            deleted.append({"kind": "pg_dump", "path": path_s, "bytes": before, "allocated": alloc})
+        for row in config_delete:
+            path = Path(row["path"])
             if not under(path, state_dir) or path.is_symlink() or not path.is_file():
                 continue
+            before = row["bytes"]
             path.unlink()
-            deleted.append({"path": path_s, "bytes": 0})
-        for path_s in delete["staging"]:
+            deleted.append({"kind": "config_backup", "path": row["path"], "bytes": before, "allocated": 0})
+        for path_s in sorted(staging_delete):
             path = Path(path_s)
-            if not under(path, state_dir) or path.is_symlink() or not path.is_file():
+            if not under(path, staging_root) or path.is_symlink() or not path.is_file():
                 continue
+            before = path.stat().st_size
             path.unlink()
-            deleted.append({"path": path_s, "bytes": 0})
-        for tag in delete["images"]:
+            deleted.append({"kind": "staging", "path": path_s, "bytes": before, "allocated": 0})
+        for tag in image_delete:
             if not tag.startswith("rssnews/web:"):
                 continue
-            subprocess.run(["docker", "image", "rm", tag], stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, check=False)
-            deleted.append({"image": tag})
+            image_id = image_info.get("tag_to_id", {}).get(tag)
+            proc = subprocess.run(["docker", "image", "rm", tag], text=True, capture_output=True)
+            if proc.returncode != 0:
+                failed_actions.append({"kind": "image", "tag": tag, "error": (proc.stderr or proc.stdout).strip()[:300]})
+                continue
+            check = subprocess.run(["docker", "image", "inspect", tag], text=True, capture_output=True)
+            if check.returncode == 0:
+                failed_actions.append({"kind": "image", "tag": tag, "error": "tag still present after rm"})
+                continue
+            deleted.append({"kind": "image", "tag": tag, "image_id": image_id, "bytes": 0})
         report["deleted"] = deleted
+        report["failed"] = failed_actions
+        report["remaining"] = {
+            "full_backups": len(list(backup_dir.glob("full-*"))),
+            "pg_dumps": len(list(backup_dir.glob("newsblur-*.dump"))),
+            "config_backups": len([p for p in state_dir.iterdir() if p.is_file() and config_stamp(p.name)]),
+            "images": len(image_inventory(set()).get("all", [])) if not args.no_docker and not docker_error else None,
+        }
+        if failed_actions:
+            report["notes"].append("some planned deletions failed; see failed[]")
 
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
@@ -429,18 +775,21 @@ def main():
         print("disk: backup=%s%% free=%s | state=%s%% free=%s" % (
             report["disk"]["backup"]["used_pct"], bytes_h(report["disk"]["backup"]["free"]),
             report["disk"]["state"]["used_pct"], bytes_h(report["disk"]["state"]["free"])))
-        print("full backups: total=%s valid=%s keep=%s delete=%s" % (
-            len(fulls), len(valid_fulls), len(keep_full), len(delete["full_backups"])))
-        print("pg dumps: total=%s keep=%s delete=%s" % (
-            len(pg_dumps), len(keep_pg), len(delete["pg_dumps"])))
+        print("full backups: total=%s verified=%s keep=%s delete=%s floor=%s" % (
+            len(fulls), len(verified_fulls), len(keep_full), len(full_delete), verified_floor_ok))
+        print("pg dumps: total=%s keep=%s delete=%s" % (len(pg_dumps), len(keep_pg), len(pg_delete)))
         print("config copies: total=%s keep=%s delete=%s" % (
-            len(config_files), len(keep_config), len(delete["config_backups"])))
+            len(config_files), len(keep_config), len(config_delete)))
         print("failed samples: total=%s keep=%s delete=%s" % (
-            len(failed), len(keep_failed), len(delete["failed_backups"])))
-        print("images: all=%s delete=%s" % (len(image_info.get("all", [])), len(image_info.get("delete", []))))
+            len(failed), len(keep_failed), len(failed_delete)))
+        print("images: all=%s delete=%s" % (len(image_info.get("all", [])), len(image_delete)))
         print("would free: %s" % report["would_free_human"])
         if args.apply:
             print("deleted entries: %s" % len(report.get("deleted", [])))
+        if report["apply_blocked"]:
+            print("apply blocked: %s" % ("; ".join(errors) if errors else "verified floor not met"))
+    if args.apply and report.get("failed"):
+        return 1
     return 0
 
 

@@ -262,6 +262,25 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
         return gettext('Wait for the next refresh');
     },
 
+    recovery_line: function (row) {
+        if (row.status === 'unknown') {
+            return gettext('No fetch has been observed yet. The first scheduled check will establish a baseline.');
+        }
+        if (row.next_action === 'route_settings') {
+            return gettext('Fetching is blocked by the saved network route. Check the route in feed settings.');
+        }
+        if (row.next_action === 'retry') {
+            return gettext('The last fetch failed. Retry after the cooldown; if it keeps failing, check the source address or route.');
+        }
+        if (row.status === 'quiet') {
+            return gettext('The source is reachable but has not produced a new story recently. Wait for the next scheduled check.');
+        }
+        if (row.status === 'error') {
+            return gettext('The last check failed. Open the details to see whether the address, route, or parser needs attention.');
+        }
+        return gettext('The last fetch and parse succeeded. No action is needed.');
+    },
+
     attempt_source_label: function (code) {
         if (code === 'forced') return gettext('forced');
         if (code === 'scheduled') return gettext('scheduled');
@@ -536,6 +555,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 : gettext('Last content ingest: not observed');
             var outcome_line = ingest_at + ' · ' + gettext('Next: ') + self.next_action_label(row.next_action);
             $row.append($('<div class="NB-feed-health-outcome">').text(outcome_line));
+            $row.append($('<div class="NB-feed-health-recovery">').text(self.recovery_line(row)));
 
             var $test_row = $('<div class="NB-feed-health-probe-row">');
             $test_row.append($('<button type="button" class="NB-feed-health-refresh">')
@@ -637,7 +657,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 }
                 $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-line">').text(parser_line));
 
-                var meta_line = gettext('Parser check: ') + (parser.checked_at || gettext('not sampled'));
+                var meta_line = gettext('Parser check: ') + (parser.checked_at ? self.format_time(parser.checked_at) : gettext('not sampled'));
                 if (parser.age_seconds !== null && parser.age_seconds !== undefined) {
                     meta_line += ' · ' + Math.max(0, Math.round(parser.age_seconds / 60)) + ' ' + gettext('min ago');
                 }
@@ -693,7 +713,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 $details.append(
                     $('<p class="NB-feed-health-detail-line">').text(
                         gettext('Latest story sample: ') + (sample.story_title || '') +
-                        (sample.story_date ? ' · ' + sample.story_date : '')),
+                        (sample.story_date ? ' · ' + self.format_time(sample.story_date) : '')),
                     $('<p class="NB-feed-health-detail-line">').text(gettext('Stored content: ') + source),
                     $('<p class="NB-feed-health-detail-line">').text(cached_line),
                     $('<p class="NB-feed-health-detail-line NB-feed-health-fulltext-line">').text(

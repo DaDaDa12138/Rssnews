@@ -11927,3 +11927,33 @@ msgstr "已保存副本过大"
 
 msgid "Cached full text: invalid; %(reason)s"
 msgstr "已保存全文无效：%(reason)s"
+
+msgid "No fetch has been observed yet. The first scheduled check will establish a baseline."
+msgstr "尚未观测到抓取。首次定期检查后会建立基线。"
+
+msgid "Fetching is blocked by the saved network route. Check the route in feed settings."
+msgstr "已保存的网络路由阻止了抓取。请在订阅源设置中检查路由。"
+
+msgid "The last fetch failed. Retry after the cooldown; if it keeps failing, check the source address or route."
+msgstr "上次抓取失败。冷却结束后可重试；若持续失败，请检查源地址或路由。"
+
+msgid "The source is reachable but has not produced a new story recently. Wait for the next scheduled check."
+msgstr "源可访问，但最近没有新文章。请等待下一次定期检查。"
+
+msgid "The last check failed. Open the details to see whether the address, route, or parser needs attention."
+msgstr "上次检查失败。打开详情查看是地址、路由还是解析器需要处理。"
+
+msgid "The last fetch and parse succeeded. No action is needed."
+msgstr "上次抓取和解析成功，无需处理。"
+
+msgid "Access limited or permanent %(n)s"
+msgstr "访问受限或永久 %(n)s 篇"
+
+msgid "Queued %(n)s"
+msgstr "排队 %(n)s 篇"
+
+msgid "Running %(n)s"
+msgstr "处理中 %(n)s 篇"
+
+msgid "Unclear outcome %(n)s"
+msgstr "结果未明 %(n)s 篇"

@@ -140,6 +140,16 @@ redis_metrics_json="$(python3 "$redis_metrics_helper" --rdb "$OUT/redis.rdb")" |
 }
 printf '%s' "$redis_metrics_json" > "$OUT/redis-dbs.json"
 printf '%s' "$redis_metrics_json" | python3 -c '
+import json, sys, time
+data = json.load(sys.stdin)
+out = {"schema": "newsblur.redis_ttl.v1",
+       "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+       "records": data.get("ttl_records", [])}
+with open(sys.argv[1], "w") as handle:
+    json.dump(out, handle, sort_keys=True, separators=(",", ":"))
+    handle.write("\n")
+' "$OUT/redis-ttl.json"
+printf '%s' "$redis_metrics_json" | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
 with open(sys.argv[1], "w") as handle:
@@ -154,6 +164,8 @@ redis_durable_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import j
 redis_rs_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_digest"])')"
 redis_rs_card_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_card_digest"])')"
 redis_rs_non_set="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_non_set"])')"
+redis_rs_members_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rs_members_digest"])')"
+redis_ttl_digest="$(printf '%s' "$redis_metrics_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["ttl_digest"])')"
 # Content digests must describe the dump, not the live database: feed updates
 # can add or replace stories while pg_dump and this script are running. Restore
 # the dump into a scratch database and compute the digests there so the backup
@@ -195,11 +207,11 @@ trap - EXIT
 
 cat > "$OUT/manifest.json" <<EOF
 {
-  "manifest_version": 3,
+  "manifest_version": 4,
   "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "source": {"hostname": "$(hostname)", "database": "$PGDATABASE", "runtime_commit": "$runtime_commit", "script": "deploy/ops/backup-all.sh"},
+  "source": {"database": "$PGDATABASE", "runtime_commit": "$runtime_commit", "script": "deploy/ops/backup-all.sh"},
   "postgres": {"database": "$PGDATABASE", "tables": $pg_tables, "counts": $counts_json},
-  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "keys_with_ttl": $redis_ttl, "durable_keys": $redis_durable, "durable_digest": "$redis_durable_digest", "rs_digest": "$redis_rs_digest", "rs_card_digest": "$redis_rs_card_digest", "rs_non_set": $redis_rs_non_set, "snapshot": "redis.rdb", "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
+  "redis": {"keys_total": $redis_size, "rs_keys": $redis_keys, "keys_with_ttl": $redis_ttl, "durable_keys": $redis_durable, "durable_digest": "$redis_durable_digest", "rs_digest": "$redis_rs_digest", "rs_card_digest": "$redis_rs_card_digest", "rs_members_digest": "$redis_rs_members_digest", "rs_non_set": $redis_rs_non_set, "ttl_digest": "$redis_ttl_digest", "ttl_file": "redis-ttl.json", "snapshot": "redis.rdb", "databases": "redis-dbs.txt", "dbs": $redis_dbs_json},
   "media": {"path": "$MEDIA_PATH", "entries": $media_files, "files": $media_regular_files, "symlinks": $media_symlinks, "bytes": $media_bytes, "members": "media-members.json"},
   "content": {
     "starred_digest": "$starred_digest",
@@ -215,7 +227,7 @@ cat > "$OUT/manifest.json" <<EOF
 }
 EOF
 
-(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt redis-dbs.json media-members.json > SHA256SUMS)
+(cd "$OUT" && sha256sum postgres.dump redis.rdb media.tar.gz manifest.json redis-dbs.txt redis-dbs.json redis-ttl.json media-members.json > SHA256SUMS)
 chmod 600 "$OUT"/*
 
 echo "[backup] postgres tables=$pg_tables redis keys_total=$redis_size rs_keys=$redis_keys media entries=$media_files files=$media_regular_files symlinks=$media_symlinks bytes=$media_bytes"

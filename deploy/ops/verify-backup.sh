@@ -20,6 +20,7 @@ DUMP="${1:-}"
 REDIS_DUMP="${REDIS_DUMP:-}"
 MEDIA_TAR="${MEDIA_TAR:-}"
 MANIFEST="${MANIFEST:-}"
+MARKER="${MARKER:-}"
 if [ -z "$DUMP" ]; then
     DUMP="$(ls -1t "$BACKUP_DIR"/newsblur-*.dump 2>/dev/null | head -1 || true)"
 fi
@@ -31,6 +32,9 @@ if [ -n "$MANIFEST" ]; then
     manifest_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("manifest_version", ""))' "$MANIFEST" 2>/dev/null || true)"
     if [ -z "$manifest_version" ] || [ "$manifest_version" -lt 2 ] 2>/dev/null; then
         echo "[verify] manifest version=${manifest_version:-missing} PARTIAL (legacy manifest; strict v2 required)"
+        partial=1
+    elif [ "$manifest_version" -lt 4 ] 2>/dev/null; then
+        echo "[verify] manifest version=${manifest_version} PARTIAL (strict v4 required)"
         partial=1
     fi
 else
@@ -260,20 +264,39 @@ PY
     fi
     if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
         manifest_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("manifest_version", 0))' "$MANIFEST" 2>/dev/null || echo 0)"
-        if [ "${manifest_version:-0}" -ge 3 ] 2>/dev/null; then
-            set +e
-            python3 - "$REDIS_TMP/restored-metrics.json" "$MANIFEST" <<'PY'
+        if [ "${manifest_version:-0}" -ge 4 ] 2>/dev/null; then
+            redis_ttl_file="$(python3 - "$MANIFEST" "$backup_root" <<'PY'
 import json, sys
+from pathlib import Path
+manifest = json.load(open(sys.argv[1]))
+redis = manifest.get("redis", {})
+name = redis.get("ttl_file", "")
+if name != "redis-ttl.json":
+    print("")
+    raise SystemExit(0)
+print(str(Path(sys.argv[2]) / name))
+PY
+)"
+            if [ -z "$redis_ttl_file" ] || [ ! -f "$redis_ttl_file" ]; then
+                echo "[verify] FAIL: v4 manifest requires redis-ttl.json" >&2
+                exit 1
+            fi
+            set +e
+            python3 - "$REDIS_TMP/restored-metrics.json" "$MANIFEST" "$redis_ttl_file" <<'PY'
+import json, sys, time
 actual = json.load(open(sys.argv[1]))
-redis = json.load(open(sys.argv[2])).get("redis", {})
+manifest = json.load(open(sys.argv[2]))
+redis = manifest.get("redis", {})
 required = ("keys_total", "rs_keys", "keys_with_ttl", "durable_keys",
-            "durable_digest", "rs_digest", "rs_card_digest", "rs_non_set")
+            "durable_digest", "rs_digest", "rs_card_digest", "rs_members_digest",
+            "rs_non_set", "ttl_digest", "ttl_file")
 missing = [key for key in required if key not in redis]
 if missing:
     print("[verify] redis manifest missing snapshot fields: %s" % ",".join(missing))
     raise SystemExit(2)
 failed = 0
-for key in ("durable_keys", "durable_digest", "rs_keys", "rs_digest", "rs_card_digest", "rs_non_set"):
+for key in ("durable_keys", "durable_digest", "rs_keys", "rs_digest",
+            "rs_card_digest", "rs_members_digest", "rs_non_set"):
     if actual.get(key) != redis.get(key):
         print("[verify] FAIL: Redis %s restored=%r manifest=%r" % (key, actual.get(key), redis.get(key)))
         failed = 1
@@ -283,11 +306,35 @@ if actual["keys_with_ttl"] > redis["keys_with_ttl"]:
 if actual["keys_total"] > redis["keys_total"]:
     print("[verify] FAIL: Redis keys_total %s > manifest %s" % (actual["keys_total"], redis["keys_total"]))
     failed = 1
+expected_doc = json.load(open(sys.argv[3]))
+if expected_doc.get("schema") != "newsblur.redis_ttl.v1":
+    print("[verify] FAIL: redis-ttl.json schema is not newsblur.redis_ttl.v1")
+    failed = 1
+expected = {(row["db"], row["key"]): row["expire_at_ms"] for row in expected_doc.get("records", [])}
+actual_records = {(row["db"], row["key"]): row["expire_at_ms"] for row in actual.get("ttl_records", [])}
+now_ms = int(time.time() * 1000)
+for key, expire_at in expected.items():
+    if key in actual_records:
+        if abs(actual_records[key] - expire_at) > 1000:
+            print("[verify] FAIL: TTL deadline changed for %r: restored=%s manifest=%s" % (key, actual_records[key], expire_at))
+            failed = 1
+    elif expire_at > now_ms + 5000:
+        print("[verify] FAIL: unexpired TTL key missing from restore: %r deadline=%s" % (key, expire_at))
+        failed = 1
+for key in actual_records:
+    if key not in expected:
+        print("[verify] FAIL: restored TTL key not present in manifest: %r" % (key,))
+        failed = 1
+live_expected = sum(1 for expire_at in expected.values() if expire_at > now_ms)
+if abs(actual["keys_with_ttl"] - live_expected) > 5:
+    print("[verify] FAIL: restored TTL keys %s != expected live %s (tolerance 5)" % (actual["keys_with_ttl"], live_expected))
+    failed = 1
 expired = redis["keys_with_ttl"] - actual["keys_with_ttl"]
 if failed:
     raise SystemExit(1)
-print("[verify] redis snapshot metrics OK: durable=%s exact, rs=%s exact, ttl_expired=%s legal" % (
-    actual["durable_keys"], actual["rs_keys"], expired))
+print("[verify] redis snapshot metrics OK: durable=%s exact, rs=%s exact members=%s, ttl=%s (expired=%s legal)" % (
+    actual["durable_keys"], actual["rs_keys"], actual["rs_members_digest"][:12],
+    actual["keys_with_ttl"], expired))
 PY
             rc=$?
             set -e
@@ -296,8 +343,9 @@ PY
             elif [ "$rc" != "0" ]; then
                 exit 1
             fi
-        else
-            echo "[verify] redis manifest v2 (legacy snapshot semantics; exact durable metrics unavailable)"
+        elif [ "${manifest_version:-0}" -ge 3 ] 2>/dev/null; then
+            echo "[verify] redis manifest v3 (legacy snapshot semantics; strict v4 required)"
+            partial=1
         fi
     fi
     if [ -z "$expected_rs" ] || [ -z "$expected_size" ]; then
@@ -467,5 +515,10 @@ echo "[verify] gates: postgres=$postgres_gate redis=$redis_gate media=$media_gat
 if [ "$partial" = "1" ]; then
     echo "[verify] PARTIAL: strict manifest verification incomplete" >&2
     exit 2
+fi
+if [ -n "$MANIFEST" ] && [ -f "$MANIFEST" ]; then
+    marker_path="${MARKER:-$backup_root/.verified}"
+    python3 "$(dirname "$0")/backup_verified.py" write "$backup_root" "$marker_path" \
+        || { echo "[verify] FAIL: could not write hash-bound verified marker" >&2; exit 1; }
 fi
 echo "[verify] PASS: $DUMP restored cleanly into $SCRATCH"

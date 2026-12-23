@@ -2,9 +2,14 @@
 """Derive Redis backup metrics from the frozen RDB, not from live Redis.
 
 The backup and verification paths both need the same numbers.  A scratch Redis
-loads the RDB and this helper reports key counts, durable/TTL split and a stable
-digest of the read-state sets.  That makes a manifest describe the snapshot
-instead of whatever happened in the live server while the snapshot was written.
+loads the RDB and this helper reports key counts, durable/TTL split, the exact
+members of read-state sets, and absolute TTL deadlines.  That makes a manifest
+describe the snapshot instead of whatever happened in the live server while the
+snapshot was written.
+
+R52 adds two things R51 could not prove: read-state sets are compared by their
+real members (not just cardinality), and TTL keys are compared by deadline so a
+legitimately expired key is distinguishable from arbitrary data loss.
 """
 from __future__ import annotations
 
@@ -67,24 +72,44 @@ def batch(container, db, command, keys, kind=int):
     return values
 
 
+def smembers(container, db, key):
+    raw = redis_cli(container, db, "SMEMBERS", key)
+    return [line for line in raw.decode("utf-8", "surrogateescape").splitlines() if line]
+
+
 def metrics(container):
     dbs = []
     all_durable = []
     all_rs = []
     rs_cards = []
+    rs_members = []
+    ttl_records = []
     total = ttl_total = durable_total = rs_total = 0
     for db in DBS:
         keys = scan(container, db)
         keys_b = [k.encode("utf-8", "surrogateescape") for k in keys]
-        ttls = batch(container, db, "TTL", keys_b)
-        durable = [k for k, ttl in zip(keys, ttls) if ttl == -1]
-        volatile = [k for k, ttl in zip(keys, ttls) if ttl >= 0]
+        expiries = batch(container, db, "PEXPIRETIME", keys_b)
+        present = []
+        for key, expire_at in zip(keys, expiries):
+            if expire_at == -2:
+                # The key expired between SCAN and PEXPIRETIME; it is not in
+                # the measured snapshot and must not become a false durable key.
+                continue
+            present.append((key, expire_at))
+        keys = [k for k, _ in present]
+        durable = [k for k, expire_at in present if expire_at == -1]
+        volatile = [(k, expire_at) for k, expire_at in present if expire_at >= 0]
         rs_keys = [k for k in keys if k.startswith("RS:")]
         rs_types_db = batch(container, db, "TYPE", [k.encode("utf-8", "surrogateescape") for k in rs_keys], kind=str)
         rs_set_keys = [k for k, typ in zip(rs_keys, rs_types_db) if typ == "set"]
         rs_cards_db = batch(container, db, "SCARD", [k.encode("utf-8", "surrogateescape") for k in rs_set_keys])
         rs_cards_by_key = dict(zip(rs_set_keys, rs_cards_db))
         rs_non_set = len(rs_keys) - len(rs_set_keys)
+        for key in rs_set_keys:
+            for member in smembers(container, db, key):
+                rs_members.append((db, key, member))
+        for key, expire_at in volatile:
+            ttl_records.append({"db": db, "key": key, "expire_at_ms": expire_at})
         row = {
             "db": db,
             "keys": len(keys),
@@ -110,8 +135,15 @@ def metrics(container):
     rs_card_digest = hashlib.sha256(
         "\n".join("%d\0%s\0%s\0%d" % (db, k, typ, card) for db, k, card, typ in sorted(rs_cards)).encode("utf-8", "surrogateescape")
     ).hexdigest()
+    rs_members_digest = hashlib.sha256(
+        "\n".join("%d\0%s\0%s" % (db, key, member) for db, key, member in sorted(rs_members)).encode("utf-8", "surrogateescape")
+    ).hexdigest()
+    ttl_records.sort(key=lambda row: (row["db"], row["key"]))
+    ttl_digest = hashlib.sha256(
+        "\n".join("%d\0%s\0%d" % (row["db"], row["key"], row["expire_at_ms"]) for row in ttl_records).encode("utf-8", "surrogateescape")
+    ).hexdigest()
     return {
-        "schema": "newsblur.redis_snapshot.v1",
+        "schema": "newsblur.redis_snapshot.v2",
         "keys_total": total,
         "rs_keys": rs_total,
         "keys_with_ttl": ttl_total,
@@ -119,7 +151,10 @@ def metrics(container):
         "durable_digest": durable_digest,
         "rs_digest": rs_digest,
         "rs_card_digest": rs_card_digest,
+        "rs_members_digest": rs_members_digest,
         "rs_non_set": sum(row["rs_non_set"] for row in dbs),
+        "ttl_digest": ttl_digest,
+        "ttl_records": ttl_records,
         "dbs": dbs,
     }
 

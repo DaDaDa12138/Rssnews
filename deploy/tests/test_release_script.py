@@ -211,6 +211,7 @@ class ReleaseScriptTest(unittest.TestCase):
             # capacity gate is exercised separately against temporary mounts.
             "MIN_FREE_BYTES": "0",
             "EXTRA_PEAK_BYTES": "0",
+            "DEFAULT_FULL_ESTIMATE_BYTES": "0",
             "MAX_USE_PCT": "100",
             "MAX_INODE_PCT": "100",
         }

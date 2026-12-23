@@ -13,6 +13,9 @@ ROLLBACK_REASON="${9:-}"
 [ "$ROLLBACK_REASON" = "-" ] && ROLLBACK_REASON=""
 REMOTE_DIR="${10:-/srv/newsblur}"
 BACKUP_MODE="${11:-full}"
+CANDIDATE_IMAGE_BYTES="${12:-0}"
+case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
+export CANDIDATE_IMAGE_BYTES
 cd "$REMOTE_DIR"
 
 STATE_FILE='.deploy-state'
@@ -121,8 +124,13 @@ backup_full() {
         fail "full backup did not restore cleanly into the isolated check"
         return 1
     fi
-    printf 'verified_at=%s\nbackup=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$target" > "$partial/.verified"
+    # verify-backup.sh wrote a hash-bound .verified marker only after the
+    # isolated PG/Redis/media restore passed; do not replace it with a
+    # timestamp-only marker.
+    python3 "$REMOTE_DIR/backup_verified.py" check "$partial" "$partial/.verified" \
+        || { fail "verified marker is not hash-bound"; return 1; }
     mv "$partial" "$target"
+    sync -f "$BACKUP_DIR" 2>/dev/null || sync
     local previous=""
     if [ -f .last-full-backup ]; then previous="$(cat .last-full-backup)"; fi
     if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
@@ -417,6 +425,10 @@ do_deploy() {
 
     say "deploying $IMAGE"
     docker image inspect "$IMAGE" > /dev/null || { fail "image $IMAGE is missing on the host"; exit 1; }
+    if [ "$CANDIDATE_IMAGE_BYTES" = "0" ]; then
+        CANDIDATE_IMAGE_BYTES="$(docker image inspect -f '{{.Size}}' "$IMAGE" 2>/dev/null || echo 0)"
+        case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
+    fi
     [ -f .env ] || { fail ".env is missing"; exit 1; }
     docker inspect -f '{{.State.Running}}' newsblur_db_postgres 2>/dev/null | grep -q true \
         || { fail "newsblur_db_postgres is not running"; exit 1; }
@@ -579,6 +591,10 @@ do_rollback() {
     [ -n "$TARGET" ] || { fail "no rollback target: pass a tag or set .previous-good-tag"; exit 1; }
     [ "$TARGET" != "$CURRENT" ] || { fail "already running $TARGET"; exit 1; }
     docker image inspect "$IMAGE_REPO:$TARGET" > /dev/null || { fail "image $IMAGE_REPO:$TARGET is missing"; exit 1; }
+    if [ "$CANDIDATE_IMAGE_BYTES" = "0" ]; then
+        CANDIDATE_IMAGE_BYTES="$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$TARGET" 2>/dev/null || echo 0)"
+        case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
+    fi
 
     if ! rollback_is_compatible "$TARGET" manual; then
         exit 1

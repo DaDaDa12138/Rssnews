@@ -190,6 +190,29 @@ class MutationReadbackR49Tests(TestCase):
         self.assertNotEqual(mismatch['expected_digest'], mismatch['actual_digest'])
         self.assertFalse(mismatch['items'][0]['match'])
 
+    def test_empty_story_content_readback_matches_projection(self):
+        from apps.rss_feeds import story_projection
+        from utils.feed_fetcher import ProcessFeed
+        empty = MStory.objects.create(
+            story_hash='%s:%06d' % (self.feed.pk, 3), story_guid='r49-readback-empty',
+            story_feed_id=self.feed.pk, story_title='R49 empty body story',
+            story_content='', story_date=timezone.now(),
+        )
+        self.assertFalse(empty.story_content_z)
+        process = ProcessFeed(self.feed.pk, {}, {})
+        process.refresh_feed()
+        projection = story_projection.entry_from_story(empty)
+        result = process._readback_story_hashes(
+            [empty.story_hash],
+            {'new_story_hashes': [empty.story_hash],
+             'mutation_projections': [projection]},
+        )
+        self.assertEqual(result['expected'], 1)
+        self.assertEqual(result['actual'], 1)
+        self.assertEqual(result['type_error'], 0)
+        self.assertEqual(result['mismatch'], [])
+        self.assertEqual(result['expected_digest'], result['actual_digest'])
+
 
 class R49ReadbackTruthTests(TestCase):
     """R49: a readback is ok only when expected, actual and found all agree."""

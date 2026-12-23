@@ -1234,15 +1234,21 @@ class ProcessFeed:
                     "match": False,
                 })
                 continue
-            body = fulltext_cache.decode_text(row[5])
+            raw_body = row[5]
+            raw_latest = row[8]
+            body = "" if raw_body is None else fulltext_cache.decode_text(raw_body)
             if body is None:
                 type_error += 1
                 actual_payload, actual_digest = None, ""
             else:
-                latest_body = fulltext_cache.decode_text(row[8]) or ""
-                actual_payload, actual_digest = story_projection.projection(
-                    row[0], row[1], row[2], row[3], row[4], body, row[6], row[7], latest_body
-                )
+                latest_body = "" if raw_latest is None else fulltext_cache.decode_text(raw_latest)
+                if latest_body is None:
+                    type_error += 1
+                    actual_payload, actual_digest = None, ""
+                else:
+                    actual_payload, actual_digest = story_projection.projection(
+                        row[0], row[1], row[2], row[3], row[4], body, row[6], row[7], latest_body
+                    )
             if actual_digest:
                 actual_digests.append(actual_digest)
             match = bool(expected_digest and actual_digest and expected_digest == actual_digest)

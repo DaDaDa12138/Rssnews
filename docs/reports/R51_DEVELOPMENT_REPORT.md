@@ -23,7 +23,7 @@ R51 完成了四组工作：生产存储盘点与有界清理、Redis 快照一�
 - 存储/备份：`deploy/ops/redis-rdb-metrics.py`、`deploy/ops/backup-all.sh`、`deploy/ops/verify-backup.sh`、`deploy/ops/capacity-gate.sh`、`deploy/ops/storage-maintenance.py`、`deploy/ops/newsblur-backup.sh`、`deploy/remote-release.sh`、`deploy/release.sh`。
 - 产品：`apps/reader/views/health.py`、`media/js/newsblur/reader/reader_feed_health.js`、`media/js/newsblur/reader/reader_fulltext_jobs.js`、`media/css/reader/modern.css`、翻译 `locale/zh_Hans/LC_MESSAGES/djangojs.po`/`.mo`。
 - 测试：`deploy/tests/test_storage_lifecycle.py`、`deploy/tests/test_release_script.py`、`apps/rss_feeds/tests_r50.py`、`apps/reader/tests_feed_health.py`、`tests/browser/r51_behavior.mjs`。
-- 提交：`507bfdf`（存储/健康/容量门禁）、`e5e14b0`（解析器检查标签兼容）、`f19c56f`（最近尝试标签兼容）。均推送 `main` 与 `r27-reader`；本文档和证据提交另记。
+- 提交：`507bfdf`（存储/健康/容量门禁）、`e5e14b0`（解析器检查标签兼容）、`f19c56f`（最近尝试标签兼容）。均推送 `main` 与 `r27-reader`；文档提交 `2dd5012ab1fa94842efae88d863b339e0a0db04f`，证据 ZIP/清单为该提交后的元数据提交。
 
 ## 4. 实际用户可见前后
 

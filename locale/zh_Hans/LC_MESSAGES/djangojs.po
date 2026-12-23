@@ -11855,3 +11855,69 @@ msgstr "RSS 内容 · 未找到更适合阅读的全文"
 
 msgid "RSS content · full text unavailable: %(reason)s"
 msgstr "RSS 内容 · 没有可用全文：%(reason)s"
+
+msgid "Cached full text: saved; %(verification)s; quality score %(score)s, %(paragraphs)s paragraphs, %(chars)s characters."
+msgstr "已保存全文：%(verification)s；质量分 %(score)s，%(paragraphs)s 段，%(chars)s 字符。"
+
+msgid "verified"
+msgstr "已验证"
+
+msgid "fingerprint recorded, not re-read in this panel"
+msgstr "已记录指纹，本面板未重新读取"
+
+msgid "legacy copy, verification pending"
+msgstr "旧版副本，待验证"
+
+msgid "invalid; will be re-fetched"
+msgstr "无效，将重新抓取"
+
+msgid "not verified"
+msgstr "未验证"
+
+msgid "the saved copy failed its fingerprint check"
+msgstr "已保存副本未通过指纹校验"
+
+msgid "the saved copy could not be decompressed"
+msgstr "已保存副本无法解压"
+
+msgid "the saved copy is empty"
+msgstr "已保存副本为空"
+
+msgid "the saved copy does not match its recorded fingerprint"
+msgstr "已保存副本与记录的指纹不一致"
+
+msgid "the saved copy is too large to read safely"
+msgstr "已保存副本过大，无法安全读取"
+
+msgid "the publisher refused the request (permanent HTTP error)"
+msgstr "发布方拒绝了请求（永久性 HTTP 错误）"
+
+msgid "RSS body already as good %(n)s"
+msgstr "RSS 正文已足够好 %(n)s"
+
+msgid "Retryable %(n)s"
+msgstr "可重试 %(n)s"
+
+msgid "RSS body kept"
+msgstr "保留 RSS 正文"
+
+msgid "Publisher refused the request"
+msgstr "发布方拒绝了请求"
+
+msgid "Saved copy is invalid"
+msgstr "已保存副本无效"
+
+msgid "Saved copy could not be read"
+msgstr "无法读取已保存副本"
+
+msgid "Saved copy is empty"
+msgstr "已保存副本为空"
+
+msgid "Saved copy does not match its fingerprint"
+msgstr "已保存副本与指纹不一致"
+
+msgid "Saved copy is too large"
+msgstr "已保存副本过大"
+
+msgid "Cached full text: invalid; %(reason)s"
+msgstr "已保存全文无效：%(reason)s"

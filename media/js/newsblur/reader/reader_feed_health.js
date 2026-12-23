@@ -671,13 +671,28 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     : (sample.content_source === 'rss' ? gettext('RSS body') : gettext('no stored body'));
                 var cached = sample.cached_fulltext || {};
                 var quality = cached.quality || {};
+                var verification = cached.verification || '';
+                var verification_label = verification === 'verified'
+                    ? gettext('verified')
+                    : (verification === 'metadata_only'
+                        ? gettext('fingerprint recorded, not re-read in this panel')
+                        : (verification === 'unverified_legacy'
+                            ? gettext('legacy copy, verification pending')
+                            : (verification === 'invalid'
+                                ? gettext('invalid; will be re-fetched')
+                                : gettext('not verified'))));
                 var cached_line = cached.available
-                    ? interpolate(gettext('Cached full text: saved; quality score %(score)s, %(paragraphs)s paragraphs, %(chars)s characters.'), {
+                    ? interpolate(gettext('Cached full text: saved; %(verification)s; quality score %(score)s, %(paragraphs)s paragraphs, %(chars)s characters.'), {
+                        verification: verification_label,
                         score: (quality.score !== null && quality.score !== undefined) ? quality.score : '—',
                         paragraphs: (quality.paragraphs !== null && quality.paragraphs !== undefined) ? quality.paragraphs : '—',
                         chars: (quality.chars !== null && quality.chars !== undefined) ? quality.chars : '—'
                     }, true)
-                    : gettext('Cached full text: none stored yet.');
+                    : (verification === 'invalid'
+                        ? interpolate(gettext('Cached full text: invalid; %(reason)s'), {
+                            reason: self.fulltext_reason_label(cached.reason)
+                        }, true)
+                        : gettext('Cached full text: none stored yet.'));
                 $details.append(
                     $('<p class="NB-feed-health-detail-line">').text(
                         gettext('Latest story sample: ') + (sample.story_title || '') +
@@ -751,7 +766,13 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             rss_better: gettext('the RSS body is better than the extracted copy'),
             empty_rss: gettext('the RSS body was empty'),
             newsletter: gettext('newsletter full text'),
-            refresh_better: gettext('the new copy is better')
+            refresh_better: gettext('the new copy is better'),
+            cache_invalid: gettext('the saved copy failed its fingerprint check'),
+            cache_unreadable: gettext('the saved copy could not be decompressed'),
+            cache_empty: gettext('the saved copy is empty'),
+            cache_digest_mismatch: gettext('the saved copy does not match its recorded fingerprint'),
+            cache_too_large: gettext('the saved copy is too large to read safely'),
+            http_permanent: gettext('the publisher refused the request (permanent HTTP error)')
         };
         return labels[reason] || reason || '';
     },

@@ -690,6 +690,7 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
                     "cache_revision": cache_state["cache_revision"],
                     "content_sha256": cache_state["content_sha256"],
                     "cache_valid": cache_state["valid"],
+                    "cache_verification": cache_state["verification"],
                     "cache_chars": cache_state["chars"],
                 }
                 if text_z:

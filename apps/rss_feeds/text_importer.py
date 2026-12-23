@@ -171,6 +171,25 @@ def is_blocked_response(response):
     return bool(title) and is_bot_challenge_title(title.group(1))
 
 
+def http_failure_reason(response):
+    """Classify an article-page HTTP response without guessing from status alone.
+
+    429/5xx (and 408/425) are transient; a 4xx refusal is permanent for this
+    route. A 200 bot-challenge page is still a block. ``None`` means the
+    response is a normal page.
+    """
+    if response is None:
+        return "http_error"
+    status = getattr(response, "status_code", 0) or 0
+    if status in (408, 425, 429, 503) or status >= 500:
+        return "http_error"
+    if is_blocked_response(response):
+        return "blocked"
+    if status >= 400:
+        return "http_permanent"
+    return None
+
+
 class TextImporter:
     def __init__(self, story=None, feed=None, story_url=None, request=None, debug=False):
         self.story = story
@@ -342,8 +361,11 @@ class TextImporter:
             logging.user(self.request, "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: too many redirects")
             return
 
-        if resp is None or is_blocked_response(resp) or resp.status_code >= 400:
-            self._fetch_error = "blocked" if resp is not None and is_blocked_response(resp) else "http_error"
+        failure = http_failure_reason(resp)
+        if failure:
+            # Rate limits and temporary server failures are retryable; the
+            # browser must not treat them like a permanent 404.
+            self._fetch_error = failure
             return
 
         if is_google_consent_url(getattr(resp, "url", None)):
@@ -418,6 +440,10 @@ class TextImporter:
         if resp is None:
             return
 
+        failure = http_failure_reason(resp)
+        if failure == "http_error":
+            self._fetch_error = "http_error"
+            return
         if is_blocked_response(resp):
             self._fetch_error = "blocked"
             # Forum #13832: TMZ's CDN answers every article-page request from NewsBlur's
@@ -431,7 +457,8 @@ class TextImporter:
             return
         elif resp.status_code >= 400:
             # Any other error page has nothing to extract, which is what the falsy response
-            # used to mean here.
+            # used to mean here. 4xx is a policy/address refusal, not a transient retry.
+            self._fetch_error = "http_permanent"
             return
 
         if is_google_consent_url(getattr(resp, "url", None)):

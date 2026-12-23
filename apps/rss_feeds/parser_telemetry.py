@@ -774,8 +774,16 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
         digest = str(readback.get("content_sha256") or "").strip()
         expected_digest = str(readback.get("expected_digest") or "").strip()
         actual_digest = str(readback.get("actual_digest") or digest).strip()
+        mode = str(readback.get("mode") or "mutations")
         if expected <= 0:
             rb_status = "empty"
+        elif mode == "sample":
+            # No new/updated mutations in this fetch.  Checking that the
+            # unchanged rows still read back is useful, but it must never be
+            # counted as a verified write.
+            rb_status = "unchanged" if (
+                found == checked and actual == checked and digest
+            ) else "fail"
         elif (actual == expected and found == expected and not readback.get("missing")
               and not readback.get("mismatch") and not readback.get("truncated") and digest
               and (not expected_digest or expected_digest == actual_digest)):
@@ -785,9 +793,19 @@ def _record_v3_consumer(feed_id, result, ok, lease_lost=False, diag_stored=None,
         cohort = "|".join((dims["source"], dims["mode"], dims["used"], dims["fmt"],
                            dims["size"], dims["entries"], dims["runtime"], dims["binary"]))
         fields["consumer_readback:" + rb_status + ":" + cohort] = 1
-        if expected > 0:
+        if rb_status == "unchanged":
+            fields["consumer_readback_unchanged_expected:" + cohort] = expected
+            fields["consumer_readback_unchanged_actual:" + cohort] = actual
+        elif expected > 0:
             fields["consumer_readback_expected:" + cohort] = expected
             fields["consumer_readback_actual:" + cohort] = actual
+        if rb_status == "fail":
+            if readback.get("mismatch"):
+                fields["consumer_readback_mismatch:" + cohort] = len(readback["mismatch"])
+            if readback.get("missing"):
+                fields["consumer_readback_missing:" + cohort] = len(readback["missing"])
+            if readback.get("truncated"):
+                fields["consumer_readback_truncated:" + cohort] = 1
     return _v3_write(feed_id, _v3_hour(), fields, dims, stage)
 
 
@@ -939,6 +957,52 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
                             "consumer_readback_" + metric, 0) + count
                     elif not (source_f or runtime_f or binary_f or cohort or stage):
                         totals[key] = totals.get(key, 0) + count
+                elif (key.startswith("consumer_readback_unchanged_expected:")
+                      or key.startswith("consumer_readback_unchanged_actual:")):
+                    metric = "expected" if "expected" in key.split(":", 1)[0] else "actual"
+                    parts = key.split(":", 1)
+                    if len(parts) == 2 and parts[1].count("|") == 7:
+                        rb_parts = parts[1].split("|")
+                        rb = {"source": rb_parts[0], "mode": rb_parts[1], "used": rb_parts[2],
+                              "format": rb_parts[3], "size": rb_parts[4], "entries": rb_parts[5],
+                              "runtime": rb_parts[6], "binary": rb_parts[7]}
+                        if source_f and rb["source"] != source_f:
+                            continue
+                        if runtime_f and rb["runtime"] != runtime_f:
+                            continue
+                        if binary_f and rb["binary"] != binary_f:
+                            continue
+                        if cohort and not _v3_cohort_key(rb).startswith(cohort):
+                            continue
+                        if stage:
+                            continue
+                        totals["consumer_readback_unchanged_" + metric] = totals.get(
+                            "consumer_readback_unchanged_" + metric, 0) + count
+                    elif not (source_f or runtime_f or binary_f or cohort or stage):
+                        totals[key] = totals.get(key, 0) + count
+                elif (key.startswith("consumer_readback_mismatch:")
+                      or key.startswith("consumer_readback_missing:")
+                      or key.startswith("consumer_readback_truncated:")):
+                    metric = key.split(":", 1)[0]
+                    parts = key.split(":", 1)
+                    if len(parts) == 2 and parts[1].count("|") == 7:
+                        rb_parts = parts[1].split("|")
+                        rb = {"source": rb_parts[0], "mode": rb_parts[1], "used": rb_parts[2],
+                              "format": rb_parts[3], "size": rb_parts[4], "entries": rb_parts[5],
+                              "runtime": rb_parts[6], "binary": rb_parts[7]}
+                        if source_f and rb["source"] != source_f:
+                            continue
+                        if runtime_f and rb["runtime"] != runtime_f:
+                            continue
+                        if binary_f and rb["binary"] != binary_f:
+                            continue
+                        if cohort and not _v3_cohort_key(rb).startswith(cohort):
+                            continue
+                        if stage:
+                            continue
+                        totals[metric] = totals.get(metric, 0) + count
+                    elif not (source_f or runtime_f or binary_f or cohort or stage):
+                        totals[key] = totals.get(key, 0) + count
                 elif key.startswith("consumer_skip:"):
                     parts = key.split(":", 2)
                     if len(parts) == 3 and parts[2].count("|") == 7:
@@ -1054,10 +1118,17 @@ def summarize_v3(since=None, until=None, hours=24, source=None, runtime=None, bi
         "totals": dict(sorted(totals.items())),
         "readback": {
             "ok": int(totals.get("consumer_readback:ok", 0)),
+            "verified_mutations": int(totals.get("consumer_readback:ok", 0)),
+            "unchanged_checked": int(totals.get("consumer_readback:unchanged", 0)),
             "fail": int(totals.get("consumer_readback:fail", 0)),
             "empty": int(totals.get("consumer_readback:empty", 0)),
             "expected": int(totals.get("consumer_readback_expected", 0)),
             "actual": int(totals.get("consumer_readback_actual", 0)),
+            "expected_unchanged": int(totals.get("consumer_readback_unchanged_expected", 0)),
+            "actual_unchanged": int(totals.get("consumer_readback_unchanged_actual", 0)),
+            "mismatch": int(totals.get("consumer_readback_mismatch", 0)),
+            "missing": int(totals.get("consumer_readback_missing", 0)),
+            "truncated": int(totals.get("consumer_readback_truncated", 0)),
         },
         "by_source": by_source, "by_used": by_used, "by_mode": by_mode, "by_format": by_format,
         "by_runtime": by_runtime, "by_binary": by_binary, "by_size": by_size, "by_entries": by_entries,

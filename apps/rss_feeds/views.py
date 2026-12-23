@@ -680,6 +680,9 @@ def original_text(request):
         logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRnot subscribed")
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
+    cache_state = fulltext_cache.state(
+        story.original_text_z, story.original_text_meta or {}, verify=True
+    )
     if cached_only and not getattr(story, "original_text_z", None):
         # Reading the saved full text must never become an implicit network
         # fetch. Callers that want a fetch use the explicit force path.
@@ -691,20 +694,44 @@ def original_text(request):
             "failed": True,
             "reason": "no_cached_fulltext",
             "cached_only": True,
+            "cache_revision": cache_state["cache_revision"],
+            "content_sha256": cache_state["content_sha256"],
+            "cache_valid": cache_state["valid"],
+            "cache_verification": cache_state["verification"],
+        }
+    if cached_only and not (cache_state["available"] and cache_state["valid"]):
+        # The blob exists but is corrupt, empty, invalidated or has a mismatched
+        # fingerprint.  A cached-only read must not silently show another body.
+        return {
+            "feed_id": story.story_feed_id,
+            "story_hash": story.story_hash,
+            "original_text": None,
+            "original_text_meta": story.original_text_meta or {},
+            "failed": True,
+            "reason": cache_state["reason"] or "cache_invalid",
+            "cached_only": True,
+            "cache_revision": cache_state["cache_revision"],
+            "content_sha256": cache_state["content_sha256"],
+            "cache_valid": cache_state["valid"],
+            "cache_verification": cache_state["verification"],
+            "cache_expected_sha256": cache_state["expected_sha256"],
         }
     if cached_only:
-        # Decompress the stored copy directly. fetch_original_text(force=False)
-        # still runs the Google-consent cache cleanup, which can drop the copy
-        # and continue into a network fetch; cached-only reads must not do that.
-        try:
-            original_text = zlib.decompress(story.original_text_z).decode("utf-8", "replace")
-        except Exception:
-            original_text = ""
+        # fetch_original_text(force=False) still runs the Google-consent cache
+        # cleanup, which can drop the copy and continue into a network fetch;
+        # cached-only reads must not do that.
+        original_text = fulltext_cache.decode_text(story.original_text_z) or ""
     else:
         original_text = story.fetch_original_text(
             force=force, request=request, debug=debug
         )
-    cache_state = fulltext_cache.state(story.original_text_z, story.original_text_meta or {}, verify=True)
+        try:
+            story = MStory.objects.get(pk=story.pk)
+        except Exception:
+            pass
+        cache_state = fulltext_cache.state(
+            story.original_text_z, story.original_text_meta or {}, verify=True
+        )
     if original_text:
         # Fulltext is stored as fetched; sanitize + resolve lazy/srcset/picture media
         # on the way out so the reader never injects raw publisher markup.
@@ -712,6 +739,23 @@ def original_text(request):
             normalize_media_html(original_text, story.story_permalink)
         ) or ""
     meta = story.original_text_meta or {}
+    if (original_text and cache_state["available"] and cache_state["valid"]
+            and cache_state["verification"] == "unverified_legacy"):
+        # Legacy caches were stored before fingerprints existed.  We just read
+        # and hashed the bytes; record that fingerprint once, conditionally on
+        # the same blob still being current.
+        upgraded = fulltext_cache.with_verified_meta(
+            meta, cache_state, verified_at=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        )
+        try:
+            MStory.objects.filter(
+                pk=story.pk, original_text_z=story.original_text_z
+            ).update(set__original_text_meta=upgraded)
+            story.original_text_meta = upgraded
+            meta = upgraded
+            cache_state["verification"] = "verified"
+        except Exception:
+            pass
     feed = Feed.get_for_route(story.story_feed_id)
     feed_route = feed.route_status() if feed is not None else dict(DIRECT_ROUTE, mode="unavailable", available=False, reason="feed_missing")
 
@@ -726,6 +770,8 @@ def original_text(request):
         "cache_revision": cache_state["cache_revision"],
         "content_sha256": cache_state["content_sha256"],
         "cache_valid": cache_state["valid"],
+        "cache_verification": cache_state["verification"],
+        "cache_expected_sha256": cache_state["expected_sha256"],
         "refresh_failed": meta.get("status") == "refresh_failed",
         "feed_route": feed_route,
         "failed": not original_text or len(original_text) < 100,

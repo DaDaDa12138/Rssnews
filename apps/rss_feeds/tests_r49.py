@@ -49,7 +49,7 @@ class FulltextCacheR49Tests(SimpleTestCase):
     def test_retry_class_is_stable_for_saved_permanent_and_transient(self):
         self.assertEqual(fulltext_retry.classify('saved', None), fulltext_retry.SAVED)
         self.assertEqual(fulltext_retry.classify('existing_fulltext', 'already_cached'), fulltext_retry.SAVED)
-        self.assertEqual(fulltext_retry.classify('no_fulltext', 'quality_not_better'), fulltext_retry.PERMANENT)
+        self.assertEqual(fulltext_retry.classify('no_fulltext', 'quality_not_better'), fulltext_retry.NO_BETTER)
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'http_error'), fulltext_retry.RETRYABLE)
         self.assertEqual(fulltext_retry.classify('blocked', 'route_unavailable'), fulltext_retry.PERMANENT)
         self.assertEqual(fulltext_retry.classify('blocked', 'cache_missing'), fulltext_retry.RETRYABLE)

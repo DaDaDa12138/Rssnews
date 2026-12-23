@@ -20,7 +20,8 @@
             blocked: t('Blocked'),
             no_fulltext: t('No full text'),
             not_attempted: t('Not attempted'),
-            timeout: t('Timed out')
+            timeout: t('Timed out'),
+            rss_no_better: t('RSS body kept')
         };
         return labels[status] || t('Unknown status');
     }
@@ -51,7 +52,14 @@
             stale_job: t('Job expired'),
             user_missing: t('Account is gone'),
             queue_unavailable: t('Could not queue the job'),
-            batch_error: t('Batch failed')
+            batch_error: t('Batch failed'),
+            http_permanent: t('Publisher refused the request'),
+            network_error: t('Network error'),
+            cache_invalid: t('Saved copy is invalid'),
+            cache_unreadable: t('Saved copy could not be read'),
+            cache_empty: t('Saved copy is empty'),
+            cache_digest_mismatch: t('Saved copy does not match its fingerprint'),
+            cache_too_large: t('Saved copy is too large')
         };
         if (!reason) return '';
         return labels[reason] || t('Unknown reason');
@@ -441,7 +449,7 @@
             if (['quality_not_better', 'rss_better', 'existing_better', 'banned_url',
                  'unsafe_url', 'embedded_shell', 'not_authorized', 'feed_missing',
                  'route_unavailable', 'access_blocked', 'blocked_url', 'consent_wall',
-                 'stale_job'].indexOf(reason) !== -1) {
+                 'stale_job', 'http_permanent'].indexOf(reason) !== -1) {
                 return false;
             }
             return true;
@@ -468,10 +476,12 @@
         counts: function (job) {
             var counts = {
                 saved: 0, existing_fulltext: 0, blocked: 0, no_fulltext: 0,
-                not_attempted: 0, timeout: 0, queued: 0, running: 0
+                not_attempted: 0, timeout: 0, queued: 0, running: 0,
+                rss_no_better: 0, retryable: 0, permanent: 0, unknown: 0
             };
             _.each((job && job.items) || [], function (item) {
                 if (counts[item.status] !== undefined) counts[item.status] += 1;
+                if (counts[item.retry_class] !== undefined) counts[item.retry_class] += 1;
             });
             return counts;
         },
@@ -494,7 +504,10 @@
             if (counts.saved) parts.push(t('New %(n)s', { n: counts.saved }));
             if (counts.existing_fulltext) parts.push(t('Already saved %(n)s', { n: counts.existing_fulltext }));
             if (counts.blocked) parts.push(t('Blocked %(n)s', { n: counts.blocked }));
-            if (counts.no_fulltext) parts.push(t('No full text %(n)s', { n: counts.no_fulltext }));
+            if (counts.rss_no_better) parts.push(t('RSS body already as good %(n)s', { n: counts.rss_no_better }));
+            var no_fulltext = counts.no_fulltext - counts.rss_no_better;
+            if (no_fulltext > 0) parts.push(t('No full text %(n)s', { n: no_fulltext }));
+            if (counts.retryable) parts.push(t('Retryable %(n)s', { n: counts.retryable }));
             if (counts.not_attempted) parts.push(t('Not attempted %(n)s', { n: counts.not_attempted }));
             if (counts.timeout) parts.push(t('Timed out %(n)s', { n: counts.timeout }));
             if (job.error_code) parts.push(reason_label(job.error_code));
@@ -526,7 +539,8 @@
                 $details.addClass('NB-fulltext-job-' + (item.status || 'queued'));
                 var $summary = $('<summary class="NB-fulltext-job-summary"></summary>');
                 $summary.append($('<span class="NB-fulltext-job-title"></span>').text(item.title || t('Untitled')));
-                $summary.append($('<span class="NB-fulltext-job-status"></span>').text(status_label(item.status)));
+                var item_status = item.retry_class === 'rss_no_better' ? 'rss_no_better' : item.status;
+                $summary.append($('<span class="NB-fulltext-job-status"></span>').text(status_label(item_status)));
                 $details.append($summary);
                 var $body = $('<div class="NB-fulltext-job-detail"></div>');
                 var feed = NEWSBLUR.assets && NEWSBLUR.assets.get_feed && NEWSBLUR.assets.get_feed(item.feed_id);
@@ -598,6 +612,7 @@
                         cache_revision: item.cache_revision || current.cache_revision || '',
                         content_sha256: item.content_sha256 || current.content_sha256 || '',
                         cache_valid: item.cache_valid !== false,
+                        cache_verification: item.cache_verification || current.cache_verification || 'metadata_only',
                         refresh_failed: '',
                         refresh_failed_at: '',
                         quality: {
@@ -610,7 +625,8 @@
                            item.status === 'timeout') {
                     var authoritativeMissing = item.reconciled === 'cache_missing' ||
                         item.reason === 'cache_missing' || item.reason === 'cache_invalid' ||
-                        item.cache_valid === false;
+                        item.reason === 'cache_digest_mismatch' || item.reason === 'cache_unreadable' ||
+                        item.cache_valid === false || item.cache_verification === 'invalid';
                     if (current.available && !authoritativeMissing) {
                         // The article already has a reading copy. A later batch
                         // failure describes this refresh attempt, never the copy.

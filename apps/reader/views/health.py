@@ -18,7 +18,7 @@ from django.utils.dateparse import parse_datetime
 from ._base import *  # noqa: F401,F403
 
 from apps.reader.models import UserSubscription
-from apps.rss_feeds import feed_diagnostics
+from apps.rss_feeds import feed_diagnostics, fulltext_cache
 from apps.rss_feeds.tasks import RefreshFeedHealth
 from apps.rss_feeds.models import Feed, MStory
 from utils.feed_parser_adapter import PROTOCOL_VERSION as PARSER_PROTOCOL_VERSION
@@ -211,7 +211,10 @@ def _latest_stories(feed_ids):
             quality = meta.get("candidate") or meta.get("existing") or meta.get("quality") or {}
         else:
             quality = meta.get("existing") or meta.get("candidate") or meta.get("quality") or {}
-        if story.get("original_text_z"):
+        cache_state = fulltext_cache.state(
+            story.get("original_text_z"), meta, verify=False
+        )
+        if cache_state["available"]:
             source = "saved_fulltext"
         elif story.get("story_content") or story.get("story_content_z"):
             source = "rss"
@@ -225,10 +228,13 @@ def _latest_stories(feed_ids):
             "story_permalink": story.get("story_permalink") or "",
             "content_source": source,
             "cached_fulltext": {
-                "available": bool(story.get("original_text_z")),
-                "status": status,
-                "reason": meta.get("reason") or "",
+                "available": cache_state["available"],
+                "valid": cache_state["valid"],
+                "verification": cache_state["verification"],
+                "reason": cache_state["reason"] or meta.get("reason") or "",
                 "fetched_at": meta.get("fetched_at") or "",
+                "cache_revision": cache_state["cache_revision"],
+                "content_sha256": cache_state["content_sha256"],
                 "quality": {
                     "score": quality.get("score"),
                     "paragraphs": quality.get("paragraphs"),

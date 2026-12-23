@@ -190,14 +190,15 @@ def _reconcile_job_items(job):
         row = rows.get(item.get("story_hash"))
         if row is None:
             cache_state = {"available": False, "valid": False,
-                           "reason": "cache_missing", "cache_revision": "",
-                           "content_sha256": "", "chars": 0}
+                           "verification": "unavailable", "reason": "cache_missing",
+                           "cache_revision": "", "content_sha256": "", "chars": 0}
         else:
             meta = row.original_text_meta if isinstance(row.original_text_meta, dict) else {}
             cache_state = fulltext_cache.state(row.original_text_z, meta, verify=True)
         item["cache_revision"] = cache_state["cache_revision"]
         item["content_sha256"] = cache_state["content_sha256"]
         item["cache_valid"] = cache_state["valid"]
+        item["cache_verification"] = cache_state["verification"]
         item["cache_chars"] = cache_state["chars"]
         has_text = bool(cache_state["available"] and cache_state["valid"])
         if has_text:

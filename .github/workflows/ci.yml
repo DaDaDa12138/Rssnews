@@ -217,7 +217,7 @@ jobs:
         run: test -x "$RSSNEWS_FEED_PARSER_BINARY"
       - name: Mandatory Rust adapter integration
         run: |
-          python manage.py test apps.rss_feeds.tests_r39 apps.rss_feeds.tests_r40 apps.rss_feeds.tests_r41 apps.rss_feeds.tests_r42 apps.rss_feeds.tests_r43 apps.rss_feeds.tests_r44 apps.rss_feeds.tests_r45 apps.rss_feeds.tests_r48 apps.rss_feeds.tests_r49 --noinput --settings=newsblur_web.settings_test
+          python manage.py test apps.rss_feeds.tests_r39 apps.rss_feeds.tests_r40 apps.rss_feeds.tests_r41 apps.rss_feeds.tests_r42 apps.rss_feeds.tests_r43 apps.rss_feeds.tests_r44 apps.rss_feeds.tests_r45 apps.rss_feeds.tests_r48 apps.rss_feeds.tests_r49 apps.rss_feeds.tests_r50 --noinput --settings=newsblur_web.settings_test
 
 
   replay:
@@ -428,7 +428,7 @@ jobs:
       R39_BROWSER_SEED: "1"
       R40_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.49.0"
+      APP_VERSION: "0.50.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -488,3 +488,4 @@ jobs:
           node tests/browser/r47_behavior.mjs
           node tests/browser/r48_behavior.mjs
           node tests/browser/r49_behavior.mjs
+          node tests/browser/r50_behavior.mjs

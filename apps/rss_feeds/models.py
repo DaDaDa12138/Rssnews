@@ -3192,6 +3192,9 @@ class Feed(models.Model):
             "cache_revision": cache_state["cache_revision"],
             "content_sha256": cache_state["content_sha256"],
             "cache_valid": cache_state["valid"],
+            "cache_verification": cache_state["verification"],
+            "cache_expected_sha256": cache_state["expected_sha256"],
+            "cache_chars": cache_state["chars"],
             "quality": {
                 "score": cached_quality.get("score") if isinstance(cached_quality, dict) else None,
                 "paragraphs": cached_quality.get("paragraphs") if isinstance(cached_quality, dict) else None,
@@ -5022,13 +5025,16 @@ class MStory(LegacyDocument):
         )
 
         if original_text_z and not force:
-            logging.user(request, "~FYFetching ~FGoriginal~FY story text, ~SBfound.")
-            try:
+            cache_state = fulltext_cache.state(
+                original_text_z, self.original_text_meta or {}, verify=True
+            )
+            if cache_state["available"] and cache_state["valid"]:
+                logging.user(request, "~FYFetching ~FGoriginal~FY story text, ~SBfound.")
                 return normalize_media_html(
-                    smart_str(zlib.decompress(original_text_z)), self.story_permalink
+                    fulltext_cache.decode_text(original_text_z) or "", self.story_permalink
                 )
-            except Exception:
-                pass
+            # A corrupt, empty or explicitly invalidated cache is not a reading
+            # copy.  Fall through to a fetch instead of returning garbage.
 
         # Reload the freshest stored state: another request may have cached better
         # fulltext (or the consent-wall drop above may have cleared it) since this
@@ -5049,12 +5055,16 @@ class MStory(LegacyDocument):
                 .first()
             )
         snapshot_z = fresh.original_text_z if fresh is not None else original_text_z
-        existing_text = ""
-        if snapshot_z:
-            try:
-                existing_text = smart_str(zlib.decompress(snapshot_z))
-            except Exception:
-                existing_text = ""
+        snapshot_meta = (
+            fresh.original_text_meta if fresh is not None else self.original_text_meta
+        ) or {}
+        existing_state = fulltext_cache.state(snapshot_z, snapshot_meta, verify=True)
+        existing_text = (
+            fulltext_cache.decode_text(snapshot_z) or ""
+            if existing_state["available"] and existing_state["valid"]
+            else ""
+        )
+        existing_unreadable = bool(snapshot_z) and existing_state["verification"] == "invalid"
 
         # The RSS baseline must include the uncompressed story_content field as well
         # as story_content_z: freshly built stories carry only the former.
@@ -5200,6 +5210,12 @@ class MStory(LegacyDocument):
             meta["content_sha256"] = meta["cache_revision"]
             meta["chars"] = len(cache_text)
             meta["cache_valid"] = True
+            meta["cache_reason"] = ""
+        elif existing_unreadable:
+            # Keep the fetch failure reason, but record that the stored bytes
+            # themselves cannot be the reading copy.
+            meta["cache_valid"] = False
+            meta["cache_reason"] = existing_state["reason"] or "cache_unreadable"
 
         if dropped_consent_cache and not candidate_text and not existing_text:
             # The refetch after dropping a consent-wall cache failed. Saving now would
@@ -5305,6 +5321,16 @@ class MStory(LegacyDocument):
                         }
                     else:
                         chosen_text = ""
+                meta = dict(meta)
+                if chosen_text:
+                    meta["cache_revision"] = fulltext_cache.text_revision(chosen_text)
+                    meta["content_sha256"] = meta["cache_revision"]
+                    meta["chars"] = len(chosen_text)
+                    meta["cache_valid"] = True
+                    meta["cache_reason"] = ""
+                elif snapshot_z:
+                    meta["cache_valid"] = False
+                    meta["cache_reason"] = "cache_unreadable"
                 image_urls = self._images_for_original_text(
                     chosen_text,
                     rss_content,

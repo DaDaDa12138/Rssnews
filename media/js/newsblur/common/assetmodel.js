@@ -1808,6 +1808,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                         status: original_meta.status || 'saved',
                         reason: original_meta.reason || '',
                         fetched_at: original_meta.fetched_at || '',
+                        cache_revision: data.cache_revision || original_meta.cache_revision || '',
+                        content_sha256: data.content_sha256 || original_meta.content_sha256 || '',
+                        cache_valid: data.cache_valid,
+                        cache_verification: data.cache_verification || '',
+                        cache_expected_sha256: data.cache_expected_sha256 || '',
                         quality: cached_quality
                     });
                 }

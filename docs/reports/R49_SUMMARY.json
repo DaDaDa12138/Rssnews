@@ -2,7 +2,7 @@
   "schema": "newsblur.r49.summary.v1",
   "round": "R49",
   "version": "0.49.0",
-  "evaluated_at_utc": "2026-12-23T04:35:00Z",
+  "evaluated_at_utc": "2026-12-23T04:30:00Z",
   "overall_status": "PARTIAL",
   "overall_reason": "R49 交付阅读身份/滚动同步、普通与网格专注阅读、有效缓存与 CAS 清理/恢复、批量重试分类、Rust mutation expected/actual 读回；最终运行时 Feed21 21/21、Feed10 4/4 自然读回通过，生产已上线并清理探针。同运行时自然 24h 未满（约 1.1h），P1-RUST-EXPAND=NOT_ALLOWED；生产 retryable 类请求未单独出现，P0-RECOVERY-REAL=PARTIAL；物理缩放与性能重测未做。",
   "runtime": {
@@ -15,7 +15,7 @@
     "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.49.0",
     "release_published_at_utc": "2026-12-23T04:26:09Z",
     "test_and_evidence_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
-    "main_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2"
+    "main_commit": "41c72047d984e662565d0eeeb22a41176ffe1169"
   },
   "oci": {
     "image": "rssnews/web:e020cc9-20261223-0320",

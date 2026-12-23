@@ -2,7 +2,7 @@
   "schema": "newsblur.r49.product_acceptance.v1",
   "round": "R49",
   "version": "0.49.0",
-  "evaluated_at_utc": "2026-12-23T04:35:00Z",
+  "evaluated_at_utc": "2026-12-23T04:30:00Z",
   "runtime_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
   "baseline_version": "0.48.0",
   "baseline_runtime_commit": "7198c8fff04b38220844d6e40fdec8cab6931e3a",

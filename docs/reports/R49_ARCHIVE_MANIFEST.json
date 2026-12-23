@@ -2,12 +2,12 @@
   "schema": "newsblur.r49.archive_manifest.v1",
   "round": "R49",
   "version": "0.49.0",
-  "created_at_utc": "2026-12-23T04:40:00Z",
+  "created_at_utc": "2026-12-23T04:30:00Z",
   "files": [
     {
       "name": "R49_SUMMARY.json",
       "bytes": 6272,
-      "sha256": "066c4d4e7f2f3d3008fbfec444a0650f2ec77638d641322aba4ccd2189afc91c"
+      "sha256": "23144b6ff262c610157197484ba737f8eb4936776bf3c30705a3eb2944d39c6a"
     },
     {
       "name": "R49_DEVELOPMENT_REPORT.md",
@@ -17,7 +17,7 @@
     {
       "name": "R49_PRODUCT_ACCEPTANCE.json",
       "bytes": 5656,
-      "sha256": "63348187e0e11cd8f68bdf566559ba2b96e260ef676ce593f37ff3abee2ee460"
+      "sha256": "8e71d7e3061bf8699816f12ce2bf7e3bebb031abdf7a57d183d01d27947025ee"
     },
     {
       "name": "R49_FINDINGS.json",

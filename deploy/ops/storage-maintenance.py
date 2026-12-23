@@ -423,8 +423,14 @@ def main():
     protected_full = {p for p in protected_candidates if p in by_path}
     verified_fulls = [row for row in fulls if row["verified"]]
     valid_fulls = [row for row in fulls if row["valid"]]
+    legacy_fulls = [row for row in fulls if row["legacy"]]
 
     keep_full = set(protected_full)
+    # Legacy v3 snapshots are not verified for the R52 floor, but they are
+    # still known project backups: keep them out of the "failed sample" bucket
+    # until an operator migrates or explicitly retires them.  Corrupt or
+    # incomplete full directories remain failed samples.
+    keep_full |= {Path(row["path"]).resolve() for row in legacy_fulls}
     verified_kept = [p for p in keep_full if by_path.get(p, {}).get("verified")]
     for row in verified_fulls:
         p = Path(row["path"]).resolve()
@@ -480,7 +486,10 @@ def main():
             continue
         if path.resolve() in keep_full:
             continue
-        if FAILED_RE.match(path.name) or not full_backup_info(path)["valid"]:
+        info = by_path.get(path.resolve())
+        if info and info["legacy"]:
+            continue
+        if FAILED_RE.match(path.name) or not (info and info["valid"]):
             failed.append(path)
     failed.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     keep_failed = set()
@@ -639,6 +648,8 @@ def main():
             "delete": full_delete,
             "verified_floor": {"required": 2, "found": len(verified_kept), "satisfied": verified_floor_ok},
         },
+        "legacy_backups": {"total": len(legacy_fulls), "keep": sorted(str(Path(row["path"]).resolve()) for row in legacy_fulls),
+                           "delete": []},
         "pg_dumps": {"total": len(pg_dumps), "keep": sorted(keep_pg), "delete": pg_delete},
         "config_backups": {"total": len(config_files), "keep_stamps": sorted(keep_stamps),
                            "keep": len(keep_config), "delete": [row["path"] for row in config_delete]},

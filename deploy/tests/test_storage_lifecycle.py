@@ -110,6 +110,16 @@ class StorageMaintenanceTests(unittest.TestCase):
         self.assertLessEqual(len(report["failed_backups"]["keep"]), 5)
         self.assertGreater(len(report["failed_backups"]["delete"]), 0)
 
+    def test_legacy_full_is_kept_and_not_mislabeled_as_failed(self):
+        legacy = self.backups / "full-20261224-010000"
+        write_full(legacy, 0, valid=False)
+        report = json.loads(self.run_maint().stdout)
+        self.assertGreaterEqual(report["legacy_backups"]["total"], 1)
+        self.assertIn(str(legacy.resolve()), report["legacy_backups"]["keep"])
+        self.assertNotIn(str(legacy.resolve()), report["failed_backups"]["keep"])
+        self.assertNotIn(str(legacy.resolve()), report["failed_backups"]["delete"])
+        self.assertIn(str(legacy.resolve()), report["full_backups"]["keep"])
+
     def test_deploy_pointer_is_protected(self):
         pointer = self.backups / "full-20261218-010000"
         (self.state / ".previous-full-backup").write_text(str(pointer) + "\n")

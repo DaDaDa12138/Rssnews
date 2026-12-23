@@ -1,0 +1,93 @@
+{
+  "schema": "newsblur.r49.product_acceptance.v1",
+  "round": "R49",
+  "version": "0.49.0",
+  "evaluated_at_utc": "2026-12-23T04:35:00Z",
+  "runtime_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+  "baseline_version": "0.48.0",
+  "baseline_runtime_commit": "7198c8fff04b38220844d6e40fdec8cab6931e3a",
+  "overall_status": "PARTIAL",
+  "overall_reason": "阅读身份/滚动、专注阅读、有效缓存与 CAS、批量分类、Rust mutation 读回已在最终运行时验证；同运行时自然 24h 只到约 1.1h，扩容 NOT_ALLOWED；生产 retryable 类未自然出现，P0-RECOVERY-REAL 记 PARTIAL；物理缩放与性能重测未做。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_ALLOWED": "gate not satisfied; expansion blocked",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-IDENTITY-REAL",
+      "status": "PASS_REAL",
+      "evidence": "R48 1280 错配的两个原因均已修复：多选中只显示 active；分块渲染后详情面板滚到 active；销毁视图不再复用。最终生产 1440/390/1280/1920/320 active/selected/visiblePrimary 全为 1:0f46d4，标题一致，1280 feedScrollTop 34326；普通/网格 focus 正常；0 page error。",
+      "evidence_path": "r49-evidence/prod/identity.json"
+    },
+    {
+      "id": "P0-CACHE-SAFETY",
+      "status": "PASS_LOCAL",
+      "evidence": "fulltext_cache.state 校验解压/空正文/revision/SHA；清理/恢复在行锁内重读、重判、归档；真实 PostgreSQL 并发测试验证 skipped_changed，RSS 不变；坏缓存不被报告为可用。生产未运行 cleanup apply。",
+      "evidence_path": "apps/rss_feeds/tests_r49.py"
+    },
+    {
+      "id": "P0-RECOVERY-REAL",
+      "status": "PARTIAL",
+      "evidence": "生产混合批 4 篇全为 no_fulltext/permanent，无重试按钮；正常批 1:7a602a saved；最终运行时 1:937f66/1:125557 批 2/2 saved。服务端 retry_of/cooldown/depth/permanent 拒绝由 tests_r49 覆盖，但本轮生产未自然出现 retryable 类请求。",
+      "evidence_path": "r49-evidence/prod-mixed/mixed.json"
+    },
+    {
+      "id": "P1-PRODUCT-READER",
+      "status": "PASS_REAL",
+      "evidence": "普通/网格工具栏均有专注阅读，状态与 aria 同步；15:04675d 全文 19,669 字符、5 表格、39 链接；首表 4x2 424x234@1440、358@390，无页面横向溢出；最长链接 105 字符；1:0f46d4 图片 1152x648；1:937f66 RSS 图片在保存前可读。",
+      "evidence_path": "r49-evidence/prod/reader.json"
+    },
+    {
+      "id": "P1-SOURCE-QUALITY",
+      "status": "PASS_REAL",
+      "evidence": "最终运行时 Feed21 自然 scheduled rust_first/rss2，21 个 mutation 读回 21/21；Feed10 shadow Python 4/4；空正文 NULL 按空字符串，不再误报。R48 的坏壳清理/HelloGithub/中文 RSS 基线保持不变；未新增第二个源。",
+      "evidence_path": "r49-evidence/prod-rust-feed21-final.json"
+    },
+    {
+      "id": "P0-RUST-MUTATION",
+      "status": "PASS_REAL",
+      "evidence": "story_projection 逐项/聚合 expected==actual；Feed21 最终运行时 attempt 916d2e9cd18c48c2ad07cae6，21/21，digest b09d1dfe...；Feed10 attempt 06e9f48b071a4de793f924a7，4/4，digest 51eaf5b0...；missing/mismatch/truncated 全空。",
+      "evidence_path": "r49-evidence/prod-rust-feed21-final.json"
+    },
+    {
+      "id": "P0-RUST-PILOT",
+      "status": "PASS_REAL",
+      "evidence": "最终运行时配置 global shadow、FEED_MODES=21:rust_first；Feed21 自然 scheduled 实际 used=rust_first，格式 rss2，attempt 916d2e9cd18c48c2ad07cae6；读回通过，无 fallback。",
+      "evidence_path": "r49-evidence/prod-rust-feed21-final.json"
+    },
+    {
+      "id": "P1-RUST-EXPAND",
+      "status": "NOT_ALLOWED",
+      "evidence": "同实际 runtime e020cc9 自然窗口只到约 1.1h，未满 24h；保持单源 21，未新增第二个源。下一次只读评估 2026-12-24T03:29:04Z。",
+      "evidence_path": "r49-evidence/prod-telemetry-final.json"
+    },
+    {
+      "id": "P1-MEASURE",
+      "status": "PARTIAL",
+      "evidence": "最终运行时 03:29:04Z–04:25:00Z 自然 telemetry：parse_completed 42，consumer_committed 27，no_change 15，readback 42/0/0，expected/actual 836/836；by_used python123/rust_first3。未重跑 CPU/内存或配对性能样本，不能代表整站。",
+      "evidence_path": "r49-evidence/prod-telemetry-final.json"
+    },
+    {
+      "id": "P0-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "CI 51235609383 7/7；Release image 51236534020；tag v0.49.0 object 53b14f80... peeled e020cc9；镜像 e020cc9-20261223-0320 部署，备份 112647 三库门禁 PASS，30/30 健康 200；首次 112519 备份 Redis 竞态在修改状态前中止。",
+      "evidence_path": "docs/reports/R49_DEVELOPMENT_REPORT.md"
+    },
+    {
+      "id": "P1-EVIDENCE",
+      "status": "PASS_REAL",
+      "evidence": "证据 JSON/截图/日志按 R49_ARCHIVE_MANIFEST.json 逐字节校验；身份、阅读器、Feed21/Feed10、健康、清理均可追溯；历史 R48 证据保留。",
+      "evidence_path": "docs/reports/R49_ARCHIVE_MANIFEST.json"
+    },
+    {
+      "id": "P1-OPERATIONS",
+      "status": "PASS_REAL",
+      "evidence": "探针 r49probe（pk75）已删除，8 条订阅清理；生产恢复 2 用户/38 订阅/45 feed；部署失败备份尝试单列；健康 30/30；临时脚本和镜像清理见清理清单。",
+      "evidence_path": "r49-evidence/prod-cleanup.json"
+    }
+  ]
+}

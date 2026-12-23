@@ -1,0 +1,163 @@
+{
+  "schema": "newsblur.r49.summary.v1",
+  "round": "R49",
+  "version": "0.49.0",
+  "evaluated_at_utc": "2026-12-23T04:35:00Z",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R49 交付阅读身份/滚动同步、普通与网格专注阅读、有效缓存与 CAS 清理/恢复、批量重试分类、Rust mutation expected/actual 读回；最终运行时 Feed21 21/21、Feed10 4/4 自然读回通过，生产已上线并清理探针。同运行时自然 24h 未满（约 1.1h），P1-RUST-EXPAND=NOT_ALLOWED；生产 retryable 类请求未单独出现，P0-RECOVERY-REAL=PARTIAL；物理缩放与性能重测未做。",
+  "runtime": {
+    "commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+    "tree": "f953ccfbd69b6a6e5d1e01408362575961738a82",
+    "version": "0.49.0",
+    "tag": "v0.49.0",
+    "tag_object": "53b14f80116da0eda913294a0a3f734a39d11b17",
+    "peeled": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.49.0",
+    "release_published_at_utc": "2026-12-23T04:26:09Z",
+    "test_and_evidence_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+    "main_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2"
+  },
+  "oci": {
+    "image": "rssnews/web:e020cc9-20261223-0320",
+    "oci_config_digest": "sha256:2eda029baef77d0426dee9801220e2990da015153de156516b5c46a1017158b7",
+    "build_manifest_docker_inspect_id": "sha256:39065981cdef20d49a044250ee9802811e17fbccfb2e597aac0167f5feece19d",
+    "production_docker_image_inspect_id": "sha256:2eda029baef77d0426dee9801220e2990da015153de156516b5c46a1017158b7",
+    "container_inspect_image": "sha256:2eda029baef77d0426dee9801220e2990da015153de156516b5c46a1017158b7",
+    "container_id": "76831bad844bd5a9814a10ab6728a7ca90632ee89071c898fb645c3686cf3de5",
+    "archive_sha256": "ae8653429a68dec6d7718b3691f79f4b44b970208975842243fd7685736c5533",
+    "staticfiles_manifest_sha256": "46f8a0ab4faa1dbabbbd2fd485a34220663cdf6c43805dd9bb5b01424cf5e146",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "manifest_digest": "N/A (local docker archive; no registry manifest)",
+    "size_bytes": 156296210,
+    "built_at_utc": "2026-12-23T03:23:25Z",
+    "workflow": "51236534020"
+  },
+  "ci": {
+    "runtime_run": "51235609383",
+    "runtime_result": "success 7/7",
+    "test_evidence_run": "51235609383",
+    "test_evidence_result": "success 7/7",
+    "image_run": "51236534020",
+    "image_result": "success",
+    "django_tests": 1390,
+    "django_skipped": 17,
+    "deploy_tests": 68,
+    "rust_adapter_tests": 154,
+    "rust_adapter_skipped": 4,
+    "local_focused_tests": 72,
+    "browser_r49_checks": 9,
+    "browser_r48_checks": 5
+  },
+  "container": {
+    "started_at_utc": "2026-12-23T03:29:04Z",
+    "build_info": {
+      "app_version": "0.49.0",
+      "runtime_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+      "static_manifest_sha256": "46f8a0ab4faa1dbabbbd2fd485a34220663cdf6c43805dd9bb5b01424cf5e146"
+    },
+    "backup": "/srv/backups/full-20261223-112647",
+    "backup_restore_gates": {
+      "postgres": "PASS",
+      "redis": "PASS",
+      "media": "PASS"
+    },
+    "deploy_state": "succeeded",
+    "previous_image": "rssnews/web:9e3313d-20261223-1049",
+    "first_attempt": {
+      "backup": "/srv/backups/full-20261223-112519",
+      "phase": "backup_failed",
+      "detail": "redis db 4 keys 12 > manifest 11; nothing was changed"
+    },
+    "health": {
+      "samples": 30,
+      "ok": 30,
+      "http_200": 30,
+      "started_at_utc": "2026-12-23T03:29:04Z",
+      "ended_at_utc": "2026-12-23T03:44:24Z"
+    },
+    "config": {
+      "parser_mode": "shadow",
+      "feed_modes": "21:rust_first"
+    },
+    "cleanup": {
+      "deleted_user": "r49probe",
+      "deleted_user_pk": 75,
+      "deleted_subscriptions": 8,
+      "users_after": 2,
+      "subscriptions_after": 38,
+      "feeds_after": 45
+    }
+  },
+  "telemetry": {
+    "runtime_commit": "e020cc9f01d609def41300bc152fb8aac86ebea2",
+    "window_start": "2026-12-23T03:29:04Z",
+    "window_end": "2026-12-23T04:25:00Z",
+    "parse_completed": 42,
+    "consumer_committed": 27,
+    "consumer_no_change": 15,
+    "readback_ok": 42,
+    "readback_fail": 0,
+    "readback_empty": 0,
+    "readback_expected": 836,
+    "readback_actual": 836,
+    "by_used": {
+      "python": 123,
+      "rust_first": 3
+    },
+    "by_format": {
+      "atom": 27,
+      "unknown": 99
+    },
+    "by_binary": {
+      "f92e01283c2d": 6,
+      "unknown": 120
+    },
+    "same_runtime_24h_observed_hours": 1.1,
+    "same_runtime_24h_complete": false,
+    "next_evaluation_utc": "2026-12-24T03:29:04Z"
+  },
+  "rust_evidence": {
+    "feed21_final": {
+      "attempt_id": "916d2e9cd18c48c2ad07cae6",
+      "at": "2026-12-23T03:47:39Z",
+      "used": "rust_first",
+      "format": "rss2",
+      "expected": 21,
+      "actual": 21,
+      "found": 21,
+      "digest": "b09d1dfebeca1f75093d8eee722793a30a17d4a5a300a7e97be62c6afd75a771",
+      "missing": [],
+      "mismatch": []
+    },
+    "feed10_final": {
+      "attempt_id": "06e9f48b071a4de793f924a7",
+      "at": "2026-12-23T04:20:37Z",
+      "used": "python",
+      "mode": "shadow",
+      "expected": 4,
+      "actual": 4,
+      "found": 4,
+      "digest": "51eaf5b0f6f9768a9fed1b3f231698002870ba63d8efea48719c7873d3df8a4c",
+      "missing": [],
+      "mismatch": []
+    }
+  },
+  "product_evidence": {
+    "identity": "r49-evidence/prod/identity.json",
+    "reader": "r49-evidence/prod/reader.json",
+    "image": "r49-evidence/prod/image.json",
+    "feed21_new": "r49-evidence/prod/feed21-new.json",
+    "mixed": "r49-evidence/prod-mixed/mixed.json",
+    "normal_grid": "r49-evidence/prod-normal/normal.json",
+    "saved_batch": "r49-evidence/prod-retryable/retryable.json",
+    "health": "r49-evidence/health-final.json",
+    "cleanup": "r49-evidence/prod-cleanup.json"
+  },
+  "limitations": [
+    "same-runtime natural 24h not complete; P1-RUST-EXPAND=NOT_ALLOWED",
+    "production retryable-class request not separately observed; P0-RECOVERY-REAL=PARTIAL",
+    "physical browser zoom 100/125/200% NOT_VERIFIED",
+    "performance benchmark not rerun; only R48 single-source descriptive samples",
+    "production cleanup apply not run; CAS proven by real PostgreSQL concurrency tests"
+  ]
+}

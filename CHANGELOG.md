@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.49.0 — 阅读身份一致、有效缓存与真实 mutation 读回（2026-12-23）
+
+### 主要变更
+
+- 阅读器身份契约：`deselect_other_stories` 清掉所有其他选中；`show_only_selected_story` 只渲染 active story；`StoryListView` 只在 `view.model === story` 时复用详情；详情请求带 generation，异步全文只更新仍匹配的 story/generation；`StoryDetailView.destroy()` 清掉 `model.story_view`，布局切换后重建被销毁的视图。R48 1280 截图错配定位为两块：多选中时首选中行被当成 active，以及分块渲染后详情滚动仍停在首篇；两处均修复并有生产 5 宽度证据。
+- 分块渲染完成后重新执行 `scroll_to_selected_story`，修复手机→桌面后详情面板停在第一篇文章的竞态；`switch_story_layout` 容忍 active story 暂时没有 live detail view。
+- 普通阅读器与 grid 都增加可见“专注阅读”按钮，沿用现有 focus 模式与键盘 `f`/Esc；状态在两种视图同步，390/320 与桌面均可操作。
+- 有效缓存契约：新增 `fulltext_cache.state`（解压校验、revision、内容 SHA、有效/原因）；`MStory.to_json`、`original_text` API、任务对账统一使用有效缓存，坏缓存不再被报告为 saved。`clean_embedded_fulltext --apply/--restore` 在行锁内重新读取、校验、归档和恢复，跳过并发刷新，保留 RSS；真实 PostgreSQL 并发测试通过。
+- 批量恢复策略：`fulltext_retry.classify` 输出 saved/pending/permanent/retryable；服务端校验 `retry_of`、仅允许当前 retryable hash、10 秒冷却、最多 2 层重试；前端按 `retry_class` 显示重试，永久失败不再反复出现重试按钮。
+- Rust mutation 读回：`Feed.add_update_stories` 记录实际 new/updated hash 与 canonical projection；`_readback_story_hashes` 逐项和聚合比较 expected/actual digest、区分 missing/mismatch/truncated/type_error/empty；空正文 `story_content_z=NULL` 按空字符串处理。Telemetry 仅当 expected==actual==found、无 missing/mismatch/truncated 且 digest 相等时记 ok。
+- 最终运行时 Feed21 自然 scheduled `rust_first`：readback 21/21、expected==actual digest 一致；Feed10 shadow Python readback 4/4，空正文修复确认。同运行时 24 小时自然窗未完成，`P1-RUST-EXPAND` 保持 `NOT_ALLOWED`，仍为单源。
+- 最终 CI `51235609383` 7/7（Django 1390 tests/skipped17，Rust adapter 154/skipped4，Deploy 68，Browser R48 5 + R49 9）；镜像 `rssnews/web:e020cc9-20261223-0320`；生产备份、健康观察与 probe 清理见 R49 报告。
+- 限制：同运行时 24h 未满（下一次只读评估 `2026-12-24T03:29:04Z`）；物理浏览器缩放 NOT_VERIFIED；R49 未重跑性能基准，性能结论仍引用 R48 单源描述性测量。
+
 ## v0.48.0 — 可信全文、可恢复任务与 Rust 受控验证（2026-12-22）
 
 ### 主要变更

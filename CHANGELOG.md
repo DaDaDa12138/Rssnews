@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.52.0 — 存储安全闭环、阶段容量门禁与恢复可读性（2026-12-23，候选，未发布）
+
+### 主要变更
+
+- 备份 v4：`backup_verified.py` 写入绑定 manifest、SHA256SUMS 和每个归档哈希的 `.verified`；`verify-backup.sh` 对 TTL deadline、RS member 与 digest 做严格校验，只有 PASS 才写 marker；manifest 去掉 hostname，时间统一 UTC。
+- 存储安全：`storage-maintenance.py` 只在锁内读取严格状态/指针，保护所有指针目标、至少 2 份真实 verified full（目标 3）、完整 Docker image ID 和容器引用；未知状态/Docker/路径时拒绝 apply，`docker image rm` 失败单列；项目预算覆盖 full/failed/PG/config/staging。
+- 夜间备份改为原子 `.partial.$$` → `pg_restore --list` → fsync/rename → pointer，共享锁顺序；不再用 `find -delete`。
+- 容量门禁按 `snapshot*3 + 2GiB 额外峰值 + 候选镜像字节 + 10GiB reserve` 估算，最终候选镜像 `156,318,830` 字节预检 PASS（需 13,122,076,226，free 65,186,349,056），1TiB 负例按预期拒绝。
+- 真实 v4 备份：`full-20261223-120801`、`121145`、`121310` 独立恢复 PASS（PG 61 tables、Redis 4259 keys / durable 50 / RS 140 / TTL 4209、media 6651）；生产保留 3 份 v4 verified；维护后共 9 个 full 目录（3 v4 verified + 3 legacy verified + 3 failed）。
+- 维护 apply 只删除 2 个旧 failed full（`full-20261221-150012`、`full-20261221-150633`），逻辑 47,660,796 字节 / allocated 47,697,920 字节；分类修正后保留 9 full（3 v4 verified + 3 legacy verified + 3 failed），legacy 不再误记入 failed；当前磁盘 35%、65,186,349,056 bytes free，2 个 `rssnews/web` 镜像未动。
+- 产品：健康行增加可执行恢复说明和本地化时间；全文任务用 `partition()` 做互斥结果计数，新增 queued/running/unknown，访问受限不再显示为可重试；网格专注面板从约 780px 扩大到 `min(1320px, 100vw - 48px)`，正文仍约 70ch。
+- 本地候选证据：10 张本地截图 + 4 张 R50 生产基线，`UI_INDEX.json` 14 项；本地 R52/R51/R50/R49 浏览器检查分别 4/4/5/9，通过。
+- CI `51341590040` 7/7（Django 1404 tests/skipped 17、Deploy 86/skipped 1、Browser R52 4、Rust adapter 167/skipped 4）；最终候选镜像 `rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147`（25/25 浏览器流程，image smoke PASS）。
+- 限制：R50 同 runtime 24h 自然窗到 `2026-12-24T06:56:13.86229619Z` 才结束，**R52 未部署、未创建 v0.52.0 tag/release**；R51 也未部署，计划在窗口后做一次合并发布。R52 产品 UI 只有本地候选证据；自然 Rust 24h/第二源、自然 retryable、真实 AI 用户流程、物理 zoom 未完成。R52 源码提交 `950a150`。
+
 ## v0.51.0 — 有界存储、快照备份与健康最后一公里（2026-12-23，未发布）
 
 ### 主要变更

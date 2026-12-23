@@ -181,7 +181,7 @@ try {
     });
     check('task feedback distinguishes no-fulltext and failed reasons', () => {
         assert.match(failure.summary, /无全文|No full text/);
-        assert.match(failure.summary, /已阻止|Blocked/);
+        assert.match(failure.summary, /访问受限或永久|Access limited or permanent/);
         assert.match(failure.details, /没有可用|No usable|未找到|No usable full text/);
         assert.match(failure.details, /抓取失败|获取失败|Fetch failed/);
     });

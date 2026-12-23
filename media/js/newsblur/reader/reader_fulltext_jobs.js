@@ -481,7 +481,12 @@
             };
             _.each((job && job.items) || [], function (item) {
                 if (counts[item.status] !== undefined) counts[item.status] += 1;
-                if (counts[item.retry_class] !== undefined) counts[item.retry_class] += 1;
+                // Status already counts saved/existing_fulltext. Only count the
+                // outcome classes that are not statuses, or the panel reports
+                // more completed items than the batch contains.
+                if (['rss_no_better', 'retryable', 'permanent', 'unknown'].indexOf(item.retry_class) !== -1) {
+                    counts[item.retry_class] += 1;
+                }
             });
             return counts;
         },

@@ -37,6 +37,18 @@ try {
     const hasRefresh = await page.locator('.NB-feed-health-row .NB-feed-health-refresh').count();
     check('the details expose a per-feed recovery action', () => assert.ok(hasRefresh >= 1));
     check('the health page has no uncaught errors', () => assert.deepEqual(pageErrors, []));
+    const counts = await page.evaluate(() => NEWSBLUR.FulltextJobs.counts({ items: [
+        { status: 'saved', retry_class: 'saved' },
+        { status: 'existing_fulltext', retry_class: 'saved' },
+        { status: 'no_fulltext', retry_class: 'rss_no_better' },
+        { status: 'no_fulltext', retry_class: 'unknown' },
+    ] }));
+    check('full-text job counts do not double-count saved outcomes', () => {
+        assert.equal(counts.saved, 1);
+        assert.equal(counts.existing_fulltext, 1);
+        assert.equal(counts.rss_no_better, 1);
+        assert.equal(counts.unknown, 1);
+    });
     console.log('R50 browser checks passed: ' + checks);
 } finally {
     await browser.close();

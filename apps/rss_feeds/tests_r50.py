@@ -95,6 +95,7 @@ class RetryClassR50Tests(SimpleTestCase):
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'rss_better'), fulltext_retry.NO_BETTER)
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'some_new_reason'), fulltext_retry.UNKNOWN)
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'http_permanent'), fulltext_retry.PERMANENT)
+        self.assertEqual(fulltext_retry.classify('no_fulltext', 'blocked'), fulltext_retry.PERMANENT)
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'network_error'), fulltext_retry.RETRYABLE)
         self.assertEqual(fulltext_retry.classify('no_fulltext', 'cache_digest_mismatch'), fulltext_retry.RETRYABLE)
 

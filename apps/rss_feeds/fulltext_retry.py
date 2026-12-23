@@ -46,6 +46,7 @@ PERMANENT_REASONS = frozenset({
     "queue_unavailable",
     "batch_error",
     "http_permanent",
+    "blocked",
 })
 
 # Transient fetch/worker conditions.  The user may retry after the cooldown.

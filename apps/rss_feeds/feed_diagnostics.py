@@ -466,6 +466,8 @@ def record_parser_ingest(feed_id, ret_values, story_hashes=None, lease_lost=Fals
                 "same": int(result.get("same") or 0),
                 "error": int(result.get("error") or 0),
                 "stories": len(story_hashes or []),
+                "new_story_hashes": list(result.get("new_story_hashes") or [])[:50],
+                "updated_story_hashes": list(result.get("updated_story_hashes") or [])[:50],
                 "attempt_id": attempt_id,
                 "generation": value.get("generation"),
                 "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

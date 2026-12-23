@@ -3970,6 +3970,13 @@
             if (options.save !== false) {
                 NEWSBLUR.assets.preference('focus_mode', on);
             }
+
+            if (NEWSBLUR.app && NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.update_focus_controls) {
+                NEWSBLUR.app.story_list.update_focus_controls();
+            }
+            if (NEWSBLUR.app && NEWSBLUR.app.grid_reader && NEWSBLUR.app.grid_reader.update_focus_controls) {
+                NEWSBLUR.app.grid_reader.update_focus_controls();
+            }
         },
 
         toggle_story_titles_pane: function (update_layout) {

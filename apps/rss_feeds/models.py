@@ -40,6 +40,7 @@ from django.db.models import Case, Count, F, IntegerField, Q, Sum, When
 from django.db.models.functions import Abs, ExtractHour, ExtractMonth, ExtractWeekDay, ExtractYear, Upper
 from redis.exceptions import LockError
 
+from apps.rss_feeds import fulltext_cache, story_projection
 from apps.rss_feeds.scheduling import phase_offset_minutes
 from apps.rss_feeds.tasks import (
     MergeFeeds,
@@ -2375,7 +2376,7 @@ class Feed(models.Model):
                     return duplicate_feeds[0].feed
 
     def add_update_stories(self, stories, existing_stories, verbose=False, updates_off=False):
-        ret_values = dict(new=0, updated=0, same=0, error=0)
+        ret_values = dict(new=0, updated=0, same=0, error=0, updated_story_hashes=[], mutation_projections=[])
         error_count = self.error_count
         new_story_hashes = [s.get("story_hash") for s in stories]
         discover_story_ids = []
@@ -2494,6 +2495,7 @@ class Feed(models.Model):
                             )
                 if s and s.story_hash:
                     discover_story_ids.append(s.story_hash)
+                    ret_values["mutation_projections"].append(story_projection.entry_from_story(s))
             elif existing_story and story_has_changed and not updates_off and ret_values["updated"] < 3:
                 # update story
                 original_content = None
@@ -2573,6 +2575,11 @@ class Feed(models.Model):
                 try:
                     existing_story.save()
                     ret_values["updated"] += 1
+                    if existing_story.story_hash:
+                        ret_values["updated_story_hashes"].append(existing_story.story_hash)
+                        ret_values["mutation_projections"].append(
+                            story_projection.entry_from_story(existing_story)
+                        )
                 except (IntegrityError, OperationError):
                     ret_values["error"] += 1
                     if verbose:
@@ -3175,12 +3182,16 @@ class Feed(models.Model):
         else:
             cached_quality = (cached_meta.get("existing") or cached_meta.get("candidate")
                               or cached_meta.get("quality") or {})
+        cache_state = fulltext_cache.state(story_db.original_text_z, cached_meta, verify=False)
         story["cached_fulltext"] = {
-            "available": bool(story_db.original_text_z),
-            "source": "saved" if story_db.original_text_z else "rss",
+            "available": cache_state["available"],
+            "source": "saved" if cache_state["available"] else "rss",
             "status": cached_meta.get("status") or "",
             "reason": cached_meta.get("reason") or "",
             "fetched_at": cached_meta.get("fetched_at") or "",
+            "cache_revision": cache_state["cache_revision"],
+            "content_sha256": cache_state["content_sha256"],
+            "cache_valid": cache_state["valid"],
             "quality": {
                 "score": cached_quality.get("score") if isinstance(cached_quality, dict) else None,
                 "paragraphs": cached_quality.get("paragraphs") if isinstance(cached_quality, dict) else None,
@@ -5181,6 +5192,14 @@ class MStory(LegacyDocument):
                 "existing": rss_q,
                 "fetched_at": now_iso,
             }
+
+        meta = dict(meta)
+        cache_text = store_text if store_text is not None else existing_text
+        if cache_text:
+            meta["cache_revision"] = fulltext_cache.text_revision(cache_text)
+            meta["content_sha256"] = meta["cache_revision"]
+            meta["chars"] = len(cache_text)
+            meta["cache_valid"] = True
 
         if dropped_consent_cache and not candidate_text and not existing_text:
             # The refetch after dropping a consent-wall cache failed. Saving now would

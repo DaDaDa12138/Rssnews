@@ -9048,6 +9048,15 @@ msgstr "部分文章不可用。"
 msgid "Please wait a few seconds before preparing more stories."
 msgstr "请等待几秒后再准备更多文章。"
 
+msgid "Please wait a few seconds before retrying this batch."
+msgstr "请等待几秒后再重试这批文章。"
+
+msgid "Some stories are not retryable in this job."
+msgstr "这批文章中有不可重试的条目。"
+
+msgid "This batch has reached its retry limit."
+msgstr "这批文章已达到重试上限。"
+
 #: apps/reader/views/fulltext_prepare.py:136
 msgid "Full-text preparation could not be queued."
 msgstr "无法将准备全文任务加入队列。"

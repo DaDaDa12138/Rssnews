@@ -34,7 +34,7 @@ from django.views.decorators.http import condition, require_POST
 
 from apps.analyzer.models import get_classifiers_for_user
 from apps.reader.models import UserSubscription
-from apps.rss_feeds import feed_diagnostics
+from apps.rss_feeds import feed_diagnostics, fulltext_cache
 from apps.rss_feeds.models import (
     DIRECT_ROUTE,
     Feed,
@@ -704,6 +704,7 @@ def original_text(request):
         original_text = story.fetch_original_text(
             force=force, request=request, debug=debug
         )
+    cache_state = fulltext_cache.state(story.original_text_z, story.original_text_meta or {}, verify=True)
     if original_text:
         # Fulltext is stored as fetched; sanitize + resolve lazy/srcset/picture media
         # on the way out so the reader never injects raw publisher markup.
@@ -722,6 +723,9 @@ def original_text(request):
         "secure_image_urls": Feed.secure_image_urls(story.image_urls),
         "original_text": original_text,
         "original_text_meta": meta,
+        "cache_revision": cache_state["cache_revision"],
+        "content_sha256": cache_state["content_sha256"],
+        "cache_valid": cache_state["valid"],
         "refresh_failed": meta.get("status") == "refresh_failed",
         "feed_route": feed_route,
         "failed": not original_text or len(original_text) < 100,

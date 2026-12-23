@@ -55,7 +55,7 @@ jobs:
           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
             --platform linux/amd64 \
             --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-            --build-arg APP_VERSION="${APP_VERSION:-0.48.0}" \
+            --build-arg APP_VERSION="${APP_VERSION:-0.49.0}" \
             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
             --label org.opencontainers.image.title=Rssnews \
             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \

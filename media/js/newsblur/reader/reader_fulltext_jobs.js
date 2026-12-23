@@ -366,17 +366,20 @@
             });
         },
 
-        start: function (hashes, callbacks) {
+        start: function (hashes, callbacks, options) {
             var self = this;
             callbacks = callbacks || {};
+            options = options || {};
             if (!hashes || !hashes.length) {
                 if (callbacks.onError) callbacks.onError(t('Pick a few stories first.'));
                 return;
             }
+            var payload = { story_hashes: hashes };
+            if (options.retry_of) payload.retry_of = options.retry_of;
             $.ajax({
                 url: NEWSBLUR.URLs['fulltext-prepare'],
                 type: 'POST',
-                data: JSON.stringify({ story_hashes: hashes }),
+                data: JSON.stringify(payload),
                 contentType: 'application/json',
                 dataType: 'json'
             }).done(function (data) {
@@ -433,6 +436,7 @@
 
         retryable: function (item) {
             if (!item || ['blocked', 'no_fulltext', 'timeout', 'not_attempted'].indexOf(item.status) === -1) return false;
+            if (item.retry_class) return item.retry_class === 'retryable';
             var reason = item.reason || '';
             if (['quality_not_better', 'rss_better', 'existing_better', 'banned_url',
                  'unsafe_url', 'embedded_shell', 'not_authorized', 'feed_missing',
@@ -458,7 +462,7 @@
                     var $status = $('#NB-fulltext-jobs-overlay .NB-fulltext-jobs-status');
                     $status.text(message || gettext('Could not start full-text preparation.'));
                 }
-            });
+            }, { retry_of: this.job_id });
         },
 
         counts: function (job) {
@@ -591,6 +595,9 @@
                         status: item.meta_status || 'saved',
                         reason: item.meta_reason || item.reason || 'already_cached',
                         fetched_at: item.updated_at || current.fetched_at,
+                        cache_revision: item.cache_revision || current.cache_revision || '',
+                        content_sha256: item.content_sha256 || current.content_sha256 || '',
+                        cache_valid: item.cache_valid !== false,
                         refresh_failed: '',
                         refresh_failed_at: '',
                         quality: {
@@ -601,7 +608,10 @@
                     });
                 } else if (item.status === 'blocked' || item.status === 'no_fulltext' ||
                            item.status === 'timeout') {
-                    if (current.available) {
+                    var authoritativeMissing = item.reconciled === 'cache_missing' ||
+                        item.reason === 'cache_missing' || item.reason === 'cache_invalid' ||
+                        item.cache_valid === false;
+                    if (current.available && !authoritativeMissing) {
                         // The article already has a reading copy. A later batch
                         // failure describes this refresh attempt, never the copy.
                         story.set('cached_fulltext', _.extend({}, current, {
@@ -615,10 +625,22 @@
                             status: 'failed',
                             reason: item.meta_reason || item.reason || 'fetch_error',
                             fetched_at: current.fetched_at || '',
+                            cache_revision: '',
+                            content_sha256: '',
+                            cache_valid: false,
                             quality: current.quality || {},
                             refresh_failed: item.meta_reason || item.reason || 'fetch_error',
                             refresh_failed_at: item.updated_at || ''
                         });
+                        if (authoritativeMissing && story.story_view &&
+                            story.story_view.show_rss_after_cache_loss) {
+                            story.story_view.show_rss_after_cache_loss();
+                        }
+                        var grid = NEWSBLUR.app && NEWSBLUR.app.grid_reader;
+                        if (authoritativeMissing && grid && grid.story === story &&
+                            grid.show_rss_after_cache_loss) {
+                            grid.show_rss_after_cache_loss();
+                        }
                     }
                 } else {
                     return;

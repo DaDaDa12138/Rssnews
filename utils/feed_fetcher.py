@@ -41,6 +41,7 @@ from redis.exceptions import LockError
 
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.icon_importer import IconImporter
+from apps.rss_feeds import fulltext_cache, story_projection
 from apps.rss_feeds.models import (
     FETCH_LOCK_BLOCKING_SECONDS,
     FETCH_LOCK_DEFERRAL_SECONDS,
@@ -1040,6 +1041,7 @@ class ProcessFeed:
 
         try:
             ret_values, story_hashes = self.save_feed_and_stories()
+            commit_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         except LockError as e:
             if self.options.get("archive_page", None):
                 # An archive walk must not step past this page; it retries the page itself
@@ -1073,7 +1075,9 @@ class ProcessFeed:
                 attempt_id=attempt_id,
                 refresh_id=refresh_id,
                 refresh_source=refresh_source,
-                db_readback=self._readback_story_hashes(story_hashes),
+                db_readback=self._readback_story_hashes(
+                    story_hashes, ret_values, attempt_id=attempt_id, commit_time=commit_time
+                ),
             )
         except Exception:
             pass
@@ -1136,52 +1140,153 @@ class ProcessFeed:
             return FETCH_LOCK_DEFERRAL_SECONDS
         return self.cache_control_max_age * 60 if self.cache_control_max_age else None
 
-    def _readback_story_hashes(self, story_hashes):
-        """Read back a bounded sample of the rows ProcessFeed just wrote.
+    def _readback_story_hashes(self, story_hashes, ret_values=None, attempt_id=None, commit_time=None):
+        """Read back the rows this fetch actually created or changed.
 
-        This is intentionally a plain readonly ORM query: diagnostic success
-        alone is not evidence that a parser result reached the database.
+        The expected set comes from the writer branches, and each mutation
+        carries a canonical projection (hash, feed, date, title, permalink,
+        content digest, author, guid).  The readback computes the same
+        projection from independently read rows and compares both per-item
+        digests and their aggregate.  A missing row, a different title/date or
+        a stale content version is a mismatch, not a success.  Older callers
+        without projections keep a bounded hash-existence sample and are
+        explicitly marked ``sample``.
         """
+        expected = []
+        expected_projections = {}
+        if isinstance(ret_values, dict):
+            for key in ("new_story_hashes", "updated_story_hashes"):
+                for value in ret_values.get(key) or []:
+                    value = str(value) if value else ""
+                    if value and value not in expected:
+                        expected.append(value)
+            for entry in ret_values.get("mutation_projections") or []:
+                if not isinstance(entry, dict):
+                    continue
+                payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else entry
+                digest = entry.get("digest") or entry.get("projection_sha256")
+                story_hash = str(payload.get("story_hash") or entry.get("story_hash") or "")
+                if story_hash and digest:
+                    expected_projections[story_hash] = {
+                        "payload": payload,
+                        "digest": str(digest),
+                    }
+                    if story_hash not in expected:
+                        expected.append(story_hash)
+        has_projections = bool(expected_projections)
+        mode = "mutations" if expected else "sample"
+        readback_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        source = expected or [str(value) for value in (story_hashes or []) if value]
         checked = []
-        for value in (story_hashes or []):
+        for value in source:
             if value and value not in checked:
-                checked.append(str(value))
-            if len(checked) >= 10:
+                checked.append(value)
+            if len(checked) >= 50:
                 break
         if not checked:
             return {
+                "mode": mode, "expected": 0, "expected_total": 0, "actual": 0,
                 "checked": 0, "found": 0, "hashes": [], "missing": [],
-                "content_sha256": "", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "expected_hashes": [], "actual_hashes": [], "mismatch": [],
+                "expected_digest": "", "actual_digest": "", "items": [],
+                "truncated": bool(expected and len(expected) > 0),
+                "content_sha256": "", "empty": True,
+                "db_error": "", "type_error": 0,
+                "attempt_id": attempt_id or "", "commit_time": commit_time or "",
+                "readback_at": readback_at,
+                "at": readback_at,
             }
         found = {}
+        db_error = ""
         try:
             rows = (
                 MStory.objects.filter(
                     story_feed_id=self.feed.pk, story_hash__in=checked
-                ).values_list("story_hash", "story_date", "story_content_z")
+                ).values_list(
+                    "story_hash", "story_feed_id", "story_date", "story_title",
+                    "story_permalink", "story_content_z", "story_author_name", "story_guid",
+                    "story_latest_content_z",
+                )
             )
             found = {row[0]: row for row in rows}
-        except Exception:
+        except Exception as error:
             found = {}
-        fingerprints = []
+            db_error = type(error).__name__
+        items = []
+        actual_hashes = []
+        missing = []
+        mismatch = []
+        expected_digests = []
+        actual_digests = []
+        type_error = 0
         for hash_value in checked:
+            expected_item = expected_projections.get(hash_value)
+            expected_digest = expected_item["digest"] if expected_item else ""
+            if expected_digest:
+                expected_digests.append(expected_digest)
             row = found.get(hash_value)
             if not row:
+                missing.append(hash_value)
+                items.append({
+                    "story_hash": hash_value,
+                    "expected_digest": expected_digest,
+                    "actual_digest": "",
+                    "match": False,
+                })
                 continue
-            body = row[2] if isinstance(row[2], (bytes, bytearray)) else b""
-            fingerprints.append("%s|%s|%s" % (
-                hash_value, row[1].isoformat() if getattr(row[1], "isoformat", None) else row[1],
-                hashlib.sha256(body).hexdigest(),
-            ))
-        fingerprints.sort()
-        digest = hashlib.sha256("\n".join(fingerprints).encode("utf-8")).hexdigest() if fingerprints else ""
+            body = fulltext_cache.decode_text(row[5])
+            if body is None:
+                type_error += 1
+                actual_payload, actual_digest = None, ""
+            else:
+                latest_body = fulltext_cache.decode_text(row[8]) or ""
+                actual_payload, actual_digest = story_projection.projection(
+                    row[0], row[1], row[2], row[3], row[4], body, row[6], row[7], latest_body
+                )
+            if actual_digest:
+                actual_digests.append(actual_digest)
+            match = bool(expected_digest and actual_digest and expected_digest == actual_digest)
+            if expected_digest and not match:
+                mismatch.append(hash_value)
+            if match or (not has_projections and actual_digest):
+                actual_hashes.append(hash_value)
+            items.append({
+                "story_hash": hash_value,
+                "expected_digest": expected_digest,
+                "actual_digest": actual_digest,
+                "match": match if has_projections else bool(actual_digest),
+            })
+        expected_digests.sort()
+        actual_digests.sort()
+        expected_digest = hashlib.sha256("\n".join(expected_digests).encode("utf-8")).hexdigest() if expected_digests else ""
+        actual_digest = hashlib.sha256("\n".join(actual_digests).encode("utf-8")).hexdigest() if actual_digests else ""
+        actual = len(actual_hashes)
         return {
+            "mode": mode,
+            "expected": len(checked),
+            "expected_total": len(expected) if mode == "mutations" else len(checked),
+            "actual": actual,
             "checked": len(checked),
             "found": len(found),
-            "hashes": [hash_value[:12] for hash_value in checked],
-            "missing": [hash_value[:12] for hash_value in checked if hash_value not in found],
-            "content_sha256": digest,
-            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "hashes": list(checked),
+            "expected_hashes": list(checked),
+            "actual_hashes": list(actual_hashes),
+            "missing": list(missing),
+            "mismatch": list(mismatch),
+            "truncated": bool(mode == "mutations" and len(expected) > len(checked)),
+            "expected_digest": expected_digest,
+            "actual_digest": actual_digest,
+            "content_sha256": actual_digest,
+            "items": items,
+            "empty": False,
+            "db_error": db_error,
+            "type_error": type_error,
+            "missing_count": len(missing),
+            "mismatch_count": len(mismatch),
+            "attempt_id": attempt_id or "",
+            "commit_time": commit_time or "",
+            "readback_at": readback_at,
+            "at": readback_at,
         }
 
     def save_feed_and_stories(self):

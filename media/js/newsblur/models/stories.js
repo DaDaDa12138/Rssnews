@@ -463,10 +463,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     // ===========
 
     deselect_other_stories: function (selected_story) {
-        this.any(function (story) {
+        // A batch or a phone/desktop layout switch can leave more than one
+        // story selected. Clear every other selection; returning after the
+        // first one made show_only_selected_story pick an arbitrary row.
+        this.each(function (story) {
             if (story.get('selected') && story.id != selected_story.id) {
                 story.set('selected', false);
-                return true;
             }
         });
     },

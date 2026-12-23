@@ -20,6 +20,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         'click .NB-grid-reader-content-mode': 'switch_content_mode',
         'click .NB-grid-reader-saved-fulltext': 'read_saved_fulltext',
         'click .NB-grid-reader-content-refresh': 'refresh_fulltext',
+        'click .NB-grid-reader-focus': 'toggle_focus_reading',
         'click .NB-grid-reader-details-toggle': 'toggle_details'
     },
 
@@ -128,10 +129,17 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             _.escape(gettext('Saved full text · Read')) + '</button>' +
             '<button type="button" class="NB-grid-reader-content-refresh" hidden>' +
             _.escape(gettext('Refresh full text')) + '</button>' +
+            '<button type="button" class="NB-grid-reader-focus" aria-pressed="false" title="' +
+            _.escape(gettext('Focus reading (f)')) + '">' + _.escape(gettext('Focus reading')) + '</button>' +
             '<button type="button" class="NB-grid-reader-details-toggle" aria-expanded="false">' +
             _.escape(gettext('Details')) + '</button>' +
             '<span class="NB-grid-reader-content-status" role="status" aria-live="polite"></span>' +
             '</div>');
+    },
+
+    update_focus_controls: function () {
+        var on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
+        this.$('.NB-grid-reader-focus').attr('aria-pressed', on ? 'true' : 'false');
     },
 
     toggle_details: function (e) {
@@ -178,6 +186,15 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var $saved = this.$('.NB-grid-reader-saved-fulltext');
         $saved.prop('hidden', !(this.story && (this.story.get('original_text') || cached.available)) || mode === 'fulltext');
         $saved.prop('disabled', !!this.content_loading);
+        var focus_on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
+        this.$('.NB-grid-reader-focus').attr('aria-pressed', focus_on ? 'true' : 'false');
+    },
+
+    toggle_focus_reading: function (e) {
+        if (e) e.preventDefault();
+        if (!NEWSBLUR.reader) return;
+        NEWSBLUR.reader.toggle_focus_mode();
+        this.update_content_mode_ui();
     },
 
     rss_content_html: function (story) {
@@ -552,6 +569,17 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (e) e.preventDefault();
         if (!this.story || !this.detail_view) return;
         this.fetch_fulltext(true);
+    },
+
+    show_rss_after_cache_loss: function () {
+        if (!this.story || !this.detail_view) return;
+        this.content_mode = 'rss';
+        this.content_request_id += 1;
+        this.content_loading = false;
+        this.content_refresh_failed = false;
+        this.apply_content(this.rss_content_html(this.story));
+        this.set_content_status(this.rss_content_status_label());
+        this.update_content_mode_ui();
     },
 
     switch_content_mode: function (e) {

@@ -1464,3 +1464,29 @@ body.NB-dark {
     max-width: none;
     table-layout: auto;
 }
+
+/* R49: visible focus-reading control shared with the normal reader toolbar. */
+.NB-grid-reader-focus,
+.NB-grid-reader-saved-fulltext {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 5px 12px;
+    border: 1px solid var(--nb-card-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-card-meta);
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.NB-grid-reader-focus[aria-pressed="true"] {
+    border-color: var(--nb-card-accent);
+    background-color: var(--nb-card-accent);
+    color: var(--nb-card-surface);
+}
+
+.NB-grid-reader-focus:focus-visible {
+    outline: 2px solid var(--nb-card-accent);
+    outline-offset: 2px;
+}

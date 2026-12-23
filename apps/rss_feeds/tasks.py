@@ -12,6 +12,7 @@ from django.db import connection
 from django.utils.encoding import smart_str
 
 from apps.profile.middleware import DBProfilerMiddleware
+from apps.rss_feeds import fulltext_cache, fulltext_retry
 from apps.rss_feeds.scheduling import take_due_feeds, take_priority_feeds
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -543,6 +544,8 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
             return
         job.setdefault("items", [])
         job["total"] = len(job["items"])
+    for entry in job.get("items", []):
+        entry.setdefault("attempt_id", job_id)
 
     if lease_token and not _fulltext_lease_owned(cache, user_id, job_id, lease_token):
         return
@@ -567,6 +570,9 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
             item["reason"] = reason
         elif "reason" in item:
             item.pop("reason", None)
+        item["attempt_status"] = status
+        item["attempt_reason"] = reason or ""
+        item["retry_class"] = fulltext_retry.classify(status, reason)
         item.update(extra)
         update_completed()
         return save_job()
@@ -647,12 +653,16 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
                     return
 
                 refreshed = story
-                had_cached = bool(story.original_text_z)
+                had_state = fulltext_cache.state(
+                    story.original_text_z, story.original_text_meta or {}, verify=True
+                )
+                had_cached = bool(had_state["available"] and had_state["valid"])
                 if had_cached:
                     text_z = story.original_text_z
                     meta = story.original_text_meta or {}
                     status = "existing_fulltext"
                     reason = "already_cached"
+                    cache_state = had_state
                 else:
                     story.fetch_original_text(force=False)
                     refreshed = MStory.objects.filter(pk=story.pk).only(
@@ -660,11 +670,14 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
                     ).first() or story
                     meta = refreshed.original_text_meta or {}
                     text_z = refreshed.original_text_z
-                    if text_z:
+                    cache_state = fulltext_cache.state(text_z, meta, verify=True)
+                    if cache_state["available"] and cache_state["valid"]:
                         status = "saved" if meta.get("status") == "saved" else "existing_fulltext"
                         reason = meta.get("reason") or "already_cached"
                     else:
-                        reason = meta.get("reason") or "no_candidates"
+                        reason = meta.get("reason") or cache_state.get("reason") or "no_candidates"
+                        if text_z and not cache_state["valid"]:
+                            reason = cache_state.get("reason") or "cache_unreadable"
                         status = "blocked" if reason in (
                             "route_unavailable", "blocked_url", "consent_wall",
                             "access_blocked", "http_error",
@@ -674,13 +687,17 @@ def PrepareFulltextBatch(user_id, job_id, story_hashes, lease_token=None):
                     "meta_reason": meta.get("reason"),
                     "title": (refreshed.story_title or item.get("title") or "")[:200],
                     "feed_id": refreshed.story_feed_id,
+                    "cache_revision": cache_state["cache_revision"],
+                    "content_sha256": cache_state["content_sha256"],
+                    "cache_valid": cache_state["valid"],
+                    "cache_chars": cache_state["chars"],
                 }
                 if text_z:
-                    try:
-                        text = smart_str(zlib.decompress(text_z))
+                    text = fulltext_cache.decode_text(text_z)
+                    if text is not None:
                         extra["chars"] = len(text)
                         extra["paragraphs"] = len(re.findall(r"<p\b", text, re.I))
-                    except Exception:
+                    else:
                         extra["chars"] = 0
                         extra["paragraphs"] = 0
                 extra["images"] = len((refreshed.image_urls or story.image_urls) or [])

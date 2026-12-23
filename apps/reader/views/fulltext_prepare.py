@@ -16,6 +16,7 @@ from django.core.cache import cache
 from ._base import *  # noqa: F401,F403
 
 from apps.reader.models import UserSubscription
+from apps.rss_feeds import fulltext_cache, fulltext_retry
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.rss_feeds.tasks import PrepareFulltextBatch
 
@@ -23,10 +24,13 @@ FULLTEXT_PREPARE_MAX_ITEMS = 10
 FULLTEXT_PREPARE_JOB_TTL = 1800
 FULLTEXT_PREPARE_RATE_SECONDS = 5
 FULLTEXT_PREPARE_STALE_SECONDS = 300
+FULLTEXT_PREPARE_RETRY_SECONDS = 10
+FULLTEXT_PREPARE_MAX_RETRIES = 2
 _FULLTEXT_JOB_KEY = "fulltext_prepare_job:%s:%s"
 _FULLTEXT_RUNNING_KEY = "fulltext_prepare_running:%s"
 _FULLTEXT_RATE_KEY = "fulltext_prepare_rate:%s"
 _FULLTEXT_RECENT_KEY = "fulltext_prepare_recent:%s"
+_FULLTEXT_RETRY_KEY = "fulltext_prepare_retry:%s"
 
 
 def _fulltext_job_key(user_id, job_id):
@@ -155,13 +159,12 @@ def _public_job(job):
 
 
 def _reconcile_job_items(job):
-    """Make terminal item states reflect the saved cache, not an old poll.
+    """Make terminal item states reflect the effective saved cache.
 
-    A later retry/refresh can save text while an older job still says
-    no_fulltext/blocked. The saved copy is authoritative: report it as
-    existing_fulltext and keep the original outcome in original_status.
-    Conversely, a row reported saved but whose cache was removed is not
-    allowed to keep claiming success.
+    ``original_text_z`` is only a blob.  A corrupt/empty blob is not a saved
+    article, and a cache removed by an authoritative cleanup must not keep
+    claiming success.  The worker's attempt outcome stays in ``attempt_*``;
+    reconciliation only updates the current-cache dimension.
     """
     items = job.get("items") or []
     hashes = [
@@ -181,26 +184,39 @@ def _reconcile_job_items(job):
     for item in items:
         if item.get("status") in ("queued", "running"):
             continue
+        if "attempt_status" not in item:
+            item["attempt_status"] = item.get("status")
+            item["attempt_reason"] = item.get("reason")
         row = rows.get(item.get("story_hash"))
         if row is None:
-            continue
-        meta = row.original_text_meta if isinstance(row.original_text_meta, dict) else {}
-        has_text = bool(row.original_text_z)
-        if has_text and item.get("status") not in ("saved", "existing_fulltext"):
-            item["original_status"] = item.get("status")
-            item["original_reason"] = item.get("reason")
-            item["status"] = "existing_fulltext"
-            item["reason"] = "already_cached"
-            item["reconciled"] = "cache_present"
-            item["meta_status"] = meta.get("status")
-            item["meta_reason"] = meta.get("reason")
-        elif not has_text and item.get("status") in ("saved", "existing_fulltext"):
-            item["original_status"] = item.get("status")
-            item["original_reason"] = item.get("reason")
+            cache_state = {"available": False, "valid": False,
+                           "reason": "cache_missing", "cache_revision": "",
+                           "content_sha256": "", "chars": 0}
+        else:
+            meta = row.original_text_meta if isinstance(row.original_text_meta, dict) else {}
+            cache_state = fulltext_cache.state(row.original_text_z, meta, verify=True)
+        item["cache_revision"] = cache_state["cache_revision"]
+        item["content_sha256"] = cache_state["content_sha256"]
+        item["cache_valid"] = cache_state["valid"]
+        item["cache_chars"] = cache_state["chars"]
+        has_text = bool(cache_state["available"] and cache_state["valid"])
+        if has_text:
+            if item.get("status") not in ("saved", "existing_fulltext"):
+                item["original_status"] = item.get("status")
+                item["original_reason"] = item.get("reason")
+                item["status"] = "existing_fulltext"
+                item["reason"] = "already_cached"
+                item["reconciled"] = "cache_present"
+                meta = row.original_text_meta if isinstance(row.original_text_meta, dict) else {}
+                item["meta_status"] = meta.get("status")
+                item["meta_reason"] = meta.get("reason")
+        elif item.get("status") in ("saved", "existing_fulltext") or item.get("reconciled") == "cache_present":
+            item["original_status"] = item.get("original_status") or item.get("status")
+            item["original_reason"] = item.get("original_reason") or item.get("reason")
             item["status"] = "no_fulltext"
-            item["reason"] = "cache_missing"
+            item["reason"] = cache_state.get("reason") or "cache_missing"
             item["reconciled"] = "cache_missing"
-
+        item["retry_class"] = fulltext_retry.classify(item.get("status"), item.get("reason"))
 
 def _load_job(user_id, job_id):
     try:
@@ -253,6 +269,7 @@ def fulltext_prepare(request):
                     message=gettext("The story list was sent twice with different values."))
 
     job_id = str(payload.get("job_id") or "").strip()
+    retry_of = str(payload.get("retry_of") or "").strip()
     if job_id:
         try:
             job = cache.get(_fulltext_job_key(request.user.pk, job_id))
@@ -318,6 +335,33 @@ def fulltext_prepare(request):
         ))
 
     canonical = _canonical_hashes([item[0] for item in authorized])
+    retry_depth = 0
+    if retry_of:
+        try:
+            previous_job = cache.get(_fulltext_job_key(request.user.pk, retry_of))
+        except Exception:
+            return dict(code=-1, error_code="cache_unavailable",
+                        message=gettext("Full-text preparation is temporarily unavailable."))
+        if not isinstance(previous_job, dict):
+            return dict(code=-1, error_code="job_expired",
+                        message=gettext("That full-text job expired."))
+        previous_job = _public_job(previous_job)
+        previous_items = {
+            entry.get("story_hash"): entry for entry in previous_job.get("items") or []
+            if isinstance(entry, dict)
+        }
+        invalid = [
+            story_hash for story_hash in canonical
+            if not previous_items.get(story_hash)
+            or previous_items[story_hash].get("retry_class") != fulltext_retry.RETRYABLE
+        ]
+        if invalid:
+            return dict(code=-1, error_code="not_retryable",
+                        message=gettext("Some stories are not retryable in this job."))
+        retry_depth = int(previous_job.get("retry_depth") or 0) + 1
+        if retry_depth > FULLTEXT_PREPARE_MAX_RETRIES:
+            return dict(code=-1, error_code="retry_limit",
+                        message=gettext("This batch has reached its retry limit."))
     try:
         recent, recent_error = _recent_job(request.user.pk)
     except Exception:
@@ -326,7 +370,7 @@ def fulltext_prepare(request):
     if recent_error == "cache_unavailable":
         return dict(code=-1, error_code="cache_unavailable",
                     message=gettext("Full-text preparation is temporarily unavailable."))
-    if isinstance(recent, dict):
+    if isinstance(recent, dict) and not retry_of:
         recent_hashes = _canonical_hashes([
             entry.get("story_hash") for entry in recent.get("items") or []
         ])
@@ -356,11 +400,14 @@ def fulltext_prepare(request):
         "items": [
             {"story_hash": story_hash, "feed_id": feed_id, "title": title,
              "permalink": permalink, "feed_title": feed_title,
-             "status": "queued", "updated_at": None}
+             "status": "queued", "updated_at": None, "attempt_id": job_id}
             for story_hash, feed_id, title, permalink, feed_title in authorized
         ],
         "created_at": now,
         "updated_at": now,
+        "attempt_id": job_id,
+        "retry_of": retry_of or None,
+        "retry_depth": retry_depth,
         "hashes_key": _hashes_key([item[0] for item in authorized]),
     }
     lease_key = _FULLTEXT_RUNNING_KEY % request.user.pk
@@ -414,6 +461,15 @@ def fulltext_prepare(request):
                     message=gettext("Full-text preparation is temporarily unavailable."))
 
     try:
+        if retry_of and not cache.add(_FULLTEXT_RETRY_KEY % request.user.pk, 1,
+                                      timeout=FULLTEXT_PREPARE_RETRY_SECONDS):
+            try:
+                cache.delete(_fulltext_job_key(request.user.pk, job_id))
+            except Exception:
+                pass
+            _release_lease(request.user.pk, job_id, lease_token)
+            return dict(code=-1, error_code="retry_cooldown",
+                        message=gettext("Please wait a few seconds before retrying this batch."))
         if not cache.add(_FULLTEXT_RATE_KEY % request.user.pk, 1,
                          timeout=FULLTEXT_PREPARE_RATE_SECONDS):
             try:

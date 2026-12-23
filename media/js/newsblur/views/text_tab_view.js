@@ -30,7 +30,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             });
         }
 
-        if (this.story == story) return;
+        if (this.story == story && this.story_detail && this.story_detail.model === story) return;
 
         this.story = story;
         this.story_detail = new NEWSBLUR.Views.StoryDetailView({
@@ -54,9 +54,11 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
                 return;
             }
             if (!outcome || !outcome.accepted || !outcome.current_story || outcome.current_story !== self.story) return;
+            if (NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story !== self.story) return;
             self.render(data, outcome);
         }, function (xhr, status, error, outcome) {
             if (!self.story || self.story.get('story_hash') !== story_hash) return;
+            if (NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story !== self.story) return;
             self.error();
         });
 
@@ -65,6 +67,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
 
     render: function (data, outcome) {
         if (!this.story) return;
+        if (NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story !== this.story) return;
         if (outcome && !outcome.accepted) return;
 
         if (data && (data.story_id != this.story.get('id') ||

@@ -9423,6 +9423,12 @@ msgstr "旧版"
 msgid "Reading content"
 msgstr "阅读内容"
 
+msgid "Focus reading"
+msgstr "专注阅读"
+
+msgid "Focus reading (f)"
+msgstr "专注阅读 (f)"
+
 msgid "RSS summary"
 msgstr "RSS 摘要"
 

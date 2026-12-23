@@ -51,6 +51,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             this.stories = _.compact(this.collection.map(function (story) {
+                if (story.story_view && story.story_view.model === story) return story.story_view;
                 return new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -80,7 +81,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         var render_chunk = function () {
             var views = _.compact(_.map(models.slice(index, index + RENDER_CHUNK), function (story) {
-                if (story.story_view) return story.story_view;
+                if (story.story_view && story.story_view.model === story) return story.story_view;
                 return new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -114,7 +115,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             var collection = this.collection;
             var added = this.collection.models.slice(-1 * options.added);
             var stories = _.compact(_.map(added, function (story) {
-                if (story.story_view) return;
+                if (story.story_view && story.story_view.model === story) return;
                 var view = new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -259,22 +260,34 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (!model) model = NEWSBLUR.reader.active_story;
         if (!NEWSBLUR.assets.preference('feed_view_single_story')) return;
         if (!_.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) return;
-        if (!model.get('selected')) {
+        if (!model || !model.get('selected')) {
+            this.$el.empty();
             return;
         }
 
         this.clear_explainer();
 
-        this.collection.any(_.bind(function (story) {
-            if (story && story.get('selected') && story.story_view) {
-                this.$el.html(story.story_view.el);
-                story.story_view.setElement(story.story_view.el);
-                story.story_view.render();
-                return true;
-            }
-        }, this));
+        // The article being read is the authoritative model, not the first
+        // selected row in the collection. Batch selection can contain many
+        // selected stories; picking collection.any() showed a different
+        // article under the active title (R49-A01).
+        var view = model.story_view;
+        if (!view || view.model !== model) {
+            view = new NEWSBLUR.Views.StoryDetailView({
+                model: model,
+                collection: this.collection
+            });
+        }
+        this.$el.html(view.el);
+        view.setElement(view.el);
+        view.render();
 
         this.show_no_more_stories();
+    },
+
+    update_focus_controls: function () {
+        var on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
+        this.$('.NB-story-content-focus').attr('aria-pressed', on ? 'true' : 'false');
     },
 
     show_no_more_stories: function () {

@@ -1082,6 +1082,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (this.collection) this.collection.unbind(null, null, this);
         // this.sideoptions_view.destroy();
         delete this.model.inline_story_detail_view;
+        if (this.model.story_view === this) delete this.model.story_view;
         this.remove();
     },
 

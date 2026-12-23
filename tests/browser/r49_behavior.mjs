@@ -142,6 +142,27 @@ try {
         assert.equal(current.visible[0].hash, second);
         assert.ok(current.visible[0].title.includes(secondTitle));
     });
+    const afterResizeFocus = await page.evaluate(() => {
+        const active = NEWSBLUR.reader.active_story;
+        const view = active && active.story_view;
+        const button = view && view.$el.find('.NB-story-content-focus')[0];
+        if (!button) return { exists: false };
+        button.click();
+        const on = document.body.classList.contains('NB-focus-mode');
+        const pressed = button.getAttribute('aria-pressed');
+        button.click();
+        return { exists: true, destroyed: !!view._is_destroyed, on, pressed,
+                 off: !document.body.classList.contains('NB-focus-mode'),
+                 pressedOff: button.getAttribute('aria-pressed') };
+    });
+    check('phone-to-desktop rebuild keeps a live focus control on the active view', () => {
+        assert.equal(afterResizeFocus.exists, true);
+        assert.equal(afterResizeFocus.destroyed, false);
+        assert.equal(afterResizeFocus.on, true);
+        assert.equal(afterResizeFocus.pressed, 'true');
+        assert.equal(afterResizeFocus.off, true);
+        assert.equal(afterResizeFocus.pressedOff, 'false');
+    });
     check('the page has no uncaught errors', () => assert.deepEqual(pageErrors, []));
     console.log(`R49 browser checks passed: ${checks}`);
 } finally {

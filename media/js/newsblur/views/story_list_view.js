@@ -51,7 +51,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             this.stories = _.compact(this.collection.map(function (story) {
-                if (story.story_view && story.story_view.model === story) return story.story_view;
+                if (story.story_view && story.story_view.model === story && !story.story_view._is_destroyed) return story.story_view;
                 return new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -81,7 +81,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         var render_chunk = function () {
             var views = _.compact(_.map(models.slice(index, index + RENDER_CHUNK), function (story) {
-                if (story.story_view && story.story_view.model === story) return story.story_view;
+                if (story.story_view && story.story_view.model === story && !story.story_view._is_destroyed) return story.story_view;
                 return new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -125,7 +125,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             var collection = this.collection;
             var added = this.collection.models.slice(-1 * options.added);
             var stories = _.compact(_.map(added, function (story) {
-                if (story.story_view && story.story_view.model === story) return;
+                if (story.story_view && story.story_view.model === story && !story.story_view._is_destroyed) return;
                 var view = new NEWSBLUR.Views.StoryDetailView({
                     model: story,
                     collection: collection
@@ -282,7 +282,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         // selected stories; picking collection.any() showed a different
         // article under the active title (R49-A01).
         var view = model.story_view;
-        if (!view || view.model !== model) {
+        if (!view || view.model !== model || view._is_destroyed) {
             view = new NEWSBLUR.Views.StoryDetailView({
                 model: model,
                 collection: this.collection

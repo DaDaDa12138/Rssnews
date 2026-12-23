@@ -11671,7 +11671,7 @@ msgid "Last attempt: "
 msgstr "最近尝试："
 
 msgid "Last fetch attempt: "
-msgstr "最近抓取尝试："
+msgstr "最近尝试："
 
 msgid "Last successful fetch: "
 msgstr "最近成功更新："

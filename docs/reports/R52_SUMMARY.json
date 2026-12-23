@@ -8,8 +8,8 @@
   "source": {
     "commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
     "version": "0.52.0",
-    "docs_commit": null,
-    "main_commit": null,
+    "docs_commit": "5d75c14da9a61f46fbafbaacce0e3ebc5ba9979a",
+    "main_commit": "5d75c14da9a61f46fbafbaacce0e3ebc5ba9979a",
     "tag": "none (v0.52.0 not created)",
     "release": "none (not released)",
     "ci_run": "51341590040",

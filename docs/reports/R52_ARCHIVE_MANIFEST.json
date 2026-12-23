@@ -1,0 +1,672 @@
+{
+  "schema": "newsblur.r52.archive_manifest.v1",
+  "round": "R52",
+  "version": "0.52.0",
+  "generated_at_utc": "2026-12-23T13:26:28Z",
+  "self_reference": false,
+  "attachments": [
+    {
+      "name": "R52_DEVELOPMENT_REPORT.md",
+      "path": "docs/reports/R52_DEVELOPMENT_REPORT.md",
+      "exists": true,
+      "bytes": 8383,
+      "sha256": "8c9f2bb9f1b7574d2cece98b2bca221ad62969cf394a5567559beb09947cec4f"
+    },
+    {
+      "name": "R52_SUMMARY.json",
+      "path": "docs/reports/R52_SUMMARY.json",
+      "exists": true,
+      "bytes": 6376,
+      "sha256": "da314844c8ce67014a0e8540e59cefe0bb1ea6125fbb3b397d3c1f2ccf8488a6"
+    },
+    {
+      "name": "R52_PRODUCT_ACCEPTANCE.json",
+      "path": "docs/reports/R52_PRODUCT_ACCEPTANCE.json",
+      "exists": true,
+      "bytes": 7996,
+      "sha256": "438e0f4acdd424e87ea67ac417e6d78d6908ab164a2d23c44be965ea69aa2a14"
+    },
+    {
+      "name": "R52_FINDINGS.json",
+      "path": "docs/reports/R52_FINDINGS.json",
+      "exists": true,
+      "bytes": 1058455,
+      "sha256": "5ae30084b6f46b1c9052bc8d070ad6c09af6505a17a1d6ae417931982178cc2e"
+    },
+    {
+      "name": "R52_DESIGN_SYSTEM.md",
+      "path": "docs/reports/R52_DESIGN_SYSTEM.md",
+      "exists": true,
+      "bytes": 4308,
+      "sha256": "d03e19f6f30dac57eda505b32294496875e10a6f9d51882c94f8623776bf7c77"
+    },
+    {
+      "name": "R52_EVIDENCE.zip",
+      "path": "docs/reports/R52_EVIDENCE.zip",
+      "exists": true,
+      "bytes": 259478,
+      "sha256": "255333cae99030d4de3a9de53ac87c3000329e1b3485ac259b3087efa5d40bef"
+    },
+    {
+      "name": "R52_UI_EVIDENCE.zip",
+      "path": "docs/reports/R52_UI_EVIDENCE.zip",
+      "exists": true,
+      "bytes": 2088320,
+      "sha256": "1f4cadf9e6cef870d32cda9cd8df3c90ffdbced20ebe99a9d03925495556ec17"
+    },
+    {
+      "name": "R52_SESSION_HANDOFF.md",
+      "path": "docs/reports/R52_SESSION_HANDOFF.md",
+      "exists": true,
+      "bytes": 6276,
+      "sha256": "72a12cbc2265c77f991591ec5721f677e2e8fd573cb362b9be5ecc2837f2be32"
+    }
+  ],
+  "zips": {
+    "R52_EVIDENCE.zip": {
+      "path": "docs/reports/R52_EVIDENCE.zip",
+      "bytes": 259478,
+      "sha256": "255333cae99030d4de3a9de53ac87c3000329e1b3485ac259b3087efa5d40bef",
+      "member_count": 43,
+      "duplicates": [],
+      "path_safety_ok": true,
+      "unsafe_members": [],
+      "members": [
+        {
+          "path": "docs/DEVELOPMENT_CONTEXT.md",
+          "size": 9332,
+          "sha256": "e9e03b92db74ed3a8360ac8849b0841dc54ed0f6fdd6568cce5636f52b494110",
+          "crc32": "9a78289c",
+          "compressed_size": 5196
+        },
+        {
+          "path": "docs/reports/R52_DESIGN_SYSTEM.md",
+          "size": 4308,
+          "sha256": "d03e19f6f30dac57eda505b32294496875e10a6f9d51882c94f8623776bf7c77",
+          "crc32": "1e2438de",
+          "compressed_size": 2616
+        },
+        {
+          "path": "docs/reports/R52_DEVELOPMENT_REPORT.md",
+          "size": 8383,
+          "sha256": "8c9f2bb9f1b7574d2cece98b2bca221ad62969cf394a5567559beb09947cec4f",
+          "crc32": "d3f50d79",
+          "compressed_size": 4630
+        },
+        {
+          "path": "docs/reports/R52_FINDINGS.json",
+          "size": 1058455,
+          "sha256": "5ae30084b6f46b1c9052bc8d070ad6c09af6505a17a1d6ae417931982178cc2e",
+          "crc32": "8c7511b1",
+          "compressed_size": 197179
+        },
+        {
+          "path": "docs/reports/R52_PRODUCT_ACCEPTANCE.json",
+          "size": 7996,
+          "sha256": "438e0f4acdd424e87ea67ac417e6d78d6908ab164a2d23c44be965ea69aa2a14",
+          "crc32": "f657991b",
+          "compressed_size": 2935
+        },
+        {
+          "path": "docs/reports/R52_SESSION_HANDOFF.md",
+          "size": 6276,
+          "sha256": "72a12cbc2265c77f991591ec5721f677e2e8fd573cb362b9be5ecc2837f2be32",
+          "crc32": "adb86ec5",
+          "compressed_size": 3676
+        },
+        {
+          "path": "docs/reports/R52_SUMMARY.json",
+          "size": 6376,
+          "sha256": "da314844c8ce67014a0e8540e59cefe0bb1ea6125fbb3b397d3c1f2ccf8488a6",
+          "crc32": "3b522aea",
+          "compressed_size": 2912
+        },
+        {
+          "path": "r52-evidence/UI_INDEX.json",
+          "size": 21684,
+          "sha256": "13701b95f7ee56471921f249bb7f44b2019887033e424394eec5325db4b4738e",
+          "crc32": "0b18cbab",
+          "compressed_size": 3377
+        },
+        {
+          "path": "r52-evidence/backup/SHA256SUMS-20261223-120801.txt",
+          "size": 642,
+          "sha256": "9ed3aaabd96e5ce2f7b1b0d925014fac4f2b4fd3947c40f4e60710ee7fdd818d",
+          "crc32": "7f92b4cf",
+          "compressed_size": 391
+        },
+        {
+          "path": "r52-evidence/backup/SHA256SUMS-20261223-121145.txt",
+          "size": 642,
+          "sha256": "0ec8dbe31115aa9a5b917654df8e287b1c762f1c3aa022033807804599d2895f",
+          "crc32": "a1b0342f",
+          "compressed_size": 393
+        },
+        {
+          "path": "r52-evidence/backup/SHA256SUMS-20261223-121310.txt",
+          "size": 642,
+          "sha256": "1ce6a9b90335fa9b4378cbfdfc6ef7639d06eaf74aaa09a404caf0de5f2dc32f",
+          "crc32": "4e1c0b3b",
+          "compressed_size": 392
+        },
+        {
+          "path": "r52-evidence/backup/backup-20261223-120801.log",
+          "size": 566,
+          "sha256": "ee91a0325d8cf30f706406217583369557c946df748852c615b7f9441c79e075",
+          "crc32": "f83e167b",
+          "compressed_size": 306
+        },
+        {
+          "path": "r52-evidence/backup/manifest-20261223-120801.json",
+          "size": 3346,
+          "sha256": "e898e926e54c75ae7716e83d96c2d4b69dc241a67005a43a1da02f70bef3462c",
+          "crc32": "c2e7edf4",
+          "compressed_size": 1117
+        },
+        {
+          "path": "r52-evidence/backup/manifest-20261223-121145.json",
+          "size": 3346,
+          "sha256": "0d11a1b0b41630d2087224a78432c83dd116402c2160fb0112f1b7796ff49f66",
+          "crc32": "7bfccc3a",
+          "compressed_size": 1118
+        },
+        {
+          "path": "r52-evidence/backup/manifest-20261223-121310.json",
+          "size": 3346,
+          "sha256": "05078e9e878399d9c2a5ca1cce8bb1e7774cb4a6152e65e8ce5b81983125f9fa",
+          "crc32": "7f4c91bb",
+          "compressed_size": 1116
+        },
+        {
+          "path": "r52-evidence/backup/verified-20261223-120801.json",
+          "size": 941,
+          "sha256": "08db77906ce7c4c6781022a382b73d9b5000e2805c4dba9824eede9818c6245f",
+          "crc32": "c1cc2b41",
+          "compressed_size": 532
+        },
+        {
+          "path": "r52-evidence/backup/verified-20261223-121145.json",
+          "size": 941,
+          "sha256": "ed9d9f367450b95ef7239119c590738831deba8aae27eae121dda865740446a1",
+          "crc32": "ebddc2cb",
+          "compressed_size": 530
+        },
+        {
+          "path": "r52-evidence/backup/verified-20261223-121310.json",
+          "size": 941,
+          "sha256": "33ad3205f48acc3bd7f040a7733a138e51ddf33cfaa4d01496e1622c2a6aa170",
+          "crc32": "1f155bea",
+          "compressed_size": 532
+        },
+        {
+          "path": "r52-evidence/backup/verify-20261223-120801.log",
+          "size": 2134,
+          "sha256": "3302ab5175b535b964912382f39136ae3afaf43318079e9b820942e0e910ca08",
+          "crc32": "98cc7035",
+          "compressed_size": 675
+        },
+        {
+          "path": "r52-evidence/local/capture.json",
+          "size": 9916,
+          "sha256": "f7a8605a8621dcf6ad9b86c4ae3018d09e3c70d2145457d93327f133eacdf59c",
+          "crc32": "1278b829",
+          "compressed_size": 1563
+        },
+        {
+          "path": "r52-evidence/local/grid.json",
+          "size": 424,
+          "sha256": "aa1a54376b6c6c7e7534ab073c209d66dc4d10890eb2695eedf184e17f0d1095",
+          "crc32": "8abcfec0",
+          "compressed_size": 259
+        },
+        {
+          "path": "r52-evidence/logs/logs-audit.txt",
+          "size": 204,
+          "sha256": "022345d415bbadcf976b9d9de40ff4defaef3bc8077a970feefe093a581127b4",
+          "crc32": "d4fce3c4",
+          "compressed_size": 137
+        },
+        {
+          "path": "r52-evidence/ops/capacity-gate-candidate.txt",
+          "size": 261,
+          "sha256": "6283d2fbb92a17d97007afc950d7e29a3a0e7e6eb24ba4b238692e61ce76d890",
+          "crc32": "9807eace",
+          "compressed_size": 150
+        },
+        {
+          "path": "r52-evidence/ops/capacity-gate-final.txt",
+          "size": 261,
+          "sha256": "827d42690f6717c08e8e57a0feebfa6c920d52bcb0dd439b98ae3648f3a58677",
+          "crc32": "020b496d",
+          "compressed_size": 149
+        },
+        {
+          "path": "r52-evidence/ops/capacity-gate-negative.txt",
+          "size": 156,
+          "sha256": "7f7a60b9ace61772c37ba4cd9af6304f99e3295edcb6746568c0607e87046981",
+          "crc32": "21b84b7c",
+          "compressed_size": 131
+        },
+        {
+          "path": "r52-evidence/ops/source-sha.txt",
+          "size": 669,
+          "sha256": "1ee9dae0cbb76ea2baae38cff234df142eb7b9a1fc33654c133f2361227c1fe4",
+          "crc32": "ac1f4c3a",
+          "compressed_size": 389
+        },
+        {
+          "path": "r52-evidence/prod/ai-effective-flags.txt",
+          "size": 91,
+          "sha256": "6208f04e0b8c5bd16ccaff3b71859708a37540d5993b79e4e476dd5928da8ae9",
+          "crc32": "c833b2b5",
+          "compressed_size": 67
+        },
+        {
+          "path": "r52-evidence/prod/ai-effective.json",
+          "size": 199,
+          "sha256": "952ded6db59174ad3170e437cb50ed57a0598583b56e6e688255319099cb10fc",
+          "crc32": "7314626f",
+          "compressed_size": 144
+        },
+        {
+          "path": "r52-evidence/prod/ai-health.json",
+          "size": 480,
+          "sha256": "cd49c93cb2dd847e90d0b064afd226031685112472bf7cd660acee84d89cd3c9",
+          "crc32": "25a30db0",
+          "compressed_size": 219
+        },
+        {
+          "path": "r52-evidence/prod/backup-timer.txt",
+          "size": 1347,
+          "sha256": "d015160bb398ac3300d5ceee959d4bf7400ab5587c90eadb3c09f7c9c9394fd0",
+          "crc32": "4be02879",
+          "compressed_size": 632
+        },
+        {
+          "path": "r52-evidence/prod/baseline.txt",
+          "size": 3889,
+          "sha256": "287548e41cecae09a499b68b4a05a308092f80478234d2e1d9cfbca5fc99f10b",
+          "crc32": "1851ff8d",
+          "compressed_size": 1611
+        },
+        {
+          "path": "r52-evidence/prod/final-baseline.txt",
+          "size": 1661,
+          "sha256": "b8cebff29fed4f796646ec846d77d6041d28e5dc239179e0c2f082a65f936016",
+          "crc32": "cf9b0039",
+          "compressed_size": 679
+        },
+        {
+          "path": "r52-evidence/release/candidate.json",
+          "size": 1321,
+          "sha256": "76dcc72d32ca941271330da5314032a3a0adfd05a3a9183bc7c4100e0ac940e1",
+          "crc32": "fdec3bbf",
+          "compressed_size": 676
+        },
+        {
+          "path": "r52-evidence/rust/r50-window-20261223T1310Z.json",
+          "size": 603,
+          "sha256": "241261d4158262661ff64bb3c65646eb72a35af96e29b2c56569176ae913d9ad",
+          "crc32": "f0634e36",
+          "compressed_size": 274
+        },
+        {
+          "path": "r52-evidence/storage/after-apply.json",
+          "size": 9567,
+          "sha256": "6f6ce6a2f6dbb7641da4064373da17dc56268e57489b2bfb111b58540c9c6bd7",
+          "crc32": "016b949d",
+          "compressed_size": 1999
+        },
+        {
+          "path": "r52-evidence/storage/after-fixed-apply.json",
+          "size": 9567,
+          "sha256": "6f6ce6a2f6dbb7641da4064373da17dc56268e57489b2bfb111b58540c9c6bd7",
+          "crc32": "016b949d",
+          "compressed_size": 1999
+        },
+        {
+          "path": "r52-evidence/storage/after-fixed.json",
+          "size": 9431,
+          "sha256": "c0572b6c3c40317abb89a4afedd4659a3a9ff0aebc98f601e9373a7873db76c4",
+          "crc32": "13b61ac7",
+          "compressed_size": 1975
+        },
+        {
+          "path": "r52-evidence/storage/after-pre-classification-fix.json",
+          "size": 9222,
+          "sha256": "c2752b396157f3ff77913b2206482fbae711f3eccf836d455816c7c10f929d20",
+          "crc32": "fbaca496",
+          "compressed_size": 1957
+        },
+        {
+          "path": "r52-evidence/storage/after-raw.json",
+          "size": 9222,
+          "sha256": "c2752b396157f3ff77913b2206482fbae711f3eccf836d455816c7c10f929d20",
+          "crc32": "fbaca496",
+          "compressed_size": 1957
+        },
+        {
+          "path": "r52-evidence/storage/after.json",
+          "size": 9431,
+          "sha256": "c0572b6c3c40317abb89a4afedd4659a3a9ff0aebc98f601e9373a7873db76c4",
+          "crc32": "13b61ac7",
+          "compressed_size": 1975
+        },
+        {
+          "path": "r52-evidence/storage/apply.json",
+          "size": 10133,
+          "sha256": "6b51ceb0c5fa93dc4397cc613a7fba4e7d86bdf2361b23b395a1795b677e4514",
+          "crc32": "19609aad",
+          "compressed_size": 2115
+        },
+        {
+          "path": "r52-evidence/storage/dry-run.json",
+          "size": 9703,
+          "sha256": "9b5baf28f0cc4d04fa6e473a8a8de92fde8158cef6c9368611a6611844591a06",
+          "crc32": "057a39b7",
+          "compressed_size": 2031
+        },
+        {
+          "path": "r52-evidence/storage/prod-full-list.txt",
+          "size": 613,
+          "sha256": "3b9142f5398e9b8b6930a3cb4b64446792bb739a9f5c88c1d1d84204ac8a211e",
+          "crc32": "a6f7a2ec",
+          "compressed_size": 131
+        }
+      ]
+    },
+    "R52_UI_EVIDENCE.zip": {
+      "path": "docs/reports/R52_UI_EVIDENCE.zip",
+      "bytes": 2088320,
+      "sha256": "1f4cadf9e6cef870d32cda9cd8df3c90ffdbced20ebe99a9d03925495556ec17",
+      "member_count": 15,
+      "duplicates": [],
+      "path_safety_ok": true,
+      "unsafe_members": [],
+      "members": [
+        {
+          "path": "r52-evidence/UI_INDEX.json",
+          "size": 21684,
+          "sha256": "13701b95f7ee56471921f249bb7f44b2019887033e424394eec5325db4b4738e",
+          "crc32": "0b18cbab",
+          "compressed_size": 3377
+        },
+        {
+          "path": "r52-evidence/local/fulltext-mixed-1440-dark.png",
+          "size": 103907,
+          "sha256": "20dfc6d84078e73b7b0eda4a3005e93db626da8677f4930b3508e6f01866e4d0",
+          "crc32": "ccb929ff",
+          "compressed_size": 100144
+        },
+        {
+          "path": "r52-evidence/local/fulltext-mixed-1440-light.png",
+          "size": 104563,
+          "sha256": "03a08afe213bff5f35c7354581c588e3ab9b74339d8494da5d015b0338bd1dd2",
+          "crc32": "f76b9fcf",
+          "compressed_size": 100922
+        },
+        {
+          "path": "r52-evidence/local/fulltext-mixed-390-light.png",
+          "size": 58756,
+          "sha256": "746b9c7f177daaa36b895e1d55819e4654c264f32ab4bf72f4c6d065be7bbe37",
+          "crc32": "15d7755d",
+          "compressed_size": 57077
+        },
+        {
+          "path": "r52-evidence/local/grid-focus-1440-dark.png",
+          "size": 61743,
+          "sha256": "e0faf6ef95fd586765e6030e64928bdcfa144ae7b01fe7e0ca8b03e8c8ff085b",
+          "crc32": "d59493fa",
+          "compressed_size": 56165
+        },
+        {
+          "path": "r52-evidence/local/grid-focus-1440-light.png",
+          "size": 62764,
+          "sha256": "a104366ec72e3ccc02d3e0da27fd369d3a46a770cbd4cb41848bad19f5de480c",
+          "crc32": "9cb74949",
+          "compressed_size": 57130
+        },
+        {
+          "path": "r52-evidence/local/grid-normal-1440-light.png",
+          "size": 170021,
+          "sha256": "caea26efc9724934e580e81a0688f3ee959cbd3ce57f7a9932d3c3b57f164947",
+          "crc32": "000ec5d8",
+          "compressed_size": 165674
+        },
+        {
+          "path": "r52-evidence/local/health-1440-dark.png",
+          "size": 111248,
+          "sha256": "620d6a1f98f20188c20970e61c4c0b17ee35f535d90ed33d2aa0a5d86bdb82b1",
+          "crc32": "ee6a0294",
+          "compressed_size": 107515
+        },
+        {
+          "path": "r52-evidence/local/health-1440-light.png",
+          "size": 123581,
+          "sha256": "bc9afef47764b2b3af187bd835ee8324496466131a86f91d9c0f7a071e46c3de",
+          "crc32": "c54f51b6",
+          "compressed_size": 119626
+        },
+        {
+          "path": "r52-evidence/local/health-390-light.png",
+          "size": 93912,
+          "sha256": "d3282b1a0c109d088e22b172b7586f16e3c7ce361c7ab9e0f568ebdd96019d6f",
+          "crc32": "3263b895",
+          "compressed_size": 92479
+        },
+        {
+          "path": "r52-evidence/local/health-details-1440-light.png",
+          "size": 187872,
+          "sha256": "7461be1c8a345f4a62a4b9b657b7fe8a0c34ddaea2656a27b4ad88de03041877",
+          "crc32": "33264ac2",
+          "compressed_size": 182853
+        },
+        {
+          "path": "r52-evidence/ui/r50-baseline/grid-focus-1440.png",
+          "size": 300866,
+          "sha256": "31fde07ca3e6380d3491de880bd3b375d2355c1c2511abde83239570aaa896df",
+          "crc32": "bd6be833",
+          "compressed_size": 297103
+        },
+        {
+          "path": "r52-evidence/ui/r50-baseline/health-problem-attention-1440.png",
+          "size": 136665,
+          "sha256": "ad53aded4e6a885aef106c042bbf9ddf608093f060dcb0faae846c1a4a38e0b9",
+          "crc32": "0a78b11b",
+          "compressed_size": 132139
+        },
+        {
+          "path": "r52-evidence/ui/r50-baseline/identity-light-1440.png",
+          "size": 347069,
+          "sha256": "ffa121113b08701c341cf141ef66cd5563d8b3c2c126bf983039c362f0ccf4c6",
+          "crc32": "bfddade2",
+          "compressed_size": 342284
+        },
+        {
+          "path": "r52-evidence/ui/r50-baseline/mixed-1440.png",
+          "size": 276000,
+          "sha256": "ec97c15b2817e213cd71ffe29f4aa69365b8c0f459a0356fc3c5c02648e7c564",
+          "crc32": "6f6cd5b3",
+          "compressed_size": 271328
+        }
+      ]
+    }
+  },
+  "cross_zip_duplicates": [
+    {
+      "path": "r52-evidence/UI_INDEX.json",
+      "same_sha256": true,
+      "sha256": "13701b95f7ee56471921f249bb7f44b2019887033e424394eec5325db4b4738e"
+    }
+  ],
+  "ui_index": {
+    "path": "r52-evidence/UI_INDEX.json",
+    "count": 14,
+    "sha256": "13701b95f7ee56471921f249bb7f44b2019887033e424394eec5325db4b4738e",
+    "actual_dimensions_verified": 14,
+    "all_dimensions_and_hashes_match": true,
+    "items": [
+      {
+        "file": "r52-evidence/local/health-1440-light.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "bc9afef47764b2b3af187bd835ee8324496466131a86f91d9c0f7a071e46c3de"
+      },
+      {
+        "file": "r52-evidence/local/health-1440-dark.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "620d6a1f98f20188c20970e61c4c0b17ee35f535d90ed33d2aa0a5d86bdb82b1"
+      },
+      {
+        "file": "r52-evidence/local/health-details-1440-light.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "7461be1c8a345f4a62a4b9b657b7fe8a0c34ddaea2656a27b4ad88de03041877"
+      },
+      {
+        "file": "r52-evidence/local/health-390-light.png",
+        "width": 390,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "d3282b1a0c109d088e22b172b7586f16e3c7ce361c7ab9e0f568ebdd96019d6f"
+      },
+      {
+        "file": "r52-evidence/local/fulltext-mixed-390-light.png",
+        "width": 390,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "746b9c7f177daaa36b895e1d55819e4654c264f32ab4bf72f4c6d065be7bbe37"
+      },
+      {
+        "file": "r52-evidence/local/fulltext-mixed-1440-light.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "03a08afe213bff5f35c7354581c588e3ab9b74339d8494da5d015b0338bd1dd2"
+      },
+      {
+        "file": "r52-evidence/local/fulltext-mixed-1440-dark.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "20dfc6d84078e73b7b0eda4a3005e93db626da8677f4930b3508e6f01866e4d0"
+      },
+      {
+        "file": "r52-evidence/local/grid-normal-1440-light.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "caea26efc9724934e580e81a0688f3ee959cbd3ce57f7a9932d3c3b57f164947"
+      },
+      {
+        "file": "r52-evidence/local/grid-focus-1440-light.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "a104366ec72e3ccc02d3e0da27fd369d3a46a770cbd4cb41848bad19f5de480c"
+      },
+      {
+        "file": "r52-evidence/local/grid-focus-1440-dark.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "e0faf6ef95fd586765e6030e64928bdcfa144ae7b01fe7e0ca8b03e8c8ff085b"
+      },
+      {
+        "file": "r52-evidence/ui/r50-baseline/identity-light-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "ffa121113b08701c341cf141ef66cd5563d8b3c2c126bf983039c362f0ccf4c6"
+      },
+      {
+        "file": "r52-evidence/ui/r50-baseline/grid-focus-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "31fde07ca3e6380d3491de880bd3b375d2355c1c2511abde83239570aaa896df"
+      },
+      {
+        "file": "r52-evidence/ui/r50-baseline/mixed-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "ec97c15b2817e213cd71ffe29f4aa69365b8c0f459a0356fc3c5c02648e7c564"
+      },
+      {
+        "file": "r52-evidence/ui/r50-baseline/health-problem-attention-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "ad53aded4e6a885aef106c042bbf9ddf608093f060dcb0faae846c1a4a38e0b9"
+      }
+    ]
+  },
+  "findings": {
+    "path": "docs/reports/R52_FINDINGS.json",
+    "count": 585,
+    "unique_ids": 585,
+    "duplicate_ids": [],
+    "all_ids_unique": true
+  },
+  "shared_json_checks": [
+    {
+      "path": "r52-evidence/UI_INDEX.json",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/DEVELOPMENT_CONTEXT.md",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_DEVELOPMENT_REPORT.md",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_SUMMARY.json",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_PRODUCT_ACCEPTANCE.json",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_FINDINGS.json",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_DESIGN_SYSTEM.md",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R52_SESSION_HANDOFF.md",
+      "zip": "R52_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "r52-evidence/UI_INDEX.json",
+      "zip": "R52_UI_EVIDENCE.zip",
+      "identical_to_worktree": true
+    }
+  ],
+  "checks": {
+    "attachments_present": true,
+    "attachments_count": 8,
+    "zip_paths_safe": true,
+    "ui_count_matches": true,
+    "ui_all_dims_and_hashes_match": true,
+    "findings_all_ids_unique": true,
+    "shared_identical": true
+  }
+}

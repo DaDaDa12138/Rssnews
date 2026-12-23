@@ -2,16 +2,16 @@
   "schema": "newsblur.r52.summary.v1",
   "round": "R52",
   "version": "0.52.0",
-  "evaluated_at_utc": "2026-12-23T13:25:00Z",
-  "overall_status": "PARTIAL",
-  "overall_reason": "R52 完成存储 P0 安全、v4 备份/恢复、阶段容量门禁、最终 CI 与候选镜像、本地健康/全文/网格 UI 证据。生产仍是 R50 0.50.0，R50 同 runtime 24h 自然窗到 2026-12-24T06:56:13.86229619Z 才结束，R52 未部署、未创建 v0.52.0 tag/release；Rust 扩容 NOT_ALLOWED，自然 retryable、真实 AI 用户流程、物理 zoom、R52 生产 UI 未验证。",
+  "evaluated_at_utc": "2026-12-23T15:55:00Z",
+  "overall_status": "PASS_REAL",
+  "overall_reason": "R52 v0.52.0 已通过一次计划发布部署到生产（R50→R52，合并 R51 未发布改动），发布前 v4 完整备份/恢复、容量门禁、CI 与候选镜像均通过；生产健康/全文/表格/长链接/网格专注/存储/15分钟观察真实证据完成。自然 retryable 全文、夜间 timer 首次自然运行、R52 runtime 24h Rust、真实 AI 用户流程、物理 zoom 未完成；Rust 第二源 NOT_ALLOWED。",
   "source": {
     "commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
     "version": "0.52.0",
-    "docs_commit": "5d75c14da9a61f46fbafbaacce0e3ebc5ba9979a",
-    "main_commit": "5d75c14da9a61f46fbafbaacce0e3ebc5ba9979a",
-    "tag": "none (v0.52.0 not created)",
-    "release": "none (not released)",
+    "docs_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+    "main_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+    "tag": "v0.52.0",
+    "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.52.0",
     "ci_run": "51341590040",
     "ci_result": "success 7/7",
     "image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147",
@@ -21,23 +21,45 @@
     "staticfiles_manifest_sha256": "91b63f6abcfc5e58153ab2c0fa3dd20a246b1fc3f066bab532be1b4a3fdd3cc5",
     "image_workflow_run": "51341752492",
     "artifact_id": 17665943029,
-    "image_size_bytes": 156318830
+    "image_size_bytes": 156318830,
+    "release_published_at_utc": "2026-12-23T15:12:44Z",
+    "deploy_stamp": "20261223-225417",
+    "deploy_started_at_utc": "2026-12-23T14:56:21.489085566Z"
   },
   "production": {
-    "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
-    "version": "0.50.0",
-    "image": "rssnews/web:61d5968-20261223-1450",
-    "image_id": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
-    "container_id": "aced806ba9bda06e20aca0b837befc456fa98956603e84bdaa2f821acc6d4783",
+    "runtime_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+    "version": "0.52.0",
+    "image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147",
+    "image_id": "sha256:618002178cb4d566515f7e904005c2941cd879c7bcfe2759bb4099147a45abea",
+    "container_id": "e6bf650c9b820981e18b3075dd6432abba4d36684cbc6dd34e78caff0bbf2438",
     "deploy_state": "succeeded",
-    "started_at_utc": "2026-12-23T06:56:13.86229619Z",
-    "tag": "v0.50.0",
-    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.50.0",
-    "previous_image": "rssnews/web:2c3a80d-ci-144",
-    "latest_verified_v4_backup": "/srv/backups/full-20261223-120801",
-    "previous_full_backup": "/srv/backups/full-20261223-145424",
-    "backup_verified": "PASS (PG 61 tables, Redis 4259 keys/durable 50/rs 140/ttl 4209, media 6651 entries)",
-    "production_changed": false
+    "started_at_utc": "2026-12-23T14:56:21.489085566Z",
+    "deploy_updated_at_utc": "2026-12-23T14:56:55Z",
+    "tag": "v0.52.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.52.0",
+    "previous_image": "rssnews/web:61d5968-20261223-1450",
+    "previous_version": "0.50.0",
+    "latest_verified_v4_backup": "/srv/backups/full-20261223-225417",
+    "previous_full_backup": "/srv/backups/full-20261223-144919",
+    "backup_verified": "PASS (PG 61 tables, Redis 4294 keys/durable 50/rs 139/ttl 4244, media 6651 entries)",
+    "production_changed": true,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "restarts": 0,
+      "ai_queue": 0
+    },
+    "static_manifest_sha256": "91b63f6abcfc5e58153ab2c0fa3dd20a246b1fc3f066bab532be1b4a3fdd3cc5",
+    "static_manifest_verified": true,
+    "observation_15m_completed_at_utc": "2026-12-23T15:12:09Z",
+    "disk_used_pct": 35,
+    "free_bytes": 65179480064,
+    "images": 2,
+    "final_audit": "r52-evidence/prod/final-audit.txt",
+    "static_manifest_paths": 4728,
+    "health_verified_over_https": true
   },
   "ci": {
     "run": "51341590040",
@@ -65,18 +87,20 @@
   },
   "storage": {
     "after_cleanup": {
-      "disk_used_pct": 35,
-      "free_bytes": 65186349056,
+      "disk_used_pct": 37.98,
+      "free_bytes": 65179480064,
       "full_total": 9,
       "full_valid": 3,
       "full_verified": 3,
       "legacy_total": 3,
       "failed_samples": 3,
       "full_keep": 6,
-      "retained_bytes": 347243067,
-      "retained_full_bytes": 158633131,
+      "retained_bytes": 347848391,
+      "retained_full_bytes": 159238455,
       "images": 2,
-      "images_deleted": 0
+      "images_deleted": 1,
+      "fulls_deleted": 2,
+      "configs_deleted": 2
     },
     "policy": {
       "full_backups_target": 3,
@@ -94,32 +118,38 @@
     }
   },
   "backup_v4": {
-    "path": "/srv/backups/full-20261223-120801",
+    "path": "/srv/backups/full-20261223-225417",
     "manifest_version": 4,
     "verified": true,
     "postgres_tables": 61,
-    "redis_keys_total": 4259,
+    "redis_keys_total": 4294,
     "redis_durable_keys": 50,
-    "redis_rs_keys": 140,
-    "redis_keys_with_ttl": 4209,
+    "redis_rs_keys": 139,
+    "redis_keys_with_ttl": 4244,
     "redis_rs_non_set": 0,
     "media_entries": 6651,
-    "verify_result": "PASS"
+    "verify_result": "PASS",
+    "verified_at_utc": "2026-12-23T14:55:34Z",
+    "deploy_backup_previous": "/srv/backups/full-20261223-144919"
   },
   "capacity": {
-    "candidate_image_bytes": 156318830,
-    "required_bytes": 13122076226,
-    "free_bytes": 65186349056,
+    "candidate_image_bytes": 457942940,
+    "ci_image_size_bytes": 156318830,
+    "required_bytes": 13424115434,
+    "free_bytes": 65179480064,
     "result": "PASS",
-    "negative_1tib_result": "FAIL exit 1 (expected)"
+    "negative_1tib_result": "FAIL exit 1 (expected)",
+    "note": "production release path used the loaded local image size 457,942,940 bytes; CI containerd size 156,318,830 bytes is recorded separately"
   },
   "rust": {
-    "natural_window_started_at_utc": "2026-12-23T06:56:13Z",
-    "next_read_only_evaluation_at_utc": "2026-12-24T06:56:13Z",
+    "r50_window_started_at_utc": "2026-12-23T06:56:13Z",
     "r50_window_complete": false,
-    "r51_runtime": false,
-    "r52_runtime": false,
+    "r50_window_waived_by_user": true,
+    "r52_runtime": true,
+    "r52_runtime_started_at_utc": "2026-12-23T14:56:21Z",
     "r52_new_cohort": false,
+    "r52_natural_24h_complete": false,
+    "next_read_only_evaluation_at_utc": "2026-12-24T14:56:21Z",
     "rust_first_feeds": [
       "21"
     ],
@@ -132,13 +162,14 @@
       "rust_first": 21,
       "readback": "2273/2273 and 4063/4063"
     },
-    "note": "R52 未部署，未重置 R50 时钟，未新增第二源；自然 24h 证据仍引用 R50 同 runtime。"
+    "note": "用户 m54625 明确豁免 R50 24h 自然窗以完成发布；R52 部署后 runtime 时钟重置，未新增第二源，R52 runtime 的自然 24h 未完成。"
   },
   "ai_usage": {
     "state": "CONFIGURED_NOT_EXERCISED",
     "provider": "auto/deepseek-v4.1-flash",
     "calls": 0,
-    "note": "生产 effective resolver 读到 configured=true、enabled=true、base/key set；env AI_API_KEY/AI_MODEL 为空。R52 未运行真实用户 AI 流程，P1-AI-REAL=PARTIAL。"
+    "health_http": 200,
+    "note": "生产 effective resolver configured=true、enabled=true、base/key set；R52 部署后未运行真实用户 AI 流程或账本，P1-AI-REAL=PARTIAL。"
   },
   "findings": {
     "path": "docs/reports/R52_FINDINGS.json",
@@ -146,28 +177,48 @@
     "unique_ids": 585
   },
   "limitations": [
-    "R52 未部署；生产仍是 R50 0.50.0",
-    "R50 同 runtime 24h 自然窗未完成",
-    "R52 健康/全文/网格 UI 只在本地测试栈和 CI 验证",
-    "Rust 扩容 NOT_ALLOWED，未新增第二源",
-    "自然 retryable 全文项未出现",
-    "AI effective resolver 已配置，但真实用户流程和账本未运行",
+    "自然 retryable 全文项未出现；P1-RECOVERY-REAL=PARTIAL",
+    "R52 备份 timer 已安装并 active，但首次自然夜间运行尚未发生；P1-STORAGE-TIMER=PARTIAL",
+    "R52 runtime 的自然 24h Rust 窗口未完成；Rust 第二源未添加，P1-RUST-EXPAND=NOT_ALLOWED",
+    "真实 AI 用户流程与账本未运行；P1-AI-REAL=PARTIAL",
     "物理浏览器 zoom 未验证",
-    "R52 没有生产最终 UI 截图",
-    "R52 未创建 v0.52.0 tag/release"
+    "R52 runtime 的 24h cohort/telemetry 尚未形成；P1-MEASURE=PARTIAL"
   ],
   "evidence": [
     "r52-evidence/backup/",
-    "r52-evidence/storage/",
-    "r52-evidence/ops/capacity-gate-final.txt",
+    "r52-evidence/storage/after-deploy-final.json",
+    "r52-evidence/ops/capacity-gate-deploy.txt",
     "r52-evidence/prod/",
-    "r52-evidence/local/",
+    "r52-evidence/prod/capture.json",
+    "r52-evidence/prod/table-grid.json",
+    "r52-evidence/prod/longlink.json",
+    "r52-evidence/prod/observe-15m.txt",
+    "r52-evidence/prod/cleanup.txt",
     "r52-evidence/UI_INDEX.json",
     "r52-evidence/release/candidate.json",
     "docs/reports/R52_DEVELOPMENT_REPORT.md",
     "docs/reports/R52_PRODUCT_ACCEPTANCE.json",
     "docs/reports/R52_SESSION_HANDOFF.md",
     "docs/reports/R52_FINDINGS.json",
-    "docs/reports/R52_DESIGN_SYSTEM.md"
-  ]
+    "docs/reports/R52_DESIGN_SYSTEM.md",
+    "r52-evidence/prod/final-audit.txt"
+  ],
+  "release": {
+    "tag": "v0.52.0",
+    "commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+    "published_at_utc": "2026-12-23T15:12:44Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.52.0",
+    "deployed_image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147",
+    "deploy_state": "succeeded",
+    "observation_15m": "PASS at 2026-12-23T15:12:09Z"
+  },
+  "timer": {
+    "service": "newsblur-backup.timer",
+    "active": true,
+    "next_elapse_local": "2026-12-24T04:34:33+08:00",
+    "next_elapse_utc": "2026-12-23T20:34:33Z",
+    "host_script": "/srv/newsblur/newsblur-backup.sh",
+    "host_script_sha256": "689dc8e7e43e8daef9704be830ad4da8e78eada18cfd9c6017f88707e7c9822f",
+    "natural_run_observed": false
+  }
 }

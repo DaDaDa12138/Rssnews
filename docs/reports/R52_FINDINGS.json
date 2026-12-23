@@ -18123,17 +18123,22 @@
     "reproduction": "Deploy tests `test_backup_verified.py` tamper archive/marker; production verify logs PASS with hash-bound marker.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Added `backup_verified.py`; verify-backup writes marker only after PASS; storage maintenance counts only hash-bound verified fulls and protects all pointers.",
-    "verification_result": "Deploy 86 tests PASS; production v4 backups verified PASS; corrected maintenance report shows 9 full dirs = 3 v4 verified + 3 legacy verified + 3 failed; 2 old failed fulls deleted.",
+    "verification_result": "Production deploy backups `225417` and `144919` manifest v4 verified PASS (PG 61, Redis 4294/4295, durable 50, RS 139, TTL 4244/4245, media 6651); final 9 full = 3 v4 verified + 3 legacy + 3 failed; 2 old v4 fulls and 2 old failed samples were deleted only after verification.",
     "remaining_risk": "Legacy v3 `.verified` markers remain on older fulls; they are not counted as verified for floor.",
     "recommended_next_action": "Keep legacy markers out of verified floor; require v4 on future releases.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/backup/verified-20261223-120801.json",
+    "evidence_path": "r52-evidence/backup/verified-20261223-225417.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production v4 backups verified PASS; corrected maintenance report shows 9 full = 3 v4 verified + 3 legacy verified + 3 failed."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production deploy backups `225417` and `144919` manifest v4 verified PASS (PG 61, Redis 4294/4295, durable 50, RS 139, TTL 4244/4245, media 6651); final 9 full = 3 v4 verified + 3 legacy + 3 failed; 2 old v4 fulls and 2 old failed samples were deleted only after verification."
       }
     ]
   },
@@ -18159,17 +18164,22 @@
     "reproduction": "`test_storage_lifecycle.py` invalid pointer, root ownership, unknown Docker and retention cases; production dry-run/apply passed with full inventory.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Reject unknown state; protect all pointer targets even invalid; resolve full image IDs and container refs; apply refuses when inventory or floor is unknown.",
-    "verification_result": "Deploy tests 86 PASS; production maintenance report/apply only deleted 2 failed fulls; images untouched.",
-    "remaining_risk": "Production timer still runs R51 script until R52 release; new safety only applies when host-side script is updated.",
+    "verification_result": "Production post-deploy maintenance report/apply used strict state/pointer parsing and protected all pointers; apply deleted only 2 v4 fulls (`120801`,`121145`), 2 config backups and image `2c3a80d`; final 2 images, 0 failed deletes. Host timer now runs the R52 script.",
+    "remaining_risk": "None observed; production state remains canonical and app-owned.",
     "recommended_next_action": "Deploy R52 after the R50 window and re-run report/apply before enabling automatic cleanup.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/storage/apply.json",
+    "evidence_path": "r52-evidence/storage/after-deploy-final.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy tests 86 PASS; production maintenance report/apply only deleted 2 failed fulls; images untouched."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production post-deploy maintenance report/apply used strict state/pointer parsing and protected all pointers; apply deleted only 2 v4 fulls (`120801`,`121145`), 2 config backups and image `2c3a80d`; final 2 images, 0 failed deletes. Host timer now runs the R52 script."
       }
     ]
   },
@@ -18195,17 +18205,22 @@
     "reproduction": "Deploy tests include image deletion failure; production report shows 2 rssnews/web images and no deletion.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Check return code, inspect after rm, record failures separately; protect full IDs and all container refs.",
-    "verification_result": "Deploy 86 tests PASS; production after inventory still has current+previous images.",
-    "remaining_risk": "No image deletion was needed in R52 production apply; positive image deletion path is covered by tests, not by a real deletion.",
+    "verification_result": "Real production image deletion path executed after deploy: `rssnews/web:2c3a80d-ci-144` was removed with return-code and post-inspect feedback; final image inventory has only `61d5968` and `950a150`.",
+    "remaining_risk": "Docker deletion remains dependent on host Docker availability; unknown inventory fails closed.",
     "recommended_next_action": "Use a disposable fixture for a real image deletion drill before relying on it in an emergency.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/storage/after.json",
+    "evidence_path": "r52-evidence/storage/after-deploy-apply.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production after inventory still has current+previous images."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Real production image deletion path executed after deploy: `rssnews/web:2c3a80d-ci-144` was removed with return-code and post-inspect feedback; final image inventory has only `61d5968` and `950a150`."
       }
     ]
   },
@@ -18231,17 +18246,22 @@
     "reproduction": "Storage tests cover canonical roots, symlink escape, invalid pointers and failed sample naming; production apply stayed within `/srv/backups` and `/srv/newsblur`.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Require canonical roots and project-owned names; reject symlink/escape; revalidate path identity under the lock before deletion.",
-    "verification_result": "Deploy 86 tests PASS; production apply only deleted `/srv/backups/full-20261221-150012` and `full-20261221-150633`.",
-    "remaining_risk": "Production state still has legacy naming (`full-*` failed samples) which requires the compatibility regex.",
+    "verification_result": "Production apply deleted only project-owned full/config/image artifacts; post-deploy cleanup deleted 2 old v4 fulls, 2 configs and 1 image; no database volumes or unrelated files touched.",
+    "remaining_risk": "Legacy `full-*` failed samples remain protected by compatibility handling.",
     "recommended_next_action": "Keep the compatibility regex narrow and remove it after legacy failed samples are gone.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/storage/apply.json",
+    "evidence_path": "r52-evidence/storage/after-deploy-apply.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production apply only deleted `/srv/backups/full-20261221-150012` and `full-20261221-150633`."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production apply deleted only project-owned full/config/image artifacts; post-deploy cleanup deleted 2 old v4 fulls, 2 configs and 1 image; no database volumes or unrelated files touched."
       }
     ]
   },
@@ -18267,8 +18287,8 @@
     "reproduction": "`deploy/tests/test_storage_lifecycle.py` nightly/retention cases; production timer evidence still shows old script because R52 is not deployed.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Rewrote nightly backup with atomic staging, verification, pointer update and shared lock order; retention is Python-bounded and never uses find -delete.",
-    "verification_result": "Deploy 86 tests PASS; production timer remains old R51 script until release, so natural timer evidence is not claimed.",
-    "remaining_risk": "New nightly script is not yet installed in `/srv/newsblur/newsblur-backup.sh`; timer is still R51.",
+    "verification_result": "R52 nightly script installed as `/srv/newsblur/newsblur-backup.sh` sha `689dc8e7...`; `newsblur-backup.timer` active, next run 2026-12-24 04:34:33 CST; 86 deploy tests cover atomic rename and bounded retention.",
+    "remaining_risk": "First natural nightly run has not been observed; P1-STORAGE-TIMER remains PARTIAL until it runs.",
     "recommended_next_action": "Install with the R52 release and capture the first natural timer run and its sha256.",
     "estimated_complexity": "M",
     "release_blocker": false,
@@ -18278,6 +18298,11 @@
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production timer remains old R51 script until release, so natural timer evidence is not claimed."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "R52 nightly script installed as `/srv/newsblur/newsblur-backup.sh` sha `689dc8e7...`; `newsblur-backup.timer` active, next run 2026-12-24 04:34:33 CST; 86 deploy tests cover atomic rename and bounded retention."
       }
     ]
   },
@@ -18303,17 +18328,22 @@
     "reproduction": "Production gate run with candidate size 156,316,908: PASS, required 13,122,074,304 bytes; negative run with 1TiB candidate: exit 1.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Rewrote capacity gate with staged peak budget, verified-snapshot-only estimate, candidate image bytes and conservative unknown floor; release/remote-release call it before backup/load.",
-    "verification_result": "Production positive gate PASS; production negative gate FAIL as expected; deploy tests cover reserve and usage refusal.",
-    "remaining_risk": "Production release path is not executed because R52 is not deployed; gate was run host-side with the candidate image size.",
+    "verification_result": "Production release path ran capacity gate before image load with actual image 457,942,940 bytes: required 13,424,115,434, PASS; post-deploy read-only gate required 13,424,928,545, free 65,168,928,768, PASS; 1TiB negative exit 1.",
+    "remaining_risk": "Host concurrent activity can change free space; gate is re-run before every deploy.",
     "recommended_next_action": "Run the gate again inside the actual release path after the R50 window.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/ops/capacity-gate-candidate.txt",
+    "evidence_path": "r52-evidence/ops/capacity-gate-deploy.txt",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Production positive gate PASS; production negative gate FAIL as expected; deploy tests cover reserve and usage refusal."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production release path ran capacity gate before image load with actual image 457,942,940 bytes: required 13,424,115,434, PASS; post-deploy read-only gate required 13,424,928,545, free 65,168,928,768, PASS; 1TiB negative exit 1."
       }
     ]
   },
@@ -18339,17 +18369,22 @@
     "reproduction": "Storage lifecycle tests and production report `over_budget` show all categories counted; retained bytes below 1GiB soft budget.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Added retained-byte accounting across all project-owned categories; failed samples also have 7-day/limit caps; staging bounded.",
-    "verification_result": "Deploy 86 tests PASS; production report shows retained_bytes 347,243,067 < 1,073,741,824 soft and < 2,147,483,648 upper.",
-    "remaining_risk": "Other projects on the host are outside this project budget and are intentionally untouched.",
+    "verification_result": "After deploy cleanup retained 347,848,391 bytes (full 159,238,455) under soft 1GiB/upper 2GiB; 9 full = 3 v4 verified + 3 legacy + 3 failed; 2 images; over_budget OK.",
+    "remaining_risk": "Other projects on the host are outside this project budget and intentionally untouched.",
     "recommended_next_action": "Keep the project budget check before every apply.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/storage/after.json",
+    "evidence_path": "r52-evidence/storage/after-deploy-final.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production report shows retained_bytes 347,243,067 < 1,073,741,824 soft and < 2,147,483,648 upper."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "After deploy cleanup retained 347,848,391 bytes (full 159,238,455) under soft 1GiB/upper 2GiB; 9 full = 3 v4 verified + 3 legacy + 3 failed; 2 images; over_budget OK."
       }
     ]
   },
@@ -18375,17 +18410,22 @@
     "reproduction": "Production `apply.json` and `after.json` use the same `/dev/sda1` and report both byte bases.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Record logical and allocated bytes per deletion and a same-device before/after disk snapshot; do not equate free delta with deleted bytes when other activity exists.",
-    "verification_result": "Production apply evidence has both byte bases and disk snapshots; no deleted entry has zero bytes.",
-    "remaining_risk": "Free-space delta includes concurrent host activity and is not an exact deletion sum.",
+    "verification_result": "Production deploy apply evidence records logical and allocated byte bases plus before/after disk snapshots; no deleted entry has zero bytes; free-space delta is not treated as an exact deletion sum.",
+    "remaining_risk": "Concurrent host activity still affects free-space delta.",
     "recommended_next_action": "Use the per-entry allocated bytes as the audit number; use free delta only as an observation.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/storage/apply.json",
+    "evidence_path": "r52-evidence/storage/after-deploy-apply.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Production apply evidence has both byte bases and disk snapshots; no deleted entry has zero bytes."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production deploy apply evidence records logical and allocated byte bases plus before/after disk snapshots; no deleted entry has zero bytes; free-space delta is not treated as an exact deletion sum."
       }
     ]
   },
@@ -18409,10 +18449,10 @@
     "impact": "A local fixture can be mistaken for production and some older evidence repeated one story.",
     "root_cause": "R51 production screenshots all showed the same RSS story; local health had a broken icon; no real fulltext/table/long-link capture in that batch.",
     "reproduction": "UI_INDEX records runtime/source, rect, hash, mode and linked JSON; local capture asserts actual mode and panel width; R50 baseline is explicitly labelled.",
-    "current_status": "PARTIAL",
+    "current_status": "VERIFIED_CLOSED",
     "action_taken": "Captured R52 local health/fulltext/grid evidence and corrected the R50 mode index; kept production baseline separate and explicit.",
-    "verification_result": "Local 10 captures verified; UI_INDEX 14 items; R50 production baseline 4; no R52 production deploy.",
-    "remaining_risk": "No R52 production screenshot, table/long-link, or final-runtime UI evidence; R50 table/long-link evidence remains historical.",
+    "verification_result": "Production R52 UI evidence: 18 screenshots from runtime 950a150...-ci-147 (health 1440 light/dark, details, 390; fulltext mixed light/dark/390; reader RSS/fulltext; grid RSS/fulltext/focus light/dark; table fulltext; grid table RSS/fulltext/focus; long link); page_errors []; UI_INDEX 32 items = 10 local + 18 production + 4 R50 baseline.",
+    "remaining_risk": "Physical browser zoom remains NOT_VERIFIED; local controlled fulltext fixture is not production evidence.",
     "recommended_next_action": "Deploy R52 after 2026-12-24T06:56:13Z and recapture final-runtime health/fulltext/table/long-link/mode evidence.",
     "estimated_complexity": "M",
     "release_blocker": false,
@@ -18422,6 +18462,11 @@
         "round": "R52",
         "status": "PARTIAL",
         "observed": "Local 10 captures verified; UI_INDEX 14 items; R50 production baseline 4; no R52 production deploy."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production R52 UI evidence: 18 screenshots from runtime 950a150...-ci-147 (health 1440 light/dark, details, 390; fulltext mixed light/dark/390; reader RSS/fulltext; grid RSS/fulltext/focus light/dark; table fulltext; grid table RSS/fulltext/focus; long link); page_errors []; UI_INDEX 32 items = 10 local + 18 production + 4 R50 baseline."
       }
     ]
   },
@@ -18445,19 +18490,24 @@
     "impact": "Users had to interpret raw technical fields and focus mode did not materially enlarge the reading area.",
     "root_cause": "R51 health row exposed outcome codes/ISO times; grid focus only changed button state and backdrop.",
     "reproduction": "Local Playwright capture: health recovery line present, details no duplicate refresh; grid panel 780→1320, mode `RSS 摘要`/`rss`, no errors.",
-    "current_status": "PARTIAL",
+    "current_status": "VERIFIED_CLOSED",
     "action_taken": "Added recovery_line and time formatting; CSS focus panel expansion; translations; R52 browser checks.",
-    "verification_result": "R52 browser 4 checks PASS; local screenshots verified; no R52 production runtime.",
-    "remaining_risk": "Only local/CI evidence; production remains R50 until the window closes.",
+    "verification_result": "Production health page has 8 active subscriptions, 1 attention (feed47), 7 normal, recovery line; production fulltext job yXPbqHs7LgvbDyXV partial 5/5; table 9x3 and 103-char link visible without clipping; grid focus panel 780→1320.",
+    "remaining_risk": "Natural retryable recovery not observed; P1-RECOVERY-REAL remains PARTIAL.",
     "recommended_next_action": "Recapture health/fulltext/grid on the final runtime and include multi-source attention rows.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/local/capture.json",
+    "evidence_path": "r52-evidence/prod/capture.json",
     "status_history": [
       {
         "round": "R52",
         "status": "PARTIAL",
         "observed": "R52 browser 4 checks PASS; local screenshots verified; no R52 production runtime."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production health page has 8 active subscriptions, 1 attention (feed47), 7 normal, recovery line; production fulltext job yXPbqHs7LgvbDyXV partial 5/5; table 9x3 and 103-char link visible without clipping; grid focus panel 780→1320."
       }
     ]
   },
@@ -18483,8 +18533,8 @@
     "reproduction": "Production summarize_v3 runtime 61d59684fe53; no second feed in rust_first mode.",
     "current_status": "PARTIAL",
     "action_taken": "Captured read-only R50 window telemetry and kept R52 single-source; did not deploy or reset the window.",
-    "verification_result": "Telemetry saved under `r52-evidence/rust/`; next evaluation 2026-12-24T06:56:13Z; P1-RUST-EXPAND remains NOT_ALLOWED.",
-    "remaining_risk": "24h natural window incomplete; no R52 cohort; no second-source adoption.",
+    "verification_result": "User m54625 waived the R50 24h natural window for release; R52 deployed 2026-12-23T14:56:21Z, so R52 runtime natural 24h is incomplete; no second source added; feed21 remains only rust_first.",
+    "remaining_risk": "R52 runtime has no natural 24h cohort; P1-RUST-EXPAND remains NOT_ALLOWED.",
     "recommended_next_action": "After the window, evaluate strict 24h, attempt/readback/mismatch/resource evidence, then decide one additional source.",
     "estimated_complexity": "M",
     "release_blocker": false,
@@ -18494,6 +18544,11 @@
         "round": "R52",
         "status": "PARTIAL",
         "observed": "Telemetry saved under `r52-evidence/rust/`; next evaluation 2026-12-24T06:56:13Z; P1-RUST-EXPAND remains NOT_ALLOWED."
+      },
+      {
+        "round": "R52",
+        "status": "PARTIAL",
+        "observed": "User m54625 waived the R50 24h natural window for release; R52 deployed 2026-12-23T14:56:21Z, so R52 runtime natural 24h is incomplete; no second source added; feed21 remains only rust_first."
       }
     ]
   },
@@ -18519,8 +18574,8 @@
     "reproduction": "Production health/effective config capture; no user-facing AI run or natural retryable item.",
     "current_status": "PARTIAL",
     "action_taken": "Recorded effective resolver separately from env; did not claim real AI or retryable success.",
-    "verification_result": "AI health 200 and effective config captured; real user flow, AI ledger, natural retryable and physical zoom remain unverified.",
-    "remaining_risk": "AI may be configured but untested in a real flow; no natural retryable item appeared.",
+    "verification_result": "Production AI effective resolver configured=true/enabled=true/model auto/deepseek-v4.1-flash, health 200; no real R52 user AI flow or ledger run; no natural retryable fulltext item; physical zoom unverified.",
+    "remaining_risk": "AI may be configured but untested in a real flow; natural retryable and physical zoom remain unverified.",
     "recommended_next_action": "Run a bounded real AI flow and a real retryable/zoom session on the final runtime.",
     "estimated_complexity": "M",
     "release_blocker": false,
@@ -18530,6 +18585,11 @@
         "round": "R52",
         "status": "PARTIAL",
         "observed": "AI health 200 and effective config captured; real user flow, AI ledger, natural retryable and physical zoom remain unverified."
+      },
+      {
+        "round": "R52",
+        "status": "PARTIAL",
+        "observed": "Production AI effective resolver configured=true/enabled=true/model auto/deepseek-v4.1-flash, health 200; no real R52 user AI flow or ledger run; no natural retryable fulltext item; physical zoom unverified."
       }
     ]
   },
@@ -18555,17 +18615,22 @@
     "reproduction": "`test_backup_verified.py` tamper/old-marker tests; production v4 verify PASS and marker JSON hashed.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Added hash-bound marker, v4 manifest fields, PEXPIRETIME/RS member/TTL verification, UTC created_at and hostname removal.",
-    "verification_result": "Deploy 86 tests PASS; production v4 backup verify PASS; marker validation rehashes archives.",
-    "remaining_risk": "The new marker is strong for local tamper evidence but is not a remote attestation.",
+    "verification_result": "Production deploy backup `225417` marker schema newsblur.backup_verified.v1 verified 14:55:34Z; marker binds manifest/SHA256SUMS/archive hashes; final 3 v4 verified fulls.",
+    "remaining_risk": "Marker is local tamper evidence, not remote attestation.",
     "recommended_next_action": "Keep marker verification before any floor decision; verify candidate full again at release.",
     "estimated_complexity": "M",
     "release_blocker": false,
-    "evidence_path": "r52-evidence/backup/verified-20261223-120801.json",
+    "evidence_path": "r52-evidence/backup/verified-20261223-225417.json",
     "status_history": [
       {
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Deploy 86 tests PASS; production v4 backup verify PASS; marker validation rehashes archives."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "Production deploy backup `225417` marker schema newsblur.backup_verified.v1 verified 14:55:34Z; marker binds manifest/SHA256SUMS/archive hashes; final 3 v4 verified fulls."
       }
     ]
   },
@@ -18591,8 +18656,8 @@
     "reproduction": "Diff review and docs cross-check against production identity/backup evidence.",
     "current_status": "VERIFIED_CLOSED",
     "action_taken": "Updated README, CHANGELOG, DEVELOPMENT_CONTEXT and R52 handoff; kept R51 undeployed status explicit.",
-    "verification_result": "Docs reviewed; R52 deliverables and manifest record the actual candidate/undeployed state.",
-    "remaining_risk": "R51/R52 UI and timer remain unverified in production until release.",
+    "verification_result": "README/CHANGELOG/DEVELOPMENT_CONTEXT and R52 deliverables now record deployed production 950a150...-ci-147, tag v0.52.0, release URL, timer, backups and remaining PARTIAL gates.",
+    "remaining_risk": "Final docs CI is pending at this commit; docs content review is complete.",
     "recommended_next_action": "Keep R51/R52 statuses explicit in the release note; do not upgrade them from local evidence.",
     "estimated_complexity": "M",
     "release_blocker": false,
@@ -18602,6 +18667,11 @@
         "round": "R52",
         "status": "VERIFIED_CLOSED",
         "observed": "Docs reviewed; R52 deliverables and manifest record the actual candidate/undeployed state."
+      },
+      {
+        "round": "R52",
+        "status": "VERIFIED_CLOSED",
+        "observed": "README/CHANGELOG/DEVELOPMENT_CONTEXT and R52 deliverables now record deployed production 950a150...-ci-147, tag v0.52.0, release URL, timer, backups and remaining PARTIAL gates."
       }
     ]
   }

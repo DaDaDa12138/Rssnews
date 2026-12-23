@@ -2,7 +2,7 @@
 
 ## 范围
 
-R52 保留 DS2.24 的阅读器身份、有效缓存、任务结果与健康工作台不变量；新增的是存储生命周期的可恢复性、容量门禁的阶段预算，以及健康恢复指引、全文互斥计数和网格专注阅读空间。R52 源码是候选，生产仍是 R50 `rssnews/web:61d5968-20261223-1450`；任何 R52 本地截图必须标为本地测试栈，不得写成生产最终证据。R50 的 24h 同 runtime 窗口到 `2026-12-24T06:56:13.86229619Z` 结束。
+R52 保留 DS2.24 的阅读器身份、有效缓存、任务结果与健康工作台不变量；新增的是存储生命周期的可恢复性、容量门禁的阶段预算，以及健康恢复指引、全文互斥计数和网格专注阅读空间。R52 v0.52.0 已于 2026-12-23T14:56:21Z 发布到生产（`rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147`，commit `950a150`，tag `v0.52.0`）；生产 18 张截图与本地 10 张候选、4 张 R50 基线分目录标注。R52 同 runtime 自然 24h 尚未完成，Rust 第二源仍为 NOT_ALLOWED。
 
 ## 存储与备份状态
 
@@ -29,10 +29,12 @@ R52 保留 DS2.24 的阅读器身份、有效缓存、任务结果与健康工�
 
 - 普通网格面板在 1440 宽约 780px；进入专注后扩大到 `min(1320px, 100vw - 48px)`，高度接近视口，背景退让；正文仍保持约 70ch 阅读宽度，不把整行拉到屏幕边缘。
 - 专注按钮的 `aria-pressed`、DOM focus 状态、面板宽度和文章模式必须一致；模式只从实际 reader/DOM 读取，不从缓存存在性推断。
-- 390/移动端专注面板全屏、无页面横向溢出；标题、正文、图片和表格不裁切。
+- 390/移动端专注面板全屏、无页面横向溢出；标题、正文、图片和表格不裁切。R52 生产证据覆盖 1440 网格普通/全文/专注；390 覆盖健康与全文混合页，网格 390 专注未单独截图，不冒充实测。
 
 ## 证据与发布
 
 - UI 证据逐图记录 runtime/source、版本、static manifest、宽高、主题、story hash、实际模式、选中按钮、target rect、页面溢出和 linked JSON；本地候选与 R50 生产基线分目录、分标签。
-- R52 证据索引当前 14 项：10 项本地候选（健康、混合全文、网格普通/专注）与 4 项 R50 生产基线；没有 R52 生产截图。
-- R52 未部署、未创建 `v0.52.0` tag/release。发布状态以 `R52_PRODUCT_ACCEPTANCE.json`、`R52_SUMMARY.json`、`R52_DEVELOPMENT_REPORT.md` 和 `R52_SESSION_HANDOFF.md` 为准。
+- R52 生产证据 18 张：健康 1440 light/dark、详情、390；全文混合 1440 light/dark、390；阅读器 RSS/全文 1440；网格 RSS/全文/专注 1440；9x3 表格全文与网格 RSS/全文/专注；长链接换行。生产 `page_errors` 为空，表格 9x3 完整可见，长链接在 1440 换行显示；网格专注面板 780→1320px。
+- `r52-evidence/UI_INDEX.json` 共 32 项 = 10 本地候选 + 18 生产 R52 + 4 R50 基线；生产 runtime `950a150`、版本 0.52.0、static manifest `91b63f6a...`；物理浏览器 zoom 未验证，索引中明确标 `NOT_VERIFIED`。
+- 发布状态以 `R52_PRODUCT_ACCEPTANCE.json`（18 项：12 PASS_REAL / 4 PARTIAL / 1 NOT_ALLOWED / 1 PASS_LOCAL，overall PASS_REAL）、`R52_SUMMARY.json`、`R52_DEVELOPMENT_REPORT.md` 和 `R52_SESSION_HANDOFF.md` 为准；tag `v0.52.0` 与 GitHub Release 已发布。
+- 限制：R52 同 runtime 自然 24h、第二源、自然 retryable、真实 AI 用户流程、物理 zoom 未完成；`P1-RUST-EXPAND` NOT_ALLOWED，`P1-AI-REAL`/`P1-RECOVERY-REAL`/`P1-STORAGE-TIMER`/`P1-MEASURE` PARTIAL。

@@ -1,21 +1,22 @@
 # Changelog
 
-## v0.52.0 — 存储安全闭环、阶段容量门禁与恢复可读性（2026-12-23，候选，未发布）
+## v0.52.0 — 存储安全闭环、阶段容量门禁与恢复可读性（2026-12-23，已发布）
 
 ### 主要变更
 
 - 备份 v4：`backup_verified.py` 写入绑定 manifest、SHA256SUMS 和每个归档哈希的 `.verified`；`verify-backup.sh` 对 TTL deadline、RS member 与 digest 做严格校验，只有 PASS 才写 marker；manifest 去掉 hostname，时间统一 UTC。
 - 存储安全：`storage-maintenance.py` 只在锁内读取严格状态/指针，保护所有指针目标、至少 2 份真实 verified full（目标 3）、完整 Docker image ID 和容器引用；未知状态/Docker/路径时拒绝 apply，`docker image rm` 失败单列；项目预算覆盖 full/failed/PG/config/staging。
 - 夜间备份改为原子 `.partial.$$` → `pg_restore --list` → fsync/rename → pointer，共享锁顺序；不再用 `find -delete`。
-- 容量门禁按 `snapshot*3 + 2GiB 额外峰值 + 候选镜像字节 + 10GiB reserve` 估算，最终候选镜像 `156,318,830` 字节预检 PASS（需 13,122,076,226，free 65,186,349,056），1TiB 负例按预期拒绝。
-- 真实 v4 备份：`full-20261223-120801`、`121145`、`121310` 独立恢复 PASS（PG 61 tables、Redis 4259 keys / durable 50 / RS 140 / TTL 4209、media 6651）；生产保留 3 份 v4 verified；维护后共 9 个 full 目录（3 v4 verified + 3 legacy verified + 3 failed）。
-- 维护 apply 只删除 2 个旧 failed full（`full-20261221-150012`、`full-20261221-150633`），逻辑 47,660,796 字节 / allocated 47,697,920 字节；分类修正后保留 9 full（3 v4 verified + 3 legacy verified + 3 failed），legacy 不再误记入 failed；当前磁盘 35%、65,186,349,056 bytes free，2 个 `rssnews/web` 镜像未动。
+- 容量门禁按 `snapshot*3 + 2GiB 额外峰值 + 候选镜像字节 + 10GiB reserve` 估算；R52 发布使用本地镜像 457,942,940 字节，发布路径需 13,424,115,434 字节 PASS；部署后只读门禁需 13,424,928,545 字节、free 65,168,928,768 PASS；1TiB 负例按预期拒绝。
+- 真实 v4 备份：发布前 `full-20261223-144919`、部署时 `full-20261223-225417` 均独立恢复 PASS（PG 61 tables、Redis 4295/4294 keys、durable 50、RS 139、TTL 4245/4244、media 6651）。发布后存储维护删除 2 份旧 v4 full（`full-20261223-120801`、`121145`）、2 个旧配置和镜像 `rssnews/web:2c3a80d-ci-144`；最终 9 个 full 目录 = 3 份 v4 verified（`225417`、`144919`、`121310`）+ 3 份 legacy verified + 3 份 failed，2 个 `rssnews/web` 镜像，retained 347,848,391 字节；磁盘 37.98%、65,179,480,064 bytes free。
 - 产品：健康行增加可执行恢复说明和本地化时间；全文任务用 `partition()` 做互斥结果计数，新增 queued/running/unknown，访问受限不再显示为可重试；网格专注面板从约 780px 扩大到 `min(1320px, 100vw - 48px)`，正文仍约 70ch。
-- 本地候选证据：10 张本地截图 + 4 张 R50 生产基线，`UI_INDEX.json` 14 项；本地 R52/R51/R50/R49 浏览器检查分别 4/4/5/9，通过。
-- CI `51341590040` 7/7（Django 1404 tests/skipped 17、Deploy 86/skipped 1、Browser R52 4、Rust adapter 167/skipped 4）；最终候选镜像 `rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147`（25/25 浏览器流程，image smoke PASS）。
-- 限制：R50 同 runtime 24h 自然窗到 `2026-12-24T06:56:13.86229619Z` 才结束，**R52 未部署、未创建 v0.52.0 tag/release**；R51 也未部署，计划在窗口后做一次合并发布。R52 产品 UI 只有本地候选证据；自然 Rust 24h/第二源、自然 retryable、真实 AI 用户流程、物理 zoom 未完成。R52 源码提交 `950a150`。
+- 生产 UI 证据：18 张生产截图（健康 8 行/1 个需要关注、全文任务 `部分完成 5/5 · 新增 3 · 已保存 1 篇 · RSS 正文已足够好 1`、9x3 表格、长链接换行、网格 RSS/全文/专注）+ 10 张本地候选 + 4 张 R50 基线；`r52-evidence/UI_INDEX.json` 32 项，生产 page_errors 为空。
+- 发布与验证：源码提交 `950a15009f807c60f8105cb1af1715e70a24c2a7`；生产镜像 `rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147`，容器 `e6bf650c9b820981e18b3075dd6432abba4d36684cbc6dd34e78caff0bbf2438`，2026-12-23T14:56:21Z 启动；live/ready/worker/ai 200，AI queue 0；15 分钟观察完成于 15:12:09Z；tag `v0.52.0` 与 GitHub Release 已发布。
+- 生产 timer 已安装：`/srv/newsblur/newsblur-backup.sh` SHA-256 `689dc8e7e43e8daef9704be830ad4da8e78eada18cfd9c6017f88707e7c9822f`，systemd `newsblur-backup.timer` active，下一次 `2026-12-24 04:34:33 CST`；首个自然夜间运行尚未观察。
+- 测试：CI `51341590040` 7/7（Django 1404 tests/skipped 17、Deploy 86/skipped 1、Browser R52 4/R51 4/R50 5/R49 9、Rust adapter 167/skipped 4）；最终候选镜像 25/25 浏览器流程、image smoke PASS。
+- 限制：R52 同 runtime 自然 24h、第二源、自然 retryable、真实 AI 用户流程和物理 zoom 未完成；`P1-RUST-EXPAND` 为 NOT_ALLOWED，`P1-AI-REAL`/`P1-RECOVERY-REAL`/`P1-STORAGE-TIMER`/`P1-MEASURE` 为 PARTIAL。发布后已删除临时 `r52probe`，生产恢复 2 用户/38 订阅/45 feeds。
 
-## v0.51.0 — 有界存储、快照备份与健康最后一公里（2026-12-23，未发布）
+## v0.51.0 — 有界存储、快照备份与健康最后一公里（2026-12-23，随 v0.52.0 合并发布）
 
 ### 主要变更
 

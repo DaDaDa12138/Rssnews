@@ -2,12 +2,12 @@
   "schema": "newsblur.r52.product_acceptance.v1",
   "round": "R52",
   "version": "0.52.0",
-  "evaluated_at_utc": "2026-12-23T13:25:00Z",
-  "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+  "evaluated_at_utc": "2026-12-23T15:58:00Z",
+  "runtime_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
   "source_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
   "baseline_version": "0.50.0",
-  "overall_status": "PARTIAL",
-  "overall_reason": "R52 存储 P0 安全、v4 备份、容量门禁、候选镜像与本地 UI 证据完成；生产仍是 R50，R50 同 runtime 24h 自然窗未结束，R52 未部署/未创建 v0.52.0 tag/release。Rust 扩容 NOT_ALLOWED；自然 retryable、真实 AI 用户流程、物理 zoom、R52 生产 UI 仍未验证。",
+  "overall_status": "PASS_REAL",
+  "overall_reason": "R52 v0.52.0 已部署到生产（R50→R52，合并 R51），生产 release、v4 备份、容量门禁、健康/全文/表格/长链接/网格专注 UI、存储清理和 15 分钟观察均有真实证据。剩余限制为自然 retryable 全文、timer 首次自然夜间运行、R52 runtime 24h Rust、真实 AI 用户流程、物理 zoom；Rust 第二源 NOT_ALLOWED。",
   "status_legend": {
     "PASS_REAL": "verified with real production evidence",
     "PASS_CI": "verified by CI and/or production preflight, not full release",
@@ -24,103 +24,103 @@
       "id": "P0-STORAGE-SAFETY",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "storage-maintenance v2 report/apply on production: strict state/pointer parsing, all pointers protected, verified floor 3/2, 9 full = 3 v4 verified + 3 legacy + 3 failed, 0 deletions in corrected apply, no images/databases/volumes touched; deploy tests 86 PASS.",
-      "evidence_path": "r52-evidence/storage/after-apply.json",
+      "evidence": "Production storage-maintenance v2 after R52 deploy: strict state/pointer parsing, all pointer targets protected, verified floor 2/3, legacy separated, full image ID/container refs protected, docker rm return-code/after checks. Post-deploy apply deleted only 2 v4 fulls (120801,121145), 2 config backups, image 2c3a80d; final 9 full = 3 v4 verified + 3 legacy + 3 failed, 2 rssnews/web images, 0 failed deletes. Deploy tests 86 PASS.",
+      "evidence_path": "r52-evidence/storage/after-deploy-final.json",
       "scope": "production"
     },
     {
       "id": "P0-BACKUP-SNAPSHOT",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "v4 full backups 120801/121145/121310 independently restored PASS: PG 61 tables, Redis 4259 keys/durable 50/RS 140/TTL 4209, media 6651; hash-bound .verified markers; manifest v4, no hostname, UTC timestamps.",
-      "evidence_path": "r52-evidence/backup/verified-20261223-120801.json",
+      "evidence": "Deploy backups full-20261223-225417 and 144919 manifest v4 verified PASS: PG 61 tables, Redis 4294/4295 keys, durable 50, RS 139, TTL 4244/4245, media 6651; hash-bound .verified markers. 225417 is current .last-full-backup.",
+      "evidence_path": "r52-evidence/backup/verified-20261223-225417.json",
       "scope": "production"
     },
     {
       "id": "P0-DEPLOY-DISK-GATE",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "capacity-gate.sh with final candidate 156,318,830 bytes: required 13,122,076,226, free 65,186,349,056, PASS; 1TiB negative exits 1; warn/block thresholds 75%/15GiB, 85%/10GiB, inode 90%, stop 90%.",
-      "evidence_path": "r52-evidence/ops/capacity-gate-final.txt",
+      "evidence": "Production release path gate with actual loaded image 457,942,940 bytes: required 13,424,115,434, PASS before load; post-deploy read-only gate required 13,424,928,545, free 65,168,928,768, PASS; 1TiB negative exit 1.",
+      "evidence_path": "r52-evidence/ops/capacity-gate-deploy.txt",
       "scope": "production"
     },
     {
       "id": "P0-RELEASE",
       "priority": "P0",
-      "status": "PARTIAL",
-      "evidence": "R52 source 950a150, CI 51341590040 success 7/7, candidate image 950a150...-ci-147 built and smoke-tested; production remains R50. Strict R50 same-runtime 24h window ends 2026-12-24T06:56:13.86229619Z. No R52 deploy, v0.52.0 tag or release.",
-      "evidence_path": "docs/reports/R52_SESSION_HANDOFF.md",
-      "scope": "candidate"
+      "status": "PASS_REAL",
+      "evidence": "R52 v0.52.0 deployed once from R50 to 950a150...-ci-147 at 2026-12-23T14:56:21Z; .deploy-state succeeded, previous_tag 61d5968..., container healthy, restarts 0, live/ready/worker/ai 200, AI queue 0, static manifest 91b63f6a... verified (4728 paths); 15-min observation completed 15:12:09Z; tag v0.52.0 and GitHub Release published 15:12:44Z; final audit r52-evidence/prod/final-audit.txt.",
+      "evidence_path": "r52-evidence/prod/observe-15m.txt",
+      "scope": "production"
     },
     {
       "id": "P0-CACHE-SAFETY",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "R50 final-runtime cache verification remains the production baseline: 1:0f46d4 and 15:04675d verified with digest/readback; R52 did not change cache code.",
-      "evidence_path": "r50-evidence/prod/cache.json",
+      "evidence": "R52 production fulltext job reused story 1:0cc9e3 existing_fulltext/already_cached with saved quality_better cache (2538 chars vs 1054, cache_valid=true, content_sha256 5f4ca064...), showing cache read/reuse after deploy. R52 did not change cache code.",
+      "evidence_path": "r52-evidence/prod/capture.json",
       "scope": "production"
     },
     {
       "id": "P0-IDENTITY-REAL",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "R50 production identity evidence: active/selected/visiblePrimary 1:0f46d4 at 1440/390/1280/1920/320; actual mode RSS 摘要/rss; focus and grid work. R51 corrected the earlier evidence-index mode inference.",
-      "evidence_path": "r51-evidence/prod/identity.json",
+      "evidence": "Production r52probe on R52 runtime: health 8 rows, reader/grid story 1:0cc9e3, table story 22:9a279f; actual reader mode RSS 摘要/rss and fulltext; grid mode/panel 780→1320; 18 production screenshots; no page errors/overflow.",
+      "evidence_path": "r52-evidence/prod/capture.json",
       "scope": "production"
     },
     {
       "id": "P0-RUST-MUTATION",
       "priority": "P0",
       "status": "PASS_REAL",
-      "evidence": "R50 natural rust_first feed21 scheduled refresh (0ecf00531a4b40138b4455d3, 41 entries, readback 21/21, digest d11877e0...); R52 did not change the runtime.",
+      "evidence": "R50 natural rust_first feed21 scheduled refresh remains the last natural mutation: 0ecf00531a4b40138b4455d3, 41 entries, readback 21/21, digest d11877e0...; R52 did not change Rust runtime. R52 runtime natural 24h not complete.",
       "evidence_path": "r50-evidence/rust/",
       "scope": "production"
     },
     {
       "id": "P1-PRODUCT-HEALTH",
       "priority": "P1",
-      "status": "PARTIAL",
-      "evidence": "R52 health recovery line and timestamp formatting verified locally (10 local screenshots, 4 checks); R52 not deployed, production health UI is R50/R51-era.",
-      "evidence_path": "r52-evidence/local/capture.json",
-      "scope": "local"
+      "status": "PASS_REAL",
+      "evidence": "Production health page after R52 deploy: 8 active subscriptions, 1 needs attention (feed47 Tokyo Toshokan), 7 normal; recovery line rendered; health 1440 light/dark, details, 390 shots; 0 page errors.",
+      "evidence_path": "r52-evidence/prod/capture.json",
+      "scope": "production"
     },
     {
       "id": "P1-PRODUCT-FULLTEXT",
       "priority": "P1",
-      "status": "PARTIAL",
-      "evidence": "R52 fulltext partition/summary verified locally with controlled mixed fixture (4/4, saved 1, existing 1, rss_no_better 1, permanent 1) and neutral styling; R52 not deployed.",
-      "evidence_path": "r52-evidence/local/fulltext.json",
-      "scope": "local"
+      "status": "PASS_REAL",
+      "evidence": "Production fulltext job yXPbqHs7LgvbDyXV done/partial: 5/5, 新增3, 已保存1, RSS 正文已足够好1; items saved/existing/no_fulltext; table 9x3 and 103-char link rendered without clipping; grid fulltext/focus captured.",
+      "evidence_path": "r52-evidence/prod/table-grid.json",
+      "scope": "production"
     },
     {
       "id": "P1-RECOVERY-REAL",
       "priority": "P1",
       "status": "PARTIAL",
-      "evidence": "No natural retryable item; local controlled fixture covers queued/running/unknown/permanent; production remains R50.",
-      "evidence_path": "r52-evidence/local/fulltext.json",
+      "evidence": "Production job has saved/existing/rss_no_better but no natural retryable item; local controlled fixture covers queued/running/unknown/permanent; no natural retry recovery observed.",
+      "evidence_path": "r52-evidence/prod/capture.json",
       "scope": "local"
     },
     {
       "id": "P1-STORAGE-BOUNDED",
       "priority": "P1",
       "status": "PASS_REAL",
-      "evidence": "Production project retained bytes 347,243,067 (soft 1GiB, upper 2GiB), 3 v4 verified, 3 legacy, 3 failed, 2 rssnews/web images; over_budget OK.",
-      "evidence_path": "r52-evidence/storage/after.json",
+      "evidence": "After deploy cleanup: 9 full (3 v4 verified + 3 legacy + 3 failed), 6 keep, 2 images, retained 347,848,391 bytes (full 159,238,455; soft 1GiB/upper 2GiB OK); disk 37.98% (df 35%), free 65,179,480,064 bytes.",
+      "evidence_path": "r52-evidence/storage/after-deploy-final.json",
       "scope": "production"
     },
     {
       "id": "P1-STORAGE-TIMER",
       "priority": "P1",
       "status": "PARTIAL",
-      "evidence": "Atomic nightly script and 7-day retention are tested (86 deploy tests), but production timer still runs the old host script until R52 is deployed.",
-      "evidence_path": "r52-evidence/ops/backup-timer.txt",
+      "evidence": "R52 timer installed and active, host script /srv/newsblur/newsblur-backup.sh sha 689dc8e7..., next run 2026-12-24 04:34:33 CST; first natural nightly run not yet observed.",
+      "evidence_path": "r52-evidence/prod/backup-timer.txt",
       "scope": "production"
     },
     {
       "id": "P1-RUST-EXPAND",
       "priority": "P1",
       "status": "NOT_ALLOWED",
-      "evidence": "R50 24h natural window is still open at evaluation; at most one new source is allowed only after strict evaluation. No second source added.",
+      "evidence": "R52 runtime natural 24h not complete; no second source added; feed 21 remains only rust_first.",
       "evidence_path": "r52-evidence/rust/",
       "scope": "production"
     },
@@ -128,7 +128,7 @@
       "id": "P1-MEASURE",
       "priority": "P1",
       "status": "PARTIAL",
-      "evidence": "R50 telemetry at 13:10Z: 286 parse_completed, 175 committed, 111 no_change, 21 rust_first, readback 2273/2273 and 4063/4063; no R52 runtime cohort and window incomplete.",
+      "evidence": "R50 telemetry 286/175/111/21, readback 2273/2273 and 4063/4063; R52 runtime started 14:56:21Z and has no natural 24h cohort yet.",
       "evidence_path": "r52-evidence/rust/",
       "scope": "production"
     },
@@ -136,7 +136,7 @@
       "id": "P1-AI-REAL",
       "priority": "P1",
       "status": "PARTIAL",
-      "evidence": "Production effective AI resolver: configured true, enabled true, model auto/deepseek-v4.1-flash, base/key set; AI health 200; no real R52 user flow or ledger run.",
+      "evidence": "Production AI effective resolver configured true, enabled true, model auto/deepseek-v4.1-flash, health 200; no real R52 user AI flow or ledger run.",
       "evidence_path": "r52-evidence/prod/ai-effective.json",
       "scope": "production"
     },
@@ -144,25 +144,41 @@
       "id": "P1-OPERATIONS",
       "priority": "P1",
       "status": "PASS_REAL",
-      "evidence": "Production live/ready/worker/ai HTTP 200; logs 0 tracebacks/0 5xx in 30m; 2 external feed timeouts in 6h; disk 35%, 65,186,349,056 free; 9 full/3 verified/3 legacy/3 failed; 3 backups verified.",
-      "evidence_path": "r52-evidence/ops/prod-baseline.txt",
+      "evidence": "Production R52: live/ready/worker/ai 200, restarts 0, AI queue 0, logs 0 5xx (one external feed47 timeout traceback), disk 35%/free 63,634,268 KiB, 2 images, timer active, pointers 225417/144919; 15m observation PASS; probe cleanup restored 2 users/38 subscriptions/45 feeds.",
+      "evidence_path": "r52-evidence/prod/observe-15m.txt",
       "scope": "production"
     },
     {
       "id": "P1-EVIDENCE",
       "priority": "P1",
-      "status": "PARTIAL",
-      "evidence": "R52 UI evidence is 10 local candidate screenshots + 4 R50 production baselines; no R52 production screenshot. R52 evidence zips/manifest record the actual candidate and undeployed state.",
+      "status": "PASS_REAL",
+      "evidence": "Production 18 shots (health, fulltext, reader, grid, table, long link, focus) + 10 local + 4 R50 baseline; UI_INDEX 32 items, all dimensions/hashes match; R52_EVIDENCE.zip 60 members, R52_UI_EVIDENCE.zip 33 members; R52_ARCHIVE_MANIFEST.json checks all true; page_errors [].",
       "evidence_path": "r52-evidence/UI_INDEX.json",
-      "scope": "local"
+      "scope": "production",
+      "remaining_risk": "Physical browser zoom and 390 grid-focus are not independently captured; both are explicitly marked not verified/not claimed."
     },
     {
       "id": "P1-SESSION-HANDOFF",
       "priority": "P1",
       "status": "PASS_LOCAL",
-      "evidence": "R52_SESSION_HANDOFF.md records current runtime, candidate, window, next evaluation, rollback and evidence paths; final docs CI to be recorded.",
+      "evidence": "R52_SESSION_HANDOFF.md records deployed runtime, release, timer, backup pointers, rollback, next natural checks; final docs CI pending.",
       "evidence_path": "docs/reports/R52_SESSION_HANDOFF.md",
       "scope": "docs"
     }
-  ]
+  ],
+  "production": {
+    "image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147",
+    "image_id": "sha256:618002178cb4d566515f7e904005c2941cd879c7bcfe2759bb4099147a45abea",
+    "started_at_utc": "2026-12-23T14:56:21.489085566Z",
+    "deploy_state": "succeeded",
+    "tag": "v0.52.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.52.0",
+    "observation_15m": "PASS 2026-12-23T15:12:09Z"
+  },
+  "summary": {
+    "PASS_REAL": 12,
+    "PARTIAL": 4,
+    "NOT_ALLOWED": 1,
+    "PASS_LOCAL": 1
+  }
 }

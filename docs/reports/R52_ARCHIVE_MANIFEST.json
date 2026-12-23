@@ -31,7 +31,7 @@
       "path": "docs/reports/R52_SUMMARY.json",
       "exists": true,
       "bytes": 8790,
-      "sha256": "2f576bcbe0f334ca3542b984cdf5839996213946e4f0466bafdcba1a097ad78c"
+      "sha256": "be0842432b74549093daf730a164c11f68bb23f1f59ca539a1b21f2f34503719"
     },
     {
       "name": "R52_PRODUCT_ACCEPTANCE.json",
@@ -65,8 +65,8 @@
   "zips": {
     "R52_EVIDENCE.zip": {
       "path": "docs/reports/R52_EVIDENCE.zip",
-      "bytes": 351531,
-      "sha256": "cf3c88e40d26f0674cfa7127be96d7a72d314ce87635771c99e7020d745a506c",
+      "bytes": 351559,
+      "sha256": "8c7cff06782acd862f05aeb92cf4559a46fab3830afd6becbc2d1ab0280ffcae",
       "member_count": 60,
       "duplicates": [],
       "path_safety_ok": true,
@@ -124,9 +124,9 @@
         {
           "path": "docs/reports/R52_SUMMARY.json",
           "size": 8790,
-          "sha256": "2f576bcbe0f334ca3542b984cdf5839996213946e4f0466bafdcba1a097ad78c",
-          "crc32": "12213de6",
-          "compressed_size": 3467
+          "sha256": "be0842432b74549093daf730a164c11f68bb23f1f59ca539a1b21f2f34503719",
+          "crc32": "2a786bca",
+          "compressed_size": 3495
         },
         {
           "path": "r52-evidence/UI_INDEX.json",

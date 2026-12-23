@@ -100,6 +100,16 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                 schedule_chunk(render_chunk);
             } else {
                 self.schedule_position_refresh();
+                // Chunked rendering appends the selected story late. The
+                // layout-switch scroll runs before the last chunk lands, so
+                // restore the detail pane after every story is in the DOM
+                // (R49-A01: 390->1280 left the first article under the
+                // selected row). Defer past the chunk paint and position pass.
+                if (NEWSBLUR.reader.active_story) {
+                    _.delay(function () {
+                        self.scroll_to_selected_story();
+                    }, 320);
+                }
             }
         };
 

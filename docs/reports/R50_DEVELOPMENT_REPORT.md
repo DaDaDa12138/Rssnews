@@ -3,6 +3,7 @@
 - 版本：0.50.0
 - 运行时提交：`61d59684fe53709468956b37e3e3e2419cb118f2`
 - 镜像：`rssnews/web:61d5968-20261223-1450`
+- 证据/文档提交：`3585c89`（`docs(r50): record cache recovery health and final evidence`；元数据 follow-up 见 main）
 - 发布：`v0.50.0`（lightweight tag，peeled `61d5968`；早期曾指向 `2c3a80d`，在任何 GitHub Release 之前已纠正）
 - 总体：**PARTIAL**。缓存校验、最终运行时身份/表格/长链接/图片、健康工作台、Rust mutation/unchanged 读回和发布均完成；严格同 runtime 24h 未满，扩容 **NOT_ALLOWED**；生产未自然出现 retryable 全文项，`P0-RECOVERY-REAL=PARTIAL`；物理缩放 `NOT_VERIFIED`。
 

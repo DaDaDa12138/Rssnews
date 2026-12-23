@@ -16,8 +16,8 @@
     "tag_pointer_note": "Tag was created at 2c3a80d and corrected to final 61d5968 before any GitHub Release; no release references the old commit.",
     "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.50.0",
     "release_published_at_utc": "2026-12-23T07:30:46Z",
-    "test_and_evidence_commit": null,
-    "main_commit": null
+    "test_and_evidence_commit": "3585c89",
+    "main_commit": "3585c89"
   },
   "oci": {
     "image": "rssnews/web:61d5968-20261223-1450",

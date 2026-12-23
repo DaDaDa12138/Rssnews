@@ -1,0 +1,168 @@
+{
+  "schema": "newsblur.r51.product_acceptance.v1",
+  "round": "R51",
+  "version": "0.51.0",
+  "evaluated_at_utc": "2026-12-23T09:14:49Z",
+  "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+  "source_commit": "f19c56fd3ef7d1f2834e332c21719156ed277115",
+  "baseline_version": "0.50.0",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R51 源码/CI/运维与证据完成；生产仍是 R50，R50 24h 自然窗未满，R51 未部署/未 release；R51 UI 只在本地/CI 验证；Rust 扩容 NOT_ALLOWED；自然 retryable/AI/zoom 未验证。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_CI": "verified by CI and/or production preflight, not full release",
+    "PASS_LOCAL": "verified locally/fixtures only",
+    "CONTROLLED_PROD": "controlled production probe, separate from natural",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_ALLOWED": "gate not satisfied; expansion blocked",
+    "NOT_VERIFIED": "not tested",
+    "BLOCKED_CONFIG": "configuration missing",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-STORAGE-INVENTORY",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "生产 before/after 清单：86 full（31 valid）、71 PG、335 config、55 failed；磁盘 40.12%/62.9GB free；镜像仅 2 个 rssnews/web；inode 6.24%。",
+      "evidence_path": "r51-evidence/storage/before.json",
+      "scope": "production"
+    },
+    {
+      "id": "P0-STORAGE-SAFETY",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "storage-maintenance report/apply 在锁内重校验指针，保护 current/previous/candidate/container 引用、至少 2 份 verified full、回滚链；删除 471 项、释放 2.7GiB；未删除数据库卷、用户媒体或其他项目资源；幂等 report 显示无待删。",
+      "evidence_path": "r51-evidence/storage/apply.json",
+      "scope": "production"
+    },
+    {
+      "id": "P0-BACKUP-SNAPSHOT",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "新备份 full-20261223-090856 从冻结 redis.rdb 派生 v3 manifest；verify-backup.sh 独立恢复 PASS：PG 61 tables、Redis durable=50 exact、rs=140 exact、ttl_expired=0 legal、media 6651 entries；SHA256SUMS OK。",
+      "evidence_path": "r51-evidence/backup-v3/r51-verify.log",
+      "scope": "production"
+    },
+    {
+      "id": "P0-DEPLOY-DISK-GATE",
+      "priority": "P0",
+      "status": "PASS_CI",
+      "evidence": "capacity-gate.sh 默认 10GiB/85%/90%/512MiB peak；deploy/tests 75 通过；生产预检 PASS（use=35%, free=65.7GB, required=11.3GB）。因 R50 24h 窗口未走真实发布路径，故不标 PASS_REAL。",
+      "evidence_path": "r51-evidence/storage/capacity-gate.txt",
+      "scope": "CI + production preflight"
+    },
+    {
+      "id": "P1-STORAGE-BOUNDED",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "清理后 8 full（3 valid + 5 failed）、7 PG、6 config、5 failed、2 个 rssnews/web 镜像；v3 后磁盘 37.51%/65,664,819,200 bytes free；未双算。",
+      "evidence_path": "r51-evidence/storage/after-v3.json",
+      "scope": "production"
+    },
+    {
+      "id": "P1-STORAGE-TIMER",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "既有 nightly timer active，newsblur-backup.sh 改为 7 天保留并加 .storage.lock/.deploy.lock；本轮执行的是受控 maintenance apply，不是新 timer 的自然触发；R51 未部署，timer 侧新保留策略尚未在自然任务验证。",
+      "evidence_path": "r51-evidence/ops/prod-baseline.txt",
+      "scope": "production timer"
+    },
+    {
+      "id": "P1-PRODUCT-HEALTH",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "R51 源码本地 health 1440/390 light/dark + details，rows=1、无页面溢出、详情 0 重复刷新；R50 生产有失败/冷却证据，但 R51 未部署，故不能把 R51 健康改进标为生产 PASS。",
+      "evidence_path": "r51-evidence/local/health-meta.json",
+      "scope": "local only"
+    },
+    {
+      "id": "P1-PRODUCT-FULLTEXT",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "R51 源码把 rss_no_better 改为中性节点、任务计数按 saved/existing/rss_no_better/permanent 互斥；R51 browser 4 项含中性色检查。生产 mixed 证据仍是 R50 runtime，R51 未部署。",
+      "evidence_path": "r51-evidence/UI_INDEX.json",
+      "scope": "local only + R50 production baseline"
+    },
+    {
+      "id": "P0-CACHE-SAFETY",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "R51 未改缓存语义；沿用 R50 生产 cache.json：15:04675d/1:0f46d4 首次 lazy upgrade 后 expected==actual==meta，cache_verification=verified，0 error；tests_r50 13 项。",
+      "evidence_path": "r50-evidence/prod/cache.json",
+      "scope": "production (R50 runtime)"
+    },
+    {
+      "id": "P0-IDENTITY-REAL",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "R50 生产 identity：active/selected/visiblePrimary 1:0f46d4，实际模式 RSS 摘要/rss，10 条记录 1440/390/1280/1920/320 + focus/grid/dark，0 errors；R51 UI_INDEX 已改为实际 DOM 模式。",
+      "evidence_path": "r51-evidence/prod/identity.json",
+      "scope": "production (R50 runtime)"
+    },
+    {
+      "id": "P0-RECOVERY-REAL",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "生产未自然出现 retryable 全文项；分类/冷却/重试深度由 tests_r50/tests_r49 覆盖，不能替代自然成功/失败。",
+      "evidence_path": "docs/reports/R51_FINDINGS.json",
+      "scope": "production natural"
+    },
+    {
+      "id": "P0-RUST-MUTATION",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "R50 自然 scheduled rust_first/readback 保留；R51 未部署，R50 同 runtime 24h 窗口未完成，无法给出 R51 窗口 expected==actual 全量结论。",
+      "evidence_path": "docs/reports/R50_DEVELOPMENT_REPORT.md",
+      "scope": "production (R50 window ongoing)"
+    },
+    {
+      "id": "P1-RUST-EXPAND",
+      "priority": "P1",
+      "status": "NOT_ALLOWED",
+      "evidence": "同 runtime 24h 未满；仍仅 Feed21 rust_first，未新增第二源；下一只读评估 2026-12-24T06:56:13Z。",
+      "evidence_path": "docs/DEVELOPMENT_CONTEXT.md",
+      "scope": "production"
+    },
+    {
+      "id": "P1-MEASURE",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "R51 无新 runtime，无新自然性能样本；不拿 R50 数据或 shadow 开销冒充 R51 测量。",
+      "evidence_path": "docs/reports/R51_FINDINGS.json",
+      "scope": "production"
+    },
+    {
+      "id": "P0-RELEASE",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "CI 51293579355 7/7；R51 源码 f19c56f；无 R51 OCI image/tag/release，未部署；R50 24h 窗口未满。",
+      "evidence_path": "docs/reports/R51_SUMMARY.json",
+      "scope": "source/CI only"
+    },
+    {
+      "id": "P1-OPERATIONS",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "生产磁盘清理、v3 备份、健康/日志审计完成；R51 未部署，无 R51 运行日志/15 分钟观察；R50 生产仍健康。",
+      "evidence_path": "r51-evidence/storage/after-v3.json",
+      "scope": "production baseline + R51 ops"
+    },
+    {
+      "id": "P1-EVIDENCE",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "R51 九件套、r51-evidence/UI_INDEX.json 15 项（10 生产 R50 + 5 本地健康）、备份/清理原始日志、findings 571 条；ZIP/清单重算哈希。",
+      "evidence_path": "docs/reports/R51_ARCHIVE_MANIFEST.json",
+      "scope": "delivery"
+    },
+    {
+      "id": "P1-SESSION-HANDOFF",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "docs/DEVELOPMENT_CONTEXT.md 已更新；R51_SESSION_HANDOFF.md 记录当前 R50 runtime、R51 未发布、存储政策、下一次只读评估与残留限制。",
+      "evidence_path": "docs/reports/R51_SESSION_HANDOFF.md",
+      "scope": "delivery"
+    }
+  ]
+}

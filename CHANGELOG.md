@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.51.0 — 有界存储、快照备份与健康最后一公里（2026-12-23，未发布）
+
+### 主要变更
+
+- 生产存储治理：新增 `deploy/ops/storage-maintenance.py`（report/dry-run/apply）、`capacity-gate.sh`（默认 10GiB/85%/90%/512MiB 峰值）、`.storage.lock` 与 deploy-lock 跳过；保护 current/previous/candidate/容器引用、回滚链和至少 2 份 verified full，只清理项目归属产物。
+- 清理真实结果：清理前 86 个 full（31 valid）、71 个 PG、335 个配置、55 个失败样本、磁盘 40.12%（62.9GB free）；删除 471 项、释放 2.7GiB；之后 8 full（3 valid + 5 failed）、7 PG、6 配置、5 failed、2 个 `rssnews/web` 镜像，磁盘 37.5%（65.7GB free）。
+- 备份 v3：`backup-all.sh` 从冻结 `redis.rdb` 派生 `redis-dbs.json`，manifest v3 记录 durable/RS/TTL 与 digest；`verify-backup.sh` 对 durable/RS 精确校验、TTL 只允许合法缩短；`remote-release.sh` 使用容量门禁、唯一 partial 目录、验证后原子改名和 `.verified`，不再 `rm -rf` 目标。
+- 夜间 PG-only 保留改为 7 天，并加存储锁/部署锁跳过；`deploy/release.sh` 上传新 helper。
+- 订阅健康：解析器样本标记 `parser.current`，旧 runtime/协议样本不再混入当前诊断；健康详情移除重复刷新；行文案兼容“最近尝试”；`rss_no_better` 使用中性状态节点，不再红色失败；全文任务摘要按 saved/existing/rss_no_better/permanent 互斥计数。
+- 真实 v3 备份 `full-20261223-090856` 独立恢复 PASS：PG 61 tables、Redis 4235 keys / durable 50 / rs 140 / ttl_expired=0 legal、media 6651 entries；随后清理旧 `full-20261223-112647`。
+- CI `51293579355` 7/7：Django 1404 tests/skipped 17、Deploy 75、Browser R51 4、Rust adapter 167。
+- 限制：R50 同 runtime 24h 自然窗未满（下一只读评估 `2026-12-24T06:56:13Z`），**R51 未部署、未创建 v0.51.0 tag/release**；R51 UI 只在本地/CI 验证；`P1-RUST-EXPAND=NOT_ALLOWED`；自然 retryable、AI provider、物理 zoom 未验证。R51 源码提交 `f19c56f`。
+
 ## v0.50.0 — 可信缓存、真实恢复与健康工作台（2026-12-23）
 
 ### 主要变更

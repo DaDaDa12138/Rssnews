@@ -1,0 +1,176 @@
+{
+  "schema": "newsblur.r51.summary.v1",
+  "round": "R51",
+  "version": "0.51.0",
+  "evaluated_at_utc": "2026-12-23T09:14:49Z",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R51 完成存储/备份/容量门禁与健康/全文源码改进，CI 7/7、生产 v3 备份独立恢复 PASS、磁盘清理完成。R50 同 runtime 24h 自然窗未满，R51 未部署、未创建 v0.51.0 tag/release；产品 UI 仅在本地/CI 验证，Rust 扩容仍 NOT_ALLOWED，自然 retryable、AI provider、物理 zoom 未验证。",
+  "source": {
+    "commit": "f19c56fd3ef7d1f2834e332c21719156ed277115",
+    "version": "0.51.0",
+    "docs_commit": "__DOCS_COMMIT__",
+    "main_commit": "__DOCS_COMMIT__",
+    "tag": "none (v0.51.0 not created)",
+    "release": "none (not released)",
+    "ci_run": "51293579355",
+    "ci_result": "success 7/7",
+    "image": "none (not built/deployed for R51)"
+  },
+  "production": {
+    "runtime_commit": "61d59684fe53709468956b37e3e3e2419cb118f2",
+    "version": "0.50.0",
+    "image": "rssnews/web:61d5968-20261223-1450",
+    "image_id": "sha256:fbac8d6b308da5149d08406f34764f15ad2c67e3cfe1f6b1e3c632f7993ac488",
+    "container_id": "aced806ba9bda06e20aca0b837befc456fa98956603e84bdaa2f821acc6d4783",
+    "deploy_state": "succeeded",
+    "started_at_utc": "2026-12-23T06:56:13Z",
+    "tag": "v0.50.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.50.0",
+    "previous_image": "rssnews/web:2c3a80d-ci-144",
+    "backup": "/srv/backups/full-20261223-090856",
+    "backup_verified": "PASS (PG 61 tables, Redis 4235 keys/durable 50/rs 140, media 6651 entries)",
+    "production_changed": false
+  },
+  "ci": {
+    "run": "51293579355",
+    "result": "success 7/7",
+    "django_tests": 1404,
+    "django_skipped": 17,
+    "deploy_tests": 75,
+    "browser": {
+      "r47": 8,
+      "r48": 5,
+      "r49": 9,
+      "r50": 5,
+      "r51": 4
+    },
+    "rust_adapter_tests": 167,
+    "rust_adapter_skipped": 4,
+    "local_full_suite": {
+      "tests": 1291,
+      "result": "OK",
+      "note": "R50 run was 1403; CI R51 is 1404/skipped17; local exact count discrepancy not explained"
+    }
+  },
+  "storage": {
+    "before": {
+      "disk_used_pct": 40.12,
+      "free_bytes": 62900000000,
+      "full_total": 86,
+      "full_valid": 31,
+      "pg_dumps": 71,
+      "config_copies": 335,
+      "failed_samples": 55
+    },
+    "after_cleanup": {
+      "disk_used_pct": 37.5,
+      "free_bytes": 65700000000,
+      "full_total": 8,
+      "full_valid": 3,
+      "pg_dumps": 7,
+      "config_copies": 6,
+      "failed_samples": 5,
+      "deleted_entries": 471,
+      "freed_gib": 2.7,
+      "images": [
+        "rssnews/web:2c3a80d-ci-144",
+        "rssnews/web:61d5968-20261223-1450"
+      ]
+    },
+    "after_v3": {
+      "disk_used_pct": 37.51,
+      "free_bytes": 65664819200,
+      "full_total": 8,
+      "full_valid": 3,
+      "full_keep": [
+        "/srv/backups/full-20261223-090856",
+        "/srv/backups/full-20261223-141431",
+        "/srv/backups/full-20261223-145424"
+      ],
+      "pg_dumps": 7,
+      "config_copies": 6,
+      "failed_samples": 5,
+      "images": 2,
+      "images_deleted": 0
+    },
+    "policy": {
+      "full_backups_target": 3,
+      "full_backups_min": 2,
+      "pg_only_days": 7,
+      "config_copies": 3,
+      "failed_samples": 5,
+      "staging_max_mib": 512,
+      "disk_warn_pct": 75,
+      "disk_warn_free_gib": 15,
+      "disk_block_pct": 85,
+      "disk_block_free_gib": 10,
+      "disk_stop_pct": 90,
+      "docker_json_file": "10m x 3"
+    }
+  },
+  "backup_v3": {
+    "path": "/srv/backups/full-20261223-090856",
+    "manifest_version": 3,
+    "verified": true,
+    "postgres_tables": 61,
+    "redis_keys_total": 4235,
+    "redis_durable_keys": 50,
+    "redis_rs_keys": 140,
+    "redis_keys_with_ttl": 4185,
+    "redis_ttl_expired": 0,
+    "redis_rs_non_set": 0,
+    "media_entries": 6651,
+    "media_files": 6604,
+    "media_symlinks": 2,
+    "media_bytes": 11942924,
+    "verify_result": "PASS"
+  },
+  "rust": {
+    "natural_window_started_at_utc": "2026-12-23T06:56:13Z",
+    "next_read_only_evaluation_at_utc": "2026-12-24T06:56:13Z",
+    "r50_window_complete": false,
+    "r51_runtime": false,
+    "r51_new_cohort": false,
+    "rust_first_feeds": [
+      "21"
+    ],
+    "feed_modes": "21:rust_first",
+    "p1_rust_expand": "NOT_ALLOWED",
+    "p0_rust_mutation": "PARTIAL",
+    "note": "R51 未部署，未重置 R50 时钟，未新增第二源；真实 Rust 证据继续引用 R50 自然 scheduled 记录。"
+  },
+  "ai_usage": {
+    "state": "BLOCKED_CONFIG",
+    "provider": "not_configured",
+    "calls": 0,
+    "note": "AI_ENABLED=true 但 AI_API_KEY/AI_MODEL 为空；本轮未发起付费调用。"
+  },
+  "cleanup": {
+    "deleted_probe": "r51probe",
+    "deleted_probe_pk": 77,
+    "production_users": 2,
+    "subscriptions": 38,
+    "feeds": 45,
+    "temporary_feed": null,
+    "probe_removed": true,
+    "evidence": "r51-evidence/prod-cleanup.json"
+  },
+  "limitations": [
+    "R51 未部署；生产仍是 R50 0.50.0",
+    "R51 UI 健康/全文改进只在本地测试栈和 CI 验证",
+    "R50 同 runtime 24h 自然窗未完成",
+    "自然 retryable 全文项未出现，P0-RECOVERY-REAL=PARTIAL",
+    "AI provider 未配置",
+    "物理浏览器 zoom 未验证",
+    "R51 没有新 OCI image/tag/release"
+  ],
+  "evidence": [
+    "r51-evidence/storage/",
+    "r51-evidence/backup-v3/",
+    "r51-evidence/prod/identity.json",
+    "r51-evidence/local/health-meta.json",
+    "r51-evidence/UI_INDEX.json",
+    "docs/reports/R51_FINDINGS.json",
+    "docs/reports/R51_PRODUCT_ACCEPTANCE.json"
+  ]
+}

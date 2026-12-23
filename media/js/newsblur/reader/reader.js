@@ -2458,14 +2458,14 @@
                 if (this.active_story) {
                     NEWSBLUR.app.story_list.show_only_selected_story();
                     this.active_story.story_title_view.toggle_selected();
-                    this.active_story.story_view.toggle_selected();
+                    if (this.active_story.story_view) this.active_story.story_view.toggle_selected();
                 }
             } else if (story_layout == 'full') {
                 NEWSBLUR.app.story_list.render();
                 if (this.active_story) {
                     NEWSBLUR.app.story_list.show_only_selected_story();
                     this.active_story.story_title_view.toggle_selected();
-                    this.active_story.story_view.toggle_selected();
+                    if (this.active_story.story_view) this.active_story.story_view.toggle_selected();
                 } else {
                     this.find_story_with_action_preference_on_open_feed();
                 }

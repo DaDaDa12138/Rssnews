@@ -74,6 +74,8 @@ try {
         assert.ok(current.visible[0].title.includes(secondTitle), `visible title ${current.visible[0].title} should include ${secondTitle}`);
     });
 
+    await page.evaluate(() => NEWSBLUR.reader.toggle_focus_mode(false));
+    await page.waitForTimeout(300);
     const focus = await page.evaluate(() => {
         const button = document.querySelector('.NB-story-content-toolbar .NB-story-content-focus');
         if (!button) return { exists: false };
@@ -92,6 +94,8 @@ try {
         assert.equal(focus.pressedOff, 'false');
     });
 
+    await page.evaluate(() => NEWSBLUR.reader.toggle_focus_mode(false));
+    await page.waitForTimeout(200);
     await page.evaluate((hash) => NEWSBLUR.app.grid_reader.open(NEWSBLUR.assets.get_story(hash)), second);
     await page.waitForSelector('.NB-grid-reader-focus', { timeout: 15000 });
     const gridFocus = await page.evaluate(() => {
@@ -162,6 +166,20 @@ try {
         assert.equal(afterResizeFocus.pressed, 'true');
         assert.equal(afterResizeFocus.off, true);
         assert.equal(afterResizeFocus.pressedOff, 'false');
+    });
+    const layoutWithoutView = await page.evaluate(() => {
+        const active = NEWSBLUR.reader.active_story;
+        if (!active) return { skipped: true };
+        delete active.story_view;
+        try {
+            NEWSBLUR.reader.switch_story_layout('split', true);
+            return { skipped: false, threw: false, active: active.get('story_hash') };
+        } catch (e) {
+            return { skipped: false, threw: true, error: String(e) };
+        }
+    });
+    check('layout rebuild tolerates an active story without a live detail view', () => {
+        assert.equal(layoutWithoutView.threw, false);
     });
     check('the page has no uncaught errors', () => assert.deepEqual(pageErrors, []));
     console.log(`R49 browser checks passed: ${checks}`);

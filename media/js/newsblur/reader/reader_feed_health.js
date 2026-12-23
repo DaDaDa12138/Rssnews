@@ -637,7 +637,7 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 }
                 $details.append($('<p class="NB-feed-health-detail-line NB-feed-health-parser-line">').text(parser_line));
 
-                var meta_line = gettext('Parser sample: ') + (parser.checked_at || gettext('not sampled'));
+                var meta_line = gettext('Parser check: ') + (parser.checked_at || gettext('not sampled'));
                 if (parser.age_seconds !== null && parser.age_seconds !== undefined) {
                     meta_line += ' · ' + Math.max(0, Math.round(parser.age_seconds / 60)) + ' ' + gettext('min ago');
                 }

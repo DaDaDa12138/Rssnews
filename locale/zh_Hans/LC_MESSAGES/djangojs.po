@@ -11639,8 +11639,8 @@ msgstr "入库成功"
 msgid "ingest not confirmed"
 msgstr "入库未确认"
 
-msgid "Parser sample: "
-msgstr "解析样本："
+msgid "Parser check: "
+msgstr "解析器检查："
 
 msgid "not sampled"
 msgstr "未采样"

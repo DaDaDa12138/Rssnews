@@ -1,0 +1,88 @@
+{
+  "schema": "newsblur.r48.product_acceptance.v1",
+  "round": "R48",
+  "version": "0.48.0",
+  "evaluated_at_utc": "2026-12-23T00:12:00Z",
+  "runtime_commit": "7198c8fff04b38220844d6e40fdec8cab6931e3a",
+  "baseline_version": "0.47.0",
+  "baseline_runtime_commit": "a6e810cc89e32b8fe9f0cfad81551f0edc8e1458",
+  "overall_status": "PARTIAL",
+  "overall_reason": "误采全文清理、恢复与重试、HelloGithub 去壳、最终运行时的自然 Rust 试点和桌面/移动证据已闭环；同运行时自然 24h 只到 9.0h，扩容 NOT_ALLOWED，性能为单源描述性测量，物理缩放未验证。",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_LOCAL": "verified locally/CI/fixtures",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_VERIFIED": "not tested",
+    "FAIL": "failed"
+  },
+  "gates": [
+    {
+      "id": "P0-QUALITY-REAL",
+      "status": "PASS_REAL",
+      "evidence": "生产清理 7 条 embed shell（11:1de09c 等）并保留 RSS 哈希；11:1de09c 现在显示 RSS 摘要/119 chars/原文 t.me 链接。HelloGithub 22:baa50f 从 1358 chars/含评级星标降到 589 chars/404 text/无评级星标。正常保存 1:0f46d4 与真实表格 15:04675d 的 normal/grid 结构一致。",
+      "evidence_path": "r48-evidence/false-prod-final/false.json"
+    },
+    {
+      "id": "P0-RECOVERY-REAL",
+      "status": "PASS_REAL",
+      "evidence": "服务端对任务终态按当前 MStory 缓存对账；刷新失败保留可用 saved；no-better/blocked 不进入重试。生产混合批 5 篇：1 saved + 4 no_fulltext；重试只发 15:5eb41a/15:dc2dc7/15:61d324，重试 3/3 无全文；默认筛选 pressed=true，30 total/17 visible。",
+      "evidence_path": "r48-evidence/mixed-prod-final/mixed.json"
+    },
+    {
+      "id": "P1-READER-DESKTOP",
+      "status": "PASS_REAL",
+      "evidence": "1:0f46d4 保存后 normal/grid 均全文，10 段/10 链接/1 图片，段落/表格/链接/图片哈希全部相等；1:937f66 1501 chars、15:04675d 19506 chars normal=grid；1440/1280/1920 light/dark，全局无横向溢出，0 page error。",
+      "evidence_path": "r48-evidence/normal-prod-final/normal.json"
+    },
+    {
+      "id": "P1-MOBILE-THEME",
+      "status": "PASS_REAL",
+      "evidence": "最终 60 张截图 60 个唯一 SHA，light39/dark21；390/320 覆盖正文、任务面板与默认筛选；选择条/任务面板无横向溢出，任务面板在 1440/390/320 完整可见；浅色正文对比 15.27，深色正文 9.66/toolbar 8.38/status 8.44。物理浏览器缩放 NOT_VERIFIED。",
+      "evidence_path": "r48-evidence/UI_INDEX.json"
+    },
+    {
+      "id": "P0-RUST-TRUTH",
+      "status": "PASS_REAL",
+      "evidence": "readback 仅在 checked>0、found==checked、有内容指纹且无 missing 时 ok；0/0 为 empty。自然 Feed21 读回 10/10、digest 4c194893...；最终运行时 scheduled filter parse_completed 398（python388/rust_first10），consumer_committed204，readback ok398；same-OCI 回放 0 diff，DTD 异常路径真实回退 Python。",
+      "evidence_path": "r48-evidence/logs/telemetry-final-runtime-parse-completed.json"
+    },
+    {
+      "id": "P0-RUST-PILOT",
+      "status": "PASS_REAL",
+      "evidence": "最终运行时 Feed21 单源 rust_first，全局 shadow。2026-12-22T15:39:38Z 自然 scheduled refresh：rss2、42 entries、new8/same34、DB readback 10/10、新故事 21:0aa563；前端身份 normal=grid 500 chars，RSS 摘要。",
+      "evidence_path": "r48-evidence/pilot-final-feed21/pilot-summary.json"
+    },
+    {
+      "id": "P1-RUST-EXPAND",
+      "status": "NOT_VERIFIED",
+      "decision": "NOT_ALLOWED",
+      "evidence": "同运行时自 15:10:29Z 至最终评估仅 541 分钟（9.0h），未满 24h；自然 parse_completed 已达 10、真实 post-commit readback 已有，但门禁仍不满足。未新增第二个源，全局 shadow，未自动扩容。",
+      "evidence_path": "r48-evidence/logs/natural-window.json"
+    },
+    {
+      "id": "P1-MEASURE",
+      "status": "PARTIAL",
+      "evidence": "最终镜像 Feed21 单源 10 次：Python p50 70.301ms/CPU 67.0749ms，rust_only 47.685ms/50.6216ms，rust_first adapter 38.290ms/CPU36.7625ms/child10.2836ms/fallback0；相对 Python p50 -45.53%/CPU -45.19%。仅解析器，禁用诊断写入，不含抓取/队列/DB 写入，不是整站结论。",
+      "evidence_path": "r48-evidence/bench/real-feed21-measure.json"
+    },
+    {
+      "id": "P0-RELEASE",
+      "status": "PASS_REAL",
+      "evidence": "运行时 CI 51088879855 7/7、测试/证据提交 51101555247 7/7、镜像 51090091234 成功；部署备份 full-20261222-230843 三项恢复门禁 PASS；容器健康 200；v0.48.0 tag/release 已发布；15 分钟观察 30/30 全健康。",
+      "evidence_path": "r48-evidence/RELEASE_IDENTITY.json"
+    },
+    {
+      "id": "P1-OPERATIONS",
+      "status": "PASS_REAL",
+      "evidence": "30/30 观察；清理 r48probe 后 users3→2、subscriptions46→38、stories/feeds/AI 记录不变；磁盘 77%→73%、26G free；移除 9 个轮次旧镜像，保留最终/前版/v0.47；未做全局 prune；临时脚本与远程观察文件已清理。",
+      "evidence_path": "r48-evidence/cleanup.json"
+    }
+  ],
+  "remaining_risks": [
+    "同运行时 24h 自然窗口未满，扩容不能发生。",
+    "性能只覆盖单源解析器路径，无全队列/全站结论。",
+    "物理缩放 100/125/200% 未验证。",
+    "最终运行时生产配置回退未重跑；有同 OCI 的 DTD 异常回退与 R47 生产回退历史。",
+    "未过滤的旧遥测仍含 unknown runtime/binary/format；最终决策使用 runtime/stage 过滤值。"
+  ]
+}

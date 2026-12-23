@@ -1,0 +1,344 @@
+{
+  "schema": "newsblur.r48.summary.v1",
+  "round": "R48",
+  "version": "0.48.0",
+  "evaluated_at_utc": "2026-12-23T00:12:00Z",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R48 完成误采全文清理与可逆恢复、缓存保留/重试、RSS 来源可见、HelloGithub 去壳、Rust 读回与阶段化遥测，并在最终 0.48.0 运行时验证生产正文/表格/混合批/移动主题；同运行时自然 24h 未满（9.0h），扩容保持 NOT_ALLOWED，性能为单源描述性测量。",
+  "runtime": {
+    "commit": "7198c8fff04b38220844d6e40fdec8cab6931e3a",
+    "tree": "93176ee332a77e0554d0a27d50de3c127f38d46f",
+    "version": "0.48.0",
+    "tag": "v0.48.0",
+    "tag_object": "25e8e2289e078e32cd9ffa7ca1725ff7f6c72eaa",
+    "peeled": "7198c8fff04b38220844d6e40fdec8cab6931e3a",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.48.0",
+    "release_published_at_utc": "2026-12-22T15:53:04Z",
+    "test_and_evidence_commit": "960aca0da9451d635ff61ea46b6bd0daea29a763",
+    "main_commit": "960aca0da9451d635ff61ea46b6bd0daea29a763"
+  },
+  "oci": {
+    "image": "rssnews/web:7198c8f-20261222-2302",
+    "oci_config_digest": "sha256:8acc7bf697be64f75f0f9767f9db08bf6145f6cd4dd04a03224325d886411813",
+    "build_manifest_docker_inspect_id": "sha256:4db3f6c1f2472db4a3952838f853972be3e97e8a91cbfa3eed74ebdbbe446787",
+    "production_docker_image_inspect_id": "sha256:8acc7bf697be64f75f0f9767f9db08bf6145f6cd4dd04a03224325d886411813",
+    "container_inspect_image": "sha256:8acc7bf697be64f75f0f9767f9db08bf6145f6cd4dd04a03224325d886411813",
+    "container_id": "ebd63f881266b86e82d891a76d23c71761a5fb948afbfee7ae90a0637d0d8b99",
+    "archive_sha256": "38e796f4d66177c000a57ed3c49e3a746b65704dd4226c021e0a1719350a3dd1",
+    "github_artifact_zip_digest": "sha256:6a5ba0d10fbd31156f3aae8ea35a134ace20414e30c89ece891d81447f54793c",
+    "staticfiles_manifest_sha256": "ad1df5ffdfa44809028f21e5c71b1cdee6365b6eeebbd1302ce94bbb2d6841b0",
+    "binary_sha256": "f92e01283c2d7f5cd1468580b1d7cba5b63a66882423b2c45256da1e8d3d40c5",
+    "manifest_digest": "N/A (local docker archive; no registry manifest)",
+    "size_bytes": 156266300,
+    "built_at_utc": "2026-12-22T15:06:36Z",
+    "workflow": "51090091234"
+  },
+  "ci": {
+    "runtime_run": "51088879855",
+    "runtime_result": "success 7/7",
+    "test_evidence_run": "51101555247",
+    "test_evidence_result": "success 7/7",
+    "image_run": "51090091234",
+    "image_result": "success",
+    "django_tests": 1368,
+    "django_skipped": 17,
+    "deploy_tests": 68,
+    "rust_adapter_tests": 139,
+    "rust_adapter_skipped": 4,
+    "local_focused_tests": 98,
+    "browser_r48_checks": 5,
+    "browser_r47_checks": 8
+  },
+  "container": {
+    "started_at_utc": "2026-12-22T15:10:29Z",
+    "build_info": {
+      "app_version": "0.48.0",
+      "runtime_commit": "7198c8fff04b38220844d6e40fdec8cab6931e3a",
+      "static_manifest_sha256": "ad1df5ffdfa44809028f21e5c71b1cdee6365b6eeebbd1302ce94bbb2d6841b0"
+    },
+    "backup": "/srv/backups/full-20261222-230843",
+    "backup_restore_gates": {
+      "postgres": "PASS",
+      "redis": "PASS",
+      "media": "PASS"
+    },
+    "deploy_state": "succeeded 2026-12-22T15:11:02Z",
+    "health": {
+      "live": 200,
+      "ready": 200
+    },
+    "global_parser_mode": "shadow",
+    "feed_parser_modes": "21:rust_first",
+    "allowlist": "1,21,22"
+  },
+  "quality": {
+    "embedded_shell_rows_cleaned": 7,
+    "embedded_shell_hashes": [
+      "11:dd7645",
+      "11:1de09c",
+      "11:9f679c",
+      "11:e1c427",
+      "11:1346c0",
+      "11:2b552c",
+      "11:ab98e0"
+    ],
+    "cleanup_reversible": true,
+    "rss_unchanged": true,
+    "hellogithub": {
+      "story_hash": "22:baa50f",
+      "before": {
+        "chars": 1358,
+        "text_chars": 824,
+        "cjk": 12,
+        "had_rating": true
+      },
+      "after": {
+        "chars": 589,
+        "text_chars": 404,
+        "cjk": 0,
+        "reason": "hellogithub_cleanup",
+        "had_rating": false,
+        "had_star_history": false
+      }
+    },
+    "false_evidence": "r48-evidence/false-prod-final/false.json",
+    "normal_evidence": "r48-evidence/normal-prod-final/normal.json",
+    "table_evidence": "r48-evidence/identity-tables-final/identity.json"
+  },
+  "recovery": {
+    "job_reconciled_against_cache": true,
+    "saved_preserved_on_refresh_failure": true,
+    "retry_reasons_excluded": [
+      "quality_not_better",
+      "rss_better",
+      "existing_better",
+      "banned_url",
+      "unsafe_url",
+      "embedded_shell",
+      "not_authorized",
+      "feed_missing",
+      "route_unavailable",
+      "access_blocked",
+      "blocked_url",
+      "consent_wall",
+      "stale_job"
+    ],
+    "mixed": {
+      "selected": 5,
+      "saved": 1,
+      "no_fulltext": 4,
+      "retry_request": [
+        "15:5eb41a",
+        "15:dc2dc7",
+        "15:61d324"
+      ],
+      "retry_result": "部分完成 3/3 · 无全文 3 篇"
+    },
+    "default_filter": {
+      "feed": 15,
+      "pressed": true,
+      "rows_total": 30,
+      "rows_visible": 17,
+      "failed": 3,
+      "summary": 14,
+      "enabled": 17
+    }
+  },
+  "reader": {
+    "normal_grid_parity": {
+      "story_hash": "1:0f46d4",
+      "chars": 2319,
+      "paragraphs": 10,
+      "links": 10,
+      "images_loaded": 1,
+      "paragraph_hash_equal": true,
+      "table_hash_equal": true,
+      "link_hash_equal": true,
+      "image_hash_equal": true,
+      "global_horizontal_overflow": false
+    },
+    "identity_saved": {
+      "story_hash": "1:937f66",
+      "chars": 1501,
+      "normal_grid_equal": true
+    },
+    "identity_tables": {
+      "story_hash": "15:04675d",
+      "chars": 19506,
+      "normal_grid_equal": true
+    },
+    "ui_index": "r48-evidence/UI_INDEX.json",
+    "screenshots": 60,
+    "unique": 60,
+    "light": 39,
+    "dark": 21,
+    "page_errors": 0
+  },
+  "rust": {
+    "readback": {
+      "contract": "ok only when checked>0, found==checked, digest present and no missing",
+      "natural_feed21": {
+        "checked": 10,
+        "found": 10,
+        "missing": [],
+        "content_sha256": "4c1948937071a89880447bcdbd26427ec1fc4c04e875abfa8c396ab3cf21de3b"
+      },
+      "final_runtime_scheduled": {
+        "ok": 398,
+        "empty": 0,
+        "fail": 0
+      }
+    },
+    "final_runtime_natural": {
+      "feed_id": 21,
+      "refresh_source": "scheduled",
+      "refresh_at_utc": "2026-12-22T15:39:38Z",
+      "used": "rust_first",
+      "format": "rss2",
+      "entries": 42,
+      "new": 8,
+      "updated": 0,
+      "same": 34,
+      "new_story": {
+        "hash": "21:0aa563",
+        "content_chars": 685,
+        "content_sha256": "8b9296040e967db4ecb17b7e186a42477518250d8b031d4eacf16038314859fa"
+      },
+      "front_end": {
+        "mode": "RSS 摘要",
+        "chars": 500,
+        "normal_grid_equal": true
+      }
+    },
+    "telemetry": {
+      "as_of": "2026-12-23T00:11:42Z",
+      "filter": "source=scheduled runtime=7198c8fff04b",
+      "parse_completed": 398,
+      "parse_completed_by_used": {
+        "python": 388,
+        "rust_first": 10
+      },
+      "consumer_committed": 204,
+      "consumer_no_change": 194,
+      "readback_ok": 398,
+      "by_binary": {
+        "f92e01283c2d": 51,
+        "unknown": 1143
+      },
+      "window": {
+        "observed_hours": 19,
+        "missing_hours": 6,
+        "heartbeat_hours": 16,
+        "complete": false
+      }
+    },
+    "replay": {
+      "projection_equal": true,
+      "difference_count": 0,
+      "projection_sha256": "bbc794f116ac0c6240a65eec69c70928cc396b850653db6cd98d8ea8b92a819d",
+      "raw_python_sha256": "daa742d50b6829459e78b881257cdbeb4b07c7025cc510d7507f19e6e4f036a4",
+      "raw_rust_first_sha256": "60d4cd1865e6b093a02acd02300dc114b6f9ca353f67ee299a071163ab2b95ab",
+      "fallback": "DTD fixture fell back to Python"
+    },
+    "expansion": {
+      "decision": "NOT_ALLOWED",
+      "global_mode": "shadow",
+      "feed_modes": "21:rust_first",
+      "same_runtime_elapsed_minutes": 541,
+      "same_runtime_24h_complete": false,
+      "natural_parse_completed_min10": true,
+      "natural_post_commit_readback": true,
+      "next_read_only_evaluation_utc": "2026-12-23T15:10:29Z"
+    }
+  },
+  "measurement": {
+    "feed_id": 21,
+    "input_bytes": 68629,
+    "entries": 46,
+    "iterations": 10,
+    "scope": "single-feed, diagnostics writes disabled, parser only; excludes network fetch, queue wait and DB write; not a whole-site claim",
+    "python": {
+      "p50_ms": 70.301,
+      "cpu_ms": 67.0749,
+      "rss_kb": 55660
+    },
+    "shadow": {
+      "p50_ms": 152.729,
+      "cpu_ms": 149.6493,
+      "rss_kb": 114432
+    },
+    "rust_only": {
+      "p50_ms": 47.685,
+      "cpu_ms": 50.6216,
+      "rss_kb": 82904
+    },
+    "rust_first_adapter": {
+      "p50_ms": 38.29,
+      "cpu_ms": 36.7625,
+      "child_cpu_ms": 10.2836,
+      "fallback": 0,
+      "format": "rss2"
+    },
+    "derived": {
+      "rust_first_vs_python_p50_percent": -45.53,
+      "rust_first_vs_python_cpu_percent": -45.19,
+      "shadow_vs_python_p50_percent": 117.25,
+      "rust_only_vs_python_p50_percent": -32.17
+    }
+  },
+  "observation": {
+    "samples": 30,
+    "first": "2026-12-22T15:30:30Z",
+    "last": "2026-12-22T15:46:17Z",
+    "all_health_200": true,
+    "max_web_cpu_percent": 30.56,
+    "max_web_mib": 409.7,
+    "max_postgres_cpu_percent": 49.05,
+    "max_postgres_mib": 451.9,
+    "max_redis_cpu_percent": 6.04,
+    "max_redis_mib": 19.29
+  },
+  "cleanup": {
+    "probe_user": "r48probe",
+    "deleted": true,
+    "probe_remaining": 0,
+    "before": {
+      "users": 3,
+      "feeds": 45,
+      "stories": 5457,
+      "subscriptions": 46,
+      "ai_attempts": 787,
+      "ai_tokens": 6386787
+    },
+    "after": {
+      "users": 2,
+      "feeds": 45,
+      "stories": 5457,
+      "subscriptions": 38,
+      "ai_attempts": 787,
+      "ai_tokens": 6386787
+    },
+    "disk_before": "77% used, 23G free",
+    "disk_after": "73% used, 26G free",
+    "images_removed": 9,
+    "images_remaining": 56,
+    "note": "old non-round images left in place; no global prune"
+  },
+  "limits": [
+    "Same-runtime 24h natural window incomplete at 9.0h; expansion NOT_ALLOWED.",
+    "Performance is a single-feed descriptive measurement, not a queue or whole-site claim.",
+    "Physical browser zoom 100/125/200% is NOT_VERIFIED.",
+    "Final runtime production rollback was not re-exercised; final image has isolated DTD fallback replay and R47 production rollback history.",
+    "Legacy unfiltered telemetry retains unknown runtime/binary/format events; final-runtime stage filters are authoritative."
+  ],
+  "deliverables": [
+    "R48_DEVELOPMENT_REPORT.md",
+    "R48_SUMMARY.json",
+    "R48_FINDINGS.json",
+    "R48_PRODUCT_ACCEPTANCE.json",
+    "R48_DESIGN_SYSTEM.md",
+    "R48_EVIDENCE.zip",
+    "R48_UI_EVIDENCE.zip",
+    "R48_ARCHIVE_MANIFEST.json"
+  ]
+}

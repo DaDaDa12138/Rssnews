@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.48.0 — 可信全文、可恢复任务与 Rust 受控验证（2026-12-22）
+
+### 主要变更
+
+- 不再把短小 Telegram/嵌入脚本外壳或低信息页面当作全文：候选在入库前被拒绝为 `embedded_shell`，保留 RSS 摘要与原文链接；新增可逆 `clean_embedded_fulltext --apply/--restore`，已清理 7 条历史误存。
+- HelloGithub 正文去除评级、星标历史表和页面控制文字，保留作者、项目描述；生产 `22:baa50f` 从 1358 字符降到 589 字符（404 文本字符）。
+- 任务终态以数据库当前缓存为准：已保存全文不会被后续失败刷新或旧任务抹掉；`refresh_failed` 与真正的失败分开；只对可重试项提供“重试失败项”，saved、no-better 与安全/授权拒绝不进入重试。
+- 阅读器显示“已保存全文 / RSS 内容 / 本次刷新失败”及原因；no-better 是 RSS 内容而非红色失败；中文翻译补齐。
+- Telemetry DB 读回记录 checked/found/missing 与内容指纹；`checked=0` 记 `empty`，不再算 ok；按 source/mode/used/runtime/binary/cohort 过滤，Rust 成功回退不计 `parse_error`。
+- Feed 21 最终 runtime 自然 scheduled `rust_first`：42 条、新增 8、DB 回读 10/10，并验证新文章前端身份；同 runtime 24 小时自然窗未完成，保持单源、全局 `shadow`，不扩容。
+- 真实单源测量（Feed 21，10 次，关闭诊断写）：`rust_first` p50 38.290ms vs Python 70.301ms，总 CPU 36.7625ms vs 67.0749ms；仅描述性结果。
+- 最终 CI `51088879855` 7/7；测试/证据提交 CI `51101555247` 7/7；镜像 `rssnews/web:7198c8f-20261222-2302`；生产备份 `/srv/backups/full-20261222-230843` 恢复检查通过；60 张唯一 UI 截图；15 分钟观察 30/30；probe 清理，AI ledger 不变。
+- 限制：同 runtime 24h 自然窗未完成（PARTIAL，下一次只读评估 `2026-12-23T15:10:29Z`）；物理缩放 `NOT_VERIFIED`；测量为单源小样本；完整 Django 套件在 CI 通过（1368 tests）。
+
 ## v0.47.0 — 全文准备闭环与单源 Rust 试点（2026-12-22）
 
 ### 主要变更

@@ -24,6 +24,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const BASE_URL = (process.env.R54_BASE_URL || process.env.R53_BASE_URL || process.env.R52_BASE_URL || 'http://127.0.0.1:8091').replace(/\/$/, '');
 const USERNAME = process.env.R54_USERNAME || process.env.R53_USERNAME || process.env.R39_USERNAME || 'r37local';
 const PASSWORD = process.env.R54_PASSWORD || process.env.R53_PASSWORD || process.env.R39_PASSWORD || 'R37localpass!';
+const FEED_ID = Number(process.env.R54_FEED_ID || process.env.R39_FEED_ID || 1);
 const CHROME = process.env.CHROME_PATH || '/usr/bin/chromium';
 const SHOT_DIR = process.env.R54_SCREENSHOT_DIR || path.join(ROOT, 'r54-evidence', 'reader-ui');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -71,11 +72,13 @@ async function injectReaderSource(page) {
 }
 
 async function openFeed(page) {
-    await page.evaluate(() => {
-        if (!NEWSBLUR.assets.stories.length) NEWSBLUR.reader.open_feed(1);
-    });
-    await page.waitForFunction(() => NEWSBLUR.assets.stories.length >= 2, null, { timeout: 30000 });
-    await page.waitForSelector('.NB-story-title-container', { timeout: 30000 });
+    await page.evaluate((id) => {
+        NEWSBLUR.reader.open_feed(id, { force: true });
+    }, FEED_ID);
+    await page.waitForFunction((id) => NEWSBLUR.reader.active_feed === id && NEWSBLUR.assets.stories.length >= 2, FEED_ID, { timeout: 30000 });
+    await page.waitForSelector('.NB-story-title-container .story_title', { timeout: 30000 });
+    await page.evaluate(() => NEWSBLUR.reader.switch_story_layout('grid', true));
+    await page.waitForFunction(() => document.querySelectorAll('.NB-grid-card').length >= 2, null, { timeout: 30000 });
 }
 
 async function state(page) {

@@ -427,6 +427,7 @@ jobs:
       TRANSLATE_ENABLED: "False"
       R39_BROWSER_SEED: "1"
       R40_BROWSER_SEED: "1"
+      R54_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
       APP_VERSION: "0.54.0"
     steps:
@@ -454,6 +455,7 @@ jobs:
         run: |
           python manage.py migrate --noinput --settings=newsblur_web.settings_test
           python manage.py seed_r39_browser --settings=newsblur_web.settings_test --env-file /tmp/r39-seed.env
+          python manage.py seed_r54_browser --settings=newsblur_web.settings_test --env-file /tmp/r54-seed.env
       - name: Start isolated Django server
         run: |
           python manage.py runserver 127.0.0.1:18090 --noreload --nostatic --settings=newsblur_web.settings_browser > /tmp/r39-web.log 2>&1 &
@@ -469,6 +471,7 @@ jobs:
         run: |
           set -a
           source /tmp/r39-seed.env
+          source /tmp/r54-seed.env
           set +a
           export NODE_PATH="$PWD/.tools/node_modules"
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

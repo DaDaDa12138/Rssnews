@@ -1066,7 +1066,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     fetched_fulltext_label: function () {
         var cached = (this.story && (this.story.get('cached_fulltext') || {})) || {};
-        var parts = [gettext('Full text fetched from the publisher')];
+        var parts = [gettext('Saved full text')];
         var quality = cached.quality || {};
         if (quality.paragraphs) {
             parts.push(interpolate(gettext('%(count)s paragraphs'), { count: quality.paragraphs }, true));

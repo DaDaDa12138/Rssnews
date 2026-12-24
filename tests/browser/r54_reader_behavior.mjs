@@ -115,6 +115,31 @@ async function waitForClosed(page) {
     }, null, { timeout: 10000 });
 }
 
+async function waitForListScrollIdle(page, quietMs = 1400) {
+    // The reader throttles its window-resize handler to 1s and then animates
+    // the story list scroll (260ms). Wait until no animation is running and
+    // the list position has been quiet long enough to cover both.
+    await page.evaluate((quiet) => new Promise((resolve) => {
+        const list = document.getElementById('story_titles');
+        let last = list ? list.scrollTop : 0;
+        let quietSince = performance.now();
+        const tick = () => {
+            const top = list ? list.scrollTop : 0;
+            const animated = !!(window.jQuery && list && window.jQuery(list).is(':animated'));
+            const now = performance.now();
+            if (animated || top !== last) {
+                last = top;
+                quietSince = now;
+                requestAnimationFrame(tick);
+                return;
+            }
+            if (now - quietSince >= quiet) resolve();
+            else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }), quietMs);
+}
+
 function assertOpenState(s, label, expected = {}) {
     assert.equal(s.is_open, true, label + ': overlay is not open');
     assert.ok(s.story_hash, label + ': story_hash missing');
@@ -943,6 +968,7 @@ try {
     await waitForClosed(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForFunction(() => window.innerWidth === 1440, null, { timeout: 5000 });
+    await waitForListScrollIdle(page);
     listStyle = await page.evaluate(() => {
         const list = document.getElementById('story_titles');
         const before = { maxHeight: list.style.maxHeight, overflowY: list.style.overflowY };

@@ -28,7 +28,7 @@ try {
     await page.waitForSelector('.NB-feed-health-row', { timeout: 30000 });
     const rows = await page.evaluate(() => Array.from(document.querySelectorAll('.NB-feed-health-row')).map((row) => ({
         id: row.getAttribute('data-feed-id'),
-        lifecycle: row.querySelector('.NB-feed-health-lifecycle')?.textContent || '',
+        lifecycle: ((row.querySelector('.NB-feed-health-lifecycle')?.textContent || '') + ' ' + (row.querySelector('.NB-feed-health-outcome')?.textContent || '')),
         status: row.querySelector('.NB-feed-health-status')?.textContent || '',
     })));
     check('health workbench renders rows with lifecycle data', () => {

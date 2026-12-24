@@ -370,9 +370,11 @@ class CapacityGateTests(unittest.TestCase):
         self.assertIn("used", result.stderr)
 
     def test_gate_refuses_projected_peak_usage(self):
-        total = shutil.disk_usage(self.root).total
+        usage = shutil.disk_usage(self.root)
+        used_pct = int((usage.total - usage.free) * 100 / usage.total)
+        candidate = int(usage.free * 0.80)
         result = self.run_gate(
-            MAX_USE_PCT="50", CANDIDATE_IMAGE_BYTES=str(int(total * 0.60))
+            MAX_USE_PCT=str(used_pct), CANDIDATE_IMAGE_BYTES=str(candidate)
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("after staging", result.stderr)

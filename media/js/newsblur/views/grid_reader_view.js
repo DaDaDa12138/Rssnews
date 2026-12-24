@@ -777,14 +777,15 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         // The grid class must be present before StoryDetailView.render so
         // image sizing and content styles see the overlay layout on first paint.
         $body.append(this.detail_view.el);
-        this.detail_view.$el.addClass('NB-grid-reader-story').attr({
+        this.detail_view.$el.addClass('NB-grid-reader-story');
+        this.detail_view.render();
+        this.sanitize_content_layout();
+        this.normalize_tables();
+        this.detail_view.$el.attr({
             'data-story-hash': story.get('story_hash') || '',
             'data-story-feed-id': story.get('story_feed_id') || '',
             'data-story-title': story.get('story_title') || ''
         });
-        this.detail_view.render();
-        this.sanitize_content_layout();
-        this.normalize_tables();
         this.content_mode = 'rss';
         this.content_loading = false;
         this.content_refresh_failed = false;

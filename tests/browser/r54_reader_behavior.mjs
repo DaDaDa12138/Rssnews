@@ -76,9 +76,17 @@ async function openFeed(page) {
         NEWSBLUR.reader.open_feed(id, { force: true });
     }, FEED_ID);
     await page.waitForFunction((id) => NEWSBLUR.reader.active_feed === id && NEWSBLUR.assets.stories.length >= 2, FEED_ID, { timeout: 30000 });
-    await page.waitForSelector('.NB-story-title-container .story_title', { timeout: 30000 });
+    // Several panes keep their own story titles in the DOM; only the active
+    // pane's copies are visible, so wait for a visible one instead of the first.
+    await page.waitForFunction(() => {
+        const titles = Array.from(document.querySelectorAll('.NB-story-title-container .story_title'));
+        return titles.some((el) => el.getClientRects().length > 0);
+    }, null, { timeout: 30000 });
     await page.evaluate(() => NEWSBLUR.reader.switch_story_layout('grid', true));
-    await page.waitForFunction(() => document.querySelectorAll('.NB-grid-card').length >= 2, null, { timeout: 30000 });
+    await page.waitForFunction(() => {
+        const cards = Array.from(document.querySelectorAll('.NB-grid-card'));
+        return cards.length >= 2 && cards.some((el) => el.getClientRects().length > 0);
+    }, null, { timeout: 30000 });
 }
 
 async function state(page) {
@@ -424,7 +432,7 @@ try {
         } catch (e) {}
     });
 
-    const identityCard = page.locator('.NB-story-title-container[data-nb-story-hash="' + identityStory.hash + '"] .story_title').first();
+    const identityCard = page.locator('.NB-story-title-container[data-nb-story-hash="' + identityStory.hash + '"] .story_title:visible').first();
     await identityCard.scrollIntoViewIfNeeded();
     await identityCard.click();
     await waitForOpen(page, { hash: identityStory.hash });
@@ -576,7 +584,7 @@ try {
     }, { hash: layoutStory.hash, html: nineByThreeFixture() });
     assert.ok(layoutSet, 'layout story must still be visible');
     layoutOriginalContent = layoutSet.original;
-    await page.locator('.NB-story-title-container[data-nb-story-hash="' + layoutStory.hash + '"] .story_title').first().click();
+    await page.locator('.NB-story-title-container[data-nb-story-hash="' + layoutStory.hash + '"] .story_title:visible').first().click();
     await waitForOpen(page, { hash: layoutStory.hash, mode: 'rss' });
     const sLayout = await state(page);
     assertOpenState(sLayout, 'layout open', { hash: layoutStory.hash, mode: 'rss', source: 'rss' });
@@ -940,7 +948,7 @@ try {
         return { before, scrollHeight: list.scrollHeight, clientHeight: list.clientHeight };
     });
     assert.ok(listStyle.scrollHeight > listStyle.clientHeight, 'story list fixture must be scrollable');
-    await page.locator('.NB-story-title-container[data-nb-story-hash="' + layoutStory.hash + '"] .story_title').first().focus();
+    await page.locator('.NB-story-title-container[data-nb-story-hash="' + layoutStory.hash + '"] .story_title:visible').first().focus();
     // Focus first: focusing a card can scroll the list, so the position we
     // expect to restore must be taken after the keyboard target is in place.
     const beforeScroll = await page.evaluate(() => {

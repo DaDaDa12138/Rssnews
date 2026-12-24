@@ -443,6 +443,21 @@ async function main() {
     await login(page, primary);
     ok(`primary account ${primary.username} logged in (uid ${primary.uid})`);
 
+    // focus_mode is a saved account preference and focus mode hides the rail by
+    // design (modern.css: body.NB-focus-mode #NB-rail). Earlier suites can leave
+    // it on, so start from the normal layout and persist that before any reload.
+    const startedInFocus = await page.evaluate(() => !!NEWSBLUR.reader.flags.focus_mode);
+    if (startedInFocus) {
+        const focusSaved = page.waitForResponse(
+            (r) => r.request().method() === 'POST' && r.url().indexOf('/profile/set_preference') >= 0,
+            { timeout: 8000 }
+        ).catch(() => null);
+        await page.evaluate(() => NEWSBLUR.reader.set_focus_mode(false));
+        await focusSaved;
+        await page.waitForFunction(() => !document.body.classList.contains('NB-focus-mode'), null, { timeout: 5000 });
+    }
+    ok('normal layout (focus mode off) before the reload check: ' + (startedInFocus ? 'exited saved focus mode' : 'already normal'));
+
     if (!LOCAL_FALLBACK) {
       const info = await cardInfo(page);
       assert.equal(info.cssLink, true, 'template should link r55_continue.css (hashed or plain)');

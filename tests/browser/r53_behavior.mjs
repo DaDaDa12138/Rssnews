@@ -181,6 +181,16 @@ try {
         assert.ok(mobileGrid.height >= mobileGrid.viewportHeight - 1, JSON.stringify(mobileGrid));
         assert.ok(mobileGrid.docOverflow <= 1, JSON.stringify(mobileGrid));
     });
+    // focus_mode is a saved account preference: leave the account in the normal
+    // layout so later suites (r55 continue reading reloads this account) do not
+    // come back into focus mode, where the rail is hidden by design.
+    const focusSaved = phone.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().indexOf('/profile/set_preference') >= 0,
+        { timeout: 8000 }
+    ).catch(() => null);
+    await phone.evaluate(() => NEWSBLUR.reader.set_focus_mode(false));
+    await focusSaved;
+    await phone.waitForFunction(() => !document.body.classList.contains('NB-focus-mode'), null, { timeout: 5000 });
     await mobile.close();
     check('R53 browser flow has no uncaught errors', () => assert.deepEqual(errors, []));
     console.log('R53 browser checks passed: ' + checks);

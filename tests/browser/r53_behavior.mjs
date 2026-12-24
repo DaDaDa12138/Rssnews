@@ -130,9 +130,22 @@ try {
         assert.equal(identity.hash, opened.hash);
         assert.equal(identity.feed, String(opened.feed));
         assert.equal(identity.title, opened.title);
-        assert.equal(identity.mode, 'rss');
+        assert.ok(['rss', 'fulltext'].includes(identity.mode), identity.mode);
         assert.equal(identity.pressed, identity.mode);
         assert.ok(identity.visibleTitle.length > 0, 'story title is not visible');
+    });
+    // The fixture story may already have a cached full-text body. Switch modes
+    // explicitly so the contract is that the DOM follows the selected mode,
+    // not that every story starts in RSS mode.
+    await page.locator('.NB-grid-reader-open .NB-grid-reader-content-mode[data-content-mode="rss"]').click();
+    const switchedMode = await page.evaluate(() => {
+        const el = document.querySelector('.NB-grid-reader-open .NB-grid-reader-story');
+        const mode = document.querySelector('.NB-grid-reader-open .NB-grid-reader-content-mode[aria-pressed="true"]');
+        return { attr: el.getAttribute('data-content-mode'), pressed: mode && mode.getAttribute('data-content-mode') };
+    });
+    check('grid content mode follows the visible mode control', () => {
+        assert.equal(switchedMode.attr, 'rss');
+        assert.equal(switchedMode.pressed, 'rss');
     });
     await page.evaluate(() => NEWSBLUR.app.grid_reader.close());
     await context.close();

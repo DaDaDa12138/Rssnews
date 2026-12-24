@@ -544,8 +544,9 @@ body.NB-grid-reader-locked {
 
 .NB-grid-reader-panel {
     /* 70ch resolves against the container's smaller text, which is only ~60ch
-       of the 17px article body. 92ch keeps the rendered article at 65-75ch. */
-    --nb-reading-measure: 92ch;
+       of the 17px article body. 96ch keeps the rendered article at 65-75ch
+       (R54 production measurement at 92ch was 64.4ch on a Noto Sans stack). */
+    --nb-reading-measure: 96ch;
     position: absolute;
     top: 50%;
     left: 50%;

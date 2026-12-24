@@ -522,8 +522,10 @@
             var counts = this.partition(job);
             var total = (job.items || []).length;
             var done = total - counts.queued - counts.running;
+            var unresolved = counts.blocked + counts.retryable + counts.no_fulltext +
+                counts.timeout + counts.unknown + counts.not_attempted;
             var parts = [];
-            if (job.state === 'done' && job.partial) {
+            if ((job.state === 'done' || job.state === 'partial') && unresolved > 0) {
                 parts.push(t('Partially completed %(done)s/%(total)s', { done: done, total: total }));
             } else if (job.state === 'done' || job.state === 'partial') {
                 parts.push(t('Completed %(done)s/%(total)s', { done: done, total: total }));
@@ -534,7 +536,7 @@
             }
             if (counts.saved) parts.push(t('New %(n)s', { n: counts.saved }));
             if (counts.existing_fulltext) parts.push(t('Already saved %(n)s', { n: counts.existing_fulltext }));
-            if (counts.rss_no_better) parts.push(t('RSS body already as good %(n)s', { n: counts.rss_no_better }));
+            if (counts.rss_no_better) parts.push(t('Kept RSS body %(n)s', { n: counts.rss_no_better }));
             if (counts.blocked) parts.push(t('Access limited or permanent %(n)s', { n: counts.blocked }));
             if (counts.no_fulltext) parts.push(t('No full text %(n)s', { n: counts.no_fulltext }));
             if (counts.retryable) parts.push(t('Retryable %(n)s', { n: counts.retryable }));

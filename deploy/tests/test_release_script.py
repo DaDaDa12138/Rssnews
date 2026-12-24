@@ -88,7 +88,10 @@ if args[:1] == ["image"]:
         if "missing" in tag:
             sys.exit(1)
         template = args[args.index("-f") + 1] if "-f" in args else ""
-        print("sha256:id-old-1" if "{{.Id}}" in template else "{}")
+        if "{{.Size}}" in template:
+            print("1048576")
+        else:
+            print("sha256:id-old-1" if "{{.Id}}" in template else "{}")
         sys.exit(0)
     if args[1] == "ls":
         print("rssnews/web:old-1 1GB now")
@@ -182,6 +185,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self._write_executable("docker", FAKE_DOCKER)
 
         (self.remote / "docker-compose.yml").write_text("services: {}\n")
+        (self.remote / "docker" / "volumes" / "postgres").mkdir(parents=True)
         (self.remote / ".env").write_text(
             "RSSNEWS_IMAGE=rssnews/web:old-1\nNEWSBLUR_URL=http://localhost:8080\n"
         )
@@ -206,6 +210,7 @@ class ReleaseScriptTest(unittest.TestCase):
             "BACKUP_DIR": str(self.backups),
             "IMAGE_REPO": "rssnews/web",
             "FAKE_STATE_DIR": str(self.state_dir),
+            "DOCKER_ROOT": str(self.remote / "docker"),
             "R12_BACKUP_MODE": "db",
             # The fake host runs on the test runner's filesystem; the real
             # capacity gate is exercised separately against temporary mounts.

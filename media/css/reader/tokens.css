@@ -27,6 +27,7 @@
     --nb-danger: #B42318;
     --nb-danger-hover: #8F1D14;
     --nb-danger-press: #74160F;
+    --nb-warning: #8A5A00;
     --nb-static-copy: #6B5C3A;
     --nb-static-input-text: #F5F2EA;
     --nb-static-error: #FFB4A8;
@@ -134,6 +135,10 @@ body.NB-dark {
     --nb-accent-soft: #233F63;
     --nb-accent-soft-2: #182D47;
     --nb-on-accent: #0B1520;
+    --nb-danger: #FF9B8F;
+    --nb-danger-hover: #FFB4A8;
+    --nb-danger-press: #FFC7BE;
+    --nb-warning: #F0C36A;
 
     --nb-bg: #141A24;
     --nb-surface: #1D2633;

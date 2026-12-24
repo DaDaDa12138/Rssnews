@@ -41,6 +41,7 @@ FAILED_RE = re.compile(r"^full-\d{8}-\d{6}\.(?:partial\.\d+|failed.*)$")
 SOFT_BUDGET = 1024 ** 3
 UPPER_BUDGET = 2 * 1024 ** 3
 STAGING_LIMIT = 512 * 1024 ** 2
+STAGING_MIN_AGE = 3600
 FAILED_LIMIT = 1024 ** 3
 MAX_FAILED = 5
 PG_DAYS = 7
@@ -90,7 +91,7 @@ def read_state(state_dir):
 
 def pointer_info(path, label, backup_dir):
     info = {"label": label, "file": str(path), "present": False, "valid": False,
-            "raw": "", "resolved": None, "reason": ""}
+            "raw": "", "resolved": None, "target": None, "reason": ""}
     if label == "deploy_detail":
         # .deploy-state stores the backup path directly, not a pointer file.
         info["present"] = True
@@ -122,6 +123,11 @@ def pointer_info(path, label, backup_dir):
             info["reason"] = "pointer is not absolute"
             return info
     info["raw"] = raw
+    try:
+        if candidate.exists():
+            info["target"] = str(candidate.resolve(strict=False))
+    except Exception:
+        pass
     if candidate.is_symlink():
         info["reason"] = "pointer is a symlink"
         return info
@@ -244,6 +250,11 @@ def full_backup_info(path):
             created_ts = path.stat().st_mtime
         except Exception:
             created_ts = 0.0
+    project_files = any((path / name).exists() for name in (
+        "manifest.json", "SHA256SUMS", "postgres.dump", "redis.rdb", "media.tar.gz"))
+    manifest_ok = bool(manifest and (manifest.get("manifest_version") is not None
+                                     or manifest.get("created_at")))
+    owned_failed = bool(project_files and (manifest_ok or FAILED_RE.match(path.name)))
     return {
         "name": path.name,
         "path": str(path),
@@ -258,6 +269,8 @@ def full_backup_info(path):
         "verified": verified,
         "marker": marker_reason,
         "snapshot_metrics": snapshot_metrics,
+        "project_evidence": project_files,
+        "owned_failed": owned_failed,
     }
 
 
@@ -273,6 +286,11 @@ def docker_run(args):
     if proc.returncode != 0:
         raise DockerError("docker %s failed: %s" % (" ".join(args[:3]), (proc.stderr or proc.stdout).strip()[:300]))
     return proc.stdout
+
+
+def docker_missing(proc):
+    text = (proc.stderr or proc.stdout or "")
+    return proc.returncode != 0 and ("No such image" in text or "No such object" in text)
 
 
 def docker_lines(args):
@@ -412,15 +430,46 @@ def main():
             protected_candidates.add(Path(p["resolved"]))
 
     fulls = []
-    for path in sorted(backup_dir.glob("full-*")):
+    unknown_fulls = []
+    for path in sorted(backup_dir.iterdir()):
         if path.is_symlink() or not path.is_dir():
+            continue
+        if not FULL_RE.match(path.name):
+            if path.name.startswith("full-"):
+                unknown_fulls.append(str(path))
             continue
         fulls.append(full_backup_info(path))
     fulls.sort(key=lambda row: (row["created_ts"], row["name"]), reverse=True)
     by_path = {Path(row["path"]).resolve(): row for row in fulls}
-    # .last-backup points at a PostgreSQL dump, not a full-backup directory;
-    # only protect paths that are actually full-backup members.
-    protected_full = {p for p in protected_candidates if p in by_path}
+
+    def parent_full(path):
+        try:
+            candidate = Path(path).resolve(strict=False)
+        except Exception:
+            return None
+        for row in fulls:
+            full_path = Path(row["path"]).resolve()
+            if candidate == full_path or full_path in candidate.parents:
+                return full_path
+        return None
+
+    # Protect every full backup that contains any pointer target.  This covers
+    # .last-full-backup / .previous-full-backup, the deploy detail directory,
+    # and a member pointer such as .last-backup pointing at postgres.dump
+    # inside a full snapshot.  A present-but-invalid target that still exists
+    # is protected too; unknown state already blocks apply.
+    protected_full = set()
+    for p in pointers:
+        for candidate in (p.get("target"), p.get("resolved")):
+            if not candidate:
+                continue
+            full_path = parent_full(candidate)
+            if full_path:
+                protected_full.add(full_path)
+    for candidate in protected_candidates:
+        full_path = parent_full(candidate)
+        if full_path:
+            protected_full.add(full_path)
     verified_fulls = [row for row in fulls if row["verified"]]
     valid_fulls = [row for row in fulls if row["valid"]]
     legacy_fulls = [row for row in fulls if row["legacy"]]
@@ -451,18 +500,26 @@ def main():
         return sum(size_of(Path(p)) for p in paths)
 
     pg_dumps = []
-    for path in sorted(backup_dir.glob("newsblur-*.dump")):
-        if path.is_file() and not path.is_symlink():
-            pg_dumps.append({"path": str(path), "name": path.name, "mtime": path.stat().st_mtime,
-                             "bytes": path.stat().st_size, "allocated": path.stat().st_blocks * 512})
+    unknown_pg = []
+    for path in sorted(backup_dir.iterdir()):
+        if not path.is_file() or path.is_symlink():
+            continue
+        if not PG_RE.match(path.name):
+            if path.name.startswith("newsblur-") and path.name.endswith(".dump"):
+                unknown_pg.append(str(path))
+            continue
+        pg_dumps.append({"path": str(path), "name": path.name, "mtime": path.stat().st_mtime,
+                         "bytes": path.stat().st_size, "allocated": path.stat().st_blocks * 512})
     pg_dumps.sort(key=lambda row: row["mtime"], reverse=True)
     cutoff = time.time() - PG_DAYS * 86400
     keep_pg = set()
     if pg_dumps:
         keep_pg.add(pg_dumps[0]["path"])
-        last_backup = next((p for p in pointers if p["label"] == "last_backup" and p["valid"]), None)
-        if last_backup and Path(last_backup["resolved"]).is_file():
-            keep_pg.add(last_backup["resolved"])
+        last_backup = next((p for p in pointers if p["label"] == "last_backup" and p["present"]), None)
+        if last_backup:
+            for candidate in (last_backup.get("resolved"), last_backup.get("target")):
+                if candidate and Path(candidate).is_file() and under(candidate, backup_dir):
+                    keep_pg.add(str(Path(candidate).resolve()))
         for row in pg_dumps:
             if row["mtime"] >= cutoff:
                 keep_pg.add(row["path"])
@@ -481,16 +538,14 @@ def main():
     keep_config = {row["path"] for row in config_files if row["stamp"] in keep_stamps}
 
     failed = []
-    for path in backup_dir.glob("full-*"):
-        if path.is_symlink() or not path.is_dir():
+    for row in fulls:
+        path = Path(row["path"])
+        if path.resolve() in keep_full or row["legacy"] or row["valid"]:
             continue
-        if path.resolve() in keep_full:
-            continue
-        info = by_path.get(path.resolve())
-        if info and info["legacy"]:
-            continue
-        if FAILED_RE.match(path.name) or not (info and info["valid"]):
+        if row["owned_failed"]:
             failed.append(path)
+        else:
+            unknown_fulls.append(str(path))
     failed.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     keep_failed = set()
     failed_bytes = 0
@@ -524,6 +579,7 @@ def main():
     # A recent file may be an in-flight transfer.  Only completed staging
     # files older than the grace period are eligible; unknown activity stays.
     eligible_staging = [row for row in staging if now - row["mtime"] >= STAGING_MIN_AGE]
+    active_staging = [row for row in staging if now - row["mtime"] < STAGING_MIN_AGE]
     staging_total = sum(row["bytes"] for row in staging)
     staging_delete = set()
     for row in eligible_staging:
@@ -531,6 +587,23 @@ def main():
             break
         staging_delete.add(row["path"])
         staging_total -= row["bytes"]
+
+    # Snapshot every candidate before the plan is finalized.  Apply compares
+    # against this earlier identity, not a snapshot taken immediately before
+    # deletion, so a replacement during the planning window is visible.
+    initial_identity = {}
+    for row in fulls:
+        path = Path(row["path"])
+        initial_identity[str(path.resolve())] = snapshot_paths([path])[0]
+    for row in pg_dumps:
+        path = Path(row["path"])
+        initial_identity[str(path.resolve())] = snapshot_paths([path])[0]
+    for row in config_files:
+        path = Path(row["path"])
+        initial_identity[str(path.resolve())] = snapshot_paths([path])[0]
+    for row in staging:
+        path = Path(row["path"])
+        initial_identity[str(path.resolve())] = snapshot_paths([path])[0]
 
     # R52-A07: the 1 GiB / 2 GiB project budget covers retained full backups,
     # failed samples, PG dumps, config generations and staging, not only the
@@ -650,12 +723,16 @@ def main():
         },
         "legacy_backups": {"total": len(legacy_fulls), "keep": sorted(str(Path(row["path"]).resolve()) for row in legacy_fulls),
                            "delete": []},
+        "unknown_backups": {"full": sorted(set(unknown_fulls)), "pg": sorted(set(unknown_pg)),
+                            "note": "unknown names are reported and never deleted"},
         "pg_dumps": {"total": len(pg_dumps), "keep": sorted(keep_pg), "delete": pg_delete},
         "config_backups": {"total": len(config_files), "keep_stamps": sorted(keep_stamps),
                            "keep": len(keep_config), "delete": [row["path"] for row in config_delete]},
         "failed_backups": {"total": len(failed), "keep": sorted(str(p) for p in keep_failed),
-                           "delete": failed_delete},
+                           "delete": failed_delete,
+                           "protected": sorted(str(p) for p in keep_failed if p in protected_full)},
         "staging": {"root": str(staging_root), "total_bytes": sum(row["bytes"] for row in staging),
+                    "active": len(active_staging), "active_bytes": sum(row["bytes"] for row in active_staging),
                     "delete": sorted(staging_delete)},
         "images": image_info,
         "protected": {"full": sorted(str(p) for p in protected_full)},
@@ -697,24 +774,41 @@ def main():
             pointer_info(state_dir / ".previous-full-backup", "previous_full", backup_dir),
             pointer_info(state_dir / ".last-backup", "last_backup", backup_dir),
         ]
-        if now_error or now_state.get("stamp") != state.get("stamp"):
+        detail_now = now_state.get("detail", "")
+        if detail_now.startswith("backup="):
+            now_pointers.append(pointer_info(Path(detail_now.split("=", 1)[1].strip()),
+                                             "deploy_detail", backup_dir))
+        if now_error or now_state.get("stamp") != state.get("stamp") or detail_now != detail:
             print("deploy state changed during maintenance; refusing apply", file=sys.stderr)
             return 75
         for p in now_pointers:
-            if p["present"] != next((q["present"] for q in pointers if q["label"] == p["label"]), False):
+            old = next((q for q in pointers if q["label"] == p["label"]), None)
+            if old is None:
+                print("protection pointer set changed during maintenance; refusing apply", file=sys.stderr)
+                return 75
+            if p["present"] != old["present"]:
                 print("protection pointer changed during maintenance; refusing apply", file=sys.stderr)
                 return 75
-            if p["present"] and p["resolved"] != next((q["resolved"] for q in pointers if q["label"] == p["label"]), None):
+            if p["present"] and (p["resolved"] != old["resolved"] or p["target"] != old["target"]):
                 print("protection pointer target changed during maintenance; refusing apply", file=sys.stderr)
                 return 75
-        # Confirm the files we are about to delete are the same inode/dev we
-        # inspected, so a concurrent replacement cannot be swept away.
-        expected = {str(Path(p).resolve()): Path(p) for p in full_delete + failed_delete}
-        before_snapshot = {str(p.resolve()): snapshot_paths([p])[0] for p in expected.values()}
-        for path_s, path in expected.items():
+        # Confirm every planned deletion is the same inode/dev observed before
+        # the plan was built, so a replacement cannot be swept away.
+        planned_paths = ([Path(p) for p in full_delete + failed_delete]
+                         + [Path(p) for p in pg_delete]
+                         + [Path(row["path"]) for row in config_delete]
+                         + [Path(p) for p in staging_delete])
+        for path in planned_paths:
+            key = str(path.resolve())
+            initial = initial_identity.get(key)
             current = snapshot_paths([path])[0]
-            if current.get("dev") != before_snapshot[path_s].get("dev") or current.get("ino") != before_snapshot[path_s].get("ino"):
-                print("planned full backup changed before apply; refusing", file=sys.stderr)
+            if initial is None:
+                print("planned path was not in the initial snapshot: %s" % path, file=sys.stderr)
+                return 75
+            if (initial.get("missing") or current.get("missing")
+                    or current.get("dev") != initial.get("dev")
+                    or current.get("ino") != initial.get("ino")):
+                print("planned path changed before apply: %s" % path, file=sys.stderr)
                 return 75
 
         deleted = []
@@ -722,57 +816,95 @@ def main():
         for path_s in full_delete + failed_delete:
             path = Path(path_s)
             if not under(path, backup_dir) or path.is_symlink():
-                failed_actions.append({"path": path_s, "error": "path escaped or became symlink"})
+                failed_actions.append({"kind": "full_backup", "path": path_s,
+                                       "error": "path escaped or became symlink"})
                 continue
             if path.resolve() in keep_full or path.resolve() in protected_full:
                 continue
-            if path.exists():
+            if not path.exists():
+                continue
+            try:
                 before = size_of(path)
                 alloc = allocated_of(path)
                 shutil.rmtree(path)
                 deleted.append({"kind": "full_backup", "path": path_s, "bytes": before, "allocated": alloc})
+            except Exception as exc:
+                failed_actions.append({"kind": "full_backup", "path": path_s, "error": str(exc)})
         for path_s in pg_delete:
             path = Path(path_s)
             if not under(path, backup_dir) or path.is_symlink() or not path.is_file():
                 continue
             if str(path) in keep_pg:
                 continue
-            before = path.stat().st_size
-            alloc = path.stat().st_blocks * 512
-            path.unlink()
-            deleted.append({"kind": "pg_dump", "path": path_s, "bytes": before, "allocated": alloc})
+            try:
+                before = path.stat().st_size
+                alloc = path.stat().st_blocks * 512
+                path.unlink()
+                deleted.append({"kind": "pg_dump", "path": path_s, "bytes": before, "allocated": alloc})
+            except Exception as exc:
+                failed_actions.append({"kind": "pg_dump", "path": path_s, "error": str(exc)})
         for row in config_delete:
             path = Path(row["path"])
             if not under(path, state_dir) or path.is_symlink() or not path.is_file():
                 continue
-            before = row["bytes"]
-            path.unlink()
-            deleted.append({"kind": "config_backup", "path": row["path"], "bytes": before, "allocated": 0})
+            try:
+                before = row["bytes"]
+                path.unlink()
+                deleted.append({"kind": "config_backup", "path": row["path"], "bytes": before, "allocated": 0})
+            except Exception as exc:
+                failed_actions.append({"kind": "config_backup", "path": row["path"], "error": str(exc)})
         for path_s in sorted(staging_delete):
             path = Path(path_s)
             if not under(path, staging_root) or path.is_symlink() or not path.is_file():
                 continue
-            before = path.stat().st_size
-            path.unlink()
-            deleted.append({"kind": "staging", "path": path_s, "bytes": before, "allocated": 0})
+            try:
+                before = path.stat().st_size
+                path.unlink()
+                deleted.append({"kind": "staging", "path": path_s, "bytes": before, "allocated": 0})
+            except Exception as exc:
+                failed_actions.append({"kind": "staging", "path": path_s, "error": str(exc)})
         for tag in image_delete:
             if not tag.startswith("rssnews/web:"):
                 continue
             image_id = image_info.get("tag_to_id", {}).get(tag)
             proc = subprocess.run(["docker", "image", "rm", tag], text=True, capture_output=True)
             if proc.returncode != 0:
-                failed_actions.append({"kind": "image", "tag": tag, "error": (proc.stderr or proc.stdout).strip()[:300]})
+                failed_actions.append({"kind": "image", "tag": tag,
+                                       "error": (proc.stderr or proc.stdout).strip()[:300]})
                 continue
-            check = subprocess.run(["docker", "image", "inspect", tag], text=True, capture_output=True)
-            if check.returncode == 0:
-                failed_actions.append({"kind": "image", "tag": tag, "error": "tag still present after rm"})
+            tag_check = subprocess.run(["docker", "image", "inspect", tag], text=True, capture_output=True)
+            if tag_check.returncode == 0:
+                failed_actions.append({"kind": "image", "tag": tag,
+                                       "error": "tag still present after rm"})
                 continue
-            deleted.append({"kind": "image", "tag": tag, "image_id": image_id, "bytes": 0})
+            if not docker_missing(tag_check):
+                failed_actions.append({"kind": "image", "tag": tag,
+                                       "error": "tag inspect after rm failed: %s" %
+                                                (tag_check.stderr or tag_check.stdout).strip()[:300]})
+                continue
+            image_removed = None
+            if image_id:
+                image_check = subprocess.run(["docker", "image", "inspect", image_id],
+                                             text=True, capture_output=True)
+                if image_check.returncode == 0:
+                    image_removed = False
+                elif docker_missing(image_check):
+                    image_removed = True
+                else:
+                    failed_actions.append({"kind": "image", "tag": tag, "image_id": image_id,
+                                           "error": "image inspect after rm failed: %s" %
+                                                    (image_check.stderr or image_check.stdout).strip()[:300]})
+                    continue
+            deleted.append({"kind": "image", "tag": tag, "image_id": image_id,
+                            "image_removed": image_removed,
+                            "status": "removed" if image_removed else "untagged"})
         report["deleted"] = deleted
         report["failed"] = failed_actions
         report["remaining"] = {
-            "full_backups": len(list(backup_dir.glob("full-*"))),
-            "pg_dumps": len(list(backup_dir.glob("newsblur-*.dump"))),
+            "full_backups": len([p for p in backup_dir.iterdir()
+                                 if p.is_dir() and not p.is_symlink() and FULL_RE.match(p.name)]),
+            "pg_dumps": len([p for p in backup_dir.iterdir()
+                             if p.is_file() and not p.is_symlink() and PG_RE.match(p.name)]),
             "config_backups": len([p for p in state_dir.iterdir() if p.is_file() and config_stamp(p.name)]),
             "images": len(image_inventory(set()).get("all", [])) if not args.no_docker and not docker_error else None,
         }

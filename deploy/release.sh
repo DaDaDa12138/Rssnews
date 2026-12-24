@@ -69,7 +69,7 @@ cmd_build() {
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
         --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-        --build-arg APP_VERSION="${APP_VERSION:-0.52.0}" \
+        --build-arg APP_VERSION="${APP_VERSION:-0.53.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
@@ -83,9 +83,10 @@ cmd_push() {
     local image_bytes
     image_bytes="$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" 2>/dev/null || echo 0)"
     case "$image_bytes" in ''|*[!0-9]*) image_bytes=0 ;; esac
+    [ "$image_bytes" -gt 0 ] || die "candidate image size is unknown; refusing to load"
     rscp "$REPO_ROOT/deploy/ops/capacity-gate.sh" "$REMOTE:$REMOTE_DIR/.r51-capacity-gate.sh"
     rscp "$REPO_ROOT/deploy/ops/backup_verified.py" "$REMOTE:$REMOTE_DIR/backup_verified.py"
-    rssh "CANDIDATE_IMAGE_BYTES=$image_bytes bash $REMOTE_DIR/.r51-capacity-gate.sh $BACKUP_DIR" \
+    rssh "CANDIDATE_IMAGE_BYTES=$image_bytes REQUIRE_CANDIDATE=1 STATE_DIR=$REMOTE_DIR TMP_DIR=/tmp bash $REMOTE_DIR/.r51-capacity-gate.sh $BACKUP_DIR" \
         || die "remote capacity gate refused the image load"
     log "shipping $IMAGE_REPO:$tag over ssh (gzip -1, ~$(awk -v b="$image_bytes" 'BEGIN {printf "%.0f", b/1024/1024}') MB uncompressed)"
     docker save "$IMAGE_REPO:$tag" | gzip -1 | rssh "gunzip | docker load"

@@ -6784,10 +6784,14 @@ body.NB-focus-mode .NB-feed-story-content {
 }
 
 .NB-feed-health-status {
+    max-width: min(100%, 18rem);
     padding: 2px 8px;
     border-radius: 999px;
     font-size: var(--nb-fs-1);
-    white-space: nowrap;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
     border: 1px solid var(--nb-border);
     color: var(--nb-meta);
 }
@@ -6798,8 +6802,8 @@ body.NB-focus-mode .NB-feed-story-content {
 }
 
 .NB-feed-health-status-quiet {
-    border-color: #B8860B;
-    color: #B8860B;
+    border-color: var(--nb-warning);
+    color: var(--nb-warning);
 }
 
 .NB-feed-health-status-ok {
@@ -11327,11 +11331,23 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
     color: var(--nb-text);
 }
 
+.NB-feed-health-outcome {
+    grid-column: 1 / -1;
+    color: var(--nb-text);
+    font-size: var(--nb-fs-2);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
 .NB-feed-health-recovery {
-    margin: 4px 0 2px;
+    grid-column: 1 / -1;
+    margin: 2px 0;
+    padding-left: 9px;
+    border-left: 3px solid var(--nb-border-strong);
     color: var(--nb-text);
     font-size: var(--nb-fs-1);
     line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
 .NB-feed-health-details {
@@ -11350,10 +11366,16 @@ a.NB-digest-item-title:hover { color: var(--nb-accent); text-decoration: underli
 }
 
 .NB-feed-health-detail-actions {
+    position: sticky;
+    bottom: -1px;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 8px;
+    margin: 10px -12px -10px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--nb-border);
+    background: var(--nb-bg);
 }
 
 .NB-feed-health-check-latest {

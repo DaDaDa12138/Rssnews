@@ -11904,6 +11904,9 @@ msgstr "RSS 正文已足够好 %(n)s"
 msgid "Retryable %(n)s"
 msgstr "可重试 %(n)s"
 
+msgid "Kept RSS body %(n)s"
+msgstr "保留 RSS 正文 %(n)s 篇"
+
 msgid "RSS body kept"
 msgstr "保留 RSS 正文"
 

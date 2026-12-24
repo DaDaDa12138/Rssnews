@@ -178,6 +178,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.$('.NB-grid-reader-content-mode').each(function () {
             $(this).attr('aria-pressed', $(this).data('content-mode') === mode ? 'true' : 'false');
         });
+        this.$('.NB-grid-reader-story').attr('data-content-mode', mode);
         var $refresh = this.$('.NB-grid-reader-content-refresh');
         $refresh.prop('hidden', mode !== 'fulltext' && !this.content_refresh_failed);
         $refresh.prop('disabled', !!this.content_loading);
@@ -776,7 +777,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         // The grid class must be present before StoryDetailView.render so
         // image sizing and content styles see the overlay layout on first paint.
         $body.append(this.detail_view.el);
-        this.detail_view.$el.addClass('NB-grid-reader-story');
+        this.detail_view.$el.addClass('NB-grid-reader-story').attr({
+            'data-story-hash': story.get('story_hash') || '',
+            'data-story-feed-id': story.get('story_feed_id') || '',
+            'data-story-title': story.get('story_title') || ''
+        });
         this.detail_view.render();
         this.sanitize_content_layout();
         this.normalize_tables();

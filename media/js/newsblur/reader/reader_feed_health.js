@@ -483,7 +483,8 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 $('<span class="NB-feed-health-status">')
                     .addClass('NB-feed-health-status-' + row.status)
                     .attr('data-observation', row.observation_state || 'never')
-                    .text(self.status_label(row.status) + ' · ' + self.observation_label(row)),
+                    .attr('title', self.observation_label(row))
+                    .text(self.status_label(row.status)),
                 $('<div class="NB-feed-health-reasons-wrap">').append($reasons)
             );
 
@@ -537,9 +538,6 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     parser_quick += ' · ' + gettext('stale');
                 }
             }
-            if (parser_quick) {
-                $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
-            }
             var attempt_at = row.last_attempt_at;
             var checked_ok = row.last_checked_ok || row.last_success;
             var lifecycle = gettext('Last fetch attempt: ') +
@@ -549,13 +547,17 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                 self.format_time(checked_ok) +
                 ' · ' + gettext('Current result: ') +
                 self.outcome_label(row);
-            $row.append($('<div class="NB-feed-health-lifecycle">').text(lifecycle));
-            var ingest_at = row.last_content_ingest_success
-                ? gettext('Last content ingest: ') + self.format_time(row.last_content_ingest_success)
-                : gettext('Last content ingest: not observed');
-            var outcome_line = ingest_at + ' · ' + gettext('Next: ') + self.next_action_label(row.next_action);
-            $row.append($('<div class="NB-feed-health-outcome">').text(outcome_line));
-            $row.append($('<div class="NB-feed-health-recovery">').text(self.recovery_line(row)));
+            var short_lifecycle = gettext('Last fetch attempt: ') + self.format_time(attempt_at);
+            if (checked_ok) {
+                short_lifecycle += ' · ' + gettext('Last success: ') + self.format_time(checked_ok);
+            }
+            $row.append($('<div class="NB-feed-health-lifecycle">').text(short_lifecycle));
+            $row.append($('<div class="NB-feed-health-outcome">').text(
+                gettext('Current result: ') + self.outcome_label(row) + ' · ' +
+                gettext('Next: ') + self.next_action_label(row.next_action)));
+            if (row.status !== 'ok' || row.next_action !== 'none') {
+                $row.append($('<div class="NB-feed-health-recovery">').text(self.recovery_line(row)));
+            }
 
             var $test_row = $('<div class="NB-feed-health-probe-row">');
             $test_row.append($('<button type="button" class="NB-feed-health-refresh">')
@@ -570,7 +572,6 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     .text(gettext('Test saved route')));
             }
             var fresh = self.test_results ? self.test_results[row.feed_id] : null;
-            $test_row.append($('<span class="NB-feed-health-probe">').text(self.probe_line(row.probe)));
             if (fresh) {
                 $test_row.append($('<span class="NB-feed-health-fresh-test">').text(fresh));
             }
@@ -601,6 +602,10 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
                     .text(gettext('Feed settings'))
             );
             $details.append(
+                $('<p class="NB-feed-health-detail-line">').text(lifecycle),
+                $('<p class="NB-feed-health-detail-line">').text(
+                    gettext('Observation: ') + self.observation_label(row) +
+                    (row.probe && row.probe.state ? ' · ' + self.probe_line(row.probe) : '')),
                 $('<p class="NB-feed-health-detail-line">').text(gettext('Address: ') + (row.feed_address || '')),
                 $('<p class="NB-feed-health-detail-line">').text(
                     gettext('RSS fetch and parse: ') + self.status_label(row.status) +

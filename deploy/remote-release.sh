@@ -16,12 +16,18 @@ BACKUP_MODE="${11:-full}"
 CANDIDATE_IMAGE_BYTES="${12:-0}"
 case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
 export CANDIDATE_IMAGE_BYTES
+STATE_DIR="${STATE_DIR:-$REMOTE_DIR}"
+TMP_DIR="${TMP_DIR:-/tmp}"
+PG_DATA_DIR="${PG_DATA_DIR:-$STATE_DIR/docker/volumes/postgres}"
+DOCKER_ROOT="${DOCKER_ROOT:-/var/lib/docker}"
+REQUIRE_CANDIDATE=1
+export STATE_DIR TMP_DIR PG_DATA_DIR DOCKER_ROOT REQUIRE_CANDIDATE
 cd "$REMOTE_DIR"
 
 STATE_FILE='.deploy-state'
 SCHEMA_DIR='.deploy-history'
 LOCK_DIR='.deploy.lock'
-STAMP=$(date +%Y%m%d-%H%M%S)
+STAMP=$(date -u +%Y%m%d-%H%M%S)
 DEPLOY_ID="$(hostname)-$$-$STAMP"
 LOCK_OWNER=''
 
@@ -99,7 +105,7 @@ backup_full() {
     local target="$BACKUP_DIR/full-$STAMP"
     local partial="$target.partial.$$"
     mkdir -p "$BACKUP_DIR"
-    if ! bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
+    if ! BACKUP_MODE=full bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
         fail "deploy capacity gate refused the full backup"
         return 1
     fi
@@ -147,7 +153,7 @@ backup_db() {
     local target="$BACKUP_DIR/newsblur-$STAMP.dump"
     local partial="$target.partial.$$"
     mkdir -p "$BACKUP_DIR"
-    if ! bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
+    if ! BACKUP_MODE=db bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
         fail "deploy capacity gate refused the database backup"
         return 1
     fi
@@ -429,6 +435,7 @@ do_deploy() {
         CANDIDATE_IMAGE_BYTES="$(docker image inspect -f '{{.Size}}' "$IMAGE" 2>/dev/null || echo 0)"
         case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
     fi
+    [ "$CANDIDATE_IMAGE_BYTES" -gt 0 ] || { fail "candidate image size is unknown; refusing to deploy"; exit 1; }
     [ -f .env ] || { fail ".env is missing"; exit 1; }
     docker inspect -f '{{.State.Running}}' newsblur_db_postgres 2>/dev/null | grep -q true \
         || { fail "newsblur_db_postgres is not running"; exit 1; }
@@ -595,6 +602,7 @@ do_rollback() {
         CANDIDATE_IMAGE_BYTES="$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$TARGET" 2>/dev/null || echo 0)"
         case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
     fi
+    [ "$CANDIDATE_IMAGE_BYTES" -gt 0 ] || { fail "rollback image size is unknown"; exit 1; }
 
     if ! rollback_is_compatible "$TARGET" manual; then
         exit 1

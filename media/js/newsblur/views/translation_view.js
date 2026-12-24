@@ -37,7 +37,11 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         // behind a deep link or a fast row switch, and the side pane can hold
         // an AI summary for another story. Only the summary inside the visible
         // body is safe to bind to.
-        var $content = $('.NB-feed-story-content:visible').first();
+        // The selected article owns the translation. In split view several
+        // story bodies are visible; the first one in DOM order is not the one
+        // the reader is looking at.
+        var $content = $('.NB-feed-story.NB-selected .NB-feed-story-content:visible').first();
+        if (!$content.length) $content = $('.NB-feed-story-content:visible').first();
         var hash = $content.find('.NB-ai-summary[data-story-hash]').first().attr('data-story-hash');
         if (!hash) {
             hash = $('.NB-ai-summary[data-story-hash]:visible').first().attr('data-story-hash');
@@ -57,7 +61,8 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         // summary panel, the expander and the side options; replacing the whole
         // container destroyed their event handlers and made the summary button
         // dead after one translation toggle.
-        var $content = $('.NB-feed-story-content:visible').first();
+        var $content = $('.NB-feed-story.NB-selected .NB-feed-story-content:visible').first();
+        if (!$content.length) $content = $('.NB-feed-story-content:visible').first();
         if ($content.length) return $content;
         var story = this.current_story();
         if (story && story.story_detail_view) {

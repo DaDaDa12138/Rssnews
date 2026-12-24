@@ -1,0 +1,137 @@
+/* R55-B: continue reading — rail entry, dashboard card and empty state. */
+
+#NB-rail .NB-rail-item[hidden],
+#NB-continue-reading[hidden] {
+    display: none !important;
+}
+
+#NB-continue-reading.NB-rail-item {
+    cursor: pointer;
+}
+
+#NB-continue-reading.NB-rail-item:focus-visible,
+.NB-continue-card a:focus-visible,
+.NB-continue-card button:focus-visible {
+    outline: 2px solid var(--NB-highlight-color, #4a90d9);
+    outline-offset: 2px;
+}
+
+.NB-continue-card {
+    margin: 0 0 22px;
+    padding: 18px 20px;
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.07);
+}
+
+.NB-continue-card[hidden] {
+    display: none !important;
+}
+
+.NB-continue-card-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.NB-continue-card-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.NB-continue-card-kicker {
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.65;
+}
+
+.NB-continue-card-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    color: inherit;
+}
+
+.NB-continue-card-title:hover {
+    text-decoration: underline;
+}
+
+.NB-continue-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 6px;
+    font-size: 12px;
+    opacity: 0.75;
+}
+
+.NB-continue-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+
+.NB-continue-card-open {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 6px;
+    background: var(--NB-highlight-color, #4a90d9);
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.NB-continue-card-clear {
+    padding: 6px 10px;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-continue-card-clear:hover {
+    background: rgba(128, 128, 128, 0.15);
+}
+
+.NB-continue-card-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.NB-continue-card-empty-text {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+@media (max-width: 768px) {
+    .NB-continue-card-inner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .NB-continue-card-title {
+        white-space: normal;
+    }
+
+    .NB-continue-card-actions {
+        width: 100%;
+    }
+}

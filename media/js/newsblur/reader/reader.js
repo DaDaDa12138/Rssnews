@@ -176,6 +176,10 @@
             this.apply_focus_mode();
             this.setup_reading_progress();
             this.setup_classifier_filter_popstate();
+            // R55-B: continue-reading entry point, device-local capture and deep-link restore.
+            if (NEWSBLUR.ReaderContinue) {
+                NEWSBLUR.ReaderContinue.init();
+            }
         },
 
         // Backbone's router only fires on path changes, so back/forward
@@ -224,6 +228,9 @@
 
         logout: function () {
             console.log(['Logout']);
+            if (NEWSBLUR.ReaderContinue) {
+                NEWSBLUR.ReaderContinue.clear_current_user();
+            }
             window.location.href = NEWSBLUR.URLs['welcome-logout'];
         },
 
@@ -905,6 +912,9 @@
                         self.counts['select_story_in_feed'] = 0;
                         self.flags['select_story_in_feed'] = null;
                         self.flags['select_story_title_in_feed'] = null;
+                        if (NEWSBLUR.ReaderContinue) {
+                            NEWSBLUR.ReaderContinue.on_story_unavailable(story_id);
+                        }
                         if (explicit_link) {
                             NEWSBLUR.utils.show_message(gettext('That story is no longer available in this feed.'));
                         }
@@ -926,8 +936,19 @@
                     self.counts['select_story_in_feed'] = 0;
                     self.flags['select_story_in_feed'] = null;
                     self.flags['select_story_title_in_feed'] = null;
+                    if (NEWSBLUR.ReaderContinue) {
+                        NEWSBLUR.ReaderContinue.on_story_unavailable(story_id);
+                    }
                     if (explicit_link) {
-                        NEWSBLUR.utils.show_message(gettext('Could not load that story. Check your connection and try again.'));
+                        // make_request routes every negative response code to this
+                        // error callback, including the server's "story not found"
+                        // answer.  Say the story is gone instead of blaming the
+                        // reader's connection.
+                        if (data && typeof data === 'object' && data.code < 0) {
+                            NEWSBLUR.utils.show_message(gettext('That story is no longer available in this feed.'));
+                        } else {
+                            NEWSBLUR.utils.show_message(gettext('Could not load that story. Check your connection and try again.'));
+                        }
                     }
                 });
             } else if ((loaded_page_count >= this.constants.FILL_OUT_PAGES_SEARCH_STORY_TITLE || NEWSBLUR.assets.stories.no_more_stories) &&

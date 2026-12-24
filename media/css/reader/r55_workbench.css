@@ -1,0 +1,139 @@
+/* R55-A — continuous reading workbench
+ * Toolbar groups shared by grid, split and full story views.
+ * Uses the existing --nb-card-* / --nb-* tokens so light and dark follow the
+ * reader theme; never changes the reading column width. */
+
+.NB-reader-workbench {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.NB-reader-workbench .NB-wb-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-reader-workbench .NB-wb-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px solid var(--nb-card-border, rgba(0, 0, 0, 0.14));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-card-meta, var(--nb-text));
+    padding: 5px 12px;
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-reader-workbench .NB-wb-btn:hover:not(:disabled) {
+    border-color: var(--nb-card-accent, var(--nb-accent));
+    color: var(--nb-card-text, var(--nb-text));
+}
+
+.NB-reader-workbench .NB-wb-btn[aria-pressed="true"],
+.NB-reader-workbench .NB-wb-btn[aria-expanded="true"],
+.NB-reader-workbench .NB-wb-btn.NB-active {
+    border-color: var(--nb-card-accent, var(--nb-accent));
+    background-color: var(--nb-card-accent, var(--nb-accent));
+    color: var(--nb-card-surface, var(--nb-surface));
+}
+
+.NB-reader-workbench .NB-wb-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.NB-reader-workbench .NB-wb-btn:focus-visible {
+    outline: 2px solid var(--nb-card-accent, var(--nb-accent));
+    outline-offset: 2px;
+}
+
+.NB-reader-workbench .NB-wb-btn.NB-loading {
+    position: relative;
+    cursor: progress;
+}
+
+.NB-reader-workbench .NB-wb-translation-status {
+    min-height: 1em;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--nb-card-meta, var(--nb-text));
+    overflow-wrap: anywhere;
+}
+
+.NB-reader-workbench .NB-wb-translation-status:empty {
+    display: none;
+}
+
+.NB-reader-workbench .NB-wb-translation-status.NB-wb-status-error {
+    color: var(--nb-danger, #B42318);
+}
+
+.NB-reader-workbench .NB-wb-nav {
+    flex-wrap: nowrap;
+}
+
+.NB-reader-workbench .NB-wb-prev,
+.NB-reader-workbench .NB-wb-next {
+    min-width: 32px;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 14px;
+    line-height: 1.1;
+}
+
+/* Narrow phones: the workbench becomes its own horizontal scroller so the
+ * reading column and the page itself never gain horizontal overflow. */
+@media (max-width: 560px) {
+    .NB-reader-workbench {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        max-width: 100%;
+        padding-bottom: 2px;
+    }
+
+    .NB-reader-workbench .NB-wb-group {
+        flex-wrap: nowrap;
+    }
+
+    .NB-reader-workbench .NB-wb-btn {
+        padding: 5px 9px;
+        font-size: 11px;
+    }
+}
+
+/* In the grid overlay the toolbar spans the panel; keep the scroller flush. */
+.NB-grid-reader-content-toolbar .NB-reader-workbench {
+    flex: 1 1 auto;
+}
+
+/* Split/full toolbar: workbench sits after the existing mode buttons and may
+ * take the remaining row width without squeezing the story column. */
+.NB-story-content-toolbar .NB-reader-workbench {
+    flex: 1 1 auto;
+}
+
+body.NB-focus-mode .NB-reader-workbench {
+    max-width: 100%;
+}
+
+/* The grid overlay sits at z-index 1200 while the floating focus exit is 900:
+ * in grid focus mode the exit would be covered (and a click there would hit
+ * the overlay and close the reader). Lift the exit above the overlay so it
+ * stays a real, clickable exit; the overlay's own focus button still works.
+ * The class is on <body> (grid_reader_view toggles NB-grid-reader-locked). */
+body.NB-grid-reader-locked .NB-focus-exit {
+    z-index: 1300;
+}

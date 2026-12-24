@@ -72,6 +72,27 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this._table_resize_handler = _.debounce(_.bind(this.normalize_tables, this), 120);
         this.$el.on('load.NB-grid-reader', 'img', this._table_resize_handler);
         this.$el.attr({ 'aria-hidden': 'true' });
+        this.install_layout_bridge();
+        if (NEWSBLUR.reader_workbench) NEWSBLUR.reader_workbench.ensure();
+    },
+
+    // R55-A: the overlay is the grid layout's reading surface. When the reader
+    // switches to split/full, the overlay must not stay on top of the reading
+    // pane. reader.js is out of scope, so wrap switch_story_layout once and
+    // resolve the live grid instance at call time.
+    install_layout_bridge: function () {
+        var reader = NEWSBLUR.reader;
+        if (!reader || !reader.switch_story_layout || reader._r55_layout_wrapped) return;
+        var original_switch_layout = reader.switch_story_layout;
+        reader.switch_story_layout = function () {
+            var result = original_switch_layout.apply(this, arguments);
+            var grid = NEWSBLUR.app && NEWSBLUR.app.grid_reader;
+            if (this.story_layout !== 'grid' && grid && grid.is_open && grid.is_open()) {
+                grid.close();
+            }
+            return result;
+        };
+        reader._r55_layout_wrapped = true;
     },
 
     // ==========
@@ -376,6 +397,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.teardown_detail();
         this.story = story;
         this.origin_view = story_title_view || null;
+        // R55-A: opening the overlay is an explicit reading target. Automatic
+        // scroll/hover selection must not move the reader off this story.
+        if (NEWSBLUR.reader_workbench) {
+            NEWSBLUR.reader_workbench.note_explicit_intent(story.get('story_hash'), 'grid-open');
+        }
         this.$el.addClass('NB-grid-reader-open').attr('aria-hidden', 'false');
         $('body').addClass('NB-grid-reader-locked');
         this.render_chrome(story);
@@ -457,6 +483,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             _.escape(gettext('Focus reading (f)')) + '">' + _.escape(gettext('Focus reading')) + '</button>' +
             '<button type="button" class="NB-grid-reader-details-toggle" aria-expanded="false">' +
             _.escape(gettext('Details')) + '</button>' +
+            (NEWSBLUR.reader_workbench ? NEWSBLUR.reader_workbench.workbench_html({ nav: true }) : '') +
             '<span class="NB-grid-reader-content-status" role="status" aria-live="polite"></span>' +
             '</div>');
     },
@@ -1238,6 +1265,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.sync_state_attributes();
         $body.prepend(this.content_mode_template());
         this.update_content_mode_ui();
+        if (NEWSBLUR.reader_workbench) {
+            NEWSBLUR.reader_workbench.bind_toolbar(this.$('.NB-grid-reader-content-toolbar'), {
+                root: this.detail_view.$el
+            });
+        }
         if (!has_rss || !this.detail_view.$('.NB-feed-story-content').text().trim()) {
             this.apply_content(this.rss_content_html(story));
         }

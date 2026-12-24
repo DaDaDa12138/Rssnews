@@ -2519,6 +2519,46 @@ def _local_digest_time(user, value):
         return django_timezone.localtime(value).strftime("%Y-%m-%d %H:%M")
 
 
+def _digest_ledger_summary(row):
+    """Return the small history-list receipt summary, never the full ledger.
+
+    The history endpoint is already owner-scoped; this summary deliberately
+    exposes only counters that a reader needs to see in the list.  The full
+    receipt (run id, owner scope, attempts, budget events) stays on the detail
+    endpoint's options.ledger payload.
+    """
+    ledger = (row.options or {}).get("ledger")
+    if not isinstance(ledger, dict) or not ledger:
+        return False, None
+    tokens = ledger.get("tokens") or {}
+    actual = ledger.get("actual") or {}
+    attempts = ledger.get("attempts") or []
+    usage_counts = tokens.get("usage_counts") or {}
+    reported_count = usage_counts.get("reported")
+    if reported_count is None:
+        reported_count = sum(
+            1 for attempt in attempts
+            if isinstance(attempt, dict) and attempt.get("usage_source") == "provider"
+        )
+    reported_count = int(reported_count or 0)
+    actual_requests = actual.get("attempts")
+    if actual_requests is None:
+        actual_requests = len(attempts)
+    actual_requests = int(actual_requests or 0)
+    cache_hit = bool(ledger.get("cache_hit"))
+    reported_known = reported_count > 0 or (cache_hit and actual_requests == 0)
+    reported = tokens.get("reported") or {}
+    return True, {
+        "run_id": ledger.get("run_id") or "",
+        "status": ledger.get("status") or "",
+        "actual_requests": actual_requests,
+        "cache_hit": cache_hit,
+        "reported_tokens": int(reported.get("total") or 0) if reported_known else None,
+        "reported_known": reported_known,
+        "unknown_cost": bool(tokens.get("unknown_cost")),
+    }
+
+
 @ajax_login_required
 @json.json_view
 def ai_digest_history(request):
@@ -2536,8 +2576,10 @@ def ai_digest_history(request):
         # have their own tab and should not crowd it.
         rows = rows.exclude(input_kind="research")
     rows = rows[:limit]
-    return dict(code=1, digests=[
-        {
+    digests = []
+    for row in rows:
+        has_ledger, ledger_summary = _digest_ledger_summary(row)
+        digests.append({
             "id": row.pk,
             "created_at": row.created_at.isoformat(),
             "created_at_local": _local_digest_time(request.user, row.created_at),
@@ -2559,9 +2601,10 @@ def ai_digest_history(request):
             "digest_mode": (row.options or {}).get("digest_mode") or "legacy",
             "coverage": (row.options or {}).get("coverage") or {},
             "has_items": bool((row.options or {}).get("items")),
-        }
-        for row in rows
-    ])
+            "has_ledger": has_ledger,
+            "ledger_summary": ledger_summary,
+        })
+    return dict(code=1, digests=digests)
 
 
 @ajax_login_required

@@ -75,16 +75,6 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         return null;
     },
 
-    _selected_root: function () {
-        var $content = $('.NB-feed-story.NB-selected .NB-feed-story-content:visible').first();
-        if ($content.length) return $content.closest('.NB-feed-story').first();
-        var grid = this._grid_reader();
-        if (grid && grid.is_open && grid.is_open() && grid.detail_view) {
-            return $(grid.detail_view.el);
-        }
-        return $();
-    },
-
     _content_for_root: function ($root) {
         if (!$root || !$root.length) return $();
         var $contents = $root.find('.NB-feed-story-content');
@@ -136,6 +126,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
             container: null,
             translated_hash: null,
             loading: false,
+            message: '',
             poll_timer: null,
             poll_job_id: null
         };
@@ -157,6 +148,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         state.translated_hash = null;
         state.showing_original = false;
         state.loading = false;
+        state.message = '';
         this._stop_poll(state);
     },
 
@@ -291,10 +283,12 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         return true;
     },
 
+    // R55-A: the root always comes from the button's own owner. There is no
+    // fallback to the "currently selected" story: a button that is not inside
+    // a story root has no context and must not act on some other article.
     _context_for_event: function (e) {
         var $button = e && e.currentTarget ? $(e.currentTarget) : $();
         var $root = this._owner_root($button);
-        if (!$root.length) $root = this._selected_root();
         return {$root: $root, $button: $button};
     },
 
@@ -348,6 +342,9 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
                 .attr('aria-label', label)
                 .attr('title', label);
         });
+        if (NEWSBLUR.reader_workbench && NEWSBLUR.reader_workbench.sync_all) {
+            NEWSBLUR.reader_workbench.sync_all();
+        }
     },
 
     // =================
@@ -397,22 +394,32 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
     toggle: function (e) {
         if (e) e.preventDefault();
         var target = this._context_for_event(e);
-        var ctx = this._capture_action(target.$root, target.$button);
+        return this.toggle_root(target.$root, target.$button);
+    },
+
+    // R55-A: explicit-root entry point used by the workbench toolbar. The
+    // caller hands in the story root it belongs to; no implicit selection is
+    // consulted anywhere in the path.
+    toggle_root: function ($root, $button) {
+        $root = $root && $root.jquery ? $root : $($root || []);
+        $button = $button && $button.jquery ? $button : $($button || []);
+        var ctx = this._capture_action($root, $button);
         if (ctx.error) {
-            this.show_transition_message(target.$root);
-            return;
+            this.show_transition_message($root);
+            return null;
         }
         var state = ctx.state;
-        if (state.loading) return;
+        if (state.loading) return ctx;
         if (state.translated_hash === ctx.story_hash && state.revision === ctx.revision) {
             if (state.showing_original && state.job) {
                 this.render_job(ctx, state.job);
             } else {
                 this.restore(ctx);
             }
-            return;
+            return ctx;
         }
         this.translate(ctx);
+        return ctx;
     },
 
     restore: function (ctx) {
@@ -427,25 +434,73 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         this._set_busy(ctx, false);
         this._stop_poll(state);
         state.showing_original = true;
+        state.message = '';
         this.render_button_state();
     },
 
     set_mode: function (e) {
         if (e) e.preventDefault();
         var target = this._context_for_event(e);
-        var ctx = this._context(target.$root, target.$button);
-        if (ctx.error) return;
-        var mode = target.$button.data('mode');
-        if (mode !== 'translated' && mode !== 'bilingual') return;
+        return this.set_mode_root(target.$root, target.$button.data('mode'), target.$button);
+    },
+
+    // R55-A: mode switching for the workbench toolbar. "original" restores the
+    // captured source HTML; "translated" / "bilingual" re-render the job.
+    set_mode_root: function ($root, mode, $button) {
+        $root = $root && $root.jquery ? $root : $($root || []);
+        $button = $button && $button.jquery ? $button : $($button || []);
+        if (mode !== 'original' && mode !== 'translated' && mode !== 'bilingual') return null;
+        var ctx = this._context($root, $button);
+        if (ctx.error) return null;
         var state = ctx.state;
-        if (!state.job || state.showing_original) return;
-        if (state.revision !== ctx.revision) return;
+        if (state.revision !== ctx.revision) return null;
+        if (mode === 'original') {
+            this.restore(ctx);
+            return ctx;
+        }
+        if (!state.job || state.showing_original) return ctx;
+        var had_focus = $button.length ? $button.is(':focus') : false;
         state.mode = mode;
-        var had_focus = target.$button.is(':focus');
         this.render_job(ctx, state.job);
         if (had_focus) {
             $(ctx.content).find('.NB-ai-translation-mode[data-mode="' + mode + '"]').trigger('focus');
         }
+        return ctx;
+    },
+
+    // R55-A: read-only snapshot used by the workbench toolbar to paint the
+    // translate group for one explicit story root.
+    button_state_for_root: function ($root) {
+        $root = $root && $root.jquery ? $root : $($root || []);
+        var hash = this._hash_for_root($root);
+        var story = this._story_for_root($root);
+        var state = hash ? (this.states[hash] || null) : null;
+        var job = state ? state.job : null;
+        var translated = !!(state && job && state.translated_hash === hash);
+        var loading = !!(state && state.loading) ||
+            !!(job && (job.status === 'pending' || job.status === 'running'));
+        var status = '';
+        if (loading) {
+            status = gettext('Translating…');
+        } else if (state && state.message) {
+            status = state.message;
+        } else if (job && job.status === 'partial') {
+            status = gettext('Some blocks could not be translated.');
+        } else if (job && job.status === 'error') {
+            status = job.error || gettext('Translation failed. Try again.');
+        }
+        var mode = state ? (state.showing_original ? 'original' : (state.mode || 'translated')) : '';
+        return {
+            has_story: !!story,
+            story_hash: hash,
+            label: this._label_for_state(state || { story_hash: hash }),
+            translated: translated,
+            loading: loading,
+            showing_original: !!(state && state.showing_original),
+            mode: mode,
+            has_job: !!job,
+            status: status
+        };
     },
 
     // =================
@@ -509,6 +564,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
                 }
                 state.loading = false;
                 self._set_loading(ctx, false);
+                state.message = '';
                 state.translated_hash = ctx.story_hash;
                 state.showing_original = false;
                 state.job = job;
@@ -795,6 +851,7 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
         state.translated_hash = ctx.story_hash;
         state.showing_original = false;
         state.loading = false;
+        state.message = '';
         this._set_loading(ctx, false);
         this._clear_progress(ctx);
         this._set_busy(ctx, false);
@@ -1018,7 +1075,22 @@ NEWSBLUR.Views.Translation = Backbone.View.extend({
             .addClass(extraClass || '')
             .text(text);
         $content.prepend($error);
-        setTimeout(function () { $error.remove(); }, 6000);
+        var state = ctx.state;
+        if (state) {
+            state.message = text;
+            if (NEWSBLUR.reader_workbench && NEWSBLUR.reader_workbench.sync_all) {
+                NEWSBLUR.reader_workbench.sync_all();
+            }
+        }
+        setTimeout(function () {
+            $error.remove();
+            if (state && state.message === text) {
+                state.message = '';
+                if (NEWSBLUR.reader_workbench && NEWSBLUR.reader_workbench.sync_all) {
+                    NEWSBLUR.reader_workbench.sync_all();
+                }
+            }
+        }, 6000);
     },
 
     show_transition_message: function ($root) {

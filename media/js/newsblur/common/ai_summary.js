@@ -145,10 +145,26 @@ NEWSBLUR.ai_summary = {
             return true;
         }
 
+        // R55-A: a summary request is bound to the panel it was issued from.
+        // If the view is re-rendered, removed, or the story under this root
+        // changed while the model was working, the late answer may only fill
+        // the cache — it never paints into another story's DOM.
+        var request_seq = 0;
+        var loading = false;
+
+        function is_connected() {
+            if (!$panel.length || !$.contains(document.documentElement, $panel[0])) return false;
+            var $root = $panel.closest('.NB-feed-story, .NB-grid-reader-story');
+            if (!$root.length) return false;
+            var root_hash = $root.attr('data-nb-story-hash') || $root.attr('data-story-hash');
+            return root_hash === story_hash;
+        }
+
         function request(force) {
             var style = current;
             var key = self.cache_key(story_hash, style);
-            var stale = false;
+            var seq = ++request_seq;
+            loading = true;
 
             $button.addClass('NB-loading').prop('disabled', true);
             $again.prop('disabled', true);
@@ -162,6 +178,12 @@ NEWSBLUR.ai_summary = {
                 contentType: 'application/json',
                 data: JSON.stringify({ story_hash: story_hash, style: style, refresh: !!force }),
                 success: function (response) {
+                    if (seq !== request_seq) {
+                        // Superseded by a newer request from this panel.
+                        if (response && response.code === 1) self.CACHE[key] = response.summary;
+                        return;
+                    }
+                    loading = false;
                     $button.removeClass('NB-loading').prop('disabled', false);
                     $again.prop('disabled', false);
                     $body.removeClass('NB-loading');
@@ -171,6 +193,10 @@ NEWSBLUR.ai_summary = {
                         if (response && response.code === 1) {
                             self.CACHE[key] = response.summary;
                         }
+                        return;
+                    }
+                    if (!is_connected()) {
+                        if (response && response.code === 1) self.CACHE[key] = response.summary;
                         return;
                     }
 
@@ -185,29 +211,46 @@ NEWSBLUR.ai_summary = {
                     }
                 },
                 error: function () {
+                    if (seq !== request_seq) return;
+                    loading = false;
                     $button.removeClass('NB-loading').prop('disabled', false);
                     $again.prop('disabled', false);
+                    if (!is_connected()) return;
                     $body.removeClass('NB-loading').text(gettext('Could not summarize this story.'));
                     $again.hide();
                 }
             });
         }
 
-        paint_style();
-
-        $button.on('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-
+        function toggle_panel() {
             if ($button.hasClass('NB-active')) {
                 $body.attr('hidden', 'hidden');
                 $foot.attr('hidden', 'hidden');
                 $button.removeClass('NB-active').attr('aria-expanded', 'false');
                 return;
             }
-
             $button.addClass('NB-active').attr('aria-expanded', 'true');
             if (!show_cached()) request(false);
+        }
+
+        paint_style();
+
+        // R55-A: the workbench toolbar drives this panel through the API
+        // object instead of reaching into hidden buttons or DOM state.
+        var api = {
+            story_hash: story_hash,
+            toggle: toggle_panel,
+            is_open: function () { return $button.hasClass('NB-active'); },
+            is_loading: function () { return loading || $button.hasClass('NB-loading'); },
+            is_connected: is_connected
+        };
+        view._ai_summary = api;
+        $panel.data('nb-ai-summary-api', api);
+
+        $button.on('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggle_panel();
         });
 
         $tabs.on('click', '.NB-ai-summary-style', function (e) {
@@ -230,5 +273,25 @@ NEWSBLUR.ai_summary = {
             e.stopPropagation();
             request(true);
         });
+    },
+
+    // R55-A: resolve the summary API for an explicit story root. Returns null
+    // when the root has no attached panel; callers must not guess.
+    api_for_root: function ($root) {
+        $root = $root && $root.jquery ? $root : $($root || []);
+        if (!$root.length) return null;
+        var view = null;
+        if (NEWSBLUR.reader_workbench && NEWSBLUR.reader_workbench.view_for_root) {
+            view = NEWSBLUR.reader_workbench.view_for_root($root);
+        }
+        if (view && view._ai_summary && $.contains(document.documentElement, view.el)) {
+            return view._ai_summary;
+        }
+        var $panel = $root.find('.NB-ai-summary').first();
+        if (!$panel.length) return null;
+        var root_hash = $root.attr('data-nb-story-hash') || $root.attr('data-story-hash');
+        var api = $panel.data('nb-ai-summary-api') || null;
+        if (!api || (root_hash && api.story_hash !== root_hash)) return null;
+        return api;
     }
 };

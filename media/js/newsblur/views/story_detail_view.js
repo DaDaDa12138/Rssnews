@@ -113,6 +113,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (!this.options.feed_floater && !this.options.overlay_reader) {
             this.model.latest_story_detail_view = this;
         }
+        if (NEWSBLUR.reader_workbench) NEWSBLUR.reader_workbench.ensure();
     },
 
     // =============
@@ -194,6 +195,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             'data-nb-content-generation': this._content_generation,
             'data-nb-content-mode': this._content_mode
         });
+        if (NEWSBLUR.reader_workbench) NEWSBLUR.reader_workbench.sync_toolbar(this.$el);
     },
 
     toggle_focus_reading: function (e) {
@@ -565,6 +567,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     attach_handlers: function () {
         this.lazy_load_story_images();
         if (NEWSBLUR.ai_summary) NEWSBLUR.ai_summary.attach(this);
+        if (NEWSBLUR.reader_workbench) {
+            NEWSBLUR.reader_workbench.bind_toolbar(this.$('.NB-story-content-toolbar'), { root: this.$el });
+        }
         if (NEWSBLUR.tts) NEWSBLUR.tts.attach(this);
         if (NEWSBLUR.exporter) NEWSBLUR.exporter.attach(this);
         if (NEWSBLUR.story_tools) NEWSBLUR.story_tools.attach(this);
@@ -774,6 +779,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             // for a clean reading pane instead of the floating side column.
             show_sideoption_train: !this.options.hide_sideoptions && NEWSBLUR.assets.preference("show_sideoption_train"),
             show_sideoption_save: !this.options.hide_sideoptions && NEWSBLUR.assets.preference("show_sideoption_save"),
+            // R55-A: translation / summary / prev-next controls for the split
+            // reading pane, built once per render so their generation is bound.
+            reader_workbench: NEWSBLUR.reader_workbench ?
+                NEWSBLUR.reader_workbench.workbench_html({ nav: true }) : '',
         };
     },
 
@@ -959,6 +968,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <button type="button" class="NB-story-content-saved" hidden><%- gettext(\"Saved full text · Read\") %></button>\
                 <button type="button" class="NB-story-content-refresh" hidden><%- gettext(\"Refresh full text\") %></button>\
                 <button type="button" class="NB-story-content-focus" aria-pressed="false" title="<%- gettext(\"Focus reading (f)\") %>"><%- gettext(\"Focus reading\") %></button>\
+                <%= reader_workbench %>\
             </div>\
             <% } %>\
             <div class="NB-story-content-status" hidden></div>\

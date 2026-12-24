@@ -1,9 +1,11 @@
 {% load i18n %}
+{% load static %}
 {% comment %}
 _app_rail.xhtml: one rail for the reader and every app-shell page. It stays a
 server-rendered list so links work before JavaScript boots; rail_view.js only
 adds the active state and the reader-only actions.
 {% endcomment %}
+<link rel="stylesheet" href="{% static 'css/reader/r55_continue.css' %}">
 <nav id="NB-rail" aria-label="{% trans "NewsBlur navigation" %}">
     <a class="NB-rail-logo" href="{% url "index" %}" title="NewsBlur" aria-label="NewsBlur">
         <span class="NB-rail-logo-mark">N</span>
@@ -19,6 +21,11 @@ adds the active state and the reader-only actions.
     <div class="NB-rail-items">
         <div class="NB-rail-group" role="group" aria-label="{% trans "Reading" %}">
             <div class="NB-rail-group-label">{% trans "Reading" %}</div>
+            <a class="NB-rail-item" id="NB-continue-reading" href="#" data-rail-action="continue-reading"
+               title="{% trans "Continue reading" %}" aria-label="{% trans "Continue reading" %}" hidden>
+                <img src="{{ MEDIA_URL }}img/icons/nouns/history.svg" alt="" />
+                <span class="NB-rail-label">{% trans "Continue reading" %}</span>
+            </a>
             <a class="NB-rail-item" href="{% url "index" %}" data-rail-action="dashboard"
                title="{% trans "Home" %}" aria-label="{% trans "Home" %}">
                 <img src="{{ MEDIA_URL }}img/icons/nouns/home.svg" alt="" />

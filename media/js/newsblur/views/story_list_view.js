@@ -18,6 +18,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         NEWSBLUR.reader.$s.$feed_scroll.scroll(this.scroll);
         $(window).on('resize.story_positions', _.debounce(_.bind(this.schedule_position_refresh, this), 200));
         this.reset_flags();
+        if (NEWSBLUR.reader_workbench) NEWSBLUR.reader_workbench.ensure();
     },
 
     reset_flags: function () {
@@ -46,6 +47,11 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     render: function () {
         // console.log(["Rendering story list", NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')]);
         if (!_.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) return;
+
+        // R55-A: rebuild after a layout switch. An explicit reading target
+        // captured before the switch (grid open, keyboard, prev/next) is
+        // restored here instead of letting scroll/hover pick a story.
+        this.apply_pending_intent();
 
         var collection = this.collection;
 
@@ -91,6 +97,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
             if (views.length) {
                 self.$el.append(_.pluck(views, 'el'));
+                _.each(views, function (view) {
+                    if (view.model.get('selected')) view.$el.addClass('NB-selected');
+                });
                 _.invoke(views, 'attach_handlers');
                 self.stories = self.stories.concat(views);
                 self.reset_story_positions();
@@ -116,6 +125,17 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         render_chunk();
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
+    },
+
+    // R55-A: restore the explicit target captured by the workbench ledger.
+    apply_pending_intent: function () {
+        var wb = NEWSBLUR.reader_workbench;
+        if (!wb || !wb.pending_intent_story || !wb.get_intent) return false;
+        if (!wb.get_intent()) return false;
+        var story = wb.pending_intent_story(this.collection);
+        if (!story || story.get('selected')) return false;
+        story.set('selected', true, {explicit_intent: true, source: 'workbench'});
+        return true;
     },
 
     add: function (options) {
@@ -594,8 +614,16 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     },
 
     switch_story_view: function (story, selected, options) {
+        options = options || {};
         // console.log(['switch_story_view list', story, selected, options]);
         if (selected && !options.selected_by_scrolling) {
+            // R55-A: an explicit selection (click, keyboard, next/prev, deeplink,
+            // restored intent) pins the reading target for the workbench.
+            if (NEWSBLUR.reader_workbench) {
+                NEWSBLUR.reader_workbench.note_explicit_intent(
+                    story.get('story_hash'),
+                    options.source || (options.click_on_story_title ? 'click' : 'explicit'));
+            }
             var story_view = NEWSBLUR.assets.view_setting(story.get('story_feed_id'), 'view');
             if (story_view != NEWSBLUR.reader.story_view) {
                 console.log(['story list, switch story view', NEWSBLUR.reader.story_view]);
@@ -644,6 +672,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         // console.log(["mousemove", from_top, offset, position, positions]);
         if (!story) return;
         if (!story.get('selected')) {
+            // R55-A: hovering must not steal the explicit reading target.
+            if (NEWSBLUR.reader_workbench &&
+                !NEWSBLUR.reader_workbench.auto_selection_allowed('mousemove', story)) return;
             story.set('selected', true, { selected_by_scrolling: true, mouse: true, immediate: true });
         }
     },
@@ -772,7 +803,14 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             if (!story) return;
             // NEWSBLUR.log(["Scroll Feed", NEWSBLUR.reader.cache.mouse_position_y, NEWSBLUR.reader.$s.$feed_scroll.scrollTop(), from_top, offset, position, closest, story.get('story_title')]);
             if (!story.get('selected')) {
-                story.set('selected', true, { selected_by_scrolling: true, mouse: true, immediate: true });
+                // R55-A: programmatic scrolls (layout switch, overlay open/close,
+                // restore, scroll_to_selected_story) must not move the selection.
+                // Only a physical wheel/touch/scroll-key gesture releases the pin.
+                var allowed = !NEWSBLUR.reader_workbench ||
+                    NEWSBLUR.reader_workbench.auto_selection_allowed('scroll', story);
+                if (allowed) {
+                    story.set('selected', true, { selected_by_scrolling: true, mouse: true, immediate: true });
+                }
             }
 
             this.check_feed_view_scrolled_to_bottom();

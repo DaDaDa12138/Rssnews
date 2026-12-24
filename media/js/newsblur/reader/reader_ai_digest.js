@@ -808,16 +808,24 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else if (this.theme_preview_token) {
             this.$generate.prop('disabled', false).text(gettext('Generate themes from saved summaries'));
         } else if (this.preview_token && this.preview_ready) {
-            var ready_content = (this.preview_payload && this.preview_payload.content) || {};
-            var ready_stories = ready_content.sent || ready_content.readable ||
-                (this.preview_payload && this.preview_payload.total) || 0;
-            var ready_sources = (this.preview_payload && this.preview_payload.feed_count) || ids.length || 0;
-            this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
-                ? interpolate(gettext('Repair %(count)s missing summaries'), { count: repair_count }, true)
-                : interpolate(ngettext(
-                    'Generate %(stories)s article · %(sources)s source',
-                    'Generate %(stories)s articles · %(sources)s sources', ready_stories),
-                    { stories: ready_stories, sources: ready_sources }, true));
+            if (!repairing && this.preview_expired()) {
+                this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
+            } else if (!repairing && this.preview_budget_issue(this.preview_payload)) {
+                this.$generate.prop('disabled', true).text(gettext('Budget insufficient'));
+            } else if (!repairing && !this.preview_plan_valid()) {
+                this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
+            } else {
+                var ready_content = (this.preview_payload && this.preview_payload.content) || {};
+                var ready_stories = ready_content.sent || ready_content.readable ||
+                    (this.preview_payload && this.preview_payload.total) || 0;
+                var ready_sources = (this.preview_payload && this.preview_payload.feed_count) || ids.length || 0;
+                this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
+                    ? interpolate(gettext('Repair %(count)s missing summaries'), { count: repair_count }, true)
+                    : interpolate(ngettext(
+                        'Generate %(stories)s article · %(sources)s source',
+                        'Generate %(stories)s articles · %(sources)s sources', ready_stories),
+                        { stories: ready_stories, sources: ready_sources }, true));
+            }
         } else if (theming) {
             this.$generate.prop('disabled', true).text(gettext('Preview theme update'));
         } else {
@@ -869,6 +877,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (this.preview_expired()) {
                 this.invalidate_preview();
                 this.show_preview_error(gettext('Preview expired. Preview the selection again.'));
+                return;
+            }
+            if (!this.repair_parent_id && this.preview_budget_issue(this.preview_payload)) {
+                this.$preview_status.addClass('NB-error').text(this.preview_budget_issue(this.preview_payload));
+                return;
+            }
+            if (!this.repair_parent_id && !this.preview_plan_valid()) {
+                this.invalidate_preview();
+                this.show_preview_error(gettext('The plan estimate is missing. Preview the selection again.'));
                 return;
             }
             this.generate(false);
@@ -1396,7 +1413,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var until = this.preview_until || '';
         this.preview_until = '';
         if (!repairing && this.preview_scope === 'selected' && !_.keys(this.preview_scope_selected || {}).length) {
-            this.show_preview_error(gettext('Select at least one article for this digest.'));
+            this.show_no_selection(gettext('Select at least one article for this digest, or choose all stories in the window.'));
             return;
         }
         var request_body = repairing ? {
@@ -1440,6 +1457,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 }
                 if (!payload || payload.code !== 1) {
                     self.update_primary();
+                    if (payload && payload.error_code === 'selected_empty') {
+                        self.show_no_selection(payload.message);
+                        return;
+                    }
                     if (payload && payload.state) {
                         self.$preview_status.removeClass('NB-error').text(gettext('Nothing to summarise.'));
                         self.render_preview({
@@ -1476,6 +1497,412 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         });
     },
 
+    preview_budget_issue: function (payload) {
+        payload = payload || {};
+        var campaign = payload.campaign || {};
+        if (campaign.unavailable) {
+            return gettext('Budget status is unavailable. Preview the selection again before generating.');
+        }
+        var limits = campaign.limits || {};
+        var estimate = payload.estimate || {};
+        var issues = [];
+        if (limits.jobs > 0 && (campaign.jobs || 0) >= limits.jobs) {
+            issues.push(gettext('the job limit is reached'));
+        }
+        if (limits.attempts > 0 && (campaign.attempts || 0) + (estimate.calls || 0) > limits.attempts) {
+            issues.push(gettext('the estimate exceeds the remaining attempt budget'));
+        }
+        if (limits.tokens > 0 && (campaign.tokens || 0) + (estimate.estimated_tokens || 0) > limits.tokens) {
+            issues.push(gettext('the estimate exceeds the remaining token budget'));
+        }
+        if (!issues.length) return null;
+        return interpolate(gettext('Budget insufficient for this preview: %(reasons)s. Reduce the selection and preview again.'),
+            { reasons: issues.join('; ') }, true);
+    },
+
+    preview_plan_valid: function () {
+        if (!this.preview_token || !this.preview_ready) return false;
+        if (this.preview_expired()) return false;
+        var estimate = (this.preview_payload && this.preview_payload.estimate) || {};
+        if (typeof estimate.calls !== 'number' || estimate.calls <= 0) return false;
+        if (typeof estimate.estimated_tokens !== 'number' || estimate.estimated_tokens < 0) return false;
+        return true;
+    },
+
+    render_plan_strip: function (payload) {
+        var content = payload.content || {};
+        var estimate = payload.estimate || {};
+        var matched = content.window_matched != null ? content.window_matched :
+            (content.matched != null ? content.matched : (payload.total || 0));
+        var selected = content.sent != null ? content.sent :
+            (content.readable != null ? content.readable : (payload.total || 0));
+        var sources = payload.feed_count || (payload.feed_ids || []).length || 0;
+        var not_processed = Math.max(0, matched - selected);
+        var calls = estimate.calls || 0;
+        var tokens = estimate.estimated_tokens != null ? estimate.estimated_tokens : (payload.estimated_tokens || 0);
+        var has_estimate = typeof estimate.calls === 'number' && estimate.calls > 0 &&
+            typeof estimate.estimated_tokens === 'number';
+        var budget_issue = this.preview_budget_issue(payload);
+        var state = has_estimate ? 'ready' : 'unestimated';
+        if (budget_issue) state = 'budget';
+        if (this.preview_expired()) state = 'expired';
+        var stories_text = selected === 1 ? gettext('1 article') :
+            interpolate(gettext('%(count)s articles'), { count: selected }, true);
+        var sources_text = sources === 1 ? gettext('1 source') :
+            interpolate(gettext('%(count)s sources'), { count: sources }, true);
+        var selected_text = interpolate(gettext('Selected %(stories)s/%(sources)s'),
+            { stories: stories_text, sources: sources_text }, true);
+        var calls_text = calls === 1 ? gettext('Est. 1 request') :
+            interpolate(gettext('Est. %(count)s requests'), { count: calls }, true);
+        var $strip = $.make('div', {
+            className: 'NB-digest-plan-strip',
+            'data-plan-state': state,
+            'data-matched': matched,
+            'data-selected': selected,
+            'data-sources': sources,
+            'data-not-processed': not_processed,
+            'data-calls': calls,
+            'data-tokens': tokens,
+            'data-fingerprint': this.stable_action_id(this.selected_ids())
+        }, [
+            $.make('span', { className: 'NB-digest-plan-matched' },
+                interpolate(gettext('Matched %(count)s'), { count: matched }, true)),
+            $.make('span', { className: 'NB-digest-plan-selected' }, selected_text),
+            $.make('span', { className: 'NB-digest-plan-skipped' },
+                interpolate(gettext('Not processed %(count)s'), { count: not_processed }, true)),
+            $.make('span', { className: 'NB-digest-plan-calls' }, calls_text),
+            $.make('span', { className: 'NB-digest-plan-tokens' },
+                interpolate(gettext('~%(tokens)s tokens'), { tokens: tokens }, true))
+        ]);
+        if (budget_issue) {
+            $strip.append($.make('span', { className: 'NB-digest-plan-budget' }, budget_issue));
+        }
+        return $strip;
+    },
+
+    digest_ledger: function (payload) {
+        var options = (payload && payload.options) || {};
+        var ledger = options.ledger;
+        if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) return null;
+        return ledger;
+    },
+
+    receipt_numbers: function (payload) {
+        var ledger = this.digest_ledger(payload);
+        var result = { ledger: ledger, has_ledger: !!ledger };
+        if (!ledger) return result;
+        var count = function (value) {
+            var number = parseInt(value, 10);
+            return isNaN(number) ? 0 : number;
+        };
+        var actual = ledger.actual || {};
+        var attempts = ledger.attempts || [];
+        var tokens = ledger.tokens || {};
+        var usage = tokens.usage_counts || {};
+        var reported = tokens.reported || {};
+        var provider_estimated = tokens.provider_estimated || {};
+        var reported_count = usage.reported != null ? count(usage.reported) :
+            _.filter(attempts, function (attempt) {
+                return attempt && attempt.usage_source === 'provider';
+            }).length;
+        var estimated_count = usage.estimated != null ? count(usage.estimated) :
+            _.filter(attempts, function (attempt) {
+                return attempt && attempt.usage_source === 'estimated';
+            }).length;
+        var unknown_count = usage.unknown != null ? count(usage.unknown) :
+            Math.max(0, attempts.length - reported_count - estimated_count);
+        var attempt_count = actual.attempts != null ? count(actual.attempts) : attempts.length;
+        var cache_hit = !!ledger.cache_hit;
+        var reported_known = reported_count > 0 || (cache_hit && attempt_count === 0);
+        result.actual = actual;
+        result.attempts = attempts;
+        result.tokens = tokens;
+        result.reported = reported;
+        result.provider_estimated = provider_estimated;
+        result.actual_requests = attempt_count;
+        result.reported_count = reported_count;
+        result.estimated_count = estimated_count;
+        result.unknown_count = unknown_count;
+        result.reported_known = reported_known;
+        result.reported_total = reported_known ? count(reported.total) : null;
+        result.cache_hit = cache_hit;
+        result.unknown_cost = !!tokens.unknown_cost;
+        result.plan = ledger.plan || {};
+        result.plan_calls = result.plan.calls != null ? count(result.plan.calls) : null;
+        result.plan_tokens = tokens.plan_estimated != null ? count(tokens.plan_estimated) :
+            (result.plan.estimated_tokens != null ? count(result.plan.estimated_tokens) : null);
+        result.model = ledger.model || {};
+        return result;
+    },
+
+    receipt_summary_text: function (payload) {
+        var numbers = this.receipt_numbers(payload);
+        if (!numbers.has_ledger) return '';
+        var info = this.status_info(payload || {});
+        var coverage = (payload && payload.coverage) || {};
+        var total = coverage.scope_total != null ? coverage.scope_total :
+            (coverage.matched != null ? coverage.matched : ((payload && payload.story_count) || 0));
+        var done = coverage.valid != null ? coverage.valid : ((payload && payload.story_count) || 0);
+        return [
+            interpolate(gettext('%(status)s %(done)s/%(total)s articles'),
+                { status: info.label, done: done, total: total }, true),
+            interpolate(gettext('Actual %(requests)s requests'),
+                { requests: numbers.actual_requests }, true),
+            numbers.reported_known
+                ? interpolate(gettext('%(tokens)s tokens'), { tokens: numbers.reported_total }, true)
+                : gettext('tokens unknown')
+        ].join(' · ');
+    },
+
+    receipt_cost_text: function (payload) {
+        var numbers = this.receipt_numbers(payload);
+        if (!numbers.has_ledger) return '';
+        var text = gettext('Cost unknown — token counts are not a currency price.');
+        if (numbers.unknown_cost) {
+            text += ' ' + gettext('Some usage was not reported; the provider invoice may include charges not shown here.');
+        }
+        return text;
+    },
+
+    receipt_coverage_text: function (payload) {
+        var cov = (payload && payload.coverage) || {};
+        if (cov.matched == null && cov.scope_total == null) return gettext('not recorded');
+        var total = cov.scope_total != null ? cov.scope_total : (cov.matched || 0);
+        var parts = [interpolate(gettext('%(valid)s of %(total)s summarized'),
+            { valid: cov.valid || 0, total: total }, true)];
+        if (cov.submitted != null) {
+            parts.push(interpolate(gettext('%(submitted)s submitted'), { submitted: cov.submitted }, true));
+        }
+        if (cov.not_requested != null) {
+            parts.push(interpolate(gettext('%(count)s not requested'), { count: cov.not_requested }, true));
+        }
+        if (cov.content_missing) {
+            parts.push(interpolate(gettext('%(count)s without article text'), { count: cov.content_missing }, true));
+        }
+        if (cov.failed) {
+            parts.push(interpolate(gettext('%(count)s failed'), { count: cov.failed }, true));
+        }
+        if (cov.missing) {
+            parts.push(interpolate(gettext('%(count)s missing'), { count: cov.missing }, true));
+        }
+        if (cov.themes != null) {
+            parts.push(interpolate(gettext('%(count)s themes'), { count: cov.themes }, true));
+        }
+        return parts.join(' · ');
+    },
+
+    receipt_detail_lines: function (payload) {
+        var numbers = this.receipt_numbers(payload);
+        var lines = [];
+        if (!numbers.has_ledger) return lines;
+        var ledger = numbers.ledger;
+        var actual = numbers.actual;
+        var tokens = numbers.tokens;
+        var plan_text = (numbers.plan_calls != null || numbers.plan_tokens != null)
+            ? interpolate(gettext('%(calls)s requests · %(tokens)s tokens'), {
+                calls: numbers.plan_calls != null ? numbers.plan_calls : '—',
+                tokens: numbers.plan_tokens != null ? numbers.plan_tokens : '—'
+            }, true)
+            : gettext('not recorded');
+        lines.push(interpolate(gettext('Plan estimate: %(plan)s'), { plan: plan_text }, true));
+        if (numbers.reported_known) {
+            lines.push(interpolate(gettext('Provider-reported tokens: %(total)s (prompt %(prompt)s · completion %(completion)s · reasoning %(reasoning)s)'), {
+                total: numbers.reported_total,
+                prompt: numbers.reported.prompt || 0,
+                completion: numbers.reported.completion || 0,
+                reasoning: numbers.reported.reasoning || 0
+            }, true));
+        } else {
+            lines.push(gettext('Provider-reported tokens: unknown — no usage report was recorded.'));
+        }
+        lines.push(numbers.cache_hit
+            ? gettext('Cache hit: yes — no provider request was made.')
+            : gettext('Cache hit: no.'));
+        lines.push(interpolate(gettext('Attempts by usage source: reported %(reported)s · estimated %(estimated)s · unreported %(unknown)s'), {
+            reported: numbers.reported_count,
+            estimated: numbers.estimated_count,
+            unknown: numbers.unknown_count
+        }, true));
+        lines.push(interpolate(gettext('Provider-estimated tokens: %(total)s (prompt %(prompt)s · completion %(completion)s · reasoning %(reasoning)s)'), {
+            total: numbers.provider_estimated.total || 0,
+            prompt: numbers.provider_estimated.prompt || 0,
+            completion: numbers.provider_estimated.completion || 0,
+            reasoning: numbers.provider_estimated.reasoning || 0
+        }, true));
+        var phase_parts = [];
+        _.each(['single', 'map', 'merge', 'theme', 'other'], function (phase) {
+            phase_parts.push(phase + ' ' + (actual[phase] || 0));
+        });
+        lines.push(interpolate(gettext('Distinct provider attempts: %(attempts)s (%(phases)s; summary and chunk are subsets, not extra requests)'), {
+            attempts: numbers.actual_requests,
+            phases: phase_parts.join(' · ')
+        }, true));
+        lines.push(interpolate(gettext('Receipt status: %(status)s'),
+            { status: ledger.status || 'unknown' }, true));
+        lines.push(interpolate(gettext('Coverage: %(coverage)s'),
+            { coverage: this.receipt_coverage_text(payload) }, true));
+        var audit = payload && payload.options && payload.options.citation_audit;
+        if (audit) {
+            lines.push(interpolate(gettext('Citations: %(occurrences)s occurrences · %(unique)s unique articles'), {
+                occurrences: audit.occurrence_count || 0,
+                unique: audit.unique_story_count || 0
+            }, true));
+        } else {
+            lines.push(gettext('Citations: not recorded.'));
+        }
+        var budget = ledger.budget || {};
+        var budget_parts = [];
+        budget_parts.push(interpolate(gettext('%(count)s reserved (%(tokens)s tokens)'), {
+            count: budget.reserve_count || 0, tokens: budget.reserve_tokens || 0
+        }, true));
+        budget_parts.push(interpolate(gettext('%(count)s settled (reserved %(reserved)s → actual %(actual)s tokens)'), {
+            count: budget.settle_count || 0,
+            reserved: budget.settle_tokens || 0,
+            actual: budget.settle_actual_tokens || 0
+        }, true));
+        budget_parts.push(interpolate(gettext('%(count)s released (%(tokens)s tokens)'), {
+            count: budget.release_count || 0, tokens: budget.release_tokens || 0
+        }, true));
+        budget_parts.push(interpolate(gettext('%(count)s denied'), { count: budget.deny_count || 0 }, true));
+        budget_parts.push(interpolate(gettext('%(count)s unavailable'), { count: budget.unavailable_count || 0 }, true));
+        budget_parts.push(interpolate(gettext('%(count)s unknown (%(tokens)s tokens)'), {
+            count: budget.unknown_count || 0, tokens: budget.unknown_tokens || 0
+        }, true));
+        lines.push(interpolate(gettext('Budget: %(events)s'), { events: budget_parts.join(' · ') }, true));
+        lines.push(interpolate(gettext('Receipt: run %(run)s · job #%(job)s · owner scope %(owner)s'), {
+            run: ledger.run_id || 'unknown',
+            job: ledger.logical_job_id != null ? ledger.logical_job_id : 'unknown',
+            owner: ledger.owner_scope || 'unknown'
+        }, true));
+        if (numbers.model && (numbers.model.name || numbers.model.prompt_version)) {
+            lines.push(interpolate(gettext('Receipt model: %(model)s (prompt %(prompt)s)'), {
+                model: numbers.model.name || 'unknown',
+                prompt: numbers.model.prompt_version || 'unknown'
+            }, true));
+        }
+        return lines;
+    },
+
+    render_receipt: function (payload) {
+        var numbers = this.receipt_numbers(payload);
+        var info = this.status_info(payload || {});
+        if (!numbers.has_ledger) {
+            var pending = info.status === 'pending' || info.status === 'running' || info.status === 'cancelling';
+            return $.make('section', {
+                className: 'NB-digest-receipt NB-digest-receipt-missing',
+                'data-has-ledger': 'false'
+            }, [
+                $.make('strong', { className: 'NB-digest-receipt-headline' }, pending
+                    ? gettext('Usage will be recorded when this run finishes.')
+                    : gettext('No usage was recorded for this run.')),
+                $.make('span', { className: 'NB-digest-receipt-note' }, pending
+                    ? gettext('Usage will appear here when the run finishes.')
+                    : gettext('The saved result and coverage below are still available.'))
+            ]);
+        }
+        var $details = $.make('div', { className: 'NB-digest-receipt-body' });
+        _.each(this.receipt_detail_lines(payload), function (line) {
+            $details.append($.make('div', { className: 'NB-digest-receipt-line' }, line));
+        });
+        var attempts = numbers.attempts || [];
+        if (attempts.length) {
+            var $attempt_list = $.make('ol', { className: 'NB-digest-receipt-attempts' });
+            _.each(attempts, function (attempt) {
+                var attempt_tokens = attempt.tokens || {};
+                var parts = [
+                    attempt.phase || gettext('unknown'),
+                    attempt.status || gettext('unknown'),
+                    attempt.http_status != null ? 'HTTP ' + attempt.http_status : '',
+                    attempt.usage_source || gettext('unknown'),
+                    attempt_tokens.total != null
+                        ? interpolate(gettext('%(tokens)s tokens'), { tokens: attempt_tokens.total }, true)
+                        : gettext('tokens unknown')
+                ];
+                $attempt_list.append($.make('li', {},
+                    _.filter(parts, function (part) { return !!part; }).join(' · ')));
+            });
+            $details.append($.make('div', { className: 'NB-digest-receipt-attempts-wrap' }, [
+                $.make('div', { className: 'NB-digest-receipt-subhead' }, gettext('Provider attempts')),
+                $attempt_list
+            ]));
+        }
+        return $.make('section', {
+            className: 'NB-digest-receipt',
+            'data-has-ledger': 'true',
+            'data-run-id': numbers.ledger.run_id || '',
+            'data-logical-job-id': numbers.ledger.logical_job_id != null ? numbers.ledger.logical_job_id : '',
+            'data-owner-scope': numbers.ledger.owner_scope || '',
+            'data-actual-requests': numbers.actual_requests,
+            'data-reported-tokens': numbers.reported_known ? numbers.reported_total : '',
+            'data-cache-hit': numbers.cache_hit ? 'true' : 'false',
+            'data-unknown-cost': numbers.unknown_cost ? 'true' : 'false'
+        }, [
+            $.make('div', { className: 'NB-digest-receipt-head' }, [
+                $.make('strong', { className: 'NB-digest-receipt-headline' }, this.receipt_summary_text(payload)),
+                $.make('span', { className: 'NB-digest-receipt-cost' }, this.receipt_cost_text(payload))
+            ]),
+            $.make('details', { className: 'NB-digest-receipt-details' }, [
+                $.make('summary', {}, gettext('Usage details')),
+                $details
+            ])
+        ]);
+    },
+
+    receipt_markdown_lines: function (payload) {
+        var numbers = this.receipt_numbers(payload);
+        if (!numbers.has_ledger) {
+            var info = this.status_info(payload || {});
+            var pending = info.status === 'pending' || info.status === 'running' || info.status === 'cancelling';
+            return ['**' + gettext('Usage') + ':** ' + (pending
+                ? gettext('Usage will be recorded when this run finishes.')
+                : gettext('No usage was recorded for this run.'))];
+        }
+        var lines = ['**' + gettext('Usage') + ':** ' + this.receipt_summary_text(payload)];
+        _.each(this.receipt_detail_lines(payload), function (line) {
+            lines.push('- ' + line);
+        });
+        lines.push('- ' + this.receipt_cost_text(payload));
+        return lines;
+    },
+
+    history_receipt_text: function (row, status) {
+        var terminal = status === 'done' || status === 'error' || status === 'cancelled';
+        if (row && row.has_ledger && row.ledger_summary) {
+            var summary = row.ledger_summary;
+            if (summary.cache_hit && !summary.actual_requests) {
+                return gettext('Cache hit · 0 requests');
+            }
+            var parts = [interpolate(gettext('Actual %(requests)s requests'),
+                { requests: summary.actual_requests || 0 }, true)];
+            if (summary.reported_known && summary.reported_tokens != null) {
+                parts.push(interpolate(gettext('%(tokens)s tokens'),
+                    { tokens: summary.reported_tokens }, true));
+            } else {
+                parts.push(gettext('tokens unknown'));
+            }
+            return parts.join(' · ');
+        }
+        if (terminal) return gettext('No usage recorded');
+        return gettext('Usage pending');
+    },
+
+    show_no_selection: function (message) {
+        this.invalidate_preview();
+        this.$preview.removeClass('NB-hidden');
+        this.$preview_content.empty().append($.make('section', {
+            className: 'NB-digest-preview-card NB-digest-preview-empty',
+            'aria-live': 'polite'
+        }, [
+            $.make('p', { className: 'NB-app-kicker' }, gettext('Preview')),
+            $.make('h2', {}, gettext('Select articles to include')),
+            $.make('p', { className: 'NB-digest-preview-note' }, message ||
+                gettext('Select at least one article for this digest, or choose all stories in the window.'))
+        ]));
+        this.$preview_status.removeClass('NB-error').text(
+            gettext('Nothing selected yet — no AI request was made.'));
+        this.update_primary();
+    },
+
     render_preview: function (payload) {
         var self = this;
         var is_repair = !!(payload.repair || this.repair_parent_id);
@@ -1506,6 +1933,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var language_names = {zh: gettext('Chinese'), 'zh-Hans': gettext('Simplified Chinese'), 'zh-Hant': gettext('Traditional Chinese'), en: gettext('English'), ja: gettext('Japanese'), ko: gettext('Korean'), ru: gettext('Russian'), ar: gettext('Arabic'), unknown: gettext('Unknown')};
         var skipped = (content.no_content || 0) + (content.insufficient_text || 0) + (content.title_only || 0);
         var estimate = payload.estimate || {};
+        var $plan = this.render_plan_strip(payload);
         var $stats = $.make('div', { className: 'NB-digest-preview-stats' });
         _.each([
             [gettext('Mode'), this.depth_label()],
@@ -1675,7 +2103,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$preview_content.empty().append($.make('section', {
             className: 'NB-digest-preview-card',
             'aria-live': 'polite'
-        }, [$head, $stats, $body, $actions]));
+        }, [$head, $plan, $stats, $body, $actions]));
         if (payload.preview_token) this.load_preview_items(1);
     },
 
@@ -3090,6 +3518,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 className: 'NB-digest-run-meta NB-digest-topline'
             }, top_line));
         }
+        $doc.append(this.render_receipt(payload));
         var coverage = payload.coverage || (payload.options && payload.options.coverage);
         if (payload.coverage) {
             var cov = payload.coverage;
@@ -4116,6 +4545,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }, true));
             lines.push('');
         }
+        var receipt_lines = this.receipt_markdown_lines(payload);
+        if (receipt_lines.length) {
+            _.each(receipt_lines, function (line) { lines.push(line); });
+            lines.push('');
+        }
         if ((payload.fallback || !(payload.bullets || []).length) && payload.overview) {
             lines.push('## ' + gettext('Overview'));
             lines.push(resolve(clean(payload.overview)));
@@ -4363,6 +4797,13 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true)) +
                             mode_meta)
                     ]);
+                    var receipt_text = self.history_receipt_text(row, status);
+                    if (receipt_text) {
+                        $open.append($.make('span', {
+                            className: 'NB-digest-history-receipt',
+                            'data-has-ledger': row.has_ledger ? 'true' : 'false'
+                        }, receipt_text));
+                    }
                     self.$history.append($.make('div', {
                         className: 'NB-digest-history-row NB-digest-status-' + status,
                         'data-id': row.id

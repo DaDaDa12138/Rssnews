@@ -78,7 +78,7 @@ cmd_build() {
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
         --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-        --build-arg APP_VERSION="${APP_VERSION:-0.54.0}" \
+        --build-arg APP_VERSION="${APP_VERSION:-0.55.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"

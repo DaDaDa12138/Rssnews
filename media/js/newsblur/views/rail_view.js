@@ -164,6 +164,11 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
             case 'dashboard':
                 reader.show_splash_page();
                 break;
+            case 'continue-reading':
+                if (NEWSBLUR.ReaderContinue) {
+                    NEWSBLUR.ReaderContinue.open();
+                }
+                break;
             case 'all':
                 reader.open_river_stories();
                 break;

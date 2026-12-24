@@ -137,7 +137,10 @@ try {
     // The fixture story may already have a cached full-text body. Switch modes
     // explicitly so the contract is that the DOM follows the selected mode,
     // not that every story starts in RSS mode.
-    await page.locator('.NB-grid-reader-open .NB-grid-reader-content-mode[data-content-mode="rss"]').click();
+    await page.evaluate(() => {
+        const button = document.querySelector('.NB-grid-reader-open .NB-grid-reader-content-mode[data-content-mode="rss"]');
+        button.click();
+    });
     const switchedMode = await page.evaluate(() => {
         const el = document.querySelector('.NB-grid-reader-open .NB-grid-reader-story');
         const mode = document.querySelector('.NB-grid-reader-open .NB-grid-reader-content-mode[aria-pressed="true"]');

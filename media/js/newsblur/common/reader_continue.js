@@ -61,6 +61,8 @@
         applyScheduled: false,
         suppressCapture: false,
         lifecycleBound: false,
+        userIntent: false,
+        intentBound: false,
         ready: false
     };
 
@@ -360,9 +362,31 @@
         rail.setAttribute('data-continue-feed', record.feed_id);
     }
 
+    function focusKey(el) {
+        if (!el || !el.getAttribute) return null;
+        var action = el.getAttribute('data-continue-action');
+        if (!action) return null;
+        return action + '|' + (el.className || '');
+    }
+
+    function restoreFocus(card, key) {
+        if (!key) return;
+        var nodes = card.querySelectorAll('[data-continue-action]');
+        for (var i = 0; i < nodes.length; i++) {
+            if (focusKey(nodes[i]) === key) {
+                try {
+                    nodes[i].focus();
+                } catch (e) {}
+                return;
+            }
+        }
+    }
+
     function renderCard(record, notice) {
         var card = document.getElementById(CARD_ID);
         if (!card) return;
+        var active = document.activeElement;
+        var keepFocus = active && card.contains(active) ? focusKey(active) : null;
         while (card.firstChild) card.removeChild(card.firstChild);
 
         if (!record && !notice) {
@@ -420,6 +444,7 @@
             inner.appendChild(copy);
             inner.appendChild(actions);
             card.appendChild(inner);
+            restoreFocus(card, keepFocus);
             return;
         }
 
@@ -433,6 +458,7 @@
         emptyClear.setAttribute('aria-label', gt('Clear continue reading record'));
         empty.appendChild(emptyClear);
         card.appendChild(empty);
+        restoreFocus(card, keepFocus);
     }
 
     function render() {
@@ -504,6 +530,7 @@
     }
 
     function capture() {
+        if (!state.userIntent) return;
         if (state.suppressCapture) return;
         if (state.restoring || now() < state.suppressUntil) return;
         var reader = state.reader;
@@ -556,17 +583,17 @@
         }, typeof delay === 'number' ? delay : CAPTURE_DEBOUNCE);
     }
 
-    function restoreAnchor(record) {
-        if (!record || !record.anchor) return false;
+    function restoreTarget(record) {
+        if (!record || !record.anchor) return null;
         var reader = state.reader;
         var story = reader && reader.active_story;
         var view = story && story.story_view;
         var content = contentElement(view);
-        if (!content) return false;
+        if (!content) return null;
         var scroller = findScroller(reader);
-        if (!scroller || !scroller.contains(content)) return false;
+        if (!scroller || !scroller.contains(content)) return null;
         var blocks = content.querySelectorAll(BLOCK_SELECTOR);
-        if (!blocks.length) return false;
+        if (!blocks.length) return null;
 
         var index = clamp(record.anchor.paragraph, 0, blocks.length - 1);
         var block = blocks[index];
@@ -586,7 +613,7 @@
                     break;
                 }
             }
-            if (fallback === -1) return false;
+            if (fallback === -1) return null;
             block = blocks[fallback];
             rect = block.getBoundingClientRect();
         }
@@ -597,10 +624,39 @@
         if (maxScroll > 0) target = Math.min(target, maxScroll);
         target = Math.max(0, target);
 
+        return { scroller: scroller, target: target };
+    }
+
+    function restoreAnchor(record) {
+        var found = restoreTarget(record);
+        if (!found) return false;
         state.restoring = true;
-        scroller.scrollTop = target;
+        found.scroller.scrollTop = found.target;
         state.suppressUntil = now() + 1200;
         return true;
+    }
+
+    // Images and fonts can still arrive after the first jump.  Keep the saved
+    // reading line for a short window, but stop the moment the reader takes
+    // over the scroll itself.
+    function watchRestore(record) {
+        var until = now() + 2500;
+        var recheck = function () {
+            if (now() > until) return;
+            if (state.userIntent) return;
+            if (state.pending) return;
+            var reader = state.reader;
+            var story = reader && reader.active_story;
+            var hash = story && story.get ? (story.get('story_hash') || story.id) : '';
+            if (!story || String(hash) !== record.story_hash) return;
+            var found = restoreTarget(record);
+            if (found && Math.abs(found.scroller.scrollTop - found.target) > 6) {
+                found.scroller.scrollTop = found.target;
+                state.suppressUntil = now() + 1200;
+            }
+            window.setTimeout(recheck, 250);
+        };
+        window.setTimeout(recheck, 250);
     }
 
     function stopRestoreTimer() {
@@ -674,6 +730,24 @@
         return true;
     }
 
+    function readerPinningStory(reader) {
+        if (!reader) return false;
+        if (reader.flags && reader.flags.scrolling_by_selecting_story_title) return true;
+        var titles = nb().app && nb().app.story_titles;
+        if (titles && titles.flags && titles.flags.maintaining_scroll) return true;
+        return false;
+    }
+
+    function bindUserIntent() {
+        if (state.intentBound) return;
+        state.intentBound = true;
+        var mark = function () { state.userIntent = true; };
+        var events = ['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'];
+        for (var i = 0; i < events.length; i++) {
+            document.addEventListener(events[i], mark, { capture: true, passive: true });
+        }
+    }
+
     function pollRestore() {
         var pending = state.pending;
         if (!pending) {
@@ -730,11 +804,16 @@
         if (state.modeClickedAt && now() - state.modeClickedAt < 600) {
             return;
         }
+        if (readerPinningStory(reader)) return;
         if (state.applyScheduled) return;
         state.applyScheduled = true;
         window.requestAnimationFrame(function () {
             window.requestAnimationFrame(function () {
                 if (!state.pending) return;
+                if (readerPinningStory(state.reader)) {
+                    state.applyScheduled = false;
+                    return;
+                }
                 var record = state.pending;
                 if (!restoreAnchor(record)) {
                     giveUpRestore();
@@ -749,6 +828,7 @@
                     state.restoring = false;
                 }, 500);
                 render();
+                watchRestore(record);
             });
         });
     }
@@ -980,6 +1060,7 @@
         current.ReaderContinue = api;
         if (state.booted) return;
         state.booted = true;
+        bindUserIntent();
         bindUI();
         render();
 

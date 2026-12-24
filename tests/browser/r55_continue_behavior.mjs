@@ -249,6 +249,10 @@ async function scrollToAnchor(page) {
     if (!choice) {
       choice = { paragraph: blocks.length ? blocks.length - 1 : 0, offset: 0, target: Math.min(max, Math.max(0, max * 0.6)) };
     }
+    // The product only captures a position after real reader input (wheel,
+    // touch, key) so a reload's automatic selection cannot overwrite it.
+    // Programmatic scrollTop alone is not user intent; announce one first.
+    el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 }));
     el.scrollTop = choice.target;
     return { choice: choice, maxScroll: max, actualScrollTop: el.scrollTop, blockCount: blocks.length };
   }, BLOCK_SELECTOR);
@@ -499,6 +503,18 @@ async function main() {
     assert.ok(afterReload);
     assert.equal(afterReload.story_hash, record.story_hash);
     assert.deepEqual(afterReload.anchor, record.anchor);
+    // A reload re-selects the story and the reader scrolls it into view on its
+    // own.  That automatic motion must not replace the saved anchor: without
+    // reader input (wheel, touch, key) the controller does not save.
+    await page.evaluate(() => {
+      const el = document.querySelector('.NB-feed-stories-container');
+      if (el) el.scrollTop = 0;
+    });
+    await page.waitForTimeout(1700);
+    const afterAutoScroll = await readRecord(page, primaryKey);
+    assert.ok(afterAutoScroll);
+    assert.deepEqual(afterAutoScroll.anchor, record.anchor, 'automatic scrolling without reader input should not replace the saved anchor');
+    ok('automatic reload scrolling leaves the saved anchor untouched');
     // The rail is painted by reader_continue once the reader is ready; wait for
     // the real element (bounded) instead of sampling one instant after reload.
     try {
@@ -544,6 +560,25 @@ async function main() {
     record = dashboardRecord;
     await assertCard(page, record, primary);
     ok('dashboard card shows real title, source, time, position, device hint and clear action');
+
+    const focusKept = await page.evaluate(() => {
+      const btn = document.querySelector('#NB-continue-reading-card [data-continue-action="clear"]');
+      if (!btn) return { ok: false, reason: 'no clear button' };
+      btn.focus();
+      const before = document.activeElement === btn;
+      const key = btn.className;
+      NEWSBLUR.ReaderContinue.render();
+      const active = document.activeElement;
+      return {
+        ok: before && !!active && active.getAttribute('data-continue-action') === 'clear' && active.className === key,
+        before: before,
+        key: key,
+        active: active ? active.className : null,
+        activeTag: active ? active.tagName : null,
+      };
+    });
+    assert.ok(focusKept.ok, 'card re-render should keep focus on the same action: ' + JSON.stringify(focusKept));
+    ok('card re-render keeps keyboard focus on the same action');
 
     const prefBefore = await page.evaluate(() => {
       if (window.NEWSBLUR && NEWSBLUR.Preferences) return NEWSBLUR.Preferences.mark_read_on_scroll_titles;

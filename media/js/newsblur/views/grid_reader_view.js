@@ -824,20 +824,29 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 return;
             }
             var parent_width = $table.parent().width() || content_width;
-            // Stack only on phone-width viewports; desktop focus mode narrows
-            // the reading measure to ~70ch, but a 3-column table must stay a
-            // table there and use local scrolling for genuinely wide tables.
+            // Two stacking rules share one semantic contract:
+            //  - phone widths: any header table with at least two columns stacks
+            //    so every value keeps its real column label (R39/R41 contract);
+            //  - any width: a merged-cell header table wider than four columns
+            //    stacks with real labels instead of hiding columns (R39 contract);
+            //  - headerless tables never stack (no invented labels).
             var narrow = window.innerWidth <= 620;
             var header_info = self.table_header_labels(table, model);
             var has_spans = _.some(model.origins, function (origin) {
                 return origin.col_span > 1 || origin.row_span > 1;
             });
-            // Only a simple, trusted header table may become a stacked list.
-            // Headerless, multi-level, spanned and wide tables stay semantic
-            // tables in a focusable local scroll region.
-            var can_stack = narrow && header_info.has_headers &&
-                header_info.header_row_count <= 1 && !has_spans &&
-                model.max_cols >= 2 && model.max_cols <= 4;
+            // On phone widths every header table with at least two columns
+            // stacks, spans included (R39/R41 contract): a horizontal scroll
+            // region inside a phone reading column hides columns.
+            var narrow_simple_stack = narrow && header_info.has_headers &&
+                model.max_cols >= 2;
+            // A merged-cell header table with more than four columns is a
+            // grid nobody can read inside the reading measure: stack it with
+            // the real column labels (R39 contract). A plain wide table keeps
+            // its columns and scrolls locally (R54 contract).
+            var merged_wide_stack = header_info.has_headers && has_spans &&
+                model.max_cols > 4;
+            var can_stack = narrow_simple_stack || merged_wide_stack;
             if (can_stack) {
                 self.stack_table($table, model, header_info);
                 if (table.scrollWidth > parent_width + 1) self.wrap_table_scroll($table);

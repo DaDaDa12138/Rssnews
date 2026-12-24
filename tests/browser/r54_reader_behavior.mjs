@@ -22,8 +22,8 @@ const { chromium } = require('playwright-core');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE_URL = (process.env.R54_BASE_URL || process.env.R53_BASE_URL || process.env.R52_BASE_URL || 'http://127.0.0.1:8091').replace(/\/$/, '');
-const USERNAME = process.env.R54_USERNAME || process.env.R53_USERNAME || 'r37local';
-const PASSWORD = process.env.R54_PASSWORD || process.env.R53_PASSWORD || 'R37localpass!';
+const USERNAME = process.env.R54_USERNAME || process.env.R53_USERNAME || process.env.R39_USERNAME || 'r37local';
+const PASSWORD = process.env.R54_PASSWORD || process.env.R53_PASSWORD || process.env.R39_PASSWORD || 'R37localpass!';
 const CHROME = process.env.CHROME_PATH || '/usr/bin/chromium';
 const SHOT_DIR = process.env.R54_SCREENSHOT_DIR || path.join(ROOT, 'r54-evidence', 'reader-ui');
 fs.mkdirSync(SHOT_DIR, { recursive: true });

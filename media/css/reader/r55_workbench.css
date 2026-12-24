@@ -75,7 +75,7 @@
 }
 
 .NB-reader-workbench .NB-wb-translation-status.NB-wb-status-error {
-    color: var(--nb-danger, #B42318);
+    color: var(--nb-danger);
 }
 
 .NB-reader-workbench .NB-wb-nav {

@@ -962,10 +962,15 @@
 
     function ready(reader) {
         state.reader = reader;
-        state.ready = true;
-        bindReader(reader);
-        render();
-        armRestore();
+        try {
+            bindReader(reader);
+        } finally {
+            // Render before publishing ready: an observer that sees ready must
+            // also see the rail/card already painted from the stored record.
+            render();
+            armRestore();
+            state.ready = true;
+        }
     }
 
     function boot() {
@@ -982,6 +987,7 @@
             document.addEventListener('DOMContentLoaded', render);
         }
         window.addEventListener('load', render);
+        window.addEventListener('pageshow', render);
 
         var started = now();
         var timer = window.setInterval(function () {

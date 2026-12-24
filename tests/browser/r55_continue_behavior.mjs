@@ -484,6 +484,38 @@ async function main() {
     assert.ok(afterReload);
     assert.equal(afterReload.story_hash, record.story_hash);
     assert.deepEqual(afterReload.anchor, record.anchor);
+    // The rail is painted by reader_continue once the reader is ready; wait for
+    // the real element (bounded) instead of sampling one instant after reload.
+    try {
+      await page.waitForFunction(() => {
+        const rail = document.getElementById('NB-continue-reading');
+        return !!(rail && rail.getClientRects().length);
+      }, null, { timeout: 5000 });
+    } catch (err) {
+      const diag = await page.evaluate(() => {
+        const rail = document.getElementById('NB-continue-reading');
+        const nav = document.getElementById('NB-rail');
+        const cs = (el) => (el ? getComputedStyle(el) : null);
+        const rc = window.NEWSBLUR && window.NEWSBLUR.ReaderContinue;
+        return {
+          url: location.href,
+          readyState: document.readyState,
+          bodyClass: document.body.className,
+          railExists: !!rail,
+          railHiddenProp: rail ? rail.hidden : null,
+          railHiddenAttr: rail ? rail.getAttribute('hidden') : null,
+          railRects: rail ? rail.getClientRects().length : null,
+          railDisplay: cs(rail) ? cs(rail).display : null,
+          navDisplay: cs(nav) ? cs(nav).display : null,
+          uid: window.NEWSBLUR && NEWSBLUR.Globals ? NEWSBLUR.Globals.user_id : null,
+          rcReady: rc && rc._state ? rc._state.ready : null,
+          rcBooted: rc && rc._state ? rc._state.booted : null,
+          storageKeys: Object.keys(localStorage).filter((k) => k.indexOf('nb-continue-reading') === 0),
+        };
+      });
+      console.log('rail-after-reload diagnostics: ' + JSON.stringify(diag));
+      throw err;
+    }
     info = await cardInfo(page);
     assert.equal(info.railVisible, true, 'rail entry should survive a reload');
     ok('record and rail entry survive a page reload');

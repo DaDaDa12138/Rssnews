@@ -2787,6 +2787,10 @@ def _stream(events):
 
 CLIENT_JOB_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 CLIENT_JOB_WAIT_SECONDS = 6.0
+# The worker flips the digest status to terminal before it writes the run ledger
+# and publishes its own terminal event. The stream waits this long for that
+# event before it synthesises one from the database row.
+TERMINAL_EVENT_GRACE_SECONDS = 2.0
 
 
 def _client_job_fingerprint(payload):
@@ -3325,7 +3329,27 @@ def _digest_event_generator(digest_id, user_id, after=0):
             if terminal is not None and not any(
                 event.get("type") == terminal["type"] for event in events
             ):
-                yield _sse(terminal, seq=cursor or None)
+                # The status flips to terminal inside finish_digest, before the
+                # worker writes options["ledger"] and publishes its completed
+                # event. Wait for that published event so a live stream never
+                # renders a receipt-less completion for a run whose ledger is
+                # already being written.
+                deadline = time.monotonic() + TERMINAL_EVENT_GRACE_SECONDS
+                while time.monotonic() < deadline:
+                    time.sleep(0.15)
+                    more, _first, _last, _text = digest_stream.read_after_state(digest_id, cursor)
+                    if more:
+                        for event in more:
+                            cursor = max(cursor, int(event.get("seq") or 0))
+                            yield _sse(event, seq=event.get("seq"))
+                        if any(event.get("type") == terminal["type"] for event in more):
+                            return
+                    digest = AIDigest.objects.filter(pk=digest_id, user_id=user_id).first()
+                    if digest is None:
+                        return
+                terminal = digest_stream.terminal_event(digest)
+                if terminal is not None:
+                    yield _sse(terminal, seq=cursor or None)
             return
         if not events:
             now = time.monotonic()

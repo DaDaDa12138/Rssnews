@@ -7,7 +7,7 @@
   "source_commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
   "baseline_version": "0.52.0",
   "overall_status": "PASS_REAL",
-  "overall_reason": "R53 v0.53.0 final release 37451a6 passed CI, one immutable candidate, verified v4 backup, mount-aware capacity and release gates; real AI summary/translation/digest with provider ledger and zero-call cache reopen, DS2.26 health/fulltext/grid captures, storage safety, bounded cleanup and 23-minute observation are verified. Process deviation: R53 had two production switches (b5f8ba1 at 02:09Z, 37451a6 at 02:30Z) because the first AI probe exposed a translation identity bug; only 37451a6 was tagged/released. Remaining PARTIAL: natural R53 nightly (next 2026-12-25 04:34 CST), same-runtime 24h Rust cohort, production problem-row health detail, natural retryable fulltext, real browser 200% zoom. Rust expansion NOT_ALLOWED.",
+  "overall_reason": "R53 v0.53.0 final release 37451a6 passed CI, final immutable candidate, verified v4 backup, mount-aware capacity and release gates; real AI summary/translation/digest with provider ledger and zero-call cache reopen, DS2.26 health/fulltext/grid captures, storage safety, bounded cleanup and 23-minute observation are verified. Process deviation: R53 had two production switches (b5f8ba1 at 02:09Z, 37451a6 at 02:30Z) because the first AI probe exposed a translation identity bug; only 37451a6 was tagged/released. Remaining PARTIAL: natural R53 nightly (next 2026-12-25 04:34 CST), same-runtime 24h Rust cohort, production problem-row health detail, natural retryable fulltext, real browser 200% zoom. Rust expansion NOT_ALLOWED.",
   "status_legend": {
     "PASS_REAL": "verified with real production evidence",
     "PASS_CI": "verified by CI/preflight",

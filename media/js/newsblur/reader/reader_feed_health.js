@@ -555,6 +555,9 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             $row.append($('<div class="NB-feed-health-outcome">').text(
                 gettext('Current result: ') + self.outcome_label(row) + ' · ' +
                 gettext('Next: ') + self.next_action_label(row.next_action)));
+            if (parser_quick) {
+                $row.append($('<div class="NB-feed-health-parser-summary">').text(parser_quick));
+            }
             if (row.status !== 'ok' || row.next_action !== 'none') {
                 $row.append($('<div class="NB-feed-health-recovery">').text(self.recovery_line(row)));
             }

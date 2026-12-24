@@ -139,7 +139,11 @@ try {
     phone.on('pageerror', (e) => errors.push(String(e)));
     await login(phone);
     await openGrid(phone);
+    await phone.evaluate(() => {
+        if (NEWSBLUR.reader.flags.focus_mode) NEWSBLUR.reader.set_focus_mode(false, { save: false });
+    });
     await phone.locator('.NB-grid-reader-open .NB-grid-reader-focus').click();
+    await phone.waitForFunction(() => document.body.classList.contains('NB-focus-mode'), null, { timeout: 5000 });
     const mobileGrid = await phone.evaluate(() => {
         const panel = document.querySelector('.NB-grid-reader-open .NB-grid-reader-panel');
         const body = document.querySelector('.NB-grid-reader-open .NB-grid-reader-body');

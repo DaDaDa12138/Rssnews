@@ -64,6 +64,9 @@ try {
     await page.waitForSelector('.NB-feed-health-row', { timeout: 30000 });
     await page.evaluate(() => { NEWSBLUR.reader.switch_theme('dark'); NEWSBLUR.reader.load_theme(); });
     await page.waitForFunction(() => document.body.classList.contains('NB-dark'));
+    // The reader animates theme colors for up to a second. Measure after the
+    // transition class is gone, not at the first frame of the switch.
+    await page.waitForFunction(() => !document.body.classList.contains('NB-theme-transitioning'), null, { timeout: 5000 });
     const health = await page.evaluate(() => {
         const badge = document.querySelector('.NB-feed-health-status-error');
         const recovery = document.querySelector('.NB-feed-health-recovery');

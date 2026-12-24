@@ -1,0 +1,5 @@
+[capacity] / use=36% projected_use=36.08% inode=7% free=64718741504 required=13669841797 need=2932423557 OK (backup=2174844887, postgres data=297786108, docker=459792562)
+[capacity] WARN: /tmp use=67% free=1051561984 (warn thresholds 75%/16106127360)
+[capacity] FAIL: backup mount=/tmp has 1051561984 bytes free; need 10749361164 (need=11942924 + reserve=10737418240; tmp=11942924)
+[1;31m[release] remote capacity gate refused the image load[0m
+first push attempt refused on /tmp reserve; release scratch moved to state mount in b5f8ba1

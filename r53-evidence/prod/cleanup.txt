@@ -1,0 +1,5 @@
+56 objects imported automatically (use -v 2 for details).
+
+deleted_related {'reader.UserSubscription': 7, 'reader.UserSubscriptionFolders': 1, 'reader.TranslationJob': 3, 'reader.AIDigest': 5, 'profile.Profile': 1}
+users [(3, 'nick'), (4, 'popular')]
+subscriptions 38 feeds 45

@@ -1,0 +1,63 @@
+script=829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6
+py=46b915bc47a2decfcc0879997d78384f4b013912de45f3e0f65eac8e0ec363cf
+success
+Thu 2026-12-24 10:54:45 CST
+0
+{
+  "backup_dir": "/srv/backups",
+  "capacity": {
+    "db_bytes": 269563583,
+    "df": {
+      "device": 2049,
+      "files": 6553600,
+      "free": 63778615296,
+      "free_files": 6074243,
+      "inode_used_pct": 7.31,
+      "path": "/srv/backups",
+      "total": 105087164416,
+      "used_pct": 39.31
+    },
+    "peak_bytes": 941216286,
+    "required_bytes": 11745743390,
+    "reserve_bytes": 10737418240,
+    "state_df": {
+      "device": 2049,
+      "files": 6553600,
+      "free": 63778615296,
+      "free_files": 6074243,
+      "inode_used_pct": 7.31,
+      "path": "/srv/newsblur",
+      "total": 105087164416,
+      "used_pct": 39.31
+    },
+    "state_peak_bytes": 67108864,
+    "warnings": []
+  },
+  "deploy_lock": {
+    "present": false,
+    "reason": "",
+    "state": "absent"
+  },
+  "df_after": {
+    "device": 2049,
+    "files": 6553600,
+    "free": 63761223680,
+    "free_files": 6074241,
+    "inode_used_pct": 7.31,
+    "path": "/srv/backups",
+    "total": 105087164416,
+    "used_pct
+/srv/backups/newsblur-20261224-025445.dump
+-rw------- 1 root root 17385979 Dec 24 10:54 /srv/backups/newsblur-20261224-025445.dump
+-rw------- 1 root root 17525714 Dec 24 04:34 /srv/backups/newsblur-20261223-203449.dump
+-rw------- 1 root root 17186846 Dec 23 04:31 /srv/backups/newsblur-20261223-043126.dump
+-rw------- 1 root root 17024902 Dec 22 04:33 /srv/backups/newsblur-20261222-043349.dump
+schema newsblur.nightly_backup.v1
+status success
+started_at 2026-12-24T02:54:45Z
+dump {'path': '/srv/backups/newsblur-20261224-025445.dump', 'sha256': '153fb7e0aa77d9e61381f5fdcc77ff60a5a26b7f1614603c3359fe9313c9db5f', 'size': 17385979}
+keys ['backup_dir', 'capacity', 'deploy_lock', 'df_after', 'df_before', 'dump', 'duration_seconds', 'ended_at', 'invocation_id', 'pg_restore', 'pointer_after', 'pointer_before', 'reason', 'retention', 'runtime_commit', 'schema', 'script_sha256', 'started_at', 'state_dir', 'status']
+-rw------- 1 root root 17385979 Dec 24 10:54 /srv/backups/newsblur-20261224-025445.dump
+-rw-r--r-- 1 root root      503 Dec 24 10:54 /srv/backups/newsblur-20261224-025445.dump.meta.json
+
+Fri 2026-12-25 04:34:55 CST

@@ -1,0 +1,9 @@
+R53 production observation
+deployed_at=2026-12-24T02:30:15Z
+observed_at=2026-12-24T02:53:54Z
+elapsed_minutes=23
+deploy_state=phase=succeeded current=37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150
+container=b420c1115737edf95f59e5d4c234184ff92c3d4039c178614b4d53fd21a18dfc
+health=live:200 ready:200 worker:200 ai:200
+logs_since_deploy=0 HTTP 500; 0 Traceback; 0 error/exception/timeout matches
+page_errors=[]; production UI captures 1440/390; 200% zoom-equivalent no overflow

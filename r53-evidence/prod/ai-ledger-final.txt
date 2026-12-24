@@ -1,0 +1,19 @@
+56 objects imported automatically (use -v 2 for details).
+
+count 604
+612 2026-12-24 02:45:29.346928 manual digest auto/deepseek-v4.1-flash ok 5851 806
+611 2026-12-24 02:43:05.361726 manual digest auto/deepseek-v4.1-flash ok 7520 805
+610 2026-12-24 02:41:53.028241 manual digest auto/deepseek-v4.1-flash ok 4927 804
+609 2026-12-24 02:41:48.650110 manual digest auto/deepseek-v4.1-flash ok 7469 804
+608 2026-12-24 02:41:45.403733 manual digest auto/deepseek-v4.1-flash ok 5340 804
+607 2026-12-24 02:40:07.705748 manual digest auto/deepseek-v4.1-flash ok 9844 803
+606 2026-12-24 02:39:54.981401 manual digest auto/deepseek-v4.1-flash ok 4506 803
+605 2026-12-24 02:39:54.556980 manual digest auto/deepseek-v4.1-flash ok 7779 803
+604 2026-12-24 02:39:52.595817 manual digest auto/deepseek-v4.1-flash ok 9102 803
+603 2026-12-24 02:39:45.073386 manual digest auto/deepseek-v4.1-flash ok 8229 803
+602 2026-12-24 02:39:38.848981 manual digest auto/deepseek-v4.1-flash ok 9091 803
+601 2026-12-24 02:39:35.194018 manual digest auto/deepseek-v4.1-flash ok 7940 803
+600 2026-12-24 02:38:57.121263 manual digest auto/deepseek-v4.1-flash ok 6338 802
+599 2026-12-24 02:38:50.721097 manual digest auto/deepseek-v4.1-flash ok 4798 802
+598 2026-12-24 02:38:42.984574 manual digest auto/deepseek-v4.1-flash ok 8998 802
+597 2026-12-24 02:38:42.687223 manual digest auto/deepseek-v4.1-flash ok 6998 802

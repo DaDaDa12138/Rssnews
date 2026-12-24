@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.53.0 — 真实 AI 阅读闭环、DS2.26 体验与存储安全收口（2026-12-24，已发布）
+
+### 主要变更
+
+- 真实 AI：生产摘要 attempt 591（4,571 tokens，169 字）、全文翻译 attempt 593（4,907 tokens，415 字，job 52 story `1:d5a217`）、多源简报 job 806 / attempt 612（5,851 tokens，3 篇、2 来源、5 引用，已完成）；账本 604 attempts / 4,863,147 tokens；摘要/翻译缓存重开 ledger 保持 585，零 provider 调用。修复翻译 selected-story 绑定，优先读取 `.NB-feed-story.NB-selected .NB-ai-summary[data-story-hash]`。
+- 存储 P0：`newsblur-backup.py` 先取存储锁、deploy lock fail-closed、唯一 partial（O_EXCL/O_NOFOLLOW）、`pg_restore --list`、fsync/hard-link 无覆盖提交、sidecar 归属、7 天/7 代有界保留；`storage-maintenance.py` 锚定名称、unknown 单列、保护所有 pointer/parent full、apply 前 identity、Docker rm 结果真相；`capacity-gate.sh` 按真实 mount/device 聚合阶段峰值。
+- 生产发布：源码 `37451a6c30ac5dcb38fccd7b04da23e678303be5`；CI `51489596202` 7/7；镜像 `rssnews/web:37451a6...-ci-150`（image id `sha256:0fc82e8f...`），2026-12-24T02:30:15Z 启动，healthy，restarts 0；15 分钟观察完成于 02:59:39Z（23 分钟）；static manifest `728a9470...`；tag `v0.53.0` / GitHub Release 2026-12-24T02:58:23Z。
+- 发布过程偏差：R53 切换生产两次（`b5f8ba1` 02:09Z、`37451a6` 02:30Z）。第一次 AI 探针发现翻译选中错误故事，修复后重新构建/部署；只有 `37451a6` 打 tag/release。`P0-RELEASE-IDENTITY` 记为 PARTIAL。
+- 备份与存储：发布前 `full-20261224-022805` verified PASS（PG 61、Redis 4471/durable 50/RS 145/TTL 4420、media 6651），上一份 `full-20261224-020703` 保留；最终 9 full = 3 verified + 3 legacy + 3 failed，2 镜像，8 PG dump，6 config；apply 删除 2 旧 full、4 config、2 旧镜像；磁盘 36%。
+- Timer：安装 `newsblur-backup.sh`（sha `829296bd...`）与 `newsblur-backup.py`（sha `46b915bc...`），timer active，下一次 `2026-12-25 04:34:55 CST`；R53 首次自然运行尚未观察；一次手动调用成功。
+- 产品：健康行层级/深色 token/sticky 详情动作；全文 5/5 settled 且 unresolved=0 显示「已完成 5/5」；网格 identity/data-content-mode、专注面板 780→1320、390 全屏；生产 UI 索引 21 项（17 生产 + 2 本地 + 2 R52 基线）。
+- 测试：Deploy 105、存储 26、nightly 5、R49 9 / R50 5 / R51 4 / R52 4 / R53 5 浏览器检查通过；最终 CI 7/7。
+- 验收：`R53_PRODUCT_ACCEPTANCE.json` 20 项 = 13 PASS_REAL / 6 PARTIAL / 1 NOT_ALLOWED；`R53_FINDINGS.json` 598 条；R53 自然 nightly、同 runtime 24h Rust、生产问题行健康详情、自然 retryable 全文、真实浏览器 200% zoom 仍 PARTIAL，Rust 扩源 NOT_ALLOWED。
+
 ## v0.52.0 — 存储安全闭环、阶段容量门禁与恢复可读性（2026-12-23，已发布）
 
 ### 主要变更

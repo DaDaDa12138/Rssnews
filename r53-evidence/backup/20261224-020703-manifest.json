@@ -1,0 +1,19 @@
+{
+  "manifest_version": 4,
+  "created_at": "2026-12-24T02:07:42Z",
+  "source": {"database": "newsblur", "runtime_commit": "950a15009f807c60f8105cb1af1715e70a24c2a7", "script": "deploy/ops/backup-all.sh"},
+  "postgres": {"database": "newsblur", "tables": 61, "counts": {"auth_user": 3,"feeds": 45,"stories": 5489,"reader_usersubscription": 40,"starred_stories": 10,"story_tags": 0,"classifier_author": 0,"reader_feedrule": 0,"reader_storysummary": 61,"django_migrations": 82,"reader_aiproviderattempt": 582}},
+  "redis": {"keys_total": 4474, "rs_keys": 145, "keys_with_ttl": 4424, "durable_keys": 50, "durable_digest": "c857239f54abc665669f85177eebbe4b0b36a7649310c5dfc7e8a44f8dea6483", "rs_digest": "e8101bbc2629a7ffac01b6bd52b68b801511c63ebde9b6f8772180a29c7c1d8c", "rs_card_digest": "99f93050ab917727014c3bf457b3f37f6496b2885b47ec683dcd33b0e7f9334c", "rs_members_digest": "7fd2733a8ddb51015f4f6dfa568a4df4afc1018e30eeb8a5fa53d63aef752d37", "rs_non_set": 0, "ttl_digest": "fa269e6b71e7fcfa93c58c3220b53597debf5c1659b1981c37bbbacda95b0001", "ttl_file": "redis-ttl.json", "snapshot": "redis.rdb", "databases": "redis-dbs.txt", "dbs": [{"db": 0, "durable_keys": 0, "keys": 85, "keys_with_ttl": 85, "rs_keys": 0, "rs_non_set": 0}, {"db": 1, "durable_keys": 1, "keys": 574, "keys_with_ttl": 573, "rs_keys": 145, "rs_non_set": 0}, {"db": 2, "durable_keys": 0, "keys": 144, "keys_with_ttl": 144, "rs_keys": 0, "rs_non_set": 0}, {"db": 3, "durable_keys": 0, "keys": 231, "keys_with_ttl": 231, "rs_keys": 0, "rs_non_set": 0}, {"db": 4, "durable_keys": 7, "keys": 7, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 5, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 6, "durable_keys": 42, "keys": 3433, "keys_with_ttl": 3391, "rs_keys": 0, "rs_non_set": 0}, {"db": 7, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 8, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 9, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 10, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 11, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 12, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 13, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 14, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}, {"db": 15, "durable_keys": 0, "keys": 0, "keys_with_ttl": 0, "rs_keys": 0, "rs_non_set": 0}]},
+  "media": {"path": "/srv/newsblur/media", "entries": 6651, "files": 6604, "symlinks": 2, "bytes": 11947250, "members": "media-members.json"},
+  "content": {
+    "starred_digest": "f739f094f6f4f6ae0fa30eda4d58cf59",
+    "subscription_digest": "e1771e1758b338565b044e173f4df66d",
+    "story_digest": "b3d8e2bb7374a4dc5a6c3f2d04ec2917",
+    "stories_core_digest": "2bbb32ec28fff164e6bc2608b00c3a0b",
+    "starred_core_digest": "6cde5948bfc5baf1f45d5f1212dec4db",
+    "subscription_state_digest": "2bad28f2b129055d8b5aaaa8e3e64498",
+    "folders_digest": "dd7470307359e2e72e7659b786c4580a",
+    "user_digest": "4140247777d1934ef06a6753f07b6af3",
+    "ai_attempt_digest": "18077573c93a4ae357c8601aaa55a183"
+  }
+}

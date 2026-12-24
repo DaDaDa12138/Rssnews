@@ -1,0 +1,5 @@
+56 objects imported automatically (use -v 2 for details).
+
+585
+[(593, datetime.datetime(2026, 12, 24, 2, 31, 27, 772782), 'manual', 'translate', 'auto/deepseek-v4.1-flash', 'ok', 4907, 'provider', 'translation:52'), (592, datetime.datetime(2026, 12, 24, 2, 11, 6, 103090), 'manual', 'translate', 'auto/deepseek-v4.1-flash', 'ok', 5899, 'provider', 'translation:51'), (591, datetime.datetime(2026, 12, 24, 2, 10, 57, 197045), 'manual', 'brief', 'auto/deepseek-v4.1-flash', 'ok', 4571, 'provider', ''), (590, datetime.datetime(2026, 12, 24, 1, 28, 44, 220884), 'manual', 'brief', 'auto/deepseek-v4.1-flash', 'ok', 4597, 'provider', ''), (589, datetime.datetime(2026, 12, 24, 1, 24, 43, 364274), 'manual', 'translate', 'auto/deepseek-v4.1-flash', 'ok', 4398, 'provider', 'translation:50')]
+[(52, '1:d5a217', 'done', 79, datetime.datetime(2026, 12, 24, 2, 31, 23, 976633)), (51, '1:639b48', 'done', 79, datetime.datetime(2026, 12, 24, 2, 10, 57, 580839)), (50, '1:a22e85', 'done', 79, datetime.datetime(2026, 12, 24, 1, 24, 41, 194986))]

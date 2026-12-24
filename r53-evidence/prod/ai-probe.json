@@ -1,0 +1,25 @@
+{
+  "user": "r53probe",
+  "story": "1:d5a217",
+  "marked": {
+    "hash": "1:d5a217",
+    "status": 200
+  },
+  "identity": {
+    "selectedHash": "1:d5a217",
+    "panelHash": "1:d5a217",
+    "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws"
+  },
+  "summary": {
+    "hash": "1:d5a217",
+    "text": "纽约大都会运输署正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而日本的铁路公司则从2024年起投用带链锯的远程操控机器人。用直升机在空中锯树已有40多年历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。",
+    "html": "<div class=\"NB-ai-summary-p\"><mark class=\"NB-ai-entity\">纽约大都会运输署</mark>正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而<mark class=\"NB-ai-entity\">日本</mark>的铁路公司则从<mark class=\"NB-ai-entity NB-ai-entity-num\">2024年</mark>起投用带链锯的远程操控机器人。用直升机在空中锯树已有<mark class=\"NB-ai-entity NB-ai-entity-num\">40多年</mark>历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。</div>"
+  },
+  "translation": {
+    "text": "不寻常的帮手：直升机树木修剪机与持电锯的铁路机器人\n译文\n双语\n\n两种截然不同的铁路沿线树木修剪技术最近在网上获得了一些关注——纽约大都会运输署（Metropolitan Transit Authority）正试行用装有圆锯片的直升机修剪树木，而日本铁路公司则部署了最新款手持电锯的远程控制机器人。\n\n其中一种已经证明是商业上可行的选择。40 多年来，直升机一直在使用悬挂式空中锯片阵列修剪树木，电力和铁路公司常在输电线与铁轨附近部署此类空中树木修剪服务。与此同时，日本的系列铁路维护机器人直到 2024 年才开始修剪悬垂的树木。\naerial saw blades\n\n不过，鉴于直升机与机器人修剪树木方法各自的优势，它们最终可能形成互补，而在所有场景中，其中一种未必总是最佳方案。两者仍依赖人工操作员，并需要额外的人类地面人员来处理清理掉落的树枝等任务。\n\n阅读全文\nRead full article\n\n评论\nComments",
+    "chars": 415,
+    "modes": 2,
+    "html": "<div class=\"NB-ai-translation-head\"><h2 class=\"NB-ai-translation-title\">不寻常的帮手：直升机树木修剪机与持电锯的铁路机器人</h2><div class=\"NB-ai-translation-meta\"><div class=\"NB-ai-translation-modes\" role=\"group\"><button type=\"button\" class=\"NB-ai-translation-mode NB-active\" data-mode=\"translated\" aria-pressed=\"true\">译文</button><button type=\"button\" class=\"NB-ai-translation-mode\" data-mode=\"bilingual\" aria-pressed=\"false\">双语</button></div></div></div><div class=\"NB-ai-translation-body\"><p>两种截然不同的铁路沿线树木修剪技术最近在网上获得了一些关注——纽约大都会运输署（Metropolitan Transit Authority）正试行用装有圆锯片的直升机修剪树木，而日本铁路公司则部署了最新款手持电锯的远程控制机器人。</p><p>其中一种已经证明是商业上可行的选择。40 多年来，直升机一直在使用悬挂式空中锯片阵列修剪树木，电力和铁路公司常在输电线与铁轨附近部署此类空中树木修剪服务。与此同时，日本的系列铁路维护机器人直到 2024 年才开始修剪悬垂的树木。<div class=\"NB-ai-translation-links\"><a rel=\"noopener noreferrer\" target=\"_blank\" href=\"https://en.wikipedia.org/wiki/Aerial_saw\">aerial saw blades</a></div></p><p>不过，鉴于直升机与机器人修剪树木方法各自的优势，它们最终可能形成互补，而在所有场景中，其中一种未必总是最佳方案。两者仍依赖人工操作员，并需要额外的人类地面人员来处理清理掉落的树枝等任务。</p><p>阅读全文<div class=\"NB-ai-translation-links\"><a rel=\"noopener noreferrer\" target=\"_blank\" href=\"https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/\">Read full article</a></div></p><p>评论<div class=\"NB-ai-translation-links\"><a rel=\"noopener noreferrer\" target=\"_blank\" href=\"https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/#comments\">Comments</a></div></p></div>"
+  },
+  "errors": []
+}

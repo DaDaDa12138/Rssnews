@@ -1,0 +1,55 @@
+== time ==
+2026-12-24T01:46:51Z
+== deploy-state ==
+phase=succeeded
+current_tag=950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147
+previous_tag=61d5968-20261223-1450
+candidate_tag=950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147
+stamp=20261223-225417
+updated_at=2026-12-23T14:56:55Z
+phase_at=1798037815
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-1873683-20261223-225417
+detail=backup=/srv/backups/full-20261223-225417
+== container ==
+id=e6bf650c9b820981e18b3075dd6432abba4d36684cbc6dd34e78caff0bbf2438 image=sha256:618002178cb4d566515f7e904005c2941cd879c7bcfe2759bb4099147a45abea started=2026-12-23T14:56:21.489085566Z status=running health=healthy restarts=0
+== health ==
+live 200
+ready 200
+worker 200
+ai 200
+== static manifest ==
+91b63f6abcfc5e58153ab2c0fa3dd20a246b1fc3f066bab532be1b4a3fdd3cc5  -
+== disk ==
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/sda1        102624184 34530332  62834692      36% /
+/dev/sda1        102624184 34530332  62834692      36% /
+/dev/sda1        102624184 34530332  62834692      36% /
+== timer ==
+active
+Fri 2026-12-25 04:34:00 CST 18h Thu 2026-12-24 04:34:49 CST 5h 12min ago newsblur-backup.timer newsblur-backup.service
+== backup pointers ==
+.last-backup=.last-full-backup=.previous-full-backup=== full dirs ==
+/srv/backups/full-20261221-154504
+/srv/backups/full-20261221-174957
+/srv/backups/full-20261221-175909
+/srv/backups/full-20261223-090856
+/srv/backups/full-20261223-121310
+/srv/backups/full-20261223-141431
+/srv/backups/full-20261223-144919
+/srv/backups/full-20261223-145424
+/srv/backups/full-20261223-225417
+== natural nightly journal ==
+2026-12-24T04:34:49+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: Starting newsblur-backup.service - RSSnews nightly Postgres backup...
+2026-12-24T04:34:51+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local newsblur-backup.sh[2067613]: wrote /srv/backups/newsblur-20261223-203449.dump (17M)
+2026-12-24T04:34:51+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local newsblur-backup.sh[2067702]: kept 7 dump(s), deleted 1 old dump(s), newest newsblur-20261223-203449.dump
+2026-12-24T04:34:51+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: newsblur-backup.service: Deactivated successfully.
+2026-12-24T04:34:51+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: Finished newsblur-backup.service - RSSnews nightly Postgres backup.
+.last-backup=
+.last-full-backup=
+.previous-full-backup=
+/srv/newsblur/.last-backup=/srv/backups/newsblur-20261223-203449.dump
+
+/srv/newsblur/.last-full-backup=/srv/backups/full-20261223-225417
+
+/srv/newsblur/.previous-full-backup=/srv/backups/full-20261223-144919
+

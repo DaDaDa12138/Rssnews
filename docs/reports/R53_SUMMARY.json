@@ -1,0 +1,247 @@
+{
+  "schema": "newsblur.r53.summary.v1",
+  "round": "R53",
+  "version": "0.53.0",
+  "evaluated_at_utc": "2026-12-24T03:00:00Z",
+  "overall_status": "PASS_REAL",
+  "overall_reason": "R53 v0.53.0 final release 37451a6 passed CI, immutable candidate, verified v4 backup, mount-aware capacity and release gates. Real AI summary/translation/digest, zero-call cache reopen, DS2.26 UX, storage ownership/lock/capacity and 23-minute observation are verified. Process deviation: two R53 production switches (b5f8ba1, then 37451a6) after the first AI probe exposed a translation identity bug; only 37451a6 was tagged/released. Natural R53 nightly, same-runtime 24h Rust cohort, production problem-row health detail, natural retryable fulltext and real browser 200% zoom remain PARTIAL; Rust expansion NOT_ALLOWED.",
+  "source": {
+    "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+    "version": "0.53.0",
+    "docs_commit": null,
+    "main_commit": null,
+    "tag": "v0.53.0",
+    "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.53.0",
+    "ci_run": "51489596202",
+    "ci_result": "success 7/7",
+    "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+    "docker_inspect_id": "sha256:f9140c755dab4177475773db7ff616aa64efec10f6f7c2d7ad1692e92802c256",
+    "archive_sha256": "58ac0d06a0daa4423452b346d0d39227e69434ba24e5ce40848f21009e8f8dc3",
+    "staticfiles_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+    "image_workflow_run": "51490311737",
+    "artifact_id": 17728169654,
+    "image_size_bytes": 156324461,
+    "loaded_image_size_bytes": 457958686,
+    "release_published_at_utc": "2026-12-24T02:58:23Z",
+    "deploy_stamp": "20261224-022805",
+    "deploy_started_at_utc": "2026-12-24T02:30:15.141568984Z"
+  },
+  "production": {
+    "runtime_commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+    "version": "0.53.0",
+    "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+    "container_id": "b420c1115737edf95f59e5d4c234184ff92c3d4039c178614b4d53fd21a18dfc",
+    "deploy_state": "succeeded",
+    "started_at_utc": "2026-12-24T02:30:15.141568984Z",
+    "deploy_updated_at_utc": "2026-12-24T02:30:45Z",
+    "tag": "v0.53.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.53.0",
+    "previous_image": "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+    "previous_version": "0.52.0",
+    "latest_verified_v4_backup": "/srv/backups/full-20261224-022805",
+    "previous_full_backup": "/srv/backups/full-20261224-020703",
+    "backup_verified": "PASS (PG 61 tables; Redis 4471 keys/durable 50/rs 145/ttl 4420; media 6651 entries)",
+    "production_changed": true,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "restarts": 0,
+      "ai_queue": 0
+    },
+    "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+    "static_manifest_verified": true,
+    "observation_15m_completed_at_utc": "2026-12-24T02:59:39Z",
+    "observation_minutes": 23,
+    "disk_used_pct": 36,
+    "free_kib": 63176636,
+    "images": 2,
+    "final_audit": "r53-evidence/prod/final-audit.txt",
+    "static_manifest_paths": null,
+    "logs": "0 HTTP 500, 0 Traceback since deploy",
+    "users": 2,
+    "subscriptions": 38,
+    "feeds": 45,
+    "probe_cleanup": "r53probe deleted: 7 subscriptions, 1 folder, 3 translation jobs, 5 digests, 1 profile; users nick/popular remain"
+  },
+  "ci": {
+    "run": "51489596202",
+    "result": "success 7/7",
+    "previous_runs": [
+      "51483907325 (4422aee)",
+      "51486603960 (b5f8ba1)"
+    ],
+    "image_workflow": "51490311737"
+  },
+  "storage": {
+    "final_report": "r53-evidence/ops/storage-final-report.json",
+    "apply": "r53-evidence/ops/storage-apply-after-deploy.json",
+    "full_total": 9,
+    "full_verified": 3,
+    "full_legacy": 3,
+    "full_failed": 3,
+    "images": 2,
+    "pg_dumps": 8,
+    "config_backups": 6,
+    "unknown_backups": {
+      "full": [],
+      "pg": []
+    },
+    "over_budget_status": "OK",
+    "deleted": [
+      "/srv/backups/full-20261223-144919",
+      "/srv/backups/full-20261223-121310",
+      "4 config backups",
+      "image 61d5968-20261223-1450",
+      "image 950a150...-ci-147"
+    ],
+    "disk_used_pct": 36,
+    "free_bytes": 63756779520
+  },
+  "backup_v4": {
+    "deploy_backup": "full-20261224-022805",
+    "verified_at_utc": "2026-12-24T02:29:29Z",
+    "pg_tables": 61,
+    "redis_keys": 4471,
+    "redis_rs_keys": 145,
+    "media_entries": 6651,
+    "previous_backup": "full-20261224-020703",
+    "previous_verified": true,
+    "marker_schema": "newsblur.backup_verified.v1",
+    "evidence": [
+      "r53-evidence/backup/20261224-022805-verified",
+      "r53-evidence/backup/20261224-020703-verified"
+    ]
+  },
+  "capacity": {
+    "mode": "full",
+    "required_bytes": 13681260064,
+    "free_bytes_at_deploy": 63817764864,
+    "candidate_bytes": 457958686,
+    "projected_use_pct": 36.95,
+    "negative_1tib": "exit 1",
+    "evidence": "r53-evidence/ops/capacity-gate-deploy-37451a6.txt"
+  },
+  "rust": {
+    "runtime_started_at_utc": "2026-12-24T02:30:15.141568984Z",
+    "same_runtime_24h_due_utc": "2026-12-25T02:30:15Z",
+    "baseline": "protected single-source mode preserved; no expansion",
+    "natural_cohort": "not due; PARTIAL",
+    "expand": "NOT_ALLOWED",
+    "note": "R52 natural cohort is historical and is not stitched to R53."
+  },
+  "ai_usage": {
+    "ledger_attempts": 604,
+    "ledger_tokens": 4863147,
+    "by_style": {
+      "brief": {
+        "attempts": 44,
+        "tokens": 235527
+      },
+      "translate": {
+        "attempts": 167,
+        "tokens": 959129
+      },
+      "digest": {
+        "attempts": 389,
+        "tokens": 3642037
+      }
+    },
+    "r53_successful_calls": {
+      "summary": {
+        "attempt": 591,
+        "tokens": 4571
+      },
+      "translation": {
+        "attempt": 593,
+        "tokens": 4907
+      },
+      "digest": {
+        "job": 806,
+        "attempt": 612,
+        "tokens": 5851,
+        "stories": 3,
+        "citations": 5
+      }
+    },
+    "cache_reopen": {
+      "summary_chars": 169,
+      "translation_chars": 415,
+      "ledger_before": 585,
+      "ledger_after": 585,
+      "zero_calls": true
+    },
+    "cost": "currency cost unknown; no provider price schedule configured; tokens are provider-reported",
+    "states": "partial digest states observed before final 已完成; summary/translation success; no keys/payloads in evidence"
+  },
+  "findings": {
+    "total": 598,
+    "historical": 585,
+    "new": 13,
+    "new_ids": [
+      "R53-A01",
+      "R53-A02",
+      "R53-A03",
+      "R53-A04",
+      "R53-A05",
+      "R53-A06",
+      "R53-A07",
+      "R53-A08",
+      "R53-A09",
+      "R53-A10",
+      "R53-A11",
+      "R53-A12",
+      "R53-A13"
+    ],
+    "new_status_counts": {
+      "VERIFIED_CLOSED": 6,
+      "PARTIAL": 6,
+      "NOT_ALLOWED": 1
+    }
+  },
+  "limitations": [
+    "R53 timer first natural run not yet observed (next 2026-12-25 04:34 CST); manual run only.",
+    "R53 same-runtime 24h Rust cohort not due until 2026-12-25T02:30:15Z; expansion NOT_ALLOWED.",
+    "Production health probe had 0 attention rows; problem-row detail/recovery click not captured.",
+    "Natural retryable fulltext retry/readback not observed.",
+    "Real browser 200% Ctrl+= zoom not verified; 720 CSS @2x and CDP page scale 2 are labeled separately.",
+    "390 stacked 9x3 table has no th labels/data-label.",
+    "R53 production switched twice (b5f8ba1 at 02:09Z, 37451a6 at 02:30Z) before the final release; final tag/release point only to 37451a6."
+  ],
+  "evidence": {
+    "ui_index": "r53-evidence/UI_INDEX.json",
+    "ui_zip": "docs/reports/R53_UI_EVIDENCE.zip",
+    "evidence_zip": "docs/reports/R53_EVIDENCE.zip",
+    "archive_manifest": "docs/reports/R53_ARCHIVE_MANIFEST.json",
+    "report": "docs/reports/R53_DEVELOPMENT_REPORT.md",
+    "handoff": "docs/reports/R53_SESSION_HANDOFF.md"
+  },
+  "release": {
+    "tag": "v0.53.0",
+    "published_at_utc": "2026-12-24T02:58:23Z",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.53.0",
+    "tag_target": "37451a6c30ac5dcb38fccd7b04da23e678303be5"
+  },
+  "timer": {
+    "installed": true,
+    "service": "newsblur-backup.service",
+    "timer": "newsblur-backup.timer",
+    "script": "/srv/newsblur/newsblur-backup.sh",
+    "script_sha256": "829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6",
+    "py_sha256": "46b915bc47a2decfcc0879997d78384f4b013912de45f3e0f65eac8e0ec363cf",
+    "next_natural_at_local": "2026-12-25 04:34:55 CST",
+    "manual_run_at_utc": "2026-12-24T02:54:45Z",
+    "manual_result": "success",
+    "manual_dump": "/srv/backups/newsblur-20261224-025445.dump",
+    "manual_bytes": 17385979,
+    "manual_sha256": "153fb7e0aa77d9e61381f5fdcc77ff60a5a26b7f1614603c3359fe9313c9db5f",
+    "natural_r53": "PARTIAL (not yet observed)"
+  },
+  "next_assessment_at_utc": {
+    "rust_24h": "2026-12-25T02:30:15Z",
+    "timer_natural": "2026-12-24T20:34:55Z"
+  }
+}

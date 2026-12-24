@@ -1,0 +1,381 @@
+{
+  "schema": "newsblur.r53.ui_index.v1",
+  "generated_at_utc": "2026-12-24T03:03:28Z",
+  "evidence_root": "r53-evidence",
+  "physical_zoom": "PARTIAL",
+  "notes": [
+    "Production screenshots captured against rssnews/web:37451a6...-ci-150, static manifest 728a9470...",
+    "Local screenshots captured against local test stack at 127.0.0.1:8091 after CSS refresh; local fixture has one health row.",
+    "R52 production screenshots are pre-R53 baseline only.",
+    "Zoom evidence uses CDP page scale 2; visualViewport width 720 CSS px and screenshot 1440 physical px.",
+    "390 stacked table has no data-label because source table lacks th; recorded as a limitation."
+  ],
+  "runtime": {
+    "production_r53": {
+      "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+      "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "version": "0.53.0",
+      "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+      "source": "production https://newsblur.uhi.site"
+    }
+  },
+  "count": 21,
+  "production_count": 17,
+  "local_count": 2,
+  "baseline_count": 2,
+  "items": [
+    {
+      "file": "r53-evidence/prod/health-1440-light.png",
+      "sha256": "e657ff8158cc5666dcf83f8a2e1c7af922765f86b580c95be9efdfd00c199a6d",
+      "width": 1440,
+      "height": 900,
+      "bytes": 209755,
+      "captured_at_utc": "2026-12-24T02:48:08Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/health-1440-dark.png",
+      "sha256": "93bd74e55bb8ceeb14ff8ace63e146ae187dc5a597488dbae805e2081fbeaeb4",
+      "width": 1440,
+      "height": 900,
+      "bytes": 240359,
+      "captured_at_utc": "2026-12-24T02:48:11Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "dark"
+    },
+    {
+      "file": "r53-evidence/prod/health-details-1440-light.png",
+      "sha256": "280cefb762a315e8aa06fb1e0fcd1c3d40fe69aa20b1a352598325563d13f5e4",
+      "width": 1440,
+      "height": 900,
+      "bytes": 236028,
+      "captured_at_utc": "2026-12-24T02:48:09Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/health-390-light.png",
+      "sha256": "8f696f0f4ee40abb030d204e76c391822e130d5ab5f38b2f200fe334bf7a2c24",
+      "width": 390,
+      "height": 844,
+      "bytes": 89871,
+      "captured_at_utc": "2026-12-24T02:48:14Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/fulltext-5of5-1440.png",
+      "sha256": "75197e363e0d9e557be596db041d0002bed967e7b0534248d2ede8593a65c1c0",
+      "width": 1440,
+      "height": 900,
+      "bytes": 169272,
+      "captured_at_utc": "2026-12-24T02:48:17Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/grid-1440-light.png",
+      "sha256": "42d5f1f922258311dcb9b9f4970cf2fbcdee4d5f0190ce0a0bd31d16dc8e0aff",
+      "width": 1440,
+      "height": 900,
+      "bytes": 265815,
+      "captured_at_utc": "2026-12-24T02:49:35Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/grid-fulltext-1440-light.png",
+      "sha256": "2fede2376fad04e4c53afe2597eea40d0f38dd968c38f735e86ac22d2902870d",
+      "width": 1440,
+      "height": 900,
+      "bytes": 318996,
+      "captured_at_utc": "2026-12-24T02:49:38Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/grid-focus-1440-light.png",
+      "sha256": "bea72526060cca23bc0920933f73a2718f4ffeb1ecdd16ba4d9ed1c51f90e7ee",
+      "width": 1440,
+      "height": 900,
+      "bytes": 91534,
+      "captured_at_utc": "2026-12-24T02:49:39Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/grid-focus-390-light.png",
+      "sha256": "5da588977ee6789e40b5d1fe598bcf9d3e1a5d8cf880f6b0c3d6a852c37a2e5c",
+      "width": 390,
+      "height": 844,
+      "bytes": 46724,
+      "captured_at_utc": "2026-12-24T02:49:39Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/zoom-200-grid-720css.png",
+      "sha256": "986f982047a36ef43490969bc15fa9673da6dba114e246e421cd5144bcf139c0",
+      "width": 1440,
+      "height": 900,
+      "bytes": 138907,
+      "captured_at_utc": "2026-12-24T02:52:01Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/zoom-page-scale-2-clean.png",
+      "sha256": "90d99540d21d2370a1e9a2691fdc54ca0a88d83326f9bb9a5406ab87dee763f9",
+      "width": 1440,
+      "height": 900,
+      "bytes": 56954,
+      "captured_at_utc": "2026-12-24T02:51:28Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/longlink-1440-light.png",
+      "sha256": "2f3228d972ffcdf7d9fe7d2101d94d0d1a730179a3f88c19aa615d3fa2a2185f",
+      "width": 1440,
+      "height": 900,
+      "bytes": 327546,
+      "captured_at_utc": "2026-12-24T02:52:46Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/ai-summary-1440.png",
+      "sha256": "1bfac42067e6beff6d115ec7c787ca200dc16ae1fb420d36311efe2c10c5853e",
+      "width": 1440,
+      "height": 900,
+      "bytes": 350278,
+      "captured_at_utc": "2026-12-24T02:31:23Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/ai-translation-1440.png",
+      "sha256": "2ae0e33e0f8537b5bd599e3c49da0981be7a3d27f98492a4a0ca9aa26b36468c",
+      "width": 1440,
+      "height": 900,
+      "bytes": 352105,
+      "captured_at_utc": "2026-12-24T02:31:28Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/ai-summary-reopen-1440.png",
+      "sha256": "135545844488c57a6d4cf42c41f08b69f28c5c7f70883eb5864504735062af80",
+      "width": 1440,
+      "height": 900,
+      "bytes": 351563,
+      "captured_at_utc": "2026-12-24T02:32:08Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/ai-translation-reopen-1440.png",
+      "sha256": "ada7f576ca456c54f1ca47ff86e2faef286be162d7b112b0f82a2bbce1e70a68",
+      "width": 1440,
+      "height": 900,
+      "bytes": 341319,
+      "captured_at_utc": "2026-12-24T02:32:19Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/prod/ai-digest-1440.png",
+      "sha256": "5262caad2a8ff0eb2b408704ee6ce465726769d17521642d8c7ee3b1d9a64f41",
+      "width": 1440,
+      "height": 900,
+      "bytes": 184798,
+      "captured_at_utc": "2026-12-24T02:45:29Z",
+      "environment": "production-r53",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+        "version": "0.53.0",
+        "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+        "source": "production https://newsblur.uhi.site"
+      },
+      "theme": "light"
+    },
+    {
+      "file": "r53-evidence/local/health-1440-light.png",
+      "sha256": "9f4764dde04bfe6b7d1c2c0e7f832e359ab7f7bc845fb08d918f4d70c5244f86",
+      "width": 1440,
+      "height": 900,
+      "bytes": 99996,
+      "captured_at_utc": "2026-12-24T03:00:53Z",
+      "environment": "local-candidate",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "version": "0.53.0",
+        "source": "local test stack at 127.0.0.1:8091"
+      },
+      "theme": "light",
+      "note": "local test stack has one health row fixture; CSS/token contrast and dark theme behavior are covered by tests/browser/r53_behavior.mjs"
+    },
+    {
+      "file": "r53-evidence/local/health-1440-dark.png",
+      "sha256": "a4c53e9422d250931d93836e293278a28bf011937c68071102cb33e0c8fc0e44",
+      "width": 1440,
+      "height": 900,
+      "bytes": 101373,
+      "captured_at_utc": "2026-12-24T03:00:54Z",
+      "environment": "local-candidate",
+      "runtime": {
+        "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+        "version": "0.53.0",
+        "source": "local test stack at 127.0.0.1:8091"
+      },
+      "theme": "dark",
+      "note": "local test stack has one health row fixture; CSS/token contrast and dark theme behavior are covered by tests/browser/r53_behavior.mjs"
+    },
+    {
+      "file": "r53-evidence/baseline/r52-health-1440-dark.png",
+      "sha256": "e9f2c8815f7b78e306c60c952b305944cf7135ef7f1e9abd9ddd5d5ecae7fc8c",
+      "width": 1440,
+      "height": 900,
+      "bytes": 229032,
+      "captured_at_utc": "2026-12-24T03:01:09Z",
+      "environment": "baseline-r52",
+      "runtime": {
+        "commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+        "version": "0.52.0",
+        "image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147"
+      },
+      "theme": "dark",
+      "note": "pre-R53 production baseline, not R53 evidence"
+    },
+    {
+      "file": "r53-evidence/baseline/r52-grid-table-focus-1440-light.png",
+      "sha256": "4407a7a0e33c748d96595df958cf5000430da8328bba7029fdb308a75ec5d92d",
+      "width": 1440,
+      "height": 900,
+      "bytes": 93694,
+      "captured_at_utc": "2026-12-24T03:01:09Z",
+      "environment": "baseline-r52",
+      "runtime": {
+        "commit": "950a15009f807c60f8105cb1af1715e70a24c2a7",
+        "version": "0.52.0",
+        "image": "rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147"
+      },
+      "theme": "light",
+      "note": "pre-R53 production baseline, not R53 evidence"
+    }
+  ]
+}

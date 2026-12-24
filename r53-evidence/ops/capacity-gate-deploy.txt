@@ -1,0 +1,66 @@
+[1;34m[release][0m deploying rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149 on rssnews
+[remote] deploying rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149
+[remote] current: 950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147  candidate: b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149  previous: 61d5968-20261223-1450
+[capacity] / use=36% projected_use=36.53% inode=7% free=64262017024 required=13681530769 need=2944112529 OK (backup=2174844887, postgres data=297532156, docker=459792562, tmp=11942924)
+[capacity] PASS: estimate=27361239 extra=2147483648 candidate=457958234 archive=0 pg_restore=297532156 media_restore=11942924 redis_scratch=1834328 reserve=10737418240 mounts=1
+[backup] postgres -> /srv/backups/full-20261224-020703.partial.2242745/postgres.dump
+[backup] redis -> /srv/backups/full-20261224-020703.partial.2242745/redis.rdb
+sending REPLCONF capa eof
+sending REPLCONF rdb-only 1
+SYNC sent to master, writing bytes of bulk transfer until EOF marker to '/tmp/rssnews-backup.rdb'
+Transfer finished with success after 1753461 bytes
+[backup] media -> /srv/backups/full-20261224-020703.partial.2242745/media.tar.gz
+[backup] postgres tables=61 redis keys_total=4474 rs_keys=145 media entries=6651 files=6604 symlinks=2 bytes=11947250
+[backup] PASS: /srv/backups/full-20261224-020703.partial.2242745
+[verify] archive checksums OK
+[verify] media members OK files=6604 symlinks=2 bytes=11947250
+[verify] dump: /srv/backups/full-20261224-020703.partial.2242745/postgres.dump (17M)
+[verify] auth_user                    restore=3        manifest=3        OK
+[verify] feeds                        restore=45       manifest=45       OK
+[verify] stories                      restore=5489     manifest=5489     OK
+[verify] reader_usersubscription      restore=40       manifest=40       OK
+[verify] starred_stories              restore=10       manifest=10       OK
+[verify] story_tags                   restore=0        manifest=0        OK
+[verify] classifier_author            restore=0        manifest=0        OK
+[verify] reader_feedrule              restore=0        manifest=0        OK
+[verify] reader_storysummary          restore=61       manifest=61       OK
+[verify] django_migrations            restore=82       manifest=82       OK
+[verify] reader_aiproviderattempt     restore=582      manifest=582      OK
+[verify] starred digest               digest OK
+[verify] subscription digest          digest OK
+[verify] story digest                 digest OK
+[verify] stories content digest       digest OK
+[verify] starred content digest       digest OK
+[verify] read state digest            digest OK
+[verify] folders digest               digest OK
+[verify] users digest                 digest OK
+[verify] AI attempts digest           digest OK
+[verify] gate postgres=PASS (restore/manifest)
+[verify] redis per-db keys and RS:* counts OK
+[verify] redis snapshot metrics OK: durable=50 exact, rs=145 exact members=7fd2733a8ddb, ttl=4424 (expired=0 legal)
+[verify] redis restored keys_total=4474 rs_keys=145
+[verify] redis sample RS:74:11 type=set scard=4 OK
+[verify] redis PASS
+[verify] media archive entries=6651 files=6604 symlinks=2 bytes=11947250
+[safe-extract] OK 6651 members
+[verify] gates: postgres=PASS (restore/manifest) redis=PASS media=PASS
+verified marker written: /srv/backups/full-20261224-020703.partial.2242745/.verified
+[verify] PASS: /srv/backups/full-20261224-020703.partial.2242745/postgres.dump restored cleanly into newsblur_restore_check_20261224100742_2248241
+[verify-marker] OK: marker binds manifest, SHA256SUMS and 8 files
+[remote] verified full backup: /srv/backups/full-20261224-020703 (27M)
+[remote] RSSNEWS_IMAGE=rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149 (Host header: newsblur.uhi.site)
+Operations to perform:
+  Apply all migrations: admin, analyzer, auth, contenttypes, feed_import, profile, reader, rss_feeds, sessions, sites
+Running migrations:
+  No migrations to apply.
+ Container newsblur_db_redis  Running
+ Container newsblur_db_postgres  Running
+ Container newsblur_web  Recreate
+ Container newsblur_web  Recreated
+ Container newsblur_web  Starting
+ Container newsblur_web  Started
+[remote] container liveness: healthy
+[remote] readiness -> 200
+[remote] worker heartbeat -> 200
+[remote] deployed b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149 (previous: 950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147)
+[1;34m[release][0m deployed rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149

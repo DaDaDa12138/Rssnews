@@ -1,0 +1,238 @@
+{
+  "schema": "newsblur.r53.product_acceptance.v1",
+  "round": "R53",
+  "version": "0.53.0",
+  "evaluated_at_utc": "2026-12-24T03:00:00Z",
+  "runtime_commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+  "source_commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+  "baseline_version": "0.52.0",
+  "overall_status": "PASS_REAL",
+  "overall_reason": "R53 v0.53.0 final release 37451a6 passed CI, one immutable candidate, verified v4 backup, mount-aware capacity and release gates; real AI summary/translation/digest with provider ledger and zero-call cache reopen, DS2.26 health/fulltext/grid captures, storage safety, bounded cleanup and 23-minute observation are verified. Process deviation: R53 had two production switches (b5f8ba1 at 02:09Z, 37451a6 at 02:30Z) because the first AI probe exposed a translation identity bug; only 37451a6 was tagged/released. Remaining PARTIAL: natural R53 nightly (next 2026-12-25 04:34 CST), same-runtime 24h Rust cohort, production problem-row health detail, natural retryable fulltext, real browser 200% zoom. Rust expansion NOT_ALLOWED.",
+  "status_legend": {
+    "PASS_REAL": "verified with real production evidence",
+    "PASS_CI": "verified by CI/preflight",
+    "PASS_LOCAL": "local/fixture only",
+    "PARTIAL": "partially verified or evidence gap remains",
+    "NOT_ALLOWED": "strict gate not satisfied; expansion blocked",
+    "NOT_VERIFIED": "not tested"
+  },
+  "gates": [
+    {
+      "id": "P0-STORAGE-OWNERSHIP",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "Storage maintenance v2 anchors full/PG names, reports unknown names, protects every pointer target and parent full, compares identity before apply and distinguishes Docker rm outcomes. Production apply 2026-12-24T02:57Z deleted only two old fulls, four config backups and two old images; final 9 full = 3 verified + 3 legacy + 3 failed, 2 images, no unknown, no failed deletes. 26 storage tests PASS.",
+      "evidence_path": "r53-evidence/ops/storage-apply-after-deploy.json",
+      "scope": "production"
+    },
+    {
+      "id": "P0-STORAGE-LOCK-TRUTH",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "R53 nightly uses the storage lock first, fails closed on a deploy lock, writes a unique partial with O_EXCL/O_NOFOLLOW, validates pg_restore TOC, fsyncs, hard-link no-clobber commits and fsyncs the directory; sidecar binds ownership. Storage maintenance reports active leases and Docker truth. Manual nightly service run succeeded; tests 5 nightly + 26 storage PASS.",
+      "evidence_path": "r53-evidence/prod/nightly-manual-run.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P0-BACKUP-SNAPSHOT",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "Pre-deploy full-20261224-022805 verified (PG 61 tables, Redis 4471 keys, media 6651) with .verified and SHA256SUMS; previous full-20261224-020703 retained; both manifests copied. Deploy used the verified full and preserved previous pointer.",
+      "evidence_path": "r53-evidence/backup/20261224-022805-verified",
+      "scope": "production"
+    },
+    {
+      "id": "P0-CAPACITY-PHASE",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "Mount-aware phase gate with real candidate image 457,958,686 bytes; push/deploy capacity receipts PASS (required 13,681,260,064 bytes, free 63,817,764,864 at deploy); 1TiB negative refuses; capacity tests cover projected peak, inode, overflow, unknown candidate and same/different mount. 9 capacity tests and 26 storage tests PASS.",
+      "evidence_path": "r53-evidence/ops/capacity-gate-deploy-37451a6.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P0-RELEASE-IDENTITY",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "Final identity verified: CI 51489596202 green 7/7 for 37451a6; image workflow 51490311737 produced immutable candidate 37451a6-ci-150; production image ID 0fc82e8f..., static manifest 728a9470..., previous b5f8ba1 retained, release v0.53.0. Process deviation: R53 production switched twice (b5f8ba1 at 2026-12-24T02:09:01Z, then 37451a6 at 02:30:15Z) after the first AI probe exposed a translation identity bug; only the final runtime was tagged/released.",
+      "evidence_path": "r53-evidence/prod/final-audit.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P0-CACHE-AUTH",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "Production summary and translation cache reopen returned 169/415 chars with ledger unchanged 585 (zero provider calls); selected-story identity fixed and tested; CI full Django suite covers CSRF/SSRF/owner isolation/failure cache protection. Probe user deleted; no production data side effects beyond intended AI cache.",
+      "evidence_path": "r53-evidence/prod/ai-translation-reopen.json",
+      "scope": "production"
+    },
+    {
+      "id": "P0-RUST-BASELINE",
+      "priority": "P0",
+      "status": "PASS_REAL",
+      "evidence": "R53 keeps the R52 protected single-source mode, fallback and DB mutation readback; no Rust expansion or config change. Rust adapter CI passed; R52 natural baseline remains historical, not stitched to R53.",
+      "evidence_path": "r53-evidence/prod/final-audit.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-TIMER-INSTALLED",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "R53 install-backup-timer installed newsblur-backup.sh (sha 829296bd...), newsblur-backup.py (sha 46b915bc...), unit ExecStart /srv/newsblur/newsblur-backup.sh, timer active next 2026-12-25 04:34:55 CST; manual service invocation success.",
+      "evidence_path": "r53-evidence/prod/nightly-manual-run.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-TIMER-NATURAL",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "R53 timer installed 2026-12-24 10:54 CST and one manual invocation succeeded; the first natural R53 invocation is 2026-12-25 04:34 CST and has not occurred. R52 natural PG-only run is historical.",
+      "evidence_path": "r53-evidence/prod/nightly-manual-run.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-RUST-NATURAL",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "R53 runtime started 2026-12-24T02:30:15Z; same-runtime 24h due 2026-12-25T02:30:15Z. No R53 natural Rust cohort or unique-attempt denominator is claimed.",
+      "evidence_path": "r53-evidence/prod/final-audit.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-RUST-EXPAND",
+      "priority": "P1",
+      "status": "NOT_ALLOWED",
+      "evidence": "Strict same-runtime 24h plus natural Rust-first nonzero mutation/readback gate is not satisfied; no second source enabled.",
+      "evidence_path": "docs/reports/R53_PRODUCT_ACCEPTANCE.json",
+      "scope": "production"
+    },
+    {
+      "id": "P1-AI-REAL",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "Real production summary (attempt 591, 4571 tokens), translation (attempt 593, 4907 tokens) and 3-story multi-source digest (job 806, attempt 612, 5851 tokens, 5 citations) all provider-backed; ledger 604 attempts / 4,863,147 tokens; Chinese output and configured budget; cache reopen zero-call.",
+      "evidence_path": "r53-evidence/prod/ai-digest.json",
+      "scope": "production"
+    },
+    {
+      "id": "P1-AI-STATES",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "UI exposes 已完成 / 部分完成 and citation gaps; real partial digest states were observed before the final completed run; cache reopen kept ledger at 585 and returned same 169/415 chars; no provider config or payload leaked.",
+      "evidence_path": "r53-evidence/prod/ai-ledger-final.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-HEALTH-UX",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "Production health 1440 light/dark, details and 390 captured; hierarchy/dark contrast/no overflow verified; recovery/action controls present in details. The 7 probe subscriptions were all healthy, so a production problem-row detail and recovery click were not captured; local fixture is healthy too.",
+      "evidence_path": "r53-evidence/prod/health-1440-dark.png",
+      "scope": "production"
+    },
+    {
+      "id": "P1-FULLTEXT-UX",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "Settled 5/5 job with unresolved=0 now reads 已完成 5/5 and 保留 RSS 正文 1 篇; production shows 4 saved + 1 RSS neutral, no double count; unresolved>0 still partial; local browser contract passes.",
+      "evidence_path": "r53-evidence/prod/fulltext-5of5-1440.png",
+      "scope": "production"
+    },
+    {
+      "id": "P1-RECOVERY-NATURAL",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "No natural retryable fulltext user retry/readback was observed in R53; controlled tests and the 5/5 mixed batch cover completion but not natural recovery.",
+      "evidence_path": "r53-evidence/prod/fulltext-5of5-1440.png",
+      "scope": "production"
+    },
+    {
+      "id": "P1-READER-GRID",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "Grid story 22:9a279f exposes identity hash/feed/title and content mode; 1440 RSS/fulltext/focus, 390 full-screen focus, table 9x3, long NASA URL wrapped at y=625, no overflow, page_errors []; R52 baseline retained. 390 headerless table lacks data-label, recorded as limitation.",
+      "evidence_path": "r53-evidence/prod/grid-capture.json",
+      "scope": "production"
+    },
+    {
+      "id": "P1-ZOOM",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "evidence": "Captured 200% zoom-equivalent viewport (720 CSS px @2x DPR) and CDP page scale 2 (visualViewport 720); no overflow. Real browser Ctrl+= did not change DPR in the headless harness, so real browser 200% reflow is not verified.",
+      "evidence_path": "r53-evidence/prod/zoom-200-grid-720css.png",
+      "scope": "production"
+    },
+    {
+      "id": "P1-OPERATIONS",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "Production observation 23 minutes; health live/ready/worker/ai 200; restarts 0; logs 0 HTTP 500 and 0 Traceback; static manifest 728a9470...; bounded storage apply; r53probe deleted (7 subscriptions, 1 folder, 3 translation jobs, 5 digests, 1 profile); final users 2, subscriptions 38, feeds 45.",
+      "evidence_path": "r53-evidence/prod/final-audit.txt",
+      "scope": "production"
+    },
+    {
+      "id": "P1-EVIDENCE-HANDOFF",
+      "priority": "P1",
+      "status": "PASS_REAL",
+      "evidence": "R53 nine deliverables generated; UI_INDEX 21 items (17 prod, 2 local, 2 baseline); archive manifest independently verifies ZIP CRC, paths, SHA, PNG dimensions, findings 598 unique and gate counts; no provider key/payload/account secret in members.",
+      "evidence_path": "docs/reports/R53_ARCHIVE_MANIFEST.json",
+      "scope": "production"
+    }
+  ],
+  "production": {
+    "runtime_commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+    "version": "0.53.0",
+    "image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+    "container_id": "b420c1115737edf95f59e5d4c234184ff92c3d4039c178614b4d53fd21a18dfc",
+    "started_at_utc": "2026-12-24T02:30:15.141568984Z",
+    "deploy_state": "succeeded",
+    "deploy_stamp": "20261224-022805",
+    "tag": "v0.53.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.53.0",
+    "previous_image": "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+    "previous_version": "0.52.0",
+    "latest_verified_full_backup": "/srv/backups/full-20261224-022805",
+    "previous_full_backup": "/srv/backups/full-20261224-020703",
+    "static_manifest_sha256": "728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed",
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "restarts": 0
+    },
+    "observation_15m": "PASS 2026-12-24T02:59:39Z (23 minutes)",
+    "storage_final": "9 full (3 verified, 3 legacy, 3 failed), 2 images, 8 PG dumps, 6 config backups; disk 36% / 63,176,636 KiB free",
+    "timer": "active; next 2026-12-25 04:34:55 CST; manual R53 run 2026-12-24T02:54:45Z success",
+    "ai_ledger": {
+      "attempts": 604,
+      "tokens": 4863147,
+      "brief": {
+        "attempts": 44,
+        "tokens": 235527
+      },
+      "translate": {
+        "attempts": 167,
+        "tokens": 959129
+      },
+      "digest": {
+        "attempts": 389,
+        "tokens": 3642037
+      }
+    },
+    "users": 2,
+    "subscriptions": 38,
+    "feeds": 45
+  },
+  "summary": {
+    "PASS_REAL": 14,
+    "PARTIAL": 5,
+    "NOT_ALLOWED": 1
+  },
+  "notes": [
+    "R53 runtime natural 24h due 2026-12-25T02:30:15Z; do not stitch R52 time.",
+    "R53 timer natural run due 2026-12-25 04:34 CST; manual run is not natural.",
+    "Real browser Ctrl+= zoom was not verified; zoom-equivalent and page-scale evidence are separate.",
+    "390 headerless table has no data-label; no horizontal overflow."
+  ]
+}

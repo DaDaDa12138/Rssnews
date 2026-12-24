@@ -1,0 +1,19 @@
+audit_at_utc=2026-12-24T02:59:39Z
+deploy=phase=succeeded;current_tag=37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150;previous_tag=b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149;candidate_tag=37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150;stamp=20261224-022805;updated_at=2026-12-24T02:30:45Z;phase_at=1798079445;deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2265949-20261224-022805;detail=backup=/srv/backups/full-20261224-022
+container=b420c1115737edf95f59e5d4c234184ff92c3d4039c178614b4d53fd21a18dfc image=sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0 health=healthy started=2026-12-24T02:30:15.141568984Z restarts=0
+health_live=200
+health_ready=200
+health_worker=200
+health_ai=200
+static_sha=728a9470728f006f3309a4857646e919b193b7c38e908a89959048f0035687ed
+static_bytes=480177
+timer=active next=Fri 2026-12-25 04:34:55 CST
+timer_service={ path=/srv/newsblur/newsblur-backup.sh ; argv[]=/srv/newsblur/newsblur-backup.sh ; ignore_errors=no ; start_time=[Thu 2026-12-24 10:54:45 CST] ; stop_time=[Thu 2026-12-24 10:54:46 CST] ; pid=2293261 
+last_backup=/srv/backups/newsblur-20261224-025445.dump
+last_full=/srv/backups/full-20261224-022805
+previous_full=/srv/backups/full-20261224-020703
+images=rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150,rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149,
+disk=36% 63176636
+script_sha=829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6
+py_sha=46b915bc47a2decfcc0879997d78384f4b013912de45f3e0f65eac8e0ec363cf
+users [(3, 'nick'), (4, 'popular')] subscriptions 38 feeds 45

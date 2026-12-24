@@ -1,0 +1,86 @@
+{
+  "base": {
+    "hash": "22:9a279f",
+    "feed": "22",
+    "title": "geo-sleuth: 让 AI 看照片推断拍摄地点",
+    "mode": "rss",
+    "panel": {
+      "x": 330,
+      "y": 99,
+      "width": 780,
+      "height": 702,
+      "top": 99,
+      "right": 1110,
+      "bottom": 801,
+      "left": 330
+    },
+    "table": null,
+    "storyRect": {
+      "x": 330,
+      "y": 204.59375,
+      "width": 780,
+      "height": 465.203125,
+      "top": 204.59375,
+      "right": 1110,
+      "bottom": 669.796875,
+      "left": 330
+    }
+  },
+  "fulltext": {
+    "mode": "fulltext",
+    "text": "geo-sleuth: 让 AI 看照片推断拍摄地点\n星期一，2026年12月21日 11:27\n·\nOldcircle\n·\npython\n添加标签\n更多操作\nAI 摘要\n\nAuthor\n\nLet AI Infer Where a Photo Was Taken\n\nPast 7 days Received 210 stars ✨\n\nStar history\t\t\nDate\tStar\tDaily change\n周二\t8,598\t—\n周三\t8,657\t+59\n周四\t8,705\t+48\n周五\t8,728\t+23\n周六\t8,749\t+21\n周日\t8,769\t+20\n周一\t8,808\t+39\n\nThis ",
+    "table": {
+      "rows": 9,
+      "rect": {
+        "x": 494.953125,
+        "y": 595.859375,
+        "width": 450.09375,
+        "height": 404.03125,
+        "top": 595.859375,
+        "right": 945.046875,
+        "bottom": 999.890625,
+        "left": 494.953125
+      }
+    }
+  },
+  "focusState": {
+    "panel": {
+      "x": 60,
+      "y": 16,
+      "width": 1320,
+      "height": 868,
+      "top": 16,
+      "right": 1380,
+      "bottom": 884,
+      "left": 60
+    },
+    "focus": false
+  },
+  "mobile": {
+    "panel": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "overflow": false,
+    "innerWidth": 390
+  },
+  "zoom": {
+    "dpr": 1,
+    "innerWidth": 1440,
+    "overflow": false
+  },
+  "shots": [
+    "grid-1440-light.png",
+    "grid-fulltext-1440-light.png",
+    "grid-focus-1440-light.png",
+    "grid-focus-390-light.png",
+    "grid-zoom-200-1440.png"
+  ],
+  "errors": []
+}

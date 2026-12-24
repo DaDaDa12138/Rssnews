@@ -1,0 +1,22 @@
+{
+  "state": {
+    "innerWidth": 720,
+    "innerHeight": 450,
+    "dpr": 2,
+    "scrollWidth": 720,
+    "overflow": false,
+    "gridOpen": true,
+    "panel": {
+      "x": 24,
+      "y": 16,
+      "width": 672,
+      "height": 418,
+      "top": 16,
+      "right": 696,
+      "bottom": 434,
+      "left": 24
+    },
+    "hash": "22:9a279f"
+  },
+  "errors": []
+}

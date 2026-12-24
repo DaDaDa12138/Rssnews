@@ -1,0 +1,32 @@
+== time ==
+2026-12-24T02:09:45Z
+== deploy-state ==
+phase=succeeded
+current_tag=b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149
+previous_tag=950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147
+candidate_tag=b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149
+stamp=20261224-020703
+updated_at=2026-12-24T02:09:31Z
+phase_at=1798078171
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2242745-20261224-020703
+detail=backup=/srv/backups/full-20261224-020703
+== container ==
+id=445ca43293bd19fb8a7cbb0341fab2637ac0f3f06e0d58b728a82bbb9c3ead43 image=sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6 started=2026-12-24T02:09:01.22874079Z status=running health=healthy restarts=0
+== health ==
+live 200
+ready 200
+worker 200
+ai 200
+== static manifest ==
+0e11c685ed485af386f89d37e2e4e4e7a5ba74cf23c816da8f45b831ec83138c  -
+== disk ==
+/dev/sda1        102624184 34667916  62697108      36% /
+/dev/sda1        102624184 34667916  62697108      36% /
+/dev/sda1        102624184 34667916  62697108      36% /
+== images ==
+rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149 458MB
+rssnews/web:950a15009f807c60f8105cb1af1715e70a24c2a7-ci-147 458MB
+rssnews/web:61d5968-20261223-1450 458MB
+== timer ==
+active
+Fri 2026-12-25 04:34:00 CST 18h Thu 2026-12-24 04:34:49 CST 5h 34min ago newsblur-backup.timer newsblur-backup.service

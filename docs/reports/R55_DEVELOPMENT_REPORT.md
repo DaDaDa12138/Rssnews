@@ -41,12 +41,12 @@
 | 17:00:01Z | `accept` 晋升 `last_known_good` = ci-402 |
 | 17:00:51Z | storage report / apply：删 12 项，failed [] |
 | 17:00:53Z | final audit（磁盘 37%，static manifest 一致，日志 15 分钟 0 error） |
-| 17:0xZ | 探针清理、证据树、九件套、tag `v0.55.0` 与 GitHub Release |
+| 17:05–17:14Z | 探针清理、证据树、九件套；17:14:38Z 文档提交 `81c946e`；17:14:59Z tag `v0.55.0` 与 GitHub Release（published 17:14:59Z） |
 
 CI：#397 51607129503（fail）→ #398 51610060418（fail）→ #399 51611778748（success）→ #400 51613235121（success）→ #401 51619192797（success，28c0075）→ #402 51624718609（success，e184eac）。
 image workflow：51614145774（cancelled，错 tag ci-400）、51614287790（ci-154）、51620030821（ci-401）、51625734893（ci-402）。
 static manifest：`6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59`（480,608 bytes，HTTPS = 容器内一致）。
-tag：`v0.55.0` → `e184eace95455f12f384a6cb8c45b8f6c8b29545`。
+tag：`v0.55.0` → `e184eace95455f12f384a6cb8c45b8f6c8b29545`（annotated，2026-12-24T17:14:59Z 发布，https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.55.0）。文档提交 `81c946ed1a19d51efe01df0f429506a1e7201c1f`。
 
 ## 2. 产品改进
 

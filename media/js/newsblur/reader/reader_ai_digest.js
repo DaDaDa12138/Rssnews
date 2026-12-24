@@ -859,7 +859,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     primary_action: function () {
         if (this.loading) {
             // A rapid second click on the primary button is the same action, not a cancel.
-            if (this.last_generate_at && Date.now() - this.last_generate_at < 800) return;
+            // Once the stream has produced text, a click is a deliberate stop request:
+            // the smoke flow (and a reader) can cancel right after the first token.
+            if (!this.stream_buffer && this.last_generate_at && Date.now() - this.last_generate_at < 800) return;
             this.cancel_generate();
             return;
         }

@@ -266,6 +266,8 @@ try {
         assert.match(stats, /Skipped\s*1/);
         assert.match(stats, /Sources\s*1/);
         assert.match(stats, /Est\. calls\s*2/);
+        const primary = await page.locator('.NB-digest-generate').innerText();
+        assert.match(primary, /Generate 2 articles · 1 source/);
     });
 
     const stable_id = await page.evaluate(() => {

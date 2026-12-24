@@ -808,9 +808,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else if (this.theme_preview_token) {
             this.$generate.prop('disabled', false).text(gettext('Generate themes from saved summaries'));
         } else if (this.preview_token && this.preview_ready) {
+            var ready_content = (this.preview_payload && this.preview_payload.content) || {};
+            var ready_stories = ready_content.sent || ready_content.readable ||
+                (this.preview_payload && this.preview_payload.total) || 0;
+            var ready_sources = (this.preview_payload && this.preview_payload.feed_count) || ids.length || 0;
             this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
                 ? interpolate(gettext('Repair %(count)s missing summaries'), { count: repair_count }, true)
-                : gettext('Generate this brief'));
+                : interpolate(ngettext(
+                    'Generate %(stories)s article · %(sources)s source',
+                    'Generate %(stories)s articles · %(sources)s sources', ready_stories),
+                    { stories: ready_stories, sources: ready_sources }, true));
         } else if (theming) {
             this.$generate.prop('disabled', true).text(gettext('Preview theme update'));
         } else {

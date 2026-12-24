@@ -8342,6 +8342,10 @@ msgstr "标题样例"
 msgid "Generate this brief"
 msgstr "生成这份简报"
 
+msgid "Generate %(stories)s article · %(sources)s source"
+msgid_plural "Generate %(stories)s articles · %(sources)s sources"
+msgstr[0] "生成 %(stories)s 篇 · %(sources)s 个来源"
+
 msgid "Change the selection"
 msgstr "更改选择"
 

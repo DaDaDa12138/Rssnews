@@ -2,7 +2,7 @@
   "schema": "newsblur.r53.archive_manifest.v1",
   "round": "R53",
   "version": "0.53.0",
-  "generated_at_utc": "2026-12-24T03:08:30Z",
+  "generated_at_utc": "2026-12-24T03:10:10Z",
   "self_reference": false,
   "attachments": [
     {
@@ -30,8 +30,8 @@
       "name": "R53_SUMMARY.json",
       "path": "docs/reports/R53_SUMMARY.json",
       "exists": true,
-      "bytes": 9231,
-      "sha256": "55a58009fabe85b4bd51309547c20cedf7821aa2e91ead2a61a874be436b4ebd"
+      "bytes": 9307,
+      "sha256": "e75f1b9086b5fc93b1b58a6b65fca20411dfaf407aaa821590de3e3d279aed60"
     },
     {
       "name": "R53_PRODUCT_ACCEPTANCE.json",
@@ -65,8 +65,8 @@
   "zips": {
     "R53_EVIDENCE.zip": {
       "path": "docs/reports/R53_EVIDENCE.zip",
-      "bytes": 330258,
-      "sha256": "b21379757268724120d9b8598bd726b1628f6fd23b5d1834fec2f40fbf76cd9e",
+      "bytes": 330284,
+      "sha256": "bc75391c486fe420ace6c4296158b7eb54064fd4ea185f726fbbfba0e3caac4f",
       "member_count": 52,
       "duplicates": [],
       "path_safety_ok": true,
@@ -124,10 +124,10 @@
         },
         {
           "path": "docs/reports/R53_SUMMARY.json",
-          "size": 9231,
-          "sha256": "55a58009fabe85b4bd51309547c20cedf7821aa2e91ead2a61a874be436b4ebd",
-          "crc32": "0f412d21",
-          "compressed_size": 3430
+          "size": 9307,
+          "sha256": "e75f1b9086b5fc93b1b58a6b65fca20411dfaf407aaa821590de3e3d279aed60",
+          "crc32": "494f466a",
+          "compressed_size": 3456
         },
         {
           "path": "r53-evidence/UI_INDEX.json",

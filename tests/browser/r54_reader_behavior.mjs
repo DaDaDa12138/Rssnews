@@ -443,7 +443,11 @@ try {
         assert.equal(sInitial.content.cached_available, true);
     });
     if (sInitial.content_mode === 'fulltext') {
-        assert.equal(sInitial.content_source, 'fulltext-cached');
+        // A story that already carries saved full text opens as fulltext-saved;
+        // one that fetches the cache on open reports fulltext-cached. Both are
+        // legitimate cached opens and must expose the saved response sha.
+        assert.ok(['fulltext-cached', 'fulltext-saved'].includes(sInitial.content_source),
+            'unexpected cached fulltext source: ' + sInitial.content_source);
         assert.ok(sInitial.content.content_sha256, 'cached fulltext must expose its response sha');
     }
 

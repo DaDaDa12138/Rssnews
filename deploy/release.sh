@@ -86,7 +86,7 @@ cmd_push() {
     [ "$image_bytes" -gt 0 ] || die "candidate image size is unknown; refusing to load"
     rscp "$REPO_ROOT/deploy/ops/capacity-gate.sh" "$REMOTE:$REMOTE_DIR/.r51-capacity-gate.sh"
     rscp "$REPO_ROOT/deploy/ops/backup_verified.py" "$REMOTE:$REMOTE_DIR/backup_verified.py"
-    rssh "CANDIDATE_IMAGE_BYTES=$image_bytes REQUIRE_CANDIDATE=1 STATE_DIR=$REMOTE_DIR TMP_DIR=/tmp bash $REMOTE_DIR/.r51-capacity-gate.sh $BACKUP_DIR" \
+    rssh "CANDIDATE_IMAGE_BYTES=$image_bytes REQUIRE_CANDIDATE=1 STATE_DIR=$REMOTE_DIR TMP_DIR=$REMOTE_DIR bash $REMOTE_DIR/.r51-capacity-gate.sh $BACKUP_DIR" \
         || die "remote capacity gate refused the image load"
     log "shipping $IMAGE_REPO:$tag over ssh (gzip -1, ~$(awk -v b="$image_bytes" 'BEGIN {printf "%.0f", b/1024/1024}') MB uncompressed)"
     docker save "$IMAGE_REPO:$tag" | gzip -1 | rssh "gunzip | docker load"

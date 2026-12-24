@@ -550,7 +550,11 @@ _.extend(NEWSBLUR.ReaderFeedHealth.prototype, {
             var short_lifecycle = gettext('Last fetch attempt: ') + self.format_time(attempt_at) +
                 ' · ' + gettext('Last successful update/check: ') + self.format_time(checked_ok);
             $row.append($('<div class="NB-feed-health-lifecycle">').text(short_lifecycle));
+            var ingest_at = row.last_content_ingest_success
+                ? gettext('Last content ingest: ') + self.format_time(row.last_content_ingest_success)
+                : gettext('Last content ingest: not observed');
             $row.append($('<div class="NB-feed-health-outcome">').text(
+                ingest_at + ' · ' +
                 gettext('Current result: ') + self.outcome_label(row) + ' · ' +
                 gettext('Next: ') + self.next_action_label(row.next_action)));
             if (parser_quick) {

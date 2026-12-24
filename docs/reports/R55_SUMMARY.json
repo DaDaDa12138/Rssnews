@@ -1,0 +1,285 @@
+{
+  "schema": "newsblur.r55.summary.v1",
+  "round": "R55",
+  "version": "0.55.0",
+  "evaluated_at_utc": "2026-12-24T17:11:44Z",
+  "overall_status": "PASS_REAL",
+  "product_outcome": "DELIVERED",
+  "release_safety": "PASS_REAL (immutable release, CI 7/7, verified backup, capacity PASS, 915s observation, lineage accept; the only deviation is three switches, SAFETY-RELEASE-IDENTITY PARTIAL)",
+  "source": {
+    "commit": "e184eace95455f12f384a6cb8c45b8f6c8b29545",
+    "version": "0.55.0",
+    "docs_commit": "PENDING_DOCS_COMMIT",
+    "main_commit": "PENDING_DOCS_COMMIT",
+    "tag": "v0.55.0",
+    "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.55.0",
+    "ci_run": "51624718609",
+    "ci_result": "success 7/7",
+    "image": "rssnews/web:e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402",
+    "image_id": "sha256:83c5bb066d66c40db8e551f195d236aa416bc7d2fed87ec2b2d674e8d013ddf7",
+    "docker_inspect_id": "sha256:ba6b7006496964b816b64718ed59cee8f678d647bb926186068cb2433e7ebafc",
+    "archive_sha256": "8ded76ed555cdbea5a026bba84cb0203cb748535883feff39db4e870053e0b31",
+    "staticfiles_manifest_sha256": "6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59",
+    "image_workflow_run": "51625734893",
+    "artifact_id": 17785110454,
+    "image_size_bytes": 156563035,
+    "loaded_image_size_bytes": 458772351,
+    "release_published_at_utc": "PENDING_RELEASE_TIME",
+    "deploy_stamp": "20261224-164054",
+    "deploy_started_at_utc": "2026-12-24T16:42:57.993999553Z"
+  },
+  "production": {
+    "runtime_commit": "e184eace95455f12f384a6cb8c45b8f6c8b29545",
+    "version": "0.55.0",
+    "image": "rssnews/web:e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402",
+    "image_id": "sha256:83c5bb066d66c40db8e551f195d236aa416bc7d2fed87ec2b2d674e8d013ddf7",
+    "container_id": "13a1cc69772618541ab06fd91b3f9487653b7c3d23ca0d27b9da55baa58e3425",
+    "deploy_state": "succeeded",
+    "started_at_utc": "2026-12-24T16:42:57.993999553Z",
+    "deploy_updated_at_utc": "2026-12-24T16:43:31Z",
+    "tag": "v0.55.0",
+    "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.55.0",
+    "previous_image": "rssnews/web:28c00757434511691897778a5a99d59854250580-ci-401",
+    "previous_version": "0.55.0",
+    "latest_verified_v4_backup": "/srv/backups/full-20261224-164054",
+    "previous_full_backup": "/srv/backups/full-20261224-160759",
+    "backup_verified": "PASS (PG 61 tables; Redis 4735 keys/153 rs/4685 ttl/50 durable; media 6656 entries/6609 files/2 symlinks; marker binds manifest+SHA256SUMS+8 files)",
+    "production_changed": true,
+    "health": {
+      "live": 200,
+      "ready": 200,
+      "worker": 200,
+      "ai": 200,
+      "restarts": 0,
+      "ai_queue": 0
+    },
+    "static_manifest_sha256": "6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59",
+    "static_manifest_verified": true,
+    "observation_15m_completed_at_utc": "2026-12-24T16:59:00Z",
+    "observation_seconds": 915,
+    "observation_samples": 41,
+    "disk_used_pct": 37.0,
+    "free_kib": 61689816,
+    "images": [
+      "rssnews/web:28c00757...-ci-401",
+      "rssnews/web:e184eace...-ci-402"
+    ],
+    "final_audit": "r55-evidence/prod/final-audit.txt",
+    "logs": "15min errors 0",
+    "users": 2,
+    "subscriptions": 38,
+    "feeds": 45,
+    "lineage": {
+      "current": "e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402",
+      "last_known_good": "e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402",
+      "immediate_previous": "28c00757434511691897778a5a99d59854250580-ci-401",
+      "rejected": [],
+      "accepted_at": "2026-12-24T17:00:01Z"
+    },
+    "probe_cleanup": "r55probe pk 82 removed (2 digests 808/809, 1 translation job 58, 4 subs, 1 folder, 1 profile, 1 starred count, 2 dashboard rivers); ledger untouched"
+  },
+  "ci": {
+    "run": "51624718609",
+    "result": "success 7/7",
+    "previous_runs": [
+      "51619192797 (28c0075) success",
+      "51613235121 (dbbb2f9) success",
+      "51611778748 (8767de3) success",
+      "51610060418 (556de61) failure - Browser behavior contracts (rail reload)",
+      "51607129503 (21e1b7f) failure - Browser behavior contracts"
+    ],
+    "image_workflow": "51625734893",
+    "image_workflows_previous": [
+      "51620030821 (ci-401) success",
+      "51614287790 (ci-154) success",
+      "51614145774 cancelled - wrong tag ci-400"
+    ]
+  },
+  "storage": {
+    "final_report": "r55-evidence/prod/storage-report-final.json",
+    "apply": "r55-evidence/prod/storage-apply-after-deploy.json",
+    "dry_run": "r55-evidence/prod/storage-report-after-accept.json",
+    "full_total": 9,
+    "full_keep": 6,
+    "full_verified": 3,
+    "images": 2,
+    "pg_dumps": 8,
+    "config_backups": 6,
+    "unknown_backups": {
+      "full": [],
+      "pg": []
+    },
+    "deleted": [
+      "3 full: full-20261224-082933, full-20261224-072745, full-20261224-022805",
+      "6 config backups: .env.bak + docker-compose.yml.bak for 20261224-072745, 20261224-082933, 20261224-022805",
+      "3 images: rssnews/web:24a9d577...-ci-153, 3aacd3a5...-ci-152, dbbb2f91...-ci-154"
+    ],
+    "disk_used_pct": 39.89,
+    "free_bytes": 63170953216
+  },
+  "backup_v4": {
+    "deploy_backup": "/srv/backups/full-20261224-164054",
+    "verified_at_utc": "2026-12-24T16:42:13Z",
+    "pg_tables": 61,
+    "redis_keys": 4735,
+    "redis_rs_keys": 153,
+    "media_entries": 6656,
+    "previous_backup": "/srv/backups/full-20261224-160759",
+    "previous_verified": true,
+    "marker_schema": "newsblur.backup_verified.v1",
+    "evidence": "r55-evidence/prod/logs/deploy-402.log"
+  },
+  "capacity": {
+    "mode": "PASS",
+    "required_bytes": 13685564441,
+    "candidate_bytes": 458772351,
+    "projected_use_pct": 38.89,
+    "negative_1tib": "not applicable (this is a release capacity gate, not the 1 TiB failure injection)",
+    "evidence": "r55-evidence/prod/logs/push-402.log"
+  },
+  "rust": {
+    "runtime_started_at_utc": "2026-12-24T16:42:57.993999553Z",
+    "same_runtime_24h_due_utc": "2026-12-25T16:42:57Z",
+    "baseline": "shadow; allowlist 1,21,22; only feed 21 rust_first; binary /usr/local/bin/feed_core; no Rust source change",
+    "natural_cohort": "not due; PARTIAL",
+    "expand": "NOT_ALLOWED",
+    "note": "the R54 runtime window ended at the R55 deploy (16:42:57Z) and is not stitched"
+  },
+  "ai_usage": {
+    "ledger_attempts": 610,
+    "ledger_max_id": 618,
+    "ledger_tokens": 4896733,
+    "r55_attempts": {
+      "probe_digest_808": {
+        "attempt": 617,
+        "job": 808,
+        "stories": 10,
+        "tokens": 8812,
+        "prompt": 5772,
+        "completion": 3040,
+        "reasoning": 1009,
+        "created_at": "2026-12-24T16:14:16Z",
+        "note": "ci-401 flow C probe: preview list not loaded, generate ran on all 10 matched; UI then missed the receipt (R55-A04)"
+      },
+      "digest_809": {
+        "attempt": 618,
+        "job": 809,
+        "stories": 2,
+        "tokens": 4976,
+        "prompt": 4354,
+        "completion": 622,
+        "reasoning": 201,
+        "created_at": "2026-12-24T16:46:03Z",
+        "run_id": "6013282916b4494b8c7db9e2f800b1eb"
+      }
+    },
+    "r55_tokens": 13788,
+    "budget": {
+      "daily_limit": 2000000,
+      "monthly_limit": 10000000,
+      "max_concurrent": 2,
+      "allow_unbounded": false
+    },
+    "cache_reopen": {
+      "translation_chars": 360,
+      "summary_chars": 169,
+      "ledger_before": 609,
+      "ledger_after": 609,
+      "zero_calls": true
+    },
+    "cost": "currency cost unknown; no provider price schedule configured; tokens are provider-reported",
+    "states": "attempts 617/618 reported (usage_source provider); digest 808 failed UI render, 809 done"
+  },
+  "findings": {
+    "total": 624,
+    "historical": 616,
+    "new": 8,
+    "new_ids": [
+      "R55-A01",
+      "R55-A02",
+      "R55-A03",
+      "R55-A04",
+      "R55-A05",
+      "R55-B01",
+      "R55-B02",
+      "R55-B03"
+    ],
+    "status_counts": {
+      "VERIFIED_CLOSED": 271,
+      "FIXED_VERIFIED": 124,
+      "OPEN": 29,
+      "PARTIAL": 117,
+      "EXTERNAL": 1,
+      "FIXED": 65,
+      "CLOSED": 1,
+      "FIXED_CI_ONLY": 4,
+      "NOT_RUN": 3,
+      "ACCEPTED": 5,
+      "BLOCKED_CONFIG": 2,
+      "NOT_RETESTED": 1,
+      "NOT_ALLOWED": 1
+    },
+    "unique_ids": true
+  },
+  "product": {
+    "product_outcome": "DELIVERED",
+    "flows": {
+      "A": "r55-evidence/prod/flow-a.json 19/19 ok",
+      "B": "r55-evidence/prod/flow-b.json 15/15 ok",
+      "C": "r55-evidence/prod/flow-c.json 20/20 ok + flow-c-themes.json 8/8 ok"
+    },
+    "visible_changes": [
+      "Reader workbench: one toolbar in the grid overlay (and focus) with 翻译/原文/译文/双语, 摘要, 全文, 上/下篇, 专注; no need to switch to split; header-feed stays hidden; zero AI before a click (R54-B01, R54-B04 closed).",
+      "Continue reading: device-local record with anchor, dashboard card and rail entry; one click returns to the same story and paragraph; no fake percentage; no automatic AI.",
+      "Digest receipt: preview plan strip (matched/selected/not processed/est calls+tokens), exact primary button, run-scoped receipt with plan/actual/provider-reported/cache/unknown cost, history badge, themes/citations; read paths zero provider."
+    ],
+    "screenshots": 15
+  },
+  "evidence": {
+    "ui_index": "r55-evidence/UI_INDEX.json",
+    "ui_zip": "docs/reports/R55_UI_EVIDENCE.zip",
+    "evidence_zip": "docs/reports/R55_EVIDENCE.zip",
+    "archive_manifest": "docs/reports/R55_ARCHIVE_MANIFEST.json",
+    "report": "docs/reports/R55_DEVELOPMENT_REPORT.md",
+    "handoff": "docs/reports/R55_SESSION_HANDOFF.md",
+    "acceptance": "docs/reports/R55_PRODUCT_ACCEPTANCE.json",
+    "findings": "docs/reports/R55_FINDINGS.json",
+    "design_system": "docs/reports/R55_DESIGN_SYSTEM.md"
+  },
+  "release": {
+    "tag": "v0.55.0",
+    "published_at_utc": "PENDING_RELEASE_TIME",
+    "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.55.0",
+    "tag_target": "e184eace95455f12f384a6cb8c45b8f6c8b29545"
+  },
+  "timer": {
+    "installed": true,
+    "service": "newsblur-backup.service",
+    "timer": "newsblur-backup.timer",
+    "script": "/srv/newsblur/newsblur-backup.sh",
+    "script_sha256": "829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6",
+    "next_natural_at_local": "2026-12-25 04:34:55 CST",
+    "deploy_backup": "full-20261224-164054",
+    "natural_r55": "PARTIAL (next run 2026-12-24T20:34:55Z, PG-only)"
+  },
+  "gates": {
+    "count": 15,
+    "status_counts": {
+      "PASS_REAL": 10,
+      "PARTIAL": 4,
+      "NOT_ALLOWED": 1
+    },
+    "overall_status": "PASS_REAL"
+  },
+  "limitations": [
+    "SAFETY-RELEASE-IDENTITY PARTIAL: three production switches (ci-154 -> ci-401 -> ci-402); only ci-402 accepted as lkg.",
+    "NATURAL-TIMER: nightly next 2026-12-25 04:34:55 CST (PG-only); NATURAL-RUST same-runtime 24h due 2026-12-25T16:42:57Z; NATURAL-EXPAND NOT_ALLOWED.",
+    "REMAINING-UX: physical browser zoom not verified; 390 headerless table uses local scroll; no bare-URL production sample; no natural retryable fulltext event.",
+    "R55-B01 OPEN P3: zh-Hans digest headline/plan strip mix English.",
+    "Old-history no-usage state asserted in CI only; 33 pre-ledger digests exist for nick but were not reopened in production after cleanup.",
+    "Currency cost unknown until the provider invoice is reconciled.",
+    "Probe run attempt 617 spent 8812 tokens on 10 stories (ci-401); disclosed in R55-A04.",
+    "Continue reading is device-local only; no cross-device promise."
+  ],
+  "next_assessment_at_utc": "2026-12-25T16:45:00Z"
+}

@@ -1,0 +1,214 @@
+{
+  "flow": "B",
+  "started_at_utc": "2026-12-24T16:44:58.210Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r55probe",
+  "steps": [
+    {
+      "name": "continue-reading module loaded after login",
+      "ok": true,
+      "detail": {
+        "uid": 82
+      }
+    },
+    {
+      "name": "reading a story captures a bounded continue record",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "anchor": {
+          "paragraph": 1,
+          "offset": 0.5013
+        }
+      }
+    },
+    {
+      "name": "record stores the anchor paragraph/offset and content mode",
+      "ok": true,
+      "detail": {
+        "anchor": {
+          "paragraph": 1,
+          "offset": 0.5013
+        },
+        "mode": "fulltext"
+      }
+    },
+    {
+      "name": "capture made no AI/translation request",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "record survives a page reload",
+      "ok": true,
+      "detail": {
+        "paragraph": 1,
+        "offset": 0.5013
+      }
+    },
+    {
+      "name": "dashboard card shows the real title/source and last-read time",
+      "ok": true,
+      "detail": {
+        "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+        "source": "Ars Technica",
+        "time": "Last read: 2026/12/25 00:45:12"
+      }
+    },
+    {
+      "name": "card position names the paragraph and shows no fake percentage",
+      "ok": true,
+      "detail": "Paragraph 2"
+    },
+    {
+      "name": "card says this device",
+      "ok": true,
+      "detail": "Continue reading · Saved on this device only"
+    },
+    {
+      "name": "rail entry is visible and deep-links to the same story",
+      "ok": true,
+      "detail": {
+        "href": "/site/1/?story=1%3Ad5a217",
+        "aria": "Continue reading: Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws · Ars Technica · Paragraph 2 · Last read: 2026/12/25 00:45:12 · Saved on this device only"
+      }
+    },
+    {
+      "name": "rail click restores the same story hash",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "selectedCount": 1
+      }
+    },
+    {
+      "name": "restored reading line is the saved paragraph/offset",
+      "ok": true,
+      "detail": {
+        "reading": {
+          "paragraph": 1,
+          "offset": 0.5017
+        },
+        "anchor": {
+          "paragraph": 1,
+          "offset": 0.5013
+        }
+      }
+    },
+    {
+      "name": "scrollTop matches the saved anchor (not the top of the story)",
+      "ok": true,
+      "detail": {
+        "scrollTop": 18844,
+        "expected": 18843.956825
+      }
+    },
+    {
+      "name": "restore keeps the saved content mode",
+      "ok": true,
+      "detail": {
+        "now": "fulltext",
+        "saved": "fulltext"
+      }
+    },
+    {
+      "name": "restore makes no AI/translation request",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "net": [],
+  "shots": [
+    {
+      "file": "r55-prod-b-dashboard-1440.png",
+      "bytes": 106679,
+      "captured_at_utc": "2026-12-24T16:45:15.445Z",
+      "scene": "dashboard continue-reading card and rail entry",
+      "story_hash": "1:d5a217",
+      "anchor": {
+        "paragraph": 1,
+        "offset": 0.5013
+      }
+    },
+    {
+      "file": "r55-prod-b-restored-1440.png",
+      "bytes": 362253,
+      "captured_at_utc": "2026-12-24T16:45:20.523Z",
+      "scene": "continue reading restored same story and position",
+      "story_hash": "1:d5a217",
+      "anchor": {
+        "paragraph": 1,
+        "offset": 0.5013
+      }
+    }
+  ],
+  "errors": [],
+  "env": {
+    "static_manifest_sha256": "6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59",
+    "uid": 82,
+    "focus_mode_exited": false,
+    "pre_record": null
+  },
+  "record": {
+    "v": 1,
+    "user_id": "82",
+    "story_hash": "1:d5a217",
+    "feed_id": "1",
+    "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+    "source": "Ars Technica",
+    "content_mode": "fulltext",
+    "anchor": {
+      "paragraph": 1,
+      "offset": 0.5013
+    },
+    "saved_at": 1798130711050
+  },
+  "scroll_choice": {
+    "paragraph": 1,
+    "offset": 0.5,
+    "target": 28782.875
+  },
+  "card": {
+    "exists": true,
+    "visible": true,
+    "hash": "1:d5a217",
+    "feed": "1",
+    "text": "CONTINUE READING · SAVED ON THIS DEVICE ONLY\nUnusual helpers: Helicopter tree trimmers and railway robots with chainsaws\nArs Technica\nParagraph 2\nLast read: 2026/12/25 00:45:12\nContinue reading\n清除",
+    "kicker": "Continue reading · Saved on this device only",
+    "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+    "source": "Ars Technica",
+    "position": "Paragraph 2",
+    "time": "Last read: 2026/12/25 00:45:12",
+    "clearButtons": 1,
+    "railExists": true,
+    "railHidden": false,
+    "railVisible": true,
+    "railHref": "/site/1/?story=1%3Ad5a217",
+    "railAria": "Continue reading: Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws · Ars Technica · Paragraph 2 · Last read: 2026/12/25 00:45:12 · Saved on this device only"
+  },
+  "restore_settle_ms": 1,
+  "restored": {
+    "hash": "1:d5a217",
+    "selectedCount": 1,
+    "selected": [
+      "1:d5a217"
+    ],
+    "scrollTop": 18844,
+    "scrollHeight": 30220,
+    "clientHeight": 844,
+    "contentMode": "fulltext",
+    "blockCount": 13,
+    "reading": {
+      "paragraph": 1,
+      "offset": 0.5017
+    },
+    "expected": 18843.956825
+  },
+  "finished_at_utc": "2026-12-24T16:45:20.523Z",
+  "failed": 0
+}

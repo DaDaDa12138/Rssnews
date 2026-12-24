@@ -1,0 +1,353 @@
+{
+  "flow": "C",
+  "started_at_utc": "2026-12-24T16:45:47.510Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r55probe",
+  "steps": [
+    {
+      "name": "digest page loads the feed picker for the probe user",
+      "ok": true,
+      "detail": {
+        "feed": 1
+      }
+    },
+    {
+      "name": "preview list exposes per-story scope checkboxes for exact selection",
+      "ok": true,
+      "detail": {
+        "hashes": [
+          "1:f27885",
+          "1:141812"
+        ],
+        "sendable": 10,
+        "rows": 10
+      }
+    },
+    {
+      "name": "plan strip separates matched from what will be processed",
+      "ok": true,
+      "detail": {
+        "state": "ready",
+        "matched": "10",
+        "selected": "2",
+        "sources": "1",
+        "notProcessed": "8",
+        "calls": "1",
+        "tokens": "8653",
+        "fingerprint": "digest-1ad99c2cd21d5086"
+      }
+    },
+    {
+      "name": "plan strip shows the not-processed count",
+      "ok": true,
+      "detail": {
+        "state": "ready",
+        "matched": "10",
+        "selected": "2",
+        "sources": "1",
+        "notProcessed": "8",
+        "calls": "1",
+        "tokens": "8653",
+        "fingerprint": "digest-1ad99c2cd21d5086"
+      }
+    },
+    {
+      "name": "plan strip shows the estimate (calls and tokens)",
+      "ok": true,
+      "detail": {
+        "state": "ready",
+        "matched": "10",
+        "selected": "2",
+        "sources": "1",
+        "notProcessed": "8",
+        "calls": "1",
+        "tokens": "8653",
+        "fingerprint": "digest-1ad99c2cd21d5086"
+      }
+    },
+    {
+      "name": "primary action names the exact selected articles and sources",
+      "ok": true,
+      "detail": {
+        "button": "生成 2 篇 · 1 个来源",
+        "expect": "(Generate\\s+2\\s+articles?\\s*·\\s*1\\s+sources?)|(生成\\s*2\\s*篇\\s*·\\s*1\\s*个来源)"
+      }
+    },
+    {
+      "name": "plan strip visible text names matched/selected/skipped/calls/tokens",
+      "ok": true,
+      "detail": "Matched 10 Selected 2 articles/1 source Not processed 8 Est. 1 request ~8653 tokens"
+    },
+    {
+      "name": "completed run shows a run-scoped receipt with ledger attributes",
+      "ok": true,
+      "detail": {
+        "run": "6013282916b4494b8c7db9e2f800b1eb",
+        "job": "809",
+        "owner": "c7edb135d76c40d7",
+        "actual": "1"
+      }
+    },
+    {
+      "name": "receipt headline states completed articles, actual requests and tokens",
+      "ok": true,
+      "detail": "已完成 2/2 articles · Actual 1 requests · 4976 tokens"
+    },
+    {
+      "name": "receipt header marks cost as unknown (token counts are not currency)",
+      "ok": true,
+      "detail": "Cost unknown — token counts are not a currency price."
+    },
+    {
+      "name": "receipt details list plan estimate, provider-reported, cache hit, attempts, budget and owner",
+      "ok": true,
+      "detail": "Usage details Plan estimate: 1 requests · 8653 tokens Provider-reported tokens: 4976 (prompt 4354 · completion 622 · reasoning 201) Cache hit: no. Attempts by usage source: reported 1 · estimated 0 · unreported 0 Provider-estimated tokens: 0 (prompt 0 · completion 0 · reasoning 0) Distinct provider attempts: 1 (single 1 · map 0 · merge 0 · theme 0 · other 0; summary and chunk are subsets, not extra requests) Receipt status: done Coverage: 2 of 2 summarized · 已提交 2 篇 · 8 篇未请求摘要 · 2 themes Citations: 2 occurrences · 2 unique articles Budget: 1 reserved (8446 tokens) · 1 settled (reserved 8446 → "
+    },
+    {
+      "name": "real provider attempts increased for the completed run",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 609,
+          "max_id": 617,
+          "total_tokens": 4891757
+        },
+        "after": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        }
+      }
+    },
+    {
+      "name": "receipt actual requests match the ledger delta attempts",
+      "ok": true,
+      "detail": {
+        "actual": "1",
+        "delta": 1
+      }
+    },
+    {
+      "name": "history row carries a receipt badge",
+      "ok": true,
+      "detail": "Actual 1 requests · 4976 tokens"
+    },
+    {
+      "name": "history row names the latest digest run",
+      "ok": true,
+      "detail": {
+        "row_id": "809",
+        "digest_id": 809
+      }
+    },
+    {
+      "name": "history detail shows the same receipt (run id, job id, actual requests)",
+      "ok": true,
+      "detail": {
+        "history": {
+          "run_id": "6013282916b4494b8c7db9e2f800b1eb",
+          "logical_job_id": "809",
+          "owner_scope": "c7edb135d76c40d7",
+          "actual_requests": "1",
+          "reported_tokens": "4976",
+          "headline": "已完成 2/2 articles · Actual 1 requests · 4976 tokens"
+        },
+        "receipt": {
+          "run": "6013282916b4494b8c7db9e2f800b1eb",
+          "job": "809",
+          "actual": "1"
+        }
+      }
+    },
+    {
+      "name": "opening history makes zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        },
+        "after": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        }
+      }
+    },
+    {
+      "name": "after a page reload the history receipt is identical",
+      "ok": true,
+      "detail": {
+        "run_id": "6013282916b4494b8c7db9e2f800b1eb",
+        "actual_requests": "1",
+        "headline": "已完成 2/2 articles · Actual 1 requests · 4976 tokens"
+      }
+    },
+    {
+      "name": "reload + history read path makes zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        },
+        "after": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        }
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "net": [],
+  "shots": [
+    {
+      "file": "r55-prod-c-preview-plan-1440.png",
+      "bytes": 152692,
+      "captured_at_utc": "2026-12-24T16:45:58.796Z",
+      "scene": "digest preview plan strip for exactly selected stories",
+      "plan": {
+        "state": "ready",
+        "matched": "10",
+        "selected": "2",
+        "sources": "1",
+        "notProcessed": "8",
+        "calls": "1",
+        "tokens": "8653",
+        "fingerprint": "digest-1ad99c2cd21d5086"
+      }
+    },
+    {
+      "file": "r55-prod-c-receipt-1440.png",
+      "bytes": 175952,
+      "captured_at_utc": "2026-12-24T16:46:06.414Z",
+      "scene": "digest completed receipt with usage details expanded",
+      "digest_id": 809
+    },
+    {
+      "file": "r55-prod-c-history-1440.png",
+      "bytes": 62244,
+      "captured_at_utc": "2026-12-24T16:46:09.082Z",
+      "scene": "digest history row with receipt badge",
+      "digest_id": 809
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 609,
+      "max_id": 617,
+      "total_tokens": 4891757
+    },
+    "after": {
+      "count": 610,
+      "max_id": 618,
+      "total_tokens": 4896733
+    }
+  },
+  "errors": [],
+  "env": {
+    "static_manifest_sha256": "6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59"
+  },
+  "pre_preview": {
+    "strip": null,
+    "button": "预览所选内容",
+    "disabled": false
+  },
+  "all_plan": {
+    "strip": {
+      "state": "ready",
+      "matched": "10",
+      "selected": "10",
+      "sources": "1",
+      "notProcessed": "0",
+      "calls": "1",
+      "tokens": "10352",
+      "fingerprint": "digest-7ac5784a64bd442c"
+    },
+    "text": "Matched 10 Selected 10 articles/1 source Not processed 0 Est. 1 request ~10352 tokens",
+    "button": "生成 10 篇 · 1 个来源",
+    "disabled": false
+  },
+  "picked": [
+    "1:f27885",
+    "1:141812"
+  ],
+  "picked_info": {
+    "hashes": [
+      "1:f27885",
+      "1:141812"
+    ],
+    "sendable": 10,
+    "rows": 10
+  },
+  "selected_plan": {
+    "strip": {
+      "state": "ready",
+      "matched": "10",
+      "selected": "2",
+      "sources": "1",
+      "notProcessed": "8",
+      "calls": "1",
+      "tokens": "8653",
+      "fingerprint": "digest-1ad99c2cd21d5086"
+    },
+    "text": "Matched 10 Selected 2 articles/1 source Not processed 8 Est. 1 request ~8653 tokens",
+    "button": "生成 2 篇 · 1 个来源",
+    "disabled": false
+  },
+  "preview_body": {
+    "sent": 2,
+    "selected_hashes": []
+  },
+  "receipt": {
+    "run_id": "6013282916b4494b8c7db9e2f800b1eb",
+    "logical_job_id": "809",
+    "owner_scope": "c7edb135d76c40d7",
+    "actual_requests": "1",
+    "reported_tokens": "4976",
+    "cache_hit": "false",
+    "unknown_cost": "false",
+    "headline": "已完成 2/2 articles · Actual 1 requests · 4976 tokens",
+    "cost": "Cost unknown — token counts are not a currency price.",
+    "details_text": "Usage details",
+    "details_open": false,
+    "summary_text": "Usage details"
+  },
+  "digest_id": 809,
+  "receipt_open": {
+    "run_id": "6013282916b4494b8c7db9e2f800b1eb",
+    "logical_job_id": "809",
+    "owner_scope": "c7edb135d76c40d7",
+    "actual_requests": "1",
+    "reported_tokens": "4976",
+    "cache_hit": "false",
+    "unknown_cost": "false",
+    "headline": "已完成 2/2 articles · Actual 1 requests · 4976 tokens",
+    "cost": "Cost unknown — token counts are not a currency price.",
+    "details_text": "Usage details Plan estimate: 1 requests · 8653 tokens Provider-reported tokens: 4976 (prompt 4354 · completion 622 · reasoning 201) Cache hit: no. Attempts by usage source: reported 1 · estimated 0 · unreported 0 Provider-estimated tokens: 0 (prompt 0 · completion 0 · reasoning 0) Distinct provider attempts: 1 (single 1 · map 0 · merge 0 · theme 0 · other 0; summary and chunk are subsets, not extra requests) Receipt status: done Coverage: 2 of 2 summarized · 已提交 2 篇 · 8 篇未请求摘要 · 2 themes Citations: 2 occurrences · 2 unique articles Budget: 1 reserved (8446 tokens) · 1 settled (reserved 8446 → actual 4976 tokens) · 0 released (0 tokens) · 0 denied · 0 unavailable · 0 unknown (0 tokens) Receipt: run 6013282916b4494b8c7db9e2f800b1eb · job #809 · owner scope c7edb135d76c40d7 Receipt model: auto/deepseek-v4.1-flash (prompt r37-2026-12-20) Provider attempts single · ok · HTTP 200 · provider · 4976 tokens",
+    "details_open": true,
+    "summary_text": "Usage details"
+  },
+  "history_row": {
+    "id": "809",
+    "text": "2026-12-25 00:45 已完成 1 个订阅源 · 2 篇文章 · 完整 2/10 Actual 1 requests · 4976 tokens ×",
+    "receipt": "Actual 1 requests · 4976 tokens"
+  },
+  "history_receipt": {
+    "run_id": "6013282916b4494b8c7db9e2f800b1eb",
+    "logical_job_id": "809",
+    "owner_scope": "c7edb135d76c40d7",
+    "actual_requests": "1",
+    "reported_tokens": "4976",
+    "headline": "已完成 2/2 articles · Actual 1 requests · 4976 tokens"
+  },
+  "finished_at_utc": "2026-12-24T16:46:17.004Z",
+  "failed": 0
+}

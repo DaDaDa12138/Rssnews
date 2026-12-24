@@ -1,0 +1,18 @@
+ok - continue-reading module loaded after login
+ok - reading a story captures a bounded continue record
+ok - record stores the anchor paragraph/offset and content mode
+ok - capture made no AI/translation request
+ok - record survives a page reload
+ok - dashboard card shows the real title/source and last-read time
+ok - card position names the paragraph and shows no fake percentage
+ok - card says this device
+ok - rail entry is visible and deep-links to the same story
+shot - r55-prod-b-dashboard-1440.png 106679
+ok - rail click restores the same story hash
+ok - restored reading line is the saved paragraph/offset
+ok - scrollTop matches the saved anchor (not the top of the story)
+ok - restore keeps the saved content mode
+ok - restore makes no AI/translation request
+shot - r55-prod-b-restored-1440.png 362253
+ok - no page errors
+flow B: 15 ok, 0 failed

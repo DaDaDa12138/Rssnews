@@ -1,0 +1,12 @@
+ok - digest page loads the feed picker for the probe user
+FAIL - preview list exposes per-story scope checkboxes for exact selection {"hashes":[],"sendable":0,"rows":0}
+selected plan not ready at PICKED=0
+FAIL - plan strip separates matched from what will be processed {"state":"ready","matched":"10","selected":"10","sources":"1","notProcessed":"0","calls":"1","tokens":"10352","fingerprint":"digest-7ac5784a64bd442c"}
+ok - plan strip shows the not-processed count
+ok - plan strip shows the estimate (calls and tokens)
+ok - primary action names the exact selected articles and sources
+ok - plan strip visible text names matched/selected/skipped/calls/tokens
+shot - r55-prod-c-preview-plan-1440.png 154092
+EXCEPTION exception: page.waitForSelector: Timeout 240000ms exceeded. | Call log: |   - waiting for locator('.NB-digest-receipt[data-has-ledger="true"]') to be visible | 
+shot - r55-prod-c-exception.png 199611
+flow C: 5 ok, 3 failed

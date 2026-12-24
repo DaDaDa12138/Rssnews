@@ -1,0 +1,16 @@
+R55 probe cleanup (production, 2026-12-24T17:03Z)
+
+Probe user: r55probe (pk 82), created for the three production flows.
+Deleted by owner scope only (r55-tools/cleanup_probe.py run through manage.py shell in newsblur_web):
+  reader_aidigest:            2 rows (808 error run at ci-401, 809 done run at ci-402)
+  reader_translationjob:      1 row (58)
+  reader_usersubscription:    4 rows (feeds 1,2,3,22)
+  reader_usersubscriptionfolders: 1 row
+  profile_profile:            1 row
+  starred_stories_counts:     1 row
+  dashboard_river:            2 rows
+  auth_user:                  1 row
+Aggregate AI ledger (reader_aiproviderattempt) was NOT touched: count 610 / max_id 618 / total_tokens 4896733 before and after.
+After cleanup: users = [(3,nick),(4,popular)], subscriptions 38, feeds 45, aidigest 33 (all historical, pre-ledger), translationjob 0, probe rows 0.
+Translation cache rows (reader_translationcache 560) untouched.
+Evidence of the removed probe run stays in flow-a.json, flow-b.json, flow-c.json, flow-c-themes.json, screenshots and the ledger attempts 613-618.

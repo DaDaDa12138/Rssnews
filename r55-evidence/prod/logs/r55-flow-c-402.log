@@ -1,0 +1,24 @@
+ok - digest page loads the feed picker for the probe user
+ok - preview list exposes per-story scope checkboxes for exact selection
+ok - plan strip separates matched from what will be processed
+ok - plan strip shows the not-processed count
+ok - plan strip shows the estimate (calls and tokens)
+ok - primary action names the exact selected articles and sources
+ok - plan strip visible text names matched/selected/skipped/calls/tokens
+shot - r55-prod-c-preview-plan-1440.png 152692
+ok - completed run shows a run-scoped receipt with ledger attributes
+ok - receipt headline states completed articles, actual requests and tokens
+ok - receipt header marks cost as unknown (token counts are not currency)
+ok - receipt details list plan estimate, provider-reported, cache hit, attempts, budget and owner
+ok - real provider attempts increased for the completed run
+ok - receipt actual requests match the ledger delta attempts
+shot - r55-prod-c-receipt-1440.png 175952
+ok - history row carries a receipt badge
+ok - history row names the latest digest run
+shot - r55-prod-c-history-1440.png 62244
+ok - history detail shows the same receipt (run id, job id, actual requests)
+ok - opening history makes zero provider attempts
+ok - after a page reload the history receipt is identical
+ok - reload + history read path makes zero provider attempts
+ok - no page errors
+flow C: 20 ok, 0 failed

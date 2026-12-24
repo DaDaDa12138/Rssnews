@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.55.0 — 连续阅读工作台、继续阅读与简报用量透明化（2026-12-24，已发布）
+
+### 主要变更
+
+- A 连续阅读工作台：grid 叠加层与专注视图顶部新增一条 `.NB-reader-workbench` 工具栏（翻译、原文/译文/双语、摘要、全文、上/下篇、专注），绑定 story hash 与 content generation；翻译/摘要按 root 作用域，不再从全局选中项猜上下文；`story_list_view.js` 显式意图闸门让滚动不再改操作对象（关闭 R54-B01、R54-B04）。生产 flow A 19/19。
+- B 继续阅读：新增 `reader_continue.js`（设备本地记录 anchor{paragraph,offset} + content_mode），首页卡片与侧栏入口显示真实标题/来源/时间/「Paragraph N」；点一次回到同一篇同一段（offset 0.5013 → 0.5017，scrollTop 18844 vs 18843.96）；恢复零 AI；只有真实输入后才捕获（R55-A05）。生产 flow B 15/15。
+- C 简报用量透明化：预览条显示匹配/所选/未处理/预计请求与 tokens，主按钮「生成 2 篇 · 1 个来源」；完成态收据显示 run-scoped plan/actual/provider-reported tokens/cache/预算/owner scope 与「Cost unknown」；历史徽标与重开同收据；主题带引用可打开；live 收据等已发布 terminal event（R55-A04）。生产 flow C 20/20、themes 8/8。
+- 真实 AI：attempt 617（digest job 808，10 篇，8812 tokens，ci-401 探针预览未加载即生成）、attempt 618（digest job 809，2 篇，4976 tokens，plan 8653 est → actual 4976，reserve 8446 settle 4976）；账本 610 attempts / 4,896,733 tokens；预算未变（daily 2,000,000 / monthly 10,000,000 / max_concurrent 2 / allow_unbounded false）。
+- 生产发布：源码 `e184eace95455f12f384a6cb8c45b8f6c8b29545`；CI `51624718609` 7/7；镜像 `rssnews/web:e184eace...-ci-402`（image id `sha256:83c5bb06...`），2026-12-24T16:42:57Z 启动，healthy，restarts 0；915s 观察（41 样本）全部 200/healthy、AI queue 0；static manifest `6bd2c804...`；tag `v0.55.0`；`last_known_good` accepted 17:00:01Z。
+- 发布过程偏差：R55 切换三次（ci-154 15:33:49Z → ci-401 16:09:56Z → ci-402 16:42:57Z），每次修掉一个生产 after-flow 发现的真实缺陷（继续阅读捕获/恢复、digest terminal event 竞态）；只有 ci-402 被 accept 为 lkg，`SAFETY-RELEASE-IDENTITY` 记 PARTIAL。
+- 备份与存储：发布前 `full-20261224-164054` verified PASS（PG 61 表、Redis 4735 keys / 153 rs / 4685 ttl / 50 durable、media 6656 entries）；apply 删除 3 旧 full、6 config、3 旧镜像，failed []；最终 9 full（keep 6，verified 3）、2 镜像（ci-401、ci-402）、8 PG dump、6 config；磁盘 37%。
+- 验收：`R55_PRODUCT_ACCEPTANCE.json` 15 项 = 10 PASS_REAL / 4 PARTIAL / 1 NOT_ALLOWED；`R55_FINDINGS.json` 624 条（616 历史 + 8 新增）；`R55_SUMMARY.json`、`R55_ARCHIVE_MANIFEST.json` 与两个 ZIP 同批提交。
+- 未闭合：定时器自然运行（next 2026-12-25 04:34:55 CST，PG-only）、同 runtime Rust 24h（2026-12-25T16:42:57Z）、Rust 扩源 NOT_ALLOWED、物理 zoom/裸 URL/自然 retryable 全文、zh-Hans digest 文案混英文（R55-B01）。
+
 ## v0.54.0 — AI 请求/渲染身份、按次账本、读者表格与发布血统（2026-12-24，已发布）
 
 ### 主要变更

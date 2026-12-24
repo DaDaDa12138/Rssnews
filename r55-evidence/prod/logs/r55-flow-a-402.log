@@ -1,0 +1,28 @@
+ok - grid workbench toolbar bound to story A
+ok - grid toolbar offers Translate, three modes, Summary, Prev/Next
+ok - grid keeps duplicate header-feed hidden
+ok - no AI/translation request before an explicit click
+shot - r55-prod-a-grid-workbench-1440.png 359110
+ok - grid Translate shows the cached translation and flips the toggle
+ok - cached translation made no new provider attempt
+shot - r55-prod-a-grid-translated-1440.png 391616
+ok - grid Bilingual shows original blocks beside the translation
+shot - r55-prod-a-grid-bilingual-1440.png 389480
+ok - grid Original restores the source text
+ok - grid Show translation re-renders without another translate request
+ok - grid Full text switches the same story to the saved full text
+ok - toolbar re-binds to the same story after the mode switch
+shot - r55-prod-a-grid-fulltext-1440.png 389610
+ok - grid AI summary opens on an explicit click
+shot - r55-prod-a-grid-summary-1440.png 387755
+ok - focus mode keeps the workbench toolbar visible
+shot - r55-prod-a-grid-focus-1440.png 174733
+ok - grid Next opens the next story and re-binds the toolbar
+ok - grid Next resets translation state for the new story
+ok - grid Prev returns to the previous story
+ok - dark theme keeps the grid workbench open on the same story
+shot - r55-prod-a-grid-dark-1440.png 307092
+ok - 390px: core workbench actions stay reachable
+ok - 390px: page does not overflow horizontally
+shot - r55-prod-a-grid-mobile-390.png 85253
+ALL OK

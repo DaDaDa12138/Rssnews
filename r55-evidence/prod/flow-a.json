@@ -1,0 +1,451 @@
+{
+  "flow": "A",
+  "started_at_utc": "2026-12-24T16:44:25.324Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r55probe",
+  "steps": [
+    {
+      "name": "grid workbench toolbar bound to story A",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "story_hash": "1:d5a217",
+        "detail_hash": "1:d5a217",
+        "toolbar_hash": "1:d5a217",
+        "toolbar_generation": "1",
+        "view_generation": "1",
+        "content_mode": "fulltext",
+        "content_loading": false,
+        "toggle_text": "翻译",
+        "toggle_pressed": "false",
+        "summary_text": "AI 摘要",
+        "summary_expanded": "false",
+        "modes": [
+          {
+            "mode": "original",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          },
+          {
+            "mode": "translated",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          },
+          {
+            "mode": "bilingual",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          }
+        ],
+        "prev_disabled": false,
+        "next_disabled": false,
+        "prev_visible": true,
+        "next_visible": true,
+        "translate_visible": true,
+        "summary_visible": true,
+        "header_feed_display": "none",
+        "has_translation": false,
+        "translation_chars": 0,
+        "original_blocks": 0,
+        "summary_chars": 0,
+        "summary_body_hidden": true,
+        "content_text_len": 2499,
+        "fulltext_label": null,
+        "focus_mode": false,
+        "theme": "NB-body-main NB-narrow-content NB-is-authenticated NB-pref-sticky-story-sideoptions NB-theme-sans-serif NB-theme-size-m NB-theme-feed-size-m NB-theme-feed-font-whitney NB-line-spacing-m NB-measure-normal NB-density-comfortable NB-content-preview-true NB-image-preview-small-right NB-show-reader NB-intelligence-neutral NB-pref-story-position-center NB-dashboard-columns-double NB-grid-reader-locked",
+        "doc_lang": "zh-Hans",
+        "toolbar_overflow": {
+          "scrollWidth": 780,
+          "clientWidth": 780
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "page_overflow": 0
+      }
+    },
+    {
+      "name": "grid toolbar offers Translate, three modes, Summary, Prev/Next",
+      "ok": true,
+      "detail": {
+        "toggle": "翻译",
+        "modes": [
+          {
+            "mode": "original",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          },
+          {
+            "mode": "translated",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          },
+          {
+            "mode": "bilingual",
+            "pressed": "false",
+            "disabled": true,
+            "visible": true
+          }
+        ],
+        "summary": "AI 摘要"
+      }
+    },
+    {
+      "name": "grid keeps duplicate header-feed hidden",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "no AI/translation request before an explicit click",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "grid Translate shows the cached translation and flips the toggle",
+      "ok": true,
+      "detail": {
+        "chars": 360,
+        "toggle": "显示原文"
+      }
+    },
+    {
+      "name": "cached translation made no new provider attempt",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 609,
+          "max_id": 617,
+          "total_tokens": 4891757
+        },
+        "after": {
+          "count": 609,
+          "max_id": 617,
+          "total_tokens": 4891757
+        }
+      }
+    },
+    {
+      "name": "grid Bilingual shows original blocks beside the translation",
+      "ok": true,
+      "detail": {
+        "original_blocks": 5
+      }
+    },
+    {
+      "name": "grid Original restores the source text",
+      "ok": true,
+      "detail": {
+        "toggle": "显示译文"
+      }
+    },
+    {
+      "name": "grid Show translation re-renders without another translate request",
+      "ok": true,
+      "detail": {
+        "net": 1,
+        "before": 1
+      }
+    },
+    {
+      "name": "grid Full text switches the same story to the saved full text",
+      "ok": true,
+      "detail": {
+        "len": 1472,
+        "mode": "fulltext"
+      }
+    },
+    {
+      "name": "toolbar re-binds to the same story after the mode switch",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217"
+      }
+    },
+    {
+      "name": "grid AI summary opens on an explicit click",
+      "ok": true,
+      "detail": {
+        "chars": 169
+      }
+    },
+    {
+      "name": "focus mode keeps the workbench toolbar visible",
+      "ok": true,
+      "detail": {
+        "focus": true
+      }
+    },
+    {
+      "name": "grid Next opens the next story and re-binds the toolbar",
+      "ok": true,
+      "detail": {
+        "from": "1:d5a217",
+        "to": "1:c49923"
+      }
+    },
+    {
+      "name": "grid Next resets translation state for the new story",
+      "ok": true,
+      "detail": {
+        "toggle": "翻译"
+      }
+    },
+    {
+      "name": "grid Prev returns to the previous story",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217"
+      }
+    },
+    {
+      "name": "dark theme keeps the grid workbench open on the same story",
+      "ok": true,
+      "detail": {
+        "theme_class": "NB-body-main NB-is-authenticated NB-pref-sticky-story-sideoptions NB-content-preview-true NB-show-reader NB-intelligence"
+      }
+    },
+    {
+      "name": "390px: core workbench actions stay reachable",
+      "ok": true,
+      "detail": {
+        "wb_exists": true,
+        "translate": true,
+        "summary": true,
+        "next": true,
+        "toolbar_scroll": {
+          "scrollWidth": 390,
+          "clientWidth": 390
+        },
+        "page_overflow": 0,
+        "header_feed_display": "none"
+      }
+    },
+    {
+      "name": "390px: page does not overflow horizontally",
+      "ok": true,
+      "detail": {
+        "page_overflow": 0
+      }
+    }
+  ],
+  "net": [
+    {
+      "url": "https://newsblur.uhi.site/reader/translate/article",
+      "status": 200,
+      "at": "2026-12-24T16:44:39.354Z",
+      "json": {
+        "code": 1,
+        "job": {
+          "id": 58,
+          "story_hash": "1:d5a217",
+          "status": "done",
+          "target_language": "zh-Hans",
+          "source_language": "en",
+          "total_blocks": 5,
+          "translated_blocks": 5,
+          "failed_blocks": 0,
+          "progress_done": 5,
+          "progress_total": 5,
+          "model": "auto/deepseek-v4.1-flash",
+          "error": "",
+          "result": {
+            "model": "",
+            "title": "不同寻常的帮手：直升机树木修剪机与持链锯的铁路机器人",
+            "blocks": [
+              {
+                "id": "b1",
+                "text": "Two very different technologies for trimming trees along railroad tracks have recently gained some fame online—New York’s Metropolitan Transit Authority's new trial involving helicopters with circular saw blades and Japanese rail companies deploying the latest version of a remotely controlled robot wielding a chainsaw.",
+                "type": "paragraph",
+                "translated_text": "最近有两种截然不同的铁路沿线树木修剪技术在网上走红：纽约大都会运输署（MTA）开展了一项使用带圆锯片的直升机的试验，日本铁路公司则部署了最新一代手持链锯的遥控机器人。"
+              },
+              {
+                "id": "b2",
+                "text": "One of these has already proven itself a commercially viable option. Helicopters have been trimming trees using suspended arrays of aerial saw blades for more than 40 years, with utility and rail companies commonly deploying such aerial tree trimming services near power lines and railroad tracks. Meanwhile, Japan’s series of railway maintenance robots only began trimming overhanging trees starting in 2024.",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://en.wikipedia.org/wiki/Aerial_saw",
+                    "text": "aerial saw blades"
+                  }
+                ],
+                "translated_text": "其中一种技术已经证明自己在商业上可行。四十多年来，直升机一直借助悬挂的空中锯片阵列来修剪树木，公用事业公司和铁路公司常在输电线与铁轨附近使用此类空中树木修剪服务。与此同时，日本的系列铁路维护机器人直到2024年才开始修剪悬垂在轨道上方的树枝。"
+              },
+              {
+                "id": "b3",
+                "text": "However, the helicopter and robot tree trimming methods could end up being complementary given their respective strengths, and one may not always prove the best solution in all scenarios. Both still rely on human operators and require additional human ground crews to handle tasks such as cleaning up fallen branches.",
+                "type": "paragraph",
+                "translated_text": "不过，鉴于各自的优势，直升机与机器人修剪树木的方法最终可能会形成互补，某种方法未必在所有场景下都是最佳方案。两种方法仍都依赖人工操作，并且需要额外的人工地面班组来完成清理掉落的树枝等工作。"
+              },
+              {
+                "id": "b4",
+                "text": "Read full article",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+                    "text": "Read full article"
+                  }
+                ],
+                "translated_text": "阅读全文"
+              },
+              {
+                "id": "b5",
+                "text": "Comments",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/#comments",
+                    "text": "Comments"
+                  }
+                ],
+                "translated_text": "评论"
+              }
+            ],
+            "story_hash": "1:d5a217",
+            "completeness": {
+              "total": 5,
+              "failed": 0,
+              "status": "done",
+              "complete": true,
+              "coverage": 1,
+              "translated": 5
+            },
+            "source_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+            "source_version": "880e18f7c87382051683e191a63b09091118a49a",
+            "source_language": "en",
+            "target_language": "zh-Hans"
+          },
+          "created_at": "2026-12-24T15:35:47.804521",
+          "finished_at": "2026-12-24T15:35:47.818603"
+        },
+        "job_id": 58,
+        "cached": true,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 82
+      }
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/summarize",
+      "status": 200,
+      "at": "2026-12-24T16:44:43.257Z",
+      "json": {
+        "code": 1,
+        "summary": "[[纽约大都会运输署]]正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而[[日本]]的铁路公司则从[[2024年]]起投用带链锯的远程操控机器人。用直升机在空中锯树已有[[40多年]]历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。",
+        "model": "auto/deepseek-v4.1-flash",
+        "style": "brief",
+        "story_hash": "1:d5a217",
+        "output_language": "zh-Hans",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 82
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "r55-prod-a-grid-workbench-1440.png",
+      "bytes": 359110,
+      "captured_at_utc": "2026-12-24T16:44:38.968Z",
+      "scene": "grid workbench toolbar before translate",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-translated-1440.png",
+      "bytes": 391616,
+      "captured_at_utc": "2026-12-24T16:44:41.025Z",
+      "scene": "grid translated (zh-Hans) in place",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-bilingual-1440.png",
+      "bytes": 389480,
+      "captured_at_utc": "2026-12-24T16:44:41.591Z",
+      "scene": "grid bilingual (translation + original blocks)",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-fulltext-1440.png",
+      "bytes": 389610,
+      "captured_at_utc": "2026-12-24T16:44:43.031Z",
+      "scene": "grid full text + workbench (translation kept)",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-summary-1440.png",
+      "bytes": 387755,
+      "captured_at_utc": "2026-12-24T16:44:44.421Z",
+      "scene": "grid AI summary expanded",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-focus-1440.png",
+      "bytes": 174733,
+      "captured_at_utc": "2026-12-24T16:44:45.137Z",
+      "scene": "focus reading with the workbench toolbar",
+      "story_hash": "1:d5a217"
+    },
+    {
+      "file": "r55-prod-a-grid-dark-1440.png",
+      "bytes": 307092,
+      "captured_at_utc": "2026-12-24T16:44:49.234Z",
+      "scene": "dark theme, grid workbench",
+      "story_hash": "1:d5a217",
+      "theme": "dark"
+    },
+    {
+      "file": "r55-prod-a-grid-mobile-390.png",
+      "bytes": 85253,
+      "captured_at_utc": "2026-12-24T16:44:52.685Z",
+      "scene": "390x844 grid workbench",
+      "story_hash": "1:d5a217",
+      "viewport": "390x844"
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 609,
+      "max_id": 617,
+      "total_tokens": 4891757
+    },
+    "after_translate": {
+      "count": 609,
+      "max_id": 617,
+      "total_tokens": 4891757
+    },
+    "after_summary": {
+      "count": 609,
+      "max_id": 617,
+      "total_tokens": 4891757
+    }
+  },
+  "errors": [],
+  "env": {
+    "static_manifest_sha256": "6bd2c804cf32bd5ac3c2772f09428a88a1914862e4e2f50239b7b51ad361bf59",
+    "next_story": {
+      "from": "1:d5a217",
+      "to": "1:c49923"
+    },
+    "initial_theme": "auto",
+    "mobile": {
+      "wb_exists": true,
+      "translate": true,
+      "summary": true,
+      "next": true,
+      "toolbar_scroll": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "page_overflow": 0,
+      "header_feed_display": "none"
+    }
+  },
+  "finished_at_utc": "2026-12-24T16:44:52.685Z",
+  "failed": 0
+}

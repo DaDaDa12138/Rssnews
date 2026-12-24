@@ -1,0 +1,150 @@
+{
+  "flow": "C-themes",
+  "started_at_utc": "2026-12-24T16:49:34.544Z",
+  "base": "https://newsblur.uhi.site",
+  "digest_id": "809",
+  "steps": [
+    {
+      "name": "saved digest exposes a Themes tab and an Articles tab",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Themes tab is visible and renders the saved theme bullets",
+      "ok": true,
+      "detail": {
+        "bullets": 2
+      }
+    },
+    {
+      "name": "each theme bullet names a topic and carries story citations",
+      "ok": true,
+      "detail": [
+        {
+          "label": "系外行星与宜居性探测",
+          "cites": 2
+        },
+        {
+          "label": "科技产品定价与消费降温",
+          "cites": 2
+        }
+      ]
+    },
+    {
+      "name": "citation offers an in-reader link for the cited story",
+      "ok": true,
+      "detail": {
+        "href": "/site/1/?story=1%3Af27885",
+        "text": "在阅读器中打开",
+        "cls": "NB-digest-citation NB-digest-citation-reader"
+      }
+    },
+    {
+      "name": "the citation link opens the cited story in the reader",
+      "ok": true,
+      "detail": {
+        "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3Af27885",
+        "active_story": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+        "story_hash": null,
+        "title": "                                                                                                                                                                                A spacecraft looked back at Earth to see how to spot oceans on exoplanets                                                    On February 14, 1990, Voyager 1 turned its camera around and photographed Earth from about six billion kilometers away. In the image, our planet takes up less than a pixel—what Carl Sagan would later call the Pale Blue Dot. Today, NASA is planning the Habitable Worlds Observatory, projected to launch in 2040s. It is meant to image Earth-like planets around nearby stars, so astronomers need to start to understand what a living, watery world looks like when all they can see is a single point of light. In a recent Nature study, a team led by Amy Simon, a planetary scientist at NASA's Goddard Space Flight Center, used the OSIRIS-APEX spacecraft to watch Earth when it appeared as a distant, partly lit crescent. Their spectra show sunlight glinting off Earth's oceans, a signature that could one day reveal liquid water on a planet light years away. Read full article Comments                                                    昨天，23:00                                            ·                        Jacek Krywko                                        仅摘要                            ",
+        "body_chars": 0
+      }
+    },
+    {
+      "name": "theme tab + citation navigation make zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        },
+        "after": {
+          "count": 610,
+          "max_id": 618,
+          "total_tokens": 4896733
+        }
+      }
+    },
+    {
+      "name": "no digest stream/themes/summary/translate request was fired",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r55-prod-c-themes-1440.png",
+      "bytes": 135174,
+      "captured_at_utc": "2026-12-24T16:49:42.529Z",
+      "digest_id": "809",
+      "scene": "saved digest Themes tab with topic bullets and story citations"
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 610,
+      "max_id": 618,
+      "total_tokens": 4896733
+    },
+    "after": {
+      "count": 610,
+      "max_id": 618,
+      "total_tokens": 4896733
+    }
+  },
+  "errors": [],
+  "themes": {
+    "visible": true,
+    "bullets": [
+      {
+        "label": "系外行星与宜居性探测",
+        "text": "Voyager 1 从约 60亿公里 外拍下的地球不足一个像素，Amy Simon 团队的光谱显示海洋反光特征可作为液态水的标志，为计划在 2040年代 发射的 Habitable Worlds Observatory 提供观测依据。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+            "text": "[1]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3Af27885",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      },
+      {
+        "label": "科技产品定价与消费降温",
+        "text": "作者认为 2026 年新品优先满足企业需求，PC 爱好者被价格挤出市场；Surface Laptop Ultra 测试机售价 4300美元，虽属好产品但相对现有硬件的优势不足以支撑购买。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/gadgets/2026/12/what-2026-taught-me-about-doing-more-with-less/",
+            "text": "[2]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3A141812",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "text": "系外行星与宜居性探测 Voyager 1 从约 60亿公里 外拍下的地球不足一个像素，Amy Simon 团队的光谱显示海洋反光特征可作为液态水的标志，为计划在 2040年代 发射的 Habitable Worlds Observatory 提供观测依据。 [1]在阅读器中打开 科技产品定价与消费降温 作者认为 2026 年新品优先满足企业需求，PC 爱好者被价格挤出市场；Surface Laptop Ultra 测试机售价 4300美元，虽属好产品但相对现有硬件的优势不足以支撑购买。 [2]在阅读器中打开 主题已就绪 更新主题 来源（1）"
+  },
+  "reader_after_citation": {
+    "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3Af27885",
+    "active_story": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+    "story_hash": null,
+    "title": "                                                                                                                                                                                A spacecraft looked back at Earth to see how to spot oceans on exoplanets                                                    On February 14, 1990, Voyager 1 turned its camera around and photographed Earth from about six billion kilometers away. In the image, our planet takes up less than a pixel—what Carl Sagan would later call the Pale Blue Dot. Today, NASA is planning the Habitable Worlds Observatory, projected to launch in 2040s. It is meant to image Earth-like planets around nearby stars, so astronomers need to start to understand what a living, watery world looks like when all they can see is a single point of light. In a recent Nature study, a team led by Amy Simon, a planetary scientist at NASA's Goddard Space Flight Center, used the OSIRIS-APEX spacecraft to watch Earth when it appeared as a distant, partly lit crescent. Their spectra show sunlight glinting off Earth's oceans, a signature that could one day reveal liquid water on a planet light years away. Read full article Comments                                                    昨天，23:00                                            ·                        Jacek Krywko                                        仅摘要                            ",
+    "body_chars": 0
+  },
+  "finished_at_utc": "2026-12-24T16:49:46.834Z",
+  "failed": 0
+}

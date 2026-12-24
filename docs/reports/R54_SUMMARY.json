@@ -8,8 +8,8 @@
   "source": {
     "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
     "version": "0.54.0",
-    "docs_commit": null,
-    "main_commit": null,
+    "docs_commit": "1ba0f5876e54a621b3deface343b92b86d97bf60",
+    "main_commit": "1ba0f5876e54a621b3deface343b92b86d97bf60",
     "tag": "v0.54.0",
     "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.54.0",
     "ci_run": "51543236102",
@@ -23,7 +23,7 @@
     "artifact_id": 17751316126,
     "image_size_bytes": 156412104,
     "loaded_image_size_bytes": 458271404,
-    "release_published_at_utc": null,
+    "release_published_at_utc": "2026-12-24T10:14:31Z",
     "deploy_stamp": "20261224-082933",
     "deploy_started_at_utc": "2026-12-24T08:31:33.558273049Z"
   },
@@ -265,7 +265,7 @@
   },
   "release": {
     "tag": "v0.54.0",
-    "published_at_utc": null,
+    "published_at_utc": "2026-12-24T10:14:31Z",
     "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.54.0",
     "tag_target": "24a9d57735962320f91c644dbca002f2e3f059b2"
   },

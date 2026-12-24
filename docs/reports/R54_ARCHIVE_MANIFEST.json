@@ -1,0 +1,1231 @@
+{
+  "schema": "newsblur.r54.archive_manifest.v1",
+  "round": "R54",
+  "version": "0.54.0",
+  "generated_at_utc": "2026-12-24T10:15:04Z",
+  "self_reference": false,
+  "attachments": [
+    {
+      "name": "CHANGELOG.md",
+      "path": "CHANGELOG.md",
+      "exists": true,
+      "bytes": 138004,
+      "sha256": "73f4252debf8f2271d6e67af814d919b21502aac1573226ff7929b86242174c4"
+    },
+    {
+      "name": "DEVELOPMENT_CONTEXT.md",
+      "path": "docs/DEVELOPMENT_CONTEXT.md",
+      "exists": true,
+      "bytes": 10452,
+      "sha256": "a5508efbb16d0697a2703f0ebbb9658cf93828b980ce55c5f52c2fd8d49a5a9d"
+    },
+    {
+      "name": "R54_DESIGN_SYSTEM.md",
+      "path": "docs/reports/R54_DESIGN_SYSTEM.md",
+      "exists": true,
+      "bytes": 15774,
+      "sha256": "34e9b34f5a4041823188f6c6ba3af9292186fa7550efdb755712f299502101f8"
+    },
+    {
+      "name": "R54_DEVELOPMENT_REPORT.md",
+      "path": "docs/reports/R54_DEVELOPMENT_REPORT.md",
+      "exists": true,
+      "bytes": 12960,
+      "sha256": "5c7e14021484c3a86ab2b8ca968d310976042e95e4868750a5bf3c6e4603ed42"
+    },
+    {
+      "name": "R54_FINDINGS.json",
+      "path": "docs/reports/R54_FINDINGS.json",
+      "exists": true,
+      "bytes": 1092908,
+      "sha256": "9ca809be2804b8256fe845c55b17899021713e66176b162defb53c828d780279"
+    },
+    {
+      "name": "R54_PRODUCT_ACCEPTANCE.json",
+      "path": "docs/reports/R54_PRODUCT_ACCEPTANCE.json",
+      "exists": true,
+      "bytes": 30444,
+      "sha256": "713c7d2996469e562c7e6bd41019b00812006ef7ca6962dfc39e5919484ae911"
+    },
+    {
+      "name": "R54_SESSION_HANDOFF.md",
+      "path": "docs/reports/R54_SESSION_HANDOFF.md",
+      "exists": true,
+      "bytes": 5315,
+      "sha256": "450d30c9f8007a4680ac2861902aec03fbf55728bcc84d93fcb0ee56ce5af87c"
+    },
+    {
+      "name": "R54_SUMMARY.json",
+      "path": "docs/reports/R54_SUMMARY.json",
+      "exists": true,
+      "bytes": 11373,
+      "sha256": "62c8a26d5fc17e6e0c2692185fdb67968357b06a752a481d1474a6c288c541e8"
+    }
+  ],
+  "zips": {
+    "R54_EVIDENCE.zip": {
+      "path": "docs/reports/R54_EVIDENCE.zip",
+      "bytes": 5805532,
+      "sha256": "84fd86a787ff7a78a236a5e24f100710f49954808e32eb210214c85879bef6ab",
+      "member_count": 73,
+      "duplicates": [],
+      "path_safety_ok": true,
+      "unsafe_members": [],
+      "crc_ok": true,
+      "members": [
+        {
+          "path": "CHANGELOG.md",
+          "size": 138004,
+          "sha256": "73f4252debf8f2271d6e67af814d919b21502aac1573226ff7929b86242174c4",
+          "crc32": "61edf10d",
+          "compressed_size": 58113
+        },
+        {
+          "path": "docs/DEVELOPMENT_CONTEXT.md",
+          "size": 10452,
+          "sha256": "a5508efbb16d0697a2703f0ebbb9658cf93828b980ce55c5f52c2fd8d49a5a9d",
+          "crc32": "8fae59b4",
+          "compressed_size": 5744
+        },
+        {
+          "path": "docs/reports/R54_DESIGN_SYSTEM.md",
+          "size": 15774,
+          "sha256": "34e9b34f5a4041823188f6c6ba3af9292186fa7550efdb755712f299502101f8",
+          "crc32": "8d226d7f",
+          "compressed_size": 7934
+        },
+        {
+          "path": "docs/reports/R54_DEVELOPMENT_REPORT.md",
+          "size": 12960,
+          "sha256": "5c7e14021484c3a86ab2b8ca968d310976042e95e4868750a5bf3c6e4603ed42",
+          "crc32": "28f5cf92",
+          "compressed_size": 6770
+        },
+        {
+          "path": "docs/reports/R54_FINDINGS.json",
+          "size": 1092908,
+          "sha256": "9ca809be2804b8256fe845c55b17899021713e66176b162defb53c828d780279",
+          "crc32": "ade6ab5f",
+          "compressed_size": 212914
+        },
+        {
+          "path": "docs/reports/R54_PRODUCT_ACCEPTANCE.json",
+          "size": 30444,
+          "sha256": "713c7d2996469e562c7e6bd41019b00812006ef7ca6962dfc39e5919484ae911",
+          "crc32": "e106b601",
+          "compressed_size": 9629
+        },
+        {
+          "path": "docs/reports/R54_SESSION_HANDOFF.md",
+          "size": 5315,
+          "sha256": "450d30c9f8007a4680ac2861902aec03fbf55728bcc84d93fcb0ee56ce5af87c",
+          "crc32": "6bafebef",
+          "compressed_size": 3246
+        },
+        {
+          "path": "docs/reports/R54_SUMMARY.json",
+          "size": 11373,
+          "sha256": "62c8a26d5fc17e6e0c2692185fdb67968357b06a752a481d1474a6c288c541e8",
+          "crc32": "fa983be1",
+          "compressed_size": 4120
+        },
+        {
+          "path": "r54-evidence/UI_INDEX.json",
+          "size": 33810,
+          "sha256": "5195529afad5525e1d0fa0e56d8b52c4e8fcd09f9bd03c8bd31b495338fc8dc1",
+          "crc32": "5e27f39d",
+          "compressed_size": 4486
+        },
+        {
+          "path": "r54-evidence/backup/20261224-072745-SHA256SUMS",
+          "size": 642,
+          "sha256": "fac41861214d1741e47cfa6f7b25906646f6c84ddf1042cfb2743ac96911edbb",
+          "crc32": "a7924dc5",
+          "compressed_size": 391
+        },
+        {
+          "path": "r54-evidence/backup/20261224-072745-manifest.json",
+          "size": 3348,
+          "sha256": "7b6c46718ae95b3cde595d90a3ca06427fca05b8dbf73dc8e73ec496a7ddf4d7",
+          "crc32": "ec13e882",
+          "compressed_size": 1127
+        },
+        {
+          "path": "r54-evidence/backup/20261224-072745-verified",
+          "size": 941,
+          "sha256": "96ab83250d1f2b67f0030bb81fb9ef24a66b8ff467091ced155734b7a709c238",
+          "crc32": "acf6219c",
+          "compressed_size": 529
+        },
+        {
+          "path": "r54-evidence/backup/20261224-082933-SHA256SUMS",
+          "size": 642,
+          "sha256": "697b751198c0d758ac5097df6d97115f442c22a3418016b44d768b29bba1cd1f",
+          "crc32": "b79d5c25",
+          "compressed_size": 392
+        },
+        {
+          "path": "r54-evidence/backup/20261224-082933-manifest.json",
+          "size": 3348,
+          "sha256": "51416c23eaae8d5e2fe51f6888e3e311b3a49b3c0d8f049d19f604ed0f2bc57d",
+          "crc32": "ed44677c",
+          "compressed_size": 1127
+        },
+        {
+          "path": "r54-evidence/backup/20261224-082933-verified",
+          "size": 941,
+          "sha256": "0686e168ee07e73f8c16e8adfa533807638c25bf69d63f6be7dbb55b7033230f",
+          "crc32": "ff7a58e2",
+          "compressed_size": 534
+        },
+        {
+          "path": "r54-evidence/baseline/pre-deploy-audit.txt",
+          "size": 2756,
+          "sha256": "33c5ded3c40b442716e281e8ca029e97c605100907e822c5dd77f90bb0acf80a",
+          "crc32": "1b0e1bb4",
+          "compressed_size": 1148
+        },
+        {
+          "path": "r54-evidence/baseline/prod-baseline.txt",
+          "size": 2043,
+          "sha256": "39446148ea85a68b9e2f832851e64b2a821634665db3459844210073f389627f",
+          "crc32": "c9ab3fd1",
+          "compressed_size": 879
+        },
+        {
+          "path": "r54-evidence/prod/cleanup.txt",
+          "size": 1768,
+          "sha256": "46a85d74e58a061c688c9d5cad24659428071be783202fac9e3680c89dcdedbe",
+          "crc32": "e26e1b13",
+          "compressed_size": 710
+        },
+        {
+          "path": "r54-evidence/prod/final-audit.txt",
+          "size": 4950,
+          "sha256": "37a83d5d2e6ff62cef8eec75dd71ca0339f0bf8fc091d0c9a75a66cab7fc1745",
+          "crc32": "eee70966",
+          "compressed_size": 2014
+        },
+        {
+          "path": "r54-evidence/prod/lineage-after-accept.json",
+          "size": 6824,
+          "sha256": "61be366f6632198ce21fa3be5ba0c0d4fe7e740726e38d6a6a8316c0d4ed8b9e",
+          "crc32": "dae115cd",
+          "compressed_size": 1376
+        },
+        {
+          "path": "r54-evidence/prod/observe/done.txt",
+          "size": 54,
+          "sha256": "3049691de160d9d6b1ac05ac6f39a741815f033da0349f44f10ced552fa11073",
+          "crc32": "e3fa550d",
+          "compressed_size": 54
+        },
+        {
+          "path": "r54-evidence/prod/observe/samples.jsonl",
+          "size": 7298,
+          "sha256": "bcebc6bd638cff7efcc3258f566e4cef1041083037495e5f18fb6a258b78c467",
+          "crc32": "aec7fadf",
+          "compressed_size": 316
+        },
+        {
+          "path": "r54-evidence/prod/observe/samples.tsv",
+          "size": 5207,
+          "sha256": "4fa225060a76c3fba3704f10b93ac2bf7f1333a5ac4377a814a332a3f654fa4b",
+          "crc32": "ca7e7098",
+          "compressed_size": 264
+        },
+        {
+          "path": "r54-evidence/prod/observe/web-error-count.txt",
+          "size": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "crc32": "7e4acd12",
+          "compressed_size": 4
+        },
+        {
+          "path": "r54-evidence/prod/observe/web-error-tail.txt",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "crc32": "00000000",
+          "compressed_size": 2
+        },
+        {
+          "path": "r54-evidence/prod/post-deploy-audit.txt",
+          "size": 5176,
+          "sha256": "974ce75b65b62ef0618fa0ac1e54cab780781c1166ed889086b00adfc80d8358",
+          "crc32": "40c133b7",
+          "compressed_size": 2052
+        },
+        {
+          "path": "r54-evidence/prod/storage-apply-after-deploy.json",
+          "size": 16749,
+          "sha256": "1337e88d7350967bf62b2d24ee4f76a35f9ef1a4966b8f8f40081e02e21fb8e0",
+          "crc32": "5dfb2093",
+          "compressed_size": 3037
+        },
+        {
+          "path": "r54-evidence/prod/storage-report-after-deploy.json",
+          "size": 15203,
+          "sha256": "a2334abd5737a829869c6087b295295d21da813577d41cf55aa2f8848ababf62",
+          "crc32": "7bace491",
+          "compressed_size": 2869
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-articles-1440.png",
+          "size": 187105,
+          "sha256": "b4c4be3acd68a58d7a4018e7113b1232be4f21818e0e1acf807d1222f39cc61a",
+          "crc32": "b2f446f8",
+          "compressed_size": 181746
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-download.md",
+          "size": 35029,
+          "sha256": "da496245340d0b031d7aa9ab944e4f536c2ae8caa59ede608360b59fd90f3484",
+          "crc32": "17774f7a",
+          "compressed_size": 14446
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-history-1440.png",
+          "size": 182113,
+          "sha256": "fdaf2995f767f0363f46c678b2187af0527fc288e9ff3798da06f0943ea3d7b1",
+          "crc32": "3f75249e",
+          "compressed_size": 176948
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-history-download.md",
+          "size": 35029,
+          "sha256": "da496245340d0b031d7aa9ab944e4f536c2ae8caa59ede608360b59fd90f3484",
+          "crc32": "17774f7a",
+          "compressed_size": 14446
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-preview-1440.png",
+          "size": 157151,
+          "sha256": "e3d9fc0e8caa8bccdba8335290221ccc05406e07b59f94782fb685cd53ac4364",
+          "crc32": "c09a078e",
+          "compressed_size": 151829
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-preview-selected-1440.png",
+          "size": 155031,
+          "sha256": "773546bfc580d4a13270da381bd1c3d07df62d3cb4658e799a396627bbbe689a",
+          "crc32": "5762c1eb",
+          "compressed_size": 149741
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-result-1440.png",
+          "size": 187051,
+          "sha256": "aed977122e6c5715ffa463d1457d147da14476a270849bc76859aa286277d38c",
+          "crc32": "4c240688",
+          "compressed_size": 181735
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-1024.png",
+          "size": 201144,
+          "sha256": "6b2e75d583d31effc9890f2eba3e5efca348cd3d429145d6cac8eefcf1df4509",
+          "crc32": "787dddf7",
+          "compressed_size": 198940
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-320.png",
+          "size": 65653,
+          "sha256": "6ec4b276546961fac9f75682e03159a43c32146fa7698f2869864798f2f4e079",
+          "crc32": "c0804ad9",
+          "compressed_size": 64053
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-360.png",
+          "size": 82908,
+          "sha256": "3509c087bddc3c24c24ead9d9760e57e764731e59a68cededb2b4ce6e0b5650f",
+          "crc32": "745b999f",
+          "compressed_size": 81378
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-390.png",
+          "size": 98681,
+          "sha256": "04feafdec77af5dd4e760bbc65b4d4af85a32aa5151aacd62037095b18d7ec59",
+          "crc32": "ba1f86ac",
+          "compressed_size": 96821
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-bilingual-1440.png",
+          "size": 320373,
+          "sha256": "50ae55f3dfa052cdb55bca5005d041d9845fc3086d94a611bef5d837171809a6",
+          "crc32": "c199d8b5",
+          "compressed_size": 316027
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-dark-1440.png",
+          "size": 344501,
+          "sha256": "0a579567d32c51286faa3b56dd24a6491fcd5827d33e58a1bb97eb0aaf0436ae",
+          "crc32": "e43023ad",
+          "compressed_size": 341663
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-focus-1440.png",
+          "size": 141134,
+          "sha256": "aa67ca2afe947cad5155818e3e2fc0616f6856f7226157b3e23a9445c116fc09",
+          "crc32": "43c84e76",
+          "compressed_size": 136100
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-grid-1440.png",
+          "size": 367219,
+          "sha256": "17a8921c4ec0ad42035b74efe9ae27c23675d337b6c6c5ef57ff652d2c8f7f98",
+          "crc32": "03d93ab1",
+          "compressed_size": 364715
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-reopen-1440.png",
+          "size": 322591,
+          "sha256": "74f8298d76e6afdd0bf56a78275e7271dd13133560ef3dce31707553120d9c6a",
+          "crc32": "97b18b44",
+          "compressed_size": 318170
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-summary-1440.png",
+          "size": 386571,
+          "sha256": "9bc2296deb14467723c872dde663625d0ddd8c4550379baa4ec2d27363175206",
+          "crc32": "1200b57b",
+          "compressed_size": 383694
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-summary-B-1440.png",
+          "size": 453259,
+          "sha256": "45680289899d97299f1423ca816b67ec89e7ed7b4959c168bb03e98284083974",
+          "crc32": "46bd7477",
+          "compressed_size": 448830
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-table-1440.png",
+          "size": 307857,
+          "sha256": "48158f2dd396f0187522ebd9d09f34e0ec96b375d3856325bab48b9095f42980",
+          "crc32": "76cb111e",
+          "compressed_size": 304217
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-table-390.png",
+          "size": 54608,
+          "sha256": "9adb39d37f99e7a711493f3d6b69094194ac76bdc079b538e221f14c99b4b794",
+          "crc32": "74febaa4",
+          "compressed_size": 51786
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-translation-1440.png",
+          "size": 322592,
+          "sha256": "85f84efa49ca192e7fdce864fb0886539086da240d345ab1664a5be9d4d8839a",
+          "crc32": "5d008e30",
+          "compressed_size": 318213
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-translation-B-1440.png",
+          "size": 325047,
+          "sha256": "725952af417a85ba1eb51f07cdb3f6144e91ae3c2d9fa888db2d978906b08169",
+          "crc32": "22ef7bd1",
+          "compressed_size": 320414
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-zoom-200.png",
+          "size": 162452,
+          "sha256": "720ed55b39bff16c952fb4b542862f59ff353566d57c5f624a107f9420ff1181",
+          "crc32": "1ce8c099",
+          "compressed_size": 157863
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-digest-acceptance.json",
+          "size": 15368,
+          "sha256": "ad35677e842e55b3928047680afcdb15f4cbda235406e99e30b686639d5fd2a7",
+          "crc32": "0d04b253",
+          "compressed_size": 5062
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-digest-history-acceptance.json",
+          "size": 9153,
+          "sha256": "18d9aa2ee70a6e234743212211b95ccef835f5442773437fa0f92684952a2e79",
+          "crc32": "7b6cae77",
+          "compressed_size": 2994
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-final-runtime-shots.json",
+          "size": 17810,
+          "sha256": "fd2b69050b53c12acf5c26984dddd5a9201c179919f857d2c0c156b4d6a96e71",
+          "crc32": "605e41d2",
+          "compressed_size": 4837
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-grid-acceptance.json",
+          "size": 9376,
+          "sha256": "5bdaf45e6f06e899282c0b011de9c214a53d239b4f8bd66de76e32a40a246e39",
+          "crc32": "94f82ed9",
+          "compressed_size": 1699
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-reader-acceptance.json",
+          "size": 20370,
+          "sha256": "120f99a4878a4884beb5789cd2f2e417232e1f6a6fd9521c4ebfb9c837497458",
+          "crc32": "9e2a53b5",
+          "compressed_size": 4092
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-reader-phase1.json",
+          "size": 16486,
+          "sha256": "a5b2a7af5686aa185ea45170ac5d2ae45dd0ee6a658cbab4238551849f03a988",
+          "crc32": "79b754b7",
+          "compressed_size": 3348
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-translation-acceptance.json",
+          "size": 33416,
+          "sha256": "09a8d6d38e6b0adc10de66c085de7130651598c92d95f56bfba6f969087e0daf",
+          "crc32": "ac4ba75f",
+          "compressed_size": 5954
+        },
+        {
+          "path": "r54-evidence/prod/ui/ui-translation-cache-probe.json",
+          "size": 11594,
+          "sha256": "fe7a7bdeb4e0d4067dc7d5326c49565040dc5a538e20ea474e009d218a3cf7a5",
+          "crc32": "87bd06bb",
+          "compressed_size": 3771
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-desktop-1440.png",
+          "size": 177520,
+          "sha256": "562155d891e0b58738fd69a6abc0a3d03b3eb3758cc5d46d59ced4c8d991dc06",
+          "crc32": "15121845",
+          "compressed_size": 169875
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-desktop-focus-1440.png",
+          "size": 77164,
+          "sha256": "47274484391690e3f37664efe1c823b8abb49b6e4ffe95bb5d5927a0c05b95f9",
+          "crc32": "4075a020",
+          "compressed_size": 67698
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-320.png",
+          "size": 44722,
+          "sha256": "aa03361eb4cfda0f80ac5276c1611f87770afd8abf1707557449be290b1ec197",
+          "crc32": "a9b0cd8f",
+          "compressed_size": 40573
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-390.png",
+          "size": 47403,
+          "sha256": "d78adfe7d6fbb2fcb547c53a5b534bcb991fb39c1e35a1c6a5b7c66ad3fffb64",
+          "crc32": "b4ba0adb",
+          "compressed_size": 40467
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-theme-dark-1440.png",
+          "size": 77733,
+          "sha256": "4a3ab6fede8996093ed9175512d6ed11a5fb6d636b45dbb3d0062bbf6e4b1bfe",
+          "crc32": "e3123379",
+          "compressed_size": 68769
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-theme-light-1440.png",
+          "size": 84185,
+          "sha256": "8f8a0c69df5dc7be31aad495b82c51dc69f8835b22946bd815a66c74d400c58c",
+          "crc32": "7b7260bd",
+          "compressed_size": 74071
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-wide-table-1440.png",
+          "size": 199785,
+          "sha256": "9e9f94293b32c9af636527a2e965ede736d22ca5869f416a8b78db040e70bdf1",
+          "crc32": "1cbc82b7",
+          "compressed_size": 190128
+        },
+        {
+          "path": "r54-evidence/release/SHA256SUMS",
+          "size": 133,
+          "sha256": "215a0a052c5d293cb9e7a85ad76030f797b4f83c50dea13a5284c163f47fb64b",
+          "crc32": "b1ffd8f0",
+          "compressed_size": 106
+        },
+        {
+          "path": "r54-evidence/release/archive.sha256",
+          "size": 173,
+          "sha256": "39c1721abd5e2ec146994dc44283fc078a96a725b24f1dcdbf29f906b5d762db",
+          "crc32": "52068560",
+          "compressed_size": 134
+        },
+        {
+          "path": "r54-evidence/release/build-manifest.json",
+          "size": 850,
+          "sha256": "dd336abdfa17631c7c4f77546b102a7e970fe8d12b62b3170ef072956c172dd0",
+          "crc32": "cb05a95e",
+          "compressed_size": 501
+        },
+        {
+          "path": "r54-evidence/release/ci-153/SHA256SUMS",
+          "size": 133,
+          "sha256": "487f0171d4f6a1b43d20654c9ebe8a40c0ee31a6f54f9c89e7c22dc13775ad58",
+          "crc32": "c4c365e4",
+          "compressed_size": 108
+        },
+        {
+          "path": "r54-evidence/release/ci-153/build-manifest.json",
+          "size": 850,
+          "sha256": "5bbc0ace53ad392f7cde1e11f2763d46e4d95ce58d14ff40bb40e0171a8dec03",
+          "crc32": "6fc574f5",
+          "compressed_size": 504
+        },
+        {
+          "path": "r54-evidence/release/ci-153/deploy.log",
+          "size": 4539,
+          "sha256": "78aa5ccac4ac067c20359e96fc7b9e3f5b9884fdf3695a1d34554eaf5e8990d0",
+          "crc32": "885b7b72",
+          "compressed_size": 1580
+        },
+        {
+          "path": "r54-evidence/release/deploy.log",
+          "size": 4538,
+          "sha256": "150e28ec6d73af06b97a4213c0dc52f79e1203296295926ac0c8317c32a8a98e",
+          "crc32": "eae8fed7",
+          "compressed_size": 1585
+        }
+      ]
+    },
+    "R54_UI_EVIDENCE.zip": {
+      "path": "docs/reports/R54_UI_EVIDENCE.zip",
+      "bytes": 5406142,
+      "sha256": "25ad46dd7431cac46c5c4006433de14c178d29199daa9c441c2e14accdffeaa2",
+      "member_count": 29,
+      "duplicates": [],
+      "path_safety_ok": true,
+      "unsafe_members": [],
+      "crc_ok": true,
+      "members": [
+        {
+          "path": "r54-evidence/UI_INDEX.json",
+          "size": 33810,
+          "sha256": "5195529afad5525e1d0fa0e56d8b52c4e8fcd09f9bd03c8bd31b495338fc8dc1",
+          "crc32": "5e27f39d",
+          "compressed_size": 4486
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-articles-1440.png",
+          "size": 187105,
+          "sha256": "b4c4be3acd68a58d7a4018e7113b1232be4f21818e0e1acf807d1222f39cc61a",
+          "crc32": "b2f446f8",
+          "compressed_size": 181746
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-history-1440.png",
+          "size": 182113,
+          "sha256": "fdaf2995f767f0363f46c678b2187af0527fc288e9ff3798da06f0943ea3d7b1",
+          "crc32": "3f75249e",
+          "compressed_size": 176948
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-preview-1440.png",
+          "size": 157151,
+          "sha256": "e3d9fc0e8caa8bccdba8335290221ccc05406e07b59f94782fb685cd53ac4364",
+          "crc32": "c09a078e",
+          "compressed_size": 151829
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-preview-selected-1440.png",
+          "size": 155031,
+          "sha256": "773546bfc580d4a13270da381bd1c3d07df62d3cb4658e799a396627bbbe689a",
+          "crc32": "5762c1eb",
+          "compressed_size": 149741
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-digest-result-1440.png",
+          "size": 187051,
+          "sha256": "aed977122e6c5715ffa463d1457d147da14476a270849bc76859aa286277d38c",
+          "crc32": "4c240688",
+          "compressed_size": 181735
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-1024.png",
+          "size": 201144,
+          "sha256": "6b2e75d583d31effc9890f2eba3e5efca348cd3d429145d6cac8eefcf1df4509",
+          "crc32": "787dddf7",
+          "compressed_size": 198940
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-320.png",
+          "size": 65653,
+          "sha256": "6ec4b276546961fac9f75682e03159a43c32146fa7698f2869864798f2f4e079",
+          "crc32": "c0804ad9",
+          "compressed_size": 64053
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-360.png",
+          "size": 82908,
+          "sha256": "3509c087bddc3c24c24ead9d9760e57e764731e59a68cededb2b4ce6e0b5650f",
+          "crc32": "745b999f",
+          "compressed_size": 81378
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-390.png",
+          "size": 98681,
+          "sha256": "04feafdec77af5dd4e760bbc65b4d4af85a32aa5151aacd62037095b18d7ec59",
+          "crc32": "ba1f86ac",
+          "compressed_size": 96821
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-bilingual-1440.png",
+          "size": 320373,
+          "sha256": "50ae55f3dfa052cdb55bca5005d041d9845fc3086d94a611bef5d837171809a6",
+          "crc32": "c199d8b5",
+          "compressed_size": 316027
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-dark-1440.png",
+          "size": 344501,
+          "sha256": "0a579567d32c51286faa3b56dd24a6491fcd5827d33e58a1bb97eb0aaf0436ae",
+          "crc32": "e43023ad",
+          "compressed_size": 341663
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-focus-1440.png",
+          "size": 141134,
+          "sha256": "aa67ca2afe947cad5155818e3e2fc0616f6856f7226157b3e23a9445c116fc09",
+          "crc32": "43c84e76",
+          "compressed_size": 136100
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-grid-1440.png",
+          "size": 367219,
+          "sha256": "17a8921c4ec0ad42035b74efe9ae27c23675d337b6c6c5ef57ff652d2c8f7f98",
+          "crc32": "03d93ab1",
+          "compressed_size": 364715
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-reopen-1440.png",
+          "size": 322591,
+          "sha256": "74f8298d76e6afdd0bf56a78275e7271dd13133560ef3dce31707553120d9c6a",
+          "crc32": "97b18b44",
+          "compressed_size": 318170
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-summary-1440.png",
+          "size": 386571,
+          "sha256": "9bc2296deb14467723c872dde663625d0ddd8c4550379baa4ec2d27363175206",
+          "crc32": "1200b57b",
+          "compressed_size": 383694
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-summary-B-1440.png",
+          "size": 453259,
+          "sha256": "45680289899d97299f1423ca816b67ec89e7ed7b4959c168bb03e98284083974",
+          "crc32": "46bd7477",
+          "compressed_size": 448830
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-table-1440.png",
+          "size": 307857,
+          "sha256": "48158f2dd396f0187522ebd9d09f34e0ec96b375d3856325bab48b9095f42980",
+          "crc32": "76cb111e",
+          "compressed_size": 304217
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-table-390.png",
+          "size": 54608,
+          "sha256": "9adb39d37f99e7a711493f3d6b69094194ac76bdc079b538e221f14c99b4b794",
+          "crc32": "74febaa4",
+          "compressed_size": 51786
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-translation-1440.png",
+          "size": 322592,
+          "sha256": "85f84efa49ca192e7fdce864fb0886539086da240d345ab1664a5be9d4d8839a",
+          "crc32": "5d008e30",
+          "compressed_size": 318213
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-translation-B-1440.png",
+          "size": 325047,
+          "sha256": "725952af417a85ba1eb51f07cdb3f6144e91ae3c2d9fa888db2d978906b08169",
+          "crc32": "22ef7bd1",
+          "compressed_size": 320414
+        },
+        {
+          "path": "r54-evidence/prod/ui/r54-prod-reader-zoom-200.png",
+          "size": 162452,
+          "sha256": "720ed55b39bff16c952fb4b542862f59ff353566d57c5f624a107f9420ff1181",
+          "crc32": "1ce8c099",
+          "compressed_size": 157863
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-desktop-1440.png",
+          "size": 177520,
+          "sha256": "562155d891e0b58738fd69a6abc0a3d03b3eb3758cc5d46d59ced4c8d991dc06",
+          "crc32": "15121845",
+          "compressed_size": 169875
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-desktop-focus-1440.png",
+          "size": 77164,
+          "sha256": "47274484391690e3f37664efe1c823b8abb49b6e4ffe95bb5d5927a0c05b95f9",
+          "crc32": "4075a020",
+          "compressed_size": 67698
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-320.png",
+          "size": 44722,
+          "sha256": "aa03361eb4cfda0f80ac5276c1611f87770afd8abf1707557449be290b1ec197",
+          "crc32": "a9b0cd8f",
+          "compressed_size": 40573
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-390.png",
+          "size": 47403,
+          "sha256": "d78adfe7d6fbb2fcb547c53a5b534bcb991fb39c1e35a1c6a5b7c66ad3fffb64",
+          "crc32": "b4ba0adb",
+          "compressed_size": 40467
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-theme-dark-1440.png",
+          "size": 77733,
+          "sha256": "4a3ab6fede8996093ed9175512d6ed11a5fb6d636b45dbb3d0062bbf6e4b1bfe",
+          "crc32": "e3123379",
+          "compressed_size": 68769
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-theme-light-1440.png",
+          "size": 84185,
+          "sha256": "8f8a0c69df5dc7be31aad495b82c51dc69f8835b22946bd815a66c74d400c58c",
+          "crc32": "7b7260bd",
+          "compressed_size": 74071
+        },
+        {
+          "path": "r54-evidence/reader-ui/r54-reader-wide-table-1440.png",
+          "size": 199785,
+          "sha256": "9e9f94293b32c9af636527a2e965ede736d22ca5869f416a8b78db040e70bdf1",
+          "crc32": "1cbc82b7",
+          "compressed_size": 190128
+        }
+      ]
+    }
+  },
+  "cross_zip_duplicates": [
+    {
+      "path": "r54-evidence/UI_INDEX.json",
+      "same_sha256": true,
+      "sha256": "5195529afad5525e1d0fa0e56d8b52c4e8fcd09f9bd03c8bd31b495338fc8dc1"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-digest-articles-1440.png",
+      "same_sha256": true,
+      "sha256": "b4c4be3acd68a58d7a4018e7113b1232be4f21818e0e1acf807d1222f39cc61a"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-digest-history-1440.png",
+      "same_sha256": true,
+      "sha256": "fdaf2995f767f0363f46c678b2187af0527fc288e9ff3798da06f0943ea3d7b1"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-digest-preview-1440.png",
+      "same_sha256": true,
+      "sha256": "e3d9fc0e8caa8bccdba8335290221ccc05406e07b59f94782fb685cd53ac4364"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-digest-preview-selected-1440.png",
+      "same_sha256": true,
+      "sha256": "773546bfc580d4a13270da381bd1c3d07df62d3cb4658e799a396627bbbe689a"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-digest-result-1440.png",
+      "same_sha256": true,
+      "sha256": "aed977122e6c5715ffa463d1457d147da14476a270849bc76859aa286277d38c"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-1024.png",
+      "same_sha256": true,
+      "sha256": "6b2e75d583d31effc9890f2eba3e5efca348cd3d429145d6cac8eefcf1df4509"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-320.png",
+      "same_sha256": true,
+      "sha256": "6ec4b276546961fac9f75682e03159a43c32146fa7698f2869864798f2f4e079"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-360.png",
+      "same_sha256": true,
+      "sha256": "3509c087bddc3c24c24ead9d9760e57e764731e59a68cededb2b4ce6e0b5650f"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-390.png",
+      "same_sha256": true,
+      "sha256": "04feafdec77af5dd4e760bbc65b4d4af85a32aa5151aacd62037095b18d7ec59"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-bilingual-1440.png",
+      "same_sha256": true,
+      "sha256": "50ae55f3dfa052cdb55bca5005d041d9845fc3086d94a611bef5d837171809a6"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-dark-1440.png",
+      "same_sha256": true,
+      "sha256": "0a579567d32c51286faa3b56dd24a6491fcd5827d33e58a1bb97eb0aaf0436ae"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-focus-1440.png",
+      "same_sha256": true,
+      "sha256": "aa67ca2afe947cad5155818e3e2fc0616f6856f7226157b3e23a9445c116fc09"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-grid-1440.png",
+      "same_sha256": true,
+      "sha256": "17a8921c4ec0ad42035b74efe9ae27c23675d337b6c6c5ef57ff652d2c8f7f98"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-reopen-1440.png",
+      "same_sha256": true,
+      "sha256": "74f8298d76e6afdd0bf56a78275e7271dd13133560ef3dce31707553120d9c6a"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-summary-1440.png",
+      "same_sha256": true,
+      "sha256": "9bc2296deb14467723c872dde663625d0ddd8c4550379baa4ec2d27363175206"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-summary-B-1440.png",
+      "same_sha256": true,
+      "sha256": "45680289899d97299f1423ca816b67ec89e7ed7b4959c168bb03e98284083974"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-table-1440.png",
+      "same_sha256": true,
+      "sha256": "48158f2dd396f0187522ebd9d09f34e0ec96b375d3856325bab48b9095f42980"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-table-390.png",
+      "same_sha256": true,
+      "sha256": "9adb39d37f99e7a711493f3d6b69094194ac76bdc079b538e221f14c99b4b794"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-translation-1440.png",
+      "same_sha256": true,
+      "sha256": "85f84efa49ca192e7fdce864fb0886539086da240d345ab1664a5be9d4d8839a"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-translation-B-1440.png",
+      "same_sha256": true,
+      "sha256": "725952af417a85ba1eb51f07cdb3f6144e91ae3c2d9fa888db2d978906b08169"
+    },
+    {
+      "path": "r54-evidence/prod/ui/r54-prod-reader-zoom-200.png",
+      "same_sha256": true,
+      "sha256": "720ed55b39bff16c952fb4b542862f59ff353566d57c5f624a107f9420ff1181"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-desktop-1440.png",
+      "same_sha256": true,
+      "sha256": "562155d891e0b58738fd69a6abc0a3d03b3eb3758cc5d46d59ced4c8d991dc06"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-desktop-focus-1440.png",
+      "same_sha256": true,
+      "sha256": "47274484391690e3f37664efe1c823b8abb49b6e4ffe95bb5d5927a0c05b95f9"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-320.png",
+      "same_sha256": true,
+      "sha256": "aa03361eb4cfda0f80ac5276c1611f87770afd8abf1707557449be290b1ec197"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-mobile-focus-390.png",
+      "same_sha256": true,
+      "sha256": "d78adfe7d6fbb2fcb547c53a5b534bcb991fb39c1e35a1c6a5b7c66ad3fffb64"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-theme-dark-1440.png",
+      "same_sha256": true,
+      "sha256": "4a3ab6fede8996093ed9175512d6ed11a5fb6d636b45dbb3d0062bbf6e4b1bfe"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-theme-light-1440.png",
+      "same_sha256": true,
+      "sha256": "8f8a0c69df5dc7be31aad495b82c51dc69f8835b22946bd815a66c74d400c58c"
+    },
+    {
+      "path": "r54-evidence/reader-ui/r54-reader-wide-table-1440.png",
+      "same_sha256": true,
+      "sha256": "9e9f94293b32c9af636527a2e965ede736d22ca5869f416a8b78db040e70bdf1"
+    }
+  ],
+  "ui_index": {
+    "path": "r54-evidence/UI_INDEX.json",
+    "count": 28,
+    "sha256": "5195529afad5525e1d0fa0e56d8b52c4e8fcd09f9bd03c8bd31b495338fc8dc1",
+    "actual_dimensions_verified": 28,
+    "all_dimensions_and_hashes_match": true,
+    "items": [
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-digest-articles-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "b4c4be3acd68a58d7a4018e7113b1232be4f21818e0e1acf807d1222f39cc61a"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-digest-history-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "fdaf2995f767f0363f46c678b2187af0527fc288e9ff3798da06f0943ea3d7b1"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-digest-preview-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "e3d9fc0e8caa8bccdba8335290221ccc05406e07b59f94782fb685cd53ac4364"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-digest-preview-selected-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "773546bfc580d4a13270da381bd1c3d07df62d3cb4658e799a396627bbbe689a"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-digest-result-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "aed977122e6c5715ffa463d1457d147da14476a270849bc76859aa286277d38c"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-1024.png",
+        "width": 1024,
+        "height": 768,
+        "matches_index": true,
+        "sha256": "6b2e75d583d31effc9890f2eba3e5efca348cd3d429145d6cac8eefcf1df4509"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-320.png",
+        "width": 320,
+        "height": 700,
+        "matches_index": true,
+        "sha256": "6ec4b276546961fac9f75682e03159a43c32146fa7698f2869864798f2f4e079"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-360.png",
+        "width": 360,
+        "height": 780,
+        "matches_index": true,
+        "sha256": "3509c087bddc3c24c24ead9d9760e57e764731e59a68cededb2b4ce6e0b5650f"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-390.png",
+        "width": 390,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "04feafdec77af5dd4e760bbc65b4d4af85a32aa5151aacd62037095b18d7ec59"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-bilingual-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "50ae55f3dfa052cdb55bca5005d041d9845fc3086d94a611bef5d837171809a6"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-dark-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "0a579567d32c51286faa3b56dd24a6491fcd5827d33e58a1bb97eb0aaf0436ae"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-focus-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "aa67ca2afe947cad5155818e3e2fc0616f6856f7226157b3e23a9445c116fc09"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-grid-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "17a8921c4ec0ad42035b74efe9ae27c23675d337b6c6c5ef57ff652d2c8f7f98"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-reopen-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "74f8298d76e6afdd0bf56a78275e7271dd13133560ef3dce31707553120d9c6a"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-summary-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "9bc2296deb14467723c872dde663625d0ddd8c4550379baa4ec2d27363175206"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-summary-B-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "45680289899d97299f1423ca816b67ec89e7ed7b4959c168bb03e98284083974"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-table-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "48158f2dd396f0187522ebd9d09f34e0ec96b375d3856325bab48b9095f42980"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-table-390.png",
+        "width": 390,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "9adb39d37f99e7a711493f3d6b69094194ac76bdc079b538e221f14c99b4b794"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-translation-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "85f84efa49ca192e7fdce864fb0886539086da240d345ab1664a5be9d4d8839a"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-translation-B-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "725952af417a85ba1eb51f07cdb3f6144e91ae3c2d9fa888db2d978906b08169"
+      },
+      {
+        "file": "r54-evidence/prod/ui/r54-prod-reader-zoom-200.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "720ed55b39bff16c952fb4b542862f59ff353566d57c5f624a107f9420ff1181"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-desktop-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "562155d891e0b58738fd69a6abc0a3d03b3eb3758cc5d46d59ced4c8d991dc06"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-desktop-focus-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "47274484391690e3f37664efe1c823b8abb49b6e4ffe95bb5d5927a0c05b95f9"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-mobile-focus-320.png",
+        "width": 320,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "aa03361eb4cfda0f80ac5276c1611f87770afd8abf1707557449be290b1ec197"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-mobile-focus-390.png",
+        "width": 390,
+        "height": 844,
+        "matches_index": true,
+        "sha256": "d78adfe7d6fbb2fcb547c53a5b534bcb991fb39c1e35a1c6a5b7c66ad3fffb64"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-theme-dark-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "4a3ab6fede8996093ed9175512d6ed11a5fb6d636b45dbb3d0062bbf6e4b1bfe"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-theme-light-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "8f8a0c69df5dc7be31aad495b82c51dc69f8835b22946bd815a66c74d400c58c"
+      },
+      {
+        "file": "r54-evidence/reader-ui/r54-reader-wide-table-1440.png",
+        "width": 1440,
+        "height": 900,
+        "matches_index": true,
+        "sha256": "9e9f94293b32c9af636527a2e965ede736d22ca5869f416a8b78db040e70bdf1"
+      }
+    ]
+  },
+  "findings": {
+    "path": "docs/reports/R54_FINDINGS.json",
+    "count": 616,
+    "unique_ids": 616,
+    "duplicate_ids": [],
+    "all_ids_unique": true
+  },
+  "gates": {
+    "path": "docs/reports/R54_PRODUCT_ACCEPTANCE.json",
+    "count": 21,
+    "status_counts": {
+      "PASS_REAL": 13,
+      "PARTIAL": 7,
+      "NOT_ALLOWED": 1
+    },
+    "overall_status": "PASS_REAL"
+  },
+  "shared_json_checks": [
+    {
+      "path": "CHANGELOG.md",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/DEVELOPMENT_CONTEXT.md",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_DESIGN_SYSTEM.md",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_DEVELOPMENT_REPORT.md",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_FINDINGS.json",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_PRODUCT_ACCEPTANCE.json",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_SESSION_HANDOFF.md",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "docs/reports/R54_SUMMARY.json",
+      "zip": "R54_EVIDENCE.zip",
+      "identical_to_worktree": true
+    },
+    {
+      "path": "r54-evidence/UI_INDEX.json",
+      "zip": "R54_UI_EVIDENCE.zip",
+      "identical_to_worktree": true
+    }
+  ],
+  "checks": {
+    "attachments_present": true,
+    "attachments_count": 8,
+    "zip_paths_safe": true,
+    "ui_count_matches": true,
+    "ui_all_dims_and_hashes_match": true,
+    "findings_all_ids_unique": true,
+    "shared_identical": true,
+    "cross_zip_duplicates_consistent": true
+  }
+}

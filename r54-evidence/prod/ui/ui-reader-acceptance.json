@@ -1,0 +1,656 @@
+{
+  "started_at_utc": "2026-12-24T07:47:25.340Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r54probe",
+  "steps": [
+    {
+      "name": "login as r54probe",
+      "ok": true
+    },
+    {
+      "name": "A card present and visible in grid",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "card": true,
+        "visible": true,
+        "rect": {
+          "x": 509,
+          "y": 1958,
+          "w": 264,
+          "h": 135
+        }
+      }
+    },
+    {
+      "name": "a second cached story B is present and visible in the same grid",
+      "ok": true,
+      "detail": [
+        {
+          "hash": "1:0cc9e3",
+          "card": true,
+          "visible": true,
+          "rect": {
+            "x": 1138,
+            "y": 1940,
+            "w": 264,
+            "h": 135
+          }
+        },
+        {
+          "hash": "1:a22e85",
+          "card": true,
+          "visible": true,
+          "rect": {
+            "x": 509,
+            "y": 695,
+            "w": 264,
+            "h": 135
+          }
+        }
+      ]
+    },
+    {
+      "name": "A opens with matching story/model/detail/DOM identity",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "mode": "fulltext",
+        "source": "fulltext-cached"
+      }
+    },
+    {
+      "name": "A cached fulltext has content sha and response match",
+      "ok": true,
+      "detail": {
+        "sha": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+        "source": "fulltext-cached"
+      }
+    },
+    {
+      "name": "A summary panel belongs to A and is cached (zero provider calls)",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "chars": 169
+      }
+    },
+    {
+      "name": "summary click made no provider attempt",
+      "ok": true,
+      "detail": {
+        "before": 604,
+        "after": 604
+      }
+    },
+    {
+      "name": "ambiguous/stale translation contexts are refused",
+      "ok": true,
+      "detail": {
+        "valid_error": null,
+        "valid_hash": "1:d5a217",
+        "stale_error": "transition",
+        "two_content_error": "transition",
+        "empty_error": "transition"
+      }
+    },
+    {
+      "name": "B opens with matching identity after the switch",
+      "ok": true,
+      "detail": {
+        "hash": "1:0cc9e3"
+      }
+    },
+    {
+      "name": "B summary belongs to B and does not contain A summary text",
+      "ok": true,
+      "detail": {
+        "hash": "1:0cc9e3",
+        "chars": 186
+      }
+    },
+    {
+      "name": "B summary is cached too (no provider attempt)",
+      "ok": true,
+      "detail": {
+        "count": 604
+      }
+    },
+    {
+      "name": "switching back to A keeps A identity and content sha",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "sha": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96"
+      }
+    },
+    {
+      "name": "A summary panel is A again after switching back",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "chars": 169
+      }
+    },
+    {
+      "name": "table story opens with its own identity",
+      "ok": true,
+      "detail": {
+        "hash": "22:9a279f"
+      }
+    },
+    {
+      "name": "table story has semantic tables with rows and columns",
+      "ok": true,
+      "detail": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "caption": null,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "table_width": 598,
+          "content_width": 600
+        }
+      ]
+    },
+    {
+      "name": "390 table stacks with real column labels and no page overflow",
+      "ok": true,
+      "detail": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "local_scroll": true
+        }
+      ]
+    },
+    {
+      "name": "CDP 200% zoom keeps the story open without page overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "dpr": 1,
+        "scrollWidth": 1440,
+        "overflow": false,
+        "hash": "22:9a279f",
+        "open": true
+      }
+    }
+  ],
+  "net": [
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/summarize",
+      "status": 200,
+      "at": "2026-12-24T07:47:38.619Z",
+      "json": {
+        "code": 1,
+        "summary": "[[纽约大都会运输署]]正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而[[日本]]的铁路公司则从[[2024年]]起投用带链锯的远程操控机器人。用直升机在空中锯树已有[[40多年]]历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。",
+        "model": "auto/deepseek-v4.1-flash",
+        "style": "brief",
+        "story_hash": "1:d5a217",
+        "output_language": "zh-Hans",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 80
+      }
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/summarize",
+      "status": 200,
+      "at": "2026-12-24T07:47:40.396Z",
+      "json": {
+        "code": 1,
+        "summary": "[[NASA]]计划在[[国际空间站]]外安排[[两次]]、甚至可能[[三次]]紧急太空行走，以修复两条主冷却回路中的一条。[[Loop B]]在周一意外停止工作，但[[Loop A]]运行正常，[[NASA]]强调空间站上的航天员安全、设施仍在运行。理论上，只要[[Loop A]]及其支持的关键系统继续工作，这种降级状态可维持数周甚至数月，但[[NASA]]历史上处理冷却问题一向迅速。若无法排出热量，配电设备可能过热，进而引发连锁性停电。",
+        "model": "auto/deepseek-v4.1-flash",
+        "style": "brief",
+        "story_hash": "1:0cc9e3",
+        "output_language": "zh-Hans",
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 80
+      }
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 604,
+      "max_id": 612,
+      "total_tokens": 4863147,
+      "prompt_tokens": 3938345,
+      "completion_tokens": 924802
+    },
+    "after_summary": {
+      "count": 604,
+      "max_id": 612,
+      "total_tokens": 4863147,
+      "prompt_tokens": 3938345,
+      "completion_tokens": 924802
+    },
+    "after_summary_b": {
+      "count": 604,
+      "max_id": 612,
+      "total_tokens": 4863147,
+      "prompt_tokens": 3938345,
+      "completion_tokens": 924802
+    },
+    "before_translation": {
+      "count": 604,
+      "max_id": 612,
+      "total_tokens": 4863147,
+      "prompt_tokens": 3938345,
+      "completion_tokens": 924802
+    }
+  },
+  "errors": [
+    "phase1: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('.NB-grid-reader-story .NB-story-translate')\n    - locator resolved to <button title=\"翻译\" type=\"button\" aria-label=\"翻译\" aria-pressed=\"false\" class=\"NB-story-translate\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting for element to be visible, enabled and stable\n       - element is not visible\n     - retrying click action\n       - waiting 500ms\n\n    at /opt/dsh-projects/rssnews/r54-tools/prod_ui_acceptance.mjs:279:77"
+  ],
+  "cards": [
+    {
+      "hash": "1:d5a217",
+      "card": true,
+      "visible": true,
+      "rect": {
+        "x": 509,
+        "y": 1958,
+        "w": 264,
+        "h": 135
+      }
+    },
+    {
+      "hash": "1:0cc9e3",
+      "card": true,
+      "visible": true,
+      "rect": {
+        "x": 1138,
+        "y": 1940,
+        "w": 264,
+        "h": 135
+      }
+    },
+    {
+      "hash": "1:a22e85",
+      "card": true,
+      "visible": true,
+      "rect": {
+        "x": 509,
+        "y": 695,
+        "w": 264,
+        "h": 135
+      }
+    }
+  ],
+  "B": "1:0cc9e3",
+  "grid_card_count": 18,
+  "stateA": {
+    "is_open": true,
+    "closed": false,
+    "story_hash": "1:d5a217",
+    "story_feed_id": 1,
+    "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+    "story_permalink": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+    "content_mode": "fulltext",
+    "content_source": "fulltext-cached",
+    "content_loading": false,
+    "content_refresh_failed": false,
+    "render_generation": 1,
+    "selection_generation": 1,
+    "content_generation": 2,
+    "pressed": {
+      "rss": false,
+      "fulltext": true
+    },
+    "focus": false,
+    "focusState": {
+      "focus": false,
+      "flag": false,
+      "panel_width": 780,
+      "panel_height": 702,
+      "expected_width": 780,
+      "geometry_matches": true,
+      "aria_pressed": false
+    },
+    "render_root": {
+      "selector": ".NB-grid-reader-story",
+      "key": "grid-reader-story",
+      "story_hash": "1:d5a217",
+      "render_generation": 1
+    },
+    "model": {
+      "cid": "c73",
+      "story_hash": "1:d5a217",
+      "story_feed_id": 1,
+      "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "selected": false,
+      "active_story": true
+    },
+    "detail": {
+      "cid": "view108",
+      "story_hash": "1:d5a217",
+      "content_generation": 1,
+      "content_mode": "fulltext",
+      "model_matches": true
+    },
+    "selection": {
+      "generation": 1,
+      "active_story_hash": "1:d5a217",
+      "active_story_cid": "c73",
+      "active_matches_current": true
+    },
+    "content": {
+      "source": "fulltext-cached",
+      "content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cached_content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cache_revision": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cached_available": true,
+      "cached_status": "saved",
+      "has_rss": true,
+      "has_full": true,
+      "rendered": {
+        "length": 3848,
+        "hash": "94d901aa"
+      },
+      "model_source": {
+        "length": 3745,
+        "hash": "4a9d27c8"
+      },
+      "response_sha256_matches": true
+    },
+    "dom": {
+      "story_hash": "1:d5a217",
+      "story_feed_id": "1",
+      "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "content_mode": "fulltext",
+      "content_source": "fulltext-cached",
+      "content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "render_generation": "1",
+      "selection_generation": "1",
+      "content_generation": "2",
+      "render_root": "grid-reader-story",
+      "model_cid": "c73",
+      "detail_cid": "view108",
+      "focus_active": "false"
+    },
+    "viewport": {
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "dpr": 1
+    },
+    "captured_at": "2026-12-24T07:47:38.334Z"
+  },
+  "summaryA": {
+    "hash": "1:d5a217",
+    "body_hidden": false,
+    "text": "纽约大都会运输署正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而日本的铁路公司则从2024年起投用带链锯的远程操控机器人。用直升机在空中锯树已有40多年历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。",
+    "chars": 169,
+    "button": "AI 摘要",
+    "expanded": "true"
+  },
+  "ambiguity": {
+    "valid_error": null,
+    "valid_hash": "1:d5a217",
+    "stale_error": "transition",
+    "two_content_error": "transition",
+    "empty_error": "transition"
+  },
+  "stateB": {
+    "is_open": true,
+    "closed": false,
+    "story_hash": "1:0cc9e3",
+    "story_feed_id": 1,
+    "story_title": "NASA schedules emergency spacewalks for space station due to thermal issue",
+    "story_permalink": "https://arstechnica.com/space/2026/12/nasa-schedules-emergency-spacewalks-for-space-station-due-to-thermal-issue/",
+    "content_mode": "fulltext",
+    "content_source": "fulltext-cached",
+    "content_loading": false,
+    "content_refresh_failed": false,
+    "render_generation": 2,
+    "selection_generation": 2,
+    "content_generation": 4,
+    "pressed": {
+      "rss": false,
+      "fulltext": true
+    },
+    "focus": false,
+    "focusState": {
+      "focus": false,
+      "flag": false,
+      "panel_width": 780,
+      "panel_height": 702,
+      "expected_width": 780,
+      "geometry_matches": true,
+      "aria_pressed": false
+    },
+    "render_root": {
+      "selector": ".NB-grid-reader-story",
+      "key": "grid-reader-story",
+      "story_hash": "1:0cc9e3",
+      "render_generation": 2
+    },
+    "model": {
+      "cid": "c76",
+      "story_hash": "1:0cc9e3",
+      "story_feed_id": 1,
+      "story_title": "NASA schedules emergency spacewalks for space station due to thermal issue",
+      "selected": false,
+      "active_story": true
+    },
+    "detail": {
+      "cid": "view124",
+      "story_hash": "1:0cc9e3",
+      "content_generation": 1,
+      "content_mode": "fulltext",
+      "model_matches": true
+    },
+    "selection": {
+      "generation": 2,
+      "active_story_hash": "1:0cc9e3",
+      "active_story_cid": "c76",
+      "active_matches_current": true
+    },
+    "content": {
+      "source": "fulltext-cached",
+      "content_sha256": "5f4ca06492ead4155baed88c1b333b6f01ca6b4df53462fecab1f24ab9401378",
+      "cached_content_sha256": "5f4ca06492ead4155baed88c1b333b6f01ca6b4df53462fecab1f24ab9401378",
+      "cache_revision": "5f4ca06492ead4155baed88c1b333b6f01ca6b4df53462fecab1f24ab9401378",
+      "cached_available": true,
+      "cached_status": "saved",
+      "has_rss": true,
+      "has_full": true,
+      "rendered": {
+        "length": 2644,
+        "hash": "b7fcb000"
+      },
+      "model_source": {
+        "length": 2512,
+        "hash": "66062acd"
+      },
+      "response_sha256_matches": true
+    },
+    "dom": {
+      "story_hash": "1:0cc9e3",
+      "story_feed_id": "1",
+      "story_title": "NASA schedules emergency spacewalks for space station due to thermal issue",
+      "content_mode": "fulltext",
+      "content_source": "fulltext-cached",
+      "content_sha256": "5f4ca06492ead4155baed88c1b333b6f01ca6b4df53462fecab1f24ab9401378",
+      "render_generation": "2",
+      "selection_generation": "2",
+      "content_generation": "4",
+      "render_root": "grid-reader-story",
+      "model_cid": "c76",
+      "detail_cid": "view124",
+      "focus_active": "false"
+    },
+    "viewport": {
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "dpr": 1
+    },
+    "captured_at": "2026-12-24T07:47:40.126Z"
+  },
+  "summaryB": {
+    "hash": "1:0cc9e3",
+    "body_hidden": false,
+    "text": "NASA计划在国际空间站外安排两次、甚至可能三次紧急太空行走，以修复两条主冷却回路中的一条。Loop B在周一意外停止工作，但Loop A运行正常，NASA强调空间站上的航天员安全、设施仍在运行。理论上，只要Loop A及其支持的关键系统继续工作，这种降级状态可维持数周甚至数月，但NASA历史上处理冷却问题一向迅速。若无法排出热量，配电设备可能过热，进而引发连锁性停电。",
+    "chars": 186,
+    "button": "AI 摘要",
+    "expanded": "true"
+  },
+  "stateA2": {
+    "is_open": true,
+    "closed": false,
+    "story_hash": "1:d5a217",
+    "story_feed_id": 1,
+    "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+    "story_permalink": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+    "content_mode": "fulltext",
+    "content_source": "fulltext-saved",
+    "content_loading": false,
+    "content_refresh_failed": false,
+    "render_generation": 3,
+    "selection_generation": 3,
+    "content_generation": 6,
+    "pressed": {
+      "rss": false,
+      "fulltext": true
+    },
+    "focus": false,
+    "focusState": {
+      "focus": false,
+      "flag": false,
+      "panel_width": 768.300048828125,
+      "panel_height": 691.4700317382812,
+      "expected_width": 780,
+      "geometry_matches": false,
+      "aria_pressed": false
+    },
+    "render_root": {
+      "selector": ".NB-grid-reader-story",
+      "key": "grid-reader-story",
+      "story_hash": "1:d5a217",
+      "render_generation": 3
+    },
+    "model": {
+      "cid": "c73",
+      "story_hash": "1:d5a217",
+      "story_feed_id": 1,
+      "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "selected": false,
+      "active_story": true
+    },
+    "detail": {
+      "cid": "view128",
+      "story_hash": "1:d5a217",
+      "content_generation": 1,
+      "content_mode": "fulltext",
+      "model_matches": true
+    },
+    "selection": {
+      "generation": 3,
+      "active_story_hash": "1:d5a217",
+      "active_story_cid": "c73",
+      "active_matches_current": true
+    },
+    "content": {
+      "source": "fulltext-saved",
+      "content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cached_content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cache_revision": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "cached_available": true,
+      "cached_status": "saved",
+      "has_rss": true,
+      "has_full": true,
+      "rendered": {
+        "length": 3884,
+        "hash": "ccd64abe"
+      },
+      "model_source": {
+        "length": 3745,
+        "hash": "4a9d27c8"
+      },
+      "response_sha256_matches": true
+    },
+    "dom": {
+      "story_hash": "1:d5a217",
+      "story_feed_id": "1",
+      "story_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "content_mode": "fulltext",
+      "content_source": "fulltext-saved",
+      "content_sha256": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+      "render_generation": "3",
+      "selection_generation": "3",
+      "content_generation": "6",
+      "render_root": "grid-reader-story",
+      "model_cid": "c73",
+      "detail_cid": "view128",
+      "focus_active": "false"
+    },
+    "viewport": {
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "dpr": 1
+    },
+    "captured_at": "2026-12-24T07:47:41.504Z"
+  },
+  "summaryA2": {
+    "hash": "1:d5a217",
+    "body_hidden": false,
+    "text": "纽约大都会运输署正在试验用悬挂旋转锯片的直升机修剪铁路沿线树木，而日本的铁路公司则从2024年起投用带链锯的远程操控机器人。用直升机在空中锯树已有40多年历史，在电力与铁路行业早就是成熟的商业服务，铁路机器人则刚刚起步。两者各有优势，未来更可能是互补关系，而非谁全面取代谁。不过两种方式都仍然依赖人工操作，并且需要地面人员清理掉落的树枝。",
+    "chars": 169,
+    "button": "AI 摘要",
+    "expanded": "true"
+  },
+  "table_story": {
+    "state": {
+      "hash": "22:9a279f",
+      "mode": "fulltext",
+      "source": "fulltext-saved",
+      "sha": "6c320995fb07e4893760d593eed49530de28dde48fd9b6c5c00fa037a714fb19"
+    },
+    "desktop": {
+      "tables": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "caption": null,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "table_width": 598,
+          "content_width": 600
+        }
+      ],
+      "wraps": 1
+    },
+    "mobile_390": {
+      "tables": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "local_scroll": true
+        }
+      ],
+      "doc_scroll": 390,
+      "inner": 390
+    }
+  },
+  "zoom_200": {
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "dpr": 1,
+    "scrollWidth": 1440,
+    "overflow": false,
+    "hash": "22:9a279f",
+    "open": true
+  },
+  "finished_at_utc": "2026-12-24T07:48:19.423Z"
+}

@@ -1,0 +1,381 @@
+{
+  "apply_blocked": false,
+  "config_backups": {
+    "delete": [
+      "/srv/newsblur/.env.bak-20261223-225417",
+      "/srv/newsblur/.env.bak-20261224-020703",
+      "/srv/newsblur/docker-compose.yml.bak-20261224-020703",
+      "/srv/newsblur/docker-compose.yml.bak-20261223-225417"
+    ],
+    "keep": 6,
+    "keep_stamps": [
+      "20261224-022805",
+      "20261224-072745",
+      "20261224-082933"
+    ],
+    "total": 10
+  },
+  "delete": {
+    "config_backups": [
+      "/srv/newsblur/.env.bak-20261223-225417",
+      "/srv/newsblur/.env.bak-20261224-020703",
+      "/srv/newsblur/docker-compose.yml.bak-20261224-020703",
+      "/srv/newsblur/docker-compose.yml.bak-20261223-225417"
+    ],
+    "failed_backups": [],
+    "full_backups": [
+      "/srv/backups/full-20261224-020703",
+      "/srv/backups/full-20261223-225417"
+    ],
+    "images": [
+      "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    ],
+    "pg_dumps": [],
+    "staging": []
+  },
+  "disk": {
+    "backup": {
+      "free": 62777110528,
+      "inode_used_pct": 7.43,
+      "path": "/srv/backups",
+      "total": 105087164416,
+      "used_pct": 40.26
+    },
+    "state": {
+      "free": 62777110528,
+      "inode_used_pct": 7.43,
+      "path": "/srv/newsblur",
+      "total": 105087164416,
+      "used_pct": 40.26
+    }
+  },
+  "failed_backups": {
+    "delete": [],
+    "keep": [
+      "/srv/backups/full-20261221-154504",
+      "/srv/backups/full-20261221-174957",
+      "/srv/backups/full-20261221-175909"
+    ],
+    "protected": [],
+    "total": 3
+  },
+  "full_backups": {
+    "delete": [
+      "/srv/backups/full-20261224-020703",
+      "/srv/backups/full-20261223-225417"
+    ],
+    "keep": [
+      "/srv/backups/full-20261223-090856",
+      "/srv/backups/full-20261223-141431",
+      "/srv/backups/full-20261223-145424",
+      "/srv/backups/full-20261224-022805",
+      "/srv/backups/full-20261224-072745",
+      "/srv/backups/full-20261224-082933"
+    ],
+    "total": 11,
+    "valid": 5,
+    "verified": 5,
+    "verified_floor": {
+      "found": 3,
+      "required": 2,
+      "satisfied": true
+    }
+  },
+  "generated_at": "2026-12-24T08:51:44Z",
+  "images": {
+    "all": [
+      "rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153",
+      "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "rssnews/web:3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152",
+      "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    ],
+    "available": true,
+    "container_refs": [
+      "sha256:057eb7bfde241a300df5f7946b935bcc96d93a306f84acde64b0079af5adc640",
+      "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "sha256:193eba593ed1f0e3a58710d370a88bf54ee17cfacfd0ede4026135302e4268a4",
+      "sha256:38b9ffe2d4c13d7c445b66306be6763dfa6f503689ea0c5b9f84544ccf3ca8e4",
+      "sha256:52712bdd600a3193348704e3ff75028993ecd398716ed29df2d03f519fbd3579",
+      "sha256:539324000f87182e0d977fdbfffd2c4efa14be577cd40b13b3d41002eb802b97",
+      "sha256:53ba98fcd42d1cca613517676269df46ea5fdfa2183297cd8b50575e421df689",
+      "sha256:60710596803f0b5b25cebd2c797988ce9f203da5c881535e6270119fc29074b8",
+      "sha256:87680ef660a904a65e359ca7983335598a5012001410884e28d6deb4e87e49ec",
+      "sha256:8c3dbcb9408055b9b0a78c8926278f7729801d068a32e1437a3a35060c68588e",
+      "sha256:8d51b973d6396479bdb660e1938b73c5e29f7708bd61fa54fb29d805e992b574",
+      "sha256:994adeefa38bc359cbefd77d5f8c627127be0956aede064efec828f35c60e942",
+      "sha256:a1be1c8380f5c8ca80b4ad72f6be191f8a283e0ecb2e9496b1ee67dc0022d0f1",
+      "sha256:a2b8eb02b8c218f6439b1feb1b0a080f5e6cbec0bcb7fdd82ca7710987af4abc",
+      "sha256:b1938d6bded1400cfe50d3be0e9bc6400af131079d094fd3732e5535c06cf68f",
+      "sha256:bfdfe2455c0d6ec8a056dde0b9e9f2f7ca19bd9ab568931ccbf0f9b64f010f22",
+      "sha256:c9b377d260f92d2f465d0811e8df109c8dcc1536462b17969af0c32a3d3e0331",
+      "sha256:cc95dc442439c13cb2b23b0d5e6bec14d8db5637b836cda531781200290f8f3b",
+      "sha256:d9933c9284e3607878373fffd26cc594e9804de52315a36b68f4a8012a28fd14"
+    ],
+    "delete": [
+      "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    ],
+    "protected": [
+      "rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153",
+      "rssnews/web:3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152",
+      "sha256:057eb7bfde241a300df5f7946b935bcc96d93a306f84acde64b0079af5adc640",
+      "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "sha256:193eba593ed1f0e3a58710d370a88bf54ee17cfacfd0ede4026135302e4268a4",
+      "sha256:38b9ffe2d4c13d7c445b66306be6763dfa6f503689ea0c5b9f84544ccf3ca8e4",
+      "sha256:52712bdd600a3193348704e3ff75028993ecd398716ed29df2d03f519fbd3579",
+      "sha256:539324000f87182e0d977fdbfffd2c4efa14be577cd40b13b3d41002eb802b97",
+      "sha256:53ba98fcd42d1cca613517676269df46ea5fdfa2183297cd8b50575e421df689",
+      "sha256:60710596803f0b5b25cebd2c797988ce9f203da5c881535e6270119fc29074b8",
+      "sha256:87680ef660a904a65e359ca7983335598a5012001410884e28d6deb4e87e49ec",
+      "sha256:8c3dbcb9408055b9b0a78c8926278f7729801d068a32e1437a3a35060c68588e",
+      "sha256:8d51b973d6396479bdb660e1938b73c5e29f7708bd61fa54fb29d805e992b574",
+      "sha256:994adeefa38bc359cbefd77d5f8c627127be0956aede064efec828f35c60e942",
+      "sha256:a1be1c8380f5c8ca80b4ad72f6be191f8a283e0ecb2e9496b1ee67dc0022d0f1",
+      "sha256:a2b8eb02b8c218f6439b1feb1b0a080f5e6cbec0bcb7fdd82ca7710987af4abc",
+      "sha256:b1938d6bded1400cfe50d3be0e9bc6400af131079d094fd3732e5535c06cf68f",
+      "sha256:bfdfe2455c0d6ec8a056dde0b9e9f2f7ca19bd9ab568931ccbf0f9b64f010f22",
+      "sha256:c9b377d260f92d2f465d0811e8df109c8dcc1536462b17969af0c32a3d3e0331",
+      "sha256:cc95dc442439c13cb2b23b0d5e6bec14d8db5637b836cda531781200290f8f3b",
+      "sha256:d9933c9284e3607878373fffd26cc594e9804de52315a36b68f4a8012a28fd14"
+    ],
+    "protected_ids": [
+      "sha256:057eb7bfde241a300df5f7946b935bcc96d93a306f84acde64b0079af5adc640",
+      "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "sha256:193eba593ed1f0e3a58710d370a88bf54ee17cfacfd0ede4026135302e4268a4",
+      "sha256:38b9ffe2d4c13d7c445b66306be6763dfa6f503689ea0c5b9f84544ccf3ca8e4",
+      "sha256:52712bdd600a3193348704e3ff75028993ecd398716ed29df2d03f519fbd3579",
+      "sha256:539324000f87182e0d977fdbfffd2c4efa14be577cd40b13b3d41002eb802b97",
+      "sha256:53ba98fcd42d1cca613517676269df46ea5fdfa2183297cd8b50575e421df689",
+      "sha256:60710596803f0b5b25cebd2c797988ce9f203da5c881535e6270119fc29074b8",
+      "sha256:87680ef660a904a65e359ca7983335598a5012001410884e28d6deb4e87e49ec",
+      "sha256:8c3dbcb9408055b9b0a78c8926278f7729801d068a32e1437a3a35060c68588e",
+      "sha256:8d51b973d6396479bdb660e1938b73c5e29f7708bd61fa54fb29d805e992b574",
+      "sha256:994adeefa38bc359cbefd77d5f8c627127be0956aede064efec828f35c60e942",
+      "sha256:a1be1c8380f5c8ca80b4ad72f6be191f8a283e0ecb2e9496b1ee67dc0022d0f1",
+      "sha256:a2b8eb02b8c218f6439b1feb1b0a080f5e6cbec0bcb7fdd82ca7710987af4abc",
+      "sha256:b1938d6bded1400cfe50d3be0e9bc6400af131079d094fd3732e5535c06cf68f",
+      "sha256:bfdfe2455c0d6ec8a056dde0b9e9f2f7ca19bd9ab568931ccbf0f9b64f010f22",
+      "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+      "sha256:c9b377d260f92d2f465d0811e8df109c8dcc1536462b17969af0c32a3d3e0331",
+      "sha256:cc95dc442439c13cb2b23b0d5e6bec14d8db5637b836cda531781200290f8f3b",
+      "sha256:d9933c9284e3607878373fffd26cc594e9804de52315a36b68f4a8012a28fd14"
+    ],
+    "tag_groups": {
+      "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0": [
+        "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150"
+      ],
+      "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6": [
+        "rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+      ],
+      "sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6": [
+        "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+      ],
+      "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f": [
+        "rssnews/web:3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+      ]
+    },
+    "tag_to_id": {
+      "rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+      "rssnews/web:3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152": "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+      "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149": "sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6"
+    },
+    "unmanaged": []
+  },
+  "legacy_backups": {
+    "delete": [],
+    "keep": [
+      "/srv/backups/full-20261223-090856",
+      "/srv/backups/full-20261223-141431",
+      "/srv/backups/full-20261223-145424"
+    ],
+    "total": 3
+  },
+  "lineage": {
+    "error": null,
+    "path": "/srv/newsblur/.deploy-lineage.json",
+    "present": true,
+    "protected": [
+      {
+        "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+        "label": "current_runtime",
+        "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+      },
+      {
+        "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+        "label": "last_known_good",
+        "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+      },
+      {
+        "image_id": "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+        "label": "immediate_previous",
+        "tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+      }
+    ],
+    "retirable": [
+      {
+        "image_id": "sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6",
+        "source": "retired",
+        "tag": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+      },
+      {
+        "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+        "source": "retired",
+        "tag": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150"
+      }
+    ],
+    "unknown": [],
+    "unmanaged_images": [],
+    "valid": true
+  },
+  "mode": "dry-run",
+  "notes": [
+    "only lineage-owned rejected/retired/expired images without protected or container references are retired; other rssnews/web tags are reported as unmanaged and kept"
+  ],
+  "over_budget": {
+    "retained_bytes": 367107356,
+    "retained_full_bytes": 160081816,
+    "soft": 1073741824,
+    "status": "OK",
+    "upper": 2147483648
+  },
+  "pg_dumps": {
+    "delete": [],
+    "keep": [
+      "/srv/backups/full-20261224-082933/postgres.dump",
+      "/srv/backups/newsblur-20261218-043006.dump",
+      "/srv/backups/newsblur-20261219-043249.dump",
+      "/srv/backups/newsblur-20261220-043049.dump",
+      "/srv/backups/newsblur-20261221-043128.dump",
+      "/srv/backups/newsblur-20261222-043349.dump",
+      "/srv/backups/newsblur-20261223-043126.dump",
+      "/srv/backups/newsblur-20261223-203449.dump",
+      "/srv/backups/newsblur-20261224-025445.dump"
+    ],
+    "total": 8
+  },
+  "planned": [
+    {
+      "kind": "full_backup",
+      "path": "/srv/backups/full-20261224-020703",
+      "reason": "unprotected and over retention"
+    },
+    {
+      "kind": "full_backup",
+      "path": "/srv/backups/full-20261223-225417",
+      "reason": "unprotected and over retention"
+    },
+    {
+      "kind": "config_backup",
+      "path": "/srv/newsblur/.env.bak-20261223-225417",
+      "reason": "outside newest 3 config generations"
+    },
+    {
+      "kind": "config_backup",
+      "path": "/srv/newsblur/.env.bak-20261224-020703",
+      "reason": "outside newest 3 config generations"
+    },
+    {
+      "kind": "config_backup",
+      "path": "/srv/newsblur/docker-compose.yml.bak-20261224-020703",
+      "reason": "outside newest 3 config generations"
+    },
+    {
+      "kind": "config_backup",
+      "path": "/srv/newsblur/docker-compose.yml.bak-20261223-225417",
+      "reason": "outside newest 3 config generations"
+    },
+    {
+      "kind": "image",
+      "reason": "lineage-owned image with no remaining protected reference",
+      "tag": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150"
+    },
+    {
+      "kind": "image",
+      "reason": "lineage-owned image with no remaining protected reference",
+      "tag": "rssnews/web:b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    }
+  ],
+  "protected": {
+    "full": [
+      "/srv/backups/full-20261224-072745",
+      "/srv/backups/full-20261224-082933"
+    ]
+  },
+  "roots": {
+    "backup_dir": "/srv/backups",
+    "state_dir": "/srv/newsblur"
+  },
+  "schema": "newsblur.storage_maintenance.v2",
+  "staging": {
+    "active": 0,
+    "active_bytes": 0,
+    "delete": [],
+    "root": "/srv/newsblur/staging",
+    "total_bytes": 0
+  },
+  "state": {
+    "deploy_state": {
+      "candidate_tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153",
+      "current_tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153",
+      "deploy_id": "vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2508218-20261224-082933",
+      "detail": "backup=/srv/backups/full-20261224-082933",
+      "phase": "succeeded",
+      "phase_at": "1798101127",
+      "previous_tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152",
+      "stamp": "20261224-082933",
+      "updated_at": "2026-12-24T08:32:07Z"
+    },
+    "errors": [],
+    "pointers": [
+      {
+        "file": "/srv/newsblur/.last-full-backup",
+        "label": "last_full",
+        "present": true,
+        "raw": "/srv/backups/full-20261224-082933",
+        "reason": "",
+        "resolved": "/srv/backups/full-20261224-082933",
+        "target": "/srv/backups/full-20261224-082933",
+        "valid": true
+      },
+      {
+        "file": "/srv/newsblur/.previous-full-backup",
+        "label": "previous_full",
+        "present": true,
+        "raw": "/srv/backups/full-20261224-072745",
+        "reason": "",
+        "resolved": "/srv/backups/full-20261224-072745",
+        "target": "/srv/backups/full-20261224-072745",
+        "valid": true
+      },
+      {
+        "file": "/srv/newsblur/.last-backup",
+        "label": "last_backup",
+        "present": true,
+        "raw": "/srv/backups/full-20261224-082933/postgres.dump",
+        "reason": "",
+        "resolved": "/srv/backups/full-20261224-082933/postgres.dump",
+        "target": "/srv/backups/full-20261224-082933/postgres.dump",
+        "valid": true
+      },
+      {
+        "file": "/srv/backups/full-20261224-082933",
+        "label": "deploy_detail",
+        "present": true,
+        "raw": "/srv/backups/full-20261224-082933",
+        "reason": "",
+        "resolved": "/srv/backups/full-20261224-082933",
+        "target": "/srv/backups/full-20261224-082933",
+        "valid": true
+      }
+    ]
+  },
+  "unknown_backups": {
+    "full": [],
+    "note": "unknown names are reported and never deleted",
+    "pg": []
+  },
+  "would_free_bytes": 54635532,
+  "would_free_human": "52.1MiB"
+}

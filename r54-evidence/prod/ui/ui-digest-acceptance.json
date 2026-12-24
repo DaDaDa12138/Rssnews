@@ -1,0 +1,362 @@
+{
+  "schema": "newsblur.r54.digest_acceptance.v1",
+  "started_at_utc": "2026-12-24T08:46:25.260Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r54probe",
+  "digest_id": 807,
+  "attempt_id": 615,
+  "run_id": "226d75455a064e539b782b1ec4a08559",
+  "checks_phase1": [
+    {
+      "ok": false,
+      "name": "login",
+      "raw": "FAIL - login yields a reader session "
+    },
+    {
+      "ok": true,
+      "name": "digest",
+      "raw": "ok - digest picker lists the probe feeds [\"1:64\",\"22:1\",\"2:\",\"3:\"]"
+    },
+    {
+      "ok": true,
+      "name": "two",
+      "raw": "ok - two feeds (1 and 22) are selected in the picker \"已选 2 个订阅源 · 65 条\""
+    },
+    {
+      "ok": true,
+      "name": "preview",
+      "raw": "ok - preview over 2 feeds shows matched stories and estimated calls {\"total\":65,\"calls\":7,\"tokens\":86025,\"sent\":65}"
+    },
+    {
+      "ok": true,
+      "name": "exactly",
+      "raw": "ok - exactly the two chosen stories are ticked for scope [\"1:d5a217\",\"22:9a279f\"]"
+    },
+    {
+      "ok": true,
+      "name": "selected-scope",
+      "raw": "ok - selected-scope preview covers exactly the two stories from two sources {\"sent\":2,\"feeds\":2,\"selected\":[\"1:d5a217\",\"22:9a279f\"]}"
+    },
+    {
+      "ok": true,
+      "name": "primary",
+      "raw": "ok - primary action shows the article and source counts \"生成 2 篇 · 2 个来源\""
+    },
+    {
+      "ok": true,
+      "name": "selected",
+      "raw": "ok - selected preview plans a single small call {\"calls\":1,\"est_tokens\":8621,\"input_chars\":2383}"
+    },
+    {
+      "ok": true,
+      "name": "preview",
+      "raw": "ok - preview alone makes no provider call {\"before\":{\"count\":606,\"max_id\":614,\"total_tokens\":4872716},\"after\":{\"count\":606,\"max_id\":614,\"total_tokens\":4872716}}"
+    },
+    {
+      "ok": true,
+      "name": "one",
+      "raw": "ok - one digest submit, one reported logical result [\"/reader/ai/digest/stream\"]"
+    },
+    {
+      "ok": true,
+      "name": "digest",
+      "raw": "ok - digest completed with a rendered document and citations {\"id\":807,\"status\":\"done\",\"state\":\"已完成\",\"chars\":838,\"citations\":8}"
+    },
+    {
+      "ok": true,
+      "name": "digest",
+      "raw": "ok - digest coverage is scoped to the two selected stories {\"coverage\":{\"valid\":2,\"failed\":0,\"listed\":65,\"themes\":4,\"matched\":65,\"missing\":0,\"partial\":false,\"pending\":0,\"eligible\":2,\"selected\":2,\"cancelled\":0,\"submitted\":2,\"scope_total\":2,\"parse_failed\":false,\"not_requested\":63,\"content_missing\":0,\"partial_reasons\":[],\"raw_window_total\":65,\"submitted_cached\":0,\"submitted_network\":2,\"theme_cited_unique\":2,\"themes_unreferenced\":0,\"historical_input_verified\""
+    },
+    {
+      "ok": true,
+      "name": "digest",
+      "raw": "ok - digest carries a run-scoped ledger receipt {\"run_id\":\"226d75455a064e539b782b1ec4a08559\",\"logical_job_id\":807,\"status\":\"done\",\"tokens\":{\"reported\":{\"total\":5439,\"prompt\":4339,\"reasoning\":420,\"completion\":1100},\"unknown_cost\":false,\"usage_counts\":{\"unknown\":0,\"reported\":1,\"estimated\":0},\"plan_estimated\":8621,\"provider_estimated\":{\"total\":0,\"prompt\":0,\"reasoning\":0,\"completion\":0},\"may_have_billed_attempts\":1}}"
+    },
+    {
+      "ok": true,
+      "name": "article",
+      "raw": "ok - article and theme tabs are present [{\"tab\":\"themes\",\"active\":false,\"text\":\"主题\"},{\"tab\":\"articles\",\"active\":true,\"text\":\"文章（2 / 65）\"}]"
+    },
+    {
+      "ok": true,
+      "name": "the",
+      "raw": "ok - the submit produced one provider attempt {\"before\":{\"count\":606,\"max_id\":614,\"total_tokens\":4872716},\"after\":{\"count\":607,\"max_id\":615,\"total_tokens\":4878155}}"
+    },
+    {
+      "ok": true,
+      "name": "articles",
+      "raw": "ok - articles tab lists both summarised stories with reader/original links {\"items\":2,\"links\":4,\"count\":\"显示第 1–2 条，共 2 条\"}"
+    },
+    {
+      "ok": true,
+      "name": "themes",
+      "raw": "ok - themes tab is reachable and shows its theme status \"主题已就绪\""
+    },
+    {
+      "ok": true,
+      "name": "themes",
+      "raw": "ok - themes were already visible from the digest run \"主题已就绪\""
+    },
+    {
+      "ok": true,
+      "name": "copy",
+      "raw": "ok - copy places the digest text on the clipboard \"# AI 摘要\\n\\n**状态:** 已完成\\n**时间窗:** 168 小时\\n**来源:** 2\\n**文章:** 2\\n**深度:** 标准摘要\\n**档位:** 简要\\n**覆盖情况:** 已摘要 2/65 篇文章 · 已提交 2 篇 · 4 个主\""
+    },
+    {
+      "ok": true,
+      "name": "download",
+      "raw": "ok - download produces a markdown file \"digest-807.md\""
+    },
+    {
+      "ok": true,
+      "name": "the",
+      "raw": "ok - the reader link for a digest story resolves for the owner {\"href\":\"/site/1/?story=1%3Ad5a217\",\"status\":200,\"url\":\"https://newsblur.uhi.site/site/1/?story=1%3Ad5a217\"}"
+    },
+    {
+      "ok": true,
+      "name": "a",
+      "raw": "ok - a citation link points at the real article URL {\"href\":\"https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/\",\"title\":\"Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws\",\"status\":200}"
+    }
+  ],
+  "phase1_note": "One FAIL on a wrong login predicate (NEWSBLUR.app.ai_digest is undefined on the post-login reader page); the session itself was valid and the corrected predicate passed in the history probe (login.has_newsblur=true). The run stopped before the history tab because the tab sits outside #NB-digest-main; the history/export phase was completed by prod_digest_history_acceptance.mjs.",
+  "history": {
+    "doc_chars": 888,
+    "doc_text": "返回历史\n已完成\n标准摘要\n复制\n下载\n原匹配 65 · 当前范围 2 · 预计发送 2 · 已生成 2 · 缺口 0 · 输出 简体中文\n覆盖详情\n主题\n文章（2 / 65）\n全部文章\n仅看缺口\n已摘要\n等待摘要\n未摘要\n没有文章正文\n缺少摘要\n失败\n已取消\n全部来源\nArs Technica (64)\nHelloGithub - 精选开源项目 (1)\n显示第 1–2 条，共 2 条\nArs Technica\n1 篇文章 · 1 篇已生成\nUnusual helpers: Helicopter tree trimmers and railway robots with chainsaws\n已摘要\nArs Technica · 2026-12-22 12:54 · 原始\n美国 Metro-North 铁路用直升机吊挂“空中锯”修剪线路两侧的高风险植被，官方称能更快处理大范围路权、并减少员工登高作业；地面则用装锯具的卡车与轨道车配合。日本 西日本旅客铁道（West Japan Railway）在 10 月部署了单臂 ZX-2 与双臂 ZX-3 机器人，均装在卡车伸出的长臂上，ZX-3 位于 49 英尺（15 米）臂端，用链锯修枝。\n\n有已保存全文 · 2492 字符\n\n来源摘要 · 239 字符\n模型输入摘录（开头、中间和结尾） · 800 字符\nHelloGithub - 精选开源项目\n1 篇文章 · 1 篇已生成\ngeo-sleuth: 让 AI 看照片推断拍摄地点\n已摘要\nHelloGithub - 精选开源项目 · 2026-12-20 19:27 · 原始\n开源项目 geo-sleuth 提供一个照片地理定位技能，可接入 Claude Code、Codex 等六种 AI 编程助手：它从山脊、桥梁、阴影等画面线索入手，结合地图、海拔、卫星影像与街景推断拍摄位置，输出坐标、镜头朝向、误差范围与证据图。近 7 天新增 210 星，累计 8,808 星。\n\n有已保存全文 · 555 字符\n\n来源摘要 · 80 字符\n模型输入摘录 · 555 字符",
+    "theme_status": "主题已就绪",
+    "bullets": [
+      "铁路路权植被管理的机械化Metro-North 用直升机吊挂空中锯处理大范围路权植被，地面另有装锯具的卡车和轨道车辆；西日本旅客铁道 在 10 月部署单臂 ZX-2、双臂 ZX-3 修枝机器人，安装在卡车长臂上，其中 ZX-3 位于 49 英尺（15 米）臂端。[1]在阅读器中打开",
+      "减少高空作业的安全动因Metro-North 的 Flores 对 Ars 表示，传统做法依赖地面班组用升降机或爬树锯枝，而空中锯能减少员工在高度上作业的需求。[1]在阅读器中打开",
+      "AI 照片地理定位工具geo-sleuth 利用照片中的山脊、桥梁、阴影等线索，叠加地图、海拔、卫星影像和街景数据定位拍摄点，并给出坐标、镜头朝向、误差范围与证据图。[2]在阅读器中打开",
+      "开源项目热度geo-sleuth 近 7 天获得 210 星，星标总数从 8,598 升至 8,808，且该技能支持包括 Claude Code 与 Codex 在内的六种 AI 编程助手。[2]在阅读器中打开"
+    ],
+    "copy_buttons": 1,
+    "download_buttons": 1,
+    "links": [
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "[1]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "[1]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "[2]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "[2]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-item-title",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws"
+      },
+      {
+        "cls": "NB-digest-item-permalink",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "原始"
+      },
+      {
+        "cls": "NB-digest-item-title",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "geo-sleuth: 让 AI 看照片推断拍摄地点"
+      },
+      {
+        "cls": "NB-digest-item-permalink",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "原始"
+      }
+    ],
+    "result_tabs": [
+      "themes",
+      "articles"
+    ]
+  },
+  "history_ledger_before": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "history_ledger_after": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "history_zero_call": true,
+  "history_posts": [],
+  "clipboard_chars": 1500,
+  "download": {
+    "filename": "digest-807.md",
+    "path": "/opt/dsh-projects/rssnews/r54-evidence/prod/ui/r54-prod-digest-history-download.md",
+    "bytes": 32587,
+    "head": "# AI 摘要\n\n**状态:** 已完成\n**时间窗:** 168 小时\n**来源:** 2\n**文章:** 2\n**深度:** 标准摘要\n**档位:** 简要\n**覆盖情况:** 已摘要 2/65 篇文章 · 已提交 2 篇 · 4 个主题\n**模型:** auto/deepseek-v4.1-flash\n\n覆盖：65 篇文章中已摘要 2 篇；已选 2 篇；未请求 63 篇；无正文 0 篇；失败 0 篇；缺失 0 篇。\n\n• 铁路路权植被管理的机械化: Metro-North 用直升机吊挂空中锯处理大范围路权植被，地面另有装锯具的卡车和轨道车辆；西日本旅客铁道 在 10 月部署单臂 ZX-2"
+  },
+  "ledger_before": {
+    "count": 606,
+    "max_id": 614,
+    "total_tokens": 4872716
+  },
+  "ledger_after_submit": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "ledger_after_history": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "digest_ledger": {
+    "run_id": "226d75455a064e539b782b1ec4a08559",
+    "logical_job_id": 807,
+    "feature": "ai_digest",
+    "input_kind": "feed",
+    "owner_scope": "4c1d6c667eb03a82",
+    "input_fingerprint": "921df328dd2d16c83f01f0d7b313b8cd1b462283b37f6d7689befb7decb2bd2e",
+    "target_language": "zh-Hans",
+    "plan": {
+      "calls": 1,
+      "batches": 2,
+      "map_calls": 0,
+      "merge_calls": 0,
+      "single_calls": 1,
+      "input_chars": 2383,
+      "input_tokens": 621,
+      "estimated_tokens": 8621,
+      "selected_stories": 2,
+      "readable_stories": 2,
+      "planned_ids_hash": "9c2695514ff2db6b2f93ebe345884718488e2c5e"
+    },
+    "actual": {
+      "single": 1,
+      "summary": 1,
+      "map": 0,
+      "merge": 0,
+      "chunk": 0,
+      "theme": 0,
+      "other": 0,
+      "attempts": 1
+    },
+    "tokens": {
+      "reported": {
+        "total": 5439,
+        "prompt": 4339,
+        "reasoning": 420,
+        "completion": 1100
+      },
+      "plan_estimated": 8621,
+      "unknown_cost": false,
+      "usage_counts": {
+        "unknown": 0,
+        "reported": 1,
+        "estimated": 0
+      },
+      "may_have_billed_attempts": 1
+    },
+    "budget": {
+      "reserve_count": 1,
+      "settle_count": 1,
+      "deny_count": 0,
+      "release_count": 0,
+      "unknown_count": 0,
+      "reserve_tokens": 8393,
+      "settle_actual_tokens": 5439,
+      "settle_tokens": 8393,
+      "events": [
+        {
+          "event": "reserve",
+          "tokens": 8393,
+          "reservation_id": "9e00820844b949e48aae3fc822505053"
+        },
+        {
+          "event": "settle",
+          "tokens": 8393,
+          "actual": 5439,
+          "reservation_id": "9e00820844b949e48aae3fc822505053"
+        }
+      ]
+    },
+    "cache_hit": false,
+    "status": "done",
+    "started_at": "2026-12-24T08:44:55.026451",
+    "finished_at": "2026-12-24T08:45:01.113583"
+  },
+  "attempt": {
+    "id": 615,
+    "created_at": "2026-12-24 08:45:00.98378+00",
+    "category": "manual",
+    "style": "digest",
+    "model": "auto/deepseek-v4.1-flash",
+    "status": "ok",
+    "prompt_tokens": 4339,
+    "completion_tokens": 1100,
+    "total_tokens": 5439,
+    "usage_source": "provider"
+  },
+  "sent": {
+    "truncated": false,
+    "sent_count": 2,
+    "sent_story_hashes": [
+      "1:d5a217",
+      "22:9a279f"
+    ]
+  },
+  "themes": {
+    "status": "ok",
+    "source": "single digest call (ledger actual.theme=0, single=1)",
+    "bullets": 4
+  },
+  "preview": {
+    "all": {
+      "total": 65,
+      "feed_count": 2,
+      "estimate": {
+        "calls": 7,
+        "input_tokens": 30025,
+        "estimated_tokens": 86025
+      }
+    },
+    "selected": {
+      "sent": 2,
+      "feed_count": 2,
+      "estimate": {
+        "calls": 1,
+        "input_chars": 2383,
+        "estimated_tokens": 8621
+      },
+      "primary": "生成 2 篇 · 2 个来源"
+    }
+  },
+  "budget_redis_before": {
+    "day": 178937,
+    "month": 5179353,
+    "auto_month": 132708
+  },
+  "ok": true
+}

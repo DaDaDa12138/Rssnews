@@ -1,0 +1,25 @@
+R54 production probe cleanup (r54probe, two rounds on runtime ci-153)
+
+Round 1 - after grid/translation/digest acceptance (probe user pk 80)
+  deleted_related {'reader.AIDigest': 1, 'reader.TranslationJob': 2, 'reader.UserSubscription': 4, 'reader.UserSubscriptionFolders': 1, 'profile.Profile': 1, 'auth.User': 1}
+  users [(3, 'nick'), (4, 'popular')]
+  subscriptions 38 feeds 45
+  remaining_probe_rows {'AIDigest': 0, 'TranslationJob': 0}
+  note: the digest run (reader_aidigest 807) and the two cached translations (jobs 53, 54) were owned by this probe user and were removed with it.
+        reader_aiproviderattempt rows 613, 614, 615 (real provider calls) are kept: they are the ledger, not probe-owned data.
+
+Round 2 - after final-runtime screenshot re-capture (probe user pk 81, recreated 2026-12-24T08:56:33Z)
+  deleted_related {'reader.AIDigest': 0, 'reader.TranslationJob': 3, 'reader.UserSubscription': 4, 'reader.UserSubscriptionFolders': 1, 'profile.Profile': 1, 'auth.User': 1}
+  users [(3, 'nick'), (4, 'popular')]
+  subscriptions 38 feeds 45
+  remaining_probe_rows {'AIDigest': 0, 'TranslationJob': 0}
+  note: translation jobs 55 (1:4bb9fe, attempt 616 - an accidental click on the neighbouring story in a failed probe pass),
+        56 (1:d5a217) and 57 (1:0cc9e3) were owned by this probe user and were removed with it.
+        Attempts 613, 614, 615, 616 and the global translation cache rows are kept.
+
+Final state after both rounds (2026-12-24T09:1xZ)
+  auth_user rows: [(3, 'nick'), (4, 'popular')]
+  reader_usersubscription 38, feeds 45
+  reader_aiproviderattempt count 608, max(id) 616, sum(total_tokens) 4882945
+  reader_translationcache count 560, max(id) 561
+  reader_translationjob 0 rows, reader_aidigest 33 rows (pre-R54 rows untouched)

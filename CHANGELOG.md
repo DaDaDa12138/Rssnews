@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.54.0 — AI 请求/渲染身份、按次账本、读者表格与发布血统（2026-12-24，已发布）
+
+### 主要变更
+
+- AI 身份：翻译按 story 作用域渲染，请求与渲染身份（story hash / model / detail / DOM）一致；失效、歧义、空上下文返回 transition 错误且零 POST；摘要/翻译异步回调不再绑定全局 loading/error（R54-A01、R54-A02）。prompt 版本变化使 A/B 缓存失效，升级后各产生 1 次真实翻译（attempts 613/614，R54-B05）。
+- AI 账本：多源简报写入 run-scoped ledger receipt（run_id / logical_job_id / feature / input_kind / owner_scope / input_fingerprint / target_language / plan / actual / tokens / budget / cache_hit / status），stable_action_id 幂等；真实 digest 807 / attempt 615：plan 1 call / 8621 est，actual 1 call / 5439 tokens，reserve 8393 settle 5439；preview 与历史重开 0 调用（R54-A03、R54-A04）。
+- 翻译结构：嵌套表格、合并单元格、无表头表、段落、链接、图片、代码在译文/双语两种模式下保持语义；生产 A 360 字 / B 406 字，双语 360→1438 字，重开零调用（R54-A05）。
+- 读者：每态 identity / focus / 滚动恢复（修复 resize 动画覆盖 restore 的竞态，R54-B03）；grid 叠加层与 split 两种布局；全文 source=fulltext-cached/saved 与 sha 一致；量度 92ch→96ch（生产字体实测 92ch 只有 64.4ch，R54-B02），生产内容区 638px。
+- 发布血统：current / immediate_previous / last_known_good / candidate / rejected 分离，`.deploy-lineage.json`，`release.sh accept` 晋升 lkg；存储归属 fail-closed；容量按真实 mount 阶段聚合（R54-A07、R54-A12）。
+- 真实 AI：4 次 provider attempt（613 translate 4588、614 translate 4981、615 digest 5439、616 探针误点 translate 4790），+19,798 tokens；账本 608 attempts / 4,882,945 tokens；预算未变（daily 2,000,000 / monthly 10,000,000 / max_concurrent 2 / allow_unbounded false）。
+- 生产发布：源码 `24a9d57735962320f91c644dbca002f2e3f059b2`；CI `51543236102` 7/7；镜像 `rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153`（image id `sha256:16605a64...`），2026-12-24T08:31:33Z 启动，healthy，restarts 0；913s 观察（41 样本）全部 200/healthy、AI queue 0；static manifest `0358215f...`；tag `v0.54.0`；`last_known_good` accepted 08:49:13Z。
+- 发布过程偏差：本轮切换两次（ci-152 07:30:24Z → ci-153 08:32:07Z）。首候选 ci-152 的 92ch 量度在生产字体只有 64.4ch（<65ch），改 96ch 后重建；只有 ci-153 被 accept 为 last_known_good，`P0-RELEASE-IDENTITY` 记 PARTIAL。
+- 备份与存储：发布前 `full-20261224-082933` verified PASS（PG 61 表、Redis 4599 keys / 149 rs / 4549 ttl / 50 durable、media 6651 entries）；apply 删除 2 旧 full、4 config、2 旧镜像，failed []；最终 6 full（5 verified）、2 镜像、8 PG dump、6 config；磁盘 37%。
+- 验收：`R54_PRODUCT_ACCEPTANCE.json` 21 项 = 13 PASS_REAL / 7 PARTIAL / 1 NOT_ALLOWED；`R54_FINDINGS.json` 616 条（598 历史 + 18 新增）；`R54_SUMMARY.json`、`R54_ARCHIVE_MANIFEST.json` 与两个 ZIP 同批提交。
+- 未闭合：定时器自然运行（下一次 2026-12-25 04:34:55 CST）、同 runtime Rust 24h（2026-12-25T08:31:33Z）、健康问题行、自然 retryable 全文、裸长 URL、真实浏览器 200% zoom；grid 叠加层无翻译入口（R54-B01）与 feed 滚动改选中（R54-B04）为基线 OPEN；Rust 扩源 NOT_ALLOWED。
+
 ## v0.53.0 — 真实 AI 阅读闭环、DS2.26 体验与存储安全收口（2026-12-24，已发布）
 
 ### 主要变更

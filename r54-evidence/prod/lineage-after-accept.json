@@ -1,0 +1,151 @@
+{
+  "candidate": null,
+  "created_at": "2026-12-24T07:27:46Z",
+  "current_runtime": {
+    "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
+    "evidence": "deploy health gate passed; acceptance pending",
+    "identity_complete": true,
+    "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+    "recorded_at": "2026-12-24T08:32:07Z",
+    "release": "0.54.0",
+    "runtime_state": "running",
+    "schema_compatible": true,
+    "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+    "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+  },
+  "events": [
+    {
+      "at": "2026-12-24T07:27:46Z",
+      "current": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "event": "bootstrap",
+      "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+      "immediate_previous": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+      "legacy_last_good": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "legacy_previous_good": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+      "notes": []
+    },
+    {
+      "at": "2026-12-24T07:27:46Z",
+      "commit": "3aacd3a581b0d8c7611eeaf117667bcabfc92844",
+      "deploy_id": "vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2456881-20261224-072745",
+      "event": "candidate_prepared",
+      "image_id": "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+      "release": "0.54.0",
+      "tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+    },
+    {
+      "at": "2026-12-24T07:29:20Z",
+      "event": "schema_recorded",
+      "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+      "tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+    },
+    {
+      "at": "2026-12-24T07:30:24Z",
+      "event": "deploy_succeeded",
+      "image_id": "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+      "previous": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+      "tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+    },
+    {
+      "at": "2026-12-24T08:29:34Z",
+      "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
+      "deploy_id": "vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2508218-20261224-082933",
+      "event": "candidate_prepared",
+      "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "release": "0.54.0",
+      "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+    },
+    {
+      "at": "2026-12-24T08:31:02Z",
+      "event": "schema_recorded",
+      "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+      "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+    },
+    {
+      "at": "2026-12-24T08:32:07Z",
+      "event": "deploy_succeeded",
+      "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "previous": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152",
+      "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+      "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+    },
+    {
+      "at": "2026-12-24T08:49:13Z",
+      "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
+      "event": "accepted",
+      "evidence": "r54-evidence: post-deploy observation 913s (41 samples), grid/translation/digest probes, attempt 615, cleanup r54probe",
+      "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+      "release": "0.54.0",
+      "replaced": null,
+      "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+    }
+  ],
+  "image_tags": {
+    "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0": [
+      "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150"
+    ],
+    "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6": [
+      "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+    ],
+    "sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6": [
+      "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    ],
+    "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f": [
+      "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+    ]
+  },
+  "immediate_previous": {
+    "commit": "3aacd3a581b0d8c7611eeaf117667bcabfc92844",
+    "evidence": "runtime before deploy 24a9d57735962320f91c644dbca002f2e3f059b2-ci-153; not an acceptance",
+    "identity_complete": true,
+    "image_id": "sha256:c891b3e2c527d800fdf2416ee739b034c8fc9d3b885acab7b021c28c5581773f",
+    "lease_until": "2026-12-31T08:32:07Z",
+    "quality": "unverified",
+    "release": "0.54.0",
+    "tag": "3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152"
+  },
+  "last_known_good": {
+    "acceptance_evidence": "r54-evidence: post-deploy observation 913s (41 samples), grid/translation/digest probes, attempt 615, cleanup r54probe",
+    "accepted_at": "2026-12-24T08:49:13Z",
+    "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
+    "identity_complete": true,
+    "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+    "release": "0.54.0",
+    "schema_compatible": true,
+    "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+    "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+  },
+  "legacy": {
+    "env_image": "rssnews/web:37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "last_good_accepted": false,
+    "last_good_tag": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "note": "legacy .last-good-tag/.previous-good-tag are not acceptance evidence",
+    "previous_good_tag": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+    "state_current_tag": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+    "state_previous_tag": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+  },
+  "rejected": [],
+  "retired": [
+    {
+      "commit": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec",
+      "identity_complete": true,
+      "image_id": "sha256:33c0958e69ea6b3f346930c1635cfb9d0f59c089754b61b27ee34e57bc4fa8d6",
+      "reason": "superseded by a newer immediate_previous",
+      "release": "0.53.0",
+      "retired_at": "2026-12-24T07:30:24Z",
+      "tag": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149"
+    },
+    {
+      "commit": "37451a6c30ac5dcb38fccd7b04da23e678303be5",
+      "identity_complete": true,
+      "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+      "reason": "superseded by a newer immediate_previous",
+      "release": "0.53.0",
+      "retired_at": "2026-12-24T08:32:07Z",
+      "tag": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150"
+    }
+  ],
+  "schema": "newsblur.deploy_lineage.v1",
+  "updated_at": "2026-12-24T08:49:13Z"
+}

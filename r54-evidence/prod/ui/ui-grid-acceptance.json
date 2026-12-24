@@ -1,0 +1,415 @@
+{
+  "started_at_utc": "2026-12-24T08:39:36.161Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r54probe",
+  "steps": [
+    {
+      "name": "login as r54probe",
+      "ok": true
+    },
+    {
+      "name": "cached stories A and B are both rendered in the grid",
+      "ok": true,
+      "detail": [
+        {
+          "hash": "1:d5a217",
+          "present": true,
+          "visible": true,
+          "y": -597,
+          "in_viewport": false
+        },
+        {
+          "hash": "1:0cc9e3",
+          "present": true,
+          "visible": true,
+          "y": -597,
+          "in_viewport": false
+        }
+      ]
+    },
+    {
+      "name": "A opens with matching model/detail/DOM identity and cached fulltext sha",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "mode": "fulltext",
+        "source": "fulltext-cached",
+        "sha": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+        "model_hash": "1:d5a217",
+        "detail_hash": "1:d5a217",
+        "dom_hash": "1:d5a217",
+        "response_sha_matches": true,
+        "detail_title": null
+      }
+    },
+    {
+      "name": "A summary belongs to A and uses the cache (no provider attempt)",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "chars": 169,
+        "before": 606,
+        "after": 606
+      }
+    },
+    {
+      "name": "focus mode 1440: panel 1320, no overflow, content 65-75ch",
+      "ok": true,
+      "detail": {
+        "panel": 1320,
+        "content": 638,
+        "ch": [
+          615,
+          662,
+          709
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "name": "viewport 1024: no horizontal overflow, story still open, identity kept",
+      "ok": true,
+      "detail": {
+        "overflow": false,
+        "panel": 780,
+        "content": 630,
+        "mode": "fulltext",
+        "focus": false
+      }
+    },
+    {
+      "name": "viewport 390: no horizontal overflow, story still open, identity kept",
+      "ok": true,
+      "detail": {
+        "overflow": false,
+        "panel": 390,
+        "content": 322,
+        "mode": "fulltext",
+        "focus": false
+      }
+    },
+    {
+      "name": "viewport 360: no horizontal overflow, story still open, identity kept",
+      "ok": true,
+      "detail": {
+        "overflow": false,
+        "panel": 360,
+        "content": 292,
+        "mode": "fulltext",
+        "focus": false
+      }
+    },
+    {
+      "name": "viewport 320: no horizontal overflow, story still open, identity kept",
+      "ok": true,
+      "detail": {
+        "overflow": false,
+        "panel": 320,
+        "content": 252,
+        "mode": "fulltext",
+        "focus": false
+      }
+    },
+    {
+      "name": "200% zoom-equivalent (720x450 CSS @2x DPR): no horizontal overflow, story open",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "dpr": 2,
+        "overflow": false,
+        "panel": 688,
+        "content": 616
+      }
+    },
+    {
+      "name": "table story opens with its own identity",
+      "ok": true,
+      "detail": {
+        "hash": "22:9a279f",
+        "mode": "fulltext",
+        "source": "fulltext-cached",
+        "sha": "6c320995fb07e4893760d593eed49530de28dde48fd9b6c5c00fa037a714fb19"
+      }
+    },
+    {
+      "name": "table story has a semantic table with rows and columns",
+      "ok": true,
+      "detail": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "header_cells": 0,
+          "row_header_cells": 4,
+          "caption": null,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "table_width": 636,
+          "content_width": 638,
+          "local_scroll": true
+        }
+      ]
+    },
+    {
+      "name": "390 table keeps page width (local scroll or stacked) with no page overflow",
+      "ok": true,
+      "detail": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "header_cells": 0,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "local_scroll": true,
+          "scroll_width": 388
+        }
+      ]
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 606,
+      "max_id": 614,
+      "total_tokens": 4872716
+    },
+    "after_summary": {
+      "count": 606,
+      "max_id": 614,
+      "total_tokens": 4872716
+    }
+  },
+  "errors": [],
+  "cards": [
+    {
+      "hash": "1:d5a217",
+      "present": true,
+      "visible": true,
+      "y": -597,
+      "in_viewport": false
+    },
+    {
+      "hash": "1:0cc9e3",
+      "present": true,
+      "visible": true,
+      "y": -597,
+      "in_viewport": false
+    }
+  ],
+  "open_A": {
+    "hash": "1:d5a217",
+    "mode": "fulltext",
+    "source": "fulltext-cached",
+    "sha": "784c209b560c1c609bca50c1157f0d296c8d66e37278b2c9b3f13f61d313ae96",
+    "model_hash": "1:d5a217",
+    "detail_hash": "1:d5a217",
+    "dom_hash": "1:d5a217",
+    "response_sha_matches": true,
+    "detail_title": null
+  },
+  "summaryA": {
+    "hash": "1:d5a217",
+    "chars": 169
+  },
+  "focus_1440": {
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "dpr": 1,
+    "scrollWidth": 1440,
+    "overflow": false,
+    "hash": "1:d5a217",
+    "focus": true,
+    "panel_width": 1320,
+    "expected_width": 1320,
+    "geometry_matches": true,
+    "panel_rect": {
+      "w": 1320,
+      "h": 868
+    },
+    "content_width": 638,
+    "ch65": 615,
+    "ch70": 662,
+    "ch75": 709,
+    "mode": "fulltext",
+    "source": "fulltext-cached",
+    "table_wraps": 0,
+    "stacked_tables": 0
+  },
+  "viewports": {
+    "320": {
+      "innerWidth": 320,
+      "innerHeight": 700,
+      "dpr": 1,
+      "scrollWidth": 320,
+      "overflow": false,
+      "hash": "1:d5a217",
+      "focus": false,
+      "panel_width": 320,
+      "expected_width": 320,
+      "geometry_matches": true,
+      "panel_rect": {
+        "w": 320,
+        "h": 700
+      },
+      "content_width": 252,
+      "ch65": 615,
+      "ch70": 662,
+      "ch75": 709,
+      "mode": "fulltext",
+      "source": "fulltext-cached",
+      "table_wraps": 0,
+      "stacked_tables": 0
+    },
+    "360": {
+      "innerWidth": 360,
+      "innerHeight": 780,
+      "dpr": 1,
+      "scrollWidth": 360,
+      "overflow": false,
+      "hash": "1:d5a217",
+      "focus": false,
+      "panel_width": 360,
+      "expected_width": 360,
+      "geometry_matches": true,
+      "panel_rect": {
+        "w": 360,
+        "h": 780
+      },
+      "content_width": 292,
+      "ch65": 615,
+      "ch70": 662,
+      "ch75": 709,
+      "mode": "fulltext",
+      "source": "fulltext-cached",
+      "table_wraps": 0,
+      "stacked_tables": 0
+    },
+    "390": {
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "dpr": 1,
+      "scrollWidth": 390,
+      "overflow": false,
+      "hash": "1:d5a217",
+      "focus": false,
+      "panel_width": 390,
+      "expected_width": 390,
+      "geometry_matches": true,
+      "panel_rect": {
+        "w": 390,
+        "h": 844
+      },
+      "content_width": 322,
+      "ch65": 615,
+      "ch70": 662,
+      "ch75": 709,
+      "mode": "fulltext",
+      "source": "fulltext-cached",
+      "table_wraps": 0,
+      "stacked_tables": 0
+    },
+    "1024": {
+      "innerWidth": 1024,
+      "innerHeight": 768,
+      "dpr": 1,
+      "scrollWidth": 1024,
+      "overflow": false,
+      "hash": "1:d5a217",
+      "focus": false,
+      "panel_width": 780,
+      "expected_width": 780,
+      "geometry_matches": true,
+      "panel_rect": {
+        "w": 780,
+        "h": 599
+      },
+      "content_width": 630,
+      "ch65": 615,
+      "ch70": 662,
+      "ch75": 709,
+      "mode": "fulltext",
+      "source": "fulltext-cached",
+      "table_wraps": 0,
+      "stacked_tables": 0
+    }
+  },
+  "zoom_equiv_720x450_dpr2": {
+    "innerWidth": 720,
+    "innerHeight": 450,
+    "dpr": 2,
+    "scrollWidth": 720,
+    "overflow": false,
+    "hash": "1:d5a217",
+    "focus": false,
+    "panel_width": 688,
+    "expected_width": 688,
+    "geometry_matches": true,
+    "panel_rect": {
+      "w": 688,
+      "h": 351
+    },
+    "content_width": 616,
+    "ch65": 615,
+    "ch70": 662,
+    "ch75": 709,
+    "mode": "fulltext",
+    "source": "fulltext-cached",
+    "table_wraps": 0,
+    "stacked_tables": 0
+  },
+  "visual_zoom_2": {
+    "innerWidth": 720,
+    "vvScale": 2,
+    "vvWidth": 360,
+    "overflow": false,
+    "hash": "1:d5a217"
+  },
+  "table_story": {
+    "state": {
+      "hash": "22:9a279f",
+      "mode": "fulltext",
+      "source": "fulltext-cached",
+      "sha": "6c320995fb07e4893760d593eed49530de28dde48fd9b6c5c00fa037a714fb19"
+    },
+    "desktop": {
+      "tables": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "header_cells": 0,
+          "row_header_cells": 4,
+          "caption": null,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "table_width": 636,
+          "content_width": 638,
+          "local_scroll": true
+        }
+      ],
+      "wraps": 1
+    },
+    "mobile_390": {
+      "tables": [
+        {
+          "rows": 9,
+          "cols": 3,
+          "header_cells": 0,
+          "stacked": false,
+          "wrap": true,
+          "labels": 0,
+          "local_scroll": true,
+          "scroll_width": 388
+        }
+      ],
+      "doc_scroll": 390,
+      "inner": 390,
+      "wrap_overflow": {
+        "scrollWidth": 388,
+        "clientWidth": 320,
+        "scrollable": true
+      }
+    }
+  },
+  "finished_at_utc": "2026-12-24T08:40:19.463Z"
+}

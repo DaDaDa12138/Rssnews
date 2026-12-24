@@ -1,0 +1,130 @@
+{
+  "started_at_utc": "2026-12-24T08:46:25.260Z",
+  "steps": [],
+  "errors": [],
+  "ledger_before": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "login": {
+    "has_newsblur": true,
+    "url": "https://newsblur.uhi.site/"
+  },
+  "tabs_dom": [
+    {
+      "tag": "BUTTON",
+      "cls": "NB-digest-tab NB-active",
+      "tab": "new",
+      "inMain": false,
+      "text": "新建摘要"
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "NB-digest-tab",
+      "tab": "history",
+      "inMain": false,
+      "text": "生成历史"
+    }
+  ],
+  "history_list": [
+    {
+      "id": "807",
+      "text": "2026-12-24 16:44\n已完成\n2 个订阅源 · 2 篇文章 · 完整 2/65\n×"
+    }
+  ],
+  "history": {
+    "doc_chars": 888,
+    "doc_text": "返回历史\n已完成\n标准摘要\n复制\n下载\n原匹配 65 · 当前范围 2 · 预计发送 2 · 已生成 2 · 缺口 0 · 输出 简体中文\n覆盖详情\n主题\n文章（2 / 65）\n全部文章\n仅看缺口\n已摘要\n等待摘要\n未摘要\n没有文章正文\n缺少摘要\n失败\n已取消\n全部来源\nArs Technica (64)\nHelloGithub - 精选开源项目 (1)\n显示第 1–2 条，共 2 条\nArs Technica\n1 篇文章 · 1 篇已生成\nUnusual helpers: Helicopter tree trimmers and railway robots with chainsaws\n已摘要\nArs Technica · 2026-12-22 12:54 · 原始\n美国 Metro-North 铁路用直升机吊挂“空中锯”修剪线路两侧的高风险植被，官方称能更快处理大范围路权、并减少员工登高作业；地面则用装锯具的卡车与轨道车配合。日本 西日本旅客铁道（West Japan Railway）在 10 月部署了单臂 ZX-2 与双臂 ZX-3 机器人，均装在卡车伸出的长臂上，ZX-3 位于 49 英尺（15 米）臂端，用链锯修枝。\n\n有已保存全文 · 2492 字符\n\n来源摘要 · 239 字符\n模型输入摘录（开头、中间和结尾） · 800 字符\nHelloGithub - 精选开源项目\n1 篇文章 · 1 篇已生成\ngeo-sleuth: 让 AI 看照片推断拍摄地点\n已摘要\nHelloGithub - 精选开源项目 · 2026-12-20 19:27 · 原始\n开源项目 geo-sleuth 提供一个照片地理定位技能，可接入 Claude Code、Codex 等六种 AI 编程助手：它从山脊、桥梁、阴影等画面线索入手，结合地图、海拔、卫星影像与街景推断拍摄位置，输出坐标、镜头朝向、误差范围与证据图。近 7 天新增 210 星，累计 8,808 星。\n\n有已保存全文 · 555 字符\n\n来源摘要 · 80 字符\n模型输入摘录 · 555 字符",
+    "theme_status": "主题已就绪",
+    "bullets": [
+      "铁路路权植被管理的机械化Metro-North 用直升机吊挂空中锯处理大范围路权植被，地面另有装锯具的卡车和轨道车辆；西日本旅客铁道 在 10 月部署单臂 ZX-2、双臂 ZX-3 修枝机器人，安装在卡车长臂上，其中 ZX-3 位于 49 英尺（15 米）臂端。[1]在阅读器中打开",
+      "减少高空作业的安全动因Metro-North 的 Flores 对 Ars 表示，传统做法依赖地面班组用升降机或爬树锯枝，而空中锯能减少员工在高度上作业的需求。[1]在阅读器中打开",
+      "AI 照片地理定位工具geo-sleuth 利用照片中的山脊、桥梁、阴影等线索，叠加地图、海拔、卫星影像和街景数据定位拍摄点，并给出坐标、镜头朝向、误差范围与证据图。[2]在阅读器中打开",
+      "开源项目热度geo-sleuth 近 7 天获得 210 星，星标总数从 8,598 升至 8,808，且该技能支持包括 Claude Code 与 Codex 在内的六种 AI 编程助手。[2]在阅读器中打开"
+    ],
+    "copy_buttons": 1,
+    "download_buttons": 1,
+    "links": [
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "[1]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "[1]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "[2]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-citation",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "[2]"
+      },
+      {
+        "cls": "NB-digest-citation NB-digest-citation-reader",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "在阅读器中打开"
+      },
+      {
+        "cls": "NB-digest-item-title",
+        "href": "/site/1/?story=1%3Ad5a217",
+        "text": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws"
+      },
+      {
+        "cls": "NB-digest-item-permalink",
+        "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+        "text": "原始"
+      },
+      {
+        "cls": "NB-digest-item-title",
+        "href": "/site/22/?story=22%3A9a279f",
+        "text": "geo-sleuth: 让 AI 看照片推断拍摄地点"
+      },
+      {
+        "cls": "NB-digest-item-permalink",
+        "href": "https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962",
+        "text": "原始"
+      }
+    ],
+    "result_tabs": [
+      "themes",
+      "articles"
+    ]
+  },
+  "clipboard": "# AI 摘要\n\n**状态:** 已完成\n**时间窗:** 168 小时\n**来源:** 2\n**文章:** 2\n**深度:** 标准摘要\n**档位:** 简要\n**覆盖情况:** 已摘要 2/65 篇文章 · 已提交 2 篇 · 4 个主题\n**模型:** auto/deepseek-v4.1-flash\n\n覆盖：65 篇文章中已摘要 2 篇；已选 2 篇；未请求 63 篇；无正文 0 篇；失败 0 篇；缺失 0 篇。\n\n• 铁路路权植被管理的机械化: Metro-North 用直升机吊挂空中锯处理大范围路权植被，地面另有装锯具的卡车和轨道车辆；西日本旅客铁道 在 10 月部署单臂 ZX-2、双臂 ZX-3 修枝机器人，安装在卡车长臂上，其中 ZX-3 位于 49 英尺（15 米）臂端。 [1](https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/)\n• 减少高空作业的安全动因: Metro-North 的 Flores 对 Ars 表示，传统做法依赖地面班组用升降机或爬树锯枝，而空中锯能减少员工在高度上作业的需求。 [1](https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/)\n• AI 照片地理定位工具: geo-sleuth 利用照片中的山脊、桥梁、阴影等线索，叠加地图、海拔、卫星影像和街景数据定位拍摄点，并给出坐标、镜头朝向、误差范围与证据图。 [2](https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962)\n• 开源项目热度: geo-sleuth 近 7 天获得 210 星，星标总数从 8,598 升至 8,808，且该技能支持包括 Claude Code 与 Codex 在内的六种 AI 编程助手。 [2](https://hellogithub.com/repository/7db4d0bb42f14c66a67bc936a8117962)\n\n## 文章\n1. [In Memoriam: Clint Eastwood](https://arstechnica.com/culture/2026/12/in-memoriam-clint-eastwood/) — Ars Technica\n   2026-12-23T23:10:59\n   未摘要\n   原源摘要: Legendary actor/director Clint Eastwood has died at the age of 96 of natural causes. Per a statement from Eastwood's spokesperson, \"He passed away peacefully at his ranch in Carmel, California, among the rolling hills and old-growth oaks, m\n\n2. [Facing congressional inquiries, SpaceX details its restrictions on Starlink in U",
+  "download": {
+    "filename": "digest-807.md",
+    "path": "/opt/dsh-projects/rssnews/r54-evidence/prod/ui/r54-prod-digest-history-download.md",
+    "bytes": 32587,
+    "head": "# AI 摘要\n\n**状态:** 已完成\n**时间窗:** 168 小时\n**来源:** 2\n**文章:** 2\n**深度:** 标准摘要\n**档位:** 简要\n**覆盖情况:** 已摘要 2/65 篇文章 · 已提交 2 篇 · 4 个主题\n**模型:** auto/deepseek-v4.1-flash\n\n覆盖：65 篇文章中已摘要 2 篇；已选 2 篇；未请求 63 篇；无正文 0 篇；失败 0 篇；缺失 0 篇。\n\n• 铁路路权植被管理的机械化: Metro-North 用直升机吊挂空中锯处理大范围路权植被，地面另有装锯具的卡车和轨道车辆；西日本旅客铁道 在 10 月部署单臂 ZX-2"
+  },
+  "ledger_after": {
+    "count": 607,
+    "max_id": 615,
+    "total_tokens": 4878155
+  },
+  "post_requests": [],
+  "zero_call": true,
+  "ended_at_utc": "2026-12-24T08:46:38.289Z"
+}

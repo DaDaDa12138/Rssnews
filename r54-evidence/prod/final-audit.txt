@@ -1,0 +1,127 @@
+== time ==
+2026-12-24T08:54:48Z
+== deploy-state ==
+phase=succeeded
+current_tag=24a9d57735962320f91c644dbca002f2e3f059b2-ci-153
+previous_tag=3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152
+candidate_tag=24a9d57735962320f91c644dbca002f2e3f059b2-ci-153
+stamp=20261224-082933
+updated_at=2026-12-24T08:32:07Z
+phase_at=1798101127
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-2508218-20261224-082933
+detail=backup=/srv/backups/full-20261224-082933
+== lineage tags ==
+.current-tag=(missing)
+
+.last-good-tag=24a9d57735962320f91c644dbca002f2e3f059b2-ci-153
+
+.last-known-good=(missing)
+
+.previous-good-tag=(missing)
+
+.last-known-good.json=(missing)
+
+.deploy-lineage.json={
+  "candidate": null,
+  "created_at": "2026-12-24T07:27:46Z",
+  "current_runtime": {
+    "commit": "24a9d57735962320f91c644dbca002f2e3f059b2",
+    "evidence": "deploy health gate passed; acceptance pending",
+    "identity_complete": true,
+    "image_id": "sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6",
+    "recorded_at": "2026-12-24T08:32:07Z",
+    "release": "0.54.0",
+    "runtime_state": "running",
+    "schema_compatible": true,
+    "schema_hash": "cda618818ec8a51b2c07c8ce97ed6a42fac9a8de8f65410982a1048aca215c6e",
+    "tag": "24a9d57735962320f91c644dbca002f2e3f059b2-ci-153"
+  },
+  "events": [
+    {
+      "at": "2026-12-24T07:27:46Z",
+      "current": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "event": "bootstrap",
+      "image_id": "sha256:0fc82e8fe0e7803a4fe9fdc227eda4cd1ed2ae6d51faa5ea3aeba78ab1dbc7f0",
+      "immediate_previous": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+      "legacy_last_good": "37451a6c30ac5dcb38fccd7b04da23e678303be5-ci-150",
+      "legacy_previous_good": "b5f8ba1e59e172657b01bcdc9fb110e8b851e4ec-ci-149",
+      "notes": []
+    },
+    {
+      "at": "2026-12-24T07:27:46Z",
+      "commit": "3aacd3a581b0d8c7611
+.rejected-quarantine=(missing)
+
+.candidate-tag=(missing)
+
+== container ==
+id=33b60a9ff75140d6087ff77b18d62f8d7e412de8485ca2b6ef9c30ad609cb5e3 image=sha256:16605a645a63793bca4f3fa274e064d75a15a643d9057d11e9066692dabfb0f6 started=2026-12-24T08:31:33.558273049Z status=running health=healthy restarts=0 labels=24a9d57735962320f91c644dbca002f2e3f059b2|24a9d57735962320f91c644dbca002f2e3f059b2-ci-153
+== health (loopback, Host header) ==
+/_health/live/ 200
+/_health/ready/ 200
+/_health/worker/ 200
+{"status": "ok", "age_seconds": 12.3, "max_age_seconds": 120}
+/_health/ai/ 200
+{"status": "ok", "worker": "ai", "state": "ok", "age_seconds": 42.7, "queue_depth": 0, "details": {"configured": true, "enabled": true, "source": "settings", "deployment_enabled": true, "worker_env": true, "worker_requested": true, "queue_depth": 0, "age_seconds": 42.7, "budget": {"daily_limit": 2000000, "monthly_limit": 10000000, "bounded": true, "max_concurrent": 2, "allow_unbounded": false}, "state": "ok", "accepting": true, "sync_allowed": true, "background_allowed": true}}
+== https ==
+/ 200
+/_health/live/ 200
+/_health/ready/ 200
+/_health/worker/ 200
+/_health/ai/ 200
+== static manifest (HTTPS-served) ==
+0358215f5bbe86d39cf7adc7d14c512e58ee1170e02c4a3bc7c43df3b07ec659
+static_bytes=480177
+== static manifest (container) ==
+0358215f5bbe86d39cf7adc7d14c512e58ee1170e02c4a3bc7c43df3b07ec659  /srv/newsblur/static/staticfiles.json
+480177
+== disk ==
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/sda1        102624184 35131684  62233340      37% /
+/dev/sda1        102624184 35131684  62233340      37% /
+== images ==
+rssnews/web:24a9d57735962320f91c644dbca002f2e3f059b2-ci-153 16605a645a63 458MB 31 minutes ago
+rssnews/web:3aacd3a581b0d8c7611eeaf117667bcabfc92844-ci-152 c891b3e2c527 458MB 2 hours ago
+== image repodigests ==
+
+== timers ==
+NEXT                        LEFT LAST                         PASSED UNIT                  ACTIVATES
+Fri 2026-12-25 04:34:55 CST  11h Thu 2026-12-24 04:34:49 CST 12h ago newsblur-backup.timer newsblur-backup.service
+
+1 timers listed.
+NextElapseUSecRealtime=Fri 2026-12-25 04:34:55 CST
+LastTriggerUSec=Thu 2026-12-24 04:34:49 CST
+== pointers ==
+.last-backup=/srv/backups/full-20261224-082933/postgres.dump
+
+.last-full-backup=/srv/backups/full-20261224-082933
+
+.previous-full-backup=/srv/backups/full-20261224-072745
+
+.last-nightly-backup.json={
+  "backup_dir": "/srv/backups",
+  "capacity": {
+    "db_bytes": 269563583,
+    "df": {
+      "device": 2049,
+      "files": 6553600,
+      "free": 63778615296,
+      "free_files": 6074243,
+      "inode_used_pct": 7.31,
+      "path": "/srv/backups",
+      "total": 105087164416,
+      "used_pct": 39.31
+    },
+    "peak_bytes": 941216286,
+    "required_bytes": 11745743390,
+    "reserve_bytes": 1073
+== script sha ==
+829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6
+== db counts (read-only) ==
+2,38,45
+== logs last 15 min (errors) ==
+0
+== stats ==
+newsblur_web 372.6MiB / 1GiB 0.18%
+newsblur_db_postgres 413MiB / 5.793GiB 0.16%
+newsblur_db_redis 19.58MiB / 5.793GiB 1.05%

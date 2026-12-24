@@ -1,0 +1,249 @@
+{
+  "started_at_utc": "2026-12-24T08:34:50.781Z",
+  "steps": [
+    {
+      "name": "A fresh page load reuses the translated job (cached) with zero provider attempts",
+      "ok": true,
+      "detail": {
+        "count": [
+          606,
+          606
+        ],
+        "dom": {
+          "root": "1:d5a217",
+          "chars": 360,
+          "title": "不同寻常的帮手：直升机树木修剪机与持链锯的铁路机器人"
+        },
+        "cached": [
+          {
+            "cached": true,
+            "job_id": 53
+          }
+        ]
+      }
+    },
+    {
+      "name": "B fresh page load reuses the translated job (cached) with zero provider attempts",
+      "ok": true,
+      "detail": {
+        "count": [
+          606,
+          606
+        ],
+        "dom": {
+          "root": "1:0cc9e3",
+          "chars": 406,
+          "title": "因热控问题，NASA 为空间站安排紧急太空行走"
+        },
+        "cached": [
+          {
+            "cached": true,
+            "job_id": 54
+          }
+        ]
+      }
+    }
+  ],
+  "net": [
+    {
+      "url": "https://newsblur.uhi.site/reader/translate/article",
+      "status": 200,
+      "at": "2026-12-24T08:35:08.322Z",
+      "json": {
+        "code": 1,
+        "job": {
+          "id": 53,
+          "story_hash": "1:d5a217",
+          "status": "done",
+          "target_language": "zh-Hans",
+          "source_language": "en",
+          "total_blocks": 5,
+          "translated_blocks": 5,
+          "failed_blocks": 0,
+          "progress_done": 5,
+          "progress_total": 5,
+          "model": "auto/deepseek-v4.1-flash",
+          "error": "",
+          "result": {
+            "model": "",
+            "title": "不同寻常的帮手：直升机树木修剪机与持链锯的铁路机器人",
+            "blocks": [
+              {
+                "id": "b1",
+                "text": "Two very different technologies for trimming trees along railroad tracks have recently gained some fame online—New York’s Metropolitan Transit Authority's new trial involving helicopters with circular saw blades and Japanese rail companies deploying the latest version of a remotely controlled robot wielding a chainsaw.",
+                "type": "paragraph",
+                "translated_text": "最近有两种截然不同的铁路沿线树木修剪技术在网上走红：纽约大都会运输署（MTA）开展了一项使用带圆锯片的直升机的试验，日本铁路公司则部署了最新一代手持链锯的遥控机器人。"
+              },
+              {
+                "id": "b2",
+                "text": "One of these has already proven itself a commercially viable option. Helicopters have been trimming trees using suspended arrays of aerial saw blades for more than 40 years, with utility and rail companies commonly deploying such aerial tree trimming services near power lines and railroad tracks. Meanwhile, Japan’s series of railway maintenance robots only began trimming overhanging trees starting in 2024.",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://en.wikipedia.org/wiki/Aerial_saw",
+                    "text": "aerial saw blades"
+                  }
+                ],
+                "translated_text": "其中一种技术已经证明自己在商业上可行。四十多年来，直升机一直借助悬挂的空中锯片阵列来修剪树木，公用事业公司和铁路公司常在输电线与铁轨附近使用此类空中树木修剪服务。与此同时，日本的系列铁路维护机器人直到2024年才开始修剪悬垂在轨道上方的树枝。"
+              },
+              {
+                "id": "b3",
+                "text": "However, the helicopter and robot tree trimming methods could end up being complementary given their respective strengths, and one may not always prove the best solution in all scenarios. Both still rely on human operators and require additional human ground crews to handle tasks such as cleaning up fallen branches.",
+                "type": "paragraph",
+                "translated_text": "不过，鉴于各自的优势，直升机与机器人修剪树木的方法最终可能会形成互补，某种方法未必在所有场景下都是最佳方案。两种方法仍都依赖人工操作，并且需要额外的人工地面班组来完成清理掉落的树枝等工作。"
+              },
+              {
+                "id": "b4",
+                "text": "Read full article",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/",
+                    "text": "Read full article"
+                  }
+                ],
+                "translated_text": "阅读全文"
+              },
+              {
+                "id": "b5",
+                "text": "Comments",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/gadgets/2026/12/unusual-helpers-helicopter-tree-trimmers-and-railway-robots-with-chainsaws/#comments",
+                    "text": "Comments"
+                  }
+                ],
+                "translated_text": "评论"
+              }
+            ],
+            "story_hash": "1:d5a217",
+            "completeness": {
+              "total": 5,
+              "failed": 0,
+              "status": "done",
+              "complete": true,
+              "coverage": 1,
+              "translated": 5
+            },
+            "source_title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+            "source_version": "880e18f7c87382051683e191a63b09091118a49a",
+            "source_language": "en",
+            "target_language": "zh-Hans"
+          },
+          "created_at": "2026-12-24T07:54:02.184542",
+          "finished_at": "2026-12-24T07:54:06.254582"
+        },
+        "job_id": 53,
+        "cached": true,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 80
+      }
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/translate/article",
+      "status": 200,
+      "at": "2026-12-24T08:35:20.214Z",
+      "json": {
+        "code": 1,
+        "job": {
+          "id": 54,
+          "story_hash": "1:0cc9e3",
+          "status": "done",
+          "target_language": "zh-Hans",
+          "source_language": "en",
+          "total_blocks": 5,
+          "translated_blocks": 5,
+          "failed_blocks": 0,
+          "progress_done": 5,
+          "progress_total": 5,
+          "model": "auto/deepseek-v4.1-flash",
+          "error": "",
+          "result": {
+            "model": "",
+            "title": "因热控问题，NASA 为空间站安排紧急太空行走",
+            "blocks": [
+              {
+                "id": "b1",
+                "text": "Astronauts aboard the International Space Station will conduct two—or possibly even three—emergency spacewalks in orbit over the next week to restore one of the two primary cooling loops that regulate the facility's temperature.",
+                "type": "paragraph",
+                "translated_text": "国际空间站上的宇航员将在未来一周内在轨进行两次——甚至可能是三次——紧急太空行走，以恢复调节该设施温度的两个主要冷却回路之一。"
+              },
+              {
+                "id": "b2",
+                "text": "Loop B unexpectedly stopped working on Monday. In an update published on Tuesday afternoon, NASA stressed that the astronauts on the station are safe and that the facility remains operational because the other external ammonia cooling loop, Loop A, is functioning fine. Theoretically, the International Space Station could continue operating in this diminished configuration for weeks or even months, provided the remaining cooling loop and the critical systems it supports continue to function.",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://www.nasa.gov/news-release/nasa-to-cover-us-spacewalks-to-fix-thermal-issue-replace-pump-module/",
+                    "text": "In an update published on Tuesday afternoon"
+                  }
+                ],
+                "translated_text": "B 回路于周一意外停止工作。在周二下午发布的一份更新中，NASA 强调空间站上的宇航员是安全的，并且由于另一个外部氨冷却回路——A 回路——运行正常，该设施仍可继续运行。从理论上讲，只要剩下的冷却回路及其支持的关键系统继续运行，国际空间站就可以在这种降级配置下继续运行数周甚至数月。"
+              },
+              {
+                "id": "b3",
+                "text": "But historically, NASA has moved quickly to address cooling system issues. Without the ability to remove heat from the station, one of the most immediate problems would be that electrical distribution equipment can start to overheat, leading to cascading power failures, according to a NASA document.",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://www.nasa.gov/wp-content/uploads/2018/04/iss-operating_an_outpost-tagged.pdf",
+                    "text": "according to a NASA document"
+                  }
+                ],
+                "translated_text": "但从历史上看，NASA 处理冷却系统问题一向迅速。根据 NASA 的一份文件，如果无法将热量从空间站排出，最直接的问题之一将是配电设备可能开始过热，进而导致连锁性断电。"
+              },
+              {
+                "id": "b4",
+                "text": "Read full article",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/space/2026/12/nasa-schedules-emergency-spacewalks-for-space-station-due-to-thermal-issue/",
+                    "text": "Read full article"
+                  }
+                ],
+                "translated_text": "阅读全文"
+              },
+              {
+                "id": "b5",
+                "text": "Comments",
+                "type": "paragraph",
+                "links": [
+                  {
+                    "href": "https://arstechnica.com/space/2026/12/nasa-schedules-emergency-spacewalks-for-space-station-due-to-thermal-issue/#comments",
+                    "text": "Comments"
+                  }
+                ],
+                "translated_text": "评论"
+              }
+            ],
+            "story_hash": "1:0cc9e3",
+            "completeness": {
+              "total": 5,
+              "failed": 0,
+              "status": "done",
+              "complete": true,
+              "coverage": 1,
+              "translated": 5
+            },
+            "source_title": "NASA schedules emergency spacewalks for space station due to thermal issue",
+            "source_version": "b8a1b9f03f303c2d38dac5cda5fdac9242f07518",
+            "source_language": "en",
+            "target_language": "zh-Hans"
+          },
+          "created_at": "2026-12-24T07:54:12.834750",
+          "finished_at": "2026-12-24T07:54:18.890547"
+        },
+        "job_id": 54,
+        "cached": true,
+        "result": "ok",
+        "authenticated": true,
+        "user_id": 80
+      }
+    }
+  ],
+  "errors": [],
+  "finished_at_utc": "2026-12-24T08:35:21.425Z"
+}

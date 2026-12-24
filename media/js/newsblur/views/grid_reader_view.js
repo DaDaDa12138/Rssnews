@@ -21,12 +21,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         'click .NB-grid-reader-saved-fulltext': 'read_saved_fulltext',
         'click .NB-grid-reader-content-refresh': 'refresh_fulltext',
         'click .NB-grid-reader-focus': 'toggle_focus_reading',
-        'click .NB-grid-reader-details-toggle': 'toggle_details'
+        'click .NB-grid-reader-details-toggle': 'toggle_details',
+        'click .NB-grid-reader-back-top': 'scroll_to_top'
     },
 
     template: _.template('\
         <div class="NB-grid-reader-overlay"></div>\
-        <div class="NB-grid-reader-panel" role="document">\
+        <div class="NB-grid-reader-panel" role="dialog" aria-modal="true" aria-label="<%= dialog_label %>" tabindex="-1">\
             <div class="NB-grid-reader-header">\
                 <div class="NB-grid-reader-source">\
                     <span class="NB-grid-reader-favicon"><%= favicon %></span>\
@@ -34,25 +35,40 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                     <span class="NB-grid-reader-date"><%= date %></span>\
                 </div>\
                 <div class="NB-grid-reader-actions">\
-                    <button type="button" class="NB-grid-reader-action NB-grid-reader-save" title="<%= save_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-save"></span></button>\
-                    <button type="button" class="NB-grid-reader-action NB-grid-reader-train" title="<%= train_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-train"></span></button>\
-                    <a class="NB-grid-reader-action NB-grid-reader-original" href="<%= permalink %>" target="_blank" rel="noopener noreferrer" title="<%= open_original_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-original"></span></a>\
-                    <button type="button" class="NB-grid-reader-action NB-grid-reader-close" title="<%= close_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-close"></span></button>\
+                    <button type="button" class="NB-grid-reader-action NB-grid-reader-save" title="<%= save_label %>" aria-label="<%= save_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-save"></span></button>\
+                    <button type="button" class="NB-grid-reader-action NB-grid-reader-train" title="<%= train_label %>" aria-label="<%= train_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-train"></span></button>\
+                    <a class="NB-grid-reader-action NB-grid-reader-original" href="<%= permalink %>" target="_blank" rel="noopener noreferrer" title="<%= open_original_label %>" aria-label="<%= open_original_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-original"></span></a>\
+                    <button type="button" class="NB-grid-reader-action NB-grid-reader-close" title="<%= close_label %>" aria-label="<%= close_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-close"></span></button>\
                 </div>\
             </div>\
             <div class="NB-grid-reader-body"></div>\
+            <button type="button" class="NB-grid-reader-back-top" hidden aria-label="<%= back_to_top_label %>" title="<%= back_to_top_label %>">&#8593;</button>\
         </div>\
-        <button type="button" class="NB-grid-reader-nav NB-grid-reader-prev" title="<%= prev_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-prev"></span></button>\
-        <button type="button" class="NB-grid-reader-nav NB-grid-reader-next" title="<%= next_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-next"></span></button>\
+        <button type="button" class="NB-grid-reader-nav NB-grid-reader-prev" title="<%= prev_label %>" aria-label="<%= prev_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-prev"></span></button>\
+        <button type="button" class="NB-grid-reader-nav NB-grid-reader-next" title="<%= next_label %>" aria-label="<%= next_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-next"></span></button>\
     '),
 
     initialize: function () {
-        _.bindAll(this, 'on_keydown');
+        _.bindAll(this, 'on_keydown', 'on_body_scroll');
         this.story = null;
         this.origin_view = null;
+        this.opener_view = null;
         this.detail_view = null;
         this.content_mode = 'rss';
+        this.content_source = 'rss';
+        this.content_sha256 = '';
         this.content_request_id = 0;
+        this.render_generation = 0;
+        this.selection_generation = 0;
+        this.content_generation = 0;
+        this._last_closed_state = null;
+        this._state_history = [];
+        this._origin_scroll_top = null;
+        this._origin_window_scroll = null;
+        this._native_keydown = _.bind(this.on_keydown, this);
+        this._grid_card_keydown = _.bind(this.on_grid_card_keydown, this);
+        document.addEventListener('keydown', this._grid_card_keydown, true);
+        this._syncing_focus = false;
         this._table_resize_handler = _.debounce(_.bind(this.normalize_tables, this), 120);
         this.$el.on('load.NB-grid-reader', 'img', this._table_resize_handler);
         this.$el.attr({ 'aria-hidden': 'true' });
@@ -62,8 +78,276 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     // = Public =
     // ==========
 
+    remove: function () {
+        document.removeEventListener('keydown', this._grid_card_keydown, true);
+        if (this._native_keydown) {
+            document.removeEventListener('keydown', this._native_keydown, true);
+        }
+        return Backbone.View.prototype.remove.apply(this, arguments);
+    },
+
     is_open: function () {
         return this.$el.hasClass('NB-grid-reader-open');
+    },
+
+    is_focus_mode: function () {
+        return $('body').hasClass('NB-focus-mode');
+    },
+
+    focus_state: function () {
+        var panel = this.$('.NB-grid-reader-panel')[0];
+        var rect = panel ? panel.getBoundingClientRect() : null;
+        var on = this.is_focus_mode();
+        var flag = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
+        var vw = window.innerWidth;
+        var expected = 0;
+        if (panel) {
+            if (vw <= 620) expected = vw;
+            else if (on) expected = Math.min(1320, vw - 48);
+            else expected = Math.min(780, vw - 32);
+        }
+        var width = rect ? rect.width : 0;
+        return {
+            focus: on,
+            flag: flag,
+            panel_width: width,
+            panel_height: rect ? rect.height : 0,
+            expected_width: expected,
+            geometry_matches: !!panel && Math.abs(width - expected) <= 1,
+            aria_pressed: this.$('.NB-grid-reader-focus').attr('aria-pressed') === 'true'
+        };
+    },
+
+    content_fingerprint: function (html) {
+        var text = html || '';
+        var hash = 5381;
+        for (var i = 0; i < text.length; i++) {
+            hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
+        }
+        return { length: text.length, hash: hash.toString(16) };
+    },
+
+    state: function () {
+        var story = this.story;
+        var detail = this.detail_view;
+        var open = this.is_open() && !!story;
+        var $story = this.$('.NB-grid-reader-story');
+        var pressed = {};
+        this.$('.NB-grid-reader-content-mode').each(function () {
+            pressed[$(this).data('content-mode')] = $(this).attr('aria-pressed') === 'true';
+        });
+        var focus = this.focus_state();
+        var cached = (story && story.get('cached_fulltext')) || {};
+        var rendered_html = detail ? (detail.$('.NB-feed-story-content').html() || '') : '';
+        var source_html = '';
+        if (story) {
+            source_html = (this.content_source && this.content_source.indexOf('fulltext') === 0) ?
+                (story.get('original_text') || '') : (story.story_content() || '');
+        }
+        var active = NEWSBLUR.assets && NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.active_story;
+        var dom = {
+            story_hash: $story.attr('data-story-hash') || '',
+            story_feed_id: $story.attr('data-story-feed-id') || '',
+            story_title: $story.attr('data-story-title') || '',
+            content_mode: $story.attr('data-content-mode') || '',
+            content_source: $story.attr('data-content-source') || '',
+            content_sha256: $story.attr('data-content-sha256') || '',
+            render_generation: $story.attr('data-render-generation') || '',
+            selection_generation: $story.attr('data-selection-generation') || '',
+            content_generation: $story.attr('data-content-generation') || '',
+            render_root: $story.attr('data-render-root') || '',
+            model_cid: $story.attr('data-model-cid') || '',
+            detail_cid: $story.attr('data-detail-cid') || '',
+            focus_active: this.$('.NB-grid-reader-panel').attr('data-focus-active') || ''
+        };
+        var result = {
+            is_open: open,
+            closed: !open && !story,
+            story_hash: story ? (story.get('story_hash') || '') : '',
+            story_feed_id: story ? (story.get('story_feed_id') || '') : '',
+            story_title: story ? (story.get('story_title') || '') : '',
+            story_permalink: story ? (story.get('story_permalink') || '') : '',
+            content_mode: this.content_mode,
+            content_source: this.content_source,
+            content_loading: !!this.content_loading,
+            content_refresh_failed: !!this.content_refresh_failed,
+            render_generation: this.render_generation,
+            selection_generation: this.selection_generation,
+            content_generation: this.content_generation,
+            pressed: pressed,
+            focus: focus.focus,
+            focusState: focus,
+            render_root: {
+                selector: '.NB-grid-reader-story',
+                key: $story.attr('data-render-root') || '',
+                story_hash: $story.attr('data-story-hash') || '',
+                render_generation: parseInt($story.attr('data-render-generation'), 10) || 0
+            },
+            model: story ? {
+                cid: story.cid || '',
+                story_hash: story.get('story_hash') || '',
+                story_feed_id: story.get('story_feed_id') || '',
+                story_title: story.get('story_title') || '',
+                selected: !!story.get('selected'),
+                active_story: active === story
+            } : null,
+            detail: detail ? {
+                cid: detail.cid || '',
+                story_hash: (detail.model && detail.model.get('story_hash')) || '',
+                content_generation: detail._content_generation,
+                content_mode: detail._content_mode,
+                model_matches: detail.model === story
+            } : null,
+            selection: {
+                generation: this.selection_generation,
+                active_story_hash: active ? (active.get('story_hash') || '') : '',
+                active_story_cid: active ? (active.cid || '') : '',
+                active_matches_current: !!story && active === story
+            },
+            content: {
+                source: this.content_source,
+                content_sha256: this.content_sha256 || '',
+                cached_content_sha256: cached.content_sha256 || '',
+                cache_revision: cached.cache_revision || '',
+                cached_available: !!cached.available,
+                cached_status: cached.status || '',
+                has_rss: !!(story && story.get('story_content')),
+                has_full: !!(story && story.get('original_text')),
+                rendered: this.content_fingerprint(rendered_html),
+                model_source: this.content_fingerprint(source_html),
+                response_sha256_matches: !!(this.content_sha256 && cached.content_sha256 === this.content_sha256)
+            },
+            dom: dom,
+            viewport: {
+                innerWidth: window.innerWidth,
+                innerHeight: window.innerHeight,
+                dpr: window.devicePixelRatio || 1
+            },
+            captured_at: new Date().toISOString()
+        };
+        if (!story && this._last_closed_state) result.last_closed = this._last_closed_state;
+        return result;
+    },
+
+    get_state: function () {
+        return this.state();
+    },
+
+    reader_state: function () {
+        return this.state();
+    },
+
+    capture_state: function (label) {
+        var state = this.state();
+        state.label = label || '';
+        this._state_history.push(state);
+        if (this._state_history.length > 80) this._state_history.shift();
+        return state;
+    },
+
+    state_history: function () {
+        return (this._state_history || []).slice();
+    },
+
+    sync_state_attributes: function () {
+        if (!this.story) return;
+        var $story = this.$('.NB-grid-reader-story');
+        if (!$story.length) return;
+        var detail = this.detail_view;
+        var cached = this.story.get('cached_fulltext') || {};
+        $story.attr({
+            'data-story-hash': this.story.get('story_hash') || '',
+            'data-story-feed-id': this.story.get('story_feed_id') || '',
+            'data-story-title': this.story.get('story_title') || '',
+            'data-content-mode': this.content_mode || 'rss',
+            'data-content-source': this.content_source || '',
+            'data-content-sha256': this.content_sha256 || '',
+            'data-cache-revision': cached.cache_revision || '',
+            'data-render-generation': String(this.render_generation),
+            'data-selection-generation': String(this.selection_generation),
+            'data-content-generation': String(this.content_generation),
+            'data-render-root': 'grid-reader-story',
+            'data-model-cid': this.story.cid || '',
+            'data-detail-cid': detail ? (detail.cid || '') : '',
+            'data-detail-content-generation': detail ? String(detail._content_generation) : '',
+            'data-detail-content-mode': detail ? (detail._content_mode || '') : ''
+        });
+        this.$('.NB-grid-reader-panel').attr({
+            'data-focus-active': this.is_focus_mode() ? 'true' : 'false',
+            'data-story-hash': this.story.get('story_hash') || ''
+        });
+    },
+
+    sync_focus_state: function () {
+        if (this._syncing_focus) return;
+        this._syncing_focus = true;
+        try {
+            var on = this.is_focus_mode();
+            if (NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode !== on) {
+                NEWSBLUR.reader.flags.focus_mode = on;
+            }
+            this.$('.NB-grid-reader-focus').attr('aria-pressed', on ? 'true' : 'false');
+            this.$('.NB-grid-reader-panel').attr('data-focus-active', on ? 'true' : 'false');
+            if (this.detail_view && this.detail_view.update_content_toolbar) {
+                this.detail_view.update_content_toolbar();
+            }
+        } finally {
+            this._syncing_focus = false;
+        }
+    },
+
+    focus_panel: function () {
+        var panel = this.$('.NB-grid-reader-panel')[0];
+        if (!panel) return;
+        try {
+            panel.focus({ preventScroll: true });
+        } catch (e) {
+            panel.focus();
+        }
+    },
+
+    focus_origin_view: function (view) {
+        var $target = view && view.$el ? view.$el.find('.story_title').first() : $();
+        if (!$target.length && this._last_closed_state && this._last_closed_state.story_hash) {
+            var hash = this._last_closed_state.story_hash;
+            $target = $('.NB-story-title').filter(function () {
+                return $(this).attr('data-story-hash') === hash;
+            }).find('.story_title').first();
+        }
+        if ($target.length) {
+            var el = $target[0];
+            try {
+                el.focus({ preventScroll: true });
+            } catch (e) {
+                el.focus();
+            }
+        }
+    },
+
+    restore_origin_scroll: function () {
+        var list = document.getElementById('story_titles');
+        if (list && this._origin_scroll_top !== null) list.scrollTop = this._origin_scroll_top;
+        if (this._origin_window_scroll !== null) {
+            try {
+                window.scrollTo(window.scrollX, this._origin_window_scroll);
+            } catch (e) {}
+        }
+    },
+
+    on_body_scroll: function (e) {
+        var body = e.currentTarget;
+        var top = body ? body.scrollTop : 0;
+        this.$('.NB-grid-reader-back-top').prop('hidden', top < 240);
+        this.$el.toggleClass('NB-grid-reader-scrolled', top > 80);
+    },
+
+    scroll_to_top: function (e) {
+        if (e) e.preventDefault();
+        var body = this.$('.NB-grid-reader-body')[0];
+        if (!body) return;
+        body.scrollTop = 0;
+        this.$('.NB-grid-reader-back-top').prop('hidden', true);
+        this.$el.removeClass('NB-grid-reader-scrolled');
     },
 
     is_current_content_request: function (request_id, story_hash, mode) {
@@ -78,6 +362,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     open: function (story, story_title_view) {
         if (!story) return false;
+        var was_open = this.is_open();
+        if (!was_open) {
+            this.opener_view = story_title_view || null;
+            this._origin_scroll_top = $('#story_titles').scrollTop();
+            this._origin_window_scroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+        }
+        this.selection_generation += 1;
         this.teardown_detail();
         this.story = story;
         this.origin_view = story_title_view || null;
@@ -89,7 +380,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.update_save_state();
         this.mark_read(story);
         this.update_nav_state();
-        $(document).on('keydown.NB-grid-reader', this.on_keydown);
+        document.addEventListener('keydown', this._native_keydown, true);
         $(window).off('resize.NB-grid-reader').on('resize.NB-grid-reader', this._table_resize_handler);
         if (document.fonts && document.fonts.ready) {
             var self = this;
@@ -97,11 +388,28 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 if (self.is_open() && self.detail_view) self._table_resize_handler();
             });
         }
+        this.sync_focus_state();
+        this.focus_panel();
+        this.capture_state('open');
         return true;
     },
 
     close: function (e) {
         if (e) e.preventDefault();
+        if (!this.is_open() && !this.story) return;
+        var closed_state = this.capture_state('close');
+        this._last_closed_state = {
+            story_hash: closed_state.story_hash,
+            story_feed_id: closed_state.story_feed_id,
+            story_title: closed_state.story_title,
+            content_mode: closed_state.content_mode,
+            content_source: closed_state.content_source,
+            render_generation: closed_state.render_generation,
+            selection_generation: closed_state.selection_generation,
+            content_generation: closed_state.content_generation,
+            focus: closed_state.focus
+        };
+        var opener = this.opener_view || this.origin_view;
         var origin = this.origin_view;
         this.teardown_detail();
         this.$el.removeClass('NB-grid-reader-open').attr('aria-hidden', 'true').empty();
@@ -109,9 +417,18 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         $(window).off('resize.NB-grid-reader');
         this.story = null;
         this.origin_view = null;
-        // Return focus to the card that opened the overlay so keyboard users
-        // keep their place in the grid.
-        if (origin && origin.$el) origin.$el.find('.story_title').trigger('focus');
+        this.opener_view = null;
+        // Return focus to the card that opened the overlay, then restore the
+        // list position that was visible before the overlay took over.
+        // After keyboard next/previous the current story is the selection, so
+        // return focus to that card rather than the card that first opened the
+        // overlay. A direct open without a view falls back to the last hash.
+        this.focus_origin_view(origin || opener);
+        this.restore_origin_scroll();
+        var self = this;
+        window.requestAnimationFrame(function () {
+            self.restore_origin_scroll();
+        });
     },
 
     // ============
@@ -138,8 +455,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     },
 
     update_focus_controls: function () {
-        var on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
-        this.$('.NB-grid-reader-focus').attr('aria-pressed', on ? 'true' : 'false');
+        this.sync_focus_state();
     },
 
     toggle_details: function (e) {
@@ -187,8 +503,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var $saved = this.$('.NB-grid-reader-saved-fulltext');
         $saved.prop('hidden', !(this.story && (this.story.get('original_text') || cached.available)) || mode === 'fulltext');
         $saved.prop('disabled', !!this.content_loading);
-        var focus_on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
-        this.$('.NB-grid-reader-focus').attr('aria-pressed', focus_on ? 'true' : 'false');
+        if (this.detail_view) {
+            this.detail_view._content_mode = mode;
+            this.detail_view._content_loading = !!this.content_loading;
+            this.detail_view._content_refresh_failed = !!this.content_refresh_failed;
+        }
+        this.sync_state_attributes();
+        this.sync_focus_state();
     },
 
     toggle_focus_reading: function (e) {
@@ -318,9 +639,15 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     },
 
     wrap_table_scroll: function ($table) {
-        if ($table.parent().hasClass('NB-grid-table-scroll-wrap')) return;
+        if ($table.parent().hasClass('NB-grid-table-scroll-wrap')) {
+            $table.parent().toggleClass('NB-grid-table-tall', $table[0] && $table[0].offsetHeight > 360);
+            return;
+        }
         $table.wrap('<div class="NB-grid-table-scroll-wrap" tabindex="0" role="region" aria-label="' +
             _.escape(gettext('Scrollable table')) + '"></div>');
+        if ($table[0] && $table[0].offsetHeight > 360) {
+            $table.parent().addClass('NB-grid-table-tall');
+        }
         $table.parent().on('keydown.NB-grid-table-scroll', function (e) {
             var wrap = this;
             var step = Math.max(40, Math.round(wrap.clientWidth * 0.8));
@@ -329,10 +656,26 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             else if (e.key === 'ArrowLeft') target = wrap.scrollLeft - step;
             else if (e.key === 'Home') target = 0;
             else if (e.key === 'End') target = wrap.scrollWidth;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
+                // Vertical reading keys stay inside the focused table region and
+                // must not reach the reader's global next/previous-story keys.
+                e.stopPropagation();
+                return;
+            }
             if (target === null) return;
             e.preventDefault();
+            e.stopPropagation();
             wrap.scrollLeft = Math.max(0, Math.min(target, wrap.scrollWidth - wrap.clientWidth));
         });
+    },
+
+    restore_table_scroll: function ($table, scroll_left, scroll_top) {
+        var $wrapper = $table.parent('.NB-grid-table-scroll-wrap');
+        if (!$wrapper.length) return;
+        // Re-normalizing after an image load or resize must not jump a reader
+        // back to the first column/row of a table they were scrolling.
+        if (scroll_left) $wrapper[0].scrollLeft = scroll_left;
+        if (scroll_top) $wrapper[0].scrollTop = scroll_top;
     },
 
     table_header_labels: function (table, model) {
@@ -399,8 +742,44 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         return {
             header_map: header_map,
             column_labels: column_labels,
+            header_row_count: header_rows.length,
             has_headers: _.some(column_labels, function (label) { return !!label; })
         };
+    },
+
+    stack_table: function ($table, model, header_info) {
+        var local_headers = this.table_header_ids($table[0]);
+        $table.addClass('NB-grid-table-stacked');
+        for (var oi = 0; oi < model.origins.length; oi++) {
+            var origin = model.origins[oi];
+            var cell = origin.cell;
+            if (header_info.header_map[origin.row]) continue;
+            if (cell.tagName === 'TH' && (cell.getAttribute('scope') || '').toLowerCase() === 'row') {
+                $(cell).addClass('NB-grid-row-header');
+            }
+            var label = '';
+            var explicit = (cell.getAttribute('headers') || '').split(/\s+/);
+            var explicit_labels = [];
+            for (var hi = 0; hi < explicit.length; hi++) {
+                if (!explicit[hi]) continue;
+                var referenced = local_headers[explicit[hi]];
+                if (referenced) {
+                    var value = $(referenced).text().replace(/\s+/g, ' ').trim();
+                    if (value && explicit_labels.indexOf(value) === -1) explicit_labels.push(value);
+                }
+            }
+            if (explicit_labels.length) {
+                label = explicit_labels.join(' / ');
+            } else if (header_info.has_headers) {
+                var labels = [];
+                for (var c = origin.col; c < origin.col + origin.col_span && c < model.max_cols; c++) {
+                    var column_label = header_info.column_labels[c];
+                    if (column_label && labels.indexOf(column_label) === -1) labels.push(column_label);
+                }
+                label = labels.join(' / ');
+            }
+            if (label) $(cell).attr('data-label', label);
+        }
     },
 
     normalize_tables: function () {
@@ -411,15 +790,29 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         $content.find('table').each(function () {
             var table = this;
             var $table = $(table);
+            // story_media.enhance() wraps tables in .NB-table-scroll after our
+            // normalization. The grid reader owns the single local scroll
+            // region, so fold that generic wrapper away before measuring.
+            if ($table.parent().hasClass('NB-table-scroll')) {
+                $table.unwrap('.NB-table-scroll');
+            }
+            if ($table.parent().hasClass('NB-grid-table-scroll-wrap') &&
+                    $table.parent().parent().hasClass('NB-table-scroll')) {
+                $table.parent().unwrap('.NB-table-scroll');
+            }
+            var prior_wrapper = $table.parent('.NB-grid-table-scroll-wrap');
+            var prior_scroll_left = prior_wrapper.length ? prior_wrapper[0].scrollLeft : 0;
+            var prior_scroll_top = prior_wrapper.length ? prior_wrapper[0].scrollTop : 0;
             // Nested tables belong to their containing cell. Only the top-level
             // table is restructured, so a data cell's own table is not mangled.
             if ($table.parents('table').length) return;
-            $table.removeClass('NB-grid-table-stacked NB-grid-table-fallback');
+            $table.removeClass('NB-grid-table-stacked NB-grid-table-fallback NB-grid-table-local-scroll');
             $table.find('[data-label]').removeAttr('data-label');
             $table.find('.NB-grid-row-header').removeClass('NB-grid-row-header');
-            if ($table.parent().hasClass('NB-grid-table-scroll-wrap')) {
-                $table.unwrap();
-            }
+            // Keep an existing scroll wrapper in place: replacing it on every
+            // resize/image-load normalization drops keyboard focus and scroll
+            // position even when the table layout did not change.
+            if (table.style) table.style.removeProperty('--nb-table-cols');
             var model = self.table_grid_model(table);
             if (!model.rows.length) return;
             if (model.overflow) {
@@ -427,59 +820,48 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 // one local scroll region, never a body/page horizontal scroll.
                 $table.addClass('NB-grid-table-fallback');
                 self.wrap_table_scroll($table);
+                self.restore_table_scroll($table, prior_scroll_left, prior_scroll_top);
                 return;
             }
             var parent_width = $table.parent().width() || content_width;
-            var needs_stack = model.max_cols >= 2 && (
-                model.max_cols * 96 > parent_width ||
-                table.scrollWidth > parent_width + 1
-            );
-            if (!needs_stack) {
-                if (table.scrollWidth > parent_width + 1) {
-                    self.wrap_table_scroll($table);
-                }
+            // Stack only on phone-width viewports; desktop focus mode narrows
+            // the reading measure to ~70ch, but a 3-column table must stay a
+            // table there and use local scrolling for genuinely wide tables.
+            var narrow = window.innerWidth <= 620;
+            var header_info = self.table_header_labels(table, model);
+            var has_spans = _.some(model.origins, function (origin) {
+                return origin.col_span > 1 || origin.row_span > 1;
+            });
+            // Only a simple, trusted header table may become a stacked list.
+            // Headerless, multi-level, spanned and wide tables stay semantic
+            // tables in a focusable local scroll region.
+            var can_stack = narrow && header_info.has_headers &&
+                header_info.header_row_count <= 1 && !has_spans &&
+                model.max_cols >= 2 && model.max_cols <= 4;
+            if (can_stack) {
+                self.stack_table($table, model, header_info);
+                if (table.scrollWidth > parent_width + 1) self.wrap_table_scroll($table);
+                self.restore_table_scroll($table, prior_scroll_left, prior_scroll_top);
                 return;
             }
-            var header_info = self.table_header_labels(table, model);
-            var local_headers = self.table_header_ids(table);
-            $table.addClass('NB-grid-table-stacked');
-            for (var oi = 0; oi < model.origins.length; oi++) {
-                var origin = model.origins[oi];
-                var cell = origin.cell;
-                if (header_info.header_map[origin.row]) continue;
-                if (cell.tagName === 'TH' && (cell.getAttribute('scope') || '').toLowerCase() === 'row') {
-                    $(cell).addClass('NB-grid-row-header');
-                    continue;
-                }
-                var label = '';
-                var explicit = (cell.getAttribute('headers') || '').split(/\s+/);
-                var explicit_labels = [];
-                for (var hi = 0; hi < explicit.length; hi++) {
-                    if (!explicit[hi]) continue;
-                    var referenced = local_headers[explicit[hi]];
-                    if (referenced) {
-                        var value = $(referenced).text().replace(/\s+/g, ' ').trim();
-                        if (value && explicit_labels.indexOf(value) === -1) explicit_labels.push(value);
-                    }
-                }
-                if (explicit_labels.length) {
-                    label = explicit_labels.join(' / ');
-                } else if (header_info.has_headers) {
-                    var labels = [];
-                    for (var c = origin.col; c < origin.col + origin.col_span && c < model.max_cols; c++) {
-                        var column_label = header_info.column_labels[c];
-                        if (column_label && labels.indexOf(column_label) === -1) labels.push(column_label);
-                    }
-                    label = labels.join(' / ');
-                }
-                if (label) $(cell).attr('data-label', label);
+            var headerless = !header_info.has_headers;
+            var complex = has_spans || header_info.header_row_count > 1 || model.max_cols > 4;
+            var needs_scroll = headerless || complex || narrow ||
+                model.max_cols * 96 > parent_width ||
+                table.scrollWidth > parent_width + 1 ||
+                table.offsetHeight > 360;
+            if (needs_scroll) {
+                $table.addClass('NB-grid-table-local-scroll');
+                if (table.style) table.style.setProperty('--nb-table-cols', String(Math.max(2, model.max_cols)));
+                self.wrap_table_scroll($table);
             }
-            if (table.scrollWidth > parent_width + 1) self.wrap_table_scroll($table);
+            self.restore_table_scroll($table, prior_scroll_left, prior_scroll_top);
         });
     },
 
     apply_content: function (html) {
         if (!this.detail_view) return;
+        this.content_generation += 1;
         this.detail_view.$('.NB-feed-story-content').html(html);
         if (this.detail_view.apply_story_image_context) this.detail_view.apply_story_image_context();
         if (NEWSBLUR.FulltextJobs && NEWSBLUR.FulltextJobs.normalize_article) {
@@ -488,6 +870,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.sanitize_content_layout();
         this.normalize_tables();
         this.detail_view.attach_handlers();
+        this.sync_state_attributes();
     },
 
     // Fetch full text for the current story. force=true is the explicit Refresh
@@ -501,6 +884,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var had_cached = !!story.get('original_text');
         var request_id = ++this.content_request_id;
         this.content_mode = 'fulltext';
+        this.content_source = force ? 'fulltext-refreshing' : 'fulltext-fetching';
+        this.content_sha256 = '';
         this.content_loading = true;
         this.update_content_mode_ui();
         this.set_content_status(force ? gettext('Refreshing full text…') : gettext('Fetching full text…'));
@@ -509,6 +894,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             self.content_loading = false;
             if (!outcome || !outcome.current_story || outcome.current_story !== self.story) {
                 self.content_mode = 'rss';
+                self.content_source = 'rss';
+                self.content_sha256 = '';
                 self.content_refresh_failed = true;
                 self.set_content_status(gettext('This story is no longer available.'));
                 self.update_content_mode_ui();
@@ -518,6 +905,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             var meta = current_story.get('original_text_meta') || {};
             if (!outcome.accepted) {
                 self.content_mode = 'rss';
+                self.content_source = 'rss';
+                self.content_sha256 = '';
                 self.content_refresh_failed = true;
                 self.set_content_status(gettext('The full text request was superseded. Use Retry full text.'));
                 self.update_content_mode_ui();
@@ -526,7 +915,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             if (!data || data.failed || !current_story.get('original_text')) {
                 self.content_refresh_failed = true;
                 if (current_story.get('original_text')) {
-                    self.show_fulltext();
+                    self.show_fulltext('fulltext-saved');
                     self.content_refresh_failed = true;
                     self.update_content_mode_ui();
                     return;
@@ -539,12 +928,14 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 return;
             }
             self.content_refresh_failed = false;
-            self.show_fulltext();
+            self.show_fulltext('fulltext-fetched');
         }, function (xhr, status, error, outcome) {
             if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
             self.content_loading = false;
             if (outcome && outcome.model_missing) {
                 self.content_mode = 'rss';
+                self.content_source = 'rss';
+                self.content_sha256 = '';
                 self.content_refresh_failed = true;
                 self.set_content_status(gettext('This story is no longer available.'));
                 self.update_content_mode_ui();
@@ -553,7 +944,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             var current_story = (outcome && outcome.current_story) || self.story;
             if (current_story.get('original_text') || had_cached) {
                 self.content_refresh_failed = true;
-                self.show_fulltext();
+                self.show_fulltext('fulltext-saved');
                 self.content_refresh_failed = true;
                 self.set_content_status(gettext('Showing saved full text. Refresh failed.'));
                 self.update_content_mode_ui();
@@ -561,6 +952,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             }
             self.content_refresh_failed = true;
             self.content_mode = 'rss';
+            self.content_source = 'rss';
+            self.content_sha256 = '';
             self.set_content_status(gettext('Full text unavailable. Showing the RSS content.'));
             self.update_content_mode_ui();
         }, { force: !!force });
@@ -575,6 +968,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     show_rss_after_cache_loss: function () {
         if (!this.story || !this.detail_view) return;
         this.content_mode = 'rss';
+        this.content_source = 'rss';
+        this.content_sha256 = '';
         this.content_request_id += 1;
         this.content_loading = false;
         this.content_refresh_failed = false;
@@ -590,6 +985,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (mode === this.content_mode) return;
         if (mode === 'rss') {
             this.content_mode = 'rss';
+            this.content_source = 'rss';
+            this.content_sha256 = '';
             this.content_request_id += 1;
             this.content_loading = false;
             this.apply_content(this.rss_content_html(this.story));
@@ -600,7 +997,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_mode = 'fulltext';
         this.update_content_mode_ui();
         if (this.story.get('original_text')) {
-            this.show_fulltext();
+            this.show_fulltext('fulltext-saved');
             return;
         }
         var cached = this.story.get('cached_fulltext') || {};
@@ -658,6 +1055,18 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         return parts.join(' · ');
     },
 
+    fetched_fulltext_label: function () {
+        var cached = (this.story && (this.story.get('cached_fulltext') || {})) || {};
+        var parts = [gettext('Full text fetched from the publisher')];
+        var quality = cached.quality || {};
+        if (quality.paragraphs) {
+            parts.push(interpolate(gettext('%(count)s paragraphs'), { count: quality.paragraphs }, true));
+        } else if (quality.chars) {
+            parts.push(interpolate(gettext('%(count)s characters'), { count: quality.chars }, true));
+        }
+        return parts.join(' · ');
+    },
+
     show_cached_fulltext: function () {
         var self = this;
         var story = this.story;
@@ -665,11 +1074,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         if (!story) return;
         if (story.get('original_text')) {
             this.content_mode = 'fulltext';
-            this.show_fulltext();
+            this.show_fulltext('fulltext-saved');
             return;
         }
         var request_id = ++this.content_request_id;
         this.content_mode = 'fulltext';
+        this.content_source = 'fulltext-cached-loading';
+        this.content_sha256 = '';
         this.content_loading = true;
         this.update_content_mode_ui();
         this.set_content_status(gettext('Loading saved full text…'));
@@ -678,6 +1089,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             self.content_loading = false;
             if (!outcome || !outcome.current_story || outcome.current_story !== self.story) {
                 self.content_mode = 'rss';
+                self.content_source = 'rss';
+                self.content_sha256 = '';
                 self.content_refresh_failed = true;
                 self.set_content_status(gettext('This story is no longer available.'));
                 self.update_content_mode_ui();
@@ -685,10 +1098,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             }
             var current_story = outcome.current_story;
             if (outcome.accepted && data && data.original_text && current_story.get('original_text')) {
-                self.show_fulltext();
+                self.show_fulltext('fulltext-cached');
                 return;
             }
             self.content_mode = 'rss';
+            self.content_source = 'rss';
+            self.content_sha256 = '';
             self.content_refresh_failed = false;
             self.apply_content(self.rss_content_html(current_story));
             self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
@@ -698,23 +1113,31 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             self.content_loading = false;
             if (outcome && outcome.model_missing) {
                 self.content_mode = 'rss';
+                self.content_source = 'rss';
+                self.content_sha256 = '';
                 self.set_content_status(gettext('This story is no longer available.'));
                 self.update_content_mode_ui();
                 return;
             }
             var current_story = (outcome && outcome.current_story) || self.story;
             self.content_mode = 'rss';
+            self.content_source = 'rss';
+            self.content_sha256 = '';
             self.apply_content(self.rss_content_html(current_story));
             self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
             self.update_content_mode_ui();
         }, { cached_only: true });
     },
 
-    show_fulltext: function () {
+    show_fulltext: function (source) {
         this.content_loading = false;
-        this.apply_content(this.story.original_text());
+        this.content_source = source || 'fulltext-saved';
         var meta = this.story.get('original_text_meta') || {};
+        var cached = this.story.get('cached_fulltext') || {};
+        this.content_sha256 = cached.content_sha256 || meta.content_sha256 || '';
+        this.apply_content(this.story.original_text());
         if (meta.status === 'refresh_failed') {
+            this.content_source = 'fulltext-saved';
             this.content_refresh_failed = true;
             // The saved full text is still the real article; say the refresh failed
             // instead of presenting stale text as freshly fetched.
@@ -723,7 +1146,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
                 gettext('Showing saved full text. Refresh failed.'));
         } else {
             this.content_refresh_failed = false;
-            this.set_content_status(this.saved_fulltext_label());
+            this.set_content_status(this.content_source === 'fulltext-fetched' ?
+                this.fetched_fulltext_label() : this.saved_fulltext_label());
         }
         this.update_content_mode_ui();
     },
@@ -740,8 +1164,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             train_label: _.escape(gettext('Train this story')),
             close_label: _.escape(gettext('Close')),
             prev_label: _.escape(gettext('Previous story')),
-            next_label: _.escape(gettext('Next story'))
+            next_label: _.escape(gettext('Next story')),
+            back_to_top_label: _.escape(gettext('Back to top')),
+            dialog_label: _.escape(gettext('Story reader')) + ': ' + _.escape(story.get('story_title') || '')
         }));
+        this.$body = this.$('.NB-grid-reader-body');
+        this.$body.on('scroll.NB-grid-reader', this.on_body_scroll);
     },
 
     render_story: function (story) {
@@ -749,6 +1177,10 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var has_rss = !!story.get('story_content');
         var has_full = !!story.get('original_text');
         var has_url = /^https?:\/\//i.test(story.get('story_permalink') || '');
+        this.render_generation += 1;
+        this.content_generation += 1;
+        this.content_source = 'rss';
+        this.content_sha256 = '';
         if (!has_rss && !has_full && !has_url) {
             $body.html('<div class="NB-grid-reader-empty">' +
                 _.escape(gettext('No article content')) + '</div>');
@@ -781,15 +1213,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.detail_view.render();
         this.sanitize_content_layout();
         this.normalize_tables();
-        this.detail_view.$el.attr({
-            'data-story-hash': story.get('story_hash') || '',
-            'data-story-feed-id': story.get('story_feed_id') || '',
-            'data-story-title': story.get('story_title') || ''
-        });
         this.content_mode = 'rss';
         this.content_loading = false;
         this.content_refresh_failed = false;
+        this.content_source = 'rss';
+        this.content_sha256 = '';
         this.content_request_id += 1;
+        this.sync_state_attributes();
         $body.prepend(this.content_mode_template());
         this.update_content_mode_ui();
         if (!has_rss || !this.detail_view.$('.NB-feed-story-content').text().trim()) {
@@ -802,7 +1232,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             NEWSBLUR.Preferences.story_fulltext_preference === 'cached';
         if (!has_rss && (has_full || cached.available)) {
             this.content_mode = 'fulltext';
-            if (has_full) this.show_fulltext();
+            if (has_full) this.show_fulltext('fulltext-saved');
             else this.show_cached_fulltext();
         } else if (has_rss && prefers_cached && (has_full || cached.available)) {
             // Respect the explicit cached-fulltext preference, but never override
@@ -820,11 +1250,16 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             NEWSBLUR.app.translation.translate_story(this.detail_view.$el);
         }
         $body.scrollTop(0);
+        this.$('.NB-grid-reader-back-top').prop('hidden', true);
+        this.$el.removeClass('NB-grid-reader-scrolled');
+        this.capture_state('render');
     },
 
     teardown_detail: function () {
         this.content_request_id += 1;
         $(document).off('keydown.NB-grid-reader');
+        document.removeEventListener('keydown', this._native_keydown, true);
+        if (this.$body) this.$body.off('scroll.NB-grid-reader');
         if (this.story) this.stopListening(this.story);
         if (this.detail_view) {
             this.detail_view.destroy();
@@ -897,18 +1332,54 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.open(target.model, target);
     },
 
+    // The reader's global Enter handler opens the story-tab view. When a grid
+    // card owns keyboard focus, Enter should reopen this overlay instead so the
+    // close -> Tab/Enter -> reopen loop stays in the grid. Capture before that
+    // global handler and reuse the card's real click path.
+    on_grid_card_keydown: function (e) {
+        if (this.is_open()) return;
+        if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        var $target = $(e.target);
+        if (!$target.closest('.NB-story-title.NB-grid-card').length) return;
+        if (!$target.closest('.story_title').length) return;
+        if ($target.closest('button, input, select, textarea, [contenteditable="true"]').length) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        $target.closest('.story_title').trigger('click');
+    },
+
     on_keydown: function (e) {
+        if (!this.is_open()) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === 'Escape' || e.key === 'Esc') {
             e.preventDefault();
+            e.stopPropagation();
+            // Escape leaves focus reading first, then a second Escape closes
+            // the overlay. Never let the reader's global handler also act.
+            if (this.is_focus_mode() && NEWSBLUR.reader && NEWSBLUR.reader.set_focus_mode) {
+                NEWSBLUR.reader.set_focus_mode(false);
+                this.update_content_mode_ui();
+                return;
+            }
             this.close();
             return;
         }
-        if ($(e.target).is('input, textarea, select, [contenteditable="true"]')) return;
+        var $target = $(e.target);
+        if ($target.is('input, textarea, select, [contenteditable="true"]')) return;
+        // A focused table scroll region owns its arrow keys. Without this the
+        // global next/previous shortcut would replace the story instead of
+        // reaching the last column or row of a wide table.
+        if ($target.closest('.NB-grid-table-scroll-wrap').length &&
+                _.contains(['ArrowLeft', 'ArrowRight', 'Home', 'End'], e.key)) {
+            return;
+        }
         if (e.key === 'ArrowLeft' || e.key === 'k') {
             e.preventDefault();
+            e.stopPropagation();
             this.step(-1);
         } else if (e.key === 'ArrowRight' || e.key === 'j') {
             e.preventDefault();
+            e.stopPropagation();
             this.step(1);
         }
     }

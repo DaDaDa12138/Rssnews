@@ -428,7 +428,7 @@ jobs:
       R39_BROWSER_SEED: "1"
       R40_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.53.0"
+      APP_VERSION: "0.54.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -478,6 +478,7 @@ jobs:
           export R42_BASE_URL=http://127.0.0.1:18090
           export R44_BASE_URL=http://127.0.0.1:18090
           export R53_BASE_URL=http://127.0.0.1:18090
+          export R54_BASE_URL=http://127.0.0.1:18090
           node tests/browser/r39_behavior.mjs
           node tests/browser/r40_behavior.mjs
           node tests/browser/r41_behavior.mjs
@@ -493,3 +494,6 @@ jobs:
           node tests/browser/r51_behavior.mjs
           node tests/browser/r52_behavior.mjs
           node tests/browser/r53_behavior.mjs
+          node tests/browser/r54_translation_behavior.mjs
+          node tests/browser/r54_reader_behavior.mjs
+          node tests/browser/r54_digest_behavior.mjs

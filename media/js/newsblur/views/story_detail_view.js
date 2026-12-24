@@ -185,8 +185,15 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         $refresh.prop('hidden', this._content_mode !== 'fulltext' && !this._content_refresh_failed);
         $refresh.prop('disabled', !!this._content_loading);
         $refresh.text(this._content_refresh_failed ? gettext('Retry full text') : gettext('Refresh full text'));
-        var focus_on = !!(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode);
+        var focus_on = $('body').hasClass('NB-focus-mode');
+        if (NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.focus_mode !== focus_on) {
+            NEWSBLUR.reader.flags.focus_mode = focus_on;
+        }
         this.$('.NB-story-content-focus').attr('aria-pressed', focus_on ? 'true' : 'false');
+        this.$el.attr({
+            'data-nb-content-generation': this._content_generation,
+            'data-nb-content-mode': this._content_mode
+        });
     },
 
     toggle_focus_reading: function (e) {

@@ -57,6 +57,8 @@ _.extend(NEWSBLUR.ReaderBrief.prototype, {
 
     fetch: function (refresh) {
         var self = this;
+        if (this.fetching) return;
+        this.fetching = true;
         this.$body.empty().append($.make('div', { className: 'NB-loading' }));
         this.$refresh.prop('disabled', true);
 
@@ -67,6 +69,7 @@ _.extend(NEWSBLUR.ReaderBrief.prototype, {
             contentType: 'application/json',
             data: JSON.stringify({ scope: String(this.scope), refresh: !!refresh }),
             success: function (response) {
+                self.fetching = false;
                 self.$refresh.prop('disabled', false);
                 if (response && response.code === 1) {
                     var $text = $.make('div', { className: 'NB-brief-text' });
@@ -82,6 +85,7 @@ _.extend(NEWSBLUR.ReaderBrief.prototype, {
                 }
             },
             error: function () {
+                self.fetching = false;
                 self.$refresh.prop('disabled', false);
                 self.$body.empty().append($.make('div', { className: 'NB-brief-empty' },
                     gettext('Could not build a brief.')));

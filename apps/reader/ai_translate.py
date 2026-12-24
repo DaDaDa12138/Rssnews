@@ -14,16 +14,18 @@ import logging
 import re
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.reader import ai_blocks, ai_budget, ai_content, ai_language, ai_inputs, ai_summary
-from apps.reader.models import TranslationCache, TranslationJob
+from apps.reader.models import TranslationCache, TranslationJob, UserSubscription
+from apps.rss_feeds.models import MStarredStory, MStory
 
 logger = logging.getLogger(__name__)
 
-TRANSLATION_VERSION = "r14-2026-12-13"
-PROMPT_VERSION = "r14-blocks-1"
+TRANSLATION_VERSION = "r54-2026-12-24"
+PROMPT_VERSION = "r54-blocks-table-1"
 MAX_BATCH_CHARS = 4500
 MAX_BATCH_BLOCKS = 8
 SYNC_CHARS = 3200
@@ -53,6 +55,87 @@ def source_version(story, target):
     return hashlib.sha256(
         ("%s\x00%s\x00%s" % (story.story_hash, ai_inputs.content_fingerprint(story), target)).encode("utf-8")
     ).hexdigest()[:40]
+
+
+def _can_read(user, story):
+    """The same access rule as the translate view; a job may not outlive it."""
+    if user is None or story is None:
+        return False
+    if not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
+        return False
+    if UserSubscription.objects.filter(user=user, feed_id=story.story_feed_id).exists():
+        return True
+    return MStarredStory.objects.filter(user_id=user.pk, story_hash=story.story_hash).exists()
+
+
+def job_binding(job, user=None, story_hash=None, target_language=None):
+    """Check that a job's owner, story, language and stored result agree.
+
+    The result carries its own story_hash/source_version so a job row whose
+    JSON was replaced or copied from another article cannot be rendered or
+    resumed under this story.  Callers fail closed on the returned reason.
+    """
+    if job is None or job.pk is None:
+        return False, "translation job is missing"
+    if not job.user_id:
+        return False, "translation job has no owner"
+    if user is not None and job.user_id != getattr(user, "pk", None):
+        return False, "translation job owner mismatch"
+    if story_hash is not None and job.story_hash != story_hash:
+        return False, "translation job story mismatch"
+    if target_language is not None:
+        expected = ai_language.normalize(target_language) or target_language
+        if (ai_language.normalize(job.target_language) or job.target_language) != expected:
+            return False, "translation job language mismatch"
+    result = job.result
+    if not isinstance(result, dict):
+        return False, "translation job result is malformed"
+    if result.get("story_hash") != job.story_hash:
+        return False, "translation job result story mismatch"
+    if result.get("source_version") != job.source_version:
+        return False, "translation job result version mismatch"
+    if result.get("target_language"):
+        if (ai_language.normalize(result.get("target_language")) or result.get("target_language")) != (
+            ai_language.normalize(job.target_language) or job.target_language
+        ):
+            return False, "translation job result language mismatch"
+    blocks = result.get("blocks")
+    if not isinstance(blocks, list):
+        return False, "translation job blocks are malformed"
+    seen = set()
+    for block in blocks:
+        if not isinstance(block, dict):
+            return False, "translation job block is malformed"
+        block_id = block.get("id")
+        if not isinstance(block_id, str) or not block_id or block_id in seen:
+            return False, "translation job block id is malformed"
+        seen.add(block_id)
+        if not isinstance(block.get("type"), str) or not block.get("type"):
+            return False, "translation job block type is malformed"
+        if not isinstance(block.get("text", ""), str) or not isinstance(block.get("translated_text", ""), str):
+            return False, "translation job block text is malformed"
+        cells = block.get("cells")
+        if cells is not None and not (isinstance(cells, list) and all(isinstance(cell, str) for cell in cells)):
+            return False, "translation job table cells are malformed"
+    return True, ""
+
+
+def _valid_translations(got, blocks):
+    """Keep only wanted ids with non-empty strings and aligned table cells."""
+    if not isinstance(got, dict):
+        return {}
+    wanted = {block["id"]: block for block in blocks}
+    clean = {}
+    for block_id, value in got.items():
+        block = wanted.get(block_id)
+        if block is None or not isinstance(value, str) or not value.strip():
+            continue
+        if block.get("type") == "table_row":
+            cells = block.get("cells") or []
+            if cells and len(value.split("|")) != len(cells):
+                continue
+        clean[block_id] = value.strip()
+    return clean
 
 
 def _batch_key(blocks, title, target, model):
@@ -91,12 +174,19 @@ def _cache_put(key, target, source_language, data):
 
 def _prompt(title, blocks, target):
     name = ai_language.language_name(target)
-    payload = [{"id": block["id"], "type": block["type"], "text": block.get("text") or ""} for block in blocks]
+    payload = []
+    for block in blocks:
+        item = {"id": block["id"], "type": block["type"], "text": block.get("text") or ""}
+        if block.get("type") == "table_row" and block.get("cells"):
+            item["cells"] = block["cells"]
+        payload.append(item)
     return (
         "Translate this news article into %s (%s). Return ONLY valid JSON with this shape: "
         '{"title": "translated title", "blocks": [{"id": "b1", "text": "translated text"}]}. '
         "Translate every block; keep the same ids, order and count. Do not merge, split, omit, "
         "summarize or add facts. Preserve names, numbers, units, code, URLs and direct quotations. "
+        "For table_row blocks, translate each cell separately and keep the same number of cells; "
+        'return them joined with " | " (the number of parts must equal the number of cells). '
         "Do not translate code blocks. If text is already in %s, keep it unchanged.\n\n"
         "Title: %s\n\nBlocks:\n%s"
     ) % (name, target, name, title, json.dumps(payload, ensure_ascii=False))
@@ -141,12 +231,15 @@ def _run_batch(title, blocks, target, source_language, refresh=False):
     if not refresh:
         cached = _cache_get(key, target)
         if cached:
-            return {
-                "title": cached.get("title") or "",
-                "blocks": cached.get("blocks") or {},
-                "cached": True,
-                "model": cached.get("model") or config.model,
-            }
+            cached_title = cached.get("title") if isinstance(cached.get("title"), str) else ""
+            cached_blocks = _valid_translations(cached.get("blocks"), blocks)
+            if cached_blocks:
+                return {
+                    "title": cached_title,
+                    "blocks": cached_blocks,
+                    "cached": True,
+                    "model": cached.get("model") or config.model,
+                }
     token = ai_language.set_output_language(target)
     try:
         text = ai_summary.call_model(
@@ -161,6 +254,7 @@ def _run_batch(title, blocks, target, source_language, refresh=False):
     finally:
         ai_language.reset_output_language(token)
     translated_title, got = _parse(text, title, blocks)
+    got = _valid_translations(got, blocks)
     _cache_put(key, target, source_language, {
         "title": translated_title,
         "blocks": got,
@@ -253,6 +347,25 @@ def _finalize(job, owner, result, translated, failed, total, error=""):
     return status
 
 
+def _fail_job(job, owner, reason):
+    """Fail a claimed job without touching a finished result."""
+    now = timezone.now()
+    result = job.result if isinstance(job.result, dict) else {}
+    completeness = dict(result.get("completeness") or {})
+    completeness.update({"complete": False, "status": TranslationJob.STATUS_ERROR})
+    result["completeness"] = completeness
+    return TranslationJob.objects.filter(
+        pk=job.pk, lease_owner=owner, status=TranslationJob.STATUS_RUNNING
+    ).update(
+        status=TranslationJob.STATUS_ERROR,
+        result=result,
+        error=(reason or "translation failed")[:255],
+        finished_at=now,
+        lease_owner="",
+        lease_expires_at=None,
+    )
+
+
 def run_job(job_id):
     """Translate one job in bounded batches; safe to redeliver."""
     job = TranslationJob.objects.filter(pk=job_id).first()
@@ -264,6 +377,20 @@ def run_job(job_id):
     if not _claim(job.pk, owner):
         return "already running"
     job.refresh_from_db()
+    binding_ok, binding_error = job_binding(job)
+    if not binding_ok:
+        _fail_job(job, owner, binding_error)
+        return "error"
+    user = get_user_model().objects.filter(pk=job.user_id, is_active=True).first()
+    story = None
+    if user is not None:
+        story, _found = MStory.find_story(story_hash=job.story_hash)
+    if user is None or story is None or not _can_read(user, story):
+        _fail_job(job, owner, "translation job story is not readable by its owner")
+        return "error"
+    if job.source_version != source_version(story, job.target_language):
+        _fail_job(job, owner, "translation job source changed")
+        return "error"
     token = ai_language.set_output_language(job.target_language)
     attempt_token = ai_summary.set_attempt_job("translation:%s" % job.pk)
     category_token = ai_budget.set_category("manual")
@@ -347,8 +474,10 @@ def prepare(story, target):
     return title, blocks, source_language
 
 
-def _initial_result(title, blocks, source_language, target):
+def _initial_result(title, blocks, source_language, target, story_hash="", version=""):
     return {
+        "story_hash": story_hash,
+        "source_version": version,
         "source_title": title,
         "title": "",
         "source_language": source_language,
@@ -365,28 +494,38 @@ def _initial_result(title, blocks, source_language, target):
 
 def start_job(user, story, target_language=None, refresh=False):
     target = ai_language.normalize(target_language) or ai_language.current()
+    if not _can_read(user, story):
+        raise ai_summary.AISummaryError(-1, "that story is not in your subscriptions")
     title, blocks, source_language = prepare(story, target)
     version = source_version(story, target)
-    active = TranslationJob.objects.filter(
-        user=user, story_hash=story.story_hash, target_language=target,
-        status__in=(TranslationJob.STATUS_PENDING, TranslationJob.STATUS_RUNNING),
-    ).first()
-    if active is not None:
-        return active, False
-    if not refresh:
-        previous = TranslationJob.objects.filter(
+    from django.contrib.auth import get_user_model
+
+    with transaction.atomic():
+        # Serialize job creation per owner so two tabs / concurrent requests
+        # create one logical job for the same story, target and fingerprint.
+        locked = get_user_model().objects.select_for_update().filter(pk=user.pk).first()
+        if locked is None:
+            raise ai_summary.AISummaryError(-1, "that story is not in your subscriptions")
+        active = TranslationJob.objects.filter(
             user=user, story_hash=story.story_hash, target_language=target,
-            source_version=version, status__in=(TranslationJob.STATUS_DONE, TranslationJob.STATUS_PARTIAL),
+            status__in=(TranslationJob.STATUS_PENDING, TranslationJob.STATUS_RUNNING),
         ).first()
-        if previous is not None:
-            return previous, True
-    result = _initial_result(title, blocks, source_language, target)
-    job = TranslationJob.objects.create(
-        user=user, story_hash=story.story_hash, target_language=target,
-        source_language=source_language, source_version=version,
-        status=TranslationJob.STATUS_PENDING, result=result,
-        total_blocks=result["completeness"]["total"],
-    )
+        if active is not None:
+            return active, False
+        if not refresh:
+            previous = TranslationJob.objects.filter(
+                user=user, story_hash=story.story_hash, target_language=target,
+                source_version=version, status__in=(TranslationJob.STATUS_DONE, TranslationJob.STATUS_PARTIAL),
+            ).first()
+            if previous is not None:
+                return previous, True
+        result = _initial_result(title, blocks, source_language, target, story.story_hash, version)
+        job = TranslationJob.objects.create(
+            user=user, story_hash=story.story_hash, target_language=target,
+            source_language=source_language, source_version=version,
+            status=TranslationJob.STATUS_PENDING, result=result,
+            total_blocks=result["completeness"]["total"],
+        )
     chars = sum(len(block.get("text") or "") for block in blocks if block.get("type") != "code")
     if chars <= SYNC_CHARS and len(blocks) <= SYNC_BLOCKS:
         run_job(job.pk)
@@ -399,9 +538,23 @@ def start_job(user, story, target_language=None, refresh=False):
 
 
 def retry_job(job):
+    binding_ok, _reason = job_binding(job)
+    if not binding_ok:
+        return job
     if job.status not in (TranslationJob.STATUS_PARTIAL, TranslationJob.STATUS_ERROR):
         return job
-    TranslationJob.objects.filter(pk=job.pk).update(
+    user = get_user_model().objects.filter(pk=job.user_id, is_active=True).first()
+    story = None
+    if user is not None:
+        story, _found = MStory.find_story(story_hash=job.story_hash)
+    if user is None or story is None or not _can_read(user, story):
+        return job
+    if job.source_version != source_version(story, job.target_language):
+        return job
+    updated = TranslationJob.objects.filter(
+        pk=job.pk, user_id=job.user_id,
+        status__in=(TranslationJob.STATUS_PARTIAL, TranslationJob.STATUS_ERROR),
+    ).update(
         status=TranslationJob.STATUS_PENDING,
         cancel_requested=False,
         error="",
@@ -409,6 +562,8 @@ def retry_job(job):
         lease_owner="",
         lease_expires_at=None,
     )
+    if not updated:
+        return job
     job.refresh_from_db()
     from apps.reader.tasks import TaskAITranslation
 
@@ -417,12 +572,14 @@ def retry_job(job):
 
 
 def cancel_job(job):
+    if job is None or not job.pk or not job.user_id:
+        return job
     if job.status == TranslationJob.STATUS_PENDING:
-        TranslationJob.objects.filter(pk=job.pk).update(
+        TranslationJob.objects.filter(pk=job.pk, user_id=job.user_id).update(
             status=TranslationJob.STATUS_CANCELLED,
             cancel_requested=True,
             finished_at=timezone.now(),
         )
     else:
-        TranslationJob.objects.filter(pk=job.pk).update(cancel_requested=True)
+        TranslationJob.objects.filter(pk=job.pk, user_id=job.user_id).update(cancel_requested=True)
     return job

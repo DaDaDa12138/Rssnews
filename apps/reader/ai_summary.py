@@ -1903,16 +1903,20 @@ def citation_audit(bullets, allowed_hashes):
     themes = 0
     cited = 0
     ids = set()
+    occurrences = 0
     for bullet in bullets or []:
         themes += 1
         sources = [story_hash for story_hash in (bullet.get("sources") or []) if story_hash in allowed]
         if sources:
             cited += 1
             ids.update(sources)
+            occurrences += len(sources)
     return {
         "themes": themes,
         "themes_with_sources": cited,
         "source_ids": len(ids),
+        "unique_story_count": len(ids),
+        "occurrence_count": occurrences,
         "coverage": round(cited / themes, 3) if themes else 0,
         "allowed_ids": len(allowed),
     }
@@ -2126,6 +2130,7 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
     else:
         category_token = None
     job_token = set_attempt_job(job_id) if job_id else None
+    ledger_token = ai_budget.set_ledger_job(job_id) if job_id else None
     campaign_token = ai_budget.set_campaign_user(campaign_user) if campaign_user else None
     try:
         return _chunk_note_inner(group, index, total, window_label, cache_key, refresh,
@@ -2135,6 +2140,8 @@ def _chunk_note(group, index, total, window_label, cache_key, refresh, category=
             ai_budget.reset_category(category_token)
         if job_token is not None:
             reset_attempt_job(job_token)
+        if ledger_token is not None:
+            ai_budget.reset_ledger_job(ledger_token)
         if campaign_token is not None:
             ai_budget.reset_campaign_user(campaign_token)
 

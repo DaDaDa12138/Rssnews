@@ -32,6 +32,14 @@ SPACE_RE = re.compile(r"[ \t\r\f\v]+")
 NEWLINE_RE = re.compile(r"\n{3,}")
 
 
+def _span(value, cap):
+    try:
+        value = int(value or 1)
+    except (TypeError, ValueError):
+        value = 1
+    return max(1, min(cap, value))
+
+
 class _BlockParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -44,7 +52,17 @@ class _BlockParser(HTMLParser):
         self._skip = 0
         self._pre = 0
         self._row_cells = []
+        self._row_headers = []
+        self._row_colspans = []
+        self._row_rowspans = []
+        self._row_links = []
+        self._row_images = []
         self._cell_parts = None
+        self._cell_header = False
+        self._cell_colspan = 1
+        self._cell_rowspan = 1
+        self._cell_links = []
+        self._cell_images = []
 
     def _flush(self):
         text = "".join(self._parts)
@@ -66,6 +84,14 @@ class _BlockParser(HTMLParser):
         self._hrefs = []
         self._images = []
 
+    def _reset_row(self):
+        self._row_cells = []
+        self._row_headers = []
+        self._row_colspans = []
+        self._row_rowspans = []
+        self._row_links = []
+        self._row_images = []
+
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
         attrs = dict(attrs)
@@ -73,6 +99,20 @@ class _BlockParser(HTMLParser):
             self._skip += 1
             return
         if self._skip:
+            return
+        if self._cell_parts is not None:
+            # Inside a table cell, markup must not start a new top-level block.
+            if tag == "br":
+                self._cell_parts.append("\n")
+            elif tag == "img":
+                src = (attrs.get("src") or "").strip()
+                alt = (attrs.get("alt") or "").strip()
+                if src.startswith(("http://", "https://", "/")):
+                    self._cell_images.append({"src": src, "alt": alt[:200]})
+            elif tag == "a":
+                href = (attrs.get("href") or "").strip()
+                if href.startswith(("http://", "https://", "/")):
+                    self._cell_links.append({"href": href, "text": ""})
             return
         if tag in HEADING_TAGS:
             self._flush()
@@ -88,10 +128,15 @@ class _BlockParser(HTMLParser):
             if tag == "pre":
                 self._pre += 1
             if tag == "tr":
-                self._row_cells = []
+                self._reset_row()
             return
         if tag in ("td", "th"):
             self._cell_parts = []
+            self._cell_header = tag == "th"
+            self._cell_colspan = _span(attrs.get("colspan"), 20)
+            self._cell_rowspan = _span(attrs.get("rowspan"), 50)
+            self._cell_links = []
+            self._cell_images = []
             return
         if tag == "br":
             if self._kind:
@@ -116,16 +161,37 @@ class _BlockParser(HTMLParser):
             return
         if self._skip:
             return
-        if tag in ("td", "th") and self._cell_parts is not None:
-            cell = SPACE_RE.sub(" ", "".join(self._cell_parts)).strip()
-            if cell:
+        if self._cell_parts is not None:
+            if tag in ("td", "th"):
+                cell = SPACE_RE.sub(" ", "".join(self._cell_parts)).strip()
                 self._row_cells.append(cell)
-            self._cell_parts = None
+                self._row_headers.append(bool(self._cell_header))
+                self._row_colspans.append(self._cell_colspan)
+                self._row_rowspans.append(self._cell_rowspan)
+                self._row_links.extend(self._cell_links[:20])
+                self._row_images.extend(self._cell_images[:8])
+                self._cell_parts = None
+                self._cell_links = []
+                self._cell_images = []
             return
         if tag == "tr":
-            if self._row_cells:
-                self.blocks.append({"type": "table_row", "cells": self._row_cells[:12]})
-            self._row_cells = []
+            if any(cell.strip() for cell in self._row_cells):
+                block = {"type": "table_row", "cells": self._row_cells[:12]}
+                if any(self._row_headers):
+                    block["header_cells"] = self._row_headers[:12]
+                if any(value > 1 for value in self._row_colspans):
+                    block["colspans"] = self._row_colspans[:12]
+                if any(value > 1 for value in self._row_rowspans):
+                    block["rowspans"] = self._row_rowspans[:12]
+                if self._row_links:
+                    block["links"] = self._row_links[:20]
+                if self._row_images:
+                    block["images"] = self._row_images[:8]
+                self.blocks.append(block)
+            self._reset_row()
+            self._parts = []
+            self._hrefs = []
+            self._images = []
             self._kind = None
             return
         if tag == "pre":
@@ -138,6 +204,9 @@ class _BlockParser(HTMLParser):
             return
         if self._cell_parts is not None:
             self._cell_parts.append(data)
+            if self._cell_links and self._cell_links[-1].get("text") == "":
+                self._cell_links[-1]["text"] = data.strip()[:120]
+            return
         if self._kind:
             self._parts.append(data)
             if self._hrefs and self._hrefs[-1].get("text") == "":
@@ -177,6 +246,7 @@ def parse_blocks(story):
             text = " | ".join(block["cells"])
             if not text.strip():
                 continue
+            block["text"] = text
         else:
             text = block.get("text") or ""
             if not text.strip():

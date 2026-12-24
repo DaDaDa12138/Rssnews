@@ -5,7 +5,9 @@
 #   ./deploy/release.sh push  <tag>      # docker save | gzip | ssh docker load
 #   ./deploy/release.sh deploy <tag>     # backup, audit, migrate, up -d, health gate
 #   ./deploy/release.sh release          # build + push + deploy, one shot
-#   ./deploy/release.sh rollback [tag]   # back to the previous good tag (or <tag>)
+#   ./deploy/release.sh rollback [tag]   # back to last_known_good (or explicit <tag>)
+#   ./deploy/release.sh accept <tag> <evidence>   # promote the accepted runtime to last_known_good
+#   ./deploy/release.sh reject <tag> <reason>     # record a known-bad image
 #   ./deploy/release.sh status           # what runs there right now
 #
 # The remote keeps exactly one compose file, /srv/newsblur/docker-compose.yml, and this
@@ -14,10 +16,17 @@
 #
 # Deploy state lives in /srv/newsblur/.deploy-state and distinguishes:
 #   current_tag    what .env points at right now
-#   previous_tag   what ran before the last successful deploy (rollback target)
+#   previous_tag   what ran before the last successful deploy (summary only)
 #   candidate_tag  what this run is trying to install
 #   phase          preflight|backup|migrating|swapping|health_checking|succeeded|
 #                  rolled_back|backup_failed|migration_failed|start_failed|failed
+#
+# Authoritative deployment lineage lives in .deploy-lineage.json:
+#   current_runtime, immediate_previous, last_known_good, candidate, rejected[].
+#   A deploy that passes health is NOT automatically accepted. Only
+#   `accept <tag> <evidence>` promotes last_known_good, atomically, and updates the
+#   compatibility files .last-good-tag/.previous-good-tag. Rollback defaults to
+#   last_known_good; an explicit tag must pass the same schema gate.
 #
 # Safety rules this script enforces:
 #   * one deploy at a time (.deploy.lock, stale after 30 min)
@@ -69,7 +78,7 @@ cmd_build() {
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
         --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-        --build-arg APP_VERSION="${APP_VERSION:-0.53.0}" \
+        --build-arg APP_VERSION="${APP_VERSION:-0.54.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
@@ -96,8 +105,13 @@ cmd_push() {
 # One remote program for deploy and rollback so the lock, backup, health gate and
 # state machine cannot drift between the two paths.
 run_remote() {
-    local mode="$1" tag="${2:-}"
+    local mode="$1" tag="${2:-}" extra="${3:-}"
     local image_bytes="${CANDIDATE_IMAGE_BYTES:-0}"
+    local lease_days="${LEASE_DAYS:-7}"
+    local extra_b64=""
+    if [ -n "$extra" ]; then
+        extra_b64="$(printf '%s' "$extra" | base64 | tr -d '\n')"
+    fi
     rscp "$REPO_ROOT/deploy/docker-compose.prod.yml" "$REMOTE:$REMOTE_DIR/.docker-compose.yml.new"
     rscp "$REPO_ROOT/deploy/ops/backup-all.sh" "$REMOTE:$REMOTE_DIR/.r12-backup-all.sh"
     rscp "$REPO_ROOT/deploy/ops/verify-backup.sh" "$REMOTE:$REMOTE_DIR/.r12-verify-backup.sh"
@@ -112,6 +126,8 @@ run_remote() {
         "${ALLOW_UNKNOWN_SCHEMA_ROLLBACK:-0}" "${ROLLBACK_REASON:--}" "$REMOTE_DIR" \
         "${R12_BACKUP_MODE:-full}" \
         "$image_bytes" \
+        "$lease_days" \
+        "$extra_b64" \
         < "$REPO_ROOT/deploy/remote-release.sh"
 }
 
@@ -130,8 +146,41 @@ cmd_rollback() {
     log "rollback finished"
 }
 
+cmd_accept() {
+    local tag="${1:?usage: release.sh accept <tag> <evidence>}"
+    local evidence="${2:?usage: release.sh accept <tag> <evidence>}"
+    log "accepting $IMAGE_REPO:$tag as last_known_good"
+    run_remote accept "$tag" "$evidence"
+    log "accepted $tag"
+}
+
+cmd_reject() {
+    local tag="${1:?usage: release.sh reject <tag> <reason>}"
+    local reason="${2:?usage: release.sh reject <tag> <reason>}"
+    log "recording $IMAGE_REPO:$tag as rejected"
+    run_remote reject "$tag" "$reason"
+    log "rejected $tag"
+}
+
 cmd_status() {
-    rssh "cd $REMOTE_DIR && echo '--- .deploy-state ---'; cat .deploy-state 2>/dev/null || echo '(none)'; echo '--- tags ---'; printf 'current:  %s\n' \"\$(cat .last-good-tag 2>/dev/null || echo none)\"; printf 'previous: %s\n' \"\$(cat .previous-good-tag 2>/dev/null || echo none)\"; printf 'candidate: %s\n' \"\$(cat .candidate-tag 2>/dev/null || echo none)\"; printf 'backup:   %s\n' \"\$(cat .last-backup 2>/dev/null || echo none)\"; echo '--- containers ---'; docker compose -f $COMPOSE_FILE ps --format '{{.Name}}\t{{.Image}}\t{{.Status}}'; echo '--- probes ---'; HC=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1); HC=\${HC:-localhost}; for p in /_health/live /_health/ready /_health/worker /welcome; do printf '%s -> ' \"\$p\"; curl -s -o /dev/null -w '%{http_code}\n' -H \"Host: \$HC\" http://127.0.0.1:8080\"\$p\" || true; done; echo '--- images ---'; docker image ls $IMAGE_REPO --format '{{.Repository}}:{{.Tag}} {{.Size}} {{.CreatedSince}}' | head -5"
+    rssh "cd $REMOTE_DIR && echo '--- .deploy-state ---'; cat .deploy-state 2>/dev/null || echo '(none)'; echo '--- compatibility tags ---'; printf 'last-good-compat: %s\n' \"\$(cat .last-good-tag 2>/dev/null || echo none)\"; printf 'previous-good-compat: %s\n' \"\$(cat .previous-good-tag 2>/dev/null || echo none)\"; printf 'candidate-file: %s\n' \"\$(cat .candidate-tag 2>/dev/null || echo none)\"; printf 'backup:   %s\n' \"\$(cat .last-backup 2>/dev/null || echo none)\"; echo '--- containers ---'; docker compose -f $COMPOSE_FILE ps --format '{{.Name}}\t{{.Image}}\t{{.Status}}'; echo '--- probes ---'; HC=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1); HC=\${HC:-localhost}; for p in /_health/live /_health/ready /_health/worker /welcome; do printf '%s -> ' \"\$p\"; curl -s -o /dev/null -w '%{http_code}\n' -H \"Host: \$HC\" http://127.0.0.1:8080\"\$p\" || true; done; echo '--- images ---'; docker image ls $IMAGE_REPO --format '{{.Repository}}:{{.Tag}} {{.Size}} {{.CreatedSince}}' | head -5"
+    rssh "cd $REMOTE_DIR && python3 - <<'PY'
+import json, os
+p = '.deploy-lineage.json'
+print('--- lineage ---')
+if not os.path.exists(p):
+    print('(no .deploy-lineage.json yet)')
+else:
+    with open(p) as fh:
+        d = json.load(fh)
+    for k in ('current_runtime', 'immediate_previous', 'last_known_good', 'candidate'):
+        v = d.get(k) or {}
+        print('%-17s tag=%s image=%s state=%s schema=%s' % (
+            k + ':', v.get('tag') or 'none', v.get('image_id') or '-',
+            v.get('runtime_state') or '-', v.get('schema_hash') or '-'))
+    rej = ', '.join((row.get('tag') or '?') for row in d.get('rejected') or []) or 'none'
+    print('rejected:         %s' % rej)
+PY"
 }
 
 cmd_release() {
@@ -146,6 +195,8 @@ case "${1:-}" in
     deploy)   cmd_deploy "${2:-}" ;;
     release)  cmd_release ;;
     rollback) cmd_rollback "${2:-}" ;;
+    accept)   cmd_accept "${2:-}" "${3:-}" ;;
+    reject)   cmd_reject "${2:-}" "${3:-}" ;;
     status)   cmd_status ;;
-    *) sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,42p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

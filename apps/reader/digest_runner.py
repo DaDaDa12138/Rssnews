@@ -9,6 +9,7 @@ import datetime
 import logging
 import threading
 import time
+import uuid
 
 import redis
 from django.conf import settings
@@ -130,6 +131,242 @@ def _mark_theme_failed(digest):
     })
     parent.options = options
     parent.save(update_fields=["options"])
+
+LEDGER_SCHEMA_VERSION = 1
+_LEDGER_PLAN_KEYS = (
+    "calls", "map_calls", "merge_calls", "single_calls", "batches",
+    "planned_count", "selected_stories", "readable_stories", "input_chars",
+    "input_tokens", "max_output_tokens", "max_output_tokens_per_call",
+    "estimated_tokens", "reasoning_reserve_tokens", "prompt_version",
+    "planned_ids_hash",
+)
+
+
+def _owner_scope(user_id):
+    """An anonymous, stable association; never the user id or a credential."""
+    import hashlib
+    import hmac
+
+    secret = str(getattr(settings, "SECRET_KEY", "") or "")
+    return hmac.new(
+        secret.encode("utf-8"),
+        ("r54-ai-digest-owner:%s" % user_id).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:16]
+
+
+def _run_input_fingerprint(digest, options, groups):
+    """Fingerprint the frozen inputs, not the article text itself."""
+    import hashlib
+    import json
+
+    from apps.reader import ai_inputs
+
+    hashes = sorted({
+        getattr(story, "story_hash", "")
+        for group in (groups or [])
+        for story in (group.get("stories") or [])
+        if getattr(story, "story_hash", "")
+    })
+    manifest_key = ""
+    if digest.input_manifest:
+        try:
+            manifest_key = ai_inputs.manifest_key(digest.input_manifest)
+        except Exception:  # noqa: BLE001 - a malformed legacy manifest must not break the receipt
+            manifest_key = ""
+    plan = options.get("plan") or {}
+    payload = {
+        "kind": digest.input_kind or "feed",
+        "feed_ids": sorted(str(value) for value in (digest.feed_ids or [])),
+        "window_hours": digest.window_hours,
+        "since": digest.since.isoformat() if digest.since else "",
+        "until": digest.until.isoformat() if digest.until else "",
+        "manifest_key": manifest_key,
+        "planned_ids_hash": plan.get("planned_ids_hash") or "",
+        "sent_story_hashes": hashes,
+        "language": options.get("output_language") or options.get("language") or "",
+        "prompt_version": options.get("prompt_version") or "",
+    }
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def _attempt_ledger_row(row):
+    """One provider HTTP attempt with safe metadata only (no prompt/error body)."""
+    created = row.created_at
+    latency = int(row.latency_ms or 0)
+    started = created - datetime.timedelta(milliseconds=latency) if created else None
+    return {
+        "attempt_id": row.request_id,
+        "phase": row.stage or "unknown",
+        "status": row.status,
+        "http_status": row.http_status,
+        "retry_index": row.retry_index,
+        "started_at": started.isoformat() if started else "",
+        "ended_at": created.isoformat() if created else "",
+        "latency_ms": row.latency_ms,
+        "usage_source": row.usage_source or "unknown",
+        "may_have_billed": bool(row.may_have_billed),
+        "tokens": {
+            "prompt": row.prompt_tokens,
+            "completion": row.completion_tokens,
+            "total": row.total_tokens,
+            "reasoning": row.reasoning_tokens,
+        },
+        "error_class": row.error_class or "",
+    }
+
+
+def _write_run_ledger(digest_id, run_id, started_at, status, groups=None, cached=None):
+    """Persist the minimal run-scoped receipt on the digest row.
+
+    Counts and token totals come from the provider attempts recorded for this
+    exact job plus the budget events from this run's start time. Estimates stay
+    in the plan section; reported usage is never mixed into it.
+    """
+    try:
+        from apps.reader import ai_budget, ai_summary
+        from apps.reader.models import AIDigest, AIProviderAttempt
+
+        digest = AIDigest.objects.filter(pk=digest_id).first()
+        if digest is None:
+            return
+        options = dict(digest.options or {})
+        plan = options.get("plan") or {}
+        rows = list(
+            AIProviderAttempt.objects.filter(
+                job_id=str(digest.pk), created_at__gte=started_at
+            ).order_by("created_at", "pk")
+        )
+        actual = {"map": 0, "merge": 0, "single": 0, "theme": 0, "other": 0}
+        reported = {"prompt": 0, "completion": 0, "total": 0, "reasoning": 0}
+        provider_estimated = {"prompt": 0, "completion": 0, "total": 0, "reasoning": 0}
+        usage_counts = {"reported": 0, "estimated": 0, "unknown": 0}
+        unknown_cost = False
+        for row in rows:
+            stage = row.stage or "unknown"
+            actual[stage if stage in actual else "other"] += 1
+            source = row.usage_source or "unknown"
+            bucket = reported if source == "provider" else (
+                provider_estimated if source == "estimated" else None
+            )
+            if bucket is None:
+                usage_counts["unknown"] += 1
+                if row.may_have_billed:
+                    unknown_cost = True
+            else:
+                usage_counts["reported" if source == "provider" else "estimated"] += 1
+                bucket["prompt"] += int(row.prompt_tokens or 0)
+                bucket["completion"] += int(row.completion_tokens or 0)
+                bucket["total"] += int(row.total_tokens or 0)
+                bucket["reasoning"] += int(row.reasoning_tokens or 0)
+                if source == "provider" and row.total_tokens is None:
+                    unknown_cost = True
+
+        raw_events = ai_budget.ledger_events(digest.pk, since=started_at.timestamp())
+        events = []
+        seen = set()
+        for event in raw_events:
+            reservation_id = str(event.get("reservation_id") or "")
+            dedupe_key = (event.get("event"), reservation_id)
+            if reservation_id and dedupe_key in seen:
+                continue
+            if reservation_id:
+                seen.add(dedupe_key)
+            events.append({
+                "event": event.get("event") or "",
+                "tokens": int(event.get("tokens") or 0),
+                "actual": int(event.get("actual")) if event.get("actual") is not None else None,
+                "reservation_id": reservation_id,
+                "category": event.get("category") or "",
+                "automatic": bool(event.get("automatic")),
+                "at": event.get("at"),
+            })
+        budget = {
+            "events": events,
+            "reserve_count": 0, "reserve_tokens": 0,
+            "settle_count": 0, "settle_tokens": 0, "settle_actual_tokens": 0,
+            "release_count": 0, "release_tokens": 0,
+            "deny_count": 0, "unavailable_count": 0,
+            "unknown_count": 0, "unknown_tokens": 0,
+        }
+        for event in events:
+            kind = event["event"]
+            tokens = int(event["tokens"] or 0)
+            if kind == "reserve":
+                budget["reserve_count"] += 1
+                budget["reserve_tokens"] += tokens
+            elif kind == "settle":
+                budget["settle_count"] += 1
+                budget["settle_tokens"] += tokens
+                budget["settle_actual_tokens"] += int(event.get("actual") or 0)
+            elif kind == "release":
+                budget["release_count"] += 1
+                budget["release_tokens"] += tokens
+            elif kind == "deny":
+                budget["deny_count"] += 1
+            elif kind == "unavailable":
+                budget["unavailable_count"] += 1
+            elif kind == "unknown":
+                budget["unknown_count"] += 1
+                budget["unknown_tokens"] += tokens
+        if budget["unknown_count"]:
+            unknown_cost = True
+
+        if cached is None:
+            cached = bool(
+                status == "done" and not rows
+                and (digest.overview or digest.bullets)
+                and not options.get("refresh")
+            )
+        identity = ai_summary.cache_identity()
+        receipt = {
+            "schema_version": LEDGER_SCHEMA_VERSION,
+            "run_id": run_id,
+            "logical_job_id": digest.pk,
+            "feature": "ai_digest",
+            "input_kind": digest.input_kind or "feed",
+            "owner_scope": _owner_scope(digest.user_id),
+            "input_fingerprint": _run_input_fingerprint(digest, options, groups or []),
+            "target_language": options.get("output_language") or options.get("language") or "en",
+            "model": {
+                "name": identity.get("model") or "",
+                "max_tokens": identity.get("max_tokens"),
+                "max_input_chars": identity.get("max_input_chars"),
+                "prompt_version": identity.get("prompt_version") or "",
+            },
+            "plan": {key: plan.get(key) for key in _LEDGER_PLAN_KEYS if key in plan},
+            "actual": {
+                "attempts": len(rows),
+                "map": actual["map"],
+                "merge": actual["merge"],
+                "single": actual["single"],
+                "theme": actual["theme"],
+                "other": actual["other"],
+                "summary": actual["single"] + actual["theme"],
+                "chunk": actual["map"],
+            },
+            "attempts": [_attempt_ledger_row(row) for row in rows],
+            "tokens": {
+                "plan_estimated": plan.get("estimated_tokens"),
+                "reported": reported,
+                "provider_estimated": provider_estimated,
+                "usage_counts": usage_counts,
+                "unknown_cost": bool(unknown_cost),
+                "may_have_billed_attempts": sum(1 for row in rows if row.may_have_billed),
+            },
+            "budget": budget,
+            "cache_hit": bool(cached),
+            "status": status,
+            "started_at": started_at.isoformat(),
+            "finished_at": timezone.now().isoformat(),
+        }
+        options["ledger"] = receipt
+        AIDigest.objects.filter(pk=digest_id).update(options=options)
+    except Exception:  # noqa: BLE001 - a receipt must never fail a completed digest
+        logger.warning("could not persist the digest run ledger", exc_info=True)
+
 
 def _persist_run_extras(digest, groups):
     """Persist the audit after the result write.
@@ -269,6 +506,9 @@ def run_digest(digest_id):
         "scheduled" if digest.input_kind == "scheduled" else "manual"
     )
     attempt_token = ai_summary.set_attempt_job(digest.pk)
+    run_id = uuid.uuid4().hex
+    run_started_at = timezone.now()
+    ledger_token = ai_budget.set_ledger_job(digest.pk)
     options = digest.options or {}
     partial_buffer = []
     groups = []
@@ -358,6 +598,7 @@ def run_digest(digest_id):
                 status="cancelled", error="cancelled by the reader",
                 lease_owner="", lease_expires_at=None, **cancelled_fields
             ):
+                _write_run_ledger(digest.pk, run_id, run_started_at, "cancelled", groups=groups)
                 return "cancelled"
             error_fields = partial_fields("error")
             if AIDigest.objects.filter(
@@ -367,6 +608,7 @@ def run_digest(digest_id):
                 status="error", error=error_message[:250],
                 lease_owner="", lease_expires_at=None, **error_fields
             ):
+                _write_run_ledger(digest.pk, run_id, run_started_at, "error", groups=groups)
                 return "error"
             row = AIDigest.objects.filter(pk=digest.pk).values(
                 "status", "lease_owner"
@@ -394,6 +636,7 @@ def run_digest(digest_id):
         if options.get("theme_only"):
             finish_theme_digest(digest, owner=owner)
             digest.refresh_from_db()
+            _write_run_ledger(digest.pk, run_id, run_started_at, "done", groups=groups)
             AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
                 lease_owner="", lease_expires_at=None
             )
@@ -442,6 +685,8 @@ def run_digest(digest_id):
             if not updated:
                 return "lease lost"
             digest.refresh_from_db()
+            _write_run_ledger(digest.pk, run_id, run_started_at, "error", groups=groups)
+            digest.refresh_from_db()
             from apps.reader import scheduling
 
             scheduling.on_digest_terminal(digest, "error")
@@ -485,6 +730,7 @@ def run_digest(digest_id):
             label = _window_label(digest.window_hours)
             digest_mode = options.get("digest_mode") or ai_summary.DIGEST_MODE_LEGACY
             result = None
+            cached_hit = None
             pending = []
             last_flush = time.monotonic()
             sent_count = sum(len(group.get("stories") or []) for group in groups)
@@ -538,6 +784,10 @@ def run_digest(digest_id):
                         flush_delta()
                 elif stage == "result":
                     result = event.get("result")
+                    if event.get("cached") is not None:
+                        cached_hit = bool(event.get("cached"))
+                    elif isinstance(result, dict) and result.get("cached") is not None:
+                        cached_hit = bool(result.get("cached"))
                     flush_delta()
             flush_delta()
             if result is None:
@@ -554,6 +804,11 @@ def run_digest(digest_id):
             digest.refresh_from_db()
             _persist_run_extras(digest, groups)
             digest.refresh_from_db()
+            _write_run_ledger(
+                digest.pk, run_id, run_started_at, "done",
+                groups=groups, cached=cached_hit,
+            )
+            digest.refresh_from_db()
             digest_stream.publish(digest.pk, {
                 "type": "completed",
                 "digest": digest.summary_dict(),
@@ -566,6 +821,7 @@ def run_digest(digest_id):
             coverage = (options or {}).get("coverage") or _window_label(digest.window_hours)
             previous = _research_previous_answer(digest, options, input_stats)
             result = None
+            cached_hit = None
             pending = []
             last_flush = time.monotonic()
 
@@ -603,6 +859,10 @@ def run_digest(digest_id):
                         flush_research()
                 elif stage == "result":
                     result = event.get("result")
+                    if event.get("cached") is not None:
+                        cached_hit = bool(event.get("cached"))
+                    elif isinstance(result, dict) and result.get("cached") is not None:
+                        cached_hit = bool(result.get("cached"))
                     flush_research()
             flush_research()
             if result is None:
@@ -612,6 +872,11 @@ def run_digest(digest_id):
             })
             finish_research(
                 digest, groups, question, coverage, key, result, owner=owner
+            )
+            digest.refresh_from_db()
+            _write_run_ledger(
+                digest.pk, run_id, run_started_at, "done",
+                groups=groups, cached=cached_hit,
             )
             digest.refresh_from_db()
             digest_stream.publish(digest.pk, {
@@ -630,6 +895,8 @@ def run_digest(digest_id):
                 progress=progress,
                 owner=owner,
             )
+            digest.refresh_from_db()
+            _write_run_ledger(digest.pk, run_id, run_started_at, "done", groups=groups)
         else:
             finish_digest(
                 digest,
@@ -642,6 +909,8 @@ def run_digest(digest_id):
             )
             digest.refresh_from_db()
             _persist_run_extras(digest, groups)
+            digest.refresh_from_db()
+            _write_run_ledger(digest.pk, run_id, run_started_at, "done", groups=groups)
         AIDigest.objects.filter(pk=digest.pk, lease_owner=owner).update(
             lease_owner="", lease_expires_at=None
         )
@@ -656,6 +925,8 @@ def run_digest(digest_id):
         )
         if not updated:
             return "lease lost"
+        digest.refresh_from_db()
+        _write_run_ledger(digest.pk, run_id, run_started_at, "cancelled", groups=groups)
         digest.refresh_from_db()
         from apps.reader import scheduling
 
@@ -729,6 +1000,7 @@ def run_digest(digest_id):
         ai_language.reset_output_language(language_token)
         ai_summary.reset_attempt_job(attempt_token)
         ai_budget.reset_category(category_token)
+        ai_budget.reset_ledger_job(ledger_token)
         lease_stop.set()
         heartbeat_stop.set()
         _ai_heartbeat("idle")

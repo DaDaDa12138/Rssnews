@@ -12296,3 +12296,58 @@ body.NB-fulltext-selecting.NB-fulltext-filter-unprepared .NB-story-title[data-fu
         font-size: 11px;
     }
 }
+
+/* R54: captured-context translation tables, progress, and transition notices. */
+.NB-ai-translation-block { margin: 0 0 1em; }
+.NB-ai-translation-block > :last-child { margin-bottom: 0; }
+.NB-ai-translation-table-wrap {
+    max-width: 100%;
+    margin: 0 0 1em;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.NB-ai-translation-table-wrap:focus-visible { outline: 2px solid var(--nb-accent); outline-offset: 2px; }
+.NB-ai-translation-table { min-width: 100%; margin: 0; }
+.NB-ai-translation-table th {
+    padding: 5px 6px;
+    border: 1px solid var(--nb-border);
+    vertical-align: top;
+    text-align: start;
+    background: var(--nb-surface-alt, var(--nb-surface));
+    font-weight: 600;
+}
+.NB-ai-translation-table th[scope="row"] { background: transparent; }
+.NB-ai-translation-table th .NB-ai-translation-original,
+.NB-ai-translation-table td .NB-ai-translation-original {
+    margin-top: 4px;
+    padding-top: 4px;
+    font-size: 12px;
+}
+.NB-ai-translation-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.NB-ai-translation-progress-label { flex: 1 1 auto; min-width: 0; }
+.NB-ai-translation-progress .NB-ai-translation-cancel { flex: 0 0 auto; min-height: 26px; }
+.NB-ai-translation-notice,
+.NB-ai-translation-transition {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface);
+    color: var(--nb-text);
+    font-size: 13px;
+}
+.NB-ai-translation-transition { color: var(--nb-meta); }
+.NB-ai-translation-toast {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    max-width: min(90vw, 420px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}

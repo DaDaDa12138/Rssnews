@@ -45,6 +45,9 @@ STAGING_MIN_AGE = 3600
 FAILED_LIMIT = 1024 ** 3
 MAX_FAILED = 5
 PG_DAYS = 7
+LINEAGE_SCHEMA = "newsblur.deploy_lineage.v1"
+IMAGE_ID_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+TAG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def bytes_h(n):
@@ -331,9 +334,13 @@ def image_inventory(protected_tags):
         if tag_to_id.get(tag) in protected_ids:
             continue
         delete.append(tag)
+    tag_groups = {}
+    for tag, image in tag_to_id.items():
+        tag_groups.setdefault(image, []).append(tag)
     return {"available": True, "all": rss, "protected": sorted(protected),
             "protected_ids": sorted(protected_ids), "container_refs": sorted(set(container_refs)),
-            "delete": delete, "tag_to_id": tag_to_id}
+            "delete": delete, "tag_to_id": tag_to_id,
+            "tag_groups": {image: sorted(tags) for image, tags in sorted(tag_groups.items())}}
 
 
 def config_stamp(name):
@@ -366,6 +373,102 @@ def snapshot_paths(paths):
         except Exception:
             result.append({"path": str(path), "missing": True})
     return result
+
+
+def read_lineage(state_dir):
+    path = state_dir / ".deploy-lineage.json"
+    if not path.exists():
+        return None, "deploy lineage is missing"
+    if path.is_symlink() or not path.is_file():
+        return None, "deploy lineage is not a regular file"
+    try:
+        data = load_json_strict(path)
+    except Exception as exc:
+        return None, "deploy lineage is unreadable: %s" % exc
+    if not isinstance(data, dict) or data.get("schema") != LINEAGE_SCHEMA:
+        return None, "deploy lineage schema is not %s" % LINEAGE_SCHEMA
+    for key in ("current_runtime", "immediate_previous", "last_known_good", "candidate"):
+        if key not in data:
+            return None, "deploy lineage is missing %s" % key
+    if not isinstance(data.get("current_runtime"), dict):
+        return None, "deploy lineage current_runtime is not an object"
+    for key in ("immediate_previous", "last_known_good", "candidate"):
+        if data.get(key) is not None and not isinstance(data.get(key), dict):
+            return None, "deploy lineage %s is not an object" % key
+    for key in ("rejected", "retired", "events"):
+        if not isinstance(data.get(key, []), list):
+            return None, "deploy lineage %s is not a list" % key
+    return data, None
+
+
+def lineage_plan(data, now=None):
+    now = time.time() if now is None else float(now)
+    required = []
+    retirable = []
+    tags = set()
+    errors = []
+
+    def identity(row, label, need_complete=False):
+        if not isinstance(row, dict) or not row.get("tag") or not IMAGE_ID_RE.match(str(row.get("image_id") or "")):
+            errors.append("deploy lineage %s identity is incomplete" % label)
+            return None
+        if not TAG_RE.match(str(row["tag"])):
+            errors.append("deploy lineage %s tag is invalid" % label)
+            return None
+        if need_complete and not row.get("identity_complete"):
+            errors.append("deploy lineage %s has no full SHA/release identity" % label)
+            return None
+        tags.add(row["tag"])
+        return {"label": label, "tag": row["tag"], "image_id": row["image_id"]}
+
+    cur = identity(data.get("current_runtime"), "current_runtime", need_complete=True)
+    if cur:
+        required.append(cur)
+    lkg = data.get("last_known_good")
+    if lkg is not None:
+        item = identity(lkg, "last_known_good", need_complete=True)
+        if item:
+            required.append(item)
+    cand = data.get("candidate")
+    if cand is not None:
+        item = identity(cand, "candidate", need_complete=True)
+        if item:
+            required.append(item)
+    prev = data.get("immediate_previous")
+    if prev is not None:
+        item = identity(prev, "immediate_previous")
+        if item:
+            lease = parse_utc(prev.get("lease_until"))
+            if lease <= 0:
+                errors.append("deploy lineage immediate_previous has no readable lease_until")
+            elif lease > now:
+                required.append(item)
+            else:
+                retirable.append({"source": "expired_immediate_previous", "tag": item["tag"],
+                                  "image_id": item["image_id"]})
+
+    def add_retirable(collection, source):
+        rows = data.get(collection, [])
+        if not isinstance(rows, list):
+            errors.append("deploy lineage %s is not a list" % collection)
+            return
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            tag = row.get("tag")
+            image_id = row.get("image_id")
+            if not tag or not image_id:
+                continue
+            if not TAG_RE.match(str(tag)) or not IMAGE_ID_RE.match(str(image_id)):
+                continue
+            tags.add(tag)
+            if row.get("identity_complete") is not True:
+                continue
+            retirable.append({"source": source, "tag": tag, "image_id": image_id})
+
+    add_retirable("rejected", "rejected")
+    add_retirable("retired", "retired")
+    return {"required": required, "retirable": retirable, "tags": sorted(tags), "errors": errors}
 
 
 def main():
@@ -422,6 +525,32 @@ def main():
     for p in pointers:
         if p["present"] and not p["valid"]:
             errors.append("%s pointer invalid: %s" % (p["label"], p["reason"]))
+
+    lineage_path = state_dir / ".deploy-lineage.json"
+    lineage, lineage_error = read_lineage(state_dir)
+    lineage_identity = snapshot_paths([lineage_path])[0]
+    lineage_view = {"path": str(lineage_path), "present": lineage_path.exists(),
+                    "valid": lineage is not None, "error": lineage_error,
+                    "protected": [], "retirable": [], "unknown": []}
+    lineage_protected = []
+    lineage_retirable = []
+    lineage_tags = set()
+    lineage_plan_errors = []
+    if lineage_error:
+        errors.append(lineage_error)
+    if lineage is not None:
+        plan = lineage_plan(lineage)
+        lineage_plan_errors = plan["errors"]
+        errors.extend(lineage_plan_errors)
+        lineage_protected = plan["required"]
+        lineage_retirable = plan["retirable"]
+        lineage_tags = set(plan["tags"])
+        lineage_view["protected"] = list(lineage_protected)
+        state_cur = (state.get("current_tag") or "").strip()
+        lineage_cur = (lineage.get("current_runtime") or {}).get("tag")
+        if state_cur and state_cur != lineage_cur:
+            errors.append("deploy state current_tag %s does not match lineage current_runtime %s" %
+                          (state_cur, lineage_cur))
 
     protected_candidates = {Path(p["resolved"]) for p in pointers if p["valid"] and p["resolved"]}
     # A present-but-invalid pointer target that still exists must also be kept.
@@ -662,7 +791,7 @@ def main():
             if row["path"] not in staging_delete:
                 staging_delete.add(row["path"])
 
-    image_info = {"available": False, "all": [], "protected": [], "delete": []}
+    image_info = {"available": False, "all": [], "protected": [], "delete": [], "unmanaged": []}
     docker_error = None
     if not args.no_docker:
         protected_tags = set()
@@ -670,13 +799,60 @@ def main():
             value = state.get(key, "").strip()
             if value:
                 protected_tags.add("rssnews/web:" + value)
+        for item in lineage_protected:
+            protected_tags.add("rssnews/web:" + item["tag"])
+        # Protect every tag named in an otherwise malformed lineage too; apply is
+        # already blocked by the lineage error, but a report must not imply the
+        # image is disposable.  A valid lineage uses its lease-aware plan instead:
+        # expired immediate_previous/rejected/retired entries are retirable.
+        if lineage is not None and lineage_plan_errors:
+            for key in ("current_runtime", "last_known_good", "candidate", "immediate_previous"):
+                ident = lineage.get(key)
+                if isinstance(ident, dict) and ident.get("tag"):
+                    protected_tags.add("rssnews/web:" + str(ident["tag"]))
         try:
             image_info = image_inventory(protected_tags)
         except DockerError as exc:
             docker_error = str(exc)
             errors.append(docker_error)
             image_info = {"available": False, "all": [], "protected": [], "delete": [],
-                          "error": docker_error}
+                          "unmanaged": [], "error": docker_error}
+        if image_info.get("available"):
+            all_tags = set(image_info.get("all", []))
+            known_refs = {"rssnews/web:" + tag for tag in lineage_tags} | protected_tags
+            image_info["unmanaged"] = sorted(tag for tag in all_tags if tag not in known_refs)
+            if lineage is not None:
+                tag_to_id = image_info.get("tag_to_id", {})
+                for item in lineage_protected:
+                    ref = "rssnews/web:" + item["tag"]
+                    actual = tag_to_id.get(ref)
+                    if actual is None:
+                        errors.append("lineage %s image %s is missing" % (item["label"], ref))
+                    elif actual != item["image_id"]:
+                        errors.append("lineage %s tag %s now resolves to %s, recorded %s" %
+                                      (item["label"], ref, actual, item["image_id"]))
+                allowed = []
+                protected_ids = set(image_info.get("protected_ids", []))
+                for item in lineage_retirable:
+                    ref = "rssnews/web:" + item["tag"]
+                    if tag_to_id.get(ref) != item["image_id"]:
+                        lineage_view["unknown"].append(
+                            {"source": item["source"], "tag": item["tag"],
+                             "reason": "tag no longer resolves to the recorded image id"})
+                        continue
+                    if ref in protected_tags or item["image_id"] in protected_ids:
+                        continue
+                    allowed.append(ref)
+                image_info["delete"] = sorted(set(allowed))
+                lineage_view["retirable"] = [
+                    {"source": row["source"], "tag": row["tag"], "image_id": row["image_id"]}
+                    for row in lineage_retirable if "rssnews/web:" + row["tag"] in allowed]
+            else:
+                image_info["delete"] = []
+    else:
+        lineage_view["unknown"].append({"source": "lineage", "tag": "*",
+                                        "reason": "--no-docker; image identity not verified"})
+    lineage_view["unmanaged_images"] = image_info.get("unmanaged", [])
 
     full_delete = []
     if verified_floor_ok and not errors:
@@ -702,7 +878,8 @@ def main():
     for path_s in sorted(staging_delete):
         planned.append({"kind": "staging", "path": path_s, "reason": "dedicated staging root over 512 MiB"})
     for tag in image_delete:
-        planned.append({"kind": "image", "tag": tag, "reason": "unreferenced rssnews/web image"})
+        planned.append({"kind": "image", "tag": tag,
+                        "reason": "lineage-owned image with no remaining protected reference"})
 
     total_delete = (sum(size_of(Path(p)) for p in full_delete + failed_delete)
                     + sum(Path(p).stat().st_size for p in pg_delete)
@@ -715,6 +892,7 @@ def main():
         "roots": {"backup_dir": str(backup_dir), "state_dir": str(state_dir)},
         "disk": {"backup": disk_info(backup_dir), "state": disk_info(state_dir)},
         "state": {"errors": errors, "deploy_state": state, "pointers": pointers},
+        "lineage": lineage_view,
         "full_backups": {
             "total": len(fulls), "valid": len(valid_fulls), "verified": len(verified_fulls),
             "keep": sorted(str(p) for p in keep_full),
@@ -759,6 +937,11 @@ def main():
         report["notes"].append("retained verified snapshots exceed the 2 GiB upper budget; protected, not deleted")
     if args.no_docker:
         report["notes"].append("docker inventory skipped by --no-docker; no image deletion")
+    if lineage_error:
+        report["notes"].append("deploy lineage invalid: %s; apply blocked" % lineage_error)
+    report["notes"].append("only lineage-owned rejected/retired/expired images without "
+                           "protected or container references are retired; other rssnews/web "
+                           "tags are reported as unmanaged and kept")
 
     if args.apply:
         if block_apply:
@@ -792,6 +975,14 @@ def main():
             if p["present"] and (p["resolved"] != old["resolved"] or p["target"] != old["target"]):
                 print("protection pointer target changed during maintenance; refusing apply", file=sys.stderr)
                 return 75
+        # The lineage is the authority for which images may be retired.  It
+        # must be byte-for-byte the plan's copy before anything is removed.
+        now_lineage, now_lineage_error = read_lineage(state_dir)
+        now_lineage_identity = snapshot_paths([lineage_path])[0]
+        if (now_lineage_error or now_lineage is None or now_lineage != lineage
+                or now_lineage_identity != lineage_identity):
+            print("deploy lineage changed during maintenance; refusing apply", file=sys.stderr)
+            return 75
         # Confirm every planned deletion is the same inode/dev observed before
         # the plan was built, so a replacement cannot be swept away.
         planned_paths = ([Path(p) for p in full_delete + failed_delete]
@@ -863,10 +1054,32 @@ def main():
                 deleted.append({"kind": "staging", "path": path_s, "bytes": before, "allocated": 0})
             except Exception as exc:
                 failed_actions.append({"kind": "staging", "path": path_s, "error": str(exc)})
+        fresh_images = None
+        if image_delete:
+            if args.no_docker:
+                print("image deletion planned without docker; refusing apply", file=sys.stderr)
+                return 75
+            try:
+                fresh_images = image_inventory(set(protected_tags))
+            except DockerError as exc:
+                print("docker inventory failed before image deletion: %s; refusing apply" % exc,
+                      file=sys.stderr)
+                return 75
         for tag in image_delete:
             if not tag.startswith("rssnews/web:"):
                 continue
             image_id = image_info.get("tag_to_id", {}).get(tag)
+            fresh_id = fresh_images.get("tag_to_id", {}).get(tag)
+            if fresh_id != image_id:
+                failed_actions.append({"kind": "image", "tag": tag, "image_id": image_id,
+                                       "error": "tag identity changed before rm"})
+                continue
+            if (tag in set(fresh_images.get("protected", []))
+                    or image_id in set(fresh_images.get("protected_ids", []))
+                    or image_id in set(fresh_images.get("container_refs", []))):
+                failed_actions.append({"kind": "image", "tag": tag, "image_id": image_id,
+                                       "error": "image became referenced before rm"})
+                continue
             proc = subprocess.run(["docker", "image", "rm", tag], text=True, capture_output=True)
             if proc.returncode != 0:
                 failed_actions.append({"kind": "image", "tag": tag,
@@ -925,7 +1138,12 @@ def main():
             len(config_files), len(keep_config), len(config_delete)))
         print("failed samples: total=%s keep=%s delete=%s" % (
             len(failed), len(keep_failed), len(failed_delete)))
-        print("images: all=%s delete=%s" % (len(image_info.get("all", [])), len(image_delete)))
+        print("images: all=%s delete=%s unmanaged=%s" % (
+            len(image_info.get("all", [])), len(image_delete),
+            len(image_info.get("unmanaged", []))))
+        print("lineage: valid=%s protected=%s retirable=%s" % (
+            lineage_view.get("valid"), len(lineage_view.get("protected", [])),
+            len(lineage_view.get("retirable", []))))
         print("would free: %s" % report["would_free_human"])
         if args.apply:
             print("deleted entries: %s" % len(report.get("deleted", [])))

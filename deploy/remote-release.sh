@@ -15,7 +15,12 @@ REMOTE_DIR="${10:-/srv/newsblur}"
 BACKUP_MODE="${11:-full}"
 CANDIDATE_IMAGE_BYTES="${12:-0}"
 case "$CANDIDATE_IMAGE_BYTES" in ''|*[!0-9]*) CANDIDATE_IMAGE_BYTES=0 ;; esac
-export CANDIDATE_IMAGE_BYTES
+LEASE_DAYS="${13:-7}"
+case "$LEASE_DAYS" in ''|*[!0-9]*) LEASE_DAYS=7 ;; esac
+[ "$LEASE_DAYS" -ge 1 ] || LEASE_DAYS=7
+EXTRA_B64="${14:-}"
+EXTRA_ARG=''
+export CANDIDATE_IMAGE_BYTES LEASE_DAYS
 STATE_DIR="${STATE_DIR:-$REMOTE_DIR}"
 TMP_DIR="${TMP_DIR:-$STATE_DIR}"
 PG_DATA_DIR="${PG_DATA_DIR:-$STATE_DIR/docker/volumes/postgres}"
@@ -33,6 +38,902 @@ LOCK_OWNER=''
 
 say()  { printf '[remote] %s\n' "$*"; }
 fail() { printf '[remote] ERROR: %s\n' "$*" >&2; }
+
+if [ -n "$EXTRA_B64" ]; then
+    EXTRA_ARG=$(printf '%s' "$EXTRA_B64" | base64 -d 2>/dev/null) || { fail "invalid base64 payload for $MODE"; exit 1; }
+fi
+
+lineage_tool() {
+    python3 - "$@" <<'PYLINEAGE'
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+
+SCHEMA = "newsblur.deploy_lineage.v1"
+IMAGE_ID_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+TAG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+MAX_EVENTS = 80
+MAX_REJECTED = 40
+MAX_RETIRED = 40
+
+
+class LineageError(Exception):
+    pass
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+def iso(dt):
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def fail(message, code=1):
+    sys.stderr.write("[lineage] ERROR: %s\n" % message)
+    sys.exit(code)
+
+
+def read_text(path):
+    try:
+        return path.read_text().strip()
+    except Exception:
+        return ""
+
+
+def read_kv(path):
+    values = {}
+    try:
+        lines = path.read_text().splitlines()
+    except Exception:
+        return values
+    for line in lines:
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip()
+    return values
+
+
+def docker(args, timeout=60):
+    try:
+        return subprocess.run(["docker"] + args, text=True, capture_output=True, timeout=timeout)
+    except Exception as exc:
+        return subprocess.CompletedProcess(["docker"] + args, 127, "", str(exc))
+
+
+def docker_out(args):
+    proc = docker(args)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+def parse_iso(value):
+    try:
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def image_id(ref):
+    out = docker_out(["image", "inspect", "-f", "{{.Id}}", ref])
+    if out is None:
+        return None
+    value = out.strip()
+    return value if IMAGE_ID_RE.match(value) else None
+
+
+def image_env(ref):
+    out = docker_out(["image", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", ref])
+    if out is None:
+        return None
+    env = {}
+    for line in out.splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            env[key] = value
+    return env
+
+
+def container_raw():
+    ref = docker_out(["inspect", "-f", "{{.Config.Image}}", "newsblur_web"])
+    img = docker_out(["inspect", "-f", "{{.Image}}", "newsblur_web"])
+    running = docker_out(["inspect", "-f", "{{.State.Running}}", "newsblur_web"])
+    if ref is None or img is None:
+        raise LineageError("cannot inspect the running newsblur_web container")
+    return ref.strip(), img.strip(), (running or "").strip() == "true"
+
+
+def container_identity(repo):
+    ref, img, running = container_raw()
+    if not ref.startswith(repo + ":"):
+        raise LineageError("container image %s is not in repository %s" % (ref, repo))
+    tag = ref[len(repo) + 1:]
+    if not TAG_RE.match(tag):
+        raise LineageError("container image tag is invalid: %s" % tag)
+    if not IMAGE_ID_RE.match(img):
+        raise LineageError("container image id is not a full sha256: %s" % img)
+    return {"tag": tag, "image_id": img, "running": running}
+
+
+def resolve_identity(tag, repo, require_complete=True):
+    if not tag or not TAG_RE.match(tag):
+        raise LineageError("invalid image tag: %r" % (tag,))
+    ref = repo + ":" + tag
+    image = image_id(ref)
+    if image is None:
+        raise LineageError("image %s is missing or has no full sha256 id" % ref)
+    env = image_env(ref) or {}
+    commit = env.get("RUNTIME_COMMIT", "")
+    release = env.get("APP_VERSION", "")
+    complete = bool(COMMIT_RE.match(commit) and release.strip())
+    if require_complete and not complete:
+        raise LineageError("image %s has no full RUNTIME_COMMIT/APP_VERSION identity" % ref)
+    return {
+        "tag": tag,
+        "image_id": image,
+        "commit": commit,
+        "release": release,
+        "identity_complete": complete,
+    }
+
+
+def canonical_schema(text):
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise LineageError("schema record is not an object")
+    items = data.get("applied")
+    if items is None:
+        items = data.get("migrations")
+    if not isinstance(items, list) or not items:
+        raise LineageError("schema record has no applied migrations")
+    if any(not isinstance(item, str) or not item for item in items):
+        raise LineageError("schema record has a non-string migration")
+    if len(set(items)) != len(items):
+        raise LineageError("schema record has duplicate migrations")
+    return json.dumps({"applied": sorted(items)}, sort_keys=True, separators=(",", ":"))
+
+
+def optional_schema(state_dir, tag):
+    directory = state_dir / ".deploy-history"
+    json_path = directory / (tag + ".json")
+    sha_path = directory / (tag + ".sha256")
+    json_exists = json_path.exists()
+    sha_exists = sha_path.exists()
+    if not json_exists and not sha_exists:
+        return None
+    if not json_exists or not sha_exists:
+        raise LineageError("schema record for %s is incomplete" % tag)
+    if json_path.is_symlink() or sha_path.is_symlink():
+        raise LineageError("schema record for %s is a symlink" % tag)
+    try:
+        payload = canonical_schema(json_path.read_text())
+        recorded = sha_path.read_text().strip()
+    except LineageError:
+        raise
+    except Exception as exc:
+        raise LineageError("schema record for %s is unreadable: %s" % (tag, exc))
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    if recorded != digest:
+        raise LineageError("schema record hash for %s does not match its payload" % tag)
+    return digest
+
+
+def require_schema_record(state_dir, tag):
+    digest = optional_schema(state_dir, tag)
+    if digest is None:
+        raise LineageError("schema record for %s is missing" % tag)
+    return digest
+
+
+def lineage_path(state_dir):
+    return state_dir / ".deploy-lineage.json"
+
+
+def load(state_dir):
+    path = lineage_path(state_dir)
+    if not path.exists():
+        return None
+    if path.is_symlink() or not path.is_file():
+        raise LineageError("deploy lineage is not a regular file")
+    try:
+        data = json.loads(path.read_text())
+    except Exception as exc:
+        raise LineageError("deploy lineage is unreadable: %s" % exc)
+    if not isinstance(data, dict) or data.get("schema") != SCHEMA:
+        raise LineageError("deploy lineage schema is not %s" % SCHEMA)
+    for key in ("current_runtime", "immediate_previous", "last_known_good", "candidate"):
+        if key not in data:
+            raise LineageError("deploy lineage is missing %s" % key)
+    if not isinstance(data["current_runtime"], dict):
+        raise LineageError("deploy lineage current_runtime is not an object")
+    if not isinstance(data.get("events", []), list):
+        raise LineageError("deploy lineage events is not a list")
+    return data
+
+
+def refresh_image_tags(data):
+    groups = {}
+    entries = []
+    for key in ("current_runtime", "immediate_previous", "last_known_good", "candidate"):
+        ident = data.get(key)
+        if isinstance(ident, dict):
+            entries.append(ident)
+    for key in ("rejected", "retired"):
+        rows = data.get(key)
+        if isinstance(rows, list):
+            entries.extend(row for row in rows if isinstance(row, dict))
+    for ident in entries:
+        tag = ident.get("tag")
+        image = ident.get("image_id")
+        if isinstance(tag, str) and tag and isinstance(image, str) and IMAGE_ID_RE.match(image):
+            groups.setdefault(image, set()).add(tag)
+    data["image_tags"] = {image: sorted(tags) for image, tags in sorted(groups.items())}
+
+
+def save(state_dir, data):
+    refresh_image_tags(data)
+    data["updated_at"] = iso(now_utc())
+    path = lineage_path(state_dir)
+    fd, tmp_name = tempfile.mkstemp(dir=str(state_dir), prefix=".deploy-lineage.json.tmp.")
+    try:
+        with os.fdopen(fd, "w") as handle:
+            json.dump(data, handle, indent=2, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_name, 0o600)
+        os.replace(tmp_name, path)
+    finally:
+        try:
+            if os.path.exists(tmp_name):
+                os.unlink(tmp_name)
+        except OSError:
+            pass
+    try:
+        dir_fd = os.open(str(state_dir), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass
+
+
+class Lock:
+    def __init__(self, state_dir):
+        self.path = state_dir / ".deploy-lineage.lock"
+        self.handle = None
+
+    def __enter__(self):
+        self.handle = open(self.path, "a+")
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            fcntl.flock(self.handle, fcntl.LOCK_UN)
+        finally:
+            self.handle.close()
+        return False
+
+
+def add_event(data, name, **fields):
+    event = {"at": iso(now_utc()), "event": name}
+    event.update(fields)
+    events = data.setdefault("events", [])
+    events.append(event)
+    del events[:-MAX_EVENTS]
+
+
+def identity_fields(ident):
+    return {key: ident.get(key) for key in ("tag", "image_id", "commit", "release", "identity_complete")}
+
+
+def retire(data, ident, reason):
+    if not ident or not ident.get("tag"):
+        return
+    entry = identity_fields(ident)
+    entry["retired_at"] = iso(now_utc())
+    entry["reason"] = reason
+    retired = [row for row in data.get("retired", [])
+               if not (row.get("tag") == entry["tag"] and row.get("image_id") == entry["image_id"])]
+    retired.append(entry)
+    data["retired"] = retired[-MAX_RETIRED:]
+
+
+def add_rejected(data, entry):
+    rejected = [row for row in data.get("rejected", [])
+                if not (row.get("tag") == entry.get("tag") and row.get("image_id") == entry.get("image_id"))]
+    rejected.append(entry)
+    data["rejected"] = rejected[-MAX_REJECTED:]
+
+
+def check_tag_alias(data, tag, repo):
+    seen = []
+    for key in ("current_runtime", "last_known_good", "immediate_previous", "candidate"):
+        ident = data.get(key)
+        if ident and ident.get("tag") == tag:
+            seen.append((key, ident.get("image_id")))
+    for collection in ("rejected", "retired"):
+        for ident in data.get(collection, []) or []:
+            if ident.get("tag") == tag:
+                seen.append((collection, ident.get("image_id")))
+    if not seen:
+        return
+    image = image_id(repo + ":" + tag)
+    if image is None:
+        raise LineageError("tag %s is recorded in lineage but its image is missing" % tag)
+    for source, recorded in seen:
+        if recorded and image != recorded:
+            raise LineageError("tag reuse: %s now resolves to %s, lineage records %s for %s" %
+                               (tag, image, recorded, source))
+
+
+def bootstrap(state_dir, repo, lease_days):
+    now = now_utc()
+    state = read_kv(state_dir / ".deploy-state")
+    env_image = read_kv(state_dir / ".env").get("RSSNEWS_IMAGE", "")
+    actual = container_identity(repo)
+    if not actual["running"]:
+        raise LineageError("newsblur_web is not running; cannot establish current_runtime")
+    cur = resolve_identity(actual["tag"], repo, require_complete=True)
+    if cur["image_id"] != actual["image_id"]:
+        raise LineageError("running container image id %s does not match tag %s (%s)" %
+                           (actual["image_id"], cur["tag"], cur["image_id"]))
+    schema_hash = optional_schema(state_dir, cur["tag"])
+    cur.update({
+        "schema_hash": schema_hash or "",
+        "schema_compatible": True if schema_hash else None,
+        "runtime_state": "legacy",
+        "recorded_at": iso(now),
+        "evidence": "bootstrap from actual running container; image id verified",
+    })
+    legacy_last = read_text(state_dir / ".last-good-tag")
+    legacy_prev = read_text(state_dir / ".previous-good-tag")
+    prev_tag = state.get("previous_tag") or legacy_prev
+    immediate = None
+    notes = []
+    if prev_tag and prev_tag != cur["tag"]:
+        try:
+            prev = resolve_identity(prev_tag, repo, require_complete=False)
+            prev.update({
+                "lease_until": iso(now + timedelta(days=lease_days)),
+                "quality": "unverified",
+                "evidence": "legacy previous pointer; not an acceptance",
+            })
+            immediate = prev
+        except LineageError as exc:
+            notes.append("legacy previous %s not admitted: %s" % (prev_tag, exc))
+    data = {
+        "schema": SCHEMA,
+        "created_at": iso(now),
+        "updated_at": iso(now),
+        "current_runtime": cur,
+        "immediate_previous": immediate,
+        "last_known_good": None,
+        "candidate": None,
+        "rejected": [],
+        "retired": [],
+        "events": [],
+        "legacy": {
+            "state_current_tag": state.get("current_tag", ""),
+            "state_previous_tag": state.get("previous_tag", ""),
+            "last_good_tag": legacy_last,
+            "previous_good_tag": legacy_prev,
+            "env_image": env_image,
+            "last_good_accepted": False,
+            "note": "legacy .last-good-tag/.previous-good-tag are not acceptance evidence",
+        },
+    }
+    add_event(data, "bootstrap",
+              current=cur["tag"], image_id=cur["image_id"],
+              immediate_previous=immediate["tag"] if immediate else None,
+              legacy_last_good=legacy_last or None, legacy_previous_good=legacy_prev or None,
+              notes=notes)
+    return data
+
+
+def load_or_bootstrap(state_dir, repo, lease_days):
+    data = load(state_dir)
+    if data is None:
+        data = bootstrap(state_dir, repo, lease_days)
+        save(state_dir, data)
+    return data
+
+
+def validate(data, state_dir, repo, mode):
+    cur = data.get("current_runtime")
+    if not isinstance(cur, dict) or not cur.get("tag") or not cur.get("image_id"):
+        raise LineageError("lineage has no current_runtime identity")
+    if not IMAGE_ID_RE.match(cur.get("image_id", "")):
+        raise LineageError("current_runtime image_id is not a full sha256")
+    # deploy_success/rollback_success run *after* the container switch; those
+    # commands verify the new target explicitly.  Here the recorded current
+    # runtime is still the pre-switch one and no longer matches the container.
+    require_runtime = mode in ("prepare", "accept", "rollback")
+    if require_runtime:
+        actual = container_identity(repo)
+        if not actual["running"]:
+            raise LineageError("newsblur_web is not running")
+        if actual["tag"] != cur["tag"] or actual["image_id"] != cur["image_id"]:
+            raise LineageError("current_runtime %s (%s) does not match running container %s (%s)" %
+                               (cur["tag"], cur["image_id"], actual["tag"], actual["image_id"]))
+    ref_image = image_id(repo + ":" + cur["tag"])
+    if ref_image != cur["image_id"]:
+        raise LineageError("current_runtime tag %s now resolves to %s, recorded %s" %
+                           (cur["tag"], ref_image, cur["image_id"]))
+    if mode in ("prepare", "accept"):
+        env_image = read_kv(state_dir / ".env").get("RSSNEWS_IMAGE", "")
+        if env_image != repo + ":" + cur["tag"]:
+            raise LineageError(".env points to %s but the running container is %s" %
+                               (env_image or "<missing>", repo + ":" + cur["tag"]))
+        if mode == "prepare" and data.get("candidate") is not None:
+            candidate = data["candidate"]
+            raise LineageError("candidate %s is still in flight; resolve it with reject before deploying" %
+                               candidate.get("tag", "?"))
+    lkg = data.get("last_known_good")
+    if lkg is not None:
+        if not isinstance(lkg, dict) or not lkg.get("tag") or not lkg.get("image_id"):
+            raise LineageError("last_known_good identity is incomplete")
+        if not lkg.get("identity_complete"):
+            raise LineageError("last_known_good has no full SHA/release identity")
+        ref_image = image_id(repo + ":" + lkg["tag"])
+        if ref_image != lkg["image_id"]:
+            raise LineageError("last_known_good tag %s now resolves to %s, recorded %s" %
+                               (lkg["tag"], ref_image, lkg["image_id"]))
+    prev = data.get("immediate_previous")
+    if prev is not None:
+        if not isinstance(prev, dict) or not prev.get("tag") or not prev.get("image_id"):
+            raise LineageError("immediate_previous identity is incomplete")
+        lease = parse_iso(prev.get("lease_until"))
+        if lease is None:
+            raise LineageError("immediate_previous has no readable lease_until")
+        if lease > now_utc():
+            ref_image = image_id(repo + ":" + prev["tag"])
+            if ref_image != prev["image_id"]:
+                raise LineageError("immediate_previous tag %s now resolves to %s, recorded %s" %
+                                   (prev["tag"], ref_image, prev["image_id"]))
+    candidate = data.get("candidate")
+    if candidate is not None:
+        if not isinstance(candidate, dict) or not candidate.get("tag") or not candidate.get("image_id"):
+            raise LineageError("candidate identity is incomplete")
+        ref_image = image_id(repo + ":" + candidate["tag"])
+        if ref_image != candidate["image_id"]:
+            raise LineageError("candidate tag %s now resolves to %s, recorded %s" %
+                               (candidate["tag"], ref_image, candidate["image_id"]))
+    if mode == "accept" and candidate is not None:
+        raise LineageError("candidate %s is still in flight; cannot accept yet" % candidate.get("tag"))
+
+
+def cmd_prepare(tag, repo, state_dir, deploy_id, lease_days):
+    with Lock(state_dir):
+        data = load_or_bootstrap(state_dir, repo, lease_days)
+        validate(data, state_dir, repo, "prepare")
+        if data.get("candidate") is not None:
+            raise LineageError("candidate %s is still in flight" % data["candidate"].get("tag"))
+        if tag == data["current_runtime"]["tag"]:
+            raise LineageError("tag %s is already the running runtime" % tag)
+        if any(row.get("tag") == tag for row in data.get("rejected", [])):
+            raise LineageError("tag %s is rejected; deploy a new tag" % tag)
+        if any(row.get("tag") == tag for row in data.get("retired", [])):
+            raise LineageError("tag %s is retired; deploy a new tag" % tag)
+        for key in ("last_known_good", "immediate_previous"):
+            ident = data.get(key)
+            if ident and ident.get("tag") == tag:
+                raise LineageError("tag %s is the %s runtime; use rollback instead of redeploying it" % (tag, key))
+        check_tag_alias(data, tag, repo)
+        cand = resolve_identity(tag, repo, require_complete=True)
+        now = now_utc()
+        cand.update({
+            "requested_at": iso(now),
+            "deploy_id": deploy_id,
+            "lease_until": iso(now + timedelta(days=1)),
+            "schema_hash": "",
+            "evidence": "candidate preflight identity verified by local image inspect",
+        })
+        data["candidate"] = cand
+        add_event(data, "candidate_prepared", tag=tag, image_id=cand["image_id"],
+                  commit=cand["commit"], release=cand["release"], deploy_id=deploy_id)
+        save(state_dir, data)
+        print(data["current_runtime"]["tag"])
+
+
+def cmd_record_schema(tag, state_dir):
+    with Lock(state_dir):
+        data = load(state_dir)
+        if data is None:
+            raise LineageError("deploy lineage is missing")
+        candidate = data.get("candidate")
+        if not candidate or candidate.get("tag") != tag:
+            raise LineageError("no candidate %s is in flight" % tag)
+        digest = require_schema_record(state_dir, tag)
+        candidate["schema_hash"] = digest
+        candidate["schema_record"] = ".deploy-history/%s.json" % tag
+        add_event(data, "schema_recorded", tag=tag, schema_hash=digest)
+        save(state_dir, data)
+
+
+def cmd_deploy_success(tag, repo, state_dir, lease_days):
+    with Lock(state_dir):
+        data = load(state_dir)
+        if data is None:
+            raise LineageError("deploy lineage is missing")
+        validate(data, state_dir, repo, "deploy_success")
+        candidate = data.get("candidate")
+        if not candidate or candidate.get("tag") != tag:
+            raise LineageError("no candidate %s is in flight" % tag)
+        digest = require_schema_record(state_dir, tag)
+        if candidate.get("schema_hash") != digest:
+            raise LineageError("candidate schema hash %s does not match record %s" %
+                               (candidate.get("schema_hash"), digest))
+        actual = container_identity(repo)
+        if actual["tag"] != tag or actual["image_id"] != candidate.get("image_id"):
+            raise LineageError("running container %s (%s) is not the candidate %s (%s)" %
+                               (actual["tag"], actual["image_id"], tag, candidate.get("image_id")))
+        if image_id(repo + ":" + tag) != candidate["image_id"]:
+            raise LineageError("candidate tag %s no longer resolves to its recorded image id" % tag)
+        now = now_utc()
+        old = data["current_runtime"]
+        new = identity_fields(candidate)
+        new.update({
+            "schema_hash": digest,
+            "schema_compatible": True,
+            "runtime_state": "running",
+            "recorded_at": iso(now),
+            "evidence": "deploy health gate passed; acceptance pending",
+        })
+        data["current_runtime"] = new
+        if old.get("tag") != tag:
+            prev = identity_fields(old)
+            prev.update({
+                "lease_until": iso(now + timedelta(days=lease_days)),
+                "quality": "unverified",
+                "evidence": "runtime before deploy %s; not an acceptance" % tag,
+            })
+            old_prev = data.get("immediate_previous")
+            if old_prev and old_prev.get("tag") not in (tag, old.get("tag")):
+                retire(data, old_prev, "superseded by a newer immediate_previous")
+            data["immediate_previous"] = prev
+        data["candidate"] = None
+        add_event(data, "deploy_succeeded", tag=tag, image_id=new["image_id"],
+                  previous=old.get("tag"), schema_hash=digest)
+        save(state_dir, data)
+
+
+def record_candidate_rejected(data, repo, state_dir, tag, reason, source):
+    candidate = data.get("candidate")
+    if candidate and candidate.get("tag") == tag:
+        entry = dict(candidate)
+        data["candidate"] = None
+    else:
+        try:
+            entry = resolve_identity(tag, repo, require_complete=False)
+        except Exception:
+            entry = {"tag": tag, "image_id": "", "commit": "", "release": "",
+                     "identity_complete": False}
+    entry.update({
+        "reason": reason,
+        "rejected_at": iso(now_utc()),
+        "source": source,
+    })
+    add_rejected(data, entry)
+
+
+def reconcile_failed_runtime(data, repo, state_dir, tag, reason, lease_days, runtime_state):
+    try:
+        actual = container_identity(repo)
+    except LineageError as exc:
+        add_event(data, "runtime_unverified", reason=str(exc))
+        return
+    cur = data["current_runtime"]
+    if actual["tag"] == cur["tag"] and actual["image_id"] == cur["image_id"]:
+        return
+    if actual["tag"] == tag:
+        old = cur
+        new = resolve_identity(tag, repo, require_complete=True)
+        schema_hash = optional_schema(state_dir, tag)
+        new.update({
+            "schema_hash": schema_hash or "",
+            "schema_compatible": True if schema_hash else None,
+            "runtime_state": runtime_state,
+            "recorded_at": iso(now_utc()),
+            "evidence": reason,
+        })
+        data["current_runtime"] = new
+        if old.get("tag") != new["tag"]:
+            prev = identity_fields(old)
+            prev.update({
+                "lease_until": iso(now_utc() + timedelta(days=lease_days)),
+                "quality": "unverified",
+                "evidence": "runtime before %s; not an acceptance" % runtime_state,
+            })
+            old_prev = data.get("immediate_previous")
+            if old_prev and old_prev.get("tag") not in (new["tag"], old.get("tag")):
+                retire(data, old_prev, "superseded by a newer immediate_previous")
+            data["immediate_previous"] = prev
+        return
+    add_event(data, "runtime_mismatch", expected=cur.get("tag"), actual=actual["tag"],
+              actual_image_id=actual["image_id"])
+
+
+def cmd_deploy_failed(tag, reason, repo, state_dir, lease_days):
+    with Lock(state_dir):
+        data = load(state_dir)
+        if data is None:
+            raise LineageError("deploy lineage is missing")
+        record_candidate_rejected(data, repo, state_dir, tag, reason or "deploy failed", "candidate")
+        reconcile_failed_runtime(data, repo, state_dir, tag, reason or "deploy failed", lease_days,
+                                 "failed_candidate_running")
+        add_event(data, "deploy_failed", tag=tag, reason=reason or "deploy failed")
+        save(state_dir, data)
+
+
+def cmd_rollback_plan(explicit, repo, state_dir, lease_days):
+    with Lock(state_dir):
+        data = load_or_bootstrap(state_dir, repo, lease_days)
+        validate(data, state_dir, repo, "rollback")
+        if data.get("candidate") is not None:
+            raise LineageError("candidate %s is still in flight; resolve it before rollback" %
+                               data["candidate"].get("tag"))
+        cur = data["current_runtime"]
+        lkg = data.get("last_known_good")
+        if explicit and explicit != "-":
+            target = explicit
+        else:
+            if not lkg:
+                raise LineageError("no last_known_good has been accepted; pass an explicit tag or accept a verified runtime first")
+            target = lkg["tag"]
+        if target == cur["tag"]:
+            raise LineageError("already running %s" % target)
+        if any(row.get("tag") == target for row in data.get("rejected", [])):
+            raise LineageError("rollback target %s is rejected" % target)
+        check_tag_alias(data, target, repo)
+        ident = resolve_identity(target, repo, require_complete=True)
+        if lkg and target == lkg.get("tag") and ident["image_id"] != lkg.get("image_id"):
+            raise LineageError("last_known_good tag %s no longer resolves to its recorded image id" % target)
+        print("%s\t%s" % (cur["tag"], target))
+
+
+def cmd_rollback_success(target, repo, state_dir, lease_days, schema_hash):
+    with Lock(state_dir):
+        data = load(state_dir)
+        if data is None:
+            raise LineageError("deploy lineage is missing")
+        validate(data, state_dir, repo, "rollback_success")
+        actual = container_identity(repo)
+        if actual["tag"] != target:
+            raise LineageError("running container is %s, not rollback target %s" % (actual["tag"], target))
+        ident = resolve_identity(target, repo, require_complete=True)
+        if ident["image_id"] != actual["image_id"]:
+            raise LineageError("rollback target tag %s no longer resolves to the running image id" % target)
+        lkg = data.get("last_known_good")
+        if lkg and target == lkg.get("tag") and ident["image_id"] != lkg.get("image_id"):
+            raise LineageError("last_known_good tag %s no longer resolves to its recorded image id" % target)
+        record = optional_schema(state_dir, target)
+        compatible = True if (record and schema_hash and record == schema_hash) else (
+            False if record and schema_hash else None)
+        now = now_utc()
+        old = data["current_runtime"]
+        new = identity_fields(ident)
+        new.update({
+            "schema_hash": schema_hash or "",
+            "schema_compatible": compatible,
+            "runtime_state": "running",
+            "recorded_at": iso(now),
+            "evidence": "rollback health gate passed; acceptance state unchanged",
+        })
+        data["current_runtime"] = new
+        if old.get("tag") != target:
+            prev = identity_fields(old)
+            prev.update({
+                "lease_until": iso(now + timedelta(days=lease_days)),
+                "quality": "unverified",
+                "evidence": "runtime before rollback to %s; not an acceptance" % target,
+            })
+            old_prev = data.get("immediate_previous")
+            if old_prev and old_prev.get("tag") not in (target, old.get("tag")):
+                retire(data, old_prev, "superseded by a newer immediate_previous")
+            data["immediate_previous"] = prev
+        data["candidate"] = None
+        add_event(data, "rollback_succeeded", target=target, previous=old.get("tag"),
+                  schema_hash=schema_hash or "", schema_compatible=compatible)
+        save(state_dir, data)
+
+
+def cmd_rollback_failed(target, reason, repo, state_dir, lease_days):
+    with Lock(state_dir):
+        data = load(state_dir)
+        if data is None:
+            raise LineageError("deploy lineage is missing")
+        add_event(data, "rollback_failed", target=target, reason=reason or "rollback failed")
+        reconcile_failed_runtime(data, repo, state_dir, target, reason or "rollback failed", lease_days,
+                                 "failed_rollback_running")
+        save(state_dir, data)
+
+
+def write_atomic(path, text):
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".tmp.")
+    try:
+        with os.fdopen(fd, "w") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, path)
+    finally:
+        try:
+            if os.path.exists(tmp_name):
+                os.unlink(tmp_name)
+        except OSError:
+            pass
+
+
+def cmd_accept(tag, repo, state_dir, evidence, schema_hash, lease_days):
+    with Lock(state_dir):
+        data = load_or_bootstrap(state_dir, repo, lease_days)
+        validate(data, state_dir, repo, "accept")
+        if not evidence.strip():
+            raise LineageError("acceptance evidence is required")
+        cur = data["current_runtime"]
+        if cur.get("tag") != tag:
+            raise LineageError("current runtime is %s, not %s" % (cur.get("tag"), tag))
+        if any(row.get("tag") == tag for row in data.get("rejected", [])):
+            raise LineageError("rejected tag %s cannot be accepted; use a new tag" % tag)
+        if not HEX64_RE.match(schema_hash or ""):
+            raise LineageError("accept requires a readable current schema hash")
+        record = require_schema_record(state_dir, tag)
+        if record != schema_hash:
+            raise LineageError("current schema %s does not match recorded schema %s for %s; refusing acceptance" %
+                               (schema_hash, record, tag))
+        if cur.get("schema_hash") != record:
+            raise LineageError("current_runtime schema hash %s does not match the recorded schema %s" %
+                               (cur.get("schema_hash"), record))
+        actual = container_identity(repo)
+        if not actual["running"] or actual["tag"] != tag or actual["image_id"] != cur.get("image_id"):
+            raise LineageError("running container is not the recorded current runtime")
+        health = docker_out(["inspect", "-f", "{{.State.Health.Status}}", "newsblur_web"])
+        if health is None or health.strip() != "healthy":
+            raise LineageError("container health is %s; refusing acceptance" % (health or "unknown").strip())
+        old_lkg = data.get("last_known_good")
+        if old_lkg and old_lkg.get("tag") == tag and old_lkg.get("image_id") == cur.get("image_id"):
+            write_atomic(state_dir / ".last-good-tag", tag + "\n")
+            print("last_known_good already %s" % tag)
+            return
+        new_lkg = identity_fields(cur)
+        new_lkg.update({
+            "accepted_at": iso(now_utc()),
+            "acceptance_evidence": evidence.strip(),
+            "schema_hash": record,
+            "schema_compatible": True,
+        })
+        data["last_known_good"] = new_lkg
+        if old_lkg and old_lkg.get("tag") not in (tag, cur.get("tag"),
+                                                  (data.get("immediate_previous") or {}).get("tag")):
+            retire(data, old_lkg, "replaced as last_known_good")
+        add_event(data, "accepted", tag=tag, image_id=new_lkg["image_id"],
+                  commit=new_lkg["commit"], release=new_lkg["release"],
+                  evidence=evidence.strip(), replaced=old_lkg.get("tag") if old_lkg else None)
+        # The lineage save is the atomic promotion.  Compatibility pointers are
+        # derived afterwards so they can never claim a good runtime that the
+        # authoritative lineage has not accepted yet.
+        save(state_dir, data)
+        write_atomic(state_dir / ".last-good-tag", tag + "\n")
+        if old_lkg and old_lkg.get("tag") and old_lkg.get("tag") != tag:
+            write_atomic(state_dir / ".previous-good-tag", old_lkg["tag"] + "\n")
+        else:
+            try:
+                (state_dir / ".previous-good-tag").unlink()
+            except FileNotFoundError:
+                pass
+        print("accepted %s as last_known_good" % tag)
+
+
+def cmd_reject(tag, reason, repo, state_dir, deploy_id, lease_days):
+    with Lock(state_dir):
+        data = load_or_bootstrap(state_dir, repo, lease_days)
+        validate(data, state_dir, repo, "reject")
+        if not reason.strip():
+            raise LineageError("a rejection reason is required")
+        lkg = data.get("last_known_good")
+        if lkg and lkg.get("tag") == tag:
+            raise LineageError("refusing to reject last_known_good %s; accept a replacement first" % tag)
+        candidate = data.get("candidate")
+        if candidate and candidate.get("tag") == tag:
+            entry = dict(candidate)
+            data["candidate"] = None
+        else:
+            existing = next((row for row in data.get("rejected", []) if row.get("tag") == tag), None)
+            if existing:
+                entry = dict(existing)
+            else:
+                try:
+                    entry = resolve_identity(tag, repo, require_complete=False)
+                except LineageError:
+                    entry = {"tag": tag, "image_id": "", "commit": "", "release": "",
+                             "identity_complete": False}
+        entry.update({
+            "reason": reason.strip(),
+            "rejected_at": iso(now_utc()),
+            "source": "manual",
+            "deploy_id": deploy_id,
+        })
+        add_rejected(data, entry)
+        prev = data.get("immediate_previous")
+        if prev and prev.get("tag") == tag:
+            data["immediate_previous"] = None
+        if data["current_runtime"].get("tag") == tag:
+            data["current_runtime"]["rejected"] = True
+            data["current_runtime"]["rejection_reason"] = reason.strip()
+        add_event(data, "rejected", tag=tag, reason=reason.strip(),
+                  image_id=entry.get("image_id", ""), deploy_id=deploy_id)
+        save(state_dir, data)
+
+
+def main():
+    if len(sys.argv) < 2:
+        fail("usage: lineage_tool <command> ...")
+    cmd = sys.argv[1]
+    args = sys.argv[2:]
+    try:
+        if cmd == "prepare":
+            tag, repo, state_dir, deploy_id, lease_days = args
+            cmd_prepare(tag, repo, path(state_dir), deploy_id, int(lease_days))
+        elif cmd == "record-schema":
+            tag, state_dir = args
+            cmd_record_schema(tag, path(state_dir))
+        elif cmd == "deploy-success":
+            tag, repo, state_dir, lease_days = args
+            cmd_deploy_success(tag, repo, path(state_dir), int(lease_days))
+        elif cmd == "deploy-failed":
+            tag, reason, repo, state_dir, lease_days = args
+            cmd_deploy_failed(tag, reason, repo, path(state_dir), int(lease_days))
+        elif cmd == "rollback-plan":
+            explicit, repo, state_dir, lease_days = args
+            cmd_rollback_plan(explicit, repo, path(state_dir), int(lease_days))
+        elif cmd == "rollback-success":
+            target, repo, state_dir, lease_days, schema_hash = args
+            cmd_rollback_success(target, repo, path(state_dir), int(lease_days), schema_hash)
+        elif cmd == "rollback-failed":
+            target, reason, repo, state_dir, lease_days = args
+            cmd_rollback_failed(target, reason, repo, path(state_dir), int(lease_days))
+        elif cmd == "accept":
+            tag, repo, state_dir, evidence, schema_hash, lease_days = args
+            cmd_accept(tag, repo, path(state_dir), evidence, schema_hash, int(lease_days))
+        elif cmd == "reject":
+            tag, reason, repo, state_dir, deploy_id, lease_days = args
+            cmd_reject(tag, reason, repo, path(state_dir), deploy_id, int(lease_days))
+        else:
+            fail("unknown lineage command: %s" % cmd)
+    except LineageError as exc:
+        fail(str(exc))
+    except ValueError as exc:
+        fail("invalid lineage argument: %s" % exc)
+
+
+def path(value):
+    from pathlib import Path
+    return Path(value)
+
+
+if __name__ == "__main__":
+    main()
+PYLINEAGE
+}
 
 state_get() {
     [ -f "$STATE_FILE" ] || return 0
@@ -422,6 +1323,18 @@ record_schema() {
     printf '%s' "$payload" | sha256sum | cut -d' ' -f1 > "$SCHEMA_DIR/$tag.sha256"
 }
 
+lineage_deploy_failed() {
+    local reason="$1"
+    lineage_tool deploy-failed "$TARGET_TAG" "$reason" "$IMAGE_REPO" "$STATE_DIR" "$LEASE_DAYS" \
+        || say "WARNING: could not record the failed candidate in deploy lineage"
+}
+
+lineage_rollback_failed() {
+    local target="$1" reason="$2"
+    lineage_tool rollback-failed "$target" "$reason" "$IMAGE_REPO" "$STATE_DIR" "$LEASE_DAYS" \
+        || say "WARNING: could not record the failed rollback in deploy lineage"
+}
+
 do_deploy() {
     local TAG="$TARGET_TAG" IMAGE PREV PREVIOUS IRREVERSIBLE=0 PENDING=0 MAINTENANCE=0 AUDIT_JSON=""
     IMAGE="$IMAGE_REPO:$TAG"
@@ -442,6 +1355,11 @@ do_deploy() {
     docker compose -f .docker-compose.yml.new config -q \
         || { fail "deploy/docker-compose.prod.yml does not validate against .env"; exit 1; }
 
+    if ! lineage_tool prepare "$TAG" "$IMAGE_REPO" "$STATE_DIR" "$DEPLOY_ID" "$LEASE_DAYS" >/dev/null; then
+        fail "deploy lineage refused candidate $TAG; nothing was changed"
+        exit 1
+    fi
+
     PREV=$(state_get current_tag)
     if [ -z "$PREV" ]; then
         PREV=$(grep -E '^RSSNEWS_IMAGE=' .env 2>/dev/null | cut -d= -f2- | sed 's/.*://' || true)
@@ -461,6 +1379,7 @@ do_deploy() {
     fi
     if [ "$BACKUP_OK" != "0" ]; then
         write_state "backup_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "nothing was changed mode=$BACKUP_MODE"
+        lineage_deploy_failed "backup_failed mode=$BACKUP_MODE"
         exit 1
     fi
 
@@ -493,10 +1412,12 @@ do_deploy() {
         fail "could not audit pending migrations"
         bring_back_previous "${PREV:-}" auto || true
         write_state "migration_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "migration audit failed"
+        lineage_deploy_failed "migration_audit_failed"
         exit 1
     fi
     if ! PENDING_COUNTS=$(printf '%s' "$AUDIT_JSON" | pending_counts); then
         fail "could not parse the pending migration audit; refusing to change the schema"
+        lineage_deploy_failed "pending_migration_audit_unparsed"
         exit 1
     fi
     read -r PENDING IRREVERSIBLE <<< "$PENDING_COUNTS"
@@ -508,6 +1429,7 @@ do_deploy() {
             fail "backup kept at: ${BACKUP_FILE:-none}"
             bring_back_previous "${PREV:-}" auto || true
             write_state "aborted_irreversible" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
+            lineage_deploy_failed "aborted_irreversible"
             exit 1
         fi
         say "ALLOW_IRREVERSIBLE_MIGRATIONS=1: applying $IRREVERSIBLE acknowledged migration(s)"
@@ -519,6 +1441,7 @@ do_deploy() {
             fail "could not enter maintenance mode; no migration was attempted"
             bring_back_previous "${PREV:-}" auto || true
             write_state "migration_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none} maintenance_failed=yes"
+            lineage_deploy_failed "maintenance_stop_failed"
             exit 1
         fi
         MAINTENANCE=1
@@ -540,16 +1463,28 @@ do_deploy() {
         if [ -z "$SCHEMA_BEFORE" ] || [ -z "$SCHEMA_AFTER" ] || [ "$SCHEMA_BEFORE" != "$SCHEMA_AFTER" ]; then
             fail "the applied migration set changed or is unreadable; refusing automatic recovery"
             write_state "migration_failed_schema_changed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none} schema_changed=yes maintenance=${MAINTENANCE}"
+            lineage_deploy_failed "migration_failed_schema_changed"
             exit 1
         fi
         if bring_back_previous "${PREV:-}" auto; then
             write_state "migration_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none} schema_changed=no"
+            lineage_deploy_failed "migration_failed"
         else
             write_state "migration_failed_rollback_refused" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none} schema_changed=no"
+            lineage_deploy_failed "migration_failed_rollback_refused"
         fi
         exit 1
     fi
-    record_schema "$TAG"
+    if ! record_schema "$TAG"; then
+        fail "could not record the applied migration set for $TAG"
+        lineage_deploy_failed "schema_record_failed"
+        exit 1
+    fi
+    if ! lineage_tool record-schema "$TAG" "$STATE_DIR"; then
+        fail "could not record the candidate schema hash in deploy lineage"
+        lineage_deploy_failed "lineage_schema_record_failed"
+        exit 1
+    fi
 
     # 4. Swap the containers.
     write_state "swapping" "${PREV:-}" "${PREVIOUS:-}" "$TAG"
@@ -557,8 +1492,10 @@ do_deploy() {
         fail "docker compose up -d failed; checking whether the previous image is safe to restore"
         if bring_back_previous "${PREV:-}" auto; then
             write_state "start_failed" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
+            lineage_deploy_failed "compose_up_failed"
         else
             write_state "start_failed_rollback_refused" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
+            lineage_deploy_failed "compose_up_failed_rollback_refused"
         fi
         exit 1
     fi
@@ -569,34 +1506,35 @@ do_deploy() {
         fail "health gate failed; checking whether the previous image is safe to restore"
         if bring_back_previous "${PREV:-}" auto; then
             write_state "rolled_back" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
+            lineage_deploy_failed "health_gate_failed"
         else
             write_state "health_failed_rollback_refused" "${PREV:-}" "${PREVIOUS:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
+            lineage_deploy_failed "health_gate_failed_rollback_refused"
         fi
         exit 1
     fi
 
-    printf '%s\n' "$TAG" > .last-good-tag
-    if [ -n "$PREV" ] && [ "$PREV" != "$TAG" ]; then
-        printf '%s\n' "$PREV" > .previous-good-tag
+    if ! lineage_tool deploy-success "$TAG" "$IMAGE_REPO" "$STATE_DIR" "$LEASE_DAYS"; then
+        fail "health gate passed but deploy lineage could not record the new runtime"
+        lineage_deploy_failed "lineage_deploy_success_failed"
+        write_state "lineage_failed" "$TAG" "${PREV:-}" "$TAG" "runtime_health_passed=yes lineage_failed=yes"
+        exit 1
     fi
     rm -f .candidate-tag
     printf '%s\n' "$STAMP" > .last-deploy-stamp
     write_state "succeeded" "$TAG" "${PREV:-}" "$TAG" "backup=${BACKUP_FILE:-none}"
-    say "deployed $TAG (previous: ${PREV:-none})"
+    say "deployed $TAG (previous: ${PREV:-none}); acceptance is still pending"
 }
 
 do_rollback() {
-    local CURRENT TARGET CURRENT_SCHEMA TARGET_SCHEMA
+    local CURRENT TARGET CURRENT_SCHEMA TARGET_SCHEMA PLAN ROLLBACK_SCHEMA
     acquire_lock
-    CURRENT=$(state_get current_tag)
-    [ -n "$CURRENT" ] || CURRENT=$(cat .last-good-tag 2>/dev/null || true)
-    TARGET="$TARGET_TAG"
-    if [ -z "$TARGET" ]; then
-        TARGET=$(state_get previous_tag)
-        [ -n "$TARGET" ] || TARGET=$(cat .previous-good-tag 2>/dev/null || true)
+    if ! PLAN=$(lineage_tool rollback-plan "${TARGET_TAG:--}" "$IMAGE_REPO" "$STATE_DIR" "$LEASE_DAYS"); then
+        fail "deploy lineage refused the rollback; nothing was changed"
+        exit 1
     fi
-    [ -n "$TARGET" ] || { fail "no rollback target: pass a tag or set .previous-good-tag"; exit 1; }
-    [ "$TARGET" != "$CURRENT" ] || { fail "already running $TARGET"; exit 1; }
+    IFS=$'\t' read -r CURRENT TARGET <<< "$PLAN"
+    [ -n "$TARGET" ] || { fail "no rollback target from deploy lineage"; exit 1; }
     docker image inspect "$IMAGE_REPO:$TARGET" > /dev/null || { fail "image $IMAGE_REPO:$TARGET is missing"; exit 1; }
     if [ "$CANDIDATE_IMAGE_BYTES" = "0" ]; then
         CANDIDATE_IMAGE_BYTES="$(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$TARGET" 2>/dev/null || echo 0)"
@@ -632,6 +1570,7 @@ do_rollback() {
         cp -a "$COMPOSE_FILE.rollback-$STAMP" "$COMPOSE_FILE"
         docker compose -f "$COMPOSE_FILE" up -d || true
         write_state "rollback_failed" "$CURRENT" "$TARGET" "$TARGET"
+        lineage_rollback_failed "$TARGET" "rollback_start_failed"
         exit 1
     fi
     if ! wait_for_health; then
@@ -640,17 +1579,57 @@ do_rollback() {
         cp -a "$COMPOSE_FILE.rollback-$STAMP" "$COMPOSE_FILE"
         docker compose -f "$COMPOSE_FILE" up -d || true
         write_state "rollback_failed" "$CURRENT" "$TARGET" "$TARGET"
+        lineage_rollback_failed "$TARGET" "rollback_health_failed"
         exit 1
     fi
 
-    printf '%s\n' "$TARGET" > .last-good-tag
-    printf '%s\n' "$CURRENT" > .previous-good-tag
+    ROLLBACK_SCHEMA=$(schema_hash || true)
+    if [ -z "$ROLLBACK_SCHEMA" ]; then
+        fail "cannot read the applied schema after rollback; refusing to record success"
+        lineage_rollback_failed "$TARGET" "rollback_schema_unreadable"
+        write_state "rollback_lineage_failed" "$TARGET" "$CURRENT" "$TARGET" "schema_unreadable=yes"
+        exit 1
+    fi
+    if ! lineage_tool rollback-success "$TARGET" "$IMAGE_REPO" "$STATE_DIR" "$LEASE_DAYS" "$ROLLBACK_SCHEMA"; then
+        fail "rollback health gate passed but deploy lineage could not record it"
+        lineage_rollback_failed "$TARGET" "lineage_rollback_success_failed"
+        write_state "rollback_lineage_failed" "$TARGET" "$CURRENT" "$TARGET" "runtime_health_passed=yes lineage_failed=yes"
+        exit 1
+    fi
     write_state "rolled_back" "$TARGET" "$CURRENT" "$TARGET" "backup=${BACKUP_FILE:-none}"
-    say "rolled back to $TARGET (was $CURRENT)"
+    say "rolled back to $TARGET (was $CURRENT); acceptance state unchanged"
+}
+
+do_accept() {
+    local SCHEMA
+    acquire_lock
+    [ -n "$TARGET_TAG" ] || { fail "accept requires a tag"; exit 1; }
+    SCHEMA=$(schema_hash || true)
+    if [ -z "$SCHEMA" ]; then
+        fail "cannot read the current schema hash; acceptance of $TARGET_TAG refused"
+        exit 1
+    fi
+    if ! lineage_tool accept "$TARGET_TAG" "$IMAGE_REPO" "$STATE_DIR" "$EXTRA_ARG" "$SCHEMA" "$LEASE_DAYS"; then
+        fail "acceptance of $TARGET_TAG was refused"
+        exit 1
+    fi
+    say "accepted $TARGET_TAG as last_known_good"
+}
+
+do_reject() {
+    acquire_lock
+    [ -n "$TARGET_TAG" ] || { fail "reject requires a tag"; exit 1; }
+    if ! lineage_tool reject "$TARGET_TAG" "$EXTRA_ARG" "$IMAGE_REPO" "$STATE_DIR" "$DEPLOY_ID" "$LEASE_DAYS"; then
+        fail "rejection of $TARGET_TAG was refused"
+        exit 1
+    fi
+    say "recorded $TARGET_TAG as rejected"
 }
 
 case "$MODE" in
     deploy)   do_deploy ;;
     rollback) do_rollback ;;
+    accept)   do_accept ;;
+    reject)   do_reject ;;
     *) fail "unknown mode $MODE"; exit 1 ;;
 esac

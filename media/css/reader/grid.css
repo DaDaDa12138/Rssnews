@@ -543,6 +543,9 @@ body.NB-grid-reader-locked {
 }
 
 .NB-grid-reader-panel {
+    /* 70ch resolves against the container's smaller text, which is only ~60ch
+       of the 17px article body. 92ch keeps the rendered article at 65-75ch. */
+    --nb-reading-measure: 92ch;
     position: absolute;
     top: 50%;
     left: 50%;
@@ -1528,5 +1531,80 @@ body.NB-focus-mode .NB-grid-reader-story .NB-feed-story-header-info {
         height: 100vh;
         max-height: 100vh;
         border-radius: 0;
+    }
+}
+
+/* R54: headerless and complex tables stay semantic tables in a focusable
+   local scroll region. The wrapper scrolls; the document never does. */
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-local-scroll {
+    display: table;
+    width: max-content;
+    min-width: max(100%, calc(var(--nb-table-cols, 2) * 8em));
+    max-width: none;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-local-scroll th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-local-scroll td {
+    max-width: 32ch;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.NB-grid-reader-story .NB-feed-story-content .NB-grid-table-scroll-wrap.NB-grid-table-tall {
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.NB-grid-reader-story .NB-feed-story-content .NB-grid-table-scroll-wrap.NB-grid-table-tall thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--nb-card-surface);
+    box-shadow: inset 0 -1px 0 var(--nb-card-border);
+}
+
+/* R54: a long article should always offer a way back to its start without
+   stealing the fixed source/date header. */
+.NB-grid-reader-back-top {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    z-index: 6;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--nb-card-border-strong);
+    border-radius: 50%;
+    background-color: var(--nb-card-surface);
+    color: var(--nb-card-title);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(16, 24, 40, 0.18);
+}
+
+.NB-grid-reader-back-top[hidden] {
+    display: none;
+}
+
+.NB-grid-reader-back-top:focus-visible {
+    outline: 2px solid var(--nb-card-accent);
+    outline-offset: 2px;
+}
+
+.NB-grid-reader-panel:focus {
+    outline: none;
+}
+
+@media (max-width: 620px) {
+    .NB-grid-reader-back-top {
+        right: 12px;
+        bottom: 12px;
+        width: 36px;
+        height: 36px;
     }
 }

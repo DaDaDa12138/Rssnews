@@ -19,6 +19,48 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+LINEAGE_SCHEMA = "newsblur.deploy_lineage.v1"
+
+
+def image_id(tag):
+    return "sha256:" + hashlib.sha256(("image:" + tag).encode()).hexdigest()
+
+
+def lineage_identity(tag, image=None, complete=True, **extra):
+    row = {
+        "tag": tag,
+        "image_id": image or image_id(tag),
+        "commit": "c" * 40,
+        "release": "0.53.0",
+        "identity_complete": complete,
+    }
+    row.update(extra)
+    return row
+
+
+def write_lineage(state_dir, current="cur", previous="prev", lkg="cur",
+                  candidate=None, rejected=None, retired=None,
+                  lease_until="2099-01-01T00:00:00Z",
+                  current_image=None, previous_image=None, lkg_image=None):
+    document = {
+        "schema": LINEAGE_SCHEMA,
+        "current_runtime": lineage_identity(current, current_image),
+        "immediate_previous": (
+            lineage_identity(previous, previous_image, lease_until=lease_until,
+                             quality="unverified") if previous else None
+        ),
+        "last_known_good": (
+            lineage_identity(lkg, lkg_image, accepted_at="2026-12-01T00:00:00Z")
+            if lkg else None
+        ),
+        "candidate": lineage_identity(candidate) if candidate else None,
+        "rejected": rejected or [],
+        "retired": retired or [],
+        "events": [],
+    }
+    (Path(state_dir) / ".deploy-lineage.json").write_text(json.dumps(document, indent=2) + "\n")
+
+
 def write_full(path, stamp, valid=True):
     path.mkdir(parents=True)
     created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - stamp * 86400))
@@ -66,6 +108,7 @@ class StorageMaintenanceTests(unittest.TestCase):
         (self.state / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=cur\nprevious_tag=prev\ncandidate_tag=cur\nstamp=20261223-010000\n"
         )
+        write_lineage(self.state)
         (self.state / ".last-full-backup").write_text(
             str(self.backups / "full-20261223-010000") + "\n"
         )
@@ -228,19 +271,26 @@ class DockerTruthTests(unittest.TestCase):
         (self.state / ".deploy-state").write_text(
             "phase=succeeded\ncurrent_tag=cur\nprevious_tag=prev\nstamp=20261223-010000\n"
         )
+        old_id = image_id("old")
+        write_lineage(
+            self.state,
+            rejected=[lineage_identity("old", old_id)],
+            retired=[lineage_identity("old2", old_id)],
+        )
         (self.state / ".last-full-backup").write_text(
             str(self.backups / "full-20261223-010000") + "\n"
         )
         self.image_state = self.root / "docker-state.json"
         self.image_state.write_text(json.dumps({
             "tags": {
-                "rssnews/web:cur": "sha256:cur",
-                "rssnews/web:prev": "sha256:prev",
-                "rssnews/web:shared": "sha256:cur",
-                "rssnews/web:old": "sha256:old",
-                "rssnews/web:old2": "sha256:old",
+                "rssnews/web:cur": image_id("cur"),
+                "rssnews/web:prev": image_id("prev"),
+                "rssnews/web:shared": image_id("cur"),
+                "rssnews/web:old": old_id,
+                "rssnews/web:old2": old_id,
             },
-            "images": ["sha256:cur", "sha256:prev", "sha256:old"],
+            "images": [image_id("cur"), image_id("prev"), old_id],
+            "containers": [],
         }))
         fake = self.bin / "docker"
         fake.write_text(
@@ -251,6 +301,8 @@ class DockerTruthTests(unittest.TestCase):
             "mode = os.environ.get('FAKE_DOCKER_MODE', 'normal')\n"
             "args = sys.argv[1:]\n"
             "def save(): Path(os.environ['FAKE_DOCKER_STATE']).write_text(json.dumps(state))\n"
+            "if mode == 'inventory_fail':\n"
+            "    print('Cannot connect to the Docker daemon', file=sys.stderr); raise SystemExit(1)\n"
             "if args[:2] == ['image', 'ls']:\n"
             "    for tag, image_id in sorted(state['tags'].items()):\n"
             "        print(f'{tag}|{image_id}')\n"
@@ -274,6 +326,13 @@ class DockerTruthTests(unittest.TestCase):
             "        print('Error response from daemon: No such image: ' + ref, file=sys.stderr); raise SystemExit(1)\n"
             "    print('[]'); raise SystemExit(0)\n"
             "if args[:1] == ['ps']:\n"
+            "    for container in state.get('containers', []):\n"
+            "        print(container['Id'])\n"
+            "    raise SystemExit(0)\n"
+            "if args[:2] == ['inspect', '--format'] and args[2] == '{{.Image}}':\n"
+            "    mapping = {c['Id']: c['Image'] for c in state.get('containers', [])}\n"
+            "    for container_id in args[3:]:\n"
+            "        print(mapping.get(container_id, 'sha256:' + '0' * 64))\n"
             "    raise SystemExit(0)\n"
             "print('unsupported fake docker args: ' + repr(args), file=sys.stderr); raise SystemExit(2)\n"
         )
@@ -284,14 +343,23 @@ class DockerTruthTests(unittest.TestCase):
             "FAKE_DOCKER_STATE": str(self.image_state),
         })
 
-    def run_apply(self, mode="normal"):
+    def run_maint(self, *args, mode="normal"):
         env = self.env.copy()
         env["FAKE_DOCKER_MODE"] = mode
         return subprocess.run(
             ["python3", str(MAINT), "--backup-dir", str(self.backups),
-             "--state-dir", str(self.state), "--json", "--apply"],
+             "--state-dir", str(self.state), "--json", *args],
             env=env, text=True, capture_output=True, timeout=60,
         )
+
+    def run_apply(self, mode="normal"):
+        return self.run_maint("--apply", mode=mode)
+
+    def run_report(self, mode="normal"):
+        return self.run_maint(mode=mode)
+
+    def lineage_path(self):
+        return self.state / ".deploy-lineage.json"
 
     def test_untag_then_image_remove_is_reported_truthfully(self):
         result = self.run_apply()
@@ -304,6 +372,10 @@ class DockerTruthTests(unittest.TestCase):
         self.assertTrue(rows["rssnews/web:old2"]["image_removed"])
         self.assertNotIn("rssnews/web:shared", data["images"]["delete"])
         self.assertIn("rssnews/web:shared", json.loads(self.image_state.read_text())["tags"])
+        self.assertEqual(
+            data["images"]["tag_groups"][image_id("cur")],
+            ["rssnews/web:cur", "rssnews/web:shared"],
+        )
 
     def test_failed_rm_is_not_reported_as_deleted(self):
         result = self.run_apply("fail")
@@ -320,6 +392,113 @@ class DockerTruthTests(unittest.TestCase):
         self.assertTrue(any("still present" in row.get("error", "")
                             for row in data["failed"] if row["kind"] == "image"))
         self.assertEqual([row for row in data["deleted"] if row["kind"] == "image"], [])
+
+    def test_lineage_missing_blocks_apply_but_report_still_renders(self):
+        self.lineage_path().unlink()
+        report = self.run_report()
+        self.assertEqual(report.returncode, 0, report.stderr)
+        data = json.loads(report.stdout)
+        self.assertTrue(data["apply_blocked"])
+        self.assertTrue(any("deploy lineage is missing" in error
+                            for error in data["state"]["errors"]))
+        self.assertEqual(data["images"]["delete"], [])
+        applied = self.run_apply()
+        self.assertEqual(applied.returncode, 2)
+        data = json.loads(applied.stdout)
+        self.assertTrue(data["apply_blocked"])
+        self.assertEqual(data["delete"]["images"], [])
+        self.assertIn("rssnews/web:old", json.loads(self.image_state.read_text())["tags"])
+
+    def test_lineage_current_mismatch_blocks_apply(self):
+        (self.state / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=other\nprevious_tag=prev\nstamp=20261223-010000\n"
+        )
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 2)
+        data = json.loads(result.stdout)
+        self.assertTrue(any("does not match lineage current_runtime" in error
+                            for error in data["state"]["errors"]))
+        self.assertEqual(data["delete"]["images"], [])
+
+    def test_lineage_tag_alias_blocks_apply(self):
+        state = json.loads(self.image_state.read_text())
+        moved = image_id("prev-moved")
+        state["tags"]["rssnews/web:prev"] = moved
+        state["images"].append(moved)
+        self.image_state.write_text(json.dumps(state))
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 2)
+        data = json.loads(result.stdout)
+        self.assertTrue(any("now resolves" in error for error in data["state"]["errors"]))
+        self.assertEqual(data["delete"]["images"], [])
+
+    def test_lineage_missing_image_blocks_apply(self):
+        state = json.loads(self.image_state.read_text())
+        state["tags"].pop("rssnews/web:prev")
+        self.image_state.write_text(json.dumps(state))
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 2)
+        data = json.loads(result.stdout)
+        self.assertTrue(any("is missing" in error for error in data["state"]["errors"]))
+        self.assertEqual(data["delete"]["images"], [])
+
+    def test_running_container_image_is_protected(self):
+        old_id = image_id("old")
+        state = json.loads(self.image_state.read_text())
+        state["containers"] = [{"Id": "c-running", "Image": old_id}]
+        self.image_state.write_text(json.dumps(state))
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn(old_id, data["images"]["container_refs"])
+        self.assertEqual(data["images"]["delete"], [])
+        tags = json.loads(self.image_state.read_text())["tags"]
+        self.assertIn("rssnews/web:old", tags)
+        self.assertIn("rssnews/web:old2", tags)
+
+    def test_last_known_good_is_never_retired(self):
+        (self.state / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=cur\nstamp=20261223-010000\n"
+        )
+        write_lineage(self.state, previous=None, lkg="prev",
+                      retired=[lineage_identity("prev")])
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("rssnews/web:prev", data["images"]["protected"])
+        self.assertEqual(data["images"]["delete"], [])
+        self.assertIn("rssnews/web:prev", json.loads(self.image_state.read_text())["tags"])
+
+    def test_unmanaged_rssnews_tag_is_reported_and_kept(self):
+        state = json.loads(self.image_state.read_text())
+        extra = image_id("unmanaged")
+        state["tags"]["rssnews/web:unmanaged"] = extra
+        state["images"].append(extra)
+        self.image_state.write_text(json.dumps(state))
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("rssnews/web:unmanaged", data["images"]["unmanaged"])
+        self.assertNotIn("rssnews/web:unmanaged", data["images"]["delete"])
+        self.assertIn("rssnews/web:unmanaged", json.loads(self.image_state.read_text())["tags"])
+
+    def test_expired_immediate_previous_is_retired_when_unreferenced(self):
+        (self.state / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=cur\nstamp=20261223-010000\n"
+        )
+        write_lineage(self.state, lease_until="2000-01-01T00:00:00Z")
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("rssnews/web:prev", data["images"]["delete"])
+        self.assertNotIn("rssnews/web:prev", json.loads(self.image_state.read_text())["tags"])
+
+    def test_docker_daemon_error_refuses_apply(self):
+        result = self.run_apply("inventory_fail")
+        self.assertEqual(result.returncode, 2)
+        data = json.loads(result.stdout)
+        self.assertTrue(any("Docker daemon" in error for error in data["state"]["errors"]))
+        self.assertEqual(data["delete"]["images"], [])
 
 
 class CapacityGateTests(unittest.TestCase):

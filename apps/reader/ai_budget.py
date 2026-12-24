@@ -13,6 +13,7 @@ budget with an unavailable Redis counter fails closed.
 
 import contextvars
 import datetime
+import json
 import logging
 import re
 import time
@@ -69,6 +70,72 @@ def reset_category(token):
 
 def current_category():
     return _CATEGORY.get()
+
+
+# R54 run-scoped ledger: compact reservation events for one digest job. The
+# contextvar is handed to map workers explicitly (ThreadPoolExecutor does not
+# copy it). Events contain token amounts and reservation ids only — never a
+# prompt, article body, endpoint or credential.
+_LEDGER_JOB = contextvars.ContextVar("ai_budget_ledger_job", default=None)
+
+
+def set_ledger_job(job_id):
+    return _LEDGER_JOB.set(str(job_id) if job_id not in (None, "") else None)
+
+
+def reset_ledger_job(token):
+    try:
+        _LEDGER_JOB.reset(token)
+    except ValueError:
+        _LEDGER_JOB.set(None)
+
+
+def _ledger_event(event, tokens=0, reservation_id="", **fields):
+    job_id = _LEDGER_JOB.get()
+    if not job_id:
+        return
+    payload = {
+        "event": event,
+        "tokens": int(tokens or 0),
+        "reservation_id": str(reservation_id or ""),
+        "at": round(time.time(), 3),
+    }
+    payload.update(fields)
+    try:
+        client = _client()
+        key = "ai:budget:ledger:%s" % job_id
+        client.rpush(key, json.dumps(payload, separators=(",", ":"), sort_keys=True))
+        client.ltrim(key, -400, -1)
+        client.expire(key, 86400)
+    except Exception:  # noqa: BLE001 - the ledger must never fail a paid call
+        logger.debug("could not record an AI budget ledger event", exc_info=True)
+
+
+def ledger_events(job_id, since=None):
+    """Read back the compact budget events for one run, oldest first."""
+    if job_id in (None, ""):
+        return []
+    try:
+        raw = _client().lrange("ai:budget:ledger:%s" % job_id, 0, -1)
+    except Exception:  # noqa: BLE001 - a receipt is best effort
+        logger.debug("could not read the AI budget ledger", exc_info=True)
+        return []
+    events = []
+    for item in raw or []:
+        try:
+            event = json.loads(item)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(event, dict):
+            continue
+        if since is not None:
+            try:
+                if float(event.get("at") or 0) < float(since):
+                    continue
+            except (TypeError, ValueError):
+                continue
+        events.append(event)
+    return events
 
 
 
@@ -437,9 +504,15 @@ def reserve(tokens, category=None):
         )
     except Exception as error:  # noqa: BLE001 - a budget that cannot count must not spend
         logger.warning("AI budget counter unavailable; refusing the call", exc_info=True)
+        _ledger_event("unavailable", tokens=int(tokens), category=category)
         raise BudgetUnavailable("the AI budget counter is unavailable") from error
     if int(allowed) != 1:
+        _ledger_event("deny", tokens=int(tokens), category=category)
         return None
+    _ledger_event(
+        "reserve", tokens=int(tokens), reservation_id=reservation_id,
+        category=category, automatic=automatic,
+    )
     return Reservation(
         int(tokens),
         reservation_id,
@@ -477,6 +550,10 @@ def settle(reserved, actual):
             client.decrby(month_key, difference)
         except Exception:  # noqa: BLE001
             logger.warning("could not settle the AI budget reservation", exc_info=True)
+        _ledger_event(
+            "release" if actual == 0 else "settle", tokens=amount, actual=actual,
+            category=current_category(),
+        )
         return
     day_key = getattr(reserved, "day_key", "") or _keys()[0]
     month_key = getattr(reserved, "month_key", "") or _keys()[1]
@@ -486,7 +563,7 @@ def settle(reserved, actual):
     settled_key = "ai:budget:settled:%s" % reservation_id
     reservation_key = "ai:budget:reservation:%s" % reservation_id
     try:
-        _client().eval(
+        first_settle = _client().eval(
             _SETTLE_LUA,
             6,
             day_key,
@@ -502,6 +579,13 @@ def settle(reserved, actual):
         )
     except Exception:  # noqa: BLE001
         logger.warning("could not settle the AI budget reservation", exc_info=True)
+        return
+    if int(first_settle) == 1:
+        _ledger_event(
+            "release" if actual == 0 else "settle", tokens=amount, actual=actual,
+            reservation_id=reservation_id, category=current_category(),
+            automatic=automatic,
+        )
 
 
 def mark_unknown(reserved):
@@ -516,17 +600,18 @@ def mark_unknown(reserved):
     amount = int(reserved)
     reservation_id = getattr(reserved, "id", "")
     key = "ai:budget:unknown"
+    first_unknown = 1
     try:
         client = _client()
         if reservation_id:
-            client.eval(
+            first_unknown = int(client.eval(
                 _UNKNOWN_LUA,
                 2,
                 key,
                 "ai:budget:unknown:%s" % reservation_id,
                 amount,
                 604800,
-            )
+            ) or 0)
             if getattr(reserved, "automatic", False):
                 client.eval(
                     _UNKNOWN_LUA,
@@ -544,6 +629,12 @@ def mark_unknown(reserved):
                 client.expire("ai:budget:unknown:auto", 4000000)
     except Exception:  # noqa: BLE001
         logger.warning("could not record an unknown AI charge", exc_info=True)
+        return
+    if first_unknown:
+        _ledger_event(
+            "unknown", tokens=amount, reservation_id=reservation_id,
+            category=current_category(), automatic=bool(getattr(reserved, "automatic", False)),
+        )
 
 
 def _slot_limit():

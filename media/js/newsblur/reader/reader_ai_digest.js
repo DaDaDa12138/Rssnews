@@ -27,6 +27,8 @@ NEWSBLUR.ReaderAIDigest = function (options) {
     this.preview_expires_at = null;
     this.preview_manifest_key = null;
     this.preview_ready = false;
+    this.regenerate_action = false;
+    this.last_generate_at = 0;
     this.preview_epoch = 0;
     this.previewing = false;
     this.cancel_requested = false;
@@ -387,7 +389,11 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             state[key] = collapsed;
             $doc.data('item-collapsed', state);
         });
-        this.$el.on('click', '.NB-digest-regenerate', function () { self.clear_repair(); self.preview(); });
+        this.$el.on('click', '.NB-digest-regenerate', function () {
+            self.clear_repair();
+            self.regenerate_action = true;
+            self.preview();
+        });
         this.$el.on('click', '.NB-digest-latest', function () {
             self.$main.stop(true).animate({ scrollTop: self.$main[0].scrollHeight }, 120);
             self.$latest.addClass('NB-hidden');
@@ -845,6 +851,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
     primary_action: function () {
         if (this.loading) {
+            // A rapid second click on the primary button is the same action, not a cancel.
+            if (this.last_generate_at && Date.now() - this.last_generate_at < 800) return;
             this.cancel_generate();
             return;
         }
@@ -867,6 +875,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.preview_expires_at = null;
         this.preview_manifest_key = null;
         this.preview_ready = false;
+        this.regenerate_action = false;
         this.preview_payload = null;
         this.preview_items_epoch += 1;
         if (this.preview_items_request) {
@@ -1144,6 +1153,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             this.preview();
             return;
         }
+        var explicit_regenerate = !!refresh || this.regenerate_action;
+        this.regenerate_action = false;
 
         if (this.mode === 'history') this.set_mode('new');
         this.run_feed_count = ids.length;
@@ -1161,6 +1172,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             started_at: Date.now()
         };
         this.loading = true;
+        this.last_generate_at = Date.now();
         this.reconnect_attempts = 0;
         this.cancelling = false;
         this.cancel_requested = false;
@@ -1173,7 +1185,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.finished = false;
         this.last_seq = 0;
         this.stream_buffer = '';
-        this.client_job_id = this.new_client_job_id();
+        // The same frozen selection and parameters reuse one logical job, so a
+        // double click, a reconnect or a reload cannot start a second paid run.
+        // An explicit regenerate asks for a fresh independent action id instead.
+        this.client_job_id = explicit_regenerate ? this.new_client_job_id() : this.stable_action_id(ids);
         this.save_active_job();
         if (this.$intro) this.$intro.addClass('NB-hidden');
         this.$preview.addClass('NB-hidden');
@@ -1198,7 +1213,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 scope: preview_scope,
                 selected_story_hashes: preview_selected_hashes
             },
-            refresh: !!refresh,
+            refresh: explicit_regenerate,
             preview_token: this.preview_token,
             client_job_id: this.client_job_id
         });
@@ -1210,6 +1225,47 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     new_client_job_id: function () {
         if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
         return 'digest-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+    },
+
+    hash_text: function (text, seed) {
+        var hash = seed >>> 0;
+        for (var i = 0; i < text.length; i++) {
+            hash ^= text.charCodeAt(i);
+            hash = Math.imul(hash, 16777619) >>> 0;
+        }
+        return ('00000000' + hash.toString(16)).slice(-8);
+    },
+
+    stable_action_id: function (ids) {
+        // Deterministic from the frozen preview: same owner + manifest/fingerprint
+        // + language + model/parameter version -> same logical job id.
+        var preview = this.preview_payload || {};
+        var estimate = preview.estimate || {};
+        var preview_options = preview.options || {};
+        var scope = preview_options.scope || this.preview_scope || 'all';
+        var selected = preview_options.selected_story_hashes ||
+            (scope === 'selected' ? _.keys(this.preview_scope_selected || {}) : []);
+        var identity = JSON.stringify({
+            v: 1,
+            user: (NEWSBLUR.Globals && NEWSBLUR.Globals.user_id) || 'anonymous',
+            manifest: this.preview_manifest_key || preview.manifest_key || '',
+            planned_ids_hash: estimate.planned_ids_hash || '',
+            prompt_version: estimate.prompt_version || '',
+            language: this.language || '',
+            output_language: preview.output_language || '',
+            depth: this.depth || 'standard',
+            scope: scope,
+            selected: (selected || []).slice().sort(),
+            source_languages: (this.source_languages || []).slice().sort(),
+            output_limit: preview.output_limit || 0,
+            calls: estimate.calls || 0,
+            input_chars: estimate.input_chars || 0,
+            estimated_tokens: estimate.estimated_tokens || 0,
+            feeds: (ids || []).slice().sort(),
+            window_hours: this.hours
+        });
+        return 'digest-' + this.hash_text(identity, 2166136261) +
+            this.hash_text(identity, 2246822519);
     },
 
     ACTIVE_JOB_KEY: 'nb-digest-active-job',
@@ -1321,6 +1377,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var ids = repairing ? [] : (this.preview_ids_override || this.selected_ids());
         this.preview_ids_override = null;
         if ((!repairing && !ids.length) || this.loading || this.previewing) return;
+        var regenerate = this.regenerate_action;
+        this.regenerate_action = false;
         if (this.mode === 'history') this.set_mode('new');
         if (!repairing) this.clear_theme();
         this.invalidate_preview();
@@ -1395,6 +1453,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 self.preview_ready = payload.state === 'normal_multi' || payload.state === 'one_valid_story' ||
                     !!(payload.preview_token && payload.content && payload.content.matched > 0);
                 self.preview_payload = payload;
+                self.regenerate_action = regenerate && !repairing;
                 self.$preview_status.removeClass('NB-error').text(gettext('Preview only — no AI request was made.'));
                 self.render_preview(payload);
                 self.update_primary();
@@ -1448,6 +1507,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             [gettext('Sources'), payload.feed_count || 0],
             [gettext('Est. input tokens'), estimate.input_tokens || 0],
             [gettext('Est. total tokens'), estimate.estimated_tokens || payload.estimated_tokens || 0],
+            [gettext('Est. calls'), estimate.calls || 0],
             [gettext('Saved full text'), content.input_saved_fulltext || 0],
             [gettext('RSS body'), content.input_rss || 0],
             [gettext('Truncated inputs'), content.input_truncated || 0],
@@ -2470,6 +2530,19 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             return;
         }
         if (type === 'failed' || type === 'error') {
+            if (event.preview_changed || event.preview_required) {
+                // The frozen scope no longer matches the preview. Do not keep
+                // the old token or silently widen the selection: ask for a new
+                // preview instead.
+                this.finished = true;
+                this.finish_generate();
+                this.clear_active_job();
+                this.invalidate_preview();
+                this.$result.empty();
+                this.show_preview_error(event.message || gettext('Preview again before generating.'));
+                this.update_primary();
+                return;
+            }
             var failed_digest = event.digest;
             if (!failed_digest) failed_digest = this.local_failure_document(event.message);
             if (this.digest_id && !failed_digest.id) failed_digest.id = this.digest_id;
@@ -3041,6 +3114,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (cov.themes != null) {
                 cov_parts.push(interpolate(gettext('%(themes)s themes'), { themes: cov.themes }, true));
             }
+            var citation_audit = payload.options && payload.options.citation_audit;
+            if (citation_audit && citation_audit.occurrence_count != null &&
+                citation_audit.unique_story_count != null) {
+                cov_parts.push(interpolate(
+                    gettext('Citations %(occurrences)s · %(unique)s unique stories'), {
+                        occurrences: citation_audit.occurrence_count,
+                        unique: citation_audit.unique_story_count
+                    }, true));
+            }
             if (payload.digest_mode === 'fast') cov_parts.push(gettext('Fast mode'));
             if (payload.model) cov_parts.push(payload.model);
             if (payload.repairs && payload.repairs.length) {
@@ -3483,10 +3565,17 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             // bounded), so numbering must resolve against the whole read set.
             _.each(section.citations || {}, function (story, hash) {
                 if (!hash || !story || stories[hash]) return;
-                stories[hash] = { hash: hash, title: story.title || '', permalink: story.permalink || '' };
+                stories[hash] = {
+                    hash: hash, title: story.title || '', permalink: story.permalink || '',
+                    feed_id: story.feed_id != null ? story.feed_id : section.feed_id
+                };
             });
             _.each(section.stories || [], function (story) {
-                if (story.hash && !stories[story.hash]) stories[story.hash] = story;
+                if (story.hash && !stories[story.hash]) {
+                    stories[story.hash] = $.extend({}, story, {
+                        feed_id: story.feed_id != null ? story.feed_id : section.feed_id
+                    });
+                }
             });
         });
         var numbers = {};
@@ -3571,12 +3660,26 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return '';
     },
 
+    story_href: function (story, hash) {
+        if (!story) return '';
+        return this.safe_url(story.permalink);
+    },
+
+    reader_story_href: function (story, hash) {
+        if (!story) return '';
+        hash = this.normalize_citation_hash(hash || story.hash || '');
+        if (story.feed_id != null && hash) {
+            return '/site/' + story.feed_id + '/?story=' + encodeURIComponent(hash);
+        }
+        return '';
+    },
+
     citation_html: function (hash, citations) {
         hash = this.normalize_citation_hash(hash);
         var story = citations && citations.stories ? citations.stories[hash] : null;
         var number = citations && citations.numbers ? citations.numbers[hash] : 0;
         var label = number ? '[' + number + ']' : gettext('source unavailable');
-        var href = story ? this.safe_url(story.permalink) : '';
+        var href = story ? this.story_href(story, hash) : '';
         if (number && href) {
             return '<a class="NB-digest-citation" href="' + this.escape_html(href) +
                 '" target="_blank" rel="noopener noreferrer" title="' +
@@ -3642,7 +3745,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 var story = self.find_section_story(hash, payload);
                 var number = citations.numbers[hash];
                 var cite_label = number ? '[' + number + ']' : gettext('source unavailable');
-                var href = story ? self.safe_url(story.permalink) : '';
+                var href = story ? self.story_href(story, hash) : '';
                 if (href && number) {
                     $cites.append($.make('a', {
                         className: 'NB-digest-citation',
@@ -3656,6 +3759,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         className: 'NB-digest-citation NB-digest-citation-missing',
                         title: gettext('This story is no longer available.')
                     }, cite_label));
+                }
+                var reader_href = story ? self.reader_story_href(story, hash) : '';
+                if (number && reader_href && reader_href !== href) {
+                    $cites.append($.make('a', {
+                        className: 'NB-digest-citation NB-digest-citation-reader',
+                        href: reader_href,
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                        title: gettext('Open in reader')
+                    }, gettext('Open in reader')));
                 }
             });
             $li.append($cites);
@@ -3684,9 +3797,12 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (found) return;
             found = (section.citations && section.citations[hash]) || null;
             if (found && !found.hash) found = { hash: hash, title: found.title || '', permalink: found.permalink || '' };
+            if (found && found.feed_id == null) found = $.extend({}, found, { feed_id: section.feed_id });
             if (found) return;
             _.each(section.stories || [], function (story) {
-                if (!found && story.hash === hash) found = story;
+                if (!found && story.hash === hash) {
+                    found = story.feed_id == null ? $.extend({}, story, { feed_id: section.feed_id }) : story;
+                }
             });
         });
         return found;

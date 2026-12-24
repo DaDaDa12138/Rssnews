@@ -39,6 +39,31 @@ FAKE_SLEEP = """#!/usr/bin/env bash
 exit 0
 """
 
+# A deploy stamp has one-second resolution. Tests that deploy more than once
+# in a row need distinct backup names without sleeping, so only the stamp
+# format advances; every other date query goes to the real binary.
+FAKE_DATE = r'''#!/usr/bin/env python3
+import datetime, os, subprocess, sys
+
+args = sys.argv[1:]
+if args == ["-u", "+%Y%m%d-%H%M%S"]:
+    counter = os.path.join(os.environ["FAKE_STATE_DIR"], "stamp-counter")
+    try:
+        value = int(open(counter, encoding="utf-8").read().strip())
+    except Exception:
+        value = 0
+    value += 1
+    with open(counter, "w", encoding="utf-8") as handle:
+        handle.write(str(value))
+    base = int(subprocess.check_output(["/usr/bin/date", "-u", "+%s"], text=True).strip())
+    stamp = datetime.datetime.fromtimestamp(
+        base + value, datetime.timezone.utc
+    ).strftime("%Y%m%d-%H%M%S")
+    sys.stdout.write(stamp + "\n")
+    sys.exit(0)
+os.execv("/usr/bin/date", ["date"] + args)
+'''
+
 FAKE_CURL = """#!/usr/bin/env python3
 import os, sys
 args = sys.argv[1:]
@@ -61,7 +86,7 @@ sys.stdout.write(code)
 """
 
 FAKE_DOCKER = r'''#!/usr/bin/env python3
-import json, os, sys
+import hashlib, json, os, sys
 
 args = sys.argv[1:]
 state_dir = os.environ["FAKE_STATE_DIR"]
@@ -74,6 +99,59 @@ def log():
 def flag(name, default="0"):
     return os.environ.get(name, default)
 
+def load_json_file(name, default):
+    try:
+        with open(os.path.join(state_dir, name), encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else default
+    except Exception:
+        return default
+
+def tag_of(ref):
+    return ref.rsplit(":", 1)[-1] if ":" in ref else ref
+
+def image_id_for(tag):
+    overrides = load_json_file("tag_ids.json", {})
+    raw = os.environ.get("FAKE_TAG_IDS")
+    if raw:
+        try:
+            overrides.update(json.loads(raw))
+        except Exception:
+            pass
+    if tag in overrides:
+        return overrides[tag]
+    return "sha256:" + hashlib.sha256(("image:" + tag).encode()).hexdigest()
+
+def tag_missing(tag):
+    if "missing" in tag:
+        return True
+    names = [x.strip() for x in os.environ.get("FAKE_MISSING_IMAGES", "").split(",") if x.strip()]
+    return tag in names
+
+def env_image_tag():
+    env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
+    image = "rssnews/web:old-1"
+    try:
+        with open(env_path, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("RSSNEWS_IMAGE="):
+                    image = line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return tag_of(image)
+
+def running_container():
+    data = load_json_file("container.json", {})
+    if data.get("tag"):
+        tag = str(data["tag"])
+        return tag, data.get("image_id") or image_id_for(tag)
+    tag = env_image_tag()
+    return tag, image_id_for(tag)
+
+def container_env(tag):
+    commit = hashlib.sha1(("commit:" + tag).encode()).hexdigest()
+    return ["RUNTIME_COMMIT=" + commit, "APP_VERSION=0.53.0"]
+
 def compose_run_command():
     # compose -f FILE run --rm -T --no-deps --entrypoint python newsblur_web manage.py ...
     if "manage.py" in args:
@@ -84,14 +162,19 @@ log()
 
 if args[:1] == ["image"]:
     if args[1] == "inspect":
-        tag = args[-1]
-        if "missing" in tag:
+        ref = args[-1]
+        tag = tag_of(ref)
+        if tag_missing(tag):
             sys.exit(1)
         template = args[args.index("-f") + 1] if "-f" in args else ""
         if "{{.Size}}" in template:
             print("1048576")
+        elif "{{.Id}}" in template:
+            print(image_id_for(tag))
+        elif "Config.Env" in template:
+            print("\n".join(container_env(tag)))
         else:
-            print("sha256:id-old-1" if "{{.Id}}" in template else "{}")
+            print("[]")
         sys.exit(0)
     if args[1] == "ls":
         print("rssnews/web:old-1 1GB now")
@@ -99,23 +182,15 @@ if args[:1] == ["image"]:
 
 if args[:1] == ["inspect"]:
     template = args[args.index("-f") + 1] if "-f" in args else ""
+    tag, image_id = running_container()
     if "Health.Status" in template:
         print(flag("FAKE_HEALTH", "healthy"))
     elif "State.Running" in template:
         print("true")
     elif template == "{{.Image}}":
-        print("sha256:id-old-1")
+        print(image_id)
     elif "Config.Image" in template:
-        env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
-        image = "rssnews/web:old-1"
-        try:
-            with open(env_path, encoding="utf-8") as handle:
-                for line in handle:
-                    if line.startswith("RSSNEWS_IMAGE="):
-                        image = line.split("=", 1)[1].strip()
-        except OSError:
-            pass
-        print(image)
+        print("rssnews/web:" + tag)
     else:
         print("{}")
     sys.exit(0)
@@ -147,13 +222,13 @@ if args[:1] == ["compose"]:
         open(os.path.join(state_dir, "migrate-attempted"), "w").close()
         sys.exit(int(flag("FAKE_MIGRATE_EXIT")))
     if "up" in args:
-        env_path = os.path.join(os.environ.get("REMOTE_DIR", "."), ".env")
-        try:
-            with open(env_path, encoding="utf-8") as handle:
-                image = next((line.split("=", 1)[1].strip() for line in handle if line.startswith("RSSNEWS_IMAGE=")), "")
-        except OSError:
-            image = ""
-        if image.endswith(":old-1"):
+        tag = env_image_tag()
+        data = load_json_file("container.json", {})
+        data["tag"] = tag
+        data["image_id"] = image_id_for(tag)
+        with open(os.path.join(state_dir, "container.json"), "w", encoding="utf-8") as handle:
+            json.dump(data, handle)
+        if tag == "old-1":
             open(os.path.join(state_dir, "recovered"), "w").close()
         marker = os.path.join(state_dir, "up-failed-once")
         if flag("FAKE_UP_EXIT") == "1" and not os.path.exists(marker):
@@ -161,7 +236,8 @@ if args[:1] == ["compose"]:
             sys.exit(1)
         sys.exit(0)
     if "ps" in args:
-        print("newsblur_web rssnews/web:old-1 Up")
+        tag, _ = running_container()
+        print("newsblur_web rssnews/web:%s Up" % tag)
         sys.exit(0)
 
 sys.exit(0)
@@ -181,6 +257,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self._write_executable("ssh", FAKE_SSH)
         self._write_executable("scp", FAKE_SCP)
         self._write_executable("sleep", FAKE_SLEEP)
+        self._write_executable("date", FAKE_DATE)
         self._write_executable("curl", FAKE_CURL)
         self._write_executable("docker", FAKE_DOCKER)
 
@@ -248,6 +325,16 @@ class ReleaseScriptTest(unittest.TestCase):
         (self.remote / ".env").write_text(
             "RSSNEWS_IMAGE=rssnews/web:%s\nNEWSBLUR_URL=http://localhost:8080\n" % tag
         )
+        (self.state_dir / "container.json").write_text(json.dumps({
+            "tag": tag,
+            "image_id": "sha256:" + hashlib.sha256(("image:" + tag).encode()).hexdigest(),
+        }))
+
+    def lineage(self):
+        path = self.remote / ".deploy-lineage.json"
+        if not path.exists():
+            return {}
+        return json.loads(path.read_text())
 
     def record_schema(self, tag, payload='{"applied":["a.1"]}'):
         history = self.remote / ".deploy-history"
@@ -316,6 +403,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.set_current_env("new-1")
         result = self.run_release(
             "rollback",
+            "old-1",
             FAKE_SCHEMA='{"applied":["a.1","a.1"]}',
             ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
             ROLLBACK_REASON="test",
@@ -331,6 +419,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.set_current_env("new-1")
         result = self.run_release(
             "rollback",
+            "old-1",
             FAKE_SCHEMA='{"migrations":["a.1","profile.0005_rotate_secret_tokens"]}',
             ALLOW_UNKNOWN_SCHEMA_ROLLBACK="1",
             ROLLBACK_REASON="test",
@@ -355,10 +444,41 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(state["phase"], "succeeded")
         self.assertEqual(state["current_tag"], "new-1")
         self.assertEqual(state["previous_tag"], "old-1")
-        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "new-1")
-        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "old-1")
+        # Health-gated deploy is not acceptance: legacy compatibility files
+        # stay legacy until an explicit accept promotes the runtime.
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "old-1")
+        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "older-0")
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertIsNone(lineage["last_known_good"])
+        self.assertEqual(lineage["immediate_previous"]["tag"], "old-1")
+        self.assertEqual(lineage["immediate_previous"]["quality"], "unverified")
+        self.assertIsNone(lineage["candidate"])
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
         self.assertTrue(list(self.backups.glob("*.dump")))
+
+    def test_accept_promotes_only_after_verification(self):
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "verified by operator: smoke + worker")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        lineage = self.lineage()
+        self.assertEqual(lineage["last_known_good"]["tag"], "new-1")
+        self.assertEqual(lineage["last_known_good"]["acceptance_evidence"],
+                         "verified by operator: smoke + worker")
+        self.assertEqual(lineage["last_known_good"]["image_id"],
+                         lineage["current_runtime"]["image_id"])
+        self.assertTrue(lineage["last_known_good"]["schema_hash"])
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "new-1")
+        self.assertFalse((self.remote / ".previous-good-tag").exists())
+
+    def test_accept_requires_evidence(self):
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("usage: release.sh accept", result.stderr)
+        self.assertIsNone(self.lineage()["last_known_good"])
 
     def _write_lock(self, pid, host, started):
         lock = self.remote / ".deploy.lock"
@@ -477,12 +597,17 @@ class ReleaseScriptTest(unittest.TestCase):
         )
         self.set_current_env("new-1")
         self.record_schema("old-1", schema)
-        result = self.run_release("rollback", FAKE_SCHEMA=schema)
+        result = self.run_release("rollback", "old-1", FAKE_SCHEMA=schema)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
+        # Rollback changes the runtime, not the acceptance identity.
         self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "old-1")
-        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "new-1")
+        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "older-0")
         self.assertEqual(self.state()["phase"], "rolled_back")
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "old-1")
+        self.assertEqual(lineage["immediate_previous"]["tag"], "new-1")
+        self.assertIsNone(lineage["last_known_good"])
 
     def test_rollback_refuses_when_schema_is_ahead(self):
         schema = '{"applied":["a.1"]}'
@@ -492,7 +617,7 @@ class ReleaseScriptTest(unittest.TestCase):
         )
         self.set_current_env("new-1")
         self.record_schema("old-1", schema)
-        result = self.run_release("rollback", FAKE_SCHEMA='{"migrations":["a.1","b.2"]}')
+        result = self.run_release("rollback", "old-1", FAKE_SCHEMA='{"migrations":["a.1","b.2"]}')
         self.assertEqual(result.returncode, 1)
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
 
@@ -506,6 +631,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.record_schema("old-1", schema)
         result = self.run_release(
             "rollback",
+            "old-1",
             FAKE_SCHEMA='{"migrations":["a.1","b.2"]}',
             ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
             ROLLBACK_REASON="test reviewed showmigrations",
@@ -532,7 +658,7 @@ class ReleaseScriptTest(unittest.TestCase):
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
         )
         self.set_current_env("new-1")
-        result = self.run_release("rollback", FAKE_SCHEMA="")
+        result = self.run_release("rollback", "old-1", FAKE_SCHEMA="")
         self.assertEqual(result.returncode, 1)
         self.assertIn("cannot read the applied migration set", result.stderr)
         self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
@@ -546,6 +672,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.set_current_env("new-1")
         result = self.run_release(
             "rollback",
+            "old-1",
             FAKE_SCHEMA='{"migrations":["a.1","profile.0005_rotate_secret_tokens"]}',
             ALLOW_FORWARD_SCHEMA_ROLLBACK="1",
             ROLLBACK_REASON="test",
@@ -559,9 +686,246 @@ class ReleaseScriptTest(unittest.TestCase):
             "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=old-1\n"
         )
         self.set_current_env("new-1")
-        result = self.run_release("rollback", ALLOW_UNKNOWN_SCHEMA_ROLLBACK="1")
+        result = self.run_release("rollback", "old-1", ALLOW_UNKNOWN_SCHEMA_ROLLBACK="1")
         self.assertEqual(result.returncode, 1)
         self.assertIn("no recorded schema", result.stderr)
+
+    def test_two_switches_rollback_uses_last_known_good(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "smoke and worker verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "newer-2")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "newer-2")
+        self.assertEqual(lineage["last_known_good"]["tag"], "new-1")
+        self.assertEqual(lineage["immediate_previous"]["tag"], "new-1")
+        self.assertIn("old-1", [row["tag"] for row in lineage["retired"]])
+        result = self.run_release("rollback")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertEqual(lineage["last_known_good"]["tag"], "new-1")
+        self.assertEqual(lineage["immediate_previous"]["tag"], "newer-2")
+        self.assertEqual(self.state()["phase"], "rolled_back")
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "new-1")
+        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "old-1")
+
+    def test_same_digest_with_multiple_tags_is_recorded(self):
+        old_image = "sha256:" + hashlib.sha256(b"image:old-1").hexdigest()
+        result = self.run_release(
+            "deploy", "new-1", FAKE_TAG_IDS=json.dumps({"new-1": old_image})
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertEqual(lineage["current_runtime"]["image_id"], old_image)
+        self.assertEqual(lineage["immediate_previous"]["tag"], "old-1")
+        self.assertEqual(lineage["immediate_previous"]["image_id"], old_image)
+        self.assertEqual(lineage["image_tags"][old_image], ["new-1", "old-1"])
+
+    def test_missing_compat_pointer_does_not_hide_last_known_good(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "smoke and worker verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "newer-2")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        (self.remote / ".last-good-tag").unlink()
+        (self.remote / ".previous-good-tag").unlink()
+        result = self.run_release("rollback")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertEqual(lineage["last_known_good"]["tag"], "new-1")
+
+    def test_aliased_compat_pointer_does_not_override_last_known_good(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "smoke and worker verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "newer-2")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        (self.remote / ".last-good-tag").write_text("b5f8ba1\n")
+        (self.remote / ".previous-good-tag").write_text("old-1\n")
+        result = self.run_release("rollback")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertEqual(lineage["last_known_good"]["tag"], "new-1")
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "b5f8ba1")
+
+    def test_failed_candidate_is_rejected_without_moving_last_known_good(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1", FAKE_READY_CODE="503")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "rolled_back")
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "old-1")
+        self.assertEqual(lineage["last_known_good"]["tag"], "old-1")
+        self.assertIsNone(lineage["candidate"])
+        rejected = {row["tag"]: row for row in lineage["rejected"]}
+        self.assertEqual(rejected["new-1"]["reason"], "health_gate_failed")
+
+    def test_legacy_last_good_tag_is_not_acceptance_evidence(self):
+        self.record_schema("new-1")
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=b5f8ba1\n"
+        )
+        self.set_current_env("new-1")
+        (self.remote / ".last-good-tag").write_text("b5f8ba1\n")
+        (self.remote / ".previous-good-tag").write_text("old-1\n")
+        result = self.run_release("rollback")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no last_known_good has been accepted", result.stderr)
+        lineage = self.lineage()
+        self.assertIsNone(lineage["last_known_good"])
+        self.assertFalse(lineage["legacy"]["last_good_accepted"])
+        self.assertEqual(lineage["legacy"]["last_good_tag"], "b5f8ba1")
+        self.assertEqual(lineage["immediate_previous"]["tag"], "b5f8ba1")
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "b5f8ba1")
+
+    def test_last_known_good_alias_is_refused(self):
+        self.record_schema("old-1")
+        self.set_current_env("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        alternate = "sha256:" + "a" * 64
+        result = self.run_release(
+            "deploy", "newer-2", FAKE_TAG_IDS=json.dumps({"old-1": alternate})
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("last_known_good tag old-1 now resolves", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        self.assertEqual(self.lineage()["last_known_good"]["tag"], "old-1")
+
+    def test_last_known_good_image_missing_is_refused(self):
+        self.record_schema("old-1")
+        self.set_current_env("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release(
+            "deploy", "newer-2", FAKE_MISSING_IMAGES="old-1"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("last_known_good tag old-1 now resolves to None", result.stderr)
+        self.assertEqual(self.state()["phase"], "succeeded")
+        self.assertEqual(self.state()["current_tag"], "new-1")
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+
+    def test_tag_reuse_after_retirement_is_refused(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("accept", "new-1", "smoke and worker verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "newer-2")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        alternate = "sha256:" + "b" * 64
+        result = self.run_release(
+            "rollback", "old-1", FAKE_TAG_IDS=json.dumps({"old-1": alternate})
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tag reuse", result.stderr)
+        self.assertEqual(self.state()["phase"], "succeeded")
+        self.assertEqual(self.state()["current_tag"], "newer-2")
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:newer-2", self.env_text())
+
+    def test_manual_rollback_health_failure_is_recorded(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release(
+            "rollback", "old-1", FAKE_RECOVERY_READY_CODE="503"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "rollback_failed")
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:new-1", self.env_text())
+        lineage = self.lineage()
+        self.assertEqual(lineage["current_runtime"]["tag"], "new-1")
+        self.assertEqual(lineage["last_known_good"]["tag"], "old-1")
+        failures = [e for e in lineage["events"] if e["event"] == "rollback_failed"]
+        self.assertEqual(failures[-1]["target"], "old-1")
+        self.assertEqual(failures[-1]["reason"], "rollback_health_failed")
+
+    def test_interrupted_lineage_write_is_refused_and_recoverable(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        path = self.remote / ".deploy-lineage.json"
+        good = path.read_text()
+        path.write_text(good[: len(good) // 2])
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("deploy lineage is unreadable", result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
+        self.assertFalse((self.remote / ".deploy-state").exists())
+        path.write_text(good)
+        (self.remote / ".deploy-lineage.json.tmp.999").write_text("{broken")
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.lineage()["current_runtime"]["tag"], "new-1")
+
+    def test_accept_refuses_schema_mismatch(self):
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release(
+            "accept", "new-1", "smoke verified", FAKE_SCHEMA='{"applied":["a.1","b.2"]}'
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("does not match recorded schema", result.stderr)
+        self.assertIsNone(self.lineage()["last_known_good"])
+
+    def test_missing_candidate_image_is_refused(self):
+        self.record_schema("old-1")
+        self.set_current_env("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release(
+            "deploy", "new-1", FAKE_MISSING_IMAGES="new-1"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("image rssnews/web:new-1 is missing", result.stderr)
+        self.assertEqual(self.lineage()["last_known_good"]["tag"], "old-1")
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:old-1", self.env_text())
+
+    def test_reject_requires_reason_and_protects_last_known_good(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("reject", "old-1", "bad runtime")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("refusing to reject last_known_good", result.stderr)
+        result = self.run_release("reject", "new-1", "failed smoke on staging")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        rejected = {row["tag"]: row for row in self.lineage()["rejected"]}
+        self.assertEqual(rejected["new-1"]["reason"], "failed smoke on staging")
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tag new-1 is rejected", result.stderr)
 
 
 if __name__ == "__main__":

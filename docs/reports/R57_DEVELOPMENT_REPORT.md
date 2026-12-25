@@ -9,7 +9,7 @@
 - CI（最终产品提交）：`51737079914` 7/7 success（run 413）；release-image `51737842510`（run 162）
 - 验收时间：2026-12-25T06:51:58Z（final audit post-cleanup）
 - 门禁：18 项 = 14 PASS_REAL / 2 PARTIAL / 2 NOT_DUE（明细见 §5）
-- 文档提交与 Release 发布时间见 `R57_SUMMARY.json`（tag 之后的提交均为 docs-only）
+- 文档提交：`fb9d93d4c60442ccd069044ecb519da8044c7a28`（docs-only，tag 之后）；GitHub Release：2026-12-25T07:10:59Z
 
 ## 0. 结论
 
@@ -45,6 +45,8 @@
 | 06:50:50Z | `release.sh accept 36b9591…-ci-413` → `last_known_good` = ci-413；previous pointer 因 ci-407 已 retired 未写（R57-B02） |
 | 06:51Z | 探针 `r57probe`（pk 84）清理完成；post-cleanup 审计 06:51:58Z |
 | 06:52:50Z | 存储维护最终报告（apply 后）：full 9（keep 6）、镜像 ci-413/ci-412、planned [] |
+| 07:09:2xZ | 文档提交 \`fb9d93d\`（R57 九件套 + r57-evidence + README/CHANGELOG/DEVELOPMENT_CONTEXT）→ push main；annotated tag \`v0.57.0\` 指 \`36b9591\` |
+| 07:10:59Z | GitHub Release \`v0.57.0\` 发布（非 draft） |
 
 ## 2. 产品改进
 

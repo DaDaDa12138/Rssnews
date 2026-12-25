@@ -133,3 +133,286 @@ body.NB-dark.NB-static {
         margin: 4px 12px;
     }
 }
+
+/* ==========================================================================
+   Design System 3.0 — static account pages (login, signup, password reset)
+   Loaded last in the `static` bundle, so plain selectors win against the
+   legacy cream gradient in core/14-static-pages.css.
+   ========================================================================== */
+
+body.NB-static {
+    background-color: var(--nb-bg);
+    background-image:
+        radial-gradient(90% 60% at 50% 0%, var(--nb-accent-soft-2) 0%, transparent 62%),
+        linear-gradient(180deg, var(--nb-surface) 0%, var(--nb-bg) 52%);
+    color: var(--nb-text);
+    padding-top: 0;
+    min-height: 100vh;
+}
+
+.NB-static .NB-splash-info.NB-splash-top {
+    background-color: var(--nb-toolbar-bg);
+    border-bottom: 1px solid var(--nb-border);
+    backdrop-filter: blur(14px);
+}
+
+.NB-static .NB-splash-info.NB-splash-bottom {
+    background-color: var(--nb-surface);
+    border-top: 1px solid var(--nb-border);
+    color: var(--nb-meta);
+}
+
+.NB-static .NB-splash-top-title,
+.NB-static .NB-splash-top-link a {
+    color: var(--nb-text-2);
+    font-family: var(--nb-font);
+}
+
+.NB-static a {
+    color: var(--nb-accent);
+    font-weight: 600;
+}
+
+.NB-static a:hover {
+    color: var(--nb-accent-hover);
+}
+
+.NB-static-card-wrapper {
+    min-height: calc(100vh - 56px);
+    padding: 56px 20px 40px;
+}
+
+.NB-static-card {
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+    padding: 36px 34px 30px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-xl);
+    background: var(--nb-surface);
+    backdrop-filter: none;
+    box-shadow: var(--nb-shadow-card);
+    text-align: center;
+}
+
+@supports not (backdrop-filter: blur(20px)) {
+    .NB-static-card {
+        background: var(--nb-surface);
+    }
+}
+
+.NB-static-card-logo img {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--nb-radius-lg);
+    filter: none;
+    opacity: 1;
+    box-shadow: var(--nb-shadow-xs);
+}
+
+.NB-static-card-title {
+    margin: 16px 0 6px;
+    color: var(--nb-text);
+    font-family: var(--nb-font);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+}
+
+.NB-static-card-tagline {
+    margin: 0 0 26px;
+    color: var(--nb-text-2);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-4);
+    font-style: normal;
+    line-height: 1.55;
+}
+
+.NB-static-card-copy {
+    margin: 0 0 22px;
+    color: var(--nb-text-2);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-4);
+    line-height: 1.6;
+}
+
+.NB-static-card-label {
+    margin: 0 0 6px;
+    color: var(--nb-text-2);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-2);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-align: start;
+    text-transform: none;
+}
+
+.NB-static-card-field {
+    margin: 0 0 12px;
+    text-align: start;
+}
+
+.NB-static-card-field input[type=text],
+.NB-static-card-field input[type=password],
+.NB-static-card-field input[type=email] {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-surface-alt);
+    color: var(--nb-text);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-5);
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color var(--nb-dur-fast) var(--nb-ease),
+        box-shadow var(--nb-dur-fast) var(--nb-ease),
+        background-color var(--nb-dur-fast) var(--nb-ease);
+}
+
+.NB-static-card-field input::placeholder {
+    color: var(--nb-meta);
+}
+
+.NB-static-card-field input:focus {
+    border-color: var(--nb-accent);
+    background: var(--nb-surface);
+    box-shadow: var(--nb-ring);
+}
+
+.NB-static-card-error {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--nb-danger) 28%, transparent);
+    border-radius: var(--nb-radius-8);
+    background: var(--nb-danger-soft);
+    color: var(--nb-danger);
+    font-size: var(--nb-fs-3);
+    font-weight: 600;
+    text-align: start;
+    line-height: 1.45;
+}
+
+.NB-static-card-submit {
+    width: 100%;
+    min-height: 44px;
+    margin: 6px 0 0;
+    padding: 10px 16px;
+    border: 1px solid var(--nb-accent);
+    border-radius: var(--nb-radius-md);
+    background: var(--nb-accent);
+    color: var(--nb-on-accent);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-5);
+    font-weight: 650;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: var(--nb-shadow-xs);
+    transition: background-color var(--nb-dur-fast) var(--nb-ease),
+        border-color var(--nb-dur-fast) var(--nb-ease);
+}
+
+.NB-static-card-submit:hover {
+    border-color: var(--nb-accent-hover);
+    background: var(--nb-accent-hover);
+}
+
+.NB-static-card-submit:active {
+    border-color: var(--nb-accent-press);
+    background: var(--nb-accent-press);
+}
+
+.NB-static-card-altlink {
+    display: block;
+    margin: 18px 0 0;
+    color: var(--nb-accent);
+    font-family: var(--nb-font);
+    font-size: var(--nb-fs-3);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.NB-static-card-altlink:hover {
+    color: var(--nb-accent-hover);
+    text-decoration: underline;
+}
+
+/* Dark mode static pages: repaint the whole surface instead of the old
+   beige/black mismatch. */
+body.NB-dark.NB-static {
+    background-color: var(--nb-bg);
+    background-image:
+        radial-gradient(90% 60% at 50% 0%, var(--nb-accent-soft-2) 0%, transparent 62%),
+        linear-gradient(180deg, var(--nb-bg) 0%, var(--nb-bg) 100%);
+    color: var(--nb-text);
+}
+
+.NB-dark .NB-static-card {
+    background: var(--nb-surface);
+    border-color: var(--nb-border);
+    box-shadow: var(--nb-shadow-card);
+}
+
+.NB-dark .NB-static-card-title {
+    color: var(--nb-text);
+}
+
+.NB-dark .NB-static-card-copy,
+.NB-dark .NB-static-card-label {
+    color: var(--nb-text-2);
+}
+
+.NB-dark .NB-static-card-tagline {
+    color: var(--nb-meta);
+}
+
+.NB-dark .NB-static-card-field input[type=text],
+.NB-dark .NB-static-card-field input[type=password],
+.NB-dark .NB-static-card-field input[type=email] {
+    border-color: var(--nb-border);
+    background: var(--nb-surface-2);
+    color: var(--nb-text);
+}
+
+.NB-dark .NB-static-card-field input::placeholder {
+    color: var(--nb-meta);
+}
+
+.NB-dark .NB-static-card-altlink,
+.NB-dark .NB-static a {
+    color: var(--nb-accent);
+}
+
+.NB-dark .NB-static .NB-splash-info.NB-splash-bottom {
+    background-color: var(--nb-surface);
+    border-color: var(--nb-border);
+    color: var(--nb-meta);
+    text-shadow: none;
+}
+
+.NB-dark .NB-static .NB-splash-info.NB-splash-top {
+    background-color: var(--nb-toolbar-bg);
+    border-color: var(--nb-border);
+}
+
+.NB-dark .NB-splash-info.NB-splash-bottom-language,
+.NB-dark .NB-language-selector {
+    color: var(--nb-meta);
+}
+
+@media screen and (max-width: 580px) {
+    .NB-static-card-wrapper {
+        padding: 32px 16px 28px;
+        min-height: calc(100vh - 52px);
+    }
+
+    .NB-static-card {
+        padding: 28px 22px 24px;
+    }
+
+    .NB-static-card-title {
+        font-size: 22px;
+    }
+}

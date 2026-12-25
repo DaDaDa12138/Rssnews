@@ -23,6 +23,22 @@
     --nb-accent-soft-2: #F0F6FE;
     --nb-on-accent: #FFFFFF;
 
+    /* ---- Design System 3.0 semantic additions ---- */
+    --nb-accent-ink: #0F4C9A;
+    --nb-accent-ring: rgba(23, 101, 193, .18);
+    --nb-link: #1765C1;
+    --nb-success: #16794A;
+    --nb-success-hover: #12633D;
+    --nb-success-soft: #E6F6EE;
+    --nb-star: #C77700;
+    --nb-star-soft: #FFF3D6;
+    --nb-info-soft: #EAF2FF;
+    --nb-warning-soft: #FFF4E0;
+    --nb-danger-soft: #FDECEA;
+    --nb-muted: #5B6B80;
+    --nb-text-muted: #5B6B80;
+    --nb-text-soft: #4F6076;
+
     /* ---- Account / static pages ---- */
     --nb-danger: #B42318;
     --nb-danger-hover: #8F1D14;
@@ -37,6 +53,13 @@
     --nb-surface: #FFFFFF;
     --nb-surface-2: #F0F3F7;
     --nb-surface-3: #E7ECF3;
+    --nb-surface-alt: #F7F9FC;
+    --nb-surface-glass: rgba(255, 255, 255, .86);
+    --nb-reading-paper: #FFFFFF;
+    --nb-overlay: rgba(15, 23, 42, .42);
+    --nb-pill-bg: #EEF2F8;
+    --nb-pill-hover: #E3EAF4;
+    --nb-toolbar-bg: rgba(255, 255, 255, .92);
     --nb-hover: #EDF3FB;
     --nb-active: #E7F0FC;
 
@@ -61,8 +84,10 @@
     --nb-rail-border: rgba(255, 255, 255, .10);
 
     /* ---- Radii ---- */
+    --nb-radius-1: 4px;
     --nb-radius-xs: 4px;
     --nb-radius-sm: 6px;
+    --nb-radius-8: 8px;
     --nb-radius-md: 10px;
     --nb-radius-lg: 12px;
     --nb-radius-xl: 16px;
@@ -79,9 +104,14 @@
     --nb-space-8: 48px;
 
     /* ---- Elevation ---- */
+    --nb-shadow-xs: 0 1px 2px rgba(16, 24, 40, .05);
     --nb-shadow-sm: 0 1px 2px rgba(16, 24, 40, .06);
     --nb-shadow-md: 0 4px 12px rgba(16, 24, 40, .08);
     --nb-shadow-lg: 0 12px 28px rgba(16, 24, 40, .14);
+    --nb-shadow-card: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 28px -18px rgba(16, 24, 40, .18);
+    --nb-shadow-card-hover: 0 2px 4px rgba(16, 24, 40, .05), 0 18px 36px -18px rgba(16, 24, 40, .26);
+    --nb-shadow-pop: 0 18px 44px -14px rgba(16, 24, 40, .24), 0 2px 6px rgba(16, 24, 40, .06);
+    --nb-ring: 0 0 0 3px var(--nb-accent-ring);
 
     /* ---- Layout metrics ---- */
     --nb-rail-w: 184px;
@@ -99,6 +129,7 @@
         "Helvetica Neue", Arial, sans-serif;
     --nb-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
         "Liberation Mono", "Noto Sans Mono CJK SC", monospace;
+    --nb-fs-0: 11px;
     --nb-fs-1: 11px;
     --nb-fs-2: 12px;
     --nb-fs-3: 13px;
@@ -138,12 +169,33 @@ body.NB-dark {
     --nb-danger: #FF9B8F;
     --nb-danger-hover: #FFB4A8;
     --nb-danger-press: #FFC7BE;
+    --nb-danger-soft: #3B1E1C;
     --nb-warning: #F0C36A;
+    --nb-warning-soft: #3B2F16;
+    --nb-success: #5EE2A0;
+    --nb-success-hover: #7FF0B8;
+    --nb-success-soft: #153A2A;
+    --nb-star: #F5C26B;
+    --nb-star-soft: #3B2F16;
+    --nb-accent-ink: #B8D4FF;
+    --nb-accent-ring: rgba(121, 174, 255, .24);
+    --nb-link: #79AEFF;
+    --nb-info-soft: #182D47;
+    --nb-muted: #95A4B8;
+    --nb-text-muted: #95A4B8;
+    --nb-text-soft: #B6C2D1;
 
     --nb-bg: #141A24;
     --nb-surface: #1D2633;
     --nb-surface-2: #243041;
     --nb-surface-3: #2B394B;
+    --nb-surface-alt: #1A222E;
+    --nb-surface-glass: rgba(29, 38, 51, .88);
+    --nb-reading-paper: #1D2633;
+    --nb-overlay: rgba(2, 6, 12, .62);
+    --nb-pill-bg: #243041;
+    --nb-pill-hover: #2B394B;
+    --nb-toolbar-bg: rgba(29, 38, 51, .92);
     --nb-hover: #2A3647;
     --nb-active: #233F63;
 
@@ -165,8 +217,12 @@ body.NB-dark {
     --nb-rail-border: rgba(255, 255, 255, .08);
 
     --nb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    --nb-shadow-xs: 0 1px 2px rgba(0, 0, 0, .35);
     --nb-shadow-md: 0 4px 14px rgba(0, 0, 0, .5);
     --nb-shadow-lg: 0 14px 34px rgba(0, 0, 0, .6);
+    --nb-shadow-card: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 28px -18px rgba(0, 0, 0, .72);
+    --nb-shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .4), 0 20px 40px -18px rgba(0, 0, 0, .82);
+    --nb-shadow-pop: 0 20px 48px -14px rgba(0, 0, 0, .72), 0 2px 6px rgba(0, 0, 0, .35);
 
     /* The legacy card aliases resolve at :root, so dark must republish them
        on the body or the grid reader panel stays light. */
@@ -178,6 +234,8 @@ body.NB-dark {
     --nb-card-title: var(--nb-text);
     --nb-card-title-read: var(--nb-text-2);
     --nb-card-meta: var(--nb-meta);
+    --nb-card-text: var(--nb-text);
+    --nb-card-media-tint: var(--nb-surface-2);
     --nb-card-shadow: var(--nb-shadow-sm);
     --nb-card-shadow-hover: var(--nb-shadow-md);
 }
@@ -193,6 +251,8 @@ body.NB-dark {
     --nb-card-title: var(--nb-text);
     --nb-card-title-read: var(--nb-text-2);
     --nb-card-meta: var(--nb-meta);
+    --nb-card-text: var(--nb-text);
+    --nb-card-media-tint: var(--nb-surface-2);
     --nb-card-radius: var(--nb-radius-lg);
     --nb-card-shadow: var(--nb-shadow-sm);
     --nb-card-shadow-hover: var(--nb-shadow-md);

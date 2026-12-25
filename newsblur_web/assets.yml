@@ -108,6 +108,7 @@ stylesheets:
     - css/reader/r55_digest_receipt.css
     - css/reader/r57_digest_priority.css
     - css/reader/r57_workbench.css
+    - css/reader/ui.css
   # Account pages (login, signup, welcome, password reset, account deletion) never
   # render the reader shell. They only need the base reset, the splash footer, the
   # static card rules, and the modal button styles, so they skip the ~600 KB reader bundle.

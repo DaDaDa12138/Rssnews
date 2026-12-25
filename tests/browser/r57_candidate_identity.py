@@ -10,6 +10,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import tarfile
 import urllib.request
 
 RESULTS = []
@@ -29,6 +30,28 @@ def sha256_file(path):
         for chunk in iter(lambda: handle.read(1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def archive_config_digest(path):
+    """The Config blob digest recorded in a docker save archive's manifest.json.
+
+    docker save writes the config object under the OCI layout (blobs/sha256/<d>)
+    or as <d>.json. That digest is the image's config digest; with the classic
+    image store it also equals 'docker image inspect .Id', while the containerd
+    image store reports the manifest digest as the image Id instead.
+    """
+    with tarfile.open(path, 'r:gz') as archive:
+        manifest_members = [m for m in archive.getmembers() if m.name.lstrip('./') == 'manifest.json']
+        if not manifest_members:
+            raise RuntimeError('manifest.json missing from candidate archive')
+        payload = json.loads(archive.extractfile(manifest_members[0]).read())
+    config = payload[0]['Config']
+    name = config.split('/')[-1]
+    if name.startswith('sha256:'):
+        name = name[len('sha256:'):]
+    if name.endswith('.json'):
+        name = name[:-5]
+    return 'sha256:' + name
 
 
 def check(name, actual, expected, detail=None):
@@ -82,8 +105,10 @@ def main():
 
     container_static = run(['docker', 'run', '--rm', args.image, 'sha256sum', '/srv/newsblur/static/staticfiles.json']).split()[0]
     check('container /srv/newsblur/static/staticfiles.json sha256', container_static, manifest.get('staticfiles_manifest_sha256'))
-    check('build manifest image_id == docker image inspect Id', manifest.get('image_id'), run(['docker', 'image', 'inspect', '-f', '{{.Id}}', args.image]))
-    check('build manifest docker_inspect_id == docker image inspect Id', manifest.get('docker_inspect_id'), run(['docker', 'image', 'inspect', '-f', '{{.Id}}', args.image]))
+    inspect_id = run(['docker', 'image', 'inspect', '-f', '{{.Id}}', args.image])
+    check('build manifest docker_inspect_id == docker image inspect Id', manifest.get('docker_inspect_id'), inspect_id)
+    archive_config = archive_config_digest(args.archive)
+    check('build manifest image_id == candidate archive config digest', manifest.get('image_id'), archive_config)
 
     with urllib.request.urlopen(args.served_static_url, timeout=30) as response:
         served_bytes = response.read()
@@ -98,6 +123,11 @@ def main():
         'expected_version': args.expected_version,
         'manifest': args.manifest,
         'served_static_url': args.served_static_url,
+        'image_store': {
+            'inspect_id': inspect_id,
+            'archive_config_digest': archive_config,
+            'inspect_id_equals_config_digest': inspect_id == archive_config,
+        },
         'passed': len(RESULTS) - len(failed),
         'failed': len(failed),
         'checks': RESULTS,

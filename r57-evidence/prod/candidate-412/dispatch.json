@@ -1,0 +1,61 @@
+{
+  "workflow": "release-image.yml",
+  "requested_tag": "78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+  "source_commit": "78619907c26abb377300d179610a6933f9ac15b4",
+  "ci_run_id": 51731362044,
+  "ci_run_number": 412,
+  "ci_conclusion": "success",
+  "release_run_id": 51732009043,
+  "release_run_number": 161,
+  "release_head_sha": "78619907c26abb377300d179610a6933f9ac15b4",
+  "release_conclusion": "success",
+  "jobs": {
+    "image": "success",
+    "candidate-behavior": "success",
+    "package": "success"
+  },
+  "artifact": {
+    "name": "rssnews-web-78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+    "github_digest": "sha256:4fe700aefdc9c8c954acfab5e9898f414f896c4d637057823301952f30b2f3ec",
+    "size_in_bytes": 155838125
+  },
+  "build_manifest": {
+    "commit": "78619907c26abb377300d179610a6933f9ac15b4",
+    "tree": "19819f02e3cdac89e7ea1de1efe49980dd6467a3",
+    "image": "rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+    "app_version": "0.57.0",
+    "image_id": "sha256:47c8ab797781ebe6321d7197c53dbfcf34a7efdc74ef226c89bd784f84cc6edf",
+    "docker_inspect_id": "sha256:f67fa67c9cc4568af3d748e51e6ad70ea895b3a1a8ad7ecad14283fb5562505d",
+    "manifest_digest": "N/A (local docker archive; no registry manifest)",
+    "archive_sha256": "2694b4b5b7e043decc6f44cc1053837aa14d26ff9af60e21bf3c195b249751b0",
+    "staticfiles_manifest_sha256": "86b9be89b4064b2dbfeb707818170ac0c73093d41fc536eaa6f0efb34a762cec",
+    "size_bytes": 156676803,
+    "architecture": "amd64",
+    "os": "linux",
+    "workflow_run": "51732009043",
+    "workflow_job": "image",
+    "runner": "GitHub Actions 1000003166",
+    "built_at_utc": "2026-12-25T05:32:15Z"
+  },
+  "archive_sha256_verified_locally": "2694b4b5b7e043decc6f44cc1053837aa14d26ff9af60e21bf3c195b249751b0",
+  "identity": {
+    "passed": 18,
+    "failed": 0,
+    "image_store": {
+      "inspect_id": "sha256:f67fa67c9cc4568af3d748e51e6ad70ea895b3a1a8ad7ecad14283fb5562505d",
+      "archive_config_digest": "sha256:47c8ab797781ebe6321d7197c53dbfcf34a7efdc74ef226c89bd784f84cc6edf",
+      "inspect_id_equals_config_digest": false
+    }
+  },
+  "candidate_behavior": {
+    "tests_total": 15,
+    "tests_passed": 15,
+    "checks_ok": 262,
+    "checks_failed": 0,
+    "skipped": 0,
+    "not_run": 0
+  },
+  "previous_failed_candidate": "candidate-gate-failure-160.json (release-image run 160, tag 44fe701...-ci-411, never packaged or promoted)",
+  "fix_commit": "78619907c26abb377300d179610a6933f9ac15b4",
+  "note": "tag uses the CI run number 412 of the same commit; release-image verifies labels/ENV against GITHUB_SHA and the app version 0.57.0"
+}

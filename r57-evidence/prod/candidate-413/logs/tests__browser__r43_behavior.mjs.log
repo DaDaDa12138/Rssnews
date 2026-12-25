@@ -1,0 +1,6 @@
+ok - saved full text uses a localized Chinese date
+ok - refresh failure in RSS mode exposes a visible retry action
+ok - retry succeeds and replaces the RSS DOM with full text
+ok - successful retry clears failure state and shows saved text
+ok - no uncaught page errors
+5 checks passed

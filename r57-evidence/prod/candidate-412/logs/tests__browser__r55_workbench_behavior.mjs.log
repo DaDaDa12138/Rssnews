@@ -1,0 +1,39 @@
+ok - grid workbench toolbar is bound to the opened story
+ok - grid keeps save / train / open-original reachable
+ok - no AI request before an explicit click
+ok - grid Translate calls the job endpoint with the bound story
+ok - grid Bilingual shows the original blocks next to the translation
+ok - grid Bilingual is pressed and translated text is present
+ok - grid Original restores the source and offers the cached translation
+ok - grid Show translation re-renders without a new request
+ok - grid AI summary runs on an explicit click and shows the summary
+ok - grid AI summary collapses without a second request
+ok - grid Next moves to the next story and re-binds the toolbar
+ok - grid Next is disabled at the last story
+ok - grid Prev walks back to the first story and disables Prev
+ok - toolbar context with a mismatched story hash is refused
+ok - clicking a stale toolbar does not translate anything
+ok - grid focus mode keeps the workbench visible and offers an exit
+ok - grid focus exit is clickable above the overlay and keeps the reader open
+ok - grid focus exit returns to the normal toolbar
+ok - a late AI summary response for story A does not touch story B
+ok - a late translation response for story B does not touch story C
+ok - grid A -> split: the grid overlay closes and A stays selected
+ok - programmatic scroll + hover does not override the explicit target
+ok - a real wheel gesture lets the feed list follow the scroll position
+ok - split story toolbar carries a workbench bound to its own story
+ok - split Translate renders the translation for the selected story
+ok - the legacy .NB-story-translate button still restores the original
+ok - the legacy .NB-story-translate button re-shows the cached translation
+ok - the legacy .NB-story-mobile-translate button toggles the translation
+ok - split Bilingual mode is reflected in aria-pressed
+ok - split AI summary only fires after the explicit click
+ok - split Next selects the next story in feed order (keyboard Enter)
+ok - split Next is disabled at the last story
+ok - split Prev selects the previous story
+ok - split focus mode keeps the workbench and the exit visible
+ok - split focus exit returns to normal reading
+ok - narrow 360px: workbench scrolls inside itself, page has no horizontal overflow
+ok - narrow 360px: the reading column keeps its width
+ok - no page errors were raised
+R55 workbench behaviour: 38 checks passed

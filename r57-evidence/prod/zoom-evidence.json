@@ -1,0 +1,6428 @@
+{
+  "flow": "R57-real-browser-zoom",
+  "started_at_utc": "2026-12-25T06:38:56.217Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r57probe",
+  "levels": [
+    1.5,
+    2
+  ],
+  "steps": [
+    {
+      "name": "real browser zoom 150%: layout viewport is 1440/1.5 CSS px with visualViewport.scale 1 (grid-150)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 960,
+        "innerHeight": 600,
+        "dpr": 1.5,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 150% is a browser zoom, not CSS zoom/transform (grid-150)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "real browser zoom 150%: layout viewport is 1440/1.5 CSS px with visualViewport.scale 1 (grid-open-150)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 960,
+        "innerHeight": 600,
+        "dpr": 1.5,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 150% is a browser zoom, not CSS zoom/transform (grid-open-150)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 150%: workbench translate toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-translate-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 122,
+          "y": 159.59,
+          "left": 122,
+          "top": 159.59,
+          "right": 171.33,
+          "bottom": 186.52,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 146.67,
+            "y": 173.06,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 134.33,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 159,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 134.33,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 159,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: workbench translate toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 122,
+          "y": 159.59,
+          "left": 122,
+          "top": 159.59,
+          "right": 171.33,
+          "bottom": 186.52,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: workbench AI summary toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-summary-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 397.33,
+          "y": 159.59,
+          "left": 397.33,
+          "top": 159.59,
+          "right": 461.34,
+          "bottom": 186.52,
+          "width": 64.01,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 429.34,
+            "y": 173.06,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 413.34,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 445.34,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 413.34,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 445.34,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: workbench AI summary toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 397.33,
+          "y": 159.59,
+          "left": 397.33,
+          "top": 159.59,
+          "right": 461.34,
+          "bottom": 186.52,
+          "width": 64.01,
+          "height": 26.93
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: workbench previous article is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-prev",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 467.34,
+          "y": 159.69,
+          "left": 467.34,
+          "top": 159.69,
+          "right": 499.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 483.34,
+            "y": 173.05,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 475.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 491.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 475.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 491.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: workbench previous article stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 467.34,
+          "y": 159.69,
+          "left": 467.34,
+          "top": 159.69,
+          "right": 499.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: workbench next article is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-next",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 505.34,
+          "y": 159.69,
+          "left": 505.34,
+          "top": 159.69,
+          "right": 537.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 521.34,
+            "y": 173.05,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 513.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 529.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 513.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 529.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: workbench next article stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 505.34,
+          "y": 159.69,
+          "left": 505.34,
+          "top": 159.69,
+          "right": 537.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: grid focus button is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-grid-reader-focus",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 715.33,
+          "y": 124.67,
+          "left": 715.33,
+          "top": 124.67,
+          "right": 788.67,
+          "bottom": 151.59,
+          "width": 73.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 752,
+            "y": 138.13,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 733.67,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 770.33,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 733.67,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 770.33,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: grid focus button stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 715.33,
+          "y": 124.67,
+          "left": 715.33,
+          "top": 124.67,
+          "right": 788.67,
+          "bottom": 151.59,
+          "width": 73.33,
+          "height": 26.93
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: workbench more toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-more-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 788.67,
+          "y": 124.67,
+          "left": 788.67,
+          "top": 124.67,
+          "right": 838,
+          "bottom": 151.59,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 813.33,
+            "y": 138.13,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 801,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 825.67,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 801,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 825.67,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 150%: workbench more toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 788.67,
+          "y": 124.67,
+          "left": 788.67,
+          "top": 124.67,
+          "right": 838,
+          "bottom": 151.59,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "vp": {
+          "width": 960,
+          "height": 600
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: visible toolbar buttons never overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "real browser zoom 150%: layout viewport is 1440/1.5 CSS px with visualViewport.scale 1 (digest-plan-150)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 960,
+        "innerHeight": 600,
+        "dpr": 1.5,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 150% is a browser zoom, not CSS zoom/transform (digest-plan-150)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 150%: digest_plan_strip_150 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 237.46,
+          "y": 748.64,
+          "left": 237.46,
+          "top": 748.64,
+          "right": 906.54,
+          "bottom": 783.97,
+          "width": 669.08,
+          "height": 35.33
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: digest_generate_button_150 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 801.98,
+          "y": 23,
+          "left": 801.98,
+          "top": 23,
+          "right": 936,
+          "bottom": 57,
+          "width": 134.02,
+          "height": 34
+        }
+      }
+    },
+    {
+      "name": "real browser zoom 150%: layout viewport is 1440/1.5 CSS px with visualViewport.scale 1 (digest-receipt-150)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 960,
+        "innerHeight": 600,
+        "dpr": 1.5,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 150% is a browser zoom, not CSS zoom/transform (digest-receipt-150)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 150%: digest_receipt_150 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 212.79,
+          "y": 572.21,
+          "left": 212.79,
+          "top": 572.21,
+          "right": 931.21,
+          "bottom": 634.7,
+          "width": 718.42,
+          "height": 62.49
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: digest_receipt_summary_150 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 225.46,
+          "y": 506.47,
+          "left": 225.46,
+          "top": 506.47,
+          "right": 918.54,
+          "bottom": 523.36,
+          "width": 693.08,
+          "height": 16.9
+        }
+      }
+    },
+    {
+      "name": "zoom 150%: digest page has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 960,
+        "scrollWidth": 960
+      }
+    },
+    {
+      "name": "real browser zoom 200%: layout viewport is 1440/2 CSS px with visualViewport.scale 1 (grid-200)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 200% is a browser zoom, not CSS zoom/transform (grid-200)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "real browser zoom 200%: layout viewport is 1440/2 CSS px with visualViewport.scale 1 (grid-open-200)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 200% is a browser zoom, not CSS zoom/transform (grid-open-200)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 200%: workbench translate toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-translate-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 48,
+          "y": 144.09,
+          "left": 48,
+          "top": 144.09,
+          "right": 98,
+          "bottom": 171.69,
+          "width": 50,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 73,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 60.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 85.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 60.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 85.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: workbench translate toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 48,
+          "y": 144.09,
+          "left": 48,
+          "top": 144.09,
+          "right": 98,
+          "bottom": 171.69,
+          "width": 50,
+          "height": 27.59
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: workbench AI summary toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-summary-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 326,
+          "y": 144.09,
+          "left": 326,
+          "top": 144.09,
+          "right": 390.67,
+          "bottom": 171.69,
+          "width": 64.67,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 358.34,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 342.17,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 374.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 342.17,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 374.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: workbench AI summary toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 326,
+          "y": 144.09,
+          "left": 326,
+          "top": 144.09,
+          "right": 390.67,
+          "bottom": 171.69,
+          "width": 64.67,
+          "height": 27.59
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: workbench previous article is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-prev",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 396.67,
+          "y": 144.19,
+          "left": 396.67,
+          "top": 144.19,
+          "right": 428.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 412.67,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 404.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 420.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 404.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 420.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: workbench previous article stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 396.67,
+          "y": 144.19,
+          "left": 396.67,
+          "top": 144.19,
+          "right": 428.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: workbench next article is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-next",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 434.67,
+          "y": 144.19,
+          "left": 434.67,
+          "top": 144.19,
+          "right": 466.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 450.67,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 442.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 458.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 442.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 458.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: workbench next article stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 434.67,
+          "y": 144.19,
+          "left": 434.67,
+          "top": 144.19,
+          "right": 466.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: grid focus button is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-grid-reader-focus",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 548,
+          "y": 108.5,
+          "left": 548,
+          "top": 108.5,
+          "right": 622,
+          "bottom": 136.09,
+          "width": 74,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 585,
+            "y": 122.3,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 566.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 603.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 566.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 603.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: grid focus button stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 548,
+          "y": 108.5,
+          "left": 548,
+          "top": 108.5,
+          "right": 622,
+          "bottom": 136.09,
+          "width": 74,
+          "height": 27.59
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: workbench more toggle is rendered in the toolbar",
+      "ok": true,
+      "detail": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-more-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 622,
+          "y": 108.5,
+          "left": 622,
+          "top": 108.5,
+          "right": 672,
+          "bottom": 136.09,
+          "width": 50,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 647,
+            "y": 122.3,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 634.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 659.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 634.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 659.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom 200%: workbench more toggle stays reachable after scrolling",
+      "ok": true,
+      "detail": {
+        "reachable": true,
+        "rect": {
+          "x": 622,
+          "y": 108.5,
+          "left": 622,
+          "top": 108.5,
+          "right": 672,
+          "bottom": 136.09,
+          "width": 50,
+          "height": 27.59
+        },
+        "vp": {
+          "width": 720,
+          "height": 450
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: visible toolbar buttons never overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "200%: reading a story in the grid overlay with a real wheel records continue-reading progress",
+      "ok": true,
+      "detail": {
+        "keys": [
+          "nb-continue-reading:v1:user:84"
+        ],
+        "record": {
+          "v": 1,
+          "user_id": "84",
+          "story_hash": "1:d5a217",
+          "feed_id": "1",
+          "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+          "source": "Ars Technica",
+          "content_mode": "fulltext",
+          "anchor": {
+            "paragraph": 2,
+            "offset": 0.8329
+          },
+          "saved_at": 1798180764946,
+          "layout": "grid"
+        },
+        "layout": "grid",
+        "scrollTop": 840
+      }
+    },
+    {
+      "name": "real browser zoom 200%: layout viewport is 1440/2 CSS px with visualViewport.scale 1 (dashboard-200)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 200% is a browser zoom, not CSS zoom/transform (dashboard-200)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 200%: continue_card_200 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 0,
+          "y": 638.35,
+          "left": 0,
+          "top": 638.35,
+          "right": 720,
+          "bottom": 789.23,
+          "width": 720,
+          "height": 150.88
+        }
+      }
+    },
+    {
+      "name": "real browser zoom 200%: layout viewport is 1440/2 CSS px with visualViewport.scale 1 (digest-plan-200)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 200% is a browser zoom, not CSS zoom/transform (digest-plan-200)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 200%: digest_plan_strip_200 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 41,
+          "y": 631.53,
+          "left": 41,
+          "top": 631.53,
+          "right": 679,
+          "bottom": 667.53,
+          "width": 638,
+          "height": 36
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: digest_generate_button_200 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 561.98,
+          "y": 23,
+          "left": 561.98,
+          "top": 23,
+          "right": 696,
+          "bottom": 57,
+          "width": 134.02,
+          "height": 34
+        }
+      }
+    },
+    {
+      "name": "real browser zoom 200%: layout viewport is 1440/2 CSS px with visualViewport.scale 1 (digest-receipt-200)",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1
+      }
+    },
+    {
+      "name": "zoom 200% is a browser zoom, not CSS zoom/transform (digest-receipt-200)",
+      "ok": true,
+      "detail": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      }
+    },
+    {
+      "name": "zoom 200%: digest_receipt_200 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 16,
+          "y": 568.78,
+          "left": 16,
+          "top": 568.78,
+          "right": 704,
+          "bottom": 631.88,
+          "width": 688,
+          "height": 63.09
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: digest_receipt_summary_200 is present, rendered and reachable after scroll",
+      "ok": true,
+      "detail": {
+        "dom_present": true,
+        "rendered": true,
+        "reachable_after_scroll": true,
+        "initial_rect": {
+          "x": 29,
+          "y": 307.98,
+          "left": 29,
+          "top": 307.98,
+          "right": 691,
+          "bottom": 324.88,
+          "width": 662,
+          "height": 16.9
+        }
+      }
+    },
+    {
+      "name": "zoom 200%: digest page has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r57-prod-zoom-150-grid-workbench-1440.png",
+      "bytes": 287606,
+      "captured_at_utc": "2026-12-25T06:39:09.334Z",
+      "scene": "150% real browser zoom: grid reader workbench",
+      "zoom": "chrome.tabs.setZoom 1.5",
+      "story": "1:d5a217"
+    },
+    {
+      "file": "r57-prod-zoom-150-digest-plan-1440.png",
+      "bytes": 110353,
+      "captured_at_utc": "2026-12-25T06:39:14.660Z",
+      "scene": "150% real browser zoom: digest preview plan strip",
+      "zoom": "chrome.tabs.setZoom 1.5"
+    },
+    {
+      "file": "r57-prod-zoom-150-digest-receipt-1440.png",
+      "bytes": 115795,
+      "captured_at_utc": "2026-12-25T06:39:17.155Z",
+      "scene": "150% real browser zoom: digest history receipt",
+      "zoom": "chrome.tabs.setZoom 1.5"
+    },
+    {
+      "file": "r57-prod-zoom-200-grid-workbench-1440.png",
+      "bytes": 164230,
+      "captured_at_utc": "2026-12-25T06:39:23.386Z",
+      "scene": "200% real browser zoom: grid reader workbench",
+      "zoom": "chrome.tabs.setZoom 2",
+      "story": "1:d5a217"
+    },
+    {
+      "file": "r57-prod-zoom-200-continue-card-1440.png",
+      "bytes": 98129,
+      "captured_at_utc": "2026-12-25T06:39:29.850Z",
+      "scene": "200% real browser zoom: dashboard continue-reading card",
+      "zoom": "chrome.tabs.setZoom 2"
+    },
+    {
+      "file": "r57-prod-zoom-200-digest-plan-1440.png",
+      "bytes": 95432,
+      "captured_at_utc": "2026-12-25T06:39:33.088Z",
+      "scene": "200% real browser zoom: digest preview plan strip",
+      "zoom": "chrome.tabs.setZoom 2"
+    },
+    {
+      "file": "r57-prod-zoom-200-digest-receipt-1440.png",
+      "bytes": 91884,
+      "captured_at_utc": "2026-12-25T06:39:35.679Z",
+      "scene": "200% real browser zoom: digest history receipt",
+      "zoom": "chrome.tabs.setZoom 2"
+    }
+  ],
+  "errors": [],
+  "surfaces": {
+    "grid_workbench_150": {
+      "workbench translate toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-translate-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 122,
+          "y": 159.59,
+          "left": 122,
+          "top": 159.59,
+          "right": 171.33,
+          "bottom": 186.52,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 146.67,
+            "y": 173.06,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 134.33,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 159,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 134.33,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 159,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          }
+        ]
+      },
+      "workbench translate toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 122,
+            "y": 159.59,
+            "left": 122,
+            "top": 159.59,
+            "right": 171.33,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 122,
+            "y": 159.59,
+            "left": 122,
+            "top": 159.59,
+            "right": 171.33,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 146.67,
+              "y": 173.06,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 134.33,
+              "y": 166.33,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 159,
+              "y": 166.33,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 134.33,
+              "y": 179.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 159,
+              "y": 179.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench AI summary toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-summary-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 397.33,
+          "y": 159.59,
+          "left": 397.33,
+          "top": 159.59,
+          "right": 461.34,
+          "bottom": 186.52,
+          "width": 64.01,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 429.34,
+            "y": 173.06,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 413.34,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 445.34,
+            "y": 166.33,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 413.34,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 445.34,
+            "y": 179.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          }
+        ]
+      },
+      "workbench AI summary toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 397.33,
+            "y": 159.59,
+            "left": 397.33,
+            "top": 159.59,
+            "right": 461.34,
+            "bottom": 186.52,
+            "width": 64.01,
+            "height": 26.93
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 397.33,
+            "y": 159.59,
+            "left": 397.33,
+            "top": 159.59,
+            "right": 461.34,
+            "bottom": 186.52,
+            "width": 64.01,
+            "height": 26.93
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 429.34,
+              "y": 173.06,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 413.34,
+              "y": 166.33,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 445.34,
+              "y": 166.33,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 413.34,
+              "y": 179.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 445.34,
+              "y": 179.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench previous article": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-prev",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 467.34,
+          "y": 159.69,
+          "left": 467.34,
+          "top": 159.69,
+          "right": 499.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 483.34,
+            "y": 173.05,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 475.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 491.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 475.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 491.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          }
+        ]
+      },
+      "workbench previous article_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 467.34,
+            "y": 159.69,
+            "left": 467.34,
+            "top": 159.69,
+            "right": 499.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 467.34,
+            "y": 159.69,
+            "left": 467.34,
+            "top": 159.69,
+            "right": 499.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 483.34,
+              "y": 173.05,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 475.34,
+              "y": 166.37,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 491.34,
+              "y": 166.37,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 475.34,
+              "y": 179.73,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 491.34,
+              "y": 179.73,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench next article": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-next",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 505.34,
+          "y": 159.69,
+          "left": 505.34,
+          "top": 159.69,
+          "right": 537.34,
+          "bottom": 186.42,
+          "width": 32,
+          "height": 26.73
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 521.34,
+            "y": 173.05,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 513.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 529.34,
+            "y": 166.37,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 513.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 529.34,
+            "y": 179.73,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          }
+        ]
+      },
+      "workbench next article_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 505.34,
+            "y": 159.69,
+            "left": 505.34,
+            "top": 159.69,
+            "right": 537.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 505.34,
+            "y": 159.69,
+            "left": 505.34,
+            "top": 159.69,
+            "right": 537.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 521.34,
+              "y": 173.05,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 513.34,
+              "y": 166.37,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 529.34,
+              "y": 166.37,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 513.34,
+              "y": 179.73,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 529.34,
+              "y": 179.73,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "grid focus button": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-grid-reader-focus",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 715.33,
+          "y": 124.67,
+          "left": 715.33,
+          "top": 124.67,
+          "right": 788.67,
+          "bottom": 151.59,
+          "width": 73.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 752,
+            "y": 138.13,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 733.67,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 770.33,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 733.67,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 770.33,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          }
+        ]
+      },
+      "grid focus button_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 715.33,
+            "y": 124.67,
+            "left": 715.33,
+            "top": 124.67,
+            "right": 788.67,
+            "bottom": 151.59,
+            "width": 73.33,
+            "height": 26.93
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 715.33,
+            "y": 124.67,
+            "left": 715.33,
+            "top": 124.67,
+            "right": 788.67,
+            "bottom": 151.59,
+            "width": 73.33,
+            "height": 26.93
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 752,
+              "y": 138.13,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 733.67,
+              "y": 131.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 770.33,
+              "y": 131.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 733.67,
+              "y": 144.86,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 770.33,
+              "y": 144.86,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench more toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-more-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 788.67,
+          "y": 124.67,
+          "left": 788.67,
+          "top": 124.67,
+          "right": 838,
+          "bottom": 151.59,
+          "width": 49.33,
+          "height": 26.93
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 813.33,
+            "y": 138.13,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 801,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 825.67,
+            "y": 131.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 801,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 825.67,
+            "y": 144.86,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          }
+        ]
+      },
+      "workbench more toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 788.67,
+            "y": 124.67,
+            "left": 788.67,
+            "top": 124.67,
+            "right": 838,
+            "bottom": 151.59,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 788.67,
+            "y": 124.67,
+            "left": 788.67,
+            "top": 124.67,
+            "right": 838,
+            "bottom": 151.59,
+            "width": 49.33,
+            "height": 26.93
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 813.33,
+              "y": 138.13,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 801,
+              "y": 131.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 825.67,
+              "y": 131.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 801,
+              "y": 144.86,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 825.67,
+              "y": 144.86,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "buttons_in_view": [
+        {
+          "text": "翻译",
+          "rect": {
+            "x": 122,
+            "y": 159.59,
+            "left": 122,
+            "top": 159.59,
+            "right": 171.33,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        {
+          "text": "原始",
+          "rect": {
+            "x": 177.33,
+            "y": 159.59,
+            "left": 177.33,
+            "top": 159.59,
+            "right": 226.67,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        {
+          "text": "译文",
+          "rect": {
+            "x": 232.67,
+            "y": 159.59,
+            "left": 232.67,
+            "top": 159.59,
+            "right": 282,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        {
+          "text": "双语",
+          "rect": {
+            "x": 288,
+            "y": 159.59,
+            "left": 288,
+            "top": 159.59,
+            "right": 337.33,
+            "bottom": 186.52,
+            "width": 49.33,
+            "height": 26.93
+          }
+        },
+        {
+          "text": "AI 摘要",
+          "rect": {
+            "x": 397.33,
+            "y": 159.59,
+            "left": 397.33,
+            "top": 159.59,
+            "right": 461.34,
+            "bottom": 186.52,
+            "width": 64.01,
+            "height": 26.93
+          }
+        },
+        {
+          "text": "‹",
+          "rect": {
+            "x": 467.34,
+            "y": 159.69,
+            "left": 467.34,
+            "top": 159.69,
+            "right": 499.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          }
+        },
+        {
+          "text": "›",
+          "rect": {
+            "x": 505.34,
+            "y": 159.69,
+            "left": 505.34,
+            "top": 159.69,
+            "right": 537.34,
+            "bottom": 186.42,
+            "width": 32,
+            "height": 26.73
+          }
+        }
+      ],
+      "overlap": null
+    },
+    "digest_plan_strip_150": {
+      "1.5": {
+        "selector": ".NB-digest-plan-strip",
+        "level": 1.5,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": false,
+          "fully_in_view": false,
+          "unobscured": false,
+          "rect": {
+            "x": 237.46,
+            "y": 748.64,
+            "left": 237.46,
+            "top": 748.64,
+            "right": 906.54,
+            "bottom": 783.97,
+            "width": 669.08,
+            "height": 35.33
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": []
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 237.46,
+            "y": 496.64,
+            "left": 237.46,
+            "top": 496.64,
+            "right": 906.54,
+            "bottom": 531.97,
+            "width": 669.08,
+            "height": 35.33
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 572,
+              "y": 514.3,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 404.73,
+              "y": 505.47,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-plan-selected",
+                "text": "已选 4 篇文章/1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 739.27,
+              "y": 505.47,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 404.73,
+              "y": 523.14,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-plan-selected",
+                "text": "已选 4 篇文章/1 个来源"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 739.27,
+              "y": 523.14,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 252,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_generate_button_150": {
+      "1.5": {
+        "selector": ".NB-digest-generate",
+        "level": 1.5,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 801.98,
+            "y": 23,
+            "left": 801.98,
+            "top": 23,
+            "right": 936,
+            "bottom": 57,
+            "width": 134.02,
+            "height": 34
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 868.99,
+              "y": 40,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 835.48,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 902.49,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 835.48,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 902.49,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            }
+          ]
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 801.98,
+            "y": 23,
+            "left": 801.98,
+            "top": 23,
+            "right": 936,
+            "bottom": 57,
+            "width": 134.02,
+            "height": 34
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 868.99,
+              "y": 40,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 835.48,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 902.49,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 835.48,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 902.49,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_receipt_150": {
+      "1.5": {
+        "selector": ".NB-digest-history-detail-view .NB-digest-receipt",
+        "level": 1.5,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": false,
+          "unobscured": true,
+          "rect": {
+            "x": 212.79,
+            "y": 572.21,
+            "left": 212.79,
+            "top": 572.21,
+            "right": 931.21,
+            "bottom": 634.7,
+            "width": 718.42,
+            "height": 62.49
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 572,
+              "y": 586.1,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-receipt-cost",
+                "text": "费用未知——token 数量不是货币价格。"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 392.4,
+              "y": 579.16,
+              "ok": true,
+              "hit": {
+                "tag": "section",
+                "id": "",
+                "cls": "NB-digest-receipt",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens 费用未知——token 数量不是货币价格。 用量详情"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 751.6,
+              "y": 579.16,
+              "ok": true,
+              "hit": {
+                "tag": "section",
+                "id": "",
+                "cls": "NB-digest-receipt",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens 费用未知——token 数量不是货币价格。 用量详情"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 392.4,
+              "y": 593.05,
+              "ok": true,
+              "hit": {
+                "tag": "strong",
+                "id": "",
+                "cls": "NB-digest-receipt-headline",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 751.6,
+              "y": 593.05,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-receipt-cost",
+                "text": "费用未知——token 数量不是货币价格。"
+              }
+            }
+          ]
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 212.79,
+            "y": 471.54,
+            "left": 212.79,
+            "top": 471.54,
+            "right": 931.21,
+            "bottom": 534.03,
+            "width": 718.42,
+            "height": 62.49
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 572,
+              "y": 502.79,
+              "ok": true,
+              "hit": {
+                "tag": "section",
+                "id": "",
+                "cls": "NB-digest-receipt",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens 费用未知——token 数量不是货币价格。 用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 392.4,
+              "y": 487.16,
+              "ok": true,
+              "hit": {
+                "tag": "strong",
+                "id": "",
+                "cls": "NB-digest-receipt-headline",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 751.6,
+              "y": 487.16,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-receipt-cost",
+                "text": "费用未知——token 数量不是货币价格。"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 392.4,
+              "y": 518.41,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 751.6,
+              "y": 518.41,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 100.67,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_receipt_summary_150": {
+      "1.5": {
+        "selector": ".NB-digest-history-detail-view .NB-digest-receipt-details > summary",
+        "level": 1.5,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 225.46,
+            "y": 506.47,
+            "left": 225.46,
+            "top": 506.47,
+            "right": 918.54,
+            "bottom": 523.36,
+            "width": 693.08,
+            "height": 16.9
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 572,
+              "y": 514.92,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 398.73,
+              "y": 510.69,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 745.27,
+              "y": 510.69,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 398.73,
+              "y": 519.14,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 745.27,
+              "y": 519.14,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 225.46,
+            "y": 506.47,
+            "left": 225.46,
+            "top": 506.47,
+            "right": 918.54,
+            "bottom": 523.36,
+            "width": 693.08,
+            "height": 16.9
+          },
+          "viewport": {
+            "width": 960,
+            "height": 600
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 572,
+              "y": 514.92,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 398.73,
+              "y": 510.69,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 745.27,
+              "y": 510.69,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 398.73,
+              "y": 519.14,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 745.27,
+              "y": 519.14,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 100.67,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 100.67,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "overflow_150": {
+      "innerWidth": 960,
+      "scrollWidth": 960
+    },
+    "grid_workbench_200": {
+      "workbench translate toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-translate-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 48,
+          "y": 144.09,
+          "left": 48,
+          "top": 144.09,
+          "right": 98,
+          "bottom": 171.69,
+          "width": 50,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 73,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 60.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 85.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 60.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 85.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-translate-toggle",
+              "text": "翻译"
+            }
+          }
+        ]
+      },
+      "workbench translate toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 48,
+            "y": 144.09,
+            "left": 48,
+            "top": 144.09,
+            "right": 98,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 48,
+            "y": 144.09,
+            "left": 48,
+            "top": 144.09,
+            "right": 98,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 73,
+              "y": 157.89,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 60.5,
+              "y": 150.99,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 85.5,
+              "y": 150.99,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 60.5,
+              "y": 164.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 85.5,
+              "y": 164.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-translate-toggle",
+                "text": "翻译"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench AI summary toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-summary-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 326,
+          "y": 144.09,
+          "left": 326,
+          "top": 144.09,
+          "right": 390.67,
+          "bottom": 171.69,
+          "width": 64.67,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 358.34,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 342.17,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 374.5,
+            "y": 150.99,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 342.17,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 374.5,
+            "y": 164.79,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-summary-toggle",
+              "text": "AI 摘要"
+            }
+          }
+        ]
+      },
+      "workbench AI summary toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 326,
+            "y": 144.09,
+            "left": 326,
+            "top": 144.09,
+            "right": 390.67,
+            "bottom": 171.69,
+            "width": 64.67,
+            "height": 27.59
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 326,
+            "y": 144.09,
+            "left": 326,
+            "top": 144.09,
+            "right": 390.67,
+            "bottom": 171.69,
+            "width": 64.67,
+            "height": 27.59
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 358.34,
+              "y": 157.89,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 342.17,
+              "y": 150.99,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 374.5,
+              "y": 150.99,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 342.17,
+              "y": 164.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 374.5,
+              "y": 164.79,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-summary-toggle",
+                "text": "AI 摘要"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench previous article": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-prev",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 396.67,
+          "y": 144.19,
+          "left": 396.67,
+          "top": 144.19,
+          "right": 428.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 412.67,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 404.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 420.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 404.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 420.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-prev",
+              "text": "‹"
+            }
+          }
+        ]
+      },
+      "workbench previous article_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 396.67,
+            "y": 144.19,
+            "left": 396.67,
+            "top": 144.19,
+            "right": 428.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 396.67,
+            "y": 144.19,
+            "left": 396.67,
+            "top": 144.19,
+            "right": 428.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 412.67,
+              "y": 157.89,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 404.67,
+              "y": 151.04,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 420.67,
+              "y": 151.04,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 404.67,
+              "y": 164.74,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 420.67,
+              "y": 164.74,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-prev",
+                "text": "‹"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench next article": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-next",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 434.67,
+          "y": 144.19,
+          "left": 434.67,
+          "top": 144.19,
+          "right": 466.67,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 450.67,
+            "y": 157.89,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 442.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 458.67,
+            "y": 151.04,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 442.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 458.67,
+            "y": 164.74,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-btn NB-wb-next",
+              "text": "›"
+            }
+          }
+        ]
+      },
+      "workbench next article_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 434.67,
+            "y": 144.19,
+            "left": 434.67,
+            "top": 144.19,
+            "right": 466.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 434.67,
+            "y": 144.19,
+            "left": 434.67,
+            "top": 144.19,
+            "right": 466.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 450.67,
+              "y": 157.89,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 442.67,
+              "y": 151.04,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 458.67,
+              "y": 151.04,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 442.67,
+              "y": 164.74,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 458.67,
+              "y": 164.74,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-btn NB-wb-next",
+                "text": "›"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "grid focus button": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-grid-reader-focus",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 548,
+          "y": 108.5,
+          "left": 548,
+          "top": 108.5,
+          "right": 622,
+          "bottom": 136.09,
+          "width": 74,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 585,
+            "y": 122.3,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 566.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 603.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 566.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 603.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-grid-reader-focus",
+              "text": "专注阅读"
+            }
+          }
+        ]
+      },
+      "grid focus button_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 548,
+            "y": 108.5,
+            "left": 548,
+            "top": 108.5,
+            "right": 622,
+            "bottom": 136.09,
+            "width": 74,
+            "height": 27.59
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 548,
+            "y": 108.5,
+            "left": 548,
+            "top": 108.5,
+            "right": 622,
+            "bottom": 136.09,
+            "width": 74,
+            "height": 27.59
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 585,
+              "y": 122.3,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 566.5,
+              "y": 115.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 603.5,
+              "y": 115.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 566.5,
+              "y": 129.2,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 603.5,
+              "y": 129.2,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-grid-reader-focus",
+                "text": "专注阅读"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "workbench more toggle": {
+        "selector": ".NB-grid-reader-content-toolbar .NB-wb-more-toggle",
+        "dom_present": true,
+        "rendered": true,
+        "intersects_viewport": true,
+        "fully_in_view": true,
+        "unobscured": true,
+        "rect": {
+          "x": 622,
+          "y": 108.5,
+          "left": 622,
+          "top": 108.5,
+          "right": 672,
+          "bottom": 136.09,
+          "width": 50,
+          "height": 27.59
+        },
+        "hit_tests": [
+          {
+            "point": "center",
+            "x": 647,
+            "y": 122.3,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_left",
+            "x": 634.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "top_right",
+            "x": 659.5,
+            "y": 115.4,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_left",
+            "x": 634.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          },
+          {
+            "point": "bottom_right",
+            "x": 659.5,
+            "y": 129.2,
+            "ok": true,
+            "hit": {
+              "tag": "button",
+              "id": "",
+              "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+              "text": "更多"
+            }
+          }
+        ]
+      },
+      "workbench more toggle_reach": {
+        "initial": {
+          "intersects_viewport": true,
+          "rect": {
+            "x": 622,
+            "y": 108.5,
+            "left": 622,
+            "top": 108.5,
+            "right": 672,
+            "bottom": 136.09,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        "after": {
+          "intersects_viewport": true,
+          "unobscured": true,
+          "rect": {
+            "x": 622,
+            "y": 108.5,
+            "left": 622,
+            "top": 108.5,
+            "right": 672,
+            "bottom": 136.09,
+            "width": 50,
+            "height": 27.59
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 647,
+              "y": 122.3,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 634.5,
+              "y": 115.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 659.5,
+              "y": 115.4,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 634.5,
+              "y": 129.2,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 659.5,
+              "y": 129.2,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-wb-more-toggle NB-grid-reader-more-toggle",
+                "text": "更多"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".NB-grid-reader-body",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      },
+      "buttons_in_view": [
+        {
+          "text": "翻译",
+          "rect": {
+            "x": 48,
+            "y": 144.09,
+            "left": 48,
+            "top": 144.09,
+            "right": 98,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        {
+          "text": "原始",
+          "rect": {
+            "x": 104,
+            "y": 144.09,
+            "left": 104,
+            "top": 144.09,
+            "right": 154,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        {
+          "text": "译文",
+          "rect": {
+            "x": 160,
+            "y": 144.09,
+            "left": 160,
+            "top": 144.09,
+            "right": 210,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        {
+          "text": "双语",
+          "rect": {
+            "x": 216,
+            "y": 144.09,
+            "left": 216,
+            "top": 144.09,
+            "right": 266,
+            "bottom": 171.69,
+            "width": 50,
+            "height": 27.59
+          }
+        },
+        {
+          "text": "AI 摘要",
+          "rect": {
+            "x": 326,
+            "y": 144.09,
+            "left": 326,
+            "top": 144.09,
+            "right": 390.67,
+            "bottom": 171.69,
+            "width": 64.67,
+            "height": 27.59
+          }
+        },
+        {
+          "text": "‹",
+          "rect": {
+            "x": 396.67,
+            "y": 144.19,
+            "left": 396.67,
+            "top": 144.19,
+            "right": 428.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          }
+        },
+        {
+          "text": "›",
+          "rect": {
+            "x": 434.67,
+            "y": 144.19,
+            "left": 434.67,
+            "top": 144.19,
+            "right": 466.67,
+            "bottom": 171.59,
+            "width": 32,
+            "height": 27.4
+          }
+        }
+      ],
+      "overlap": null
+    },
+    "continue_card_200": {
+      "2": {
+        "selector": "#NB-continue-reading-card",
+        "level": 2,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": false,
+          "fully_in_view": false,
+          "unobscured": false,
+          "rect": {
+            "x": 0,
+            "y": 638.35,
+            "left": 0,
+            "top": 638.35,
+            "right": 720,
+            "bottom": 789.23,
+            "width": 720,
+            "height": 150.88
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": []
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 0,
+            "y": 149.35,
+            "left": 0,
+            "top": 149.35,
+            "right": 720,
+            "bottom": 300.23,
+            "width": 720,
+            "height": 150.88
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 360,
+              "y": 224.79,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-continue-card-meta",
+                "text": "Ars Technica 第 3 段 上次阅读: 2026/12/25 14:39:27"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 180,
+              "y": 187.07,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-continue-card-copy",
+                "text": "继续阅读 · 仅保存在此设备 Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws Ars Technica 第 3 段 上次阅读: 2026"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 540,
+              "y": 187.07,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-continue-card-copy",
+                "text": "继续阅读 · 仅保存在此设备 Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws Ars Technica 第 3 段 上次阅读: 2026"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 180,
+              "y": 262.51,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-continue-card-actions",
+                "text": "继续阅读 清除"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 540,
+              "y": 262.51,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-continue-card-actions",
+                "text": "继续阅读 清除"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-splash",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-splash",
+            "scrollTop": 489,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_plan_strip_200": {
+      "2": {
+        "selector": ".NB-digest-plan-strip",
+        "level": 2,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": false,
+          "fully_in_view": false,
+          "unobscured": false,
+          "rect": {
+            "x": 41,
+            "y": 631.53,
+            "left": 41,
+            "top": 631.53,
+            "right": 679,
+            "bottom": 667.53,
+            "width": 638,
+            "height": 36
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": []
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 41,
+            "y": 327.03,
+            "left": 41,
+            "top": 327.03,
+            "right": 679,
+            "bottom": 363.03,
+            "width": 638,
+            "height": 36
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 360,
+              "y": 345.03,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-plan-calls",
+                "text": "估算 1 次请求"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 200.5,
+              "y": 336.03,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-plan-selected",
+                "text": "已选 4 篇文章/1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 519.5,
+              "y": 336.03,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 200.5,
+              "y": 354.03,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 519.5,
+              "y": 354.03,
+              "ok": true,
+              "hit": {
+                "tag": "div",
+                "id": "",
+                "cls": "NB-digest-plan-strip",
+                "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 304.5,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_generate_button_200": {
+      "2": {
+        "selector": ".NB-digest-generate",
+        "level": 2,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 561.98,
+            "y": 23,
+            "left": 561.98,
+            "top": 23,
+            "right": 696,
+            "bottom": 57,
+            "width": 134.02,
+            "height": 34
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 628.99,
+              "y": 40,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 595.49,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 662.5,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 595.49,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 662.5,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            }
+          ]
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 561.98,
+            "y": 23,
+            "left": 561.98,
+            "top": 23,
+            "right": 696,
+            "bottom": 57,
+            "width": 134.02,
+            "height": 34
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 628.99,
+              "y": 40,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 595.49,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 662.5,
+              "y": 31.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 595.49,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 662.5,
+              "y": 48.5,
+              "ok": true,
+              "hit": {
+                "tag": "button",
+                "id": "",
+                "cls": "NB-digest-generate NB-modal-submit-button",
+                "text": "生成 4 篇 · 1 个来源"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_receipt_200": {
+      "2": {
+        "selector": ".NB-digest-history-detail-view .NB-digest-receipt",
+        "level": 2,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": false,
+          "fully_in_view": false,
+          "unobscured": false,
+          "rect": {
+            "x": 16,
+            "y": 568.78,
+            "left": 16,
+            "top": 568.78,
+            "right": 704,
+            "bottom": 631.88,
+            "width": 688,
+            "height": 63.09
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": []
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 16,
+            "y": 272.78,
+            "left": 16,
+            "top": 272.78,
+            "right": 704,
+            "bottom": 335.88,
+            "width": 688,
+            "height": 63.09
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 360,
+              "y": 304.33,
+              "ok": true,
+              "hit": {
+                "tag": "section",
+                "id": "",
+                "cls": "NB-digest-receipt",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens 费用未知——token 数量不是货币价格。 用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 188,
+              "y": 288.55,
+              "ok": true,
+              "hit": {
+                "tag": "strong",
+                "id": "",
+                "cls": "NB-digest-receipt-headline",
+                "text": "部分完成 0/1 篇文章 · 实际 1 次请求 · 4624 tokens"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 532,
+              "y": 288.55,
+              "ok": true,
+              "hit": {
+                "tag": "span",
+                "id": "",
+                "cls": "NB-digest-receipt-cost",
+                "text": "费用未知——token 数量不是货币价格。"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 188,
+              "y": 320.1,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 532,
+              "y": 320.1,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 296,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "digest_receipt_summary_200": {
+      "2": {
+        "selector": ".NB-digest-history-detail-view .NB-digest-receipt-details > summary",
+        "level": 2,
+        "dom_present": true,
+        "count": 1,
+        "initial": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 29,
+            "y": 307.98,
+            "left": 29,
+            "top": 307.98,
+            "right": 691,
+            "bottom": 324.88,
+            "width": 662,
+            "height": 16.9
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 360,
+              "y": 316.43,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 194.5,
+              "y": 312.2,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 525.5,
+              "y": 312.2,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 194.5,
+              "y": 320.65,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 525.5,
+              "y": 320.65,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "after": {
+          "dom_present": true,
+          "rendered": true,
+          "intersects_viewport": true,
+          "fully_in_view": true,
+          "unobscured": true,
+          "rect": {
+            "x": 29,
+            "y": 307.98,
+            "left": 29,
+            "top": 307.98,
+            "right": 691,
+            "bottom": 324.88,
+            "width": 662,
+            "height": 16.9
+          },
+          "viewport": {
+            "width": 720,
+            "height": 450
+          },
+          "hit_tests": [
+            {
+              "point": "center",
+              "x": 360,
+              "y": 316.43,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_left",
+              "x": 194.5,
+              "y": 312.2,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "top_right",
+              "x": 525.5,
+              "y": 312.2,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_left",
+              "x": 194.5,
+              "y": 320.65,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            },
+            {
+              "point": "bottom_right",
+              "x": 525.5,
+              "y": 320.65,
+              "ok": true,
+              "hit": {
+                "tag": "summary",
+                "id": "",
+                "cls": "",
+                "text": "用量详情"
+              }
+            }
+          ]
+        },
+        "reachable_after_scroll": true,
+        "before_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 296,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ],
+        "after_scroll": [
+          {
+            "target": "document.scrollingElement",
+            "scrollTop": 0,
+            "scrollLeft": 0,
+            "windowScrollY": 0,
+            "windowScrollX": 0
+          },
+          {
+            "target": "#NB-digest-main",
+            "scrollTop": 296,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".content-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          },
+          {
+            "target": ".right-pane",
+            "scrollTop": 0,
+            "scrollLeft": 0
+          }
+        ]
+      }
+    },
+    "overflow_200": {
+      "innerWidth": 720,
+      "scrollWidth": 720
+    }
+  },
+  "zoom_proof": {
+    "grid-150": {
+      "label": "grid-150",
+      "level": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 600,
+      "devicePixelRatio": 1.5,
+      "visualViewport": {
+        "width": 960,
+        "height": 600,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 960,
+      "clientWidth": 960,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": false,
+      "windowScrollY": 0
+    },
+    "grid-open-150": {
+      "label": "grid-open-150",
+      "level": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 600,
+      "devicePixelRatio": 1.5,
+      "visualViewport": {
+        "width": 960,
+        "height": 600,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 960,
+      "clientWidth": 960,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": false,
+      "windowScrollY": 0
+    },
+    "digest-plan-150": {
+      "label": "digest-plan-150",
+      "level": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 600,
+      "devicePixelRatio": 1.5,
+      "visualViewport": {
+        "width": 960,
+        "height": 600,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 960,
+      "clientWidth": 960,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": false,
+      "windowScrollY": 0
+    },
+    "digest-receipt-150": {
+      "label": "digest-receipt-150",
+      "level": 1.5,
+      "innerWidth": 960,
+      "innerHeight": 600,
+      "devicePixelRatio": 1.5,
+      "visualViewport": {
+        "width": 960,
+        "height": 600,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 960,
+      "clientWidth": 960,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": false,
+      "windowScrollY": 0
+    },
+    "grid-200": {
+      "label": "grid-200",
+      "level": 2,
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": true,
+      "windowScrollY": 0
+    },
+    "grid-open-200": {
+      "label": "grid-open-200",
+      "level": 2,
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": true,
+      "windowScrollY": 0
+    },
+    "dashboard-200": {
+      "label": "dashboard-200",
+      "level": 2,
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": true,
+      "windowScrollY": 0
+    },
+    "digest-plan-200": {
+      "label": "digest-plan-200",
+      "level": 2,
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": true,
+      "windowScrollY": 0
+    },
+    "digest-receipt-200": {
+      "label": "digest-receipt-200",
+      "level": 2,
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1,
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0
+      },
+      "windowScroll": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "css_proof": {
+        "html_zoom": "1",
+        "body_zoom": "1",
+        "html_transform": "none",
+        "body_transform": "none",
+        "html_zoom_style": "",
+        "html_transform_style": "",
+        "body_zoom_style": "",
+        "body_transform_style": ""
+      },
+      "matchMedia768": true,
+      "windowScrollY": 0
+    }
+  },
+  "digest_id": "813",
+  "grid_continue_capture": {
+    "keys": [
+      "nb-continue-reading:v1:user:84"
+    ],
+    "record": {
+      "v": 1,
+      "user_id": "84",
+      "story_hash": "1:d5a217",
+      "feed_id": "1",
+      "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "source": "Ars Technica",
+      "content_mode": "fulltext",
+      "anchor": {
+        "paragraph": 2,
+        "offset": 0.8329
+      },
+      "saved_at": 1798180764946,
+      "layout": "grid"
+    },
+    "layout": "grid",
+    "scrollTop": 840
+  },
+  "finished_at_utc": "2026-12-25T06:39:35.681Z",
+  "failed": 0
+}

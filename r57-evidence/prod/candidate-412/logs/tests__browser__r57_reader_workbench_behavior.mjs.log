@@ -1,0 +1,40 @@
+ok - opening the grid does not spend AI or translation calls
+ok - the main toolbar is a labelled toolbar with single-responsibility groups
+ok - language group states why Original/Translation/Bilingual are idle
+ok - only the workbench previous/next pair is rendered and visible
+ok - the article body repeats no AI summary / more-actions / read-aloud / export entry
+ok - Enter on More opens the menu and focuses its first item
+ok - Tab moves to the next menu item
+ok - ArrowDown moves inside the menu
+ok - Escape closes More, returns focus to its toggle and leaves the reader open
+ok - Details is reachable in the menu and reveals the tag stack
+ok - closing More after Details still restores focus to the toggle
+ok - clicking More opens the menu with aria-expanded=true
+ok - clicking More again closes the menu
+ok - AI summary shows a loading state only after the explicit click
+ok - the loaded summary clears loading and stays bound to the story
+ok - reopening a cached summary makes no request and says so
+ok - one explicit Translate click translates the bound story and enables modes
+ok - Original restores the source without a new translation call
+ok - the R56 default measure stays 96ch before focus mode
+ok - entering focus keeps the R56 96ch default and reflects aria-pressed
+ok - Escape exits focus first and leaves the overlay open
+ok - the f key enters focus with the same pressed state
+ok - typing in an input swallows both f and Escape
+ok - a text selection swallows the f shortcut
+ok - viewport 1440x900: no horizontal overflow and key controls visible
+ok - viewport 1280x800: no horizontal overflow and key controls visible
+ok - viewport 1024x768: no horizontal overflow and key controls visible
+ok - viewport 720x450: no horizontal overflow and key controls visible
+ok - 720x450 (200% equivalent): More menu opens fully on screen with >=4 reachable items
+ok - viewport 390x844: no horizontal overflow and key controls visible
+ok - viewport 360x800: no horizontal overflow and key controls visible
+ok - 360px: the AI summary button is clickable and reopens the cached result
+ok - 360px: Translate and More remain clickable
+ok - 360px: Next is clickable and rebinds the toolbar
+ok - viewport 320x700: no horizontal overflow and key controls visible
+ok - closing the overlay with Escape returns focus to the opening story
+R57 before/after (1440x900): {"before":{"toolbar_primary_buttons":13,"toolbar_visible_buttons":11,"toolbar_menu_buttons":0,"toolbar_height":108,"visible_nav_groups":2,"visible_nav_buttons":4,"body_visible_duplicate_entries":0,"first_paragraph_y":352},"after":{"toolbar_primary_buttons":11,"toolbar_visible_buttons":11,"toolbar_menu_buttons":6,"toolbar_height":84.2,"visible_nav_groups":1,"visible_nav_buttons":2,"body_visible_duplicate_entries":0,"first_paragraph_y":328.2}}
+ok - after beats the baseline on toolbar size, navigation duplication and first-paragraph position
+ok - no page errors were raised
+R57 reader workbench behaviour: 38 checks passed

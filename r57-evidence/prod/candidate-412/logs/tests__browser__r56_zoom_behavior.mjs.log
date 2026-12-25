@@ -1,0 +1,1234 @@
+ok 1 - helper extension is loaded with tabs-only permission and the reader hosts
+ok 2 - real browser zoom: 2x, 720x450 CSS viewport, 1440x900 layout, DPR 2, visualViewport.scale 1
+ok 3 - zoom is browser zoom (HostZoomMap), not a viewport override or a CSS transform
+ok 4 - continue-reading card and rail entry are visible at 200% zoom without clipping
+ok 5 - grid workbench controls are visible and do not overlap at 200% zoom
+ok 6 - digest preview: tabs and generate button are visible and unclipped at 200% zoom
+ok 7 - digest plan strip and its spans are visible, unclipped and do not overlap at 200% zoom
+ok 8 - digest receipt summary is visible after scrolling and the closed usage body is hidden at 200% zoom
+ok 9 - digest usage details expand without horizontal clipping or page overflow at 200% zoom
+ok 10 - digest main action buttons remain visible and unclipped after opening the receipt at 200% zoom
+ok 11 - no uncaught page errors
+# checks: 11
+# ZOOM_EVIDENCE {
+  "test": "R56 P1-C browser 200% zoom readability",
+  "generated_at": "2026-12-25T05:35:31.480Z",
+  "base_url": "http://127.0.0.1:18091",
+  "zoom_type": "browser-zoom (chrome.tabs.setZoom / HostZoomMap)",
+  "zoom_factor": 2,
+  "extension": {
+    "id": "pnhmfnilhhcmecldhiblggdgpjmkekpf",
+    "name": "R56 Zoom 200%",
+    "version": "1.0.0",
+    "permissions": [
+      "tabs"
+    ],
+    "host_permissions": [
+      "http://127.0.0.1/*",
+      "http://localhost/*",
+      "https://newsblur.uhi.site/*"
+    ],
+    "service_worker": "sw.js"
+  },
+  "zoom": {
+    "tabId": 397425765,
+    "url": "http://127.0.0.1:18091/",
+    "before": 2,
+    "after": 2,
+    "settings": {
+      "defaultZoomFactor": 1,
+      "mode": "automatic",
+      "scope": "per-origin"
+    },
+    "appliedBy": "sw-onUpdated",
+    "label": "home"
+  },
+  "css_proof": {
+    "htmlZoom": "1",
+    "htmlTransform": "none",
+    "bodyZoom": "1",
+    "bodyTransform": "none"
+  },
+  "home_viewport": {
+    "url": "http://127.0.0.1:18091/",
+    "innerWidth": 720,
+    "innerHeight": 450,
+    "outerWidth": 1440,
+    "outerHeight": 987,
+    "devicePixelRatio": 2,
+    "visualViewport": {
+      "width": 720,
+      "height": 450,
+      "scale": 1
+    },
+    "scrollingElement": {
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 450,
+      "clientHeight": 450
+    },
+    "matchMedia768": true
+  },
+  "states": {},
+  "continue": {
+    "viewport": {
+      "url": "http://127.0.0.1:18091/",
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "outerWidth": 1440,
+      "outerHeight": 987,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1
+      },
+      "scrollingElement": {
+        "scrollWidth": 720,
+        "clientWidth": 720,
+        "scrollHeight": 450,
+        "clientHeight": 450
+      },
+      "matchMedia768": true
+    },
+    "css_links": [
+      "/static/css/reader/r55_continue.00c3ea72ce57.css"
+    ],
+    "card": {
+      "tag": "section",
+      "cls": "NB-continue-card",
+      "text": "CONTINUE READING · SAVED ON THIS DEVICE ONLY R54 cached fulltext A — a long title that wraps at 200% zoom R54 Feed Parag",
+      "display": "block",
+      "visibility": "visible",
+      "overflowX": "visible",
+      "overflowY": "visible",
+      "rect": {
+        "left": 0,
+        "top": 149.66,
+        "right": 720,
+        "bottom": 300.54,
+        "width": 720,
+        "height": 150.88
+      },
+      "visible": true,
+      "viewportClip": null,
+      "contentClip": null,
+      "scrollWidth": 718,
+      "clientWidth": 718,
+      "scrollHeight": 149,
+      "clientHeight": 149
+    },
+    "parts": [
+      {
+        "tag": "a",
+        "cls": "NB-continue-card-title",
+        "text": "R54 cached fulltext A — a long title that wraps at 200% zoom",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "hidden",
+        "overflowY": "hidden",
+        "rect": {
+          "left": 21,
+          "top": 188.95,
+          "right": 510.02,
+          "bottom": 211.05,
+          "width": 489.02,
+          "height": 22.09
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 489,
+        "clientWidth": 489,
+        "scrollHeight": 22,
+        "clientHeight": 22
+      },
+      {
+        "tag": "a",
+        "cls": "NB-continue-card-open",
+        "text": "Continue reading",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 21,
+          "top": 250.64,
+          "right": 155.89,
+          "bottom": 281.54,
+          "width": 134.89,
+          "height": 30.9
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 135,
+        "clientWidth": 135,
+        "scrollHeight": 31,
+        "clientHeight": 31
+      },
+      {
+        "tag": "button",
+        "cls": "NB-continue-card-clear",
+        "text": "Clear",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 165.89,
+          "top": 252.09,
+          "right": 216.57,
+          "bottom": 280.09,
+          "width": 50.68,
+          "height": 28
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 49,
+        "clientWidth": 49,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      }
+    ],
+    "rail": {
+      "tag": "a",
+      "cls": "NB-rail-item",
+      "text": "Continue reading",
+      "display": "flex",
+      "visibility": "visible",
+      "overflowX": "visible",
+      "overflowY": "visible",
+      "rect": {
+        "left": 4,
+        "top": 392.5,
+        "right": 105.71,
+        "bottom": 448.5,
+        "width": 101.71,
+        "height": 56
+      },
+      "visible": true,
+      "viewportClip": null,
+      "contentClip": null,
+      "scrollWidth": 102,
+      "clientWidth": 102,
+      "scrollHeight": 56,
+      "clientHeight": 56
+    },
+    "rail_label": {
+      "tag": "span",
+      "cls": "NB-rail-label",
+      "text": "Continue reading",
+      "display": "block",
+      "visibility": "visible",
+      "overflowX": "hidden",
+      "overflowY": "hidden",
+      "rect": {
+        "left": 17.85,
+        "top": 426.05,
+        "right": 91.85,
+        "bottom": 435.95,
+        "width": 74,
+        "height": 9.9
+      },
+      "visible": true,
+      "viewportClip": null,
+      "contentClip": null,
+      "scrollWidth": 74,
+      "clientWidth": 74,
+      "scrollHeight": 10,
+      "clientHeight": 10
+    },
+    "rail_meta": {
+      "href": "/site/5/?story=5%3A93fa4b",
+      "aria": "Continue reading: R54 cached fulltext A — a long title that wraps at 200% zoom · R54 Feed · Paragraph 1 · Last read: 12/25/2026, 5:34:31 AM · Saved on this device only",
+      "text": "Continue reading"
+    }
+  },
+  "zoom_grid_after_saved_split": {
+    "saved": "split",
+    "layout": "grid"
+  },
+  "workbench": {
+    "viewport": {
+      "url": "http://127.0.0.1:18091/site/2/r54-browser-feed",
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "outerWidth": 1440,
+      "outerHeight": 987,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1
+      },
+      "scrollingElement": {
+        "scrollWidth": 720,
+        "clientWidth": 720,
+        "scrollHeight": 450,
+        "clientHeight": 450
+      },
+      "matchMedia768": true
+    },
+    "hashes": {
+      "A": "2:93fa4b",
+      "B": "2:4c1aa8",
+      "C": "2:821f7d",
+      "L": "2:80fdae"
+    },
+    "workbench": {
+      "tag": "div",
+      "cls": "NB-reader-workbench",
+      "text": "Translate Original Translation Bilingual No translation yet AI summary ‹ ›",
+      "display": "flex",
+      "visibility": "visible",
+      "overflowX": "visible",
+      "overflowY": "visible",
+      "rect": {
+        "left": 48,
+        "top": 144.09,
+        "right": 672,
+        "bottom": 171.69,
+        "width": 624,
+        "height": 27.59
+      },
+      "visible": true,
+      "viewportClip": null,
+      "contentClip": null,
+      "scrollWidth": 624,
+      "clientWidth": 624,
+      "scrollHeight": 28,
+      "clientHeight": 28
+    },
+    "toolbar": {
+      "tag": "div",
+      "cls": "NB-grid-reader-content-toolbar",
+      "text": "RSS summaryFull text Translate Original Translation Bilingual No translation yet AI summary ‹ › Focus readingMore",
+      "display": "flex",
+      "visibility": "visible",
+      "overflowX": "visible",
+      "overflowY": "visible",
+      "rect": {
+        "left": 16,
+        "top": 98.5,
+        "right": 704,
+        "bottom": 182.69,
+        "width": 688,
+        "height": 84.19
+      },
+      "visible": true,
+      "viewportClip": null,
+      "contentClip": null,
+      "scrollWidth": 688,
+      "clientWidth": 688,
+      "scrollHeight": 83,
+      "clientHeight": 83
+    },
+    "buttons": [
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-translate-toggle",
+        "text": "Translate",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 48,
+          "top": 144.09,
+          "right": 123.58,
+          "bottom": 171.69,
+          "width": 75.58,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 74,
+        "clientWidth": 74,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-translation-mode",
+        "text": "Original",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 129.58,
+          "top": 144.09,
+          "right": 196.93,
+          "bottom": 171.69,
+          "width": 67.35,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 65,
+        "clientWidth": 65,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-translation-mode",
+        "text": "Translation",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 202.93,
+          "top": 144.09,
+          "right": 287.85,
+          "bottom": 171.69,
+          "width": 84.92,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 83,
+        "clientWidth": 83,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-translation-mode",
+        "text": "Bilingual",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 293.85,
+          "top": 144.09,
+          "right": 365.22,
+          "bottom": 171.69,
+          "width": 71.37,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 69,
+        "clientWidth": 69,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-summary-toggle",
+        "text": "AI summary",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 470.6,
+          "top": 144.09,
+          "right": 560.61,
+          "bottom": 171.69,
+          "width": 90.01,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 88,
+        "clientWidth": 88,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-prev",
+        "text": "‹",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 566.61,
+          "top": 144.19,
+          "right": 598.61,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 30,
+        "clientWidth": 30,
+        "scrollHeight": 25,
+        "clientHeight": 25
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-next",
+        "text": "›",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 604.61,
+          "top": 144.19,
+          "right": 636.61,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 30,
+        "clientWidth": 30,
+        "scrollHeight": 25,
+        "clientHeight": 25
+      }
+    ],
+    "required": [
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-translate-toggle",
+        "text": "Translate",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 48,
+          "top": 144.09,
+          "right": 123.58,
+          "bottom": 171.69,
+          "width": 75.58,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 74,
+        "clientWidth": 74,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-summary-toggle",
+        "text": "AI summary",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 470.6,
+          "top": 144.09,
+          "right": 560.61,
+          "bottom": 171.69,
+          "width": 90.01,
+          "height": 27.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 88,
+        "clientWidth": 88,
+        "scrollHeight": 26,
+        "clientHeight": 26
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-prev",
+        "text": "‹",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 566.61,
+          "top": 144.19,
+          "right": 598.61,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 30,
+        "clientWidth": 30,
+        "scrollHeight": 25,
+        "clientHeight": 25
+      },
+      {
+        "tag": "button",
+        "cls": "NB-wb-btn NB-wb-next",
+        "text": "›",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 604.61,
+          "top": 144.19,
+          "right": 636.61,
+          "bottom": 171.59,
+          "width": 32,
+          "height": 27.4
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 30,
+        "clientWidth": 30,
+        "scrollHeight": 25,
+        "clientHeight": 25
+      }
+    ]
+  },
+  "digest": {
+    "injected_digest_js": false,
+    "zoom": {
+      "tabId": 397425766,
+      "url": "http://127.0.0.1:18091/digest",
+      "before": 2,
+      "after": 2,
+      "settings": {
+        "defaultZoomFactor": 1,
+        "mode": "automatic",
+        "scope": "per-origin"
+      },
+      "appliedBy": "sw-onUpdated",
+      "label": "digest"
+    },
+    "initial_viewport": {
+      "url": "http://127.0.0.1:18091/digest",
+      "innerWidth": 720,
+      "innerHeight": 450,
+      "outerWidth": 1440,
+      "outerHeight": 987,
+      "devicePixelRatio": 2,
+      "visualViewport": {
+        "width": 720,
+        "height": 450,
+        "scale": 1
+      },
+      "scrollingElement": {
+        "scrollWidth": 720,
+        "clientWidth": 720,
+        "scrollHeight": 466,
+        "clientHeight": 450
+      },
+      "matchMedia768": true
+    },
+    "preview": {
+      "viewport": {
+        "url": "http://127.0.0.1:18091/digest",
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "outerWidth": 1440,
+        "outerHeight": 987,
+        "devicePixelRatio": 2,
+        "visualViewport": {
+          "width": 720,
+          "height": 450,
+          "scale": 1
+        },
+        "scrollingElement": {
+          "scrollWidth": 720,
+          "clientWidth": 720,
+          "scrollHeight": 466,
+          "clientHeight": 450
+        },
+        "matchMedia768": true
+      },
+      "tabs": [
+        {
+          "tag": "button",
+          "cls": "NB-digest-tab NB-active",
+          "text": "New summary",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 16,
+            "top": 91,
+            "right": 132.16,
+            "bottom": 127,
+            "width": 116.16,
+            "height": 36
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 116,
+          "clientWidth": 116,
+          "scrollHeight": 36,
+          "clientHeight": 36
+        },
+        {
+          "tag": "button",
+          "cls": "NB-digest-tab",
+          "text": "Generation history",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 136.16,
+            "top": 91,
+            "right": 279.73,
+            "bottom": 127,
+            "width": 143.58,
+            "height": 36
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 144,
+          "clientWidth": 144,
+          "scrollHeight": 36,
+          "clientHeight": 36
+        }
+      ],
+      "generate": {
+        "tag": "button",
+        "cls": "NB-digest-generate NB-modal-submit-button",
+        "text": "Generate 2 articles · 1 sources",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 503.92,
+          "top": 23,
+          "right": 696,
+          "bottom": 57,
+          "width": 192.08,
+          "height": 34
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 192,
+        "clientWidth": 192,
+        "scrollHeight": 34,
+        "clientHeight": 34
+      },
+      "plan": {
+        "tag": "div",
+        "cls": "NB-digest-plan-strip",
+        "text": "Matched 3 Selected 2 articles/1 source Not processed 1 Est. 2 requests ~1200 tokens",
+        "display": "flex",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 41,
+          "top": 327.03,
+          "right": 679,
+          "bottom": 363.03,
+          "width": 638,
+          "height": 36
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 636,
+        "clientWidth": 636,
+        "scrollHeight": 34,
+        "clientHeight": 34
+      },
+      "plan_spans": [
+        {
+          "tag": "span",
+          "cls": "NB-digest-plan-matched",
+          "text": "Matched 3",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 52,
+            "top": 336.03,
+            "right": 108.04,
+            "bottom": 354.03,
+            "width": 56.04,
+            "height": 18
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 56,
+          "clientWidth": 56,
+          "scrollHeight": 18,
+          "clientHeight": 18
+        },
+        {
+          "tag": "span",
+          "cls": "NB-digest-plan-selected",
+          "text": "Selected 2 articles/1 source",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 118.04,
+            "top": 336.03,
+            "right": 265.45,
+            "bottom": 354.03,
+            "width": 147.41,
+            "height": 18
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 147,
+          "clientWidth": 147,
+          "scrollHeight": 18,
+          "clientHeight": 18
+        },
+        {
+          "tag": "span",
+          "cls": "NB-digest-plan-skipped",
+          "text": "Not processed 1",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 275.45,
+            "top": 336.03,
+            "right": 362.84,
+            "bottom": 354.03,
+            "width": 87.38,
+            "height": 18
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 87,
+          "clientWidth": 87,
+          "scrollHeight": 18,
+          "clientHeight": 18
+        },
+        {
+          "tag": "span",
+          "cls": "NB-digest-plan-calls",
+          "text": "Est. 2 requests",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 372.84,
+            "top": 336.03,
+            "right": 452.88,
+            "bottom": 354.03,
+            "width": 80.04,
+            "height": 18
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 80,
+          "clientWidth": 80,
+          "scrollHeight": 18,
+          "clientHeight": 18
+        },
+        {
+          "tag": "span",
+          "cls": "NB-digest-plan-tokens",
+          "text": "~1200 tokens",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 462.88,
+            "top": 336.03,
+            "right": 535.27,
+            "bottom": 354.03,
+            "width": 72.4,
+            "height": 18
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 72,
+          "clientWidth": 72,
+          "scrollHeight": 18,
+          "clientHeight": 18
+        }
+      ],
+      "plan_text": "Matched 3\nSelected 2 articles/1 source\nNot processed 1\nEst. 2 requests\n~1200 tokens"
+    },
+    "receipt": {
+      "viewport": {
+        "url": "http://127.0.0.1:18091/digest",
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "outerWidth": 1440,
+        "outerHeight": 987,
+        "devicePixelRatio": 2,
+        "visualViewport": {
+          "width": 720,
+          "height": 450,
+          "scale": 1
+        },
+        "scrollingElement": {
+          "scrollWidth": 720,
+          "clientWidth": 720,
+          "scrollHeight": 466,
+          "clientHeight": 450
+        },
+        "matchMedia768": true
+      },
+      "receipt": {
+        "tag": "section",
+        "cls": "NB-digest-receipt",
+        "text": "Completed 2/3 articles · Actual 2 requests · 300 tokens Cost unknown — token counts are not a currency price. Usage deta",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 16,
+          "top": 253.53,
+          "right": 704,
+          "bottom": 336.22,
+          "width": 688,
+          "height": 82.69
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 686,
+        "clientWidth": 686,
+        "scrollHeight": 81,
+        "clientHeight": 81
+      },
+      "headline": {
+        "tag": "strong",
+        "cls": "NB-digest-receipt-headline",
+        "text": "Completed 2/3 articles · Actual 2 requests · 300 tokens",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 29,
+          "top": 264.53,
+          "right": 391.06,
+          "bottom": 282.73,
+          "width": 362.06,
+          "height": 18.2
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 362,
+        "clientWidth": 362,
+        "scrollHeight": 18,
+        "clientHeight": 18
+      },
+      "cost": {
+        "tag": "span",
+        "cls": "NB-digest-receipt-cost",
+        "text": "Cost unknown — token counts are not a currency price.",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 29,
+          "top": 286.73,
+          "right": 324.48,
+          "bottom": 302.32,
+          "width": 295.48,
+          "height": 15.59
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 295,
+        "clientWidth": 295,
+        "scrollHeight": 16,
+        "clientHeight": 16
+      },
+      "details": {
+        "tag": "details",
+        "cls": "NB-digest-receipt-details",
+        "text": "Usage details",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 29,
+          "top": 308.32,
+          "right": 691,
+          "bottom": 325.22,
+          "width": 662,
+          "height": 16.9
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 662,
+        "clientWidth": 662,
+        "scrollHeight": 17,
+        "clientHeight": 17
+      },
+      "summary": {
+        "tag": "summary",
+        "cls": "",
+        "text": "Usage details",
+        "display": "list-item",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 29,
+          "top": 308.32,
+          "right": 691,
+          "bottom": 325.22,
+          "width": 662,
+          "height": 16.9
+        },
+        "visible": true,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 662,
+        "clientWidth": 662,
+        "scrollHeight": 17,
+        "clientHeight": 17
+      },
+      "body_closed": {
+        "tag": "div",
+        "cls": "NB-digest-receipt-body",
+        "text": "Plan estimate: 2 requests · 1200 tokensProvider-reported tokens: 300 (prompt 200 · completion 100 · reasoning 0)Cache hi",
+        "display": "none",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "visible": false,
+        "viewportClip": null,
+        "contentClip": null,
+        "scrollWidth": 0,
+        "clientWidth": 0,
+        "scrollHeight": 0,
+        "clientHeight": 0
+      },
+      "details_open_before": false,
+      "details_open_after": true,
+      "receipt_open": {
+        "tag": "section",
+        "cls": "NB-digest-receipt",
+        "text": "Completed 2/3 articles · Actual 2 requests · 300 tokens Cost unknown — token counts are not a currency price. Usage deta",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 16,
+          "top": 128.03,
+          "right": 704,
+          "bottom": 486.72,
+          "width": 688,
+          "height": 358.69
+        },
+        "visible": true,
+        "viewportClip": "bottom",
+        "contentClip": null,
+        "scrollWidth": 686,
+        "clientWidth": 686,
+        "scrollHeight": 357,
+        "clientHeight": 357
+      },
+      "body_open": {
+        "tag": "div",
+        "cls": "NB-digest-receipt-body",
+        "text": "Plan estimate: 2 requests · 1200 tokens Provider-reported tokens: 300 (prompt 200 · completion 100 · reasoning 0) Cache ",
+        "display": "grid",
+        "visibility": "visible",
+        "overflowX": "auto",
+        "overflowY": "auto",
+        "rect": {
+          "left": 29,
+          "top": 205.72,
+          "right": 691,
+          "bottom": 475.72,
+          "width": 662,
+          "height": 270
+        },
+        "visible": true,
+        "viewportClip": "bottom",
+        "contentClip": "y",
+        "scrollWidth": 662,
+        "clientWidth": 662,
+        "scrollHeight": 374,
+        "clientHeight": 270
+      },
+      "attempts": {
+        "tag": "ol",
+        "cls": "NB-digest-receipt-attempts",
+        "text": "single · ok · HTTP 200 · provider · 180 tokens map · ok · HTTP 200 · provider · 120 tokens",
+        "display": "block",
+        "visibility": "visible",
+        "overflowX": "visible",
+        "overflowY": "visible",
+        "rect": {
+          "left": 29,
+          "top": 542.72,
+          "right": 687,
+          "bottom": 577.72,
+          "width": 658,
+          "height": 35
+        },
+        "visible": true,
+        "viewportClip": "bottom",
+        "contentClip": null,
+        "scrollWidth": 658,
+        "clientWidth": 658,
+        "scrollHeight": 35,
+        "clientHeight": 35
+      },
+      "main_buttons": [
+        {
+          "tag": "button",
+          "cls": "NB-digest-generate NB-modal-submit-button",
+          "text": "Preview selection",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 574.63,
+            "top": 23,
+            "right": 696,
+            "bottom": 57,
+            "width": 121.38,
+            "height": 34
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 121,
+          "clientWidth": 121,
+          "scrollHeight": 34,
+          "clientHeight": 34
+        },
+        {
+          "tag": "button",
+          "cls": "NB-digest-copy",
+          "text": "Copy",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 169.49,
+            "top": 168.84,
+            "right": 217.17,
+            "bottom": 193.14,
+            "width": 47.68,
+            "height": 24.3
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 46,
+          "clientWidth": 46,
+          "scrollHeight": 22,
+          "clientHeight": 22
+        },
+        {
+          "tag": "button",
+          "cls": "NB-digest-download",
+          "text": "Download",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 225.17,
+            "top": 168.84,
+            "right": 296.09,
+            "bottom": 193.14,
+            "width": 70.92,
+            "height": 24.3
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 69,
+          "clientWidth": 69,
+          "scrollHeight": 22,
+          "clientHeight": 22
+        },
+        {
+          "tag": "button",
+          "cls": "NB-digest-regenerate",
+          "text": "Preview again",
+          "display": "block",
+          "visibility": "visible",
+          "overflowX": "visible",
+          "overflowY": "visible",
+          "rect": {
+            "left": 304.09,
+            "top": 168.84,
+            "right": 395.19,
+            "bottom": 193.14,
+            "width": 91.09,
+            "height": 24.3
+          },
+          "visible": true,
+          "viewportClip": null,
+          "contentClip": null,
+          "scrollWidth": 89,
+          "clientWidth": 89,
+          "scrollHeight": 22,
+          "clientHeight": 22
+        }
+      ],
+      "buttons_viewport": {
+        "url": "http://127.0.0.1:18091/digest",
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "outerWidth": 1440,
+        "outerHeight": 987,
+        "devicePixelRatio": 2,
+        "visualViewport": {
+          "width": 720,
+          "height": 450,
+          "scale": 1
+        },
+        "scrollingElement": {
+          "scrollWidth": 720,
+          "clientWidth": 720,
+          "scrollHeight": 466,
+          "clientHeight": 450
+        },
+        "matchMedia768": true
+      }
+    }
+  }
+}

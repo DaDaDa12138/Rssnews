@@ -1,0 +1,18 @@
+ok 1 - continue reading at 100% zoom: card below the fold is not falsely in_view; card and rail are scroll-reachable and unobscured
+ok 2 - continue reading at 125% zoom: card below the fold is not falsely in_view; card and rail are scroll-reachable and unobscured
+ok 3 - continue reading at 150% zoom: card below the fold is not falsely in_view; card and rail are scroll-reachable and unobscured
+ok 4 - continue reading at 200% zoom: card below the fold is not falsely in_view; card and rail are scroll-reachable and unobscured
+ok 5 - grid overlay at 100% zoom: panel, toolbar, navigation and visible buttons are in view and unobscured
+ok 6 - grid overlay at 125% zoom: panel, toolbar, navigation and visible buttons are in view and unobscured
+ok 7 - grid overlay at 150% zoom: panel, toolbar, navigation and visible buttons are in view and unobscured
+ok 8 - grid overlay at 200% zoom: panel, toolbar, navigation and visible buttons are in view and unobscured
+ok 9 - grid overlay at 200% zoom: focus toggle, more menu and prev/next navigation are clickable
+ok 10 - digest preview at 200% zoom: plan strip below the fold is not falsely in_view and is scroll-reachable
+ok 11 - digest receipt at 100% zoom: geometry truth, receipt headline/cost visible after scroll, no false in_view
+ok 12 - digest receipt at 125% zoom: geometry truth, receipt headline/cost visible after scroll, no false in_view
+ok 13 - digest receipt at 150% zoom: geometry truth, receipt headline/cost visible after scroll, no false in_view
+ok 14 - digest receipt at 200% zoom: closed receipt is scroll-reachable, details body/attempts are reachable, main actions are unobscured
+ok 15 - digest receipt at 200% zoom: geometry truth, receipt headline/cost visible after scroll, no false in_view
+# checks: 15
+# executed=15 failed=0 skipped=0 not_run=0
+# ZOOM_EVIDENCE_FILE /home/runner/work/Rssnews/Rssnews/candidate-behavior/zoom-evidence/r57-zoom-evidence.json

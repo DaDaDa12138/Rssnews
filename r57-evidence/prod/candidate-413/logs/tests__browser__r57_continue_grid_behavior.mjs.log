@@ -1,0 +1,23 @@
+# R57-A grid continue reading: http://127.0.0.1:18091
+ok - primary account r39browser logged in (uid 1)
+ok - zh-Hans catalog active for continue-reading strings
+ok - normal layout (focus mode off) before the grid checks: already normal
+ok - empty state hides the entry and the dashboard card
+ok - feed opened in grid layout
+ok - opening the grid overlay does not capture a record by itself
+ok - grid capture: 1:bfedd0 paragraph 2 offset 0.5026 layout=grid
+ok - capture sends no translation/AI/fulltext requests
+ok - rapid A->B flush keeps A; B initial render does not overwrite it
+ok - grid capture after switching back: 1:bfedd0 paragraph 91
+ok - background list scrolling does not replace the overlay anchor
+ok - dashboard card and rail use zh-Hans continue-reading copy
+ok - layout preference remains grid before restore
+ok - grid restore: 1:bfedd0 paragraph 91 offset 0.6875
+ok - restore sends no translation/AI/fulltext requests
+ok - restore keeps the saved grid layout preference
+ok - a fulltext record restores the server saved full text once via cached_only and lands on the same paragraph
+ok - a fulltext record without a server-side saved full text falls back to RSS with a localized hint and no fulltext/AI requests
+ok - invalid grid record is cleared with localized notice and no other story opens
+ok - records are per-user and logout clears only the current user
+ok - no page errors
+PASS 21 checks

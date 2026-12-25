@@ -1,0 +1,145 @@
+{
+  "image": "rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+  "expected_commit": "78619907c26abb377300d179610a6933f9ac15b4",
+  "expected_version": "0.57.0",
+  "manifest": "stage/build-manifest.json",
+  "served_static_url": "http://127.0.0.1:18091/static/staticfiles.json",
+  "image_store": {
+    "inspect_id": "sha256:f67fa67c9cc4568af3d748e51e6ad70ea895b3a1a8ad7ecad14283fb5562505d",
+    "archive_config_digest": "sha256:47c8ab797781ebe6321d7197c53dbfcf34a7efdc74ef226c89bd784f84cc6edf",
+    "inspect_id_equals_config_digest": false
+  },
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "build manifest commit == GITHUB_SHA",
+      "ok": true,
+      "actual": "78619907c26abb377300d179610a6933f9ac15b4",
+      "expected": "78619907c26abb377300d179610a6933f9ac15b4",
+      "detail": null
+    },
+    {
+      "name": "build manifest tree == HEAD^{tree}",
+      "ok": true,
+      "actual": "19819f02e3cdac89e7ea1de1efe49980dd6467a3",
+      "expected": "19819f02e3cdac89e7ea1de1efe49980dd6467a3",
+      "detail": null
+    },
+    {
+      "name": "build manifest image == candidate image",
+      "ok": true,
+      "actual": "rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+      "expected": "rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+      "detail": null
+    },
+    {
+      "name": "build manifest app_version == expected version",
+      "ok": true,
+      "actual": "0.57.0",
+      "expected": "0.57.0",
+      "detail": null
+    },
+    {
+      "name": "build manifest workflow_run == current run",
+      "ok": true,
+      "actual": "51732009043",
+      "expected": "51732009043",
+      "detail": null
+    },
+    {
+      "name": "build manifest archive_sha256 == candidate archive",
+      "ok": true,
+      "actual": "2694b4b5b7e043decc6f44cc1053837aa14d26ff9af60e21bf3c195b249751b0",
+      "expected": "2694b4b5b7e043decc6f44cc1053837aa14d26ff9af60e21bf3c195b249751b0",
+      "detail": null
+    },
+    {
+      "name": "image label org.opencontainers.image.revision",
+      "ok": true,
+      "actual": "78619907c26abb377300d179610a6933f9ac15b4",
+      "expected": "78619907c26abb377300d179610a6933f9ac15b4",
+      "detail": null
+    },
+    {
+      "name": "image label org.opencontainers.image.version",
+      "ok": true,
+      "actual": "0.57.0",
+      "expected": "0.57.0",
+      "detail": null
+    },
+    {
+      "name": "image label org.opencontainers.image.tag",
+      "ok": true,
+      "actual": "78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+      "expected": "78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+      "detail": null
+    },
+    {
+      "name": "container ENV APP_VERSION",
+      "ok": true,
+      "actual": "0.57.0",
+      "expected": "0.57.0",
+      "detail": null
+    },
+    {
+      "name": "container ENV RUNTIME_COMMIT",
+      "ok": true,
+      "actual": "78619907c26abb377300d179610a6933f9ac15b4",
+      "expected": "78619907c26abb377300d179610a6933f9ac15b4",
+      "detail": null
+    },
+    {
+      "name": "build-info.json app_version",
+      "ok": true,
+      "actual": "0.57.0",
+      "expected": "0.57.0",
+      "detail": null
+    },
+    {
+      "name": "build-info.json runtime_commit",
+      "ok": true,
+      "actual": "78619907c26abb377300d179610a6933f9ac15b4",
+      "expected": "78619907c26abb377300d179610a6933f9ac15b4",
+      "detail": null
+    },
+    {
+      "name": "container /srv/newsblur/static/staticfiles.json sha256",
+      "ok": true,
+      "actual": "86b9be89b4064b2dbfeb707818170ac0c73093d41fc536eaa6f0efb34a762cec",
+      "expected": "86b9be89b4064b2dbfeb707818170ac0c73093d41fc536eaa6f0efb34a762cec",
+      "detail": null
+    },
+    {
+      "name": "build manifest docker_inspect_id == docker image inspect Id",
+      "ok": true,
+      "actual": "sha256:f67fa67c9cc4568af3d748e51e6ad70ea895b3a1a8ad7ecad14283fb5562505d",
+      "expected": "sha256:f67fa67c9cc4568af3d748e51e6ad70ea895b3a1a8ad7ecad14283fb5562505d",
+      "detail": null
+    },
+    {
+      "name": "build manifest image_id == candidate archive config digest",
+      "ok": true,
+      "actual": "sha256:47c8ab797781ebe6321d7197c53dbfcf34a7efdc74ef226c89bd784f84cc6edf",
+      "expected": "sha256:47c8ab797781ebe6321d7197c53dbfcf34a7efdc74ef226c89bd784f84cc6edf",
+      "detail": null
+    },
+    {
+      "name": "served staticfiles.json HTTP status",
+      "ok": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    {
+      "name": "served /static/staticfiles.json sha256",
+      "ok": true,
+      "actual": "86b9be89b4064b2dbfeb707818170ac0c73093d41fc536eaa6f0efb34a762cec",
+      "expected": "86b9be89b4064b2dbfeb707818170ac0c73093d41fc536eaa6f0efb34a762cec",
+      "detail": {
+        "url": "http://127.0.0.1:18091/static/staticfiles.json",
+        "bytes": 480774
+      }
+    }
+  ]
+}

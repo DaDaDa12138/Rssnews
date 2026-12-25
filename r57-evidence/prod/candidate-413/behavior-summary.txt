@@ -1,0 +1,18 @@
+candidate behavior gate
+commit=36b95915c2cf43388a09ef4f9157a4df628d3dc5 image=rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413 version=0.57.0
+tests=15 passed=15 failed=0 not_run=0 checks_ok=263 executed=263 failed_checks=0 skipped=0 not_run_checks=0
+PASSED tests/browser/r42_behavior.mjs checks=9 executed=9
+PASSED tests/browser/r43_behavior.mjs checks=5 executed=5
+PASSED tests/browser/r53_behavior.mjs checks=6 executed=6
+PASSED tests/browser/r54_reader_behavior.mjs checks=34 executed=34
+PASSED tests/browser/r54_digest_behavior.mjs checks=8 executed=8
+PASSED tests/browser/r55_workbench_behavior.mjs checks=38 executed=38
+PASSED tests/browser/r55_continue_behavior.mjs checks=19 executed=19
+PASSED tests/browser/r55_digest_receipt_behavior.mjs checks=17 executed=17
+PASSED tests/browser/r56_digest_zh_behavior.mjs checks=18 executed=18
+PASSED tests/browser/r56_mobile_table_behavior.mjs checks=10 executed=10
+PASSED tests/browser/r56_zoom_behavior.mjs checks=11 executed=11
+PASSED tests/browser/r57_continue_grid_behavior.mjs checks=21 executed=21
+PASSED tests/browser/r57_reader_workbench_behavior.mjs checks=38 executed=38
+PASSED tests/browser/r57_digest_priority_behavior.mjs checks=14 executed=14
+PASSED tests/browser/r57_zoom_behavior.mjs checks=15 executed=15

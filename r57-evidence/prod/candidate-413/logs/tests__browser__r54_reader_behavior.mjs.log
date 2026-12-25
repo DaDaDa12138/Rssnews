@@ -1,0 +1,41 @@
+ok - initial list click opens the real model with matching identity
+ok - RSS state keeps story/render identity and switches content source
+ok - fulltext state uses the saved response without re-fetching
+ok - RSS/fulltext toggling is local and does not repeat the response request
+ok - focus mode is a real layout state, not a CSS-only width
+ok - first Escape exits focus without losing the story or its content
+ok - second Escape closes and the close snapshot matches the live story
+ok - closing returns focus to the story card that was being read
+ok - Enter reopens the focused card and advances selection generation
+ok - ArrowRight opens the next real story and advances the selection generation
+ok - k returns to the previous real story with matching identity
+ok - desktop 1440: 9x3 table keeps its semantic header, caption and all cells
+ok - desktop 1440: table wrapper is a labelled keyboard region with sticky-capable tall layout
+ok - desktop 1440: bare URL, anchor, pre and large image are bounded
+ok - desktop 1440: reading measure is 65-75ch
+ok - long reading exposes a real back-to-top control
+ok - back-to-top returns the reading body to the top
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-desktop-1440.png
+ok - desktop focus 1440: panel 1320 and content stays at 65-75ch
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-desktop-focus-1440.png
+ok - theme change keeps the same story, content and focus state
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-theme-dark-1440.png
+ok - 390x844 focus: panel is fullscreen and every toolbar control stays visible
+ok - 390 focus: 9x3 table stacks every row with its real column label
+ok - 390 focus: long URL, anchor, pre and image still do not overflow
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-mobile-focus-390.png
+ok - 320 focus: stacked table and long content remain usable
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-mobile-focus-320.png
+ok - 360 focus: stacked table labels and bounds still hold
+ok - 1024 focus: the panel follows min(1320px, 100vw - 48px)
+ok - wide 9-column table uses one local scroll region, not clipped columns
+ok - keyboard End reaches the last column inside the local table region
+ok - keyboard ArrowDown scrolls a tall table without changing the story
+ok - the last row is reachable at the end of the local table region
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r54_reader/r54-reader-wide-table-1440.png
+ok - headerless table stays a real semantic table with no invented column labels
+ok - multi-level header preserves its thead rows and spans
+ok - 390 headerless table remains semantic, locally scrollable and unlabelled
+ok - Tab from the dialog moves focus to a real control inside the overlay
+ok - closing after Tab/Enter returns focus and restores the list scroll position
+R54 reader behavior passed: 34 checks

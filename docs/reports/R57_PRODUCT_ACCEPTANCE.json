@@ -1,0 +1,502 @@
+{
+  "schema": "newsblur.r57.product_acceptance.v1",
+  "round": "R57",
+  "version": "0.57.0",
+  "evaluated_at_utc": "2026-12-25T07:05:00Z",
+  "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+  "source_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+  "baseline_version": "0.56.0",
+  "product_outcome": "DELIVERED",
+  "release_safety": "PARTIAL (final identity consistent, CI 7/7, verified full backups, capacity PASS, 41-sample observation, lineage accept ci-413; R57-E01 is PARTIAL because the round needed two production switches ci-412 -> ci-413 after an after-flow P0 in the grid continue full-text restore; R57-A04 PARTIAL; nightly and Rust 24h windows NOT_DUE)",
+  "overall_status": "PARTIAL",
+  "overall_reason": "R57 v0.57.0 is live on ci-413: grid continue reading with saved full text, the reduced desktop workbench, digest body-first results with progressive receipts and history are verified in production; real 150%/200% browser zoom, candidate identity gate and cleanup/storage are verified. Two gates remain open: R57-A04 (list/split continue + legacy v1 records only in CI) and R57-E01 (two production switches; .previous-good-tag not written because ci-407 is retired). R57-E03 (nightly) and R57-E04 (Rust feed21 24h) are NOT_DUE.",
+  "status_legend": {
+    "PASS_REAL": "verified in the production runtime with real evidence",
+    "PASS_CI": "verified by CI only",
+    "PASS_LOCAL": "verified on the local test stack only",
+    "PARTIAL": "part of the expectation verified, the rest open with a recorded reason",
+    "NOT_DUE": "a natural time window has not arrived yet",
+    "NOT_ALLOWED": "not permitted by the round rules",
+    "NOT_VERIFIED": "not verified",
+    "BLOCKED_ACCESS": "blocked by missing access",
+    "BLOCKED_CONFIG": "blocked by configuration",
+    "BLOCKED_BUDGET": "blocked by budget",
+    "FAIL": "verified failing",
+    "EXTERNAL": "depends on an external system"
+  },
+  "gates": [
+    {
+      "id": "R57-A01",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, feed 1, story 1:d5a217, 1440x900) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-a.json 15/15 (2026-12-25T06:34:21-06:34:29Z): grid overlay opened on the cached full text (contentMode fulltext, 13 content blocks); a real mouse wheel over .NB-grid-reader-body moved the reading line from paragraph 0 offset 0 to paragraph 6 offset 0.6957 (record layout=grid, content_mode=fulltext, saved_at 1798180459205); the dashboard card showed '继续阅读 · 仅保存在此设备 / Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws / Ars Technica / 第 7 段 / 上次阅读: 2026/12/25 14:34:21'; clicking the card opened the grid overlay for 1:d5a217 again; restore landed on paragraph 6 offset 0.6957 with scrollTop 1266 == expected 1266, content mode fulltext, pending key cleared. Screenshots r57-prod-a-grid-continue-reading-1440.png (394567B), r57-prod-a-continue-dashboard-1440.png (112374B), r57-prod-a-continue-restored-1440.png (371037B). CI tests/browser/r57_continue_grid_behavior.mjs 21 checks (grid capture 1:bfedd0 paragraph 2 offset 0.5026 layout=grid; restore paragraph 91 offset 0.6875).",
+      "evidence_path": "r57-evidence/prod/flow-a.json",
+      "proofs": [
+        "r57-evidence/prod/flow-a.json",
+        "r57-evidence/prod/ui/r57-prod-a-grid-continue-reading-1440.png",
+        "r57-evidence/prod/ui/r57-prod-a-continue-dashboard-1440.png",
+        "r57-evidence/prod/ui/r57-prod-a-continue-restored-1440.png"
+      ],
+      "expected": "在真实生产网格中读到长文中段后退出，首页/侧栏入口能一键回到同一篇的网格 overlay 并恢复同一段落与 offset；前后有独立截图和量化误差",
+      "actual": "same story 1:d5a217, same paragraph 6, offset 0.6957 unchanged, scrollTop 1266 == expected 1266 (0 px error), layout grid, content mode fulltext",
+      "why": "R56-B01（grid 布局不捕获 continue 记录）已由 R57 的 grid 阅读上下文与 scroller 修复；此前网格阅读无 continue 记录",
+      "threshold": "same paragraph index, |offset delta| <= 0.10, restored scrollTop within 3 px of the anchor target",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T06:34:29Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-A02",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, story 1:d5a217) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-a.json: 'restored content mode is the saved full text' (fulltext); 'restore reads the saved full text through cached_only only' — the only content request during restore was https://newsblur.uhi.site/rss_feeds/original_text?story_hash=1%3Ad5a217&cached_only=1 (one request); no translation/summary/digest/publisher fulltext request; 'restore made no provider call (ledger unchanged)' {count 612, max_id 620, total_tokens 4906172} before == after. CI r57_continue_grid_behavior: 'a fulltext record restores the server saved full text once via cached_only and lands on the same paragraph' and 'a fulltext record without a server-side saved full text falls back to RSS with a localized hint and no fulltext/AI requests'. zoom-evidence.json (57/57) shows the same grid capture at 200%: record 1:d5a217 anchor paragraph 2 offset 0.8329 layout grid scrollTop 840.",
+      "evidence_path": "r57-evidence/prod/flow-a.json",
+      "proofs": [
+        "r57-evidence/prod/flow-a.json",
+        "r57-evidence/prod/zoom-evidence.json"
+      ],
+      "expected": "恢复时按记录的 content mode 读取（缓存全文只走 cached_only），不触发翻译/AI/重新抓取；无缓存时明确回退 RSS 并提示",
+      "actual": "cached_only only, one request, no provider call; missing-cache fallback covered by the candidate test",
+      "why": "R57-A01 修复时把全文恢复从强制网络抓取改为 cached_only，并在缺失时回退 RSS + 本地化提示",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": "none"
+    },
+    {
+      "id": "R57-A03",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 flows A/B/C + candidate CI (fixture delays)",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "candidate r57_continue_grid_behavior.mjs 21 checks: 'opening the grid overlay does not capture a record by itself', 'rapid A->B flush keeps A; B initial render does not overwrite it', 'background list scrolling does not replace the overlay anchor', 'invalid grid record is cleared with localized notice and no other story opens', 'records are per-user and logout clears only the current user', 'restore keeps the saved grid layout preference'. Production: flow-a restore bound to 1:d5a217 only; flow-b next/prev rebound the toolbar to the new story (18/18); flow-c history switch kept separate run ids and the active run (30/30); no page errors.",
+      "evidence_path": "r57-evidence/prod/candidate-413/logs/tests__browser__r57_continue_grid_behavior.mjs.log",
+      "proofs": [
+        "r57-evidence/prod/candidate-413/logs/tests__browser__r57_continue_grid_behavior.mjs.log",
+        "r57-evidence/prod/flow-a.json"
+      ],
+      "expected": "不串文章/用户/模式；显式动作优先；快速切换不晚到覆盖；候选专项全通过",
+      "actual": "candidate 专项 21 checks 全通过；生产三条流程未观察到串篇/串用户/串 run",
+      "why": "R57 用 selection_generation + 显式意图闸门 + grid 阅读上下文身份（story hash/feed/mode）约束 capture/restore",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "生产不允许故障注入，竞态只在候选 fixture 中验证",
+      "next_action": ""
+    },
+    {
+      "id": "R57-A04",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PARTIAL",
+      "scope": "candidate CI + production ci-413 200% grid",
+      "environment": "production ci-413 + candidate CI",
+      "evidence": "CI: r55_continue_behavior.mjs 19 checks, r55_workbench_behavior.mjs 38, r54_reader_behavior.mjs 34, r56_zoom_behavior.mjs 11 all pass in the candidate gate (list/split continue, toolbar, zoom). Production: grid continue capture + restore verified at 1440 and at real 200% zoom (zoom-evidence.json). Not verified in production this round: a list/split continue record and a legacy v1 local record (without the layout field).",
+      "evidence_path": "r57-evidence/prod/zoom-evidence.json",
+      "proofs": [
+        "r57-evidence/prod/zoom-evidence.json",
+        "r57-evidence/prod/candidate-413/behavior-summary.txt"
+      ],
+      "expected": "list/saved/其他既有视图、legacy local data、用户显式跳转及 resize/zoom 正常",
+      "actual": "list/split continue 与 legacy v1 记录兼容只有候选证据；生产探针只走了 grid（任务书要求 200% 也走 grid）",
+      "why": "本轮生产验收聚焦 grid 路径，未再跑一次生产 list continue 记录",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "生产 list/split continue 与 legacy v1 本地记录迁移未单独取证",
+      "next_action": "下一轮在生产用同一探针补一次 list continue 记录与 legacy v1 记录读回"
+    },
+    {
+      "id": "R57-B01",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, 1440x900) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-b.json 18/18 (2026-12-25T06:35:37Z): toolbar role=toolbar aria-label 阅读内容; content 1 / translation 1 / ai 1 / nav 1 groups; 11 primary buttons all visible, exactly 1 AI summary button; prev/next one visible group of 2; 6 items in a closed More menu (重新获取全文/详情/朗读/复制为 Markdown/下载列表 JSON/...); body duplicates summary/more/tts/export = 0; toolbar height 84.2px, toolbar bottom 232.2, first paragraph y 360.7; More opens with aria-expanded=true, Escape closes and returns focus to the toggle leaving the reader open. Screenshots r57-prod-b-workbench-1440.png (376875B), r57-prod-b-more-menu-1440.png (367840B). CI before/after at 1440x900: toolbar primary buttons 13→11, toolbar height 108→84.2, visible nav groups 2→1, visible nav buttons 4→2, first paragraph y 352→328.2.",
+      "evidence_path": "r57-evidence/prod/flow-b.json",
+      "proofs": [
+        "r57-evidence/prod/flow-b.json",
+        "r57-evidence/prod/ui/r57-prod-b-workbench-1440.png",
+        "r57-evidence/prod/ui/r57-prod-b-more-menu-1440.png"
+      ],
+      "expected": "默认桌面阅读器主工具栏单一职责、导航只一组可见主控制、常用动作可用，old/new 同场景对比",
+      "actual": "toolbar 分组 4 组、主按钮 11（全部可见）、导航 1 组 2 按钮、低频 6 项在 More 菜单；高度 108→84.2，首段 352→328.2",
+      "why": "R57 把重复的正文内 AI 摘要/更多/朗读/导出收进 More 菜单，只保留一个 AI 摘要主入口和一组前后篇",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-B02",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, 1440x900) + served CSS readback + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-b.json: focus via .NB-grid-reader-focus → body.NB-focus-mode, aria-pressed=true, toolbar 84.2px controls stay clickable (rss/full/translate/summary/prev/next/focus/more all true); Escape exits focus first and keeps the reader open; the f key enters focus with aria-pressed=true. Served CSS readback (focus-geometry-readback.txt, grid.0ddde574afb1.css sha256 8370e5527f5b291a1a1b4c4bc2c2d252573eecfb70f0e5d519ed74f58f6c54b7): default .NB-grid-reader-panel 780px × min(720px,78vh) → focus min(1320px, 100vw-48px) × calc(100vh-32px) = 1320×868 at 1440x900 (width +540px / +69.2%, height +166px / +23.6%), reading measure stays 96ch; screenshot r57-prod-b-focus-1440.png (164551B). CI: R56 default measure stays 96ch before focus; focus keeps 96ch and reflects aria-pressed; typing in an input or a text selection swallows f/Escape.",
+      "evidence_path": "r57-evidence/prod/flow-b.json",
+      "proofs": [
+        "r57-evidence/prod/flow-b.json",
+        "r57-evidence/prod/focus-geometry-readback.txt",
+        "r57-evidence/prod/ui/r57-prod-b-focus-1440.png"
+      ],
+      "expected": "聚焦阅读内容区域定量改善，无失去必需功能，退出/切换后状态与位置正常",
+      "actual": "panel 780x702 → 1320x868 at 1440x900（生产 CSS readback），8 个关键控件保持可见可点，aria-pressed 与退出语义在生产验证",
+      "why": "R57 保留 grid 自身的 .NB-grid-reader-focus（没有新增第二个 .NB-wb-focus-toggle）与 R52 的 focus 几何",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "focus 面板尺寸来自生产已服务 CSS 的规则计算，未在浏览器里再量一次 rect",
+      "next_action": ""
+    },
+    {
+      "id": "R57-B03",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-b.json: 1440x900, 1280x800, 1024x768, 720x450, 390x844, 360x800, 320x700 all have page scrollWidth == viewport width and all key controls visible; screenshot r57-prod-b-mobile-390.png (88831B). CI r57_reader_workbench_behavior.mjs 38 checks: Enter on More opens and focuses its first item; Tab/ArrowDown move inside the menu; Escape closes More and returns focus to the toggle; Details is reachable in the menu and closing after it restores focus; typing in an input swallows f/Escape; a text selection swallows f; closing the overlay with Escape returns focus to the opening story; 360px AI summary/Translate/More/Next clickable; no horizontal overflow at 320-1440.",
+      "evidence_path": "r57-evidence/prod/flow-b.json",
+      "proofs": [
+        "r57-evidence/prod/flow-b.json",
+        "r57-evidence/prod/ui/r57-prod-b-mobile-390.png"
+      ],
+      "expected": "可实际切换、focus 可见、菜单/弹层不遮挡；移动不回退，真实动作结果",
+      "actual": "7 个视口无横向溢出且关键控件可见；键盘/焦点路径在候选测试逐条通过",
+      "why": "R57 把菜单做成键盘可达的 popover，Escape 关闭并把焦点还给开关；窄屏把低频动作收进 More",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-C01",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, digest 814, zh-Hans) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-c.json 30/30 (2026-12-25T06:44-06:45Z, digest 814): result header 最近 24 小时 · 已完成 · 已匹配 4 · 已选择 2 · 已完成 2/2 · 未选择 2 · 已截断 4; 2 article cards with Chinese summaries appear before the receipt; Themes tab shows 3 bullets with citations; coverage 共 2 篇 已摘要 2 篇 已提交 2 篇 / 3 个主题 引用 3 次·2 篇不同文章. flow-c-themes.json 8/8: Themes tab visible, 3 bullets with citations, citation link opens the cited story in the reader. Screenshots r57-prod-c-plan-1440.png (153468B), r57-prod-c-result-1440.png (177692B), r57-prod-c-themes-1440.png (159950B). CI r57_digest_priority_behavior.mjs 14 checks: result header states real matched/selected/readable/sent denominators; digest body, themes, article titles and citations come before the receipt.",
+      "evidence_path": "r57-evidence/prod/flow-c.json",
+      "proofs": [
+        "r57-evidence/prod/flow-c.json",
+        "r57-evidence/prod/flow-c-themes.json",
+        "r57-evidence/prod/ui/r57-prod-c-result-1440.png",
+        "r57-evidence/prod/ui/r57-prod-c-themes-1440.png"
+      ],
+      "expected": "正文、标题/引用、matched/selected/processed 可理解，与真实 active run 逐项一致",
+      "actual": "header 与 coverage 分母真实（匹配 4 / 选择 2 / 完成 2/2 / 未选 2 / 截断 4）；正文、主题、引用都在收据之前",
+      "why": "R57 把正文/主题/引用提到收据之前，并让 header 用真实 matched/selected/processed 计数",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-C02",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, digest 814) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-c.json: default receipt collapsed (details_open false) showing '已完成 2/2 篇文章 · 实际 1 次请求 · 5242 tokens' + '费用未知——token 数量不是货币价格。'; expanded details: 计划估算 1 次请求·8653 tokens / 服务商报告 5242（提示 4344·补全 898·推理 390）/ 缓存命中 否 / 预算 1 次预留 8446 → 实际 5242 / 收据 运行 b4a71904… 任务 #814 所有者范围 03efe4122d67547f / 追踪 ID …（运行）· …（尝试）/ 模型 auto/deepseek-v4.1-flash（提示 r37-2026-12-20）/ 服务商请求 单次·成功·HTTP 200·5242 tokens. Screenshot r57-prod-c-receipt-open-1440.png (189305B). Reopening the history detail re-reads the same receipt with zero provider calls (read_paths 613/621/4911414 unchanged). CI: receipt collapsed by default; expanded exposes plan, usage source, model, cache, budget and masked traces.",
+      "evidence_path": "r57-evidence/prod/flow-c.json",
+      "proofs": [
+        "r57-evidence/prod/flow-c.json",
+        "r57-evidence/prod/ui/r57-prod-c-receipt-open-1440.png"
+      ],
+      "expected": "默认简洁、展开真实 usage；新旧未知如实显示，重复打开零额外调用",
+      "actual": "默认一行收据 + 费用未知；展开含计划/服务商报告/缓存/预算/收据/追踪 ID/模型；重开历史零 provider",
+      "why": "R57 把收据收进 <details> 默认折叠，展开后保留真实对账字段",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-C03",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, digests 814/813/812) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "flow-c.json: ledger before {612,620,4906172} → after {613,621,4911414} (one provider attempt 621, +5242 tokens); history rows 814 '完整 2/4 已完成 2/2 实际 1 次请求 · 5242 tokens', 813 '部分完成 0/4 … 4624 tokens', 812 legacy '旧版 未记录用量'; opening 814 shows the same run b4a71904b410415daa24ff6c7860c061; flow-c-themes.json 8/8: zero provider and zero digest stream/themes requests. Screenshots r57-prod-c-history-1440.png (76216B), r57-prod-c-history-detail-1440.png (183350B), r57-prod-c-legacy-1440.png (209066B). CI: same owner-scoped run on reopen; late history response cannot replace a newer selection; legacy digest remains readable.",
+      "evidence_path": "r57-evidence/prod/flow-c.json",
+      "proofs": [
+        "r57-evidence/prod/flow-c.json",
+        "r57-evidence/prod/flow-c-themes.json",
+        "r57-evidence/prod/ui/r57-prod-c-history-1440.png"
+      ],
+      "expected": "同一 owner-scoped run，真实历史/引用/输出不串；真实 ledger before/after 对账",
+      "actual": "run id 与 receipt 一致；ledger +1 attempt / +5242 tokens 与 digest 814 收据一致；legacy 812 显示旧版未记录用量",
+      "why": "R57 用 active container + run id + owner scope 绑定收据，历史切换时不取第一个 querySelector",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-C04",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (digest 813 real partial run) + candidate CI",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "Real partial run in production: digest 813 (run fe7bc35c4a674bf291654e0744002b6a, attempt 620, 1 request 4624 tokens) 部分完成 0/1, coverage processed 0 valid 0 missing 1, attempt semantic_status empty error_class all_entries_invalid unknown_id_count 1 → 0 of 1 articles; ledger 611/619/4901548 → 612/620/4906172. Then digest 814 (attempt 621) completed 2/2. flow-c-partial-813.json 30/30 (screenshots in r57-evidence/prod/ui/partial-813/). CI r57_digest_priority_behavior.mjs: partial result keeps the active run and shows body before receipt; failed result uses the active container and never overwrites the history receipt; legacy digest readable and says usage was not recorded; reload and reopening history make zero additional preview/stream/provider calls.",
+      "evidence_path": "r57-evidence/prod/flow-c-partial-813.json",
+      "proofs": [
+        "r57-evidence/prod/flow-c-partial-813.json",
+        "r57-evidence/prod/flow-c.json"
+      ],
+      "expected": "实际适用场景真实、候选错误测试充分；不制造付费故障，不误判历史 unknown",
+      "actual": "真实 partial run 813 观察到并解释（模型返回未识别的 story id），候选测试覆盖 failed/partial/legacy；未刻意制造付费故障",
+      "why": "R57-B01（模型返回未知 story id → all_entries_invalid，花 1 次请求得 0/1）记录为 ACCEPTED，未重试",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "失败/中止路径只有候选 fixture，没有生产真实 failed run",
+      "next_action": ""
+    },
+    {
+      "id": "R57-D01",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PASS_REAL",
+      "scope": "production ci-413 (r57probe, real browser zoom via chrome.tabs.setZoom)",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "zoom-evidence.json 57/57: zoom_proof innerWidth 960/720, innerHeight 600/450, devicePixelRatio 1.5/2, visualViewport.scale 1, html/body zoom 1 and transform none (no CSS zoom/transform); at 150% and 200% the workbench translate/summary/prev/next, grid focus, More and digest plan/receipt report dom_present/rendered/intersects_viewport/fully_in_view/unobscured and reachable_after_scroll; visible toolbar buttons never overlap; at 200% a real wheel on the grid body captured a continue record (1:d5a217 paragraph 2 offset 0.8329 layout grid scrollTop 840) and the dashboard card was reachable. Screenshots r57-prod-zoom-150-{grid-workbench,digest-plan,digest-receipt}-1440.png, r57-prod-zoom-200-{grid-workbench,continue-card,digest-plan,digest-receipt}-1440.png.",
+      "evidence_path": "r57-evidence/prod/zoom-evidence.json",
+      "proofs": [
+        "r57-evidence/prod/zoom-evidence.json",
+        "r57-evidence/prod/ui/r57-prod-zoom-200-grid-workbench-1440.png"
+      ],
+      "expected": "浏览器 readback 200%，关键 UI hit-test/操作；viewport 与 rect 真实性、before/after",
+      "actual": "150%/200% 真实 zoom 读数正确（非 CSS zoom），关键控件逐项 rendered/fully_in_view/unobscured/reachable_after_scroll，200% 下网格真实滚动并捕获 continue",
+      "why": "R57 的 zoom 门禁不再 SKIP：候选门禁与生产验收都走真实浏览器 zoom",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-D02",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PASS_REAL",
+      "scope": "GitHub Actions + production ci-413 identity readback",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "CI run 51737079914 (commit 36b9591) 7/7 success; release-image run 51737842510 number 162 success: Candidate image behavior gate 15 tests / 263 checks ok / 0 failed / 0 skipped; identity.json passed 18 failed 0 (image_store inspect_id sha256:00a0780f… vs archive config digest sha256:f9a26233…; manifest image_id equals the archive config digest); Package and upload artifact 17829962540 digest sha256:f50be55b… size 155825825; build-manifest commit 36b9591…, app_version 0.57.0, image_id sha256:f9a26233d36bd765a13f69057c77cc9f0e18c1eb39f61f724724e64d00832dca, staticfiles_manifest_sha256 443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420, workflow_run 51737842510, built_at_utc 2026-12-25T06:18:10Z; archive_sha256 0bca1fdae176b05e90db274aef63bd4a2c82abca569fe49a38de10c04810b46d; deployed container labels revision 36b9591…, version 0.57.0, ENV APP_VERSION=0.57.0 RUNTIME_COMMIT=36b9591…, image sha256:f9a26233…, static manifest HTTPS == container 443f0f88… 480774B.",
+      "evidence_path": "r57-evidence/prod/candidate-413/behavior-summary.txt",
+      "proofs": [
+        "r57-evidence/prod/candidate-413/behavior-summary.txt",
+        "r57-evidence/prod/candidate-413/identity.json",
+        "r57-evidence/prod/candidate-413/build-manifest.json",
+        "r57-evidence/prod/final-audit.txt"
+      ],
+      "expected": "CI/OCI build 完整，与 release digest 关联，必跑专项非 SKIP，正式运行身份一致",
+      "actual": "15/15 必跑浏览器测试、263 checks、0 skipped；image/commit/version/static manifest 与生产一致",
+      "why": "R57-A04（候选 identity 在 containerd runner 把 manifest image_id 与 image store Id 比较而假失败）改为与 archive config digest 比较；R57-A05 zoom 门禁不再允许 SKIP",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-E01",
+      "priority": "P0",
+      "severity": "P0",
+      "status": "PARTIAL",
+      "scope": "production lineage (.deploy-state / .deploy-lineage.json) + release.sh accept",
+      "environment": "production ci-413 + candidate CI",
+      "evidence": "Two production switches this round: ci-412 container 5c314c35… image sha256:47c8ab79… started 2026-12-25T05:41:52Z (stamp 20261225-054000, backup full-20261225-054000) → after-flow P0 (grid continue restored RSS instead of the saved full text, R57-A01) → new candidate ci-413 container 3a8eb698… image sha256:f9a26233… started 2026-12-25T06:28:49Z (stamp 20261225-062639, backup full-20261225-062639). accept ci-413 2026-12-25T06:50:50Z → .last-good-tag=36b9591…-ci-413; lineage last_known_good ci-413 accepted_at 06:50:50Z, immediate_previous ci-412 (lease_until 2027-01-01T06:32:25Z, image 47c8ab79 present), candidate null, rejected []; .previous-good-tag missing (accept skipped it because ci-407 is retired; event previous_pointer_skipped). Rollback target by lineage is ci-412 with the image present; .previous-tag/.current-tag absent.",
+      "evidence_path": "r57-evidence/prod/final-audit-postcleanup.txt",
+      "proofs": [
+        "r57-evidence/prod/final-audit-postcleanup.txt",
+        "r57-evidence/baseline/lineage-before.json"
+      ],
+      "expected": "记录真实 switches；known-good 指针有效、镜像存在，按实际状态保护，不作无必要生产回滚演习",
+      "actual": "2 switches (ci-412 → ci-413)；last_known_good ci-413 有效、immediate_previous ci-412 镜像存在；.previous-good-tag 未写（R57-B02）",
+      "why": "after-flow P0（网格 continue 全文恢复回退 RSS）按轮次规则重走候选",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "本轮有两次生产切换（不是一次）；.previous-good-tag 未写，回滚目标靠 lineage immediate_previous + 镜像",
+      "next_action": "下一轮把 accept 的 previous 指针策略与 retired 情况写进 runbook 并在真实 accept 后校验指针"
+    },
+    {
+      "id": "R57-E02",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "production cleanup + storage maintenance report/apply/report",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "Cleanup (cleanup.json): r57probe (pk 84) removed after acceptance — deleted AIDigest 3 (812/813/814), TranslationJob, UserSubscription 4, UserSubscriptionFolders 1, Profile 1, StarredCounts 1, DashboardRiver 2, User 1; after: users [[3,nick],[4,popular]], subscriptions 38, aidigest 33, translationjob 0, probe rows 0. Storage maintenance (report → apply → report): report planned 2 full backups (full-20261225-013608, full-20261224-164054), 4 config backups and 2 lineage-owned images (ci-407 f5847ad7, ci-406 c0171188) with apply_blocked false; apply deleted them; final report: planned [], full_total 9 keep 6 verified 3 protected 2 failed_kept 3, images only ci-413 and ci-412, disk used 39.89%, free 63166168000. Files r57-evidence/prod/storage-report.json, storage-apply.json, storage-report-after.json.",
+      "evidence_path": "r57-evidence/prod/cleanup.json",
+      "proofs": [
+        "r57-evidence/prod/cleanup.json",
+        "r57-evidence/prod/storage-report.json",
+        "r57-evidence/prod/storage-apply.json",
+        "r57-evidence/prod/storage-report-after.json"
+      ],
+      "expected": "before/dry-run/after、精确归属、完整保护、原始逐项与汇总一致",
+      "actual": "report/apply/after 链一致；保护的回滚镜像 ci-412 保留；失败备份保持隔离",
+      "why": "沿用 R56 的 storage-maintenance.py 分类与 apply 保护规则",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    },
+    {
+      "id": "R57-E03",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "NOT_DUE",
+      "scope": "production systemd timer rssnews-nightly",
+      "environment": "production ci-413 + candidate CI",
+      "evidence": "ci-413 started 2026-12-25T06:28:49Z; systemd timer last trigger 2026-12-25 04:35:06 CST (that run executed under the previous ci-407 runtime, script sha256 46b915bc…), next 2026-12-26 04:33:58 CST (UTC 2026-12-25T20:33:58Z) per final-audit-postcleanup.txt; the ci-413 runtime has not yet reached its first natural nightly.",
+      "evidence_path": "r57-evidence/prod/final-audit-postcleanup.txt",
+      "proofs": [
+        "r57-evidence/prod/final-audit-postcleanup.txt"
+      ],
+      "expected": "到期且自然触发且 hash/commit/日志/catalog 证据一致；尚未到期 NOT_DUE",
+      "actual": "NOT_DUE — next due 2026-12-26 04:33:58 CST",
+      "why": "本轮 runtime 上线晚于 2026-12-25 04:35:06 CST 的 nightly",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": "2026-12-26 04:33:58 CST 之后读 timer/journal/dump sha256/pg_restore catalog 与脚本 hash"
+    },
+    {
+      "id": "R57-E04",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "NOT_DUE",
+      "scope": "production ci-413 runtime Rust configuration (read-only)",
+      "environment": "production ci-413 + candidate CI",
+      "evidence": "ci-413 runtime started 2026-12-25T06:28:49Z → the 24h natural window ends 2026-12-26T06:28:49Z; RSS env unchanged (ALLOWLIST=1,21,22; MODE=shadow; FEED_MODES=21:rust_first); no natural rust_first mutation observed in the ci-413 runtime yet. Expanding to a second feed remains NOT_ALLOWED.",
+      "evidence_path": "r57-evidence/baseline/pre-deploy-audit.txt",
+      "proofs": [
+        "r57-evidence/baseline/pre-deploy-audit.txt"
+      ],
+      "expected": "合格时间+实际自然 mutation+独立 DB readback+对比；0 事件不可 PASS；未经允许扩大为 NOT_ALLOWED",
+      "actual": "NOT_DUE（24h 窗口到 2026-12-26T06:28:49Z）；RUST-EXPAND NOT_ALLOWED",
+      "why": "本轮 runtime 上线时间未满 24h；配置未扩大",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": "2026-12-26T06:28:49Z 之后读自然 rust_first mutation 与 DB readback"
+    },
+    {
+      "id": "R57-E05",
+      "priority": "P1",
+      "severity": "P1",
+      "status": "PASS_REAL",
+      "scope": "GitHub remote + docs + release chain",
+      "environment": "production ci-413 (https://newsblur.uhi.site) + candidate CI",
+      "evidence": "Product commit 36b95915c2cf43388a09ef4f9157a4df628d3dc5 (CI 51737079914 7/7), tag v0.57.0 (annotated) targets it, GitHub Release v0.57.0 published (release_published_at_utc in R57_SUMMARY.json), main after it holds docs-only commits (R57 report/JSON + r57-evidence + archive refresh); README/CHANGELOG/docs/DEVELOPMENT_CONTEXT updated; remote HEAD and git diff v0.57.0...main verified against GitHub.",
+      "evidence_path": "r57-evidence/prod/final-audit.txt",
+      "proofs": [
+        "r57-evidence/prod/final-audit.txt",
+        "r57-evidence/prod/candidate-413/dispatch.json"
+      ],
+      "expected": "正式 version、release、README、artifact、CI、remote HEAD 与文档/部署链真实且可复核",
+      "actual": "tag → product commit → CI → release-image artifact → production runtime 身份链一致；后续提交为 docs-only",
+      "why": "文档提交与归档提交都在 tag 之后，runtime commit 仍是产品提交",
+      "threshold": "none beyond the gate expectation",
+      "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+      "evaluated_at_utc": "2026-12-25T07:05:00Z",
+      "remaining_gap": "",
+      "next_action": ""
+    }
+  ],
+  "production": {
+    "runtime_tag": "36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+    "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+    "app_version": "0.57.0",
+    "image": "rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+    "image_id": "sha256:f9a26233d36bd765a13f69057c77cc9f0e18c1eb39f61f724724e64d00832dca",
+    "docker_inspect_id": "sha256:00a0780f…",
+    "container": "3a8eb698381d058e872144729ad37082b6e9a8ac55af6fd73a146c1cd6b54197",
+    "started_at_utc": "2026-12-25T06:28:49.529178428Z",
+    "healthy": true,
+    "restarts": 0,
+    "static_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+    "static_manifest_bytes": 480774,
+    "observation": {
+      "samples": 41,
+      "completed_at_utc": "2026-12-25T06:49:08Z",
+      "all_ok": true
+    },
+    "lineage": {
+      "current": "36b9591…-ci-413",
+      "last_known_good": "36b9591…-ci-413 accepted 2026-12-25T06:50:50Z",
+      "immediate_previous": "7861990…-ci-412 (image 47c8ab79… present)",
+      "rejected": []
+    },
+    "previous_good_tag": "missing (accept skipped writing because ci-407 is retired)",
+    "probe_cleanup": "r57probe (pk 84) deleted; users [3 nick, 4 popular]; aidigest 33; translationjob 0; probe rows 0",
+    "storage": {
+      "full_total": 9,
+      "keep": 6,
+      "verified": 3,
+      "protected": 2,
+      "failed_kept": 3,
+      "planned_after": [],
+      "disk_used_pct": 39.89
+    },
+    "disk": {
+      "used_kib": 36600812,
+      "avail_kib": 60764212
+    },
+    "ai_ledger": {
+      "attempts": 613,
+      "max_attempt_id": 621,
+      "total_tokens": 4911414,
+      "r56_end": {
+        "attempts": 611,
+        "max_attempt_id": 619,
+        "total_tokens": 4901548
+      }
+    }
+  },
+  "summary": {
+    "count": 18,
+    "status_counts": {
+      "PASS_REAL": 14,
+      "PARTIAL": 2,
+      "NOT_DUE": 2
+    },
+    "pass_real": 14,
+    "partial": 2,
+    "not_due": 2
+  },
+  "notes": [
+    "R57-A01 是本轮唯一 P0 产品缺陷（after-flow 发现）：grid continue 恢复时全文模式退回 RSS；修复提交 36b9591 后重走候选 ci-413 并重新验收。",
+    "R57-E01 PARTIAL 的两点：两次生产切换；.previous-good-tag 未写（accept 跳过 retired ci-407）。",
+    "生产 AI 真实增量：digest 813（attempt 620，1 请求 4624 tokens，部分完成 0/1）与 digest 814（attempt 621，1 请求 5242 tokens，完成 2/2），合计 2 请求 9866 tokens；ledger 611/619/4901548 → 613/621/4911414。",
+    "R57-C04 的失败/中止路径只有候选 fixture；生产 partial run 813 是真实发生的。",
+    "所有截图均为 ci-413 真实运行（1440x900 或 390x844），zoom 截图为真实 chrome.tabs.setZoom 1.5/2。"
+  ]
+}

@@ -1,0 +1,16 @@
+ok - 390px HelloGithub table stacks: header ids/scope, per-row cards, real labels and accessible names
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r56_mobile/r56-hello-390.png
+ok - 360px HelloGithub table stacks: header ids/scope, per-row cards, real labels and accessible names
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r56_mobile/r56-hello-360.png
+ok - 320px HelloGithub table stacks: header ids/scope, per-row cards, real labels and accessible names
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r56_mobile/r56-hello-320.png
+ok - 390px dark theme keeps the stacked table readable and token-coloured
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r56_mobile/r56-hello-dark-390.png
+ok - 390px headerless table stays semantic, local-scroll and unlabelled
+ok - 390px keyboard End still scrolls a local table region horizontally
+ok - 390px thead table still stacks with its column headers preserved
+ok - 1440px HelloGithub table stays a real table without generated labels or roles
+ok - 1440px wide table keeps one labelled keyboard scroll region
+ok - 1440px arrow keys scroll the table region without changing the story
+screenshot - /home/runner/work/Rssnews/Rssnews/candidate-behavior/screenshots/r56_mobile/r56-wide-1440.png
+R56 mobile table behavior passed: 10 checks

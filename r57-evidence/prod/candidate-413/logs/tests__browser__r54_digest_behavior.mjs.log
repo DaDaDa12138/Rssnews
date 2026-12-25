@@ -1,0 +1,9 @@
+ok - preview shows real counts, gaps and the call upper bound
+ok - a rapid double click starts one paid stream with the frozen action id
+ok - the completed result shows coverage, citations and both targets
+ok - copy and download contain only the result text and citations
+ok - opening history renders the saved result without preview or stream calls
+ok - explicit regenerate uses a new action id and refresh
+ok - a stale submit asks for a fresh preview instead of widening the scope
+ok - no page errors
+r54 digest behavior: 8 checks passed

@@ -1,0 +1,15 @@
+ok - preview stays zero-provider before the user submits
+ok - result header states real matched/selected/readable/sent denominators
+ok - digest body, themes, article titles and citations come before the receipt
+ok - usage receipt is compact and collapsed by default
+ok - expanded receipt exposes plan, usage source, model, cache, budget and masked traces
+ok - history rows stay compact and show name, sources, coverage and receipt
+ok - opening history shows the same owner-scoped run and receipt without provider calls
+ok - active and history receipts keep separate run ids while switching history
+ok - a late history response cannot replace a newer selection
+ok - legacy digest remains readable and says usage was not recorded
+ok - reload and reopening history make zero additional preview, stream or provider calls
+ok - partial result keeps the active run and shows body before receipt
+ok - failed result uses the active container and never overwrites the history receipt
+ok - no page errors
+r57 digest priority behavior: 14 checks passed

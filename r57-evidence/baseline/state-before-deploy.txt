@@ -1,0 +1,30 @@
+== .deploy-state
+phase=succeeded
+current_tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+previous_tag=acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406
+candidate_tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+stamp=20261225-020423
+updated_at=2026-12-25T02:07:07Z
+phase_at=1798164427
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-3193278-20261225-020423
+detail=backup=/srv/backups/full-20261225-020423
+
+== pointers
+.last-good-tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+
+.previous-good-tag=e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402
+
+.last-backup=/srv/backups/full-20261225-020423/postgres.dump
+
+.last-full-backup=/srv/backups/full-20261225-020423
+
+== container
+98624b3c8a18532507d94e671d614c10de812084cd8a75f3fefa034eff7a1cd2 sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df running 2026-12-25T02:06:34.318894533Z healthy restarts=0
+== tags
+[rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407] sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df
+== lineage
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; d=json.load(sys.stdin); print({k:(v.get(tag) if isinstance(v,dict) else v) for k,v in d.items() if k in (current_runtime,last_known_good,immediate_previous,candidate)})
+                                                                                                                              ^^^^^^^^^^^^^^^
+NameError: name 'current_runtime' is not defined

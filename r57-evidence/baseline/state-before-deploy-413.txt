@@ -1,0 +1,20 @@
+phase=succeeded
+current_tag=78619907c26abb377300d179610a6933f9ac15b4-ci-412
+previous_tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+candidate_tag=78619907c26abb377300d179610a6933f9ac15b4-ci-412
+stamp=20261225-054000
+updated_at=2026-12-25T05:42:26Z
+phase_at=1798177346
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-3338696-20261225-054000
+detail=backup=/srv/backups/full-20261225-054000
+---
+5c314c350bd7 rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412 Up 44 minutes (healthy)
+38fe936b5670 nick404/suk-oneshot:latest Up 3 hours
+0a08e1ea7a15 nick404/suk Up 3 hours (healthy)
+e8c783322fea ghcr.io/niyouqianma/workbuddy2api-hub:latest Up 11 hours (healthy)
+fc53b6f29b14 ghcr.io/yetone/magpie:latest Up 11 hours (healthy)
+---
+rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413 f9a26233d36b 459MB
+rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412 47c8ab797781 459MB
+rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407 f5847ad776c9 459MB
+rssnews/web:acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406 c017118857e4 459MB

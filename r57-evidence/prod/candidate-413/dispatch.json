@@ -1,0 +1,38 @@
+{
+  "round": "R57",
+  "recorded_at_utc": "2026-12-25T06:24:35Z",
+  "commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+  "tree": "61ef9d865eb7170ab09907331361a413b9171b1d",
+  "app_version": "0.57.0",
+  "tag": "rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+  "ci_run_number": 413,
+  "ci_run_id": 51737079914,
+  "release_image_run_id": 51737842510,
+  "release_image_run_number": 162,
+  "artifact_name": "rssnews-web-36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+  "artifact_id": 17829962540,
+  "artifact_size_bytes": 155825825,
+  "artifact_digest": "sha256:f50be55b60593a8c0e8a129058682abb8dc4385045cc66cb129142a427f13daf",
+  "archive_sha256": "0bca1fdae176b05e90db274aef63bd4a2c82abca569fe49a38de10c04810b46d",
+  "image_id": "sha256:f9a26233d36bd765a13f69057c77cc9f0e18c1eb39f61f724724e64d00832dca",
+  "docker_inspect_id": "sha256:00a0780f3eba32315b8552c938a4437daa609b3474b108eafc8c118788fb26f6",
+  "staticfiles_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+  "built_at_utc": "2026-12-25T06:18:10Z",
+  "candidate_behavior": {
+    "tests": 15,
+    "checks_ok": 263,
+    "checks_not_ok": 0,
+    "totals": {
+      "tests_total": 15,
+      "tests_passed": 15,
+      "tests_failed": 0,
+      "tests_not_run": 0,
+      "checks_ok": 263,
+      "checks_failed": 0,
+      "executed": 263,
+      "failed": 0,
+      "skipped": 0,
+      "not_run": 0
+    }
+  }
+}

@@ -1,0 +1,616 @@
+{
+  "flow": "R57-B-reader-workbench",
+  "started_at_utc": "2026-12-25T06:35:24.038Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r57probe",
+  "steps": [
+    {
+      "name": "toolbar is a labelled role=toolbar with content/language/AI/nav/focus-more groups",
+      "ok": true,
+      "detail": {
+        "role": "toolbar",
+        "aria": "阅读内容",
+        "c": 1,
+        "t": 1,
+        "ai": 1,
+        "n": 1,
+        "f": 1,
+        "more": 1
+      }
+    },
+    {
+      "name": "primary toolbar shows 11 inline buttons and exactly one AI summary button",
+      "ok": true,
+      "detail": {
+        "primary": 11,
+        "visible": 11,
+        "summary": 1
+      }
+    },
+    {
+      "name": "previous/next is one visible group of two buttons",
+      "ok": true,
+      "detail": {
+        "nav_buttons": 2,
+        "prev": true,
+        "next": true
+      }
+    },
+    {
+      "name": "low-frequency tools live in a closed More menu (6 items)",
+      "ok": true,
+      "detail": {
+        "menu_buttons": 6,
+        "hidden": true
+      }
+    },
+    {
+      "name": "article body repeats no AI summary / more-actions / read-aloud / export entry",
+      "ok": true,
+      "detail": {
+        "dup": {
+          "summary": 0,
+          "more": 0,
+          "tts": 0,
+          "export": 0
+        },
+        "tts_menu": 1,
+        "export_menu": 2
+      }
+    },
+    {
+      "name": "1440: no page overflow, all key controls clickable, toolbar does not overlap the article",
+      "ok": true,
+      "detail": {
+        "page": 1440,
+        "tb": [
+          780,
+          780
+        ],
+        "panel": [
+          780,
+          780
+        ],
+        "first_y": 360.7,
+        "tb_bottom": 232.2,
+        "pad": 64,
+        "vis": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        }
+      }
+    },
+    {
+      "name": "More menu opens with aria-expanded=true and shows its items",
+      "ok": true,
+      "detail": {
+        "expanded": "true",
+        "menu_hidden": false,
+        "menu_visible": true,
+        "active_in_menu": true,
+        "active_is_toggle": false,
+        "active_text": "重新获取全文",
+        "items": [
+          "重新获取全文",
+          "详情",
+          "朗读",
+          "复制为 Markdown",
+          "下载列表 JSON"
+        ]
+      }
+    },
+    {
+      "name": "Escape closes More, returns focus to the toggle and leaves the reader open",
+      "ok": true,
+      "detail": {
+        "closed": {
+          "expanded": "false",
+          "menu_hidden": true,
+          "menu_visible": false,
+          "active_in_menu": false,
+          "active_is_toggle": true,
+          "active_text": "更多",
+          "items": []
+        },
+        "stillOpen": true
+      }
+    },
+    {
+      "name": "focus mode: body NB-focus-mode, aria-pressed=true, toolbar controls stay clickable",
+      "ok": true,
+      "detail": {
+        "focus_mode": true,
+        "focus_pressed": "true",
+        "toolbar_height": 84.2,
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        }
+      }
+    },
+    {
+      "name": "Escape exits focus first and keeps the grid reader open",
+      "ok": true,
+      "detail": {
+        "focus_mode": false,
+        "open": true,
+        "pressed": "false"
+      }
+    },
+    {
+      "name": "the f key enters focus mode with aria-pressed=true",
+      "ok": true,
+      "detail": {
+        "focus_mode": true,
+        "pressed": "true"
+      }
+    },
+    {
+      "name": "viewport 1280x800: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 1280,
+        "vw": 1280,
+        "toolbar_scroll": [
+          780,
+          780
+        ],
+        "panel_scroll": [
+          780,
+          780
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 84.2,
+        "first_y": 349.7,
+        "toolbar_bottom": 221.2
+      }
+    },
+    {
+      "name": "viewport 1024x768: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 1024,
+        "vw": 1024,
+        "toolbar_scroll": [
+          780,
+          780
+        ],
+        "panel_scroll": [
+          780,
+          780
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 84.2,
+        "first_y": 346.2,
+        "toolbar_bottom": 217.7
+      }
+    },
+    {
+      "name": "viewport 720x450: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 720,
+        "vw": 720,
+        "toolbar_scroll": [
+          688,
+          688
+        ],
+        "panel_scroll": [
+          688,
+          688
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 84.2,
+        "first_y": 319.7,
+        "toolbar_bottom": 182.7
+      }
+    },
+    {
+      "name": "viewport 390x844: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 390,
+        "vw": 390,
+        "toolbar_scroll": [
+          390,
+          390
+        ],
+        "panel_scroll": [
+          390,
+          390
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 111,
+        "first_y": 310.7,
+        "toolbar_bottom": 160
+      }
+    },
+    {
+      "name": "viewport 360x800: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 360,
+        "vw": 360,
+        "toolbar_scroll": [
+          360,
+          360
+        ],
+        "panel_scroll": [
+          360,
+          360
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 111,
+        "first_y": 310.7,
+        "toolbar_bottom": 160
+      }
+    },
+    {
+      "name": "viewport 320x700: no horizontal overflow and key controls visible",
+      "ok": true,
+      "detail": {
+        "page_scroll_width": 320,
+        "vw": 320,
+        "toolbar_scroll": [
+          320,
+          320
+        ],
+        "panel_scroll": [
+          320,
+          320
+        ],
+        "key_visible": {
+          "rss": true,
+          "full": true,
+          "translate": true,
+          "summary": true,
+          "prev": true,
+          "next": true,
+          "focus": true,
+          "more": true
+        },
+        "toolbar_height": 113.2,
+        "first_y": 364.4,
+        "toolbar_bottom": 162.2
+      }
+    },
+    {
+      "name": "no page errors during the flow",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r57-prod-b-workbench-1440.png",
+      "bytes": 376875,
+      "captured_at_utc": "2026-12-25T06:35:37.277Z"
+    },
+    {
+      "file": "r57-prod-b-more-menu-1440.png",
+      "bytes": 367840,
+      "captured_at_utc": "2026-12-25T06:35:37.776Z"
+    },
+    {
+      "file": "r57-prod-b-focus-1440.png",
+      "bytes": 164551,
+      "captured_at_utc": "2026-12-25T06:35:38.651Z"
+    },
+    {
+      "file": "r57-prod-b-mobile-390.png",
+      "bytes": 88831,
+      "captured_at_utc": "2026-12-25T06:35:41.825Z"
+    }
+  ],
+  "errors": [],
+  "static_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+  "desktop_1440": {
+    "vw": 1440,
+    "vh": 900,
+    "page_scroll_width": 1440,
+    "toolbar_scroll": [
+      780,
+      780
+    ],
+    "panel_scroll": [
+      780,
+      780
+    ],
+    "toolbar_height": 84.2,
+    "toolbar_bottom": 232.2,
+    "first_y": 360.7,
+    "scroll_padding_top": 64,
+    "key_visible": {
+      "rss": true,
+      "full": true,
+      "translate": true,
+      "summary": true,
+      "prev": true,
+      "next": true,
+      "focus": true,
+      "more": true
+    },
+    "primary_buttons": 11,
+    "primary_buttons_visible": 11,
+    "menu_buttons": 6,
+    "menu_hidden": true,
+    "menu_visible": false,
+    "role": "toolbar",
+    "aria_label": "阅读内容",
+    "content_groups": 1,
+    "translation_groups": 1,
+    "ai_groups": 1,
+    "nav_groups": 1,
+    "nav_buttons": 2,
+    "summary_buttons_toolbar": 1,
+    "focus_buttons": 1,
+    "more_toggles": 1,
+    "body_dup": {
+      "summary": 0,
+      "more": 0,
+      "tts": 0,
+      "export": 0
+    },
+    "tts_in_menu": 1,
+    "export_in_menu": 2,
+    "focus_mode": false,
+    "focus_pressed": "false",
+    "measure": "100%"
+  },
+  "before_after": {
+    "toolbar_buttons": 11,
+    "toolbar_height": 84.2,
+    "nav_groups": 1,
+    "first_paragraph_y": 360.7
+  },
+  "more_open": {
+    "expanded": "true",
+    "menu_hidden": false,
+    "menu_visible": true,
+    "active_in_menu": true,
+    "active_is_toggle": false,
+    "active_text": "重新获取全文",
+    "items": [
+      "重新获取全文",
+      "详情",
+      "朗读",
+      "复制为 Markdown",
+      "下载列表 JSON"
+    ]
+  },
+  "more_closed": {
+    "expanded": "false",
+    "menu_hidden": true,
+    "menu_visible": false,
+    "active_in_menu": false,
+    "active_is_toggle": true,
+    "active_text": "更多",
+    "items": []
+  },
+  "focus_on": {
+    "focus_mode": true,
+    "focus_pressed": "true",
+    "toolbar_height": 84.2,
+    "key_visible": {
+      "rss": true,
+      "full": true,
+      "translate": true,
+      "summary": true,
+      "prev": true,
+      "next": true,
+      "focus": true,
+      "more": true
+    }
+  },
+  "viewports": {
+    "1280x800": {
+      "page_scroll_width": 1280,
+      "vw": 1280,
+      "toolbar_scroll": [
+        780,
+        780
+      ],
+      "panel_scroll": [
+        780,
+        780
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 84.2,
+      "first_y": 349.7,
+      "toolbar_bottom": 221.2
+    },
+    "1024x768": {
+      "page_scroll_width": 1024,
+      "vw": 1024,
+      "toolbar_scroll": [
+        780,
+        780
+      ],
+      "panel_scroll": [
+        780,
+        780
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 84.2,
+      "first_y": 346.2,
+      "toolbar_bottom": 217.7
+    },
+    "720x450": {
+      "page_scroll_width": 720,
+      "vw": 720,
+      "toolbar_scroll": [
+        688,
+        688
+      ],
+      "panel_scroll": [
+        688,
+        688
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 84.2,
+      "first_y": 319.7,
+      "toolbar_bottom": 182.7
+    },
+    "390x844": {
+      "page_scroll_width": 390,
+      "vw": 390,
+      "toolbar_scroll": [
+        390,
+        390
+      ],
+      "panel_scroll": [
+        390,
+        390
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 111,
+      "first_y": 310.7,
+      "toolbar_bottom": 160
+    },
+    "360x800": {
+      "page_scroll_width": 360,
+      "vw": 360,
+      "toolbar_scroll": [
+        360,
+        360
+      ],
+      "panel_scroll": [
+        360,
+        360
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 111,
+      "first_y": 310.7,
+      "toolbar_bottom": 160
+    },
+    "320x700": {
+      "page_scroll_width": 320,
+      "vw": 320,
+      "toolbar_scroll": [
+        320,
+        320
+      ],
+      "panel_scroll": [
+        320,
+        320
+      ],
+      "key_visible": {
+        "rss": true,
+        "full": true,
+        "translate": true,
+        "summary": true,
+        "prev": true,
+        "next": true,
+        "focus": true,
+        "more": true
+      },
+      "toolbar_height": 113.2,
+      "first_y": 364.4,
+      "toolbar_bottom": 162.2
+    }
+  },
+  "finished_at_utc": "2026-12-25T06:35:42.668Z",
+  "failed": 0
+}

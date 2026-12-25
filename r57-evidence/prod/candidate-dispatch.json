@@ -1,0 +1,13 @@
+{
+  "workflow": "release-image.yml",
+  "dispatched_at_utc": "2026-12-25T05:15:03Z",
+  "requested_tag": "44fe701260bfb6ed8415f2067f29c77f1fda3e5d-ci-411",
+  "source_commit": "44fe701260bfb6ed8415f2067f29c77f1fda3e5d",
+  "ci_run_id": 51729171313,
+  "ci_run_number": 411,
+  "ci_conclusion": "success",
+  "release_run_id": 51730372000,
+  "release_run_number": 160,
+  "release_head_sha": "44fe701260bfb6ed8415f2067f29c77f1fda3e5d",
+  "note": "tag built from the completed CI run number 411; the full commit sha is the tag prefix (release-image.yml resolves APP_VERSION from settings.py and verifies labels revision/version/tag plus ENV APP_VERSION/RUNTIME_COMMIT before packaging)."
+}

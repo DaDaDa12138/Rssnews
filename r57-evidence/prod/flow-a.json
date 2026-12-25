@@ -1,0 +1,279 @@
+{
+  "flow": "R57-A-grid-continue",
+  "started_at_utc": "2026-12-25T06:34:01.657Z",
+  "base": "https://newsblur.uhi.site",
+  "user": {
+    "uid": "84",
+    "language": "zh-Hans"
+  },
+  "steps": [
+    {
+      "name": "grid opened with a reading context on the cached full text",
+      "ok": true,
+      "detail": {
+        "contentMode": "fulltext",
+        "blockCount": 13
+      }
+    },
+    {
+      "name": "a grid continue record is captured after a real wheel scroll",
+      "ok": true,
+      "detail": {
+        "story_hash": "1:d5a217",
+        "layout": "grid",
+        "anchor": {
+          "paragraph": 6,
+          "offset": 0.6957
+        },
+        "content_mode": "fulltext"
+      }
+    },
+    {
+      "name": "record is bound to the grid layout and the same story",
+      "ok": true,
+      "detail": {
+        "layout": "grid",
+        "story_hash": "1:d5a217"
+      }
+    },
+    {
+      "name": "record has a real paragraph anchor and a stored content mode",
+      "ok": true,
+      "detail": {
+        "anchor": {
+          "paragraph": 6,
+          "offset": 0.6957
+        },
+        "content_mode": "fulltext"
+      }
+    },
+    {
+      "name": "record was written after the scroll moved past the opening position",
+      "ok": true,
+      "detail": {
+        "before": {
+          "p": 0,
+          "o": 0
+        },
+        "anchor": {
+          "paragraph": 6,
+          "offset": 0.6957
+        }
+      }
+    },
+    {
+      "name": "dashboard continue card is visible with the saved story",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "text": "继续阅读 · 仅保存在此设备\nUnusual helpers: Helicopter tree trimmers and railway robots with chainsaws\nArs Technica\n第 7 段\n上次阅读: 2026/12/25 14:34:21\n继续阅读\n清除",
+        "kicker": "继续阅读 · 仅保存在此设备",
+        "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+        "source": "Ars Technica",
+        "position": "第 7 段",
+        "time": "上次阅读: 2026/12/25 14:34:21",
+        "hash": "1:d5a217",
+        "rect": {
+          "x": 224,
+          "y": 385.953125,
+          "width": 1176,
+          "height": 101.984375
+        }
+      }
+    },
+    {
+      "name": "continue card copy is Chinese: kicker, paragraph label and time",
+      "ok": true,
+      "detail": {
+        "kicker": "继续阅读 · 仅保存在此设备",
+        "position": "第 7 段",
+        "time": "上次阅读: 2026/12/25 14:34:21"
+      }
+    },
+    {
+      "name": "card click opens the same story directly in the grid overlay",
+      "ok": true,
+      "detail": {
+        "hash": "1:d5a217",
+        "layout": "grid"
+      }
+    },
+    {
+      "name": "restore lands on the same paragraph and offset",
+      "ok": true,
+      "detail": {
+        "restored": {
+          "paragraph": 6,
+          "offset": 0.6957
+        },
+        "anchor": {
+          "paragraph": 6,
+          "offset": 0.6957
+        }
+      }
+    },
+    {
+      "name": "restored scroll position matches the anchor target",
+      "ok": true,
+      "detail": {
+        "scrollTop": 1266,
+        "expected": 1266
+      }
+    },
+    {
+      "name": "restored content mode is the saved full text",
+      "ok": true,
+      "detail": "fulltext"
+    },
+    {
+      "name": "restore reads the saved full text through cached_only only",
+      "ok": true,
+      "detail": [
+        "https://newsblur.uhi.site/rss_feeds/original_text?story_hash=1%3Ad5a217&cached_only=1&_=1798180463826"
+      ]
+    },
+    {
+      "name": "restore made no translation/summary/digest or publisher fulltext request",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "restore made no provider call (ledger unchanged)",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 612,
+          "max_id": 620,
+          "total_tokens": 4906172
+        },
+        "after": {
+          "count": 612,
+          "max_id": 620,
+          "total_tokens": 4906172
+        }
+      }
+    },
+    {
+      "name": "no page errors during the flow",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r57-prod-a-grid-continue-reading-1440.png",
+      "bytes": 394567,
+      "captured_at_utc": "2026-12-25T06:34:21.327Z"
+    },
+    {
+      "file": "r57-prod-a-continue-dashboard-1440.png",
+      "bytes": 112374,
+      "captured_at_utc": "2026-12-25T06:34:23.349Z"
+    },
+    {
+      "file": "r57-prod-a-continue-restored-1440.png",
+      "bytes": 371037,
+      "captured_at_utc": "2026-12-25T06:34:29.338Z"
+    }
+  ],
+  "errors": [],
+  "static_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+  "ledger_before": {
+    "count": 612,
+    "max_id": 620,
+    "total_tokens": 4906172
+  },
+  "storage_key": "nb-continue-reading:v1:user:84",
+  "before_scroll": {
+    "contentMode": "fulltext",
+    "blockCount": 13,
+    "scrollTop": 0,
+    "paragraph": 0,
+    "offset": 0,
+    "body": {
+      "x": 330,
+      "y": 148,
+      "width": 780,
+      "height": 653
+    }
+  },
+  "record": {
+    "v": 1,
+    "user_id": "84",
+    "story_hash": "1:d5a217",
+    "feed_id": "1",
+    "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+    "source": "Ars Technica",
+    "content_mode": "fulltext",
+    "anchor": {
+      "paragraph": 6,
+      "offset": 0.6957
+    },
+    "saved_at": 1798180459205,
+    "layout": "grid"
+  },
+  "dashboard": {
+    "card": {
+      "visible": true,
+      "text": "继续阅读 · 仅保存在此设备\nUnusual helpers: Helicopter tree trimmers and railway robots with chainsaws\nArs Technica\n第 7 段\n上次阅读: 2026/12/25 14:34:21\n继续阅读\n清除",
+      "kicker": "继续阅读 · 仅保存在此设备",
+      "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "source": "Ars Technica",
+      "position": "第 7 段",
+      "time": "上次阅读: 2026/12/25 14:34:21",
+      "hash": "1:d5a217",
+      "rect": {
+        "x": 224,
+        "y": 385.953125,
+        "width": 1176,
+        "height": 101.984375
+      }
+    },
+    "rail": {
+      "visible": true,
+      "text": "继续阅读",
+      "href": "/site/1/?story=1%3Ad5a217"
+    },
+    "lang": "zh-Hans"
+  },
+  "restored": {
+    "hash": "1:d5a217",
+    "layout": "grid",
+    "contentMode": "fulltext",
+    "scrollTop": 1266,
+    "expected": 1266,
+    "reading": {
+      "paragraph": 6,
+      "offset": 0.6957
+    },
+    "pending": null
+  },
+  "restore_requests": [
+    "https://newsblur.uhi.site/reader/notifications",
+    "https://newsblur.uhi.site/reader/feeds?v=2&update_counts=false",
+    "https://newsblur.uhi.site/reader/saved_searches",
+    "https://newsblur.uhi.site/reader/refresh_feeds",
+    "https://newsblur.uhi.site/reader/feed/1?page=1&feed_address=https%3A%2F%2Ffeeds.arstechnica.com%2Farstechnica%2Findex&order=newest&read_filter=all&date_filter_start=&date_filter_end=&query=&classifier_filter_type=&classifier_filter_value=&classifier_filter_scope=&include_hidden=true&_=1798180463821",
+    "https://newsblur.uhi.site/reader/refresh_feeds",
+    "https://newsblur.uhi.site/reader/feed/1?page=2&feed_address=https%3A%2F%2Ffeeds.arstechnica.com%2Farstechnica%2Findex&order=newest&read_filter=all&date_filter_start=&date_filter_end=&query=&classifier_filter_type=&classifier_filter_value=&classifier_filter_scope=&include_hidden=true&_=1798180463822",
+    "https://newsblur.uhi.site/rss_feeds/story_changes?story_hash=1%3Ad5a217&show_changes=false&_=1798180463823",
+    "https://newsblur.uhi.site/reader/feed/1?page=3&feed_address=https%3A%2F%2Ffeeds.arstechnica.com%2Farstechnica%2Findex&order=newest&read_filter=all&date_filter_start=&date_filter_end=&query=&classifier_filter_type=&classifier_filter_value=&classifier_filter_scope=&include_hidden=true&_=1798180463824",
+    "https://newsblur.uhi.site/reader/feed_unread_count?feed_id=1&_=1798180463825",
+    "https://newsblur.uhi.site/reader/mark_story_hashes_as_read",
+    "https://newsblur.uhi.site/reader/story_tags?story_hash=1%3Ad5a217",
+    "https://newsblur.uhi.site/rss_feeds/original_text?story_hash=1%3Ad5a217&cached_only=1&_=1798180463826",
+    "https://newsblur.uhi.site/reader/feed_unread_count?feed_id=1&_=1798180463827",
+    "https://newsblur.uhi.site/reader/story_tags?story_hash=1%3Ad5a217"
+  ],
+  "restore_forbidden": [],
+  "restore_cached_reads": [
+    "https://newsblur.uhi.site/rss_feeds/original_text?story_hash=1%3Ad5a217&cached_only=1&_=1798180463826"
+  ],
+  "ledger_after": {
+    "count": 612,
+    "max_id": 620,
+    "total_tokens": 4906172
+  },
+  "finished_at_utc": "2026-12-25T06:34:29.338Z",
+  "failed": 0
+}

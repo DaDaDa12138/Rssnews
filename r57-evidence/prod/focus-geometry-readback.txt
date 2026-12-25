@@ -1,0 +1,39 @@
+R57 focus geometry readback (read-only, production ci-413)
+captured_at_utc: 2026-12-25T07:00:00Z (approx, from command run)
+source: https://newsblur.uhi.site/static/staticfiles.json
+manifest_bytes: 480774
+manifest_sha256: 443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420
+grid.css served path: css/reader/grid.0ddde574afb1.css
+grid.css bytes: 43113
+grid.css sha256: 8370e5527f5b291a1a1b4c4bc2c2d252573eecfb70f0e5d519ed74f58f6c54b7
+
+default panel rule (excerpt):
+.NB-grid-reader-panel {
+    /* 70ch resolves against the container's smaller text, which is only ~60ch
+       of the 17px article body. 96ch keeps the rendered article at 65-75ch
+       (R54 production measurement at 92ch was 64.4ch on a Noto Sans stack). */
+    --nb-reading-measure: 96ch;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    width: 780px;
+    height: min(720px, 78vh);
+    max-width: calc(100vw - 32px);
+    max-
+
+focus panel rule (excerpt):
+body.NB-focus-mode .NB-grid-reader-panel {
+    width: min(1320px, calc(100vw - 48px));
+    height: calc(100vh - 32px);
+    max-height: calc(100vh - 32px);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(16, 24, 40, 0.22)
+
+computed geometry at 1440x900:
+  default: 780 x min(720, 78vh=702) = 780x702
+  focus:   min(1320, 1440-48=1392)=1320 x (900-32)=868
+  delta: width +540px (+69.2%), height +166px (+23.6%)
+reading measure stays var(--nb-reading-measure) = 96ch in both states

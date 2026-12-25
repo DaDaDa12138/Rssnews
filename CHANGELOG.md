@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.57.0 — 网格继续阅读 2.0、桌面阅读器减负、AI 摘要正文优先（2026-12-25，已发布）
+
+### 主要变更
+
+- A 网格继续阅读 2.0：grid 叠加层有了自己的阅读上下文（滚动容器 `.NB-grid-reader-body`、正文 `.NB-grid-reader-story`，记录带 story hash / feed / content_mode / layout）。真实滚轮滚动后记录 anchor（生产：段 6 / offset 0.6957），首页卡片一次点击回到同一篇：同段、`scrollTop 1266 == 1266`、content_mode fulltext；全文记录只发一次 `original_text?…&cached_only=1` 读服务端存稿，恢复零 AI（关闭 R56-B01）。生产 flow A 15/15，3 张截图。
+- B 桌面阅读器减负：工具栏改为 `role="toolbar"` + `aria-label="阅读内容"`，11 个内联主按钮按职责分组（内容 / 语言 / AI / 导航 / 专注+更多），导航只剩一组 2 个按钮；6 个低频动作（重新获取全文、详情、朗读、复制为 Markdown、下载列表 JSON 等）收进「更多」菜单；正文不再重复摘要/更多/朗读/导出入口。工具栏高 108→84.2px，首段 y 352→360.7（生产 1440×900）/ 328.2（CI），7 个视口无横向溢出。聚焦阅读面板 780×702 → 1320×868（+69.2% 宽），96ch 量度不变。生产 flow B 18/18，4 张截图。
+- C AI 摘要正文优先、收据渐进：结果头部显示真实 matched/selected/processed（`最近 24 小时 · 已完成 · 已匹配 4 · 已选择 2 · 已完成 2/2 · 未选择 2 · 已截断 4`），正文卡片与带引用主题在前，收据默认收起（`已完成 2/2 篇文章 · 实际 1 次请求 · 5242 tokens`，展开才看计划/用量/预算/追踪）；历史行带覆盖徽标（`完整 2/4`、`部分完成 0/4`、`旧版 未记录用量`）；主题引用「在阅读器中打开」跳到对应 story；重开零调用。生产 flow C 30/30、themes 8/8，7 张截图。
+- 候选发布门禁与真 zoom：`release-image.yml` 构建后跑 15 个必跑浏览器测试（263 checks、0 skipped）与 identity 18 项；`r57_candidate_identity.py` 用候选 tar 的 archive config digest 比 manifest `image_id`（修复 containerd runner 的假失败）；`r57_zoom_behavior.mjs` 用 `chrome.tabs.setZoom(1.5/2)` 真读回 `innerWidth / dpr / visualViewport.scale`，不再 SKIP。
+- 真实 AI：本轮新增 2 次 provider 调用——digest 813（attempt 620，1 请求 4624 tokens，部分完成 0/1，模型返回未知 story id）与 digest 814（attempt 621，1 请求 5242 tokens，完成 2/2，主题 3 条引用 2 篇）；账本 613 attempts / 4,911,414 tokens；预算未变（daily 2,000,000 / monthly 10,000,000 / max_concurrent 2 / allow_unbounded false）。
+- 生产发布：源码 `36b95915c2cf43388a09ef4f9157a4df628d3dc5`；CI `51737079914` 7/7；release-image `51737842510`；镜像 `rssnews/web:36b9591…-ci-413`（image id `sha256:f9a26233…`），2026-12-25T06:28:49Z 启动，healthy，restarts 0；920s 观察（41 样本）全部 200/healthy、AI queue 0；static manifest `443f0f88…`；tag `v0.57.0`；`last_known_good` accepted 06:50:50Z。
+- 发布过程偏差：本轮两次生产切换（ci-412 05:41:52Z → ci-413 06:28:49Z）。ci-412 上线后生产 flow A 发现 P0（全文继续阅读记录恢复退回 RSS），按任务书重走候选；只有 ci-413 被 accept 为 lkg，`R57-E01` 记 PARTIAL。上一版 ci-407 已 retired，accept 未写 `.previous-good-tag`（R57-B02 OPEN）；回退依据 lineage 的 immediate_previous ci-412。
+- 备份与存储：ci-413 发布前 `full-20261225-062639` verified PASS（PG 61 表、Redis 4967 keys / 158 rs、media 6658 entries / 12,180,315 B、隔离恢复库 `newsblur_restore_check_20261225142724_3384895`）；apply 删除 8 项（2 full、4 config、镜像 ci-407 与 ci-406），failed []；最终 9 full（keep 6）、2 镜像（ci-413、ci-412）、8 PG dump、6 config；备份盘 39.89%，磁盘 38%。
+- 验收：`R57_PRODUCT_ACCEPTANCE.json` 18 项 = 14 PASS_REAL / 2 PARTIAL / 2 NOT_DUE；`R57_FINDINGS.json` 643 条（634 历史 + 9 新增）；`R57_SUMMARY.json`、`R57_ARCHIVE_MANIFEST.json` 与两个 ZIP 同批提交。
+- 未闭合：nightly 下一次 2026-12-26 04:33:58 CST（NOT_DUE）、同 runtime Rust 24h（2026-12-26T06:28:49Z，NOT_DUE）、Rust 扩源 NOT_ALLOWED、`.previous-good-tag` 未写（R57-B02 P3）、digest 813 部分完成 0/1（R57-B01 ACCEPTED）、全文存稿缺失回退 RSS（R57-B04 ACCEPTED）、货币成本 UNKNOWN。
+
 ## v0.56.0 — 简体中文简报全中文、390 移动表格列-值对应、真实 200% zoom（2026-12-25，已发布）
 
 ### 主要变更

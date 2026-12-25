@@ -1,0 +1,102 @@
+2026-12-25T03:58:28Z
+=== state
+phase=succeeded
+current_tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+previous_tag=acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406
+candidate_tag=38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+stamp=20261225-020423
+updated_at=2026-12-25T02:07:07Z
+phase_at=1798164427
+deploy_id=vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local-3193278-20261225-020423
+=== pointers
+38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402
+=== container
+image=sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df name=rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407 started=2026-12-25T02:06:34.318894533Z status=running restarts=0 health=healthy
+=== env
+APP_VERSION=0.56.0
+RSSNEWS_FEED_PARSER_ALLOWLIST=1,21,22
+RSSNEWS_FEED_PARSER_BINARY=/usr/local/bin/feed_core
+RSSNEWS_FEED_PARSER_FEED_MODES=21:rust_first
+RSSNEWS_FEED_PARSER_MODE=shadow
+RUNTIME_COMMIT=38e74e3a8573794e6b6fdceda85e78240ca6ebe2
+=== health loopback
+live 200 OK
+ready 200 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+worker 200 {"status": "ok", "age_seconds": 18.4, "max_age_seconds": 120}
+ai 200 {"status": "ok", "worker": "ai", "state": "ok", "age_seconds": 2.2, "queue_depth": 0, "details": {"configured": true, "enabled": true, "source": "settings", "deployment_enabled": true, "worker_env": true, "worker_requested": true, "queue_depth": 0, "age_seconds": 2.2, "budget": {"daily_limit": 20000
+=== health https
+live 200
+ready 200
+worker 200
+ai 200
+=== ai health
+{"status": "ok", "worker": "ai", "state": "ok", "age_seconds": 2.5, "queue_depth": 0, "details": {"configured": true, "enabled": true, "source": "settings", "deployment_enabled": true, "worker_env": true, "worker_requested": true, "queue_depth": 0, "age_seconds": 2.5, "budget": {"daily_limit": 2000000, "monthly_limit": 10000000, "bounded": true, "max_concurrent": 2, "allow_unbounded": false}, "state": "ok", "accepting": true, "sync_allowed": true, "background_allowed": true}}
+=== worker health
+{"status": "ok", "age_seconds": 18.8, "max_age_seconds": 120}
+=== static manifest https
+64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832  -
+480608
+=== static manifest container
+64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832  /srv/newsblur/static/staticfiles.json
+=== timers
+NEXT                        LEFT LAST                        PASSED UNIT                  ACTIVATES
+Sat 2026-12-26 04:33:58 CST  16h Fri 2026-12-25 04:35:06 CST 7h ago newsblur-backup.timer newsblur-backup.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+NextElapseUSecRealtime=Sat 2026-12-26 04:33:58 CST
+LastTriggerUSec=Fri 2026-12-25 04:35:06 CST
+ActiveState=active
+=== backup files
+total 486704
+drwxr-xr-x 15 root root    16384 Dec 25 10:26 .
+drwxr-xr-x  4 root root     4096 Dec 16 11:40 ..
+drwx------  2 root root     4096 Dec 21 15:45 full-20261221-154504
+drwx------  2 root root     4096 Dec 21 17:50 full-20261221-174957
+drwx------  2 root root     4096 Dec 21 17:59 full-20261221-175909
+drwx------  2 root root     4096 Dec 23 17:10 full-20261223-090856
+drwx------  2 root root     4096 Dec 23 16:32 full-20261223-141431
+drwx------  2 root root     4096 Dec 23 16:32 full-20261223-145424
+drwx------  2 root root     4096 Dec 25 00:42 full-20261224-164054
+drwx------  2 root root     4096 Dec 25 09:37 full-20261225-013608
+drwx------  2 root root     4096 Dec 25 10:05 full-20261225-020423
+-rw-r--r--  1 root root  5801733 Dec 10 08:47 media-r022-20261210-084646.tgz
+-rw-r--r--  1 root root  5803194 Dec 10 10:10 media-r03-20261210-101025.tgz
+-rw-r--r--  1 root root  5803194 Dec 10 10:23 media-r03b-20261210-102325.tgz
+-rw-r--r--  1 root root  5803198 Dec 10 10:29 media-r03c-20261210-102928.tgz
+-rw-r--r--  1 root root  5766635 Dec 10 12:02 media-r04-20261210-120244.tgz
+-rw-------  1 root root 16431920 Dec 19 04:32 newsblur-20261219-043249.dump
+-rw-------  1 root root 16705797 Dec 20 04:30 newsblur-20261220-043049.dump
+-rw-------  1 root root 16937761 Dec 21 04:31 newsblur-20261221-043128.dump
+-rw-------  1 root root 17024902 Dec 22 04:33 newsblur-20261222-043349.dump
+-rw-------  1 root root 17186846 Dec 23 04:31 newsblur-20261223-043126.dump
+-rw-------  1 root root 17525714 Dec 24 04:34 newsblur-20261223-203449.dump
+-rw-------  1 root root 17385979 Dec 24 10:54 newsblur-20261224-025445.dump
+-rw-r--r--  1 root root      503 Dec 24 10:54 newsblur-20261224-025445.dump.meta.json
+-rw-------  1 root root 17636679 Dec 25 04:35 newsblur-20261224-203507.dump
+-rw-r--r--  1 root root      503 Dec 25 04:35 newsblur-20261224-203507.dump.meta.json
+-rw-r--r--  1 root root 12466236 Nov  3 21:36 newsblur-code-20261103-213631.tar.gz
+-rw-r--r--  1 root root 15040938 Nov  5 15:13 newsblur-code-20261105-071349.tar.gz
+-rw-r--r--  1 root root 12710537 Nov  5 09:49 newsblur-code-20261105-094905.tar.gz
+/srv/backups/full-20261225-020423/postgres.dump
+=== disk
+Filesystem     1K-blocks     Used Available Use% Mounted on
+/dev/sda1      102624184 35658008  61707016  37% /
+/dev/sda1      102624184 35658008  61707016  37% /
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          33        19        6.939GB   2.947GB (42%)
+Containers      19        18        494.9MB   0B (0%)
+Local Volumes   5         2         47.42MB   47.42MB (100%)
+Build Cache     5         0         0B        0B
+=== images
+rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407 f5847ad776c9 459MB 2026-12-25 09:57:50 +0800 CST
+rssnews/web:acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406 c017118857e4 459MB 2026-12-25 09:31:10 +0800 CST
+=== db
+users|2
+subs|38
+feeds|45
+translationcache|560
+translationjob|0
+aidigest|33
+attempts|611|619|4901548

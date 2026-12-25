@@ -1,0 +1,170 @@
+{
+  "flow": "C-themes",
+  "started_at_utc": "2026-12-25T06:46:53.363Z",
+  "base": "https://newsblur.uhi.site",
+  "digest_id": "814",
+  "steps": [
+    {
+      "name": "saved digest exposes a Themes tab and an Articles tab",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Themes tab is visible and renders the saved theme bullets",
+      "ok": true,
+      "detail": {
+        "bullets": 3
+      }
+    },
+    {
+      "name": "each theme bullet names a topic and carries story citations",
+      "ok": true,
+      "detail": [
+        {
+          "label": "科学传播与纪录片",
+          "cites": 2
+        },
+        {
+          "label": "系外行星与液态水探测",
+          "cites": 2
+        },
+        {
+          "label": "观测任务背景",
+          "cites": 2
+        }
+      ]
+    },
+    {
+      "name": "citation offers an in-reader link for the cited story",
+      "ok": true,
+      "detail": {
+        "href": "/site/1/?story=1%3A7ddd19",
+        "text": "在阅读器中打开",
+        "cls": "NB-digest-citation NB-digest-citation-reader"
+      }
+    },
+    {
+      "name": "the citation link opens the cited story in the reader",
+      "ok": true,
+      "detail": {
+        "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3A7ddd19",
+        "active_story": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+        "story_hash": null,
+        "title": "                                                                                Celebrate nature's wild and wacky creatures with Animal Oddballs                                            One of the best animal documentaries last year was National Geographic's   Underdogs  . Narrated with hilarious irreverence by Ryan Reynolds—the anti-Richard Attenborough—the five-part series highlighted nature’s less cool and majestic creatures: the outcasts and benchwarmers, more noteworthy for their “unconventional hygiene choices” and “unsavory courtship rituals.” It was like   The Suicide Squad   or   Thunderbolts*  , except these creatures actually exist. Reynolds has teamed up again with National Geographic for a fun new docuseries,  Animal Oddballs.  It's not exactly a sequel to  Underdogs , and it's shorter, with just three episodes. But it captures the same free spirit, striking the perfect balance between scientific revelation and accurate natural history, all delivered with Reynolds' trademark edgy comic tone. It's perfect fare for combatting that post-holiday malaise. \"Of all the miracles we witnessed making  Animal Oddballs , watching our whole family agree on what to watch might be the most impressive,\" Reynolds said in a statement. \"It's literally the only time anyone listens to me.\" As before, the episodes organize the various oddball creatures according to themes: \"Daringly Different,\" \"Terrible Kids,\" and \"Scrappy Eaters.\" The film crew spent over 700 days, across five continents, capturing the behavior of these very unusual creatures, employing underwater drones, motion-controlled robotics, and custom-built macro camera systems to do so.  Read full...                                    ",
+        "body_chars": 0
+      }
+    },
+    {
+      "name": "theme tab + citation navigation make zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 613,
+          "max_id": 621,
+          "total_tokens": 4911414
+        },
+        "after": {
+          "count": 613,
+          "max_id": 621,
+          "total_tokens": 4911414
+        }
+      }
+    },
+    {
+      "name": "no digest stream/themes/summary/translate request was fired",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r57-prod-c-themes-1440.png",
+      "bytes": 159950,
+      "captured_at_utc": "2026-12-25T06:47:03.124Z",
+      "digest_id": "814",
+      "scene": "saved digest Themes tab with topic bullets and story citations"
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 613,
+      "max_id": 621,
+      "total_tokens": 4911414
+    },
+    "after": {
+      "count": 613,
+      "max_id": 621,
+      "total_tokens": 4911414
+    }
+  },
+  "errors": [],
+  "themes": {
+    "visible": true,
+    "bullets": [
+      {
+        "label": "科学传播与纪录片",
+        "text": "National Geographic 的《Animal Oddballs》用三集、按「Daringly Different」「Terrible Kids」「Scrappy Eaters」分主题的方式，把不「酷」的动物拍成兼具科学揭示与幽默的节目，旁白由 Ryan Reynolds 担任。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+            "text": "[1]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3A7ddd19",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      },
+      {
+        "label": "系外行星与液态水探测",
+        "text": "Amy Simon 团队在 Nature 发表的光谱显示，从远处回望地球可看到阳光经海洋反射的特征，这一信号有望用于判断系外行星是否存在液态水。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+            "text": "[2]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3Af27885",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      },
+      {
+        "label": "观测任务背景",
+        "text": "NASA 的 Habitable Worlds Observatory 计划在 2040 年代发射，目标是给邻近恒星周围的类地行星成像，因此需要先弄清地球在远距离下呈现什么样的光谱特征。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+            "text": "[2]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3Af27885",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "text": "科学传播与纪录片 National Geographic 的《Animal Oddballs》用三集、按「Daringly Different」「Terrible Kids」「Scrappy Eaters」分主题的方式，把不「酷」的动物拍成兼具科学揭示与幽默的节目，旁白由 Ryan Reynolds 担任。 [1]在阅读器中打开 系外行星与液态水探测 Amy Simon 团队在 Nature 发表的光谱显示，从远处回望地球可看到阳光经海洋反射的特征，这一信号有望用于判断系外行星是否存在液态水。 [2]在阅读器中打开 观测任务背景 NASA 的 Habitable Worlds Observatory 计划在 2040 年代发射，目标是给邻近恒星周围的类地行星成像，因此需要先弄清地球在远距离下呈现什么样的光谱特征。 [2]在阅读器中打开 主题已就绪 更新主题 来源（1）"
+  },
+  "reader_after_citation": {
+    "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3A7ddd19",
+    "active_story": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+    "story_hash": null,
+    "title": "                                                                                Celebrate nature's wild and wacky creatures with Animal Oddballs                                            One of the best animal documentaries last year was National Geographic's   Underdogs  . Narrated with hilarious irreverence by Ryan Reynolds—the anti-Richard Attenborough—the five-part series highlighted nature’s less cool and majestic creatures: the outcasts and benchwarmers, more noteworthy for their “unconventional hygiene choices” and “unsavory courtship rituals.” It was like   The Suicide Squad   or   Thunderbolts*  , except these creatures actually exist. Reynolds has teamed up again with National Geographic for a fun new docuseries,  Animal Oddballs.  It's not exactly a sequel to  Underdogs , and it's shorter, with just three episodes. But it captures the same free spirit, striking the perfect balance between scientific revelation and accurate natural history, all delivered with Reynolds' trademark edgy comic tone. It's perfect fare for combatting that post-holiday malaise. \"Of all the miracles we witnessed making  Animal Oddballs , watching our whole family agree on what to watch might be the most impressive,\" Reynolds said in a statement. \"It's literally the only time anyone listens to me.\" As before, the episodes organize the various oddball creatures according to themes: \"Daringly Different,\" \"Terrible Kids,\" and \"Scrappy Eaters.\" The film crew spent over 700 days, across five continents, capturing the behavior of these very unusual creatures, employing underwater drones, motion-controlled robotics, and custom-built macro camera systems to do so.  Read full...                                    ",
+    "body_chars": 0
+  },
+  "finished_at_utc": "2026-12-25T06:47:07.534Z",
+  "failed": 0
+}

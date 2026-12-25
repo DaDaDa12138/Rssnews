@@ -1,0 +1,273 @@
+{
+ "schema": "newsblur.r57.summary.v1",
+ "round": "R57",
+ "version": "0.57.0",
+ "evaluated_at_utc": "2026-12-25T07:05:00Z",
+ "overall_status": "PARTIAL",
+ "product_outcome": "DELIVERED",
+ "release_safety": "PARTIAL (final identity consistent, CI 7/7, verified full backups, capacity PASS, 920s observation, lineage accept; SAFETY-RELEASE-IDENTITY / E01 PARTIAL because the round needed two production switches ci-412 -> ci-413 after an after-flow P0 grid continue fulltext defect)",
+ "source": {
+  "commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+  "version": "0.57.0",
+  "docs_commit": null,
+  "main_commit": null,
+  "tag": "v0.57.0",
+  "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.57.0",
+  "ci_run": "51737079914",
+  "ci_result": "success 7/7",
+  "image": "rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+  "image_id": "sha256:f9a26233d36bd765a13f69057c77cc9f0e18c1eb39f61f724724e64d00832dca",
+  "docker_inspect_id": "sha256:00a0780f3eba32315b8552c938a4437daa609b3474b108eafc8c118788fb26f6",
+  "archive_sha256": "0bca1fdae176b05e90db274aef63bd4a2c82abca569fe49a38de10c04810b46d",
+  "staticfiles_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+  "image_workflow_run": "51737842510",
+  "artifact_id": 17829962540,
+  "image_size_bytes": 156671005,
+  "loaded_image_size_bytes": 459116869,
+  "release_published_at_utc": null,
+  "deploy_stamp": "20261225-062639",
+  "deploy_started_at_utc": "2026-12-25T06:28:49.529178428Z"
+ },
+ "production": {
+  "runtime_commit": "36b95915c2cf43388a09ef4f9157a4df628d3dc5",
+  "version": "0.57.0",
+  "image": "rssnews/web:36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+  "image_id": "sha256:f9a26233d36bd765a13f69057c77cc9f0e18c1eb39f61f724724e64d00832dca",
+  "container_id": "3a8eb698381d058e872144729ad37082b6e9a8ac55af6fd73a146c1cd6b54197",
+  "deploy_state": "succeeded",
+  "started_at_utc": "2026-12-25T06:28:49.529178428Z",
+  "deploy_updated_at_utc": "2026-12-25T06:32:54Z",
+  "tag": "v0.57.0",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.57.0",
+  "previous_image": "rssnews/web:78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+  "previous_version": "0.57.0",
+  "latest_verified_v4_backup": "/srv/backups/full-20261225-062639",
+  "previous_full_backup": "/srv/backups/full-20261225-054000",
+  "backup_verified": "PASS (PG 61 tables; Redis 4967 keys / 158 rs; restore keys 4966/158; media 6658 entries, 6611 files, 2 symlinks, 12180315 bytes; isolated restore newsblur_restore_check; marker binds manifest+SHA256SUMS; migrations none)",
+  "production_changed": true,
+  "health": {
+   "live": 200,
+   "ready": 200,
+   "worker": 200,
+   "ai": 200,
+   "restarts": 0,
+   "ai_queue": 0
+  },
+  "static_manifest_sha256": "443f0f885c2c1dbcbdf3e23702428694b6d7f17646cf36dcc3d611a8b0b2b420",
+  "static_manifest_verified": true,
+  "observation_15m_completed_at_utc": "2026-12-25T06:49:08Z",
+  "observation_seconds": 920,
+  "observation_samples": 41,
+  "disk_used_pct": 38.0,
+  "free_kib": 60764212,
+  "images": [
+   "rssnews/web:36b9591...-ci-413",
+   "rssnews/web:7861990...-ci-412"
+  ],
+  "final_audit": "r57-evidence/prod/final-audit-postcleanup.txt",
+  "logs": "15min errors 0",
+  "users": 2,
+  "subscriptions": 38,
+  "feeds": 45,
+  "lineage": {
+   "current": "36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+   "last_known_good": "36b95915c2cf43388a09ef4f9157a4df628d3dc5-ci-413",
+   "immediate_previous": "78619907c26abb377300d179610a6933f9ac15b4-ci-412",
+   "rejected": [],
+   "accepted_at": "2026-12-25T06:50:50Z"
+  },
+  "probe_cleanup": "r57probe pk 84 removed (3 digests 814/813/812, 0 translation jobs, 4 subs, 1 folder, 1 profile, 1 starred count, 2 dashboard rivers); ledger untouched"
+ },
+ "ci": {
+  "run": "51737079914",
+  "result": "success 7/7",
+  "previous_runs": [
+   "51731362044 (7861990) success - candidate ci-412",
+   "51730372000 release-image run 160 (44fe701) failure - Candidate image behavior gate: manifest image_id vs image store Id",
+   "51729171313 (44fe701) success 7/7 - candidate ci-411 (CI only; release gate failed)"
+  ],
+  "version_gate": "release-image.yml resolves APP_VERSION from settings.py, requires IMAGE_TAG to start with the full GITHUB_SHA, and verifies image labels/ENV after the build; candidate identity gate compares the archive config digest with manifest image_id"
+ },
+ "storage": {
+  "final_report": "r57-evidence/prod/storage-report-after.json",
+  "apply": "r57-evidence/prod/storage-apply.json",
+  "dry_run": "r57-evidence/prod/storage-report.json",
+  "full_total": 9,
+  "full_keep": 6,
+  "full_verified": 3,
+  "images": 2,
+  "pg_dumps": 8,
+  "config_backups": 6,
+  "apply_deleted": 8,
+  "apply_failed": 0,
+  "would_free_bytes": 55975716,
+  "backup_disk_used_pct": 39.89,
+  "notes": "apply retired 2 full backups (full-20261225-013608, full-20261224-164054), 4 config backups and images ci-407/ci-406 (lineage retirable); remaining images ci-413 and ci-412",
+  "would_free_human": "53.4MiB"
+ },
+ "backup_v4": {
+  "deploy_backup": "/srv/backups/full-20261225-062639",
+  "verified_at_utc": "2026-12-25T06:28:00Z",
+  "pg_tables": 61,
+  "redis_keys": 4967,
+  "redis_rs_keys": 158,
+  "media_entries": 6658,
+  "media_files": 6611,
+  "media_symlinks": 2,
+  "media_bytes": 12180315,
+  "previous_backup": "/srv/backups/full-20261225-054000",
+  "previous_verified": true,
+  "marker_schema": "newsblur.backup_verified.v1",
+  "restore_check_db": "newsblur_restore_check_20261225142724_3384895",
+  "migrations": "none",
+  "backup_created_at_utc": "2026-12-25T06:27:23Z"
+ },
+ "capacity": {
+  "mode": "PASS",
+  "required_bytes": 13686650860,
+  "candidate_bytes": 459116869,
+  "projected_use_pct": 38.42,
+  "evidence": "r57-evidence/prod/logs/push-412.log"
+ },
+ "rust": {
+  "runtime_started_at_utc": "2026-12-25T06:28:49.529178428Z",
+  "same_runtime_24h_due_utc": "2026-12-26T06:28:49Z",
+  "baseline": "shadow; allowlist 1,21,22; only feed 21 rust_first; binary /usr/local/bin/feed_core; no Rust source change",
+  "natural_cohort": "NOT_DUE",
+  "expand": "NOT_ALLOWED",
+  "note": "the ci-407 runtime window ended at the ci-412 deploy and is not stitched"
+ },
+ "ai_usage": {
+  "ledger_attempts": 613,
+  "ledger_max_id": 621,
+  "ledger_tokens": 4911414,
+  "r57_attempts": {
+   "digest_813": {
+    "attempt": 620,
+    "job": 813,
+    "stories": 1,
+    "tokens": 4624,
+    "note": "partial 0/1: all_entries_invalid, unknown_id_count 1"
+   },
+   "digest_814": {
+    "attempt": 621,
+    "job": 814,
+    "stories": 2,
+    "tokens": 5242,
+    "note": "completed 2/2; prompt 4344 completion 898 reasoning 390"
+   }
+  },
+  "r57_tokens": 9866,
+  "budget": {
+   "daily": 2000000,
+   "monthly": 10000000,
+   "max_concurrent": 2,
+   "allow_unbounded": false
+  },
+  "cache_reopen": "reopening digest 814 from history rendered the receipt with zero provider attempts",
+  "cost": "UNKNOWN in currency",
+  "states": "provider-reported usage; two attempts; cache_hit false"
+ },
+ "findings": {
+  "total": 643,
+  "historical": 634,
+  "new": 9,
+  "new_ids": [
+   "R57-A01",
+   "R57-A02",
+   "R57-A03",
+   "R57-A04",
+   "R57-A05",
+   "R57-B01",
+   "R57-B02",
+   "R57-B03",
+   "R57-B04"
+  ],
+  "status_counts": {
+   "VERIFIED_CLOSED": 271,
+   "FIXED_VERIFIED": 137,
+   "OPEN": 29,
+   "PARTIAL": 116,
+   "EXTERNAL": 1,
+   "FIXED": 66,
+   "CLOSED": 1,
+   "FIXED_CI_ONLY": 4,
+   "NOT_RUN": 3,
+   "ACCEPTED": 11,
+   "BLOCKED_CONFIG": 2,
+   "NOT_RETESTED": 1,
+   "NOT_ALLOWED": 1
+  }
+ },
+ "product": {
+  "product_outcome": "DELIVERED",
+  "flows": {
+   "a_grid_continue": "r57-evidence/prod/flow-a.json 15/15 ok",
+   "b_workbench": "r57-evidence/prod/flow-b.json 18/18 ok",
+   "c_digest": "r57-evidence/prod/flow-c.json 30/30 ok (digest 814)",
+   "c_digest_partial_813": "r57-evidence/prod/flow-c-partial-813.json 30/30 ok (digest 813 partial 0/1)",
+   "c_themes": "r57-evidence/prod/flow-c-themes.json 8/8 ok",
+   "zoom": "r57-evidence/prod/zoom-evidence.json 57/57 ok"
+  },
+  "visible_changes": [
+   "grid continue reading: the grid overlay keeps its own reading context (exact story/feed/mode), captures after a real scroll and restores the same paragraph and scroll position; fulltext records restore the saved full text via cached_only and fall back to RSS with a localized hint when it is gone",
+   "desktop reader toolbar: one row of 11 primary buttons in labelled groups (content, language, AI, navigation, focus/more); one navigation pair; 6 low-frequency items in a closed More menu; body duplicates removed; height 108 -> 84.2, first paragraph y 352 -> 328.2 (CI) / 360.7 (production)",
+   "focus reading: the grid reader panel widens from 780x702 to 1320x868 at 1440x900 (+540px wide, +166px tall) with the same 96ch measure; focus has aria-pressed, f enters, Escape exits focus first",
+   "digest: result header with real matched/selected/processed counts, article cards and themes with citations before a collapsed receipt; history rows show coverage (完整 2/4 / 部分完成 0/4 / 旧版 未记录用量); zero extra provider calls on reopen",
+   "candidate gate: required behavior tests (15) with 263 checks and 0 skipped, real browser zoom readback at 150% and 200%, archive config digest identity check"
+  ],
+  "screenshots": 21,
+  "negative_evidence": 3
+ },
+ "evidence": {
+  "ui_index": "r57-evidence/UI_INDEX.json",
+  "ui_zip": "docs/reports/R57_UI_EVIDENCE.zip",
+  "evidence_zip": "docs/reports/R57_EVIDENCE.zip",
+  "archive_manifest": "docs/reports/R57_ARCHIVE_MANIFEST.json",
+  "report": "docs/reports/R57_DEVELOPMENT_REPORT.md",
+  "handoff": "docs/reports/R57_SESSION_HANDOFF.md",
+  "acceptance": "docs/reports/R57_PRODUCT_ACCEPTANCE.json",
+  "findings": "docs/reports/R57_FINDINGS.json",
+  "design_system": "docs/reports/R57_DESIGN_SYSTEM.md"
+ },
+ "release": {
+  "tag": "v0.57.0",
+  "published_at_utc": null,
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.57.0",
+  "tag_target": "36b95915c2cf43388a09ef4f9157a4df628d3dc5"
+ },
+ "timer": {
+  "installed": true,
+  "service": "newsblur-backup.service",
+  "timer": "newsblur-backup.timer",
+  "script": "/srv/newsblur/newsblur-backup.sh",
+  "script_sha256": "829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6",
+  "next_natural_at_local": "2026-12-26 04:33:58 CST",
+  "last_natural_at_local": "2026-12-25 04:35:06 CST",
+  "last_natural_dump": "/srv/backups/newsblur-20261224-203507.dump",
+  "last_natural_dump_sha256": "2d2ce98931041e96233ad76073a121037f42280c68e26e9e9b3f72e5935420ac",
+  "last_natural_pg_restore_exit": 0,
+  "scope": "PG-only"
+ },
+ "gates": {
+  "count": 18,
+  "status_counts": {
+   "PASS_REAL": 14,
+   "PARTIAL": 2,
+   "NOT_DUE": 2
+  },
+  "overall_status": "PARTIAL"
+ },
+ "limitations": [
+  "E01 / SAFETY-RELEASE-IDENTITY PARTIAL: two production switches (ci-412 -> ci-413) after the after-flow P0 grid continue fulltext defect; only ci-413 accepted as lkg.",
+  "R57-A04 PARTIAL: list/split continue reading and legacy v1 records are covered by CI only, not by a production flow.",
+  "NATURAL-RUST NOT_DUE: ci-413 runtime 24h ends 2026-12-26T06:28:49Z; RUST-EXPAND NOT_ALLOWED.",
+  "NATURAL-TIMER NOT_DUE: the next natural nightly is 2026-12-26 04:33:58 CST; the 2026-12-25 run belongs to the previous runtime.",
+  "R57-B01 ACCEPTED P2: digest 813 spent one request and returned 0/1 articles (unknown story id).",
+  "R57-B02 OPEN P3: accept did not write .previous-good-tag when the previous runtime was retired; rollback must read the lineage immediate_previous ci-412.",
+  "R57-B04 ACCEPTED P3: a fulltext continue record whose saved full text is gone falls back to RSS with a hint.",
+  "Currency cost unknown until the provider invoice is reconciled.",
+  "Continue reading is device-local only; no cross-device promise."
+ ],
+ "next_assessment_at_utc": "2026-12-26T06:40:00Z"
+}

@@ -1,0 +1,28 @@
+{
+  "record": "R57 candidate gate failure (release-image run 160, tag 44fe701...-ci-411)",
+  "release_image_run_id": 51730372000,
+  "release_image_run_number": 160,
+  "image_tag": "44fe701260bfb6ed8415f2067f29c77f1fda3e5d-ci-411",
+  "source_commit": "44fe701260bfb6ed8415f2067f29c77f1fda3e5d",
+  "failed_job": "Candidate image behavior gate",
+  "job_id": 159919303559,
+  "job_conclusion": "failure",
+  "stage_job": "Build and verify candidate image (success)",
+  "package_job": "skipped (needs candidate-behavior)",
+  "promoted": false,
+  "failure_class": "gate-script identity comparison bug (manifest image_id is the docker-save config digest; the runner image store reports the manifest digest as docker image inspect .Id)",
+  "identity_lines": [
+    "ok - build manifest commit == GITHUB_SHA: actual='44fe701260bfb6ed8415f2067f29c77f1fda3e5d' expected='44fe701260bfb6ed8415f2067f29c77f1fda3e5d'",
+    "ok - build manifest tree == HEAD^{tree}: actual='d0a20e1917cc3c9c6f127f18711a3ffb69a51bcf' expected='d0a20e1917cc3c9c6f127f18711a3ffb69a51bcf'",
+    "ok - build manifest image == candidate image: actual='rssnews/web:44fe701260bfb6ed8415f2067f29c77f1fda3e5d-ci-411' expected='rssnews/web:44fe701260bfb6ed8415f2067f29c77f1fda3e5d-ci-411'",
+    "ok - build manifest app_version == expected version: actual='0.57.0' expected='0.57.0'",
+    "ok - build manifest workflow_run == current run: actual='51730372000' expected='51730372000'",
+    "ok - build manifest archive_sha256 == candidate archive: actual='181f4ec42c63cadd7efce2664d202670ac8ee90781972fd4bf8abd42dae3f1dc' expected='181f4ec42c63cadd7efce2664d202670ac8ee90781972fd4bf8abd42dae3f1dc'",
+    "not ok - build manifest image_id == docker image inspect Id: actual='sha256:dbaeb94373576f019c0ae323e382fd3412a5a62f02f0bdd0f6d2e4ca352bf0af' expected='sha256:fbe81ed3bc147bb392ac7650be38af0dd807dad8bd5501c20b8ff46d9fbbeadc'",
+    "ok - build manifest docker_inspect_id == docker image inspect Id: actual='sha256:fbe81ed3bc147bb392ac7650be38af0dd807dad8bd5501c20b8ff46d9fbbeadc' expected='sha256:fbe81ed3bc147bb392ac7650be38af0dd807dad8bd5501c20b8ff46d9fbbeadc'",
+    "CANDIDATE_IDENTITY passed=17 failed=1",
+    "CANDIDATE_IDENTITY_FAIL build manifest image_id == docker image inspect Id actual='sha256:dbaeb94373576f019c0ae323e382fd3412a5a62f02f0bdd0f6d2e4ca352bf0af' expected='sha256:fbe81ed3bc147bb392ac7650be38af0dd807dad8bd5501c20b8ff46d9fbbeadc'"
+  ],
+  "fix_commit": "78619907c26abb377300d179610a6933f9ac15b4",
+  "note": "No image from this run was loaded or deployed to production; the candidate artifact was never packaged."
+}

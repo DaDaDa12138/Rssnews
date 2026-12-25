@@ -1,0 +1,86 @@
+{
+  "authority": ".deploy-lineage.json",
+  "compat_pointers": {
+    ".last-good-tag": {
+      "commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+      "local_image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+      "matches_lineage": true,
+      "reason": "ok",
+      "recorded_image_id": null,
+      "release": "0.56.0",
+      "source": "compat file",
+      "tag": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+      "valid": true
+    },
+    ".previous-good-tag": {
+      "local_image_id": null,
+      "matches_lineage": false,
+      "reason": "image rssnews/web:e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402 is missing locally",
+      "recorded_image_id": null,
+      "source": "compat file",
+      "tag": "e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402",
+      "valid": false
+    }
+  },
+  "current_runtime": {
+    "commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+    "container": {
+      "error": "",
+      "image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+      "running": true,
+      "tag": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407"
+    },
+    "local_image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+    "reason": "ok",
+    "recorded_image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+    "release": "0.56.0",
+    "source": "lineage",
+    "tag": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+    "valid": true
+  },
+  "dangling": [
+    {
+      "pointer": ".previous-good-tag",
+      "reason": "image rssnews/web:e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402 is missing locally",
+      "tag": "e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402"
+    }
+  ],
+  "generated_at": "2026-12-25T05:38:18Z",
+  "immediate_previous": {
+    "commit": "acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3",
+    "lease_expired": false,
+    "lease_until": "2027-01-01T02:07:07Z",
+    "local_image_id": "sha256:c017118857e4263ed89ba4f5dde187305789df69ac278bb51b0ef626618a1ac5",
+    "reason": "ok",
+    "recorded_image_id": "sha256:c017118857e4263ed89ba4f5dde187305789df69ac278bb51b0ef626618a1ac5",
+    "release": "0.56.0",
+    "source": "lineage",
+    "tag": "acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406",
+    "valid": true
+  },
+  "issues": [
+    "compat pointer .previous-good-tag -> e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402 is dangling: image rssnews/web:e184eace95455f12f384a6cb8c45b8f6c8b29545-ci-402 is missing locally"
+  ],
+  "last_known_good": {
+    "accepted_at": "2026-12-25T02:23:37Z",
+    "commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+    "identity_complete": true,
+    "local_image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+    "reason": "ok",
+    "recorded_image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+    "release": "0.56.0",
+    "source": "lineage",
+    "tag": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+    "valid": true
+  },
+  "legacy_note": ".last-good-tag/.previous-good-tag are compatibility hints only; they are not acceptance evidence and cannot replace accept",
+  "lineage_error": "",
+  "lineage_present": true,
+  "ok": false,
+  "repair": [
+    "rm -f /srv/newsblur/.previous-good-tag  # legacy hint only; the next accept rewrites it from lineage"
+  ],
+  "schema": "newsblur.deploy_pointers.v1",
+  "state_dir": "/srv/newsblur",
+  "warnings": []
+}

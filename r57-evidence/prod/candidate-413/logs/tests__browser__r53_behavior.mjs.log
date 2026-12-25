@@ -1,0 +1,7 @@
+ok - health dark problem/status colors have readable contrast
+ok - 5/5 settled full-text batch reads as completed, not partial
+ok - grid DOM identifies the actual story and content mode
+ok - grid content mode follows the visible mode control
+ok - 390px grid focus is full-screen with no page overflow
+ok - R53 browser flow has no uncaught errors
+R53 browser checks passed: 6

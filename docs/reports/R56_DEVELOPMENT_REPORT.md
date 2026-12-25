@@ -49,7 +49,9 @@
 | 02:23:37Z | `release.sh accept 38e74e3…-ci-407` → last_known_good = ci-407；immediate_previous = ci-406（lease 有效） |
 | 02:24:26Z | 探针 r56probe（pk 83）清理完成 + post-cleanup 审计 |
 | 02:25–02:27Z | 存储维护 report → apply（删 9 项）→ final report；final audit 02:26:38Z |
-| 之后 | 文档提交、annotated tag `v0.56.0` → 产品提交、GitHub Release、归档 ZIP 与 manifest（时间见 R56_SUMMARY.json） |
+| 02:39:24Z | 文档提交 `0f91ffbbada4703c54ee46b8cac3f88457efbdd0`（docs-only：README/CHANGELOG/DEVELOPMENT_CONTEXT + R56 报告/JSON + r56-evidence 85 文件） |
+| 02:39:57Z | annotated tag `v0.56.0` → 产品提交 `38e74e3…`；GitHub Release 发布（https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.56.0） |
+| 之后 | 归档 ZIP 与 manifest（`docs/reports/R56_ARCHIVE_MANIFEST.json`），其后的提交仍为 docs-only |
 
 GitHub 侧核对（实时读取，非仅凭本文件）：tag `v0.56.0` target = `38e74e3a8573794e6b6fdceda85e78240ca6ebe2`；main 在产品提交之后只有 docs-only 提交（见 §8 与 SESSION_HANDOFF 的 `git diff` 结果）。
 

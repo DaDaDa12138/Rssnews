@@ -425,12 +425,16 @@ async function checkWorkbench(page, evidence) {
     await injectWorkbenchSource(page);
     await openFeed(page);
 
+    // A desktop saved split is what a 200% zoom window inherits: at phone width
+    // it renders as list, and the layout menu must still be able to switch to grid.
     await page.evaluate((id) => {
         const prefs = NEWSBLUR.Preferences.view_settings || {};
-        prefs[id] = Object.assign({}, prefs[id] || {}, { l: 'grid' });
+        prefs[id] = Object.assign({}, prefs[id] || {}, { l: 'split' });
         NEWSBLUR.Preferences.view_settings = prefs;
     }, FEED_ID);
     await switchLayout(page, 'grid');
+    await page.waitForFunction(() => NEWSBLUR.reader.story_layout === 'grid', null, { timeout: 15000 });
+    evidence.zoom_grid_after_saved_split = { saved: 'split', layout: 'grid' };
     await page.waitForFunction(() => document.querySelectorAll('.NB-grid-card').length >= 2, null, { timeout: 30000 });
 
     const hashes = await storyHashes(page);

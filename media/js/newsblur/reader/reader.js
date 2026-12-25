@@ -2427,7 +2427,12 @@
             // writing the layout back would flatten a desktop choice. Only save
             // what the reader actually picked on this device.
             var saved_layout = NEWSBLUR.assets.saved_view_setting(this.active_feed, 'layout');
-            var keep_saved = this.is_phone_width() && (saved_layout == 'full' || saved_layout == 'split');
+            // Only the phone downgrade of full/split (rendered as list) must not
+            // overwrite the desktop choice. An explicit phone-width choice such as
+            // grid is a real layout and is saved, otherwise the layout menu is a
+            // silent no-op at 200% zoom.
+            var keep_saved = this.is_phone_width() && story_layout == 'list' &&
+                (saved_layout == 'full' || saved_layout == 'split');
             if (!keep_saved) {
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, { 'layout': story_layout });
             }

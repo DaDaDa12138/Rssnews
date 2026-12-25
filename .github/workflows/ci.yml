@@ -83,7 +83,7 @@ jobs:
 
           expected = {
               ".github/workflows/ci.yml": f'APP_VERSION: "{version}"',
-              "deploy/release.sh": f'APP_VERSION="${{APP_VERSION:-{version}}}"',
+              "deploy/release.sh": 'APP_VERSION="$' + '{APP_VERSION:-' + version + '}"',
               "deploy/ops/bench-feed-parser.py": f'env.setdefault("APP_VERSION", "{version}")',
           }
           for path, needle in expected.items():

@@ -2,7 +2,7 @@
   "schema": "newsblur.r56.archive_manifest.v1",
   "round": "R56",
   "version": "0.56.0",
-  "generated_at_utc": "2026-12-25T02:40:44Z",
+  "generated_at_utc": "2026-12-25T02:46:50Z",
   "self_reference": false,
   "attachments": [
     {
@@ -16,8 +16,8 @@
       "name": "DEVELOPMENT_CONTEXT.md",
       "path": "docs/DEVELOPMENT_CONTEXT.md",
       "exists": true,
-      "bytes": 10613,
-      "sha256": "24fcfa1eee8144755139058e5f6dd98a22ab72d7d76170e82e1ec2812c707805"
+      "bytes": 10786,
+      "sha256": "64f57d68f1d57087210338f1adcdb40b9d6a2638176c0dfa069c87378728db55"
     },
     {
       "name": "R56_DESIGN_SYSTEM.md",
@@ -51,8 +51,8 @@
       "name": "R56_SESSION_HANDOFF.md",
       "path": "docs/reports/R56_SESSION_HANDOFF.md",
       "exists": true,
-      "bytes": 6475,
-      "sha256": "81b949c01b45a9ebbb3a52e0c8e74d815bda3274bc4acffcb0f7feae04a55276"
+      "bytes": 8136,
+      "sha256": "9c7df71858a0ebca277b191733521beb7721dc89d9902855187ae998beab5c80"
     },
     {
       "name": "R56_SUMMARY.json",
@@ -65,8 +65,8 @@
   "zips": {
     "R56_EVIDENCE.zip": {
       "path": "docs/reports/R56_EVIDENCE.zip",
-      "bytes": 4744926,
-      "sha256": "e187c6f6d6e4af430f484cd30baadad576c10c4d5367c302ee46958558a30d69",
+      "bytes": 4745855,
+      "sha256": "4e38e51f7963f8cd75995df83ba653a0dfcf64461029b04b199e1586dd673f9b",
       "member_count": 84,
       "duplicates": [],
       "path_safety_ok": true,
@@ -82,10 +82,10 @@
         },
         {
           "path": "docs/DEVELOPMENT_CONTEXT.md",
-          "size": 10613,
-          "sha256": "24fcfa1eee8144755139058e5f6dd98a22ab72d7d76170e82e1ec2812c707805",
-          "crc32": "c9ceeba2",
-          "compressed_size": 5919
+          "size": 10786,
+          "sha256": "64f57d68f1d57087210338f1adcdb40b9d6a2638176c0dfa069c87378728db55",
+          "crc32": "d335f7df",
+          "compressed_size": 5973
         },
         {
           "path": "docs/reports/R56_DESIGN_SYSTEM.md",
@@ -117,10 +117,10 @@
         },
         {
           "path": "docs/reports/R56_SESSION_HANDOFF.md",
-          "size": 6475,
-          "sha256": "81b949c01b45a9ebbb3a52e0c8e74d815bda3274bc4acffcb0f7feae04a55276",
-          "crc32": "a4a8e2ac",
-          "compressed_size": 3886
+          "size": 8136,
+          "sha256": "9c7df71858a0ebca277b191733521beb7721dc89d9902855187ae998beab5c80",
+          "crc32": "270bd29d",
+          "compressed_size": 4761
         },
         {
           "path": "docs/reports/R56_SUMMARY.json",

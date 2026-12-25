@@ -45,3 +45,12 @@
 - `docs/reports/R56_DEVELOPMENT_REPORT.md`（本报告）、`R56_SUMMARY.json`、`R56_PRODUCT_ACCEPTANCE.json`、`R56_FINDINGS.json`、`R56_DESIGN_SYSTEM.md`、`R56_SESSION_HANDOFF.md`、`R56_EVIDENCE.zip`、`R56_UI_EVIDENCE.zip`、`R56_ARCHIVE_MANIFEST.json`。
 - 证据：`r56-evidence/prod/`（zh-digest.json、mobile-table.json、zoom-200.json、regression-a/b/themes.json、final-audit*.txt、storage-*.json、observe-407、ui/ 21 张、ui-failures/ 3 张、logs/、candidate-407/）、`r56-evidence/UI_INDEX.json`、`r56-evidence/baseline/`。
 - 工具：`r56-tools/`（prod_*.mjs、prod_setup.py、cleanup_r56.py、build_ui_index.py、build_archive.py）。
+
+## 6. 发布后 GitHub 核对（实时读取）
+
+- tag：`v0.56.0` 为 annotated tag（tag object `785db603418ce0f7a467e670a2df74e7958fc851`），`git ls-remote` 解引用到产品提交 `38e74e3a8573794e6b6fdceda85e78240ca6ebe2`。
+- GitHub Release：`https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.56.0`，publishedAt `2026-12-25T02:39:57Z`，draft=false，prerelease=false。
+- main 提交序列：产品 `38e74e3` → docs `0f91ffbbada4703c54ee46b8cac3f88457efbdd0`（02:39:24Z，"docs(r56): record v0.56.0 release and evidence"，85 文件）→ archive `8d73ccf67fb5736d5289745fff3d08959713e65f`（02:41:16Z，"docs(r56): refresh archive with docs commit and release time"，5 文件）。
+- `git diff v0.56.0...origin/main --stat`：88 files，+28861/−17，路径全部落在 `docs/`、`r56-evidence/`、`CHANGELOG.md`、`README.md`；过滤这些前缀后无任何文件 → 产品提交之后的改动全部 docs-only。
+- CI：`0f91ffb` 的 run `51710946535` 被后续 docs 提交并发取消（cancelled）；`8d73ccf` 的 run `51711172268` **success 7/7**（Django checks and tests、Browser behavior contracts、Deploy script scenarios、Compose config renders、Rust feed core、Isolated feed ingest replay、Rust adapter integration 全部 success）。
+- 归档：`R56_EVIDENCE.zip`（8 个文档附件 + 全部 r56-evidence）、`R56_UI_EVIDENCE.zip`（UI_INDEX.json + 21 张正面生产截图，不含 ui-failures）；成员数、大小、sha256 与全部 checks（路径/CRC/去重/secret 扫描/UI 尺寸与哈希/findings 634 唯一 ID/cross-zip 一致）以 `docs/reports/R56_ARCHIVE_MANIFEST.json` 为准，checks 全 true。

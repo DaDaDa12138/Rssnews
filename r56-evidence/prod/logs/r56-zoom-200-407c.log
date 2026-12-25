@@ -1,0 +1,17 @@
+ok - browser zoom applied: 1440 window renders 720 CSS px at DPR 2
+ok - 200%: workbench toolbar controls all visible inside the viewport
+ok - 200%: workbench toolbar controls do not overlap each other
+ok - 200%: workbench page has no horizontal overflow
+shot - r56-prod-zoom-200-workbench-1440.png 170980
+ok - 200%: a continue-reading record is captured while reading
+ok - 200%: digest plan strip and generate button are inside the viewport
+ok - 200%: digest page has no horizontal overflow
+shot - r56-prod-zoom-200-digest-1440.png 84581
+ok - 200%: digest receipt is inside the viewport
+ok - 200%: receipt page has no horizontal overflow
+shot - r56-prod-zoom-200-receipt-1440.png 149519
+ok - 200%: continue-reading entry (dashboard card) is visible and inside the viewport
+ok - 200%: dashboard has no horizontal overflow
+shot - r56-prod-zoom-200-continue-1440.png 84208
+ok - no page errors
+R56 zoom 200: 12 ok, 0 failed

@@ -1,0 +1,20 @@
+ok - zh-Hans preview plan strip renders Chinese text
+ok - zh-Hans primary action names matched/selected counts in Chinese
+ok - one readable story is selected through its scope checkbox
+ok - selected plan strip is Chinese and matches the exact selection
+ok - selected plan button is Chinese and names the exact selection
+shot - r56-prod-zh-digest-preview-plan-1440.png 152776
+ok - zh-Hans receipt headline is Chinese with completed count
+ok - zh-Hans receipt cost line is Chinese
+ok - zh-Hans receipt details are Chinese
+ok - receipt keeps ledger identity attributes (run, job, owner, actual)
+ok - real provider attempts increased for the completed run
+shot - r56-prod-zh-digest-receipt-1440.png 177767
+ok - zh-Hans history row with receipt is Chinese
+ok - legacy history row without a ledger is listed
+shot - r56-prod-zh-digest-history-1440.png 60078
+ok - legacy history detail explains the missing usage in Chinese
+shot - r56-prod-zh-digest-legacy-1440.png 77800
+ok - history read path makes zero provider attempts
+ok - no page errors
+R56 zh digest: 15 ok, 0 failed

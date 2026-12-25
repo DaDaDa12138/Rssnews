@@ -1,0 +1,150 @@
+{
+  "flow": "R56-regression-themes",
+  "started_at_utc": "2026-12-25T02:20:16.867Z",
+  "base": "https://newsblur.uhi.site",
+  "digest_id": "811",
+  "steps": [
+    {
+      "name": "saved digest exposes a Themes tab and an Articles tab",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Themes tab is visible and renders the saved theme bullets",
+      "ok": true,
+      "detail": {
+        "bullets": 2
+      }
+    },
+    {
+      "name": "each theme bullet names a topic and carries story citations",
+      "ok": true,
+      "detail": [
+        {
+          "label": "自然纪录片推荐",
+          "cites": 2
+        },
+        {
+          "label": "系列沿革与结构",
+          "cites": 2
+        }
+      ]
+    },
+    {
+      "name": "citation offers an in-reader link for the cited story",
+      "ok": true,
+      "detail": {
+        "href": "/site/1/?story=1%3A7ddd19",
+        "text": "在阅读器中打开",
+        "cls": "NB-digest-citation NB-digest-citation-reader"
+      }
+    },
+    {
+      "name": "the citation link opens the cited story in the reader",
+      "ok": true,
+      "detail": {
+        "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3A7ddd19",
+        "active_story": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+        "story_hash": null,
+        "title": "                                                                                                                                                                                Celebrate nature's wild and wacky creatures with Animal Oddballs                                                    One of the best animal documentaries last year was National Geographic's Underdogs . Narrated with hilarious irreverence by Ryan Reynolds—the anti-Richard Attenborough—the five-part series highlighted nature’s less cool and majestic creatures: the outcasts and benchwarmers, more noteworthy for their “unconventional hygiene choices” and “unsavory courtship rituals.” It was like The Suicide Squad or Thunderbolts* , except these creatures actually exist. Reynolds has teamed up again with National Geographic for a fun new docuseries, Animal Oddballs. It's not exactly a sequel to Underdogs , and it's shorter, with just three episodes. But it captures the same free spirit, striking the perfect balance between scientific revelation and accurate natural history, all delivered with Reynolds' trademark edgy comic tone. It's perfect fare for combatting that post-holiday malaise. \"Of all the miracles we witnessed making Animal Oddballs , watching our whole family agree on what to watch might be...                                                    2:44                                            ·                        Jennifer Ouellette                                        仅摘要                            ",
+        "body_chars": 0
+      }
+    },
+    {
+      "name": "theme tab + citation navigation make zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        },
+        "after": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        }
+      }
+    },
+    {
+      "name": "no digest stream/themes/summary/translate request was fired",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r56-prod-regression-themes-1440.png",
+      "bytes": 131971,
+      "captured_at_utc": "2026-12-25T02:20:24.878Z",
+      "digest_id": "811",
+      "scene": "saved digest Themes tab with topic bullets and story citations"
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 611,
+      "max_id": 619,
+      "total_tokens": 4901548
+    },
+    "after": {
+      "count": 611,
+      "max_id": 619,
+      "total_tokens": 4901548
+    }
+  },
+  "errors": [],
+  "themes": {
+    "visible": true,
+    "bullets": [
+      {
+        "label": "自然纪录片推荐",
+        "text": "文章推荐 National Geographic 的《Animal Oddballs》，该片由 Ryan Reynolds 以刻意不庄重的口吻旁白，与 Richard Attenborough 式的庄重风格形成反差，并称它在科学揭示和自然描写之间取得了平衡。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+            "text": "[1]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3A7ddd19",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      },
+      {
+        "label": "系列沿革与结构",
+        "text": "该片并不是《Underdogs》的严格续集，篇幅也从 五集 缩短到 三集，但保留了同样的自由风格；每集按「Daringly Different」「Terrible Kids」「Scrappy Eaters」三个主题组织各类奇葩动物。",
+        "cites": [
+          {
+            "href": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+            "text": "[1]",
+            "cls": "NB-digest-citation"
+          },
+          {
+            "href": "/site/1/?story=1%3A7ddd19",
+            "text": "在阅读器中打开",
+            "cls": "NB-digest-citation NB-digest-citation-reader"
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "text": "自然纪录片推荐 文章推荐 National Geographic 的《Animal Oddballs》，该片由 Ryan Reynolds 以刻意不庄重的口吻旁白，与 Richard Attenborough 式的庄重风格形成反差，并称它在科学揭示和自然描写之间取得了平衡。 [1]在阅读器中打开 系列沿革与结构 该片并不是《Underdogs》的严格续集，篇幅也从 五集 缩短到 三集，但保留了同样的自由风格；每集按「Daringly Different」「Terrible Kids」「Scrappy Eaters」三个主题组织各类奇葩动物。 [1]在阅读器中打开 主题已就绪 更新主题 来源（1）"
+  },
+  "reader_after_citation": {
+    "url": "https://newsblur.uhi.site/site/1/ars-technica?story=1%3A7ddd19",
+    "active_story": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+    "story_hash": null,
+    "title": "                                                                                                                                                                                Celebrate nature's wild and wacky creatures with Animal Oddballs                                                    One of the best animal documentaries last year was National Geographic's Underdogs . Narrated with hilarious irreverence by Ryan Reynolds—the anti-Richard Attenborough—the five-part series highlighted nature’s less cool and majestic creatures: the outcasts and benchwarmers, more noteworthy for their “unconventional hygiene choices” and “unsavory courtship rituals.” It was like The Suicide Squad or Thunderbolts* , except these creatures actually exist. Reynolds has teamed up again with National Geographic for a fun new docuseries, Animal Oddballs. It's not exactly a sequel to Underdogs , and it's shorter, with just three episodes. But it captures the same free spirit, striking the perfect balance between scientific revelation and accurate natural history, all delivered with Reynolds' trademark edgy comic tone. It's perfect fare for combatting that post-holiday malaise. \"Of all the miracles we witnessed making Animal Oddballs , watching our whole family agree on what to watch might be...                                                    2:44                                            ·                        Jennifer Ouellette                                        仅摘要                            ",
+    "body_chars": 0
+  },
+  "finished_at_utc": "2026-12-25T02:20:29.469Z",
+  "failed": 0
+}

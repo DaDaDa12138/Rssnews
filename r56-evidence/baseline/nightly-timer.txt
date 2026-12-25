@@ -1,0 +1,55 @@
+== captured ==
+2026-12-25T00:51:59Z
+== timer ==
+NextElapseUSecRealtime=Sat 2026-12-26 04:33:58 CST
+LastTriggerUSec=Fri 2026-12-25 04:35:06 CST
+Result=success
+ActiveState=active
+NEXT                        LEFT LAST                              PASSED UNIT                  ACTIVATES
+Sat 2026-12-26 04:33:58 CST  19h Fri 2026-12-25 04:35:06 CST 4h 16min ago newsblur-backup.timer newsblur-backup.service
+
+== journal (last invocation) ==
+2026-12-25T04:35:06+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: Starting newsblur-backup.service - RSSnews nightly Postgres backup...
+2026-12-25T04:35:08+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local newsblur-backup.sh[2990697]: {"backup_dir": "/srv/backups", "capacity": {"db_bytes": 271447743, "df": {"device": 2049, "files": 6553600, "free": 62868275200, "free_files": 6125211, "inode_used_pct": 6.54, "path": "/srv/backups", "total": 105087164416, "used_pct": 40.18}, "peak_bytes": 944042526, "required_bytes": 11748569630, "reserve_bytes": 10737418240, "state_df": {"device": 2049, "files": 6553600, "free": 62868275200, "free_files": 6125211, "inode_used_pct": 6.54, "path": "/srv/newsblur", "total": 105087164416, "used_pct": 40.18}, "state_peak_bytes": 67108864, "warnings": []}, "deploy_lock": {"present": false, "reason": "", "state": "absent"}, "df_after": {"device": 2049, "files": 6553600, "free": 62850617344, "free_files": 6125209, "inode_used_pct": 6.54, "path": "/srv/backups", "total": 105087164416, "used_pct": 40.19}, "df_before": {"device": 2049, "files": 6553600, "free": 62868275200, "free_files": 6125211, "inode_used_pct": 6.54, "path": "/srv/backups", "total": 105087164416, "used_pct": 40.18}, "dump": {"path": "/srv/backups/newsblur-20261224-203507.dump", "sha256": "2d2ce98931041e96233ad76073a121037f42280c68e26e9e9b3f72e5935420ac", "size": 17636679}, "duration_seconds": 1.571, "ended_at": "2026-12-24T20:35:08Z", "invocation_id": "c79e7cf6e6c04f9480c5a67c0e5a2cf1", "pg_restore": {"exit": 0, "table_count": 61, "toc_entries": 554}, "pointer_after": "/srv/backups/newsblur-20261224-203507.dump", "pointer_before": "/srv/backups/full-20261224-164054/postgres.dump", "reason": "ok", "retention": {"deleted": [], "kept": ["/srv/backups/newsblur-20261218-043006.dump", "/srv/backups/newsblur-20261219-043249.dump", "/srv/backups/newsblur-20261220-043049.dump", "/srv/backups/newsblur-20261221-043128.dump", "/srv/backups/newsblur-20261222-043349.dump", "/srv/backups/newsblur-20261223-043126.dump", "/srv/backups/newsblur-20261223-203449.dump", "/srv/backups/newsblur-20261224-025445.dump", "/srv/backups/newsblur-20261224-203507.dump"], "legacy_without_sidecar": ["newsblur-20261223-203449.dump", "newsblur-20261223-043126.dump", "newsblur-20261222-043349.dump", "newsblur-20261221-043128.dump", "newsblur-20261220-043049.dump", "newsblur-20261219-043249.dump", "newsblur-20261218-043006.dump"], "max_generations": 7, "owned": 2, "pointer_after": "/srv/backups/newsblur-20261224-203507.dump", "pointer_before": "/srv/backups/newsblur-20261224-203507.dump", "retain_days": 7, "total": 9, "unknown": []}, "runtime_commit": "", "schema": "newsblur.nightly_backup.v1", "script_sha256": "46b915bc47a2decfcc0879997d78384f4b013912de45f3e0f65eac8e0ec363cf", "started_at": "2026-12-24T20:35:06Z", "state_dir": "/srv/newsblur", "status": "success"}
+2026-12-25T04:35:08+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: newsblur-backup.service: Deactivated successfully.
+2026-12-25T04:35:08+08:00 vm-2d54134f-1bc2-4c06-9885-0d05723306a8.cs1local systemd[1]: Finished newsblur-backup.service - RSSnews nightly Postgres backup.
+== dump ==
+-rw------- 1 root root 17636679 2026-12-25 04:35:08.331876794 +0800 /srv/backups/newsblur-20261224-203507.dump
+-rw-r--r-- 1 root root      503 2026-12-25 04:35:08.495877121 +0800 /srv/backups/newsblur-20261224-203507.dump.meta.json
+2d2ce98931041e96233ad76073a121037f42280c68e26e9e9b3f72e5935420ac  /srv/backups/newsblur-20261224-203507.dump
+== pointers ==
+/srv/backups/newsblur-20261224-203507.dump
+
+/srv/newsblur/.last-nightly-backup.json
+{
+  "backup_dir": "/srv/backups",
+  "capacity": {
+    "db_bytes": 271447743,
+    "df": {
+      "device": 2049,
+      "files": 6553600,
+      "free": 62868275200,
+      "free_files": 6125211,
+      "inode_used_pct": 6.54,
+      "path": "/srv/backups",
+      "total": 105087164416,
+      "used_pct": 40.18
+    },
+    "peak_bytes": 944042526,
+    "required_bytes": 11748569630,
+    "reserve_bytes": 10737418240,
+    "state_df": {
+      "device": 2049,
+      "files": 6553600,
+      "free": 62868275200,
+      "free_files": 6125211,
+      "inode_used_pct": 6.54,
+      "path": "/srv/newsblur",
+      "tot
+== disk ==
+/dev/sda1      105087164416 36801761280 62900023296  37% /
+== rust env ==
+RSSNEWS_FEED_PARSER_ALLOWLIST=1,21,22
+RSSNEWS_FEED_PARSER_BINARY=/usr/local/bin/feed_core
+RSSNEWS_FEED_PARSER_FEED_MODES=21:rust_first
+RSSNEWS_FEED_PARSER_MODE=shadow

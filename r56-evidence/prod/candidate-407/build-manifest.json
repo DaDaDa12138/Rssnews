@@ -1,0 +1,18 @@
+{
+  "commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+  "tree": "12a83ab4539016562535b6c735e0d73ed49a54ba",
+  "image": "rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+  "app_version": "0.56.0",
+  "image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+  "docker_inspect_id": "sha256:bcab17815eb3af79e2e3262d32744b6dd47ea8f26dfdf811929063ec5e1d3d39",
+  "manifest_digest": "N/A (local docker archive; no registry manifest)",
+  "archive_sha256": "ccf0817ca0bac8b3f813fc8316dea4bba83ea994de50d62740409db044939f27",
+  "staticfiles_manifest_sha256": "64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832",
+  "size_bytes": 156599554,
+  "architecture": "amd64",
+  "os": "linux",
+  "workflow_run": "51705384230",
+  "workflow_job": "image",
+  "runner": "GitHub Actions 1000003098",
+  "built_at_utc": "2026-12-25T02:00:14Z"
+}

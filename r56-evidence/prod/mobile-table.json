@@ -1,0 +1,280 @@
+{
+  "flow": "R56-mobile-table",
+  "started_at_utc": "2026-12-25T02:16:03.057Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r56probe",
+  "steps": [
+    {
+      "name": "table story opens with its own identity",
+      "ok": true,
+      "detail": {
+        "hash": "22:9a279f",
+        "mode": "fulltext",
+        "source": "fulltext-cached"
+      }
+    },
+    {
+      "name": "390: table is stacked into column-labeled cards",
+      "ok": true,
+      "detail": {
+        "stacked": true,
+        "labels": [
+          "Date",
+          "Star",
+          "Daily change"
+        ],
+        "count": 21
+      }
+    },
+    {
+      "name": "390: column labels are Date, Star and Daily change",
+      "ok": true,
+      "detail": [
+        "Date",
+        "Star",
+        "Daily change"
+      ]
+    },
+    {
+      "name": "390: caption row has no data-label and is a rowheader",
+      "ok": true,
+      "detail": {
+        "text": "Star history",
+        "has_label": false,
+        "role": "rowheader",
+        "aria_colspan": "3"
+      }
+    },
+    {
+      "name": "390: header cells carry scope=col",
+      "ok": true,
+      "detail": [
+        {
+          "text": "Date",
+          "tag": "TH",
+          "scope": "col",
+          "id": "NB-grid-th-1",
+          "role": "columnheader"
+        },
+        {
+          "text": "Star",
+          "tag": "TH",
+          "scope": "col",
+          "id": "NB-grid-th-2",
+          "role": "columnheader"
+        },
+        {
+          "text": "Daily change",
+          "tag": "TH",
+          "scope": "col",
+          "id": "NB-grid-th-3",
+          "role": "columnheader"
+        }
+      ]
+    },
+    {
+      "name": "390: data cells point at their header ids",
+      "ok": true,
+      "detail": {
+        "header_refs": 21
+      }
+    },
+    {
+      "name": "390: first data row pairs values with their column names",
+      "ok": true,
+      "detail": [
+        {
+          "text": "周二",
+          "label": "Date",
+          "role": "cell",
+          "headers": "NB-grid-th-1",
+          "first": true,
+          "cls": "NB-grid-row-first-cell"
+        },
+        {
+          "text": "8,598",
+          "label": "Star",
+          "role": "cell",
+          "headers": "NB-grid-th-2",
+          "first": false,
+          "cls": ""
+        },
+        {
+          "text": "—",
+          "label": "Daily change",
+          "role": "cell",
+          "headers": "NB-grid-th-3",
+          "first": false,
+          "cls": ""
+        }
+      ]
+    },
+    {
+      "name": "390: no page-level horizontal overflow",
+      "ok": true,
+      "detail": {
+        "inner": 390,
+        "scrollWidth": 390
+      }
+    },
+    {
+      "name": "390 dark theme: labeled cells remain rendered",
+      "ok": true,
+      "detail": {
+        "labels": 21,
+        "visible": 21,
+        "dark": true
+      }
+    },
+    {
+      "name": "360: table stays stacked and page does not overflow",
+      "ok": true,
+      "detail": {
+        "inner": 360,
+        "scrollWidth": 360,
+        "labels": 21,
+        "stacked": 1
+      }
+    },
+    {
+      "name": "320: table stays stacked and page does not overflow",
+      "ok": true,
+      "detail": {
+        "inner": 320,
+        "scrollWidth": 320,
+        "labels": 21,
+        "stacked": 1
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r56-prod-mobile-table-390.png",
+      "bytes": 56296,
+      "captured_at_utc": "2026-12-25T02:16:14.248Z",
+      "scene": "390px stacked table: column names paired with values (Date, Star, Daily change)",
+      "story": "22:9a279f"
+    },
+    {
+      "file": "r56-prod-mobile-table-dark-390.png",
+      "bytes": 57228,
+      "captured_at_utc": "2026-12-25T02:16:14.694Z",
+      "scene": "390px dark theme stacked table with column labels",
+      "story": "22:9a279f"
+    }
+  ],
+  "errors": [],
+  "open_state": {
+    "hash": "22:9a279f",
+    "mode": "fulltext",
+    "source": "fulltext-cached"
+  },
+  "probe_390": {
+    "inner": 390,
+    "scrollWidth": 390,
+    "tables": [
+      {
+        "stacked": true,
+        "role": "table",
+        "row_roles": [
+          "row",
+          "row",
+          "row"
+        ],
+        "caption": {
+          "text": "Star history",
+          "has_label": false,
+          "role": "rowheader",
+          "aria_colspan": "3"
+        },
+        "header": [
+          {
+            "text": "Date",
+            "tag": "TH",
+            "scope": "col",
+            "id": "NB-grid-th-1",
+            "role": "columnheader"
+          },
+          {
+            "text": "Star",
+            "tag": "TH",
+            "scope": "col",
+            "id": "NB-grid-th-2",
+            "role": "columnheader"
+          },
+          {
+            "text": "Daily change",
+            "tag": "TH",
+            "scope": "col",
+            "id": "NB-grid-th-3",
+            "role": "columnheader"
+          }
+        ],
+        "data_rows": 7,
+        "first_data_row": [
+          {
+            "text": "周二",
+            "label": "Date",
+            "role": "cell",
+            "headers": "NB-grid-th-1",
+            "first": true,
+            "cls": "NB-grid-row-first-cell"
+          },
+          {
+            "text": "8,598",
+            "label": "Star",
+            "role": "cell",
+            "headers": "NB-grid-th-2",
+            "first": false,
+            "cls": ""
+          },
+          {
+            "text": "—",
+            "label": "Daily change",
+            "role": "cell",
+            "headers": "NB-grid-th-3",
+            "first": false,
+            "cls": ""
+          }
+        ],
+        "labels": [
+          "Date",
+          "Star",
+          "Daily change"
+        ],
+        "label_count": 21,
+        "th_scopes": [
+          null,
+          "col",
+          "col",
+          "col"
+        ],
+        "header_refs": 21
+      }
+    ]
+  },
+  "dark_390": {
+    "labels": 21,
+    "visible": 21,
+    "dark": true
+  },
+  "probe_360": {
+    "inner": 360,
+    "scrollWidth": 360,
+    "labels": 21,
+    "stacked": 1
+  },
+  "probe_320": {
+    "inner": 320,
+    "scrollWidth": 320,
+    "labels": 21,
+    "stacked": 1
+  },
+  "finished_at_utc": "2026-12-25T02:16:16.123Z",
+  "failed": 0
+}

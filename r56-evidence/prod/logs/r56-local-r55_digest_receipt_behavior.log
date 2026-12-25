@@ -1,0 +1,18 @@
+ok - preview separates matched scope from the current plan
+ok - an empty selected scope is not an error
+ok - a preview without an estimate requires a fresh preview
+ok - an exhausted budget disables generation without losing the preview
+ok - an expired preview asks for a new preview instead of submitting
+ok - the submit carries the same plan fingerprint and one paid stream
+ok - the completed receipt reports distinct attempts and provider tokens
+ok - the receipt details expand and list both provider attempts
+ok - history rows show compact receipt badges without a new provider call
+ok - history detail shows the same receipt and survives theme switching
+ok - copy and download carry the same receipt markdown
+ok - a page reload keeps the same persisted receipt
+ok - legacy history without a receipt keeps its result and coverage
+ok - missing usage reports are explicit and never shown as zero tokens
+ok - a cache hit records zero provider requests and zero reported tokens
+ok - a foreign digest id is rejected and the read path makes no provider calls
+ok - no page errors
+r55 digest receipt behavior: 17 checks passed

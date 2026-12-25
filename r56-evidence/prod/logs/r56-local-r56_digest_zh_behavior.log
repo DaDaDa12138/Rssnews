@@ -1,0 +1,19 @@
+ok - zh-Hans catalog is active and the plan strip is localized
+ok - an empty selected scope is localized
+ok - a preview without an estimate is localized
+ok - an exhausted budget is localized
+ok - the submit carries the same plan fingerprint and one paid stream
+ok - the completed zh-Hans receipt reports localized attempts and tokens
+ok - the zh-Hans receipt details expand and list both provider attempts
+ok - zh-Hans history rows show localized badges, meta, and status
+ok - zh-Hans history detail keeps the same receipt, top line, and theme status
+ok - zh-Hans copy and download carry the same localized receipt markdown
+ok - legacy history without a receipt is localized and keeps result and coverage
+ok - missing usage reports are localized and never shown as zero tokens
+ok - a cache hit is localized
+ok - all theme reference states render in Chinese
+ok - the English plan strip and primary action are unchanged
+ok - the English receipt, details, and attempts are unchanged
+ok - English history rows and legacy no-ledger state are unchanged
+ok - no page errors
+r56 digest zh behavior: 18 checks passed

@@ -1,0 +1,21 @@
+# R55-B continue reading: http://127.0.0.1:8091 (fallback=false)
+ok - secondary account r54reader logged in (uid 5)
+ok - primary account r39browser logged in (uid 3)
+ok - normal layout (focus mode off) before the reload check: already normal
+ok - real templates/bundles in use (no local fallback)
+ok - empty state hides the entry and the dashboard card
+ok - captured 2:bfedd0 paragraph 2 offset 0.5067
+ok - automatic reload scrolling leaves the saved anchor untouched
+ok - record and rail entry survive a page reload
+ok - dashboard card shows real title, source, time, position, device hint and clear action
+ok - card re-render keeps keyboard focus on the same action
+ok - keyboard Enter on rail restores the same hash and anchor without auto translation/summary
+ok - closing the page and opening a new one still restores the same story and position
+ok - records are namespaced per user; another account record is invisible
+ok - logout clears only the current user record
+ok - the other account sees its own continue-reading card
+ok - invalid story is cleared with an empty state and does not open another story
+ok - keyboard Clear dismisses the invalid-story empty state
+ok - revoked/unsubscribed feed record is cleared without opening another story
+ok - keyboard Clear dismisses the revoked-feed empty state
+PASS r55_continue_behavior (19 checks)

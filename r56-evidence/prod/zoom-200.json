@@ -1,0 +1,350 @@
+{
+  "flow": "R56-zoom-200",
+  "started_at_utc": "2026-12-25T02:14:48.691Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r56probe",
+  "steps": [
+    {
+      "name": "browser zoom applied: 1440 window renders 720 CSS px at DPR 2",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "innerHeight": 450,
+        "dpr": 2,
+        "vvScale": 1,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "200%: workbench toolbar controls all visible inside the viewport",
+      "ok": true,
+      "detail": [
+        {
+          "sel": ".NB-wb-translate-toggle",
+          "present": true,
+          "x": 48,
+          "y": 152,
+          "w": 50,
+          "h": 28,
+          "visible": true,
+          "in_view": true
+        },
+        {
+          "sel": ".NB-wb-summary-toggle",
+          "present": true,
+          "x": 272,
+          "y": 152,
+          "w": 65,
+          "h": 28,
+          "visible": true,
+          "in_view": true
+        },
+        {
+          "sel": ".NB-wb-next",
+          "present": true,
+          "x": 381,
+          "y": 152,
+          "w": 32,
+          "h": 27,
+          "visible": true,
+          "in_view": true
+        },
+        {
+          "sel": ".NB-wb-prev",
+          "present": true,
+          "x": 343,
+          "y": 152,
+          "w": 32,
+          "h": 27,
+          "visible": true,
+          "in_view": true
+        }
+      ]
+    },
+    {
+      "name": "200%: workbench toolbar controls do not overlap each other",
+      "ok": true,
+      "detail": {
+        "overlaps": 0
+      }
+    },
+    {
+      "name": "200%: workbench page has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "200%: a continue-reading record is captured while reading",
+      "ok": true,
+      "detail": {
+        "keys": [
+          "nb-continue-reading:v1:user:83"
+        ],
+        "record": {
+          "v": 1,
+          "user_id": "83",
+          "story_hash": "1:d5a217",
+          "feed_id": "1",
+          "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+          "source": "Ars Technica",
+          "content_mode": "fulltext",
+          "anchor": {
+            "paragraph": 12,
+            "offset": 1
+          },
+          "saved_at": 1798164903316
+        },
+        "layout": "list",
+        "saved": "list",
+        "innerWidth": 720
+      }
+    },
+    {
+      "name": "200%: digest plan strip and generate button are inside the viewport",
+      "ok": true,
+      "detail": {
+        "strip": {
+          "x": 41,
+          "y": 552,
+          "w": 638,
+          "h": 36,
+          "in_view": true,
+          "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+        },
+        "gen": {
+          "x": 562,
+          "w": 134,
+          "in_view": true,
+          "visible": true
+        },
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "200%: digest page has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "200%: digest receipt is inside the viewport",
+      "ok": true,
+      "detail": {
+        "x": 16,
+        "w": 688,
+        "innerWidth": 720
+      }
+    },
+    {
+      "name": "200%: receipt page has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "200%: continue-reading entry (dashboard card) is visible and inside the viewport",
+      "ok": true,
+      "detail": {
+        "card": {
+          "visible": true,
+          "x": 0,
+          "y": 638,
+          "w": 720,
+          "h": 151,
+          "in_view": true
+        },
+        "rail": {
+          "visible": true,
+          "x": 4,
+          "y": 393,
+          "w": 102,
+          "h": 56,
+          "in_view": true
+        },
+        "innerWidth": 720
+      }
+    },
+    {
+      "name": "200%: dashboard has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 720,
+        "scrollWidth": 720
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    {
+      "file": "r56-prod-zoom-200-workbench-1440.png",
+      "bytes": 170980,
+      "captured_at_utc": "2026-12-25T02:15:00.549Z",
+      "scene": "200% browser zoom: reader workbench toolbar and story",
+      "story": "1:d5a217",
+      "zoom": "chrome.tabs.setZoom 2"
+    },
+    {
+      "file": "r56-prod-zoom-200-digest-1440.png",
+      "bytes": 84581,
+      "captured_at_utc": "2026-12-25T02:15:09.969Z",
+      "scene": "200% browser zoom: digest plan strip",
+      "zoom": "chrome.tabs.setZoom 2"
+    },
+    {
+      "file": "r56-prod-zoom-200-receipt-1440.png",
+      "bytes": 149519,
+      "captured_at_utc": "2026-12-25T02:15:11.373Z",
+      "scene": "200% browser zoom: digest receipt details",
+      "zoom": "chrome.tabs.setZoom 2"
+    },
+    {
+      "file": "r56-prod-zoom-200-continue-1440.png",
+      "bytes": 84208,
+      "captured_at_utc": "2026-12-25T02:15:13.769Z",
+      "scene": "200% browser zoom: dashboard and continue-reading entry",
+      "zoom": "chrome.tabs.setZoom 2"
+    }
+  ],
+  "errors": [],
+  "login_zoom": {
+    "innerWidth": 720,
+    "innerHeight": 450,
+    "dpr": 2,
+    "vvScale": 1,
+    "scrollWidth": 720
+  },
+  "workbench": {
+    "toolbar": true,
+    "items": [
+      {
+        "sel": ".NB-wb-translate-toggle",
+        "present": true,
+        "x": 48,
+        "y": 152,
+        "w": 50,
+        "h": 28,
+        "visible": true,
+        "in_view": true
+      },
+      {
+        "sel": ".NB-wb-summary-toggle",
+        "present": true,
+        "x": 272,
+        "y": 152,
+        "w": 65,
+        "h": 28,
+        "visible": true,
+        "in_view": true
+      },
+      {
+        "sel": ".NB-wb-next",
+        "present": true,
+        "x": 381,
+        "y": 152,
+        "w": 32,
+        "h": 27,
+        "visible": true,
+        "in_view": true
+      },
+      {
+        "sel": ".NB-wb-prev",
+        "present": true,
+        "x": 343,
+        "y": 152,
+        "w": 32,
+        "h": 27,
+        "visible": true,
+        "in_view": true
+      }
+    ],
+    "overlaps": 0,
+    "innerWidth": 720,
+    "scrollWidth": 720,
+    "hash": "1:d5a217",
+    "focus_toggle_in_workbench": false
+  },
+  "continue_record": {
+    "keys": [
+      "nb-continue-reading:v1:user:83"
+    ],
+    "record": {
+      "v": 1,
+      "user_id": "83",
+      "story_hash": "1:d5a217",
+      "feed_id": "1",
+      "title": "Unusual helpers: Helicopter tree trimmers and railway robots with chainsaws",
+      "source": "Ars Technica",
+      "content_mode": "fulltext",
+      "anchor": {
+        "paragraph": 12,
+        "offset": 1
+      },
+      "saved_at": 1798164903316
+    },
+    "layout": "list",
+    "saved": "list",
+    "innerWidth": 720
+  },
+  "digest_plan": {
+    "strip": {
+      "x": 41,
+      "y": 552,
+      "w": 638,
+      "h": 36,
+      "in_view": true,
+      "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+    },
+    "gen": {
+      "x": 562,
+      "w": 134,
+      "in_view": true,
+      "visible": true
+    },
+    "innerWidth": 720,
+    "scrollWidth": 720
+  },
+  "digest_receipt": {
+    "x": 16,
+    "y": 217,
+    "w": 688,
+    "h": 386,
+    "in_view": true,
+    "scrollWidth": 720,
+    "innerWidth": 720,
+    "btns": []
+  },
+  "continue_entry": {
+    "rail": {
+      "visible": true,
+      "x": 4,
+      "y": 393,
+      "w": 102,
+      "h": 56,
+      "in_view": true
+    },
+    "card": {
+      "visible": true,
+      "x": 0,
+      "y": 638,
+      "w": 720,
+      "h": 151,
+      "in_view": true
+    },
+    "innerWidth": 720,
+    "scrollWidth": 720
+  },
+  "finished_at_utc": "2026-12-25T02:15:13.770Z",
+  "failed": 0
+}

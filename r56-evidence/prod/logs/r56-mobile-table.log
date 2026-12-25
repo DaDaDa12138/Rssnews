@@ -1,0 +1,15 @@
+ok - table story opens with its own identity
+ok - 390: table is stacked into column-labeled cards
+ok - 390: column labels are Date, Star and Daily change
+ok - 390: caption row has no data-label and is a rowheader
+ok - 390: header cells carry scope=col
+ok - 390: data cells point at their header ids
+ok - 390: first data row pairs values with their column names
+ok - 390: no page-level horizontal overflow
+shot - r56-prod-mobile-table-390.png 56296
+ok - 390 dark theme: labeled cells remain rendered
+shot - r56-prod-mobile-table-dark-390.png 57228
+ok - 360: table stays stacked and page does not overflow
+ok - 320: table stays stacked and page does not overflow
+ok - no page errors
+R56 mobile table: 12 ok, 0 failed

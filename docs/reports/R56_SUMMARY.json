@@ -1,0 +1,265 @@
+{
+ "schema": "newsblur.r56.summary.v1",
+ "round": "R56",
+ "version": "0.56.0",
+ "evaluated_at_utc": "2026-12-25T02:40:00Z",
+ "overall_status": "PARTIAL",
+ "product_outcome": "DELIVERED",
+ "release_safety": "PARTIAL (final identity consistent, CI 7/7, verified full backups, capacity PASS, 916s observation, lineage accept; SAFETY-RELEASE-IDENTITY is PARTIAL because the round needed two production switches ci-406 -> ci-407 after an after-flow P1 200% zoom defect)",
+ "source": {
+  "commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+  "version": "0.56.0",
+  "docs_commit": null,
+  "main_commit": null,
+  "tag": "v0.56.0",
+  "release": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.56.0",
+  "ci_run": "51704808599",
+  "ci_result": "success 7/7",
+  "image": "rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+  "image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+  "docker_inspect_id": "sha256:bcab17815eb3af79e2e3262d32744b6dd47ea8f26dfdf811929063ec5e1d3d39",
+  "archive_sha256": "ccf0817ca0bac8b3f813fc8316dea4bba83ea994de50d62740409db044939f27",
+  "staticfiles_manifest_sha256": "64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832",
+  "image_workflow_run": "51705384230",
+  "artifact_id": 17816714431,
+  "image_size_bytes": 156599554,
+  "loaded_image_size_bytes": 458869246,
+  "release_published_at_utc": null,
+  "deploy_stamp": "20261225-020423",
+  "deploy_started_at_utc": "2026-12-25T02:06:34.318894533Z"
+ },
+ "production": {
+  "runtime_commit": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2",
+  "version": "0.56.0",
+  "image": "rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+  "image_id": "sha256:f5847ad776c90620221232a6ad77cc2b14b0fd40790ea6e0163b19606acc47df",
+  "container_id": "98624b3c8a18532507d94e671d614c10de812084cd8a75f3fefa034eff7a1cd2",
+  "deploy_state": "succeeded",
+  "started_at_utc": "2026-12-25T02:06:34.318894533Z",
+  "deploy_updated_at_utc": "2026-12-25T02:07:07Z",
+  "tag": "v0.56.0",
+  "release_url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.56.0",
+  "previous_image": "rssnews/web:acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406",
+  "previous_version": "0.56.0",
+  "latest_verified_v4_backup": "/srv/backups/full-20261225-020423",
+  "previous_full_backup": "/srv/backups/full-20261225-013608",
+  "backup_verified": "PASS (PG 61 tables; Redis 4844 keys/155 rs; restore keys 4843/155; media 6656 entries/12128494B; isolated restore newsblur_restore_check_20261225100509_3199127; marker binds manifest+SHA256SUMS+8 files)",
+  "production_changed": true,
+  "health": {
+   "live": 200,
+   "ready": 200,
+   "worker": 200,
+   "ai": 200,
+   "restarts": 0,
+   "ai_queue": 0
+  },
+  "static_manifest_sha256": "64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832",
+  "static_manifest_verified": true,
+  "observation_15m_completed_at_utc": "2026-12-25T02:22:29Z",
+  "observation_seconds": 916,
+  "observation_samples": 42,
+  "disk_used_pct": 38.0,
+  "free_kib": 61324860,
+  "images": [
+   "rssnews/web:38e74e3a...-ci-407",
+   "rssnews/web:acfac3bb...-ci-406"
+  ],
+  "final_audit": "r56-evidence/prod/final-audit.txt",
+  "logs": "15min errors 0",
+  "users": 2,
+  "subscriptions": 38,
+  "feeds": 45,
+  "lineage": {
+   "current": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+   "last_known_good": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407",
+   "immediate_previous": "acfac3bbbb1d0c87364fd316c75757f5cc1cb4b3-ci-406",
+   "rejected": [],
+   "accepted_at": "2026-12-25T02:23:37Z"
+  },
+  "probe_cleanup": "r56probe pk 83 removed (2 digests 811/810, 1 translation job 59, 4 subs, 1 folder, 1 profile, 1 starred count, 2 dashboard rivers); ledger untouched"
+ },
+ "ci": {
+  "run": "51704808599",
+  "result": "success 7/7",
+  "previous_runs": [
+   "51701056610 (acfac3b) success - run number 406 candidate",
+   "51700914965 (f9c416e) failure - workflow parse error (heredoc contained a workflow expression)",
+   "51632692689 (08845a1) success - R55 docs"
+  ],
+  "version_gate": "release-image.yml resolves APP_VERSION from settings.py, requires IMAGE_TAG to start with the full GITHUB_SHA, and verifies image labels/ENV after the build"
+ },
+ "storage": {
+  "final_report": "r56-evidence/prod/storage-report-final.json",
+  "apply": "r56-evidence/prod/storage-apply.json",
+  "dry_run": "r56-evidence/prod/storage-report-after-accept.json",
+  "full_total": 9,
+  "full_keep": 6,
+  "full_verified": 6,
+  "images": 2,
+  "pg_dumps": 8,
+  "config_backups": 6,
+  "apply_deleted": 9,
+  "apply_failed": 0,
+  "would_free_bytes": 72110839,
+  "backup_disk_used_pct": 40.24,
+  "notes": "apply retired 2 full backups, 1 pg dump, 4 config backups and images ci-401/ci-402 (lineage retirable); the remaining images are ci-407 and ci-406"
+ },
+ "backup_v4": {
+  "deploy_backup": "/srv/backups/full-20261225-020423",
+  "verified_at_utc": "2026-12-25T02:06:00Z",
+  "pg_tables": 61,
+  "redis_keys": 4844,
+  "redis_rs_keys": 155,
+  "media_entries": 6656,
+  "previous_backup": "/srv/backups/full-20261225-013608",
+  "previous_verified": true,
+  "marker_schema": "newsblur.backup_verified.v1",
+  "restore_check_db": "newsblur_restore_check_20261225100509_3199127",
+  "migrations": "none"
+ },
+ "capacity": {
+  "mode": "PASS",
+  "required_bytes": 13686084033,
+  "candidate_bytes": 458869246,
+  "projected_use_pct": 38.74,
+  "evidence": "r56-evidence/prod/logs/push-407.log"
+ },
+ "rust": {
+  "runtime_started_at_utc": "2026-12-25T02:06:34.318894533Z",
+  "same_runtime_24h_due_utc": "2026-12-26T02:06:34Z",
+  "baseline": "shadow; allowlist 1,21,22; only feed 21 rust_first; binary /usr/local/bin/feed_core; no Rust source change",
+  "natural_cohort": "NOT_DUE",
+  "expand": "NOT_ALLOWED",
+  "note": "the ci-402 window ended at the ci-406 deploy and is not stitched"
+ },
+ "ai_usage": {
+  "ledger_attempts": 611,
+  "ledger_max_id": 619,
+  "ledger_tokens": 4901548,
+  "r56_attempts": {
+   "digest_811": {
+    "attempt": 619,
+    "job": 811,
+    "stories": 1,
+    "tokens": 4815,
+    "prompt": 4157,
+    "completion": 658,
+    "reasoning": 284,
+    "created_at": "2026-12-25T01:40:07Z",
+    "note": "ci-406 production zh-Hans digest flow; the ci-407 flow reused the receipt with delta 0"
+   }
+  },
+  "r56_tokens": 4815,
+  "budget": {
+   "daily": 2000000,
+   "monthly": 10000000,
+   "max_concurrent": 2,
+   "allow_unbounded": false
+  },
+  "cache_reopen": "reopening digest 811 from history rendered the receipt with zero provider attempts",
+  "cost": "UNKNOWN in currency",
+  "states": "provider-reported usage (usage_source provider); one attempt; cache_hit false"
+ },
+ "findings": {
+  "total": 634,
+  "historical": 624,
+  "new": 10,
+  "new_ids": [
+   "R56-A01",
+   "R56-A02",
+   "R56-A03",
+   "R56-A04",
+   "R56-B01",
+   "R56-B02",
+   "R56-B03",
+   "R56-B04",
+   "R56-B05",
+   "R56-B06"
+  ],
+  "status_counts": {
+   "VERIFIED_CLOSED": 271,
+   "FIXED_VERIFIED": 130,
+   "OPEN": 30,
+   "PARTIAL": 116,
+   "EXTERNAL": 1,
+   "FIXED": 65,
+   "CLOSED": 1,
+   "FIXED_CI_ONLY": 4,
+   "NOT_RUN": 3,
+   "ACCEPTED": 9,
+   "BLOCKED_CONFIG": 2,
+   "NOT_RETESTED": 1,
+   "NOT_ALLOWED": 1
+  }
+ },
+ "product": {
+  "product_outcome": "DELIVERED",
+  "flows": {
+   "zh_digest": "r56-evidence/prod/zh-digest.json 15/15 ok",
+   "mobile_table": "r56-evidence/prod/mobile-table.json 12/12 ok",
+   "zoom_200": "r56-evidence/prod/zoom-200.json 12/12 ok",
+   "regression_workbench": "r56-evidence/prod/regression-a.json 19/19 ok",
+   "regression_continue": "r56-evidence/prod/regression-b.json 15/15 ok",
+   "regression_digest": "r56-evidence/prod/regression-themes.json 8/8 ok"
+  },
+  "visible_changes": [
+   "zh-Hans digest: plan strip, primary button, receipt headline/cost/details and history badges are fully Chinese; legacy history shows the no-usage state",
+   "390 table: every stacked value carries its column label, caption-like rows are row headers, th scope / td headers stay valid",
+   "real 200% browser zoom: grid reachable at 720 CSS (keep_saved fix), workbench/digest/receipt/continue entry usable",
+   "release identity gate: version inputs resolved from settings.py, image tag must start with the full SHA, labels/ENV verified after build"
+  ],
+  "screenshots": 21,
+  "negative_evidence": 3
+ },
+ "evidence": {
+  "ui_index": "r56-evidence/UI_INDEX.json",
+  "ui_zip": "docs/reports/R56_UI_EVIDENCE.zip",
+  "evidence_zip": "docs/reports/R56_EVIDENCE.zip",
+  "archive_manifest": "docs/reports/R56_ARCHIVE_MANIFEST.json",
+  "report": "docs/reports/R56_DEVELOPMENT_REPORT.md",
+  "handoff": "docs/reports/R56_SESSION_HANDOFF.md",
+  "acceptance": "docs/reports/R56_PRODUCT_ACCEPTANCE.json",
+  "findings": "docs/reports/R56_FINDINGS.json",
+  "design_system": "docs/reports/R56_DESIGN_SYSTEM.md"
+ },
+ "release": {
+  "tag": "v0.56.0",
+  "published_at_utc": null,
+  "url": "https://github.com/DaDaDa12138/Rssnews/releases/tag/v0.56.0",
+  "tag_target": "38e74e3a8573794e6b6fdceda85e78240ca6ebe2"
+ },
+ "timer": {
+  "installed": true,
+  "service": "newsblur-backup.service",
+  "timer": "newsblur-backup.timer",
+  "script": "/srv/newsblur/newsblur-backup.sh",
+  "script_sha256": "829296bdb9971764240bbea50a526caa7894b425f252c159db49efc90f8e68a6",
+  "next_natural_at_local": "2026-12-26 04:33:58 CST",
+  "last_natural_at_local": "2026-12-25 04:35:06 CST",
+  "last_natural_dump": "/srv/backups/newsblur-20261224-203507.dump",
+  "last_natural_dump_sha256": "2d2ce98931041e96233ad76073a121037f42280c68e26e9e9b3f72e5935420ac",
+  "last_natural_pg_restore_exit": 0,
+  "scope": "PG-only"
+ },
+ "gates": {
+  "count": 18,
+  "status_counts": {
+   "PASS_REAL": 15,
+   "PARTIAL": 1,
+   "NOT_DUE": 1,
+   "NOT_ALLOWED": 1
+  },
+  "overall_status": "PARTIAL"
+ },
+ "limitations": [
+  "SAFETY-RELEASE-IDENTITY PARTIAL: two production switches (ci-406 -> ci-407) after the after-flow 200% zoom P1 defect; only ci-407 accepted as lkg.",
+  "NATURAL-RUST NOT_DUE: ci-407 runtime 24h ends 2026-12-26T02:06:34Z; RUST-EXPAND NOT_ALLOWED.",
+  "R56-B01 OPEN P2: grid layout does not capture a continue-reading record (story_scroller returns #story_titles, grid content is in .NB-grid-reader-story).",
+  "R56-B02 ACCEPTED P3: the workbench toolbar has no focus toggle; focus stays in the grid header.",
+  "R56-B06 OPEN P3: .previous-good-tag still points at the removed ci-402 image (compatibility pointer, not the lineage rollback path).",
+  "Physical browser zoom is verified at 200% only; other zoom levels are not measured.",
+  "Currency cost unknown until the provider invoice is reconciled.",
+  "Continue reading is device-local only; no cross-device promise."
+ ],
+ "next_assessment_at_utc": "2026-12-26T02:10:00Z"
+}

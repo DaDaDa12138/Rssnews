@@ -1,0 +1,5 @@
+[capacity] / use=38% projected_use=38.74% inode=8% free=61939097600 required=13686084033 need=2948665793 OK (backup=2175524158, postgres data=299948796, docker=461077139, tmp=12115700)
+[capacity] PASS: estimate=28040510 extra=2147483648 candidate=458869246 archive=0 pg_restore=299948796 media_restore=12115700 redis_scratch=2207893 reserve=10737418240 mounts=1
+[1;34m[release][0m shipping rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407 over ssh (gzip -1, ~438 MB uncompressed)
+Loaded image: rssnews/web:38e74e3a8573794e6b6fdceda85e78240ca6ebe2-ci-407
+[remote] image present

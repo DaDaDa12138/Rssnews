@@ -1,0 +1,326 @@
+{
+  "flow": "R56-zh-digest",
+  "started_at_utc": "2026-12-25T02:17:46.958Z",
+  "base": "https://newsblur.uhi.site",
+  "user": "r56probe",
+  "steps": [
+    {
+      "name": "zh-Hans preview plan strip renders Chinese text",
+      "ok": true,
+      "detail": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens"
+    },
+    {
+      "name": "zh-Hans primary action names matched/selected counts in Chinese",
+      "ok": true,
+      "detail": "生成 4 篇 · 1 个来源"
+    },
+    {
+      "name": "one readable story is selected through its scope checkbox",
+      "ok": true,
+      "detail": {
+        "hashes": [
+          "1:7ddd19"
+        ],
+        "sendable": 4,
+        "rows": 4
+      }
+    },
+    {
+      "name": "selected plan strip is Chinese and matches the exact selection",
+      "ok": true,
+      "detail": {
+        "strip": {
+          "state": "ready",
+          "matched": "4",
+          "selected": "1",
+          "sources": "1",
+          "notProcessed": "3",
+          "calls": "1",
+          "tokens": "8441",
+          "fingerprint": "digest-7d46ce7128855a3b"
+        },
+        "text": "已匹配 4 已选 1 篇文章/1 个来源 未处理 3 估算 1 次请求 约 8441 tokens",
+        "button": "生成 1 篇 · 1 个来源"
+      }
+    },
+    {
+      "name": "selected plan button is Chinese and names the exact selection",
+      "ok": true,
+      "detail": "生成 1 篇 · 1 个来源"
+    },
+    {
+      "name": "zh-Hans receipt headline is Chinese with completed count",
+      "ok": true,
+      "detail": "已完成 1/1 篇文章 · 实际 1 次请求 · 4815 tokens"
+    },
+    {
+      "name": "zh-Hans receipt cost line is Chinese",
+      "ok": true,
+      "detail": "费用未知——token 数量不是货币价格。"
+    },
+    {
+      "name": "zh-Hans receipt details are Chinese",
+      "ok": true,
+      "detail": "用量详情 计划估算：1 次请求 · 8441 tokens 服务商报告 tokens：4815（提示 4157 · 补全 658 · 推理 284） 缓存命中：否。 按用量来源统计的请求：已报告 1 · 估算 0 · 未报告 0 服务商估算 tokens：0（提示 0 · 补全 0 · 推理 0） 独立服务商请求：1 次（单次 1 · 映射 0 · 合并 0 · 主题 0 · 其他 0；摘要与分块是其中的子集，不额外计为请求） 收据状态：已完成 覆盖情况：共 1 篇，已摘要 1 篇 · 已提交 1 篇 · 3 篇未请求摘要 · 2 个主题 引用：2 次 · 1 篇不同文章 预算：1 次预留（8234 tokens） · 1 次已结算（预留 8234 → 实际 4815 tokens） · 0 次已释放（0 tokens） · 0 次被拒绝 · 0 次不可用 · 0 次未知（0 tokens） 收据：运行 5e377b5cf04b42ecb127b38ce4ab09fe · 任务 #811 · 所有者范围 bf355249f5f6f9ea 收据模型：auto/deepseek-v4.1-"
+    },
+    {
+      "name": "receipt keeps ledger identity attributes (run, job, owner, actual)",
+      "ok": true,
+      "detail": {
+        "run": "5e377b5cf04b42ecb127b38ce4ab09fe",
+        "job": "811",
+        "owner": "bf355249f5f6f9ea",
+        "actual": "1"
+      }
+    },
+    {
+      "name": "ledger delta matches the run: a new provider attempt, or a reused existing receipt",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        },
+        "after": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        },
+        "delta": {
+          "count": 0,
+          "tokens": 0
+        },
+        "actual_requests": "1",
+        "run_id": "5e377b5cf04b42ecb127b38ce4ab09fe",
+        "mode": "reused_receipt"
+      }
+    },
+    {
+      "name": "zh-Hans history row with receipt is Chinese",
+      "ok": true,
+      "detail": [
+        {
+          "id": "811",
+          "text": "2026-12-25 09:40 已完成 1 个订阅源 · 1 篇文章 · 完整 1/4 实际 1 次请求 · 4815 tokens ×",
+          "receipt": "实际 1 次请求 · 4815 tokens"
+        },
+        {
+          "id": "810",
+          "text": "2026-12-23 09:39 已完成 1 个订阅源 · 2 篇文章 · 旧版 未记录用量 ×",
+          "receipt": "未记录用量"
+        }
+      ]
+    },
+    {
+      "name": "legacy history row without a ledger is listed",
+      "ok": true,
+      "detail": {
+        "id": "810",
+        "text": "2026-12-23 09:39 已完成 1 个订阅源 · 2 篇文章 · 旧版 未记录用量 ×",
+        "receipt": "未记录用量"
+      }
+    },
+    {
+      "name": "legacy history detail explains the missing usage in Chinese",
+      "ok": true,
+      "detail": {
+        "has_ledger": "false",
+        "headline": "本次运行未记录用量。",
+        "cost": "",
+        "details_text": ""
+      }
+    },
+    {
+      "name": "history read path makes zero provider attempts",
+      "ok": true,
+      "detail": {
+        "before": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        },
+        "after": {
+          "count": 611,
+          "max_id": 619,
+          "total_tokens": 4901548
+        }
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "net": [],
+  "shots": [
+    {
+      "file": "r56-prod-zh-digest-preview-plan-1440.png",
+      "bytes": 152625,
+      "captured_at_utc": "2026-12-25T02:17:57.520Z",
+      "scene": "zh-Hans digest preview plan strip with exact selection",
+      "plan": {
+        "state": "ready",
+        "matched": "4",
+        "selected": "1",
+        "sources": "1",
+        "notProcessed": "3",
+        "calls": "1",
+        "tokens": "8441",
+        "fingerprint": "digest-7d46ce7128855a3b"
+      }
+    },
+    {
+      "file": "r56-prod-zh-digest-receipt-1440.png",
+      "bytes": 177767,
+      "captured_at_utc": "2026-12-25T02:18:00.573Z",
+      "scene": "zh-Hans digest receipt with usage details expanded",
+      "digest_id": 811
+    },
+    {
+      "file": "r56-prod-zh-digest-history-1440.png",
+      "bytes": 60078,
+      "captured_at_utc": "2026-12-25T02:18:01.925Z",
+      "scene": "zh-Hans digest history with receipt and legacy rows",
+      "digest_id": 811
+    },
+    {
+      "file": "r56-prod-zh-digest-legacy-1440.png",
+      "bytes": 77800,
+      "captured_at_utc": "2026-12-25T02:18:02.793Z",
+      "scene": "zh-Hans legacy digest detail without a recorded ledger",
+      "digest_id": "810"
+    }
+  ],
+  "ledger": {
+    "before": {
+      "count": 611,
+      "max_id": 619,
+      "total_tokens": 4901548
+    },
+    "after": {
+      "count": 611,
+      "max_id": 619,
+      "total_tokens": 4901548
+    },
+    "delta": {
+      "count": 0,
+      "tokens": 0
+    }
+  },
+  "errors": [],
+  "env": {
+    "static_manifest_sha256": "64b3594889f82a0787f9aad237531739674c250785706bc23dc6d63e5ae30832"
+  },
+  "lang": "zh-Hans",
+  "all_plan": {
+    "strip": {
+      "state": "ready",
+      "matched": "4",
+      "selected": "4",
+      "sources": "1",
+      "notProcessed": "0",
+      "calls": "1",
+      "tokens": "9096",
+      "fingerprint": "digest-b01dbdc5cda81f1f"
+    },
+    "text": "已匹配 4 已选 4 篇文章/1 个来源 未处理 0 估算 1 次请求 约 9096 tokens",
+    "button": "生成 4 篇 · 1 个来源"
+  },
+  "picked": [
+    "1:7ddd19"
+  ],
+  "picked_info": {
+    "hashes": [
+      "1:7ddd19"
+    ],
+    "sendable": 4,
+    "rows": 4
+  },
+  "selected_plan": {
+    "strip": {
+      "state": "ready",
+      "matched": "4",
+      "selected": "1",
+      "sources": "1",
+      "notProcessed": "3",
+      "calls": "1",
+      "tokens": "8441",
+      "fingerprint": "digest-7d46ce7128855a3b"
+    },
+    "text": "已匹配 4 已选 1 篇文章/1 个来源 未处理 3 估算 1 次请求 约 8441 tokens",
+    "button": "生成 1 篇 · 1 个来源"
+  },
+  "digest_id": 811,
+  "receipt": {
+    "has_ledger": "true",
+    "run_id": "5e377b5cf04b42ecb127b38ce4ab09fe",
+    "logical_job_id": "811",
+    "owner_scope": "bf355249f5f6f9ea",
+    "actual_requests": "1",
+    "reported_tokens": "4815",
+    "cache_hit": "false",
+    "unknown_cost": "false",
+    "headline": "已完成 1/1 篇文章 · 实际 1 次请求 · 4815 tokens",
+    "cost": "费用未知——token 数量不是货币价格。",
+    "details_text": "用量详情 计划估算：1 次请求 · 8441 tokens 服务商报告 tokens：4815（提示 4157 · 补全 658 · 推理 284） 缓存命中：否。 按用量来源统计的请求：已报告 1 · 估算 0 · 未报告 0 服务商估算 tokens：0（提示 0 · 补全 0 · 推理 0） 独立服务商请求：1 次（单次 1 · 映射 0 · 合并 0 · 主题 0 · 其他 0；摘要与分块是其中的子集，不额外计为请求） 收据状态：已完成 覆盖情况：共 1 篇，已摘要 1 篇 · 已提交 1 篇 · 3 篇未请求摘要 · 2 个主题 引用：2 次 · 1 篇不同文章 预算：1 次预留（8234 tokens） · 1 次已结算（预留 8234 → 实际 4815 tokens） · 0 次已释放（0 tokens） · 0 次被拒绝 · 0 次不可用 · 0 次未知（0 tokens） 收据：运行 5e377b5cf04b42ecb127b38ce4ab09fe · 任务 #811 · 所有者范围 bf355249f5f6f9ea 收据模型：auto/deepseek-v4.1-flash（提示 r37-2026-12-20） 服务商请求 单次 · 成功 · HTTP 200 · 服务商 · 4815 tokens"
+  },
+  "history_rows": [
+    {
+      "id": "811",
+      "text": "2026-12-25 09:40 已完成 1 个订阅源 · 1 篇文章 · 完整 1/4 实际 1 次请求 · 4815 tokens ×",
+      "receipt": "实际 1 次请求 · 4815 tokens"
+    },
+    {
+      "id": "810",
+      "text": "2026-12-23 09:39 已完成 1 个订阅源 · 2 篇文章 · 旧版 未记录用量 ×",
+      "receipt": "未记录用量"
+    }
+  ],
+  "legacy_receipt": {
+    "has_ledger": "false",
+    "headline": "本次运行未记录用量。",
+    "cost": "",
+    "details_text": ""
+  },
+  "finished_at_utc": "2026-12-25T02:18:03.290Z",
+  "failed": 0,
+  "ai_net": [
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/preview",
+      "status": 200,
+      "at": "2026-12-25T02:17:56.040Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/preview/items",
+      "status": 200,
+      "at": "2026-12-25T02:17:56.245Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/preview",
+      "status": 200,
+      "at": "2026-12-25T02:17:57.058Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/preview/items",
+      "status": 200,
+      "at": "2026-12-25T02:17:57.244Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/stream",
+      "status": 200,
+      "at": "2026-12-25T02:17:57.905Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/history",
+      "status": 200,
+      "at": "2026-12-25T02:18:01.278Z"
+    },
+    {
+      "url": "https://newsblur.uhi.site/reader/ai/digest/810",
+      "status": 200,
+      "at": "2026-12-25T02:18:02.148Z"
+    }
+  ]
+}

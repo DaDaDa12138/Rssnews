@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.56.0 — 简体中文简报全中文、390 移动表格列-值对应、真实 200% zoom（2026-12-25，已发布）
+
+### 主要变更
+
+- A zh-Hans 简报全中文：`locale/zh_Hans/LC_MESSAGES/djangojs.po` 新增 338 行（62 条 msgid + 18 条 pgettext），重编 djangojs.mo；计划条（`已匹配 4 已选 1 篇文章/1 个来源 未处理 3 估算 1 次请求 约 8441 tokens`）、主按钮（`生成 1 篇 · 1 个来源`）、收据标题（`已完成 1/1 篇文章 · 实际 1 次请求 · 4815 tokens`）、费用行（`费用未知——token 数量不是货币价格。`）、详情与历史徽标全部中文；旧历史显示 `旧版 未记录用量`（关闭 R55-B01）。生产 15/15，4 张截图。
+- B 390 移动表格列-值对应：堆叠时每个值带列名（`Date: 周二`、`Star: 8,598`、`Daily change: —`）；caption 行 `role="rowheader"` + `aria-colspan`；`th scope="col"`、`td headers="NB-grid-th-N"`；表头行视觉隐藏但留在无障碍树；新增 `.NB-grid-row-caption` / `.NB-grid-row-header-row` / `.NB-grid-cell-empty` / `.NB-grid-row-first-cell`；390/360/320 无整页横向溢出，暗色可用。生产 12/12，2 张截图。
+- C 真实 200% 浏览器 zoom：新增 MV3 测试扩展 `tests/browser/zoom_extension/`（`chrome.tabs.setZoom(2)`）与 `r56_zoom_behavior.mjs`；1440 窗口 → 720 CSS @DPR2，工作台工具栏 4 个控件可见、不重叠，digest 计划条/收据、continue 卡片在视口内。顺带修复：720 CSS 被当成手机宽度时 `switch_story_layout('grid')` 的 keep_saved 守卫丢掉 grid 请求（`reader.js` +6/-1）。生产 12/12，4 张截图。
+- 发布流程门禁：`release-image.yml` 从 `settings.py` 解析 APP_VERSION，要求 IMAGE_TAG 以完整 GITHUB_SHA 开头，并在构建后校验镜像 labels revision/version 与 ENV APP_VERSION/RUNTIME_COMMIT；`ci.yml` 新增版本四处一致检查；build-manifest 记录 app_version。
+- 真实 AI：本轮唯一新调用 attempt 619（digest job 811，1 请求，4815 tokens，2026-12-25T01:40:07Z）；账本 611 attempts / 4,901,548 tokens；ci-407 的 zh-Hans 验收复用同一条收据（ledger delta 0）；预算未变（daily 2,000,000 / monthly 10,000,000 / max_concurrent 2 / allow_unbounded false）。
+- 生产发布：源码 `38e74e3a8573794e6b6fdceda85e78240ca6ebe2`；CI `51704808599` 7/7；release-image `51705384230`；镜像 `rssnews/web:38e74e3...-ci-407`（image id `sha256:f5847ad7...`），2026-12-25T02:06:34Z 启动，healthy，restarts 0；916s 观察（42 样本）全部 200/healthy、AI queue 0；static manifest `64b35948...`；tag `v0.56.0`；`last_known_good` accepted 02:23:37Z。
+- 发布过程偏差：本轮两次生产切换（ci-406 01:38:01Z → ci-407 02:06:34Z）。ci-406 上线后在生产 200% zoom 流发现 P1 缺陷（720 CSS 下 grid 不可达），按任务书停止、修复并重走候选；只有 ci-407 被 accept 为 lkg，`SAFETY-RELEASE-IDENTITY` 记 PARTIAL。
+- 备份与存储：ci-407 发布前 `full-20261225-020423` verified PASS（PG 61 表、Redis 4844 keys / 155 rs、media 6656 entries、隔离恢复库 `newsblur_restore_check_20261225100509_3199127`）；apply 删除 9 项（2 full、1 pg dump、4 config、镜像 ci-401/ci-402），failed []；最终 9 full（keep 6）、2 镜像（ci-406、ci-407）、8 PG dump、6 config；备份盘 40.24%。
+- 验收：`R56_PRODUCT_ACCEPTANCE.json` 18 项 = 15 PASS_REAL / 1 PARTIAL / 1 NOT_DUE / 1 NOT_ALLOWED；`R56_FINDINGS.json` 634 条（624 历史 + 10 新增）；`R56_SUMMARY.json`、`R56_ARCHIVE_MANIFEST.json` 与两个 ZIP 同批提交。
+- 未闭合：同 runtime Rust 24h（2026-12-26T02:06:34Z，NOT_DUE）、Rust 扩源 NOT_ALLOWED、grid 布局不捕获 continue 记录（R56-B01 OPEN P2）、workbench 工具栏无 focus 开关（R56-B02）、`.previous-good-tag` 悬空（R56-B06）、裸长 URL / 自然 retryable 全文样本。
+
 ## v0.55.0 — 连续阅读工作台、继续阅读与简报用量透明化（2026-12-24，已发布）
 
 ### 主要变更

@@ -1,0 +1,10 @@
+ok - rowgroups, proto-key header IDs, and one-column scroll remain local at 390px
+ok - dark theme keeps the reader surface and content controls visible
+ok - real 200% zoom keeps reader controls reachable and focusable
+ok - cached full text opens immediately with saved status
+ok - saved full text and refresh action are both visible
+ok - refresh shows a visible in-flight state and disables duplicate refresh
+ok - refresh failure keeps saved text and offers retry
+ok - late full-text callback cannot replace RSS DOM after mode switch
+ok - no uncaught page errors
+9 checks passed

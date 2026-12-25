@@ -54,6 +54,20 @@ const BLOCK_SELECTOR = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, td, th, 
 // never match.  The endpoints are /reader/translate, /rss_feeds/original_text
 // and the AI digest/summary routes.
 const FORBIDDEN_REQUEST = /(\/reader\/translate|original_text|ai[-_]?digest|ai[-_]?summary|ai_digest|ai_summary)/i;
+// R57 P0 fix: restoring a fulltext record on a fresh page may read the server's
+// saved full text through the cached-only read. That path never fetches the
+// publisher and never calls AI; any other original_text request is forbidden.
+function isCachedOnlyFulltextRead(url) {
+    return /original_text/i.test(url) && /[?&]cached_only=1(?:&|$)/.test(url);
+}
+function isForbiddenRequest(url) {
+    if (!FORBIDDEN_REQUEST.test(url)) return false;
+    return !isCachedOnlyFulltextRead(url);
+}
+function cachedOnlyReads(tracker, mark) {
+    return tracker.requests.slice(mark)
+        .filter((r) => (r.type === 'xhr' || r.type === 'fetch') && isCachedOnlyFulltextRead(r.url));
+}
 
 let checks = 0;
 function ok(label) {
@@ -375,7 +389,7 @@ function assertRestoredGrid(result, record, expectedMode, label) {
 async function assertNoForbidden(page, tracker, mark, label) {
     const requests = tracker.requests
         .slice(mark)
-        .filter((r) => (r.type === 'xhr' || r.type === 'fetch') && FORBIDDEN_REQUEST.test(r.url));
+        .filter((r) => (r.type === 'xhr' || r.type === 'fetch') && isForbiddenRequest(r.url));
     assert.equal(requests.length, 0, `${label}: unexpected requests: ${requests.map((r) => r.url).join(', ')}`);
     const dom = await page.evaluate(() => {
         const visible = (el) => !el.hidden && el.getClientRects().length > 0;
@@ -605,7 +619,94 @@ async function main() {
         assert.equal(layoutAfterRestore, 'grid', 'restoring a grid record must not change the layout preference');
         ok('restore keeps the saved grid layout preference');
 
-        // ---- Fulltext record with no local full text: RSS fallback + hint ----
+        // ---- Fulltext record whose saved full text is on the server (R57 P0 fix) ----
+        // A fresh page has no local full text but the server keeps a saved copy.
+        // Restoring must read that copy through cached_only=1, land on the same
+        // paragraph and never fall back to RSS or fetch the publisher / call AI.
+        // The r39 seed's saved copy is two short paragraphs, so the saved copy the
+        // server returns here is long enough to scroll and anchor inside.
+        const longSaved = Array.from({ length: 24 }, (_, i) =>
+            '<p>Saved full text paragraph ' + (i + 1) +
+            ' — the reader restores a position inside this saved copy, not inside the RSS body. ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.</p>').join('');
+        await page.route('**/original_text**', (route) => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                feed_id: FEED_ID,
+                story_hash: record.story_hash,
+                original_text: longSaved,
+                original_text_meta: {
+                    status: 'saved',
+                    reason: 'quality_better',
+                    candidate: { chars: longSaved.length, score: 0.9, paragraphs: 24 },
+                    fetched_at: new Date().toISOString()
+                },
+                cache_revision: 'r57-test-cache',
+                content_sha256: 'r57-test-cache',
+                cache_valid: true,
+                cache_verification: 'verified',
+                cached_only: true,
+                failed: false
+            })
+        }));
+        const switchedToFulltext = await page.evaluate(() => {
+            const buttons = Array.from(document.querySelectorAll('.NB-grid-reader-content-mode[data-content-mode="fulltext"]'))
+                .filter((el) => el.getClientRects().length > 0);
+            if (!buttons.length) return false;
+            buttons[0].click();
+            return true;
+        });
+        assert.equal(switchedToFulltext, true, 'the grid overlay exposes a fulltext content-mode button');
+        await page.waitForFunction((hash) => {
+            const gr = NEWSBLUR.app.grid_reader;
+            const s = gr && gr.state();
+            return !!(s && s.is_open && s.story_hash === hash && !s.content_loading && s.content_mode === 'fulltext');
+        }, record.story_hash, { timeout: 20000 });
+        const fullScroll = await scrollGrid(page, { deep: true });
+        assert.ok(fullScroll.choice, 'fulltext scroll should find a candidate: ' + JSON.stringify(fullScroll));
+        const fullRecord = await waitForRecord(page, primaryKey,
+            (r) => r.story_hash === record.story_hash && r.content_mode === 'fulltext' && r.anchor && r.anchor.paragraph >= 1, 15000);
+        assert.equal(fullRecord.layout, 'grid', 'the fulltext record keeps the grid layout marker');
+
+        await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
+        await waitReader(page, true);
+        await page.waitForFunction((hash) => {
+            const card = document.getElementById('NB-continue-reading-card');
+            return !!(card && card.getClientRects().length && card.getAttribute('data-continue-hash') === hash);
+        }, record.story_hash, { timeout: 15000 });
+        mark = tracker.requests.length;
+        await page.locator('#NB-continue-reading').click();
+        await page.waitForFunction(({ feed, hash }) => {
+            const u = new URL(location.href);
+            return u.pathname.startsWith('/site/' + feed) && u.searchParams.get('story') === hash;
+        }, { feed: FEED_ID, hash: record.story_hash }, { timeout: 30000 });
+        await waitReader(page, true);
+        await page.waitForFunction((hash) => {
+            const gr = NEWSBLUR.app.grid_reader;
+            if (!gr) return false;
+            const s = gr.state();
+            if (!s.is_open || s.story_hash !== hash || s.content_loading || s.content_mode !== 'fulltext') return false;
+            if (sessionStorage.getItem('nb-continue-reading:pending:v1')) return false;
+            const rc = NEWSBLUR.ReaderContinue;
+            return !!(rc && rc._state && !rc._state.pending && !rc._state.restoring);
+        }, record.story_hash, { timeout: 30000 });
+        restored = null;
+        const deadlineFull = Date.now() + 15000;
+        while (Date.now() < deadlineFull) {
+            restored = await measureGrid(page, fullRecord);
+            if (restored && restored.reading &&
+                Math.abs(restored.reading.paragraph - fullRecord.anchor.paragraph) <= 1 &&
+                Math.abs(restored.reading.offset - fullRecord.anchor.offset) <= 0.10) break;
+            await page.waitForTimeout(200);
+        }
+        assertRestoredGrid(restored, fullRecord, 'fulltext', 'fulltext restore');
+        const fullReads = cachedOnlyReads(tracker, mark);
+        assert.equal(fullReads.length, 1, 'fulltext restore reads the saved full text exactly once: ' + JSON.stringify(fullReads.map((r) => r.url)));
+        await assertNoForbidden(page, tracker, mark, 'fulltext restore');
+        await page.unroute('**/original_text**');
+        ok('a fulltext record restores the server saved full text once via cached_only and lands on the same paragraph');
+
+        // ---- Fulltext record with no server-side saved full text: RSS fallback + hint ----
         await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
         await waitReader(page, true);
         await page.waitForFunction((hash) => {
@@ -621,6 +722,20 @@ async function main() {
             const card = document.getElementById('NB-continue-reading-card');
             return !!(card && card.getAttribute('data-continue-hash') === hash && card.querySelector('.NB-continue-card-open'));
         }, record.story_hash, { timeout: 10000 });
+        // The server answers the cached-only read with "no saved full text", which is
+        // what a story that never had a saved copy returns in production.
+        await page.route('**/original_text**', (route) => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                story_hash: record.story_hash,
+                original_text: null,
+                original_text_meta: {},
+                failed: true,
+                reason: 'no_cached_fulltext',
+                cached_only: true
+            })
+        }));
         mark = tracker.requests.length;
         await page.locator('#NB-continue-reading').click();
         await page.waitForFunction(({ feed, hash }) => {
@@ -654,8 +769,10 @@ async function main() {
             return node ? node.textContent : '';
         });
         assert.ok(statusText.includes('已保存的全文在此设备上不可用'), 'fallback hint is visible');
+        assert.equal(cachedOnlyReads(tracker, mark).length, 1, 'the fallback reads the saved full text cache exactly once');
         await assertNoForbidden(page, tracker, mark, 'fulltext fallback');
-        ok('a fulltext record without local full text falls back to RSS with a localized hint and no fulltext/AI requests');
+        await page.unroute('**/original_text**');
+        ok('a fulltext record without a server-side saved full text falls back to RSS with a localized hint and no fulltext/AI requests');
 
         // ---- Invalid grid record: clear + localized notice, never open another story ----
         await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });

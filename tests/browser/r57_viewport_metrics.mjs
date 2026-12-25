@@ -107,7 +107,12 @@ export async function measureElements(page, selector) {
         };
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const list = Array.from(document.querySelectorAll(sel));
+        // Callers may use the Playwright ':visible' pseudo-class; querySelectorAll
+        // rejects it, so strip it and filter on real layout boxes instead.
+        const wantsVisible = /:visible\b/.test(sel);
+        const cleanSel = sel.replace(/:visible\b/g, '');
+        const list = Array.from(document.querySelectorAll(cleanSel)).filter((el) =>
+            !wantsVisible || (el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'));
         const elements = list.map((el, index) => {
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);

@@ -64,6 +64,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this._continue_scrolled = false;
         this._continue_restore = null;
         this._continue_restore_fallback = false;
+        this._continue_restore_cached = false;
         this._origin_scroll_top = null;
         this._origin_window_scroll = null;
         this._native_keydown = _.bind(this.on_keydown, this);
@@ -443,6 +444,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         }
         this._continue_restore = (options && options.continue_restore) || null;
         this._continue_restore_fallback = false;
+        this._continue_restore_cached = false;
         this._continue_scrolled = false;
         var was_open = this.is_open();
         if (!was_open) {
@@ -514,6 +516,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.opener_view = null;
         this._continue_restore = null;
         this._continue_restore_fallback = false;
+        this._continue_restore_cached = false;
         this._continue_scrolled = false;
         // Return focus to the card that opened the overlay, then restore the
         // list position that was visible before the overlay took over.
@@ -1433,6 +1436,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             }
             var current_story = outcome.current_story;
             if (outcome.accepted && data && data.original_text && current_story.get('original_text')) {
+                self._continue_restore_cached = false;
                 self.show_fulltext('fulltext-cached');
                 return;
             }
@@ -1441,7 +1445,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             self.content_sha256 = '';
             self.content_refresh_failed = false;
             self.apply_content(self.rss_content_html(current_story));
-            self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
+            if (self._continue_restore_cached) {
+                self._continue_restore_fallback = true;
+                self.set_content_status(gettext('Saved full text is not available on this device. Showing the RSS content.'));
+            } else {
+                self.set_content_status(gettext('No saved full text yet. Use Refresh to fetch the article.'));
+            }
             self.update_content_mode_ui();
         }, function (xhr, status, error, outcome) {
             if (!self.is_current_content_request(request_id, story_hash, 'fulltext')) return;
@@ -1459,7 +1468,12 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             self.content_source = 'rss';
             self.content_sha256 = '';
             self.apply_content(self.rss_content_html(current_story));
-            self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+            if (self._continue_restore_cached) {
+                self._continue_restore_fallback = true;
+                self.set_content_status(gettext('Saved full text is not available on this device. Showing the RSS content.'));
+            } else {
+                self.set_content_status(gettext('Could not read the saved full text. Showing the RSS content.'));
+            }
             self.update_content_mode_ui();
         }, { cached_only: true });
     },
@@ -1578,12 +1592,17 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var prefers_cached = NEWSBLUR.Preferences &&
             NEWSBLUR.Preferences.story_fulltext_preference === 'cached';
         if (restore) {
-            // R57-A: a continue-reading restore only uses content that is already
-            // local. It never starts a network fetch while restoring the position.
+            // R57-A: a continue-reading restore uses local text, or the server's
+            // saved full text through the cached_only read (never a publisher
+            // fetch, never an AI call). Anything else falls back to RSS with a
+            // hint instead of restoring a position inside different text.
             if (restore.content_mode === 'fulltext' && has_full) {
                 this.content_mode = 'fulltext';
                 this.show_fulltext('fulltext-saved');
-            } else if (restore.content_mode === 'fulltext' && !has_full) {
+            } else if (restore.content_mode === 'fulltext' && cached.available) {
+                this._continue_restore_cached = true;
+                this.show_cached_fulltext();
+            } else if (restore.content_mode === 'fulltext') {
                 this._continue_restore_fallback = true;
                 this.set_content_status(gettext('Saved full text is not available on this device. Showing the RSS content.'));
             }

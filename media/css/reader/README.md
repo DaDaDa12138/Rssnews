@@ -11,9 +11,14 @@ That work lives in three layers, in this order.
 | `grid.css` | Grid/magazine card layout, added before this refresh. |
 | `tokens.css` | Every color, radius, space, type size and shadow used by the new shell. Light values on `:root`, dark values on `body.NB-dark`. |
 | `modern.css` | The refresh itself: shell geometry, rail, sidebar rows, toolbar, story list/content, responsive rules, dark overrides, popovers. Reads only `--nb-*` tokens. |
+| `r25.css`, `r55_*.css`, `r57_*.css` | Round-specific workspace, workbench, continue-reading and digest receipt layers. |
+| `ui.css` | Design System 3.0 editorial layer (loaded last in the common bundle): semantic token additions, Inoreader-style rail/sidebar/cards, app-shell workspaces, digest intro, modals, and mobile fixes. Reads `--nb-*` only; no raw hex, no `!important`. |
+| `static-shell.css` | Static account-page shell (login, signup, password reset) with the same tokens and a light/dark card surface. |
 
 All of them are registered in `newsblur_web/assets.yml` under `stylesheets.common`
-in that order, so `modern.css` wins against legacy rules on plain selectors.
+in that order, so `ui.css` wins against earlier layers on plain selectors. The
+account pages use the much smaller `stylesheets.static` bundle instead
+(`tokens.css` + base + `static-shell.css`).
 Two caveats:
 
 * `assets.yml` is read at Django import time, so changing it needs

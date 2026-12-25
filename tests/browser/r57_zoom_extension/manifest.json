@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "R57 Zoom Control",
+  "version": "1.0.0",
+  "description": "R57 test helper: applies real browser zoom via chrome.tabs.setZoom; no automatic zoom.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://newsblur.uhi.site/*"
+  ],
+  "background": {
+    "service_worker": "sw.js"
+  }
+}

@@ -16,6 +16,13 @@ const SHOT = process.env.R42_SHOT || '';
 let checks = 0;
 const check = (name, fn) => { fn(); checks += 1; console.log('ok - ' + name); };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// R57-B: refresh and saved-fulltext moved into the toolbar's More disclosure.
+const openMore = async () => {
+    const toggle = page.locator('.NB-grid-reader-content-toolbar .NB-wb-more-toggle');
+    if (await toggle.count() && (await toggle.first().getAttribute('aria-expanded')) !== 'true') {
+        await toggle.first().click();
+    }
+};
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -144,10 +151,11 @@ try {
     }, null, { timeout: 15000 });
     const loading = await page.locator('.NB-grid-reader-content-status').textContent();
     check('cached full text opens immediately with saved status', () => { assert.match(loading || '', /已保存全文|Saved full text/); });
+    await openMore();
     const saved = await page.evaluate(() => ({
         status: document.querySelector('.NB-grid-reader-content-status').textContent,
         refreshText: document.querySelector('.NB-grid-reader-content-refresh').textContent,
-        refreshVisible: !document.querySelector('.NB-grid-reader-content-refresh').hidden,
+        refreshVisible: document.querySelector('.NB-grid-reader-content-refresh').getClientRects().length > 0,
     }));
     check('saved full text and refresh action are both visible', () => {
         assert.match(saved.status, /已保存全文|Saved full text/);
@@ -179,6 +187,7 @@ try {
     // A late force response must not overwrite the RSS DOM after switching modes.
     forceDelay = 700;
     forceText = 'R42_STALE_FORCE';
+    await openMore();
     await page.click('.NB-grid-reader-content-refresh');
     await page.waitForTimeout(100);
     await page.click('.NB-grid-reader-content-mode[data-content-mode="rss"]');

@@ -413,7 +413,7 @@ jobs:
   browser:
     name: Browser behavior contracts
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:18
@@ -454,7 +454,7 @@ jobs:
       R40_BROWSER_SEED: "1"
       R54_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.56.0"
+      APP_VERSION: "0.57.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -490,8 +490,23 @@ jobs:
           done
           cat /tmp/r39-web.log
           exit 1
-      - name: Install browser driver
-        run: npm install --no-save --prefix .tools playwright-core@1.66.1
+      - name: Install browser driver and extension-capable Chromium
+        run: |
+          npm install --no-save --prefix .tools playwright-core@1.66.1
+          node .tools/node_modules/playwright-core/cli.js install --with-deps chromium
+          node - <<'NODE'
+          const fs = require('fs');
+          const { chromium } = require('./.tools/node_modules/playwright-core');
+          const executable = chromium.executablePath();
+          if (!fs.existsSync(executable)) {
+            throw new Error('Playwright Chromium executable is missing: ' + executable);
+          }
+          if (/headless[_-]shell/i.test(executable)) {
+            throw new Error('CHROME_PATH must be the full Chromium build, not the headless shell: ' + executable);
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CHROME_PATH=' + executable + '\n');
+          console.log('CHROME_PATH=' + executable);
+          NODE
       - name: Run Playwright behavior checks
         run: |
           set -a
@@ -499,7 +514,12 @@ jobs:
           source /tmp/r54-seed.env
           set +a
           export NODE_PATH="$PWD/.tools/node_modules"
-          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          if [ -z "${CHROME_PATH:-}" ]; then
+            export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          fi
+          export CHROME_PATH
+          echo "CHROME_PATH=$CHROME_PATH"
+          "$CHROME_PATH" --version || true
           export R39_BASE_URL=http://127.0.0.1:18090
           export R40_BASE_URL=http://127.0.0.1:18090
           export R41_BASE_URL=http://127.0.0.1:18090
@@ -509,6 +529,8 @@ jobs:
           export R54_BASE_URL=http://127.0.0.1:18090
           export R55_BASE_URL=http://127.0.0.1:18090
           export R56_BASE_URL=http://127.0.0.1:18090
+          export R57_BASE_URL=http://127.0.0.1:18090
+          export R57_EVIDENCE_DIR="$PWD/r57-evidence"
           node tests/browser/r39_behavior.mjs
           node tests/browser/r40_behavior.mjs
           node tests/browser/r41_behavior.mjs
@@ -533,3 +555,16 @@ jobs:
           node tests/browser/r56_digest_zh_behavior.mjs
           node tests/browser/r56_mobile_table_behavior.mjs
           node tests/browser/r56_zoom_behavior.mjs
+          node tests/browser/r57_continue_grid_behavior.mjs
+          node tests/browser/r57_reader_workbench_behavior.mjs
+          node tests/browser/r57_digest_priority_behavior.mjs
+          node tests/browser/r57_zoom_behavior.mjs
+
+      - name: Upload R57 zoom evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r57-zoom-evidence
+          path: r57-evidence/
+          retention-days: 7
+          if-no-files-found: ignore

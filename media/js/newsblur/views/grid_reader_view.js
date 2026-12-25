@@ -44,8 +44,6 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             <div class="NB-grid-reader-body"></div>\
             <button type="button" class="NB-grid-reader-back-top" hidden aria-label="<%= back_to_top_label %>" title="<%= back_to_top_label %>">&#8593;</button>\
         </div>\
-        <button type="button" class="NB-grid-reader-nav NB-grid-reader-prev" title="<%= prev_label %>" aria-label="<%= prev_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-prev"></span></button>\
-        <button type="button" class="NB-grid-reader-nav NB-grid-reader-next" title="<%= next_label %>" aria-label="<%= next_label %>"><span class="NB-grid-reader-icon NB-grid-reader-icon-next"></span></button>\
     '),
 
     initialize: function () {
@@ -63,6 +61,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_generation = 0;
         this._last_closed_state = null;
         this._state_history = [];
+        this._continue_scrolled = false;
+        this._continue_restore = null;
+        this._continue_restore_fallback = false;
         this._origin_scroll_top = null;
         this._origin_window_scroll = null;
         this._native_keydown = _.bind(this.on_keydown, this);
@@ -109,6 +110,53 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     is_open: function () {
         return this.$el.hasClass('NB-grid-reader-open');
+    },
+
+    // R57-A: explicit overlay-aware accessor for the continue-reading controller.
+    // reader.story_scroller() deliberately keeps its list/grid semantics, so the
+    // overlay's own scroll element and detail content are published here. Returns
+    // null unless the overlay is open for the current story/selection.
+    reading_context: function () {
+        var story = this.story;
+        var detail = this.detail_view;
+        if (!this.is_open() || !story || !detail) return null;
+        if (detail.model !== story) return null;
+        var hash = story.get('story_hash') || '';
+        if (!hash) return null;
+        var content = detail.$el ? detail.$el.find('.NB-feed-story-content').first().get(0) : null;
+        var scroller = this.$body && this.$body[0] ? this.$body[0] : null;
+        var root = this.$('.NB-grid-reader-story')[0] || null;
+        if (!content || !scroller || !root) return null;
+        if (!scroller.contains(content) || !root.contains(content)) return null;
+        if (!document.documentElement.contains(scroller)) return null;
+        if (scroller.getBoundingClientRect().height <= 0) return null;
+        var feed = null;
+        try {
+            feed = typeof story.feed === 'function' ? story.feed() : null;
+        } catch (e) {
+            feed = null;
+        }
+        var rendered = detail.$('.NB-feed-story-content').html() || '';
+        return {
+            layout: 'grid',
+            owner: this,
+            user_id: (NEWSBLUR.Globals && NEWSBLUR.Globals.user_id !== undefined && NEWSBLUR.Globals.user_id !== null)
+                ? String(NEWSBLUR.Globals.user_id) : '',
+            story_hash: hash,
+            feed_id: story.get('story_feed_id'),
+            title: story.get('story_title') || '',
+            source: feed && feed.get ? (feed.get('feed_title') || '') : '',
+            content_mode: this.content_mode === 'fulltext' ? 'fulltext' : 'rss',
+            content_root: content,
+            scroll_element: scroller,
+            content_fingerprint: this.content_fingerprint(rendered),
+            selection_generation: this.selection_generation,
+            content_generation: this.content_generation,
+            visible: document.visibilityState !== 'hidden' && scroller.getClientRects().length > 0,
+            ready: !this.content_loading,
+            stable: !this.content_loading && !this.content_refresh_failed,
+            scrolled: !!this._continue_scrolled
+        };
     },
 
     is_focus_mode: function () {
@@ -329,11 +377,16 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     focus_origin_view: function (view) {
         var $target = view && view.$el ? view.$el.find('.story_title').first() : $();
+        // R57-B: a title-list re-render (for example after mark-read) leaves
+        // the stored view detached; focusing it would silently drop focus to
+        // body. Discard detached targets and resolve the live row by hash.
+        if ($target.length && !$.contains(document.documentElement, $target[0])) $target = $();
         if (!$target.length && this._last_closed_state && this._last_closed_state.story_hash) {
             var hash = this._last_closed_state.story_hash;
-            $target = $('.NB-story-title').filter(function () {
-                return $(this).attr('data-story-hash') === hash;
+            $target = $('.NB-story-title-container, .NB-story-title').filter(function () {
+                return $(this).attr('data-nb-story-hash') === hash || $(this).attr('data-story-hash') === hash;
             }).find('.story_title').first();
+            if ($target.length && !$.contains(document.documentElement, $target[0])) $target = $();
         }
         if ($target.length) {
             var el = $target[0];
@@ -358,6 +411,8 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     on_body_scroll: function (e) {
         var body = e.currentTarget;
         var top = body ? body.scrollTop : 0;
+        // R57-A: only real reader scrolling earns a continue-reading capture.
+        if (top > 0) this._continue_scrolled = true;
         this.$('.NB-grid-reader-back-top').prop('hidden', top < 240);
         this.$el.toggleClass('NB-grid-reader-scrolled', top > 80);
     },
@@ -381,8 +436,14 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             document.documentElement.contains(this.el);
     },
 
-    open: function (story, story_title_view) {
+    open: function (story, story_title_view, options) {
         if (!story) return false;
+        if (NEWSBLUR.ReaderContinue && typeof NEWSBLUR.ReaderContinue.flush === 'function') {
+            NEWSBLUR.ReaderContinue.flush();
+        }
+        this._continue_restore = (options && options.continue_restore) || null;
+        this._continue_restore_fallback = false;
+        this._continue_scrolled = false;
         var was_open = this.is_open();
         if (!was_open) {
             this.opener_view = story_title_view || null;
@@ -427,6 +488,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     close: function (e) {
         if (e) e.preventDefault();
         if (!this.is_open() && !this.story) return;
+        if (NEWSBLUR.ReaderContinue && typeof NEWSBLUR.ReaderContinue.flush === 'function') {
+            NEWSBLUR.ReaderContinue.flush();
+        }
         var closed_state = this.capture_state('close');
         this._last_closed_state = {
             story_hash: closed_state.story_hash,
@@ -448,6 +512,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.story = null;
         this.origin_view = null;
         this.opener_view = null;
+        this._continue_restore = null;
+        this._continue_restore_fallback = false;
+        this._continue_scrolled = false;
         // Return focus to the card that opened the overlay, then restore the
         // list position that was visible before the overlay took over.
         // After keyboard next/previous the current story is the selection, so
@@ -468,24 +535,63 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     // = Rendering =
     // ============
 
+    // R57-B: one toolbar, grouped by responsibility. The reading content modes
+    // lead, the shared workbench owns translation / AI summary / navigation, and
+    // focus plus the low-frequency "More" disclosure close the row. Refresh,
+    // saved-fulltext state, details and the content status live in that
+    // disclosure so the reading row stays short at every width.
     content_mode_template: function () {
-        return $('<div class="NB-grid-reader-content-toolbar" role="group" aria-label="' +
+        var more_menu_id = 'NB-grid-reader-more-menu';
+        return $('<div class="NB-grid-reader-content-toolbar" role="toolbar" aria-label="' +
+            _.escape(gettext('Reading content')) + '">' +
+            '<div class="NB-wb-group NB-wb-content" role="group" aria-label="' +
             _.escape(gettext('Reading content')) + '">' +
             '<button type="button" class="NB-grid-reader-content-mode" data-content-mode="rss" aria-pressed="true">' +
             _.escape(gettext('RSS summary')) + '</button>' +
             '<button type="button" class="NB-grid-reader-content-mode" data-content-mode="fulltext" aria-pressed="false">' +
             _.escape(gettext('Full text')) + '</button>' +
+            '</div>' +
+            (NEWSBLUR.reader_workbench ? NEWSBLUR.reader_workbench.workbench_html({ nav: true }) : '') +
+            '<div class="NB-wb-group NB-wb-reading-options" role="group" aria-label="' +
+            _.escape(gettext('Reading options')) + '">' +
+            '<button type="button" class="NB-grid-reader-focus" aria-pressed="false" title="' +
+            _.escape(gettext('Focus reading (f)')) + '">' + _.escape(gettext('Focus reading')) + '</button>' +
+            '<button type="button" class="NB-wb-more-toggle NB-grid-reader-more-toggle" aria-expanded="false"' +
+            ' aria-controls="' + more_menu_id + '" aria-label="' + _.escape(gettext('More reading options')) + '"' +
+            ' title="' + _.escape(gettext('More reading options')) + '">' + _.escape(gettext('More')) + '</button>' +
+            '</div>' +
+            '<div class="NB-wb-more-menu NB-grid-reader-more-menu" id="' + more_menu_id + '" role="group"' +
+            ' aria-label="' + _.escape(gettext('More reading options')) + '" hidden>' +
             '<button type="button" class="NB-grid-reader-saved-fulltext" hidden>' +
             _.escape(gettext('Saved full text · Read')) + '</button>' +
             '<button type="button" class="NB-grid-reader-content-refresh" hidden>' +
             _.escape(gettext('Refresh full text')) + '</button>' +
-            '<button type="button" class="NB-grid-reader-focus" aria-pressed="false" title="' +
-            _.escape(gettext('Focus reading (f)')) + '">' + _.escape(gettext('Focus reading')) + '</button>' +
             '<button type="button" class="NB-grid-reader-details-toggle" aria-expanded="false">' +
             _.escape(gettext('Details')) + '</button>' +
-            (NEWSBLUR.reader_workbench ? NEWSBLUR.reader_workbench.workbench_html({ nav: true }) : '') +
+            '<div class="NB-grid-reader-more-tools"></div>' +
             '<span class="NB-grid-reader-content-status" role="status" aria-live="polite"></span>' +
+            '</div>' +
             '</div>');
+    },
+
+    // R57-B: read-aloud and export stay available, but they move out of the
+    // article body into the toolbar's More disclosure. The duplicate "More
+    // actions" toggle from story_tools is not rendered for the overlay.
+    relocate_overlay_tools: function () {
+        if (!this.detail_view) return;
+        var $story = this.detail_view.$el;
+        var $slot = this.$('.NB-grid-reader-more-tools');
+        if (!$slot.length) return;
+        $story.find('.NB-story-more-toggle').remove();
+        var $tts = $story.find('.NB-tts').removeClass('NB-story-tools-hidden');
+        var $export = $story.find('.NB-export').removeClass('NB-story-tools-hidden');
+        // attach_handlers() recreates these widgets inside the story view on
+        // every content swap, but the previously relocated copies live in the
+        // toolbar (outside the view), where the widgets' own cleanup cannot
+        // find them. Drop those stale copies before appending the fresh ones.
+        $slot.find('.NB-tts, .NB-export').remove();
+        if ($tts.length) $slot.append($tts);
+        if ($export.length) $slot.append($export);
     },
 
     update_focus_controls: function () {
@@ -1206,6 +1312,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var mode = $(e.currentTarget).data('content-mode');
         if (!this.story || !this.detail_view || (mode !== 'rss' && mode !== 'fulltext')) return;
         if (mode === this.content_mode) return;
+        if (NEWSBLUR.ReaderContinue && typeof NEWSBLUR.ReaderContinue.flush === 'function') {
+            NEWSBLUR.ReaderContinue.flush();
+        }
         if (mode === 'rss') {
             this.content_mode = 'rss';
             this.content_source = 'rss';
@@ -1235,6 +1344,9 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     read_saved_fulltext: function (e) {
         if (e) e.preventDefault();
+        if (NEWSBLUR.ReaderContinue && typeof NEWSBLUR.ReaderContinue.flush === 'function') {
+            NEWSBLUR.ReaderContinue.flush();
+        }
         this.show_cached_fulltext();
     },
 
@@ -1421,6 +1533,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             show_feed_title: false,
             hide_sideoptions: true
         });
+        // R57-B: StoryDetailView.attach_handlers re-creates read-aloud/export
+        // on every content swap (overlay render, fulltext switch). Re-home
+        // them into the toolbar More slot after each attach so the article
+        // body starts with its text, not with tool rows.
+        this.detail_view.overlay_tools_relocate = _.bind(this.relocate_overlay_tools, this);
         if (!this._image_load_capture) {
             this._image_load_capture = _.bind(function (e) {
                 if (e.target && e.target.tagName === 'IMG') this._table_resize_handler();
@@ -1444,6 +1561,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         this.content_request_id += 1;
         this.sync_state_attributes();
         $body.prepend(this.content_mode_template());
+        this.relocate_overlay_tools();
         this.update_content_mode_ui();
         if (NEWSBLUR.reader_workbench) {
             NEWSBLUR.reader_workbench.bind_toolbar(this.$('.NB-grid-reader-content-toolbar'), {
@@ -1455,10 +1573,21 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         }
         // Cached full text is real content: open it directly instead of showing an
         // empty RSS pane. Only an explicit click starts a network fetch.
+        var restore = this._continue_restore;
         var cached = story.get('cached_fulltext') || {};
         var prefers_cached = NEWSBLUR.Preferences &&
             NEWSBLUR.Preferences.story_fulltext_preference === 'cached';
-        if (!has_rss && (has_full || cached.available)) {
+        if (restore) {
+            // R57-A: a continue-reading restore only uses content that is already
+            // local. It never starts a network fetch while restoring the position.
+            if (restore.content_mode === 'fulltext' && has_full) {
+                this.content_mode = 'fulltext';
+                this.show_fulltext('fulltext-saved');
+            } else if (restore.content_mode === 'fulltext' && !has_full) {
+                this._continue_restore_fallback = true;
+                this.set_content_status(gettext('Saved full text is not available on this device. Showing the RSS content.'));
+            }
+        } else if (!has_rss && (has_full || cached.available)) {
             this.content_mode = 'fulltext';
             if (has_full) this.show_fulltext('fulltext-saved');
             else this.show_cached_fulltext();
@@ -1468,13 +1597,13 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             // one-click saved-fulltext button instead.
             this.show_cached_fulltext();
         }
-        if (this.content_mode === 'rss') {
+        if (this.content_mode === 'rss' && !this._continue_restore_fallback) {
             var rss_status = this.rss_content_status_label();
             if (rss_status) this.set_content_status(rss_status);
         }
         // The overlay opens whatever card was clicked, which is not necessarily the
         // selected story, so translate it here instead of relying on the selection.
-        if (NEWSBLUR.app.translation) {
+        if (NEWSBLUR.app.translation && !restore) {
             NEWSBLUR.app.translation.translate_story(this.detail_view.$el);
         }
         $body.scrollTop(0);
@@ -1534,11 +1663,34 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         });
     },
 
+    // R57-B: marking a story read can re-render the title list, which makes
+    // origin_view a detached instance even though the same story is still on
+    // screen. Resolve by hash so one-view previous/next keeps working.
+    origin_view_index: function (views) {
+        var index = _.indexOf(views, this.origin_view);
+        if (index !== -1) return index;
+        var hash = (this.story && this.story.get) ? this.story.get('story_hash') : null;
+        if (!hash) return -1;
+        for (var i = 0; i < views.length; i++) {
+            var model = views[i] && views[i].model;
+            if (model && model.get && model.get('story_hash') === hash) {
+                this.origin_view = views[i];
+                return i;
+            }
+        }
+        return -1;
+    },
+
     update_nav_state: function () {
         var views = this.visible_story_views();
-        var index = _.indexOf(views, this.origin_view);
-        this.$('.NB-grid-reader-prev').prop('disabled', index <= 0);
-        this.$('.NB-grid-reader-next').prop('disabled', index === -1 || index >= views.length - 1);
+        var index = this.origin_view_index(views);
+        var prev_disabled = index <= 0;
+        var next_disabled = index === -1 || index >= views.length - 1;
+        // R57-B: the toolbar workbench is the only visible previous/next pair;
+        // the old side buttons are no longer rendered. Keep their classes in
+        // sync for any caller that still inspects them.
+        this.$('.NB-wb-prev, .NB-grid-reader-prev').prop('disabled', prev_disabled);
+        this.$('.NB-wb-next, .NB-grid-reader-next').prop('disabled', next_disabled);
     },
 
     open_previous: function (e) {
@@ -1553,7 +1705,7 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
 
     step: function (offset) {
         var views = this.visible_story_views();
-        var index = _.indexOf(views, this.origin_view);
+        var index = this.origin_view_index(views);
         if (index === -1) return;
         var target = views[index + offset];
         if (!target) return;
@@ -1579,7 +1731,27 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
     on_keydown: function (e) {
         if (!this.is_open()) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var $target = $(e.target || []);
+        var typing = $target.is('input, textarea, select, [contenteditable="true"]') ||
+            $target.closest('[contenteditable="true"]').length > 0;
+        var has_selection = false;
+        try {
+            var selection = window.getSelection ? window.getSelection() : null;
+            has_selection = !!(selection && !selection.isCollapsed && String(selection).length > 0);
+        } catch (err) {
+            has_selection = false;
+        }
         if (e.key === 'Escape' || e.key === 'Esc') {
+            // R57-B: an open More disclosure consumes Escape and returns focus
+            // to its toggle before the reader leaves focus mode or the overlay.
+            if (NEWSBLUR.reader_workbench && NEWSBLUR.reader_workbench.close_more_menus &&
+                    NEWSBLUR.reader_workbench.close_more_menus(this.$el, true)) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            // Typing and selected text keep Escape for their own meaning.
+            if (typing || has_selection) return;
             e.preventDefault();
             e.stopPropagation();
             // Escape leaves focus reading first, then a second Escape closes
@@ -1592,8 +1764,17 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             this.close();
             return;
         }
-        var $target = $(e.target);
-        if ($target.is('input, textarea, select, [contenteditable="true"]')) return;
+        if (typing || has_selection) return;
+        // R57-B: the reader's global 'f' hotkey stands down while the overlay
+        // is open (jquery.hotkeys.js), so the overlay owns the shortcut.
+        if (e.key === 'f' || e.key === 'F') {
+            if (!NEWSBLUR.reader || !NEWSBLUR.reader.toggle_focus_mode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            NEWSBLUR.reader.toggle_focus_mode();
+            this.update_content_mode_ui();
+            return;
+        }
         // A focused table scroll region owns its arrow keys. Without this the
         // global next/previous shortcut would replace the story instead of
         // reaching the last column or row of a wide table.

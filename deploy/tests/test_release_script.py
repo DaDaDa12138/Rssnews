@@ -716,6 +716,94 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "new-1")
         self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "old-1")
 
+    def _two_switch_lineage(self):
+        self.record_schema("old-1")
+        for tag, evidence in (("old-1", "baseline smoke verified"),
+                              ("new-1", "smoke and worker verified")):
+            if tag != "old-1":
+                result = self.run_release("deploy", tag)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            result = self.run_release("accept", tag, evidence)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_pointer_check_reports_valid_lineage_and_compat_pointers(self):
+        self._two_switch_lineage()
+        lineage_before = (self.remote / ".deploy-lineage.json").read_bytes()
+        compat_before = ((self.remote / ".last-good-tag").read_text(),
+                         (self.remote / ".previous-good-tag").read_text())
+        result = self.run_release("pointer-check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        self.assertTrue(report["ok"], report["issues"])
+        self.assertEqual(report["dangling"], [])
+        self.assertEqual(report["issues"], [])
+        self.assertEqual(report["warnings"], [])
+        self.assertTrue(report["current_runtime"]["valid"])
+        self.assertEqual(report["current_runtime"]["tag"], "new-1")
+        self.assertEqual(report["last_known_good"]["tag"], "new-1")
+        self.assertTrue(report["last_known_good"]["valid"])
+        self.assertEqual(report["immediate_previous"]["tag"], "old-1")
+        self.assertTrue(report["immediate_previous"]["valid"])
+        self.assertFalse(report["immediate_previous"]["lease_expired"])
+        compat = report["compat_pointers"]
+        self.assertTrue(compat[".last-good-tag"]["valid"])
+        self.assertTrue(compat[".last-good-tag"]["matches_lineage"])
+        self.assertTrue(compat[".previous-good-tag"]["valid"])
+        self.assertTrue(compat[".previous-good-tag"]["matches_lineage"])
+        self.assertIn("not acceptance evidence", report["legacy_note"])
+        # Read-only: no lock, no lineage or compat rewrite.
+        self.assertFalse((self.remote / ".deploy.lock").exists())
+        self.assertEqual((self.remote / ".deploy-lineage.json").read_bytes(), lineage_before)
+        self.assertEqual(((self.remote / ".last-good-tag").read_text(),
+                          (self.remote / ".previous-good-tag").read_text()), compat_before)
+
+    def test_pointer_check_reports_dangling_previous_pointer_and_repair(self):
+        self._two_switch_lineage()
+        result = self.run_release("pointer-check", FAKE_MISSING_IMAGES="old-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["ok"])
+        dangling = {(row["pointer"], row["tag"]) for row in report["dangling"]}
+        self.assertIn(("immediate_previous", "old-1"), dangling)
+        self.assertIn((".previous-good-tag", "old-1"), dangling)
+        self.assertFalse(report["compat_pointers"][".previous-good-tag"]["valid"])
+        self.assertTrue(report["compat_pointers"][".last-good-tag"]["valid"])
+        self.assertTrue(any(
+            "rm -f %s/.previous-good-tag" % self.remote in line
+            for line in report["repair"]))
+        self.assertTrue(any("restore or retag the image" in line for line in report["repair"]))
+        self.assertIn("not acceptance evidence", report["legacy_note"])
+        # A dangling pointer is a diagnostic, not a write.
+        self.assertFalse((self.remote / ".deploy.lock").exists())
+        self.assertEqual((self.remote / ".previous-good-tag").read_text().strip(), "old-1")
+
+    def test_accept_skips_previous_pointer_when_the_target_image_is_missing(self):
+        self.record_schema("old-1")
+        result = self.run_release("accept", "old-1", "baseline smoke verified")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("deploy", "new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.run_release("rollback")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # Simulate the lease having expired: the pointer target image is gone.
+        lineage = self.lineage()
+        lineage["immediate_previous"]["lease_until"] = "2000-01-01T00:00:00Z"
+        (self.remote / ".deploy-lineage.json").write_text(json.dumps(lineage, indent=2) + "\n")
+        (self.remote / ".previous-good-tag").write_text("new-1\n")
+        result = self.run_release(
+            "accept", "old-1", "re-accepted after rollback",
+            FAKE_MISSING_IMAGES="new-1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("previous-good pointer not written for new-1", result.stdout)
+        self.assertFalse((self.remote / ".previous-good-tag").exists())
+        self.assertEqual((self.remote / ".last-good-tag").read_text().strip(), "old-1")
+        lineage = self.lineage()
+        self.assertEqual(lineage["last_known_good"]["tag"], "old-1")
+        skipped = [e for e in lineage["events"] if e["event"] == "previous_pointer_skipped"]
+        self.assertTrue(skipped)
+        self.assertEqual(skipped[-1]["tag"], "new-1")
+        self.assertIn("missing", skipped[-1]["reason"])
+
     def test_same_digest_with_multiple_tags_is_recorded(self):
         old_image = "sha256:" + hashlib.sha256(b"image:old-1").hexdigest()
         result = self.run_release(

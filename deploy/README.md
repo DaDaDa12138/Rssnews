@@ -13,7 +13,7 @@ bind-mounted into the web container except host state: `logs/` and
 | `docker/app.Dockerfile` | code + front-end bundle + `collectstatic` on top of the base → `rssnews/web:<tag>` |
 | `docker/app.Dockerfile.dockerignore` | keeps `.env`, `logs/`, `docker/volumes/`, `local_settings.py` out of the image |
 | `deploy/docker-compose.prod.yml` | the stack that runs on the server (installed there as `docker-compose.yml`) |
-| `deploy/release.sh` | build / push / deploy / rollback / status |
+| `deploy/release.sh` | build / push / deploy / rollback / accept / reject / status / pointer-check |
 
 ## Local development
 
@@ -37,6 +37,7 @@ cd repo
 ./deploy/release.sh release               # all three in one go
 ./deploy/release.sh rollback              # back to the previous good tag
 ./deploy/release.sh status
+./deploy/release.sh pointer-check         # read-only: validate lineage + compat pointers, no lock, no writes
 ```
 
 `deploy` and `rollback` run the same remote program with a different `MODE`, so the lock,
@@ -65,8 +66,8 @@ State lives next to the compose file:
 | File | Meaning |
 | --- | --- |
 | `.deploy-state` | `phase`, `current_tag`, `previous_tag`, `candidate_tag`, `updated_at`, `detail` |
-| `.last-good-tag` | the tag that is currently serving |
-| `.previous-good-tag` | the tag `rollback` returns to |
+| `.last-good-tag` | legacy compatibility hint only — rewritten by `accept` from `.deploy-lineage.json`; not acceptance evidence |
+| `.previous-good-tag` | legacy compatibility hint only — the tag the last `accept` replaced; written only when that image still exists locally and is rollback-eligible; not acceptance evidence |
 | `.last-backup` | newest verified dump |
 | `.deploy-history/<tag>.json` | per-tag record with the schema hash it was deployed with |
 
@@ -76,9 +77,54 @@ checking the migrations: `ALLOW_FORWARD_SCHEMA_ROLLBACK=1` (or
 `ALLOW_UNKNOWN_SCHEMA_ROLLBACK=1` when the tag predates schema recording). It never
 restores a database dump.
 
+`accept` is the only command that promotes a runtime to `.deploy-lineage.json`
+`last_known_good`. Before it rewrites `.previous-good-tag`, it checks that the tag
+being replaced still resolves to a complete local image and is not rejected/retired in
+lineage. If the image is gone or not rollback-eligible, the pointer is removed rather
+than written, a `previous_pointer_skipped` event with the reason is appended to the
+lineage, and the command prints `previous-good pointer not written for <tag>: <reason>`.
+A dangling pointer is never created silently.
+
+`release.sh pointer-check` is read-only (no lock, no scp, no writes; exit 0 even when it
+reports a problem). It validates `current_runtime`, `last_known_good`,
+`immediate_previous` and both compat files against the local docker images and prints
+JSON with `ok`, `dangling`, `issues`, `warnings` and `repair`. A compat file pointing
+at a missing image is dangling and `repair` gives the exact `rm -f` path; a valid image
+whose tag differs from lineage is a warning only. `.last-good-tag` /
+`.previous-good-tag` are legacy hints — rollback decisions read `.deploy-lineage.json`,
+and the legacy pointers are never acceptance evidence.
+
 `deploy/ops/verify-backup.sh <dump>` restores a dump into a scratch database, compares row
 counts for the core tables, and drops the scratch database. Run it after changing the
 backup format.
+
+## Backups: storage maintenance and nightly runtime identity
+
+`deploy/ops/storage-maintenance.py --json` classifies every full backup directory on
+two independent axes so the counts cannot overlap:
+
+- quality: `verified` (v4 manifest + hash-bound `.verified` marker), `legacy_valid`
+  (pre-v4 readable snapshot, never counted toward the verified floor), `unverified`
+  (valid files without a verified marker), `failed` (owned partial/failed sample),
+  `unknown`;
+- retention: `protected` (referenced by a deploy pointer), `retained`, `deleted`
+  (selected by this run; planned in dry-run, executed in apply).
+
+`classification.full_backups.quality` and `.retention` are partitions that each sum to
+`full_backups.total`. `summary` fields (`full_verified`, `full_legacy_valid`,
+`full_unverified`, `full_failed`, `full_keep`, ...) are derived from that
+classification, not from `full_backups.keep`. `summary.full_keep` counts usable fulls
+only (verified + legacy_valid + unverified); kept failed samples are counted in
+`summary.full_failed_kept` and `failed_backups.keep`. Never report `full_keep` as
+"verified": R56 reported verified=6 when only 3 of the 6 kept fulls had a verified
+marker.
+
+`deploy/ops/newsblur-backup.py` records `runtime_commit` in the nightly JSON sidecar.
+Resolution order: `RUNTIME_COMMIT` from the environment; otherwise
+`docker exec $WEB_CONTAINER printenv RUNTIME_COMMIT` against the running web container
+(default `newsblur_web`, override with `--web-container` / `WEB_CONTAINER`);
+otherwise the literal string `UNKNOWN`. `runtime_commit_source` records which branch
+was used (`env`, `container`, `unavailable`, `empty`).
 
 ## Host state that is *not* in the image
 

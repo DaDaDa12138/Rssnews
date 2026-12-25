@@ -76,7 +76,8 @@ jobs:
             --label org.opencontainers.image.title=Rssnews \
             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
             --label org.opencontainers.image.revision="${GITHUB_SHA}" \
-            --label org.opencontainers.image.version="${IMAGE_TAG}" \
+            --label org.opencontainers.image.version="${{ steps.version.outputs.app_version }}" \
+            --label org.opencontainers.image.tag="${IMAGE_TAG}" \
             --label org.opencontainers.image.created="$(date -u +%FT%TZ)" \
             -t "$IMAGE_REPO:$IMAGE_TAG" .
 
@@ -85,10 +86,11 @@ jobs:
           set -euo pipefail
           IMG="$IMAGE_REPO:$IMAGE_TAG"
           test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG")" = "$GITHUB_SHA"
-          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$IMG")" = "$IMAGE_TAG"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$IMG")" = "${{ steps.version.outputs.app_version }}"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.tag"}}' "$IMG")" = "$IMAGE_TAG"
           test "$(docker run --rm "$IMG" python -c 'import os; print(os.environ.get("APP_VERSION", ""))')" = "${{ steps.version.outputs.app_version }}"
           test "$(docker run --rm "$IMG" python -c 'import os; print(os.environ.get("RUNTIME_COMMIT", ""))')" = "$GITHUB_SHA"
-          echo "image identity OK: revision=$GITHUB_SHA version=$IMAGE_TAG app_version=${{ steps.version.outputs.app_version }}"
+          echo "image identity OK: revision=$GITHUB_SHA tag=$IMAGE_TAG app_version=${{ steps.version.outputs.app_version }}"
 
       - name: Inspect image and verify production assets
         run: |
@@ -254,10 +256,10 @@ jobs:
           }
           JSON
           cat dist/build-manifest.json
-      - name: Upload candidate image
+      - name: Upload staged candidate image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rssnews-web-${{ env.IMAGE_TAG }}
+          name: rssnews-image-stage-${{ env.IMAGE_TAG }}
           path: dist/
           retention-days: 14
           if-no-files-found: error
@@ -269,3 +271,314 @@ jobs:
           cat dist/build-manifest.json >> "$GITHUB_STEP_SUMMARY"
           cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  candidate-behavior:
+    name: Candidate image behavior gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    needs: image
+    env:
+      IMAGE_REPO: rssnews/web
+      IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
+      CANDIDATE_BEHAVIOR_DIR: candidate-behavior
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install browser driver and extension-capable Chromium
+        run: |
+          npm install --no-save --prefix .tools playwright-core@1.66.1
+          node .tools/node_modules/playwright-core/cli.js install --with-deps chromium
+          node - <<'NODE'
+          const fs = require('fs');
+          const { chromium } = require('./.tools/node_modules/playwright-core');
+          const executable = chromium.executablePath();
+          if (!fs.existsSync(executable)) {
+            throw new Error('Playwright Chromium executable is missing: ' + executable);
+          }
+          if (/headless[_-]shell/i.test(executable)) {
+            throw new Error('CHROME_PATH must be the full Chromium build, not the headless shell: ' + executable);
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CHROME_PATH=' + executable + '\n');
+          console.log('CHROME_PATH=' + executable);
+          NODE
+
+      - name: Download staged candidate image
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: rssnews-image-stage-${{ env.IMAGE_TAG }}
+          path: stage
+
+      - name: Load staged candidate image
+        run: |
+          set -euo pipefail
+          test -f "stage/rssnews-web-${IMAGE_TAG}.tar.gz"
+          test -f stage/build-manifest.json
+          docker load -i "stage/rssnews-web-${IMAGE_TAG}.tar.gz"
+          MANIFEST_ID="$(python3 -c "import json; print(json.load(open('stage/build-manifest.json'))['docker_inspect_id'])")"
+          test "$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")" = "$MANIFEST_ID"
+          echo "candidate image loaded: $IMAGE_REPO:$IMAGE_TAG $MANIFEST_ID"
+
+      - name: Start candidate image stack
+        run: |
+          set -euo pipefail
+          NET=rssnews-candidate
+          docker network create "$NET"
+          docker run -d --name gate-pg --network "$NET" \
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=candidate-only \
+            postgres:18
+          docker run -d --name gate-redis --network "$NET" redis:8
+          docker run -d --name gate-ai --network "$NET" \
+            -e MOCK_AI_MODE=slow_stream -v "$GITHUB_WORKSPACE/deploy/test:/app:ro" \
+            python:3.13-slim python /app/mock_ai.py
+          for i in $(seq 1 40); do
+            docker exec gate-pg pg_isready -U newsblur >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec gate-pg pg_isready -U newsblur
+          ENV=(-e DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
+            -e SECRET_KEY=candidate-only-secret-key-not-for-production
+            -e ALLOWED_HOSTS=127.0.0.1,localhost
+            -e NEWSBLUR_URL=http://127.0.0.1:18090
+            -e CSRF_TRUSTED_ORIGINS=http://127.0.0.1:18090,http://127.0.0.1:18091
+            -e POSTGRES_HOST=gate-pg -e POSTGRES_PORT=5432
+            -e POSTGRES_DB=newsblur -e POSTGRES_USER=newsblur -e POSTGRES_PASSWORD=candidate-only
+            -e REDIS_HOST=gate-redis -e REDIS_PORT=6379
+            -e AI_ENABLED=True -e PUSH_ENABLED=False -e TRANSLATE_ENABLED=False
+            -e AI_BASE_URL=http://gate-ai:8899/v1 -e AI_API_KEY=integration-test-key-not-a-real-secret
+            -e AI_MODEL=mock-model -e AI_TIMEOUT=30 -e AI_MAX_TOKENS=512 -e AI_MAX_INPUT_CHARS=4000
+            -e AI_DIGEST_COOLDOWN_SECONDS=0 -e AI_WORKER_ENABLED=True
+            -e AI_DAILY_TOKEN_BUDGET=0 -e AI_MONTHLY_TOKEN_BUDGET=0 -e AI_ALLOW_UNBOUNDED_BUDGET=True)
+          docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE_REPO:$IMAGE_TAG" \
+            python manage.py migrate --noinput
+          docker run -d --name gate-web --network "$NET" -p 18090:8000 "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" gunicorn -c config/gunicorn_conf.py -b 0.0.0.0:8000 \
+            --workers 1 --threads 2 newsblur_web.wsgi:application
+          docker run -d --name gate-ai-worker --network "$NET" "${ENV[@]}" \
+            "$IMAGE_REPO:$IMAGE_TAG" celery -A newsblur_web worker --pool=solo --loglevel=INFO --hostname=ai@%h -Q ai
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:18090/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18090/_health/live
+          curl -fsS http://127.0.0.1:18090/_health/ready
+          docker exec -d gate-web python -m http.server 18092 --directory /srv/newsblur/static
+          docker exec -d gate-web python -m http.server 18093 --directory /srv/newsblur/media
+          cat > /tmp/candidate-nginx.conf <<'NGINX'
+          events {}
+          http {
+            server {
+              listen 80;
+              location /static/ { proxy_pass http://gate-web:18092/; }
+              location /media/ { proxy_pass http://gate-web:18093/; }
+              location = /reader/ai/digest/stream {
+                proxy_pass http://gate-web:8000;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+                proxy_buffering off;
+                proxy_cache off;
+                proxy_read_timeout 3600s;
+                gzip off;
+              }
+              location ~ ^/reader/ai/digest/\d+/events$ {
+                proxy_pass http://gate-web:8000;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+                proxy_buffering off;
+                proxy_cache off;
+                proxy_read_timeout 3600s;
+                gzip off;
+              }
+              location / {
+                proxy_pass http://gate-web:8000;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Proto http;
+              }
+            }
+          }
+          NGINX
+          docker run -d --name gate-nginx --network "$NET" -p 18091:80 \
+            -v /tmp/candidate-nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.27
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18091/_health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18091/_health/live
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18091/static/staticfiles.json >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18091/static/staticfiles.json >/dev/null
+          docker exec -e R39_BROWSER_SEED=1 gate-web python manage.py seed_r39_browser --env-file /tmp/r39-seed.env
+          docker exec -e R54_BROWSER_SEED=1 gate-web python manage.py seed_r54_browser --env-file /tmp/r54-seed.env
+          docker exec gate-web cat /tmp/r39-seed.env > /tmp/r39-seed.env
+          docker exec gate-web cat /tmp/r54-seed.env > /tmp/r54-seed.env
+          echo "candidate stack ready at http://127.0.0.1:18091"
+
+      - name: Verify candidate identity and served static manifest
+        run: |
+          set -euo pipefail
+          mkdir -p "$CANDIDATE_BEHAVIOR_DIR"
+          EXPECTED_VERSION="$(sed -n 's/^APP_VERSION = os\.environ\.get("APP_VERSION", "\([^"]*\)")$/\1/p' newsblur_web/settings.py)"
+          test -n "$EXPECTED_VERSION"
+          test "$EXPECTED_VERSION" = "0.57.0"
+          echo "CANDIDATE_IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")" >> "$GITHUB_ENV"
+          python3 tests/browser/r57_candidate_identity.py \
+            --manifest stage/build-manifest.json \
+            --image "$IMAGE_REPO:$IMAGE_TAG" \
+            --expected-commit "$GITHUB_SHA" \
+            --expected-version "$EXPECTED_VERSION" \
+            --archive "stage/rssnews-web-${IMAGE_TAG}.tar.gz" \
+            --served-static-url "http://127.0.0.1:18091/static/staticfiles.json" \
+            --output "$CANDIDATE_BEHAVIOR_DIR/identity.json"
+
+      - name: Run required candidate behavior tests
+        run: |
+          set -euo pipefail
+          set -a
+          source /tmp/r39-seed.env
+          source /tmp/r54-seed.env
+          set +a
+          export NODE_PATH="$PWD/.tools/node_modules"
+          export CHROME_PATH
+          test -x "$CHROME_PATH"
+          echo "CHROME_PATH=$CHROME_PATH"
+          "$CHROME_PATH" --version || true
+          export R39_BASE_URL=http://127.0.0.1:18091
+          export R40_BASE_URL=http://127.0.0.1:18091
+          export R41_BASE_URL=http://127.0.0.1:18091
+          export R42_BASE_URL=http://127.0.0.1:18091
+          export R43_BASE_URL=http://127.0.0.1:18091
+          export R44_BASE_URL=http://127.0.0.1:18091
+          export R53_BASE_URL=http://127.0.0.1:18091
+          export R54_BASE_URL=http://127.0.0.1:18091
+          export R55_BASE_URL=http://127.0.0.1:18091
+          export R56_BASE_URL=http://127.0.0.1:18091
+          export R57_BASE_URL=http://127.0.0.1:18091
+          export R54_SCREENSHOT_DIR="$PWD/$CANDIDATE_BEHAVIOR_DIR/screenshots/r54_reader"
+          export R56_SCREENSHOT_DIR="$PWD/$CANDIDATE_BEHAVIOR_DIR/screenshots/r56_mobile"
+          export R57_EVIDENCE_DIR="$PWD/$CANDIDATE_BEHAVIOR_DIR/zoom-evidence"
+          export CANDIDATE_IMAGE="$IMAGE_REPO:$IMAGE_TAG"
+          export CANDIDATE_APP_VERSION="$(sed -n 's/^APP_VERSION = os\.environ\.get("APP_VERSION", "\([^"]*\)")$/\1/p' newsblur_web/settings.py)"
+          mkdir -p "$R54_SCREENSHOT_DIR" "$R56_SCREENSHOT_DIR" "$R57_EVIDENCE_DIR"
+          node tests/browser/r57_candidate_gate.mjs
+
+      - name: Upload candidate behavior evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rssnews-candidate-behavior-${{ env.IMAGE_TAG }}
+          path: candidate-behavior/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Write candidate gate summary
+        if: always()
+        run: |
+          {
+            echo "### Candidate image behavior gate"
+            echo "- image: $IMAGE_REPO:$IMAGE_TAG"
+            echo "- commit: $GITHUB_SHA"
+            echo "- behavior artifact: rssnews-candidate-behavior-$IMAGE_TAG"
+            echo
+            if [ -f "$CANDIDATE_BEHAVIOR_DIR/behavior-summary.txt" ]; then
+              cat "$CANDIDATE_BEHAVIOR_DIR/behavior-summary.txt"
+            else
+              echo "behavior summary was not produced"
+            fi
+            if [ -f "$CANDIDATE_BEHAVIOR_DIR/identity.json" ]; then
+              echo
+              echo '```json'
+              cat "$CANDIDATE_BEHAVIOR_DIR/identity.json"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop candidate image stack
+        if: always()
+        run: |
+          docker rm -f gate-nginx gate-web gate-ai-worker gate-ai gate-pg gate-redis >/dev/null 2>&1 || true
+          docker network rm rssnews-candidate >/dev/null 2>&1 || true
+
+  package:
+    name: Package and upload candidate artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [image, candidate-behavior]
+    env:
+      IMAGE_TAG: ${{ inputs.tag || format('{0}-ci-{1}', github.sha, github.run_number) }}
+    steps:
+      - name: Download staged candidate image
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: rssnews-image-stage-${{ env.IMAGE_TAG }}
+          path: dist
+
+      - name: Download candidate behavior evidence
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: rssnews-candidate-behavior-${{ env.IMAGE_TAG }}
+          path: candidate-behavior
+
+      - name: Verify archive checksums and behavior totals
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          manifest = json.loads(pathlib.Path('dist/build-manifest.json').read_text())
+          summary = json.loads(pathlib.Path('candidate-behavior/behavior-summary.json').read_text())
+          assert manifest['commit'] == os.environ['GITHUB_SHA'], manifest['commit']
+          assert manifest['app_version'] == '0.57.0', manifest['app_version']
+          totals = summary['totals']
+          assert totals['failed'] == 0, totals
+          assert totals['skipped'] == 0, totals
+          assert totals['not_run'] == 0, totals
+          assert totals['tests_failed'] == 0, totals
+          assert totals['tests_not_run'] == 0, totals
+          assert totals['tests_passed'] == totals['tests_total'], totals
+          assert totals['tests_total'] == len(summary['required_tests']), totals
+          print('behavior gate totals:', totals)
+          PY
+          cat dist/build-manifest.json
+          cat candidate-behavior/behavior-summary.txt
+
+      - name: Upload final candidate image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rssnews-web-${{ env.IMAGE_TAG }}
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            echo "### Released candidate image"
+            echo '```'
+            cat dist/build-manifest.json
+            cat dist/SHA256SUMS
+            echo '```'
+            echo
+            echo "### Required behavior gate"
+            echo '```'
+            cat candidate-behavior/behavior-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

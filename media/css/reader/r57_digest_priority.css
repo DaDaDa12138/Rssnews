@@ -1,0 +1,88 @@
+/* R57-C: digest result priority — coverage header, body-first layout, compact history rows. */
+.NB-digest-result-header {
+    margin: 8px 0 10px;
+    padding: 7px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-2);
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-2);
+    line-height: var(--nb-lh-normal);
+    font-variant-numeric: tabular-nums;
+}
+.NB-digest-result-header-line {
+    display: block;
+    overflow-wrap: anywhere;
+}
+.NB-digest-result-header[data-coverage="legacy"],
+.NB-digest-result-header[data-coverage="missing"] {
+    border-style: dashed;
+    color: var(--nb-meta);
+}
+.NB-digest-result-secondary {
+    margin-top: 12px;
+}
+.NB-digest-result-secondary > .NB-digest-coverage-details {
+    margin-bottom: 8px;
+}
+.NB-digest-receipt-legacy-label {
+    color: var(--nb-text);
+    font-size: var(--nb-fs-3);
+    font-weight: var(--nb-fw-semibold);
+}
+.NB-digest-receipt-details[open] > .NB-digest-receipt-body {
+    max-height: 60vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+}
+.NB-digest-coverage-feeds-wrap { margin-top: 6px; }
+.NB-digest-coverage-feeds {
+    display: grid;
+    gap: 2px;
+    margin-top: 4px;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-2);
+    line-height: var(--nb-lh-normal);
+}
+.NB-digest-coverage-feed { overflow-wrap: anywhere; }
+
+.NB-digest-history-open {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+.NB-digest-history-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--nb-text);
+    font-weight: var(--nb-fw-medium);
+}
+.NB-digest-history-sources {
+    flex: 1 1 100%;
+    min-width: 0;
+    color: var(--nb-meta);
+    font-size: var(--nb-fs-1);
+    overflow-wrap: anywhere;
+}
+.NB-digest-history-coverage {
+    flex: 0 0 auto;
+    color: var(--nb-text-2);
+    font-size: var(--nb-fs-1);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.NB-digest-history-open .NB-digest-history-meta {
+    flex: 1 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .NB-digest-result-header { padding: 6px 8px; }
+    .NB-digest-history-name { flex-basis: 100%; }
+    .NB-digest-history-coverage { white-space: normal; }
+    .NB-digest-receipt-details[open] > .NB-digest-receipt-body { max-height: 55vh; }
+}

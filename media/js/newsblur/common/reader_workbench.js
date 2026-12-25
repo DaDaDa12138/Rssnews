@@ -17,7 +17,7 @@
 (function () {
     'use strict';
 
-    var VERSION = 'r55-workbench-1';
+    var VERSION = 'r57-workbench-1';
     var GESTURE_WINDOW_MS = 700;
     var SCROLL_KEYS = {
         PageUp: 1,
@@ -208,8 +208,15 @@
             ' data-mode="bilingual" aria-pressed="false" disabled>' + _.escape(gettext('Bilingual')) + '</button>';
         html += '<span class="NB-wb-translation-status" role="status" aria-live="polite"></span>';
         html += '</div>';
+        // R57-B: one AI summary entry for the whole story. The summary panel in
+        // the article body is driven through the same API but its own button is
+        // hidden in the overlay (r57_workbench.css); this group owns the state.
+        html += '<div class="NB-wb-group NB-wb-ai" role="group" aria-label="' +
+            _.escape(gettext('AI summary')) + '">';
         html += '<button type="button" class="NB-wb-btn NB-wb-summary-toggle" data-nb-action="summary"' +
             ' aria-expanded="false">' + _.escape(gettext('AI summary')) + '</button>';
+        html += '<span class="NB-wb-summary-status" role="status" aria-live="polite"></span>';
+        html += '</div>';
         if (options.nav !== false) {
             html += '<div class="NB-wb-group NB-wb-nav" role="group" aria-label="' +
                 _.escape(gettext('Story navigation')) + '">';
@@ -292,6 +299,16 @@
             typeof grid.is_open === 'function' && grid.is_open()) {
             var views = grid.visible_story_views ? grid.visible_story_views() : [];
             var index = _.indexOf(views, grid.origin_view);
+            if (index === -1 && grid.story && grid.story.get) {
+                var origin_hash = grid.story.get('story_hash');
+                for (var i = 0; i < views.length; i++) {
+                    var model = views[i] && views[i].model;
+                    if (model && model.get && model.get('story_hash') === origin_hash) {
+                        index = i;
+                        break;
+                    }
+                }
+            }
             return {
                 prev: index > 0,
                 next: index !== -1 && index < views.length - 1
@@ -326,11 +343,102 @@
         return $root.find('.NB-story-content-toolbar').first();
     }
 
+    // ==============
+    // More disclosure
+    // ==============
+
+    function more_menu_for($toggle) {
+        var id = $toggle.attr('aria-controls') || '';
+        if (!id) return $();
+        var el = document.getElementById(id);
+        return el ? $(el) : $();
+    }
+
+    function more_menu_toggle_for($menu) {
+        var id = $menu.attr('id') || '';
+        if (!id) return $();
+        return $('.NB-wb-more-toggle[aria-controls="' + id + '"]').first();
+    }
+
+    function more_menu_items($menu) {
+        return $menu.find('button, a[href], [tabindex]').filter(function () {
+            if (this.disabled) return false;
+            if (this.getAttribute('tabindex') === '-1') return false;
+            return $(this).is(':visible');
+        });
+    }
+
+    function open_more_menu($toggle, focus_first) {
+        var $menu = more_menu_for($toggle);
+        if (!$menu.length) return;
+        $menu.prop('hidden', false);
+        $toggle.attr('aria-expanded', 'true');
+        if (focus_first) {
+            var $items = more_menu_items($menu);
+            if ($items.length) $items.first().trigger('focus');
+        }
+    }
+
+    function close_more_menu($toggle, focus_toggle) {
+        var $menu = more_menu_for($toggle);
+        if (!$menu.length) return false;
+        var was_open = $toggle.attr('aria-expanded') === 'true' || !$menu.prop('hidden');
+        $menu.prop('hidden', true);
+        $toggle.attr('aria-expanded', 'false');
+        if (focus_toggle) $toggle.trigger('focus');
+        return was_open;
+    }
+
+    /* Close every open disclosure, optionally returning focus to its button.
+     * Returns true when something was closed so the caller (the grid overlay
+     * Escape handler) knows the key was consumed by the menu, not the reader. */
+    function close_more_menus($scope, focus_toggle) {
+        var $toggles = $($scope || document).find('.NB-wb-more-toggle[aria-expanded="true"]');
+        if (!$toggles.length) return false;
+        $toggles.each(function () {
+            close_more_menu($(this), !!focus_toggle);
+        });
+        return true;
+    }
+
+    function bind_more_menu($toolbar) {
+        $toolbar.off('.nb_workbench_more');
+        $toolbar.on('click.nb_workbench_more', '.NB-wb-more-toggle', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $toggle = $(this);
+            if ($toggle.attr('aria-expanded') === 'true') close_more_menu($toggle, false);
+            else open_more_menu($toggle, true);
+        });
+        $toolbar.on('keydown.nb_workbench_more', '.NB-wb-more-menu', function (e) {
+            var $menu = $(this);
+            var $toggle = more_menu_toggle_for($menu);
+            if (e.key === 'Escape' || e.key === 'Esc') {
+                e.preventDefault();
+                e.stopPropagation();
+                close_more_menu($toggle, true);
+                return;
+            }
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+            var $items = more_menu_items($menu);
+            if (!$items.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            var index = $items.index(document.activeElement);
+            var next = 0;
+            if (e.key === 'ArrowDown') next = index === -1 ? 0 : (index + 1) % $items.length;
+            else if (e.key === 'ArrowUp') next = index === -1 ? $items.length - 1 : (index - 1 + $items.length) % $items.length;
+            else if (e.key === 'End') next = $items.length - 1;
+            $items.eq(next).trigger('focus');
+        });
+    }
+
     function sync_buttons($toolbar, $root, view) {
         var translation = NEWSBLUR.app && NEWSBLUR.app.translation;
         var tstate = (translation && translation.button_state_for_root)
             ? translation.button_state_for_root($root)
             : null;
+        var is_grid_toolbar = $toolbar.hasClass('NB-grid-reader-content-toolbar');
         var $toggle = $toolbar.find('.NB-wb-translate-toggle');
         var $modes = $toolbar.find('.NB-wb-translation-mode');
         var $status = $toolbar.find('.NB-wb-translation-status');
@@ -358,7 +466,13 @@
                 .attr('aria-pressed', bilingual_on ? 'true' : 'false')
                 .toggleClass('NB-active', bilingual_on);
             if ($status.length) {
-                $status.text(tstate.status || '')
+                var translation_status = tstate.status || '';
+                // R57-B: with no job yet the language group still says why the
+                // Original / Translation / Bilingual modes are disabled.
+                if (!translation_status && is_grid_toolbar && !has_job && !tstate.loading) {
+                    translation_status = gettext('No translation yet');
+                }
+                $status.text(translation_status)
                     .toggleClass('NB-wb-status-error', !!tstate.status && !tstate.loading);
             }
         } else {
@@ -370,13 +484,63 @@
         var ai = NEWSBLUR.ai_summary;
         var api = (ai && ai.api_for_root) ? ai.api_for_root($root) : null;
         var $summary = $toolbar.find('.NB-wb-summary-toggle');
+        var $summary_status = $toolbar.find('.NB-wb-summary-status');
         if ($summary.length) {
             var open = !!(api && api.is_open());
+            var summary_loading = !!(api && api.is_loading());
             $summary
                 .attr('aria-expanded', open ? 'true' : 'false')
-                .attr('aria-busy', api && api.is_loading() ? 'true' : 'false')
+                .attr('aria-busy', summary_loading ? 'true' : 'false')
                 .toggleClass('NB-active', open)
                 .prop('disabled', !api);
+            // R57-B: the toolbar is the only visible AI summary entry in the
+            // overlay, so it also carries the state that the panel shows.
+            if (!open || summary_loading) $summary.removeClass('NB-wb-cache-hit');
+            if ($summary_status.length) {
+                var summary_status = '';
+                var summary_error = false;
+                if (api && summary_loading) {
+                    summary_status = gettext('Summarizing…');
+                } else if (api && open) {
+                    var $body = $root.find('.NB-ai-summary-body').first();
+                    var body_text = $.trim($body.text() || '');
+                    var has_result = $body.children('.NB-ai-summary-p, .NB-ai-summary-points').length > 0;
+                    if (body_text && !has_result) {
+                        summary_status = body_text;
+                        summary_error = true;
+                    } else if ($summary.hasClass('NB-wb-cache-hit')) {
+                        summary_status = gettext('Cached summary');
+                    }
+                }
+                $summary_status.text(summary_status)
+                    .toggleClass('NB-wb-status-error', summary_error);
+            }
+        }
+
+        // R57-B: the "More" disclosure carries low-frequency state. Its label
+        // says why it needs attention while the menu itself stays compact.
+        var $more = $toolbar.find('.NB-wb-more-toggle');
+        if ($more.length) {
+            var content_loading = !!(view && view._content_loading);
+            var refresh_failed = !!(view && view._content_refresh_failed);
+            var story = view && view.model;
+            var cached = (story && story.get('cached_fulltext')) || {};
+            var has_saved = !!(story && (story.get('original_text') || cached.available));
+            var content_mode = view && view._content_mode;
+            var more_label = gettext('More reading options');
+            if (refresh_failed) {
+                more_label += ' · ' + gettext('Full text refresh failed');
+            } else if (content_loading) {
+                more_label += ' · ' + gettext('Fetching full text…');
+            } else if (has_saved && content_mode === 'rss') {
+                more_label += ' · ' + gettext('Saved full text available');
+            }
+            $more.attr('aria-label', more_label)
+                .attr('title', more_label)
+                .attr('aria-busy', content_loading ? 'true' : 'false')
+                .toggleClass('NB-wb-more-alert', refresh_failed)
+                .toggleClass('NB-wb-more-busy', content_loading)
+                .toggleClass('NB-wb-more-has-cache', !!(has_saved && content_mode === 'rss' && !refresh_failed && !content_loading));
         }
 
         var nav = nav_state($root);
@@ -421,6 +585,26 @@
         });
     }
 
+    // R57-B: the summary panel owns its own request lifecycle and does not emit
+    // an event when the answer lands, so the toolbar would keep aria-busy="true"
+    // and the loading label until the next unrelated sync. Poll while the
+    // panel reports loading; stop as soon as it settles (or after 60s).
+    var summary_watch = null;
+    function watch_summary($root) {
+        if (summary_watch) return;
+        var started = Date.now();
+        summary_watch = setInterval(function () {
+            var grid = grid_reader();
+            var root = ($root && $root.length) ? $root : (grid && grid.detail_view && grid.detail_view.el ? $(grid.detail_view.el) : $());
+            var api = (NEWSBLUR.ai_summary && NEWSBLUR.ai_summary.api_for_root) ? NEWSBLUR.ai_summary.api_for_root(root) : null;
+            sync_all();
+            if (!api || !api.is_loading() || (Date.now() - started) > 60000) {
+                clearInterval(summary_watch);
+                summary_watch = null;
+            }
+        }, 120);
+    }
+
     function bind_toolbar($toolbar, options) {
         $toolbar = $($toolbar || []).first();
         if (!$toolbar.length) return;
@@ -459,6 +643,7 @@
             if ($btn.prop('disabled')) return;
             dispatch($btn);
         });
+        bind_more_menu($toolbar);
         sync_toolbar($root);
     }
 
@@ -483,7 +668,20 @@
         } else if (action === 'summary') {
             var ai = NEWSBLUR.ai_summary;
             var api = (ai && ai.api_for_root) ? ai.api_for_root(ctx.root) : null;
-            if (api) api.toggle();
+            if (api) {
+                var was_open = api.is_open();
+                api.toggle();
+                if (api.is_open() && !was_open) {
+                    // A panel that already has a body right after opening was
+                    // answered from the local cache: no request was sent.
+                    var $body = ctx.root.find('.NB-ai-summary-body').first();
+                    var has_body = $.trim($body.text() || '') !== '';
+                    $button.toggleClass('NB-wb-cache-hit', !api.is_loading() && has_body);
+                } else {
+                    $button.removeClass('NB-wb-cache-hit');
+                }
+                if (api.is_loading()) watch_summary(ctx.root);
+            }
         } else if (action === 'prev' || action === 'next') {
             var direction = action === 'prev' ? -1 : 1;
             if (ctx.is_grid) {
@@ -495,6 +693,7 @@
         } else if (action === 'focus') {
             if (reader && reader.toggle_focus_mode) reader.toggle_focus_mode();
         }
+        close_more_menus(document, false);
         sync_all();
         return ctx;
     }
@@ -522,6 +721,11 @@
         $(document).on('keyup.nb_workbench', function (e) {
             if (e && (e.key === 'Escape' || e.key === 'f')) _.defer(sync_all);
         });
+        $(document).on('click.nb_workbench_more', function (e) {
+            var $target = $(e.target || []);
+            if ($target.closest('.NB-wb-more-menu, .NB-wb-more-toggle').length) return;
+            close_more_menus(document, false);
+        });
     }
 
     NEWSBLUR.reader_workbench = {
@@ -540,6 +744,9 @@
         resolve_context: resolve_context,
         nav_state: nav_state,
         dispatch: dispatch,
+        open_more_menu: open_more_menu,
+        close_more_menu: close_more_menu,
+        close_more_menus: close_more_menus,
         _grid_is_open: grid_is_open
     };
 })();

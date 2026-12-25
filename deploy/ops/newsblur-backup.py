@@ -304,6 +304,31 @@ def run_docker(cmd, timeout=600, stdout=None, stdin=None):
                           stderr=subprocess.PIPE, timeout=timeout)
 
 
+def resolve_runtime_commit(web_container):
+    """Resolve RUNTIME_COMMIT: env first, then the running web container.
+
+    The systemd unit does not set RUNTIME_COMMIT, so a nightly run that only
+    read the environment used to record an empty string.  Fall back to the
+    same source backup-all.sh uses (docker exec <web> printenv RUNTIME_COMMIT)
+    and record the literal "UNKNOWN" when neither source yields a value.
+    Returns (value, source) where source is env|container|unavailable|empty.
+    """
+    value = (os.environ.get("RUNTIME_COMMIT") or "").strip()
+    if value:
+        return value, "env"
+    try:
+        proc = run_docker(["docker", "exec", web_container, "printenv", "RUNTIME_COMMIT"],
+                          timeout=30, stdout=subprocess.PIPE)
+    except Exception:
+        return "UNKNOWN", "unavailable"
+    if proc.returncode != 0:
+        return "UNKNOWN", "unavailable"
+    value = (proc.stdout or b"").decode("utf-8", "replace").strip()
+    if not value:
+        return "UNKNOWN", "empty"
+    return value, "container"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--backup-dir", default=os.environ.get("BACKUP_DIR", "/srv/backups"))
@@ -311,6 +336,7 @@ def main(argv=None):
     parser.add_argument("--retain-days", type=int, default=int(os.environ.get("RETAIN_DAYS", "7")))
     parser.add_argument("--max-generations", type=int, default=int(os.environ.get("MAX_GENERATIONS", "7")))
     parser.add_argument("--container", default=os.environ.get("CONTAINER", "newsblur_db_postgres"))
+    parser.add_argument("--web-container", default=os.environ.get("WEB_CONTAINER", "newsblur_web"))
     parser.add_argument("--db-user", default=os.environ.get("DB_USER", "newsblur"))
     parser.add_argument("--db-name", default=os.environ.get("DB_NAME", "newsblur"))
     parser.add_argument("--reserve-bytes", type=int, default=int(os.environ.get("CAPACITY_RESERVE_BYTES", str(DEFAULT_RESERVE))))
@@ -320,6 +346,7 @@ def main(argv=None):
     backup_dir = Path(args.backup_dir).resolve()
     state_dir = Path(args.state_dir).resolve()
     result_path = state_dir / RESULT_FILE
+    runtime_commit, runtime_commit_source = resolve_runtime_commit(args.web_container)
     result = {
         "schema": SCHEMA,
         "status": "failed",
@@ -328,7 +355,8 @@ def main(argv=None):
         "ended_at": None,
         "script_sha256": script_sha(),
         "invocation_id": os.environ.get("INVOCATION_ID", ""),
-        "runtime_commit": os.environ.get("RUNTIME_COMMIT", ""),
+        "runtime_commit": runtime_commit,
+        "runtime_commit_source": runtime_commit_source,
         "backup_dir": str(backup_dir),
         "state_dir": str(state_dir),
     }
@@ -430,6 +458,7 @@ def main(argv=None):
             "script_sha256": result["script_sha256"],
             "invocation_id": result["invocation_id"],
             "runtime_commit": result["runtime_commit"],
+            "runtime_commit_source": result["runtime_commit_source"],
             "pg_restore": result["pg_restore"],
             "toc_table_count": table_count,
         }

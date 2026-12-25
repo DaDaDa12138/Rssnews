@@ -12302,3 +12302,103 @@ msgstr "已取消"
 msgctxt "digest receipt status"
 msgid "unknown"
 msgstr "未知"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Continue reading"
+msgstr "继续阅读"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Paragraph %(number)s"
+msgstr "第 %(number)s 段"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Last read"
+msgstr "上次阅读"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Saved on this device only"
+msgstr "仅保存在此设备"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Clear continue reading record"
+msgstr "清除继续阅读记录"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Continue reading was cleared: that story is no longer available in this feed."
+msgstr "继续阅读记录已清除：该文章已不在当前订阅源中。"
+
+#: media/js/newsblur/common/reader_continue.js
+msgid "Saved full text is not available on this device. Showing the RSS content."
+msgstr "已保存的全文在此设备上不可用，改为显示 RSS 内容。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Trace IDs: %(run)s (run) · %(attempts)s (attempts)"
+msgstr "追踪 ID：%(run)s（运行）· %(attempts)s（尝试）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "+%(count)s more"
+msgstr "另有 %(count)s 个"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Legacy — usage not recorded"
+msgstr "旧版未记录用量"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Selected %(count)s"
+msgstr "已选择 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Summarized %(done)s/%(total)s"
+msgstr "已完成 %(done)s/%(total)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Not selected %(count)s"
+msgstr "未选择 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Not sent %(count)s"
+msgstr "未发送 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Readable %(count)s"
+msgstr "可读 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Truncated %(count)s"
+msgstr "已截断 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Coverage not recorded for legacy digests"
+msgstr "旧版摘要未记录覆盖情况"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Per-source coverage"
+msgstr "按来源覆盖"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "No coverage recorded"
+msgstr "未记录覆盖情况"
+
+#: media/js/newsblur/common/reader_workbench.js
+msgid "Cached summary"
+msgstr "已缓存的摘要"
+
+#: media/js/newsblur/common/reader_workbench.js
+msgid "Full text refresh failed"
+msgstr "全文刷新失败"
+
+#: media/js/newsblur/views/grid_reader_view.js
+msgid "More reading options"
+msgstr "更多阅读选项"
+
+#: media/js/newsblur/common/reader_workbench.js
+msgid "No translation yet"
+msgstr "尚无译文"
+
+#: media/js/newsblur/views/grid_reader_view.js
+msgid "Reading options"
+msgstr "阅读选项"
+
+#: media/js/newsblur/common/reader_workbench.js
+msgid "Saved full text available"
+msgstr "已保存的全文可用"

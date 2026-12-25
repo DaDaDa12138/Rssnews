@@ -4802,6 +4802,9 @@ msgstr "稍后阅读 / 高亮"
 msgid "Reading"
 msgstr "阅读"
 
+msgid "Continue reading"
+msgstr "继续阅读"
+
 msgid "Knowledge"
 msgstr "知识"
 

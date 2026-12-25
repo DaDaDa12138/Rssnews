@@ -2119,6 +2119,66 @@ def _digest_items_and_coverage(groups, result, digest, terminal_status=None):
         "partial_reasons": list(result.get("partial_reasons") or []),
         "parse_failed": bool(result.get("parse_failed")),
     }
+    # R57: keep the user-facing denominators explicit instead of leaving the
+    # reader to subtract them.  These are additive keys, so digests saved by
+    # older builds (which lack them) still render from the legacy fields above.
+    matched_count = int(coverage["matched"] or 0)
+    selected_count = int(coverage["selected"] or 0)
+    submitted_count = int(coverage["submitted"] or 0)
+    readable_count = int(coverage["eligible"] or 0)
+    processed_count = int(coverage["valid"] or 0)
+    truncated_count = sum(1 for item in items if item.get("input_truncated"))
+    coverage.update({
+        "readable": readable_count,
+        "sent": submitted_count,
+        "processed": processed_count,
+        "skipped": max(matched_count - selected_count, 0),
+        "not_selected": max(matched_count - selected_count, 0),
+        "omitted": max(selected_count - submitted_count, 0),
+        "truncated": truncated_count,
+    })
+    by_feed = {}
+    for item in items:
+        feed_id = item.get("feed_id")
+        bucket = by_feed.setdefault(feed_id, {
+            "feed_id": feed_id,
+            "feed_title": item.get("feed_title") or str(feed_id),
+            "matched": 0,
+            "selected": 0,
+            "readable": 0,
+            "sent": 0,
+            "processed": 0,
+            "not_selected": 0,
+            "content_missing": 0,
+            "failed": 0,
+            "missing": 0,
+            "not_requested": 0,
+            "truncated": 0,
+        })
+        bucket["matched"] += 1
+        if item.get("selected"):
+            bucket["selected"] += 1
+        if item.get("content_state") == ai_content.OK:
+            bucket["readable"] += 1
+        if item["hash"] in submitted_hashes:
+            bucket["sent"] += 1
+        if item["status"] == ai_summary.ITEM_STATUS_SUMMARIZED:
+            bucket["processed"] += 1
+        if item["status"] == "content_missing":
+            bucket["content_missing"] += 1
+        if item["status"] == "failed":
+            bucket["failed"] += 1
+        if item["status"] == "missing":
+            bucket["missing"] += 1
+        if item["status"] == "not_requested":
+            bucket["not_requested"] += 1
+        if item.get("input_truncated"):
+            bucket["truncated"] += 1
+    for bucket in by_feed.values():
+        bucket["not_selected"] = max(bucket["matched"] - bucket["selected"], 0)
+    coverage["by_feed"] = sorted(
+        by_feed.values(), key=lambda item: (-item["matched"], str(item["feed_title"]))
+    )
     return items, coverage
 
 def _persist_digest(digest, overview, bullets, sections, story_count, owner=None,
@@ -2575,10 +2635,22 @@ def ai_digest_history(request):
         # The digest history is a reader's digest archive; research questions
         # have their own tab and should not crowd it.
         rows = rows.exclude(input_kind="research")
-    rows = rows[:limit]
+    rows = list(rows[:limit])
+    feed_ids = set()
+    for row in rows:
+        feed_ids.update(row.feed_ids or [])
+    titles_by_feed = {}
+    if feed_ids:
+        from apps.rss_feeds.models import Feed
+
+        titles_by_feed = dict(
+            Feed.objects.filter(pk__in=list(feed_ids)).values_list("pk", "feed_title")
+        )
     digests = []
     for row in rows:
         has_ledger, ledger_summary = _digest_ledger_summary(row)
+        titles = [titles_by_feed.get(fid) or str(fid) for fid in (row.feed_ids or [])]
+        question = (row.options or {}).get("question", "")
         digests.append({
             "id": row.pk,
             "created_at": row.created_at.isoformat(),
@@ -2594,7 +2666,11 @@ def ai_digest_history(request):
             "cancel_requested": row.cancel_requested,
             "model_name": row.model_name,
             "input_kind": row.input_kind,
-            "question": (row.options or {}).get("question", ""),
+            "question": question,
+            "name": question or (titles[0] if titles else ""),
+            "feed_title": titles[0] if titles else "",
+            "feed_titles": titles[:8],
+            "run_id": (ledger_summary or {}).get("run_id") or "",
             "schema_version": int((row.options or {}).get("schema_version") or (
                 2 if (row.options or {}).get("digest_mode") in ("full", "fast") else 1
             )),

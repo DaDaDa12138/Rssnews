@@ -885,6 +885,61 @@ def main():
                     + sum(Path(p).stat().st_size for p in pg_delete)
                     + sum(row["bytes"] for row in config_delete)
                     + sum(Path(p).stat().st_size for p in staging_delete))
+
+    # Every full backup directory gets exactly one quality label and exactly
+    # one retention label.  The two dimensions are independent partitions of
+    # the same total; summary fields are derived from them and never from a
+    # "keep" count.  R56 reported verified=6 because it copied keep=6 while
+    # only 3 snapshots had a valid hash-bound .verified marker.
+    def _resolved(value):
+        return str(Path(value).resolve())
+
+    full_delete_set = {_resolved(p) for p in full_delete}
+    failed_delete_set = {_resolved(p) for p in failed_delete}
+    full_protected_set = {_resolved(p) for p in protected_full}
+    quality_counts = {"verified": 0, "legacy_valid": 0, "unverified": 0,
+                      "failed": 0, "unknown": 0}
+    retention_counts = {"protected": 0, "retained": 0, "deleted": 0}
+    classified_fulls = []
+    for row in fulls:
+        if row["verified"]:
+            quality = "verified"
+        elif row["legacy"]:
+            quality = "legacy_valid"
+        elif row["valid"]:
+            quality = "unverified"
+        elif row["owned_failed"]:
+            quality = "failed"
+        else:
+            quality = "unknown"
+        resolved = _resolved(row["path"])
+        if resolved in full_protected_set:
+            retention = "protected"
+        elif resolved in full_delete_set or resolved in failed_delete_set:
+            retention = "deleted"
+        else:
+            retention = "retained"
+        quality_counts[quality] += 1
+        retention_counts[retention] += 1
+        classified_fulls.append({
+            "name": row["name"],
+            "path": row["path"],
+            "quality": quality,
+            "retention": retention,
+            "valid": row["valid"],
+            "legacy": row["legacy"],
+            "verified": row["verified"],
+            "owned_failed": row["owned_failed"],
+        })
+    if (sum(quality_counts.values()) != len(fulls)
+            or sum(retention_counts.values()) != len(fulls)):
+        raise RuntimeError("internal error: full backup classification is not a partition")
+    good_quality = ("verified", "legacy_valid", "unverified")
+    full_keep_classified = [item["path"] for item in classified_fulls
+                            if item["quality"] in good_quality
+                            and item["retention"] != "deleted"]
+    full_kept_good = sum(1 for item in classified_fulls
+                         if item["quality"] in good_quality and item["retention"] != "deleted")
     report = {
         "schema": SCHEMA,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -893,22 +948,65 @@ def main():
         "disk": {"backup": disk_info(backup_dir), "state": disk_info(state_dir)},
         "state": {"errors": errors, "deploy_state": state, "pointers": pointers},
         "lineage": lineage_view,
+        "classification": {
+            "full_backups": {
+                "total": sum(quality_counts.values()),
+                "quality": quality_counts,
+                "retention": retention_counts,
+                "items": classified_fulls,
+                "note": "quality and retention are independent partitions of the same total; "
+                        "do not sum across dimensions.  retention.deleted counts both policy "
+                        "deletions (full_backups.delete) and failed-sample deletions "
+                        "(failed_backups.delete); deleted means selected by this run "
+                        "(planned in dry-run, executed in apply).  full_backups.keep and "
+                        "summary.full_keep count usable fulls only (verified, legacy_valid, "
+                        "unverified); kept failed samples are in failed_backups.keep.",
+            },
+        },
+        "summary": {
+            "full_total": sum(quality_counts.values()),
+            "full_verified": quality_counts["verified"],
+            "full_legacy_valid": quality_counts["legacy_valid"],
+            "full_unverified": quality_counts["unverified"],
+            "full_failed": quality_counts["failed"],
+            "full_unknown": quality_counts["unknown"],
+            "full_protected": retention_counts["protected"],
+            "full_retained": retention_counts["retained"],
+            "full_deleted": retention_counts["deleted"],
+            "full_keep": full_kept_good,
+            "full_failed_kept": sum(1 for item in classified_fulls
+                                    if item["quality"] == "failed" and item["retention"] != "deleted"),
+            "full_keep_verified": sum(1 for item in classified_fulls
+                                      if item["verified"] and item["retention"] != "deleted"),
+        },
         "full_backups": {
-            "total": len(fulls), "valid": len(valid_fulls), "verified": len(verified_fulls),
-            "keep": sorted(str(p) for p in keep_full),
+            "total": sum(quality_counts.values()),
+            "valid": quality_counts["verified"] + quality_counts["unverified"],
+            "verified": quality_counts["verified"],
+            "keep": sorted(full_keep_classified),
             "delete": full_delete,
             "verified_floor": {"required": 2, "found": len(verified_kept), "satisfied": verified_floor_ok},
         },
-        "legacy_backups": {"total": len(legacy_fulls), "keep": sorted(str(Path(row["path"]).resolve()) for row in legacy_fulls),
-                           "delete": []},
+        "legacy_backups": {
+            "total": quality_counts["legacy_valid"],
+            "keep": sorted(_resolved(item["path"]) for item in classified_fulls
+                           if item["quality"] == "legacy_valid" and item["retention"] != "deleted"),
+            "delete": [],
+        },
         "unknown_backups": {"full": sorted(set(unknown_fulls)), "pg": sorted(set(unknown_pg)),
                             "note": "unknown names are reported and never deleted"},
         "pg_dumps": {"total": len(pg_dumps), "keep": sorted(keep_pg), "delete": pg_delete},
         "config_backups": {"total": len(config_files), "keep_stamps": sorted(keep_stamps),
                            "keep": len(keep_config), "delete": [row["path"] for row in config_delete]},
-        "failed_backups": {"total": len(failed), "keep": sorted(str(p) for p in keep_failed),
-                           "delete": failed_delete,
-                           "protected": sorted(str(p) for p in keep_failed if p in protected_full)},
+        "failed_backups": {
+            "total": sum(1 for item in classified_fulls if item["quality"] == "failed"
+                         and item["retention"] != "protected"),
+            "keep": sorted(_resolved(item["path"]) for item in classified_fulls
+                           if item["quality"] == "failed" and item["retention"] == "retained"),
+            "delete": failed_delete,
+            "protected": sorted(_resolved(item["path"]) for item in classified_fulls
+                                if item["quality"] == "failed" and item["retention"] == "protected"),
+        },
         "staging": {"root": str(staging_root), "total_bytes": sum(row["bytes"] for row in staging),
                     "active": len(active_staging), "active_bytes": sum(row["bytes"] for row in active_staging),
                     "delete": sorted(staging_delete)},
@@ -1132,7 +1230,14 @@ def main():
             report["disk"]["backup"]["used_pct"], bytes_h(report["disk"]["backup"]["free"]),
             report["disk"]["state"]["used_pct"], bytes_h(report["disk"]["state"]["free"])))
         print("full backups: total=%s verified=%s keep=%s delete=%s floor=%s" % (
-            len(fulls), len(verified_fulls), len(keep_full), len(full_delete), verified_floor_ok))
+            report["summary"]["full_total"], report["summary"]["full_verified"],
+            report["summary"]["full_keep"], len(full_delete), verified_floor_ok))
+        print("full backups classification: verified=%s legacy_valid=%s unverified=%s "
+              "failed=%s unknown=%s | protected=%s retained=%s deleted=%s" % (
+                  quality_counts["verified"], quality_counts["legacy_valid"],
+                  quality_counts["unverified"], quality_counts["failed"],
+                  quality_counts["unknown"], retention_counts["protected"],
+                  retention_counts["retained"], retention_counts["deleted"]))
         print("pg dumps: total=%s keep=%s delete=%s" % (len(pg_dumps), len(keep_pg), len(pg_delete)))
         print("config copies: total=%s keep=%s delete=%s" % (
             len(config_files), len(keep_config), len(config_delete)))

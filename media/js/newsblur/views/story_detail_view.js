@@ -572,7 +572,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }
         if (NEWSBLUR.tts) NEWSBLUR.tts.attach(this);
         if (NEWSBLUR.exporter) NEWSBLUR.exporter.attach(this);
-        if (NEWSBLUR.story_tools) NEWSBLUR.story_tools.attach(this);
+        // R57-B: read-aloud and export are rebuilt on every content swap; the
+        // overlay reader owns a More slot and must re-home them after attach.
+        if (this.options.overlay_reader && this.overlay_tools_relocate) {
+            this.overlay_tools_relocate();
+        }
+        // R57-B: the grid overlay owns one "More" disclosure in its toolbar;
+        // the in-body "More actions" toggle is only for the classic views.
+        if (NEWSBLUR.story_tools && !this.options.overlay_reader) NEWSBLUR.story_tools.attach(this);
         this.attach_media_enhancements();
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();
@@ -962,12 +969,16 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         <%= story_header %>\
         <div class="NB-story-content-container">\
             <% if (!options.skip_content && !options.overlay_reader) { %>\
-            <div class="NB-story-content-toolbar" role="group" aria-label="<%- gettext(\"Reading content\") %>">\
-                <button type="button" class="NB-story-content-mode" data-content-mode="rss" aria-pressed="true"><%- gettext(\"RSS summary\") %></button>\
-                <button type="button" class="NB-story-content-mode" data-content-mode="fulltext" aria-pressed="false"><%- gettext(\"Full text\") %></button>\
-                <button type="button" class="NB-story-content-saved" hidden><%- gettext(\"Saved full text · Read\") %></button>\
-                <button type="button" class="NB-story-content-refresh" hidden><%- gettext(\"Refresh full text\") %></button>\
-                <button type="button" class="NB-story-content-focus" aria-pressed="false" title="<%- gettext(\"Focus reading (f)\") %>"><%- gettext(\"Focus reading\") %></button>\
+            <div class="NB-story-content-toolbar" role="toolbar" aria-label="<%- gettext(\"Reading content\") %>">\
+                <div class="NB-wb-group NB-wb-content" role="group" aria-label="<%- gettext(\"Reading content\") %>">\
+                    <button type="button" class="NB-story-content-mode" data-content-mode="rss" aria-pressed="true"><%- gettext(\"RSS summary\") %></button>\
+                    <button type="button" class="NB-story-content-mode" data-content-mode="fulltext" aria-pressed="false"><%- gettext(\"Full text\") %></button>\
+                </div>\
+                <div class="NB-wb-group NB-wb-reading-options" role="group" aria-label="<%- gettext(\"Reading options\") %>">\
+                    <button type="button" class="NB-story-content-saved" hidden><%- gettext(\"Saved full text · Read\") %></button>\
+                    <button type="button" class="NB-story-content-refresh" hidden><%- gettext(\"Refresh full text\") %></button>\
+                    <button type="button" class="NB-story-content-focus" aria-pressed="false" title="<%- gettext(\"Focus reading (f)\") %>"><%- gettext(\"Focus reading\") %></button>\
+                </div>\
                 <%= reader_workbench %>\
             </div>\
             <% } %>\

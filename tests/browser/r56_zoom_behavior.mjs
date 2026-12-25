@@ -2,17 +2,20 @@
 //
 // The test starts Chromium with a tiny MV3 helper extension. The service
 // worker calls chrome.tabs.setZoom(tabId, 2), which uses the same HostZoomMap
-// mechanism as Ctrl+'+'. The window stays 1440x900 while the CSS layout
-// viewport becomes 720x450 and devicePixelRatio becomes 2. This is a real
-// browser zoom, not a viewport override or a CSS transform.
+// mechanism as Ctrl+'+'. The 100% CSS layout viewport is 1440x900 and becomes
+// 720x450 with devicePixelRatio 2. This is a real browser zoom, not a viewport
+// override or a CSS transform. The headless window outer size can include
+// browser chrome, so only the CSS viewport is asserted exactly.
 //
 // Run against the local rssnews stack:
 //   NODE_PATH=/opt/dsh-projects/rssnews/.tools/node_modules \
 //     CHROME_PATH=/usr/bin/chromium node tests/browser/r56_zoom_behavior.mjs
 //
-// CI note: Chrome 137+ can ignore --load-extension. When the helper extension
-// or the zoom is unavailable the test prints an explicit SKIP and exits 0.
-// It never reports a pass without observing the real 200% zoom.
+// CI note: Chrome 137+ ignores --load-extension in some builds, so CI installs
+// the full Playwright/Chrome-for-Testing Chromium and points CHROME_PATH at it.
+// When the helper extension, the zoom or the 720x450 layout is unavailable the
+// test prints an explicit BLOCKED reason and exits non-zero (R57-D01). It never
+// reports a pass without observing the real 200% zoom.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -36,6 +39,13 @@ const EXTENSION_NAME = 'R56 Zoom 200%';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let checks = 0;
+class BlockedError extends Error {}
+function blocked(reason, detail) {
+    const suffix = detail === undefined ? '' : ': ' + JSON.stringify(detail);
+    console.error('BLOCKED - r56_zoom_behavior: ' + reason + suffix);
+    console.error('# checks: ' + checks);
+    throw new BlockedError(reason + suffix);
+}
 async function check(name, fn) {
     await fn();
     checks += 1;
@@ -785,6 +795,19 @@ async function checkDigest(context, worker, evidence) {
     }, null, { timeout: 30000 });
     await sleep(300);
     await page.evaluate(() => window.scrollTo(0, 0));
+    const receiptMeasureBefore = await measure(page);
+    const receiptBefore = await inspect(page, '.NB-digest-result .NB-digest-receipt');
+    const scrollBefore = await page.evaluate(() => {
+        const el = document.querySelector('#NB-digest-main');
+        return el ? el.scrollTop : null;
+    });
+
+    await page.locator('.NB-digest-result .NB-digest-receipt').scrollIntoViewIfNeeded();
+    await sleep(200);
+    const scrollAfter = await page.evaluate(() => {
+        const el = document.querySelector('#NB-digest-main');
+        return el ? el.scrollTop : null;
+    });
 
     const receipt = await inspect(page, '.NB-digest-result .NB-digest-receipt');
     const headline = await inspect(page, '.NB-digest-result .NB-digest-receipt-headline');
@@ -795,8 +818,15 @@ async function checkDigest(context, worker, evidence) {
     const detailsOpenBefore = await page.locator('.NB-digest-result .NB-digest-receipt-details').evaluate((el) => el.open);
     const receiptMeasure = await measure(page);
 
-    await check('digest receipt summary is visible and the closed usage body is hidden at 200% zoom', async () => {
+    await check('digest receipt summary is visible after scrolling and the closed usage body is hidden at 200% zoom', async () => {
         assertPageNoOverflow(receiptMeasure, 'digest receipt');
+        assert.equal(receiptBefore.length, 1, 'receipt not found before scrolling');
+        if (receiptBefore[0].rect.top >= receiptMeasureBefore.innerHeight) {
+            assert.equal(receiptBefore[0].viewportClip, 'bottom',
+                'receipt below the fold must be clipped before scrolling, got ' + JSON.stringify(receiptBefore[0].rect));
+            assert.ok(scrollAfter !== null && scrollBefore !== null && scrollAfter > scrollBefore,
+                'receipt below the fold required scrolling: before ' + scrollBefore + ' after ' + scrollAfter);
+        }
         assert.equal(receipt.length, 1, 'receipt not found');
         assertFullyVisible(receipt[0], 'digest receipt');
         assert.equal(receipt[0].scrollWidth <= receipt[0].clientWidth + 1, true, 'receipt horizontal overflow ' + receipt[0].scrollWidth + '/' + receipt[0].clientWidth);
@@ -929,9 +959,7 @@ async function main() {
 
         const worker = await findExtensionWorker(context);
         if (!worker) {
-            console.log('SKIP - r56_zoom_behavior: helper extension service worker not loaded (Chrome 137+ may ignore --load-extension in this build)');
-            console.log('# checks: 0');
-            return;
+            blocked('helper extension service worker not loaded; CHROME_PATH must point to an extension-capable Chromium build (not headless shell)', { chrome_path: CHROME });
         }
 
         const extension = await worker.evaluate(() => {
@@ -959,9 +987,7 @@ async function main() {
 
         const zoom = await ensureZoom(worker, home, 'home');
         if (!zoom || Math.abs(zoom.after - ZOOM_FACTOR) > 0.001) {
-            console.log('SKIP - r56_zoom_behavior: chrome.tabs.setZoom did not apply 200% zoom: ' + JSON.stringify(zoom));
-            console.log('# checks: 0');
-            return;
+            blocked('chrome.tabs.setZoom did not apply 200% zoom', zoom);
         }
         let layoutZoomed = true;
         try {
@@ -971,9 +997,7 @@ async function main() {
         }
         if (!layoutZoomed) {
             const current = await measure(home);
-            console.log('SKIP - r56_zoom_behavior: browser zoom 2x did not produce a 720x450 layout viewport: ' + JSON.stringify(current));
-            console.log('# checks: 0');
-            return;
+            blocked('browser zoom 2x did not produce a 720x450 layout viewport', current);
         }
 
         const homeMeasure = await measure(home);
@@ -984,11 +1008,11 @@ async function main() {
             bodyTransform: getComputedStyle(document.body).transform
         }));
 
-        await check('real browser zoom: 2x, 720x450 CSS viewport, 1440x900 window, DPR 2, visualViewport.scale 1', async () => {
+        await check('real browser zoom: 2x, 720x450 CSS viewport, 1440x900 layout, DPR 2, visualViewport.scale 1', async () => {
             assert.equal(homeMeasure.innerWidth, 720);
             assert.equal(homeMeasure.innerHeight, 450);
             assert.equal(homeMeasure.outerWidth, 1440);
-            assert.equal(homeMeasure.outerHeight, 900);
+            assert.ok(homeMeasure.outerHeight >= 900, 'headless window outerHeight must cover the 900px viewport: ' + homeMeasure.outerHeight);
             assert.equal(homeMeasure.devicePixelRatio, 2);
             assert.equal(homeMeasure.visualViewport.scale, 1);
             assert.equal(homeMeasure.matchMedia768, true);
@@ -1045,6 +1069,9 @@ async function main() {
 }
 
 main().catch((error) => {
+    if (error instanceof BlockedError) {
+        process.exit(1);
+    }
     console.error(error && error.stack ? error.stack : error);
     process.exit(1);
 });

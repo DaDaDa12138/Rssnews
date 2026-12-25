@@ -1,0 +1,244 @@
+/* R57-B — desktop reading workbench de-cluttering.
+ *
+ * Uses only the tokens published by tokens.css so the reader colour budget
+ * does not grow and light/dark keep following the same theme variables.
+ * No !important: these rules win on specificity or load order. */
+
+/* ---- Grid overlay toolbar: one row per responsibility ------------------- */
+.NB-grid-reader-content-toolbar .NB-wb-group {
+    flex-wrap: nowrap;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-content,
+.NB-grid-reader-content-toolbar .NB-wb-reading-options {
+    flex: 0 0 auto;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-reading-options {
+    margin-left: auto;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-ai {
+    flex-wrap: nowrap;
+}
+
+.NB-reader-workbench .NB-wb-summary-status {
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--nb-card-meta, var(--nb-meta));
+    overflow-wrap: anywhere;
+}
+
+.NB-reader-workbench .NB-wb-summary-status:empty {
+    display: none;
+}
+
+.NB-reader-workbench .NB-wb-summary-status.NB-wb-status-error {
+    color: var(--nb-danger);
+}
+
+/* ---- "More" disclosure --------------------------------------------------- */
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 5px 12px;
+    border: 1px solid var(--nb-card-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nb-card-meta);
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle:hover,
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle:focus-visible {
+    border-color: var(--nb-card-accent);
+    color: var(--nb-card-text, var(--nb-text));
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle:focus-visible {
+    outline: 2px solid var(--nb-card-accent);
+    outline-offset: 2px;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle[aria-expanded="true"] {
+    border-color: var(--nb-card-accent);
+    background-color: var(--nb-card-accent);
+    color: var(--nb-card-surface);
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle.NB-wb-more-alert {
+    border-color: var(--nb-danger);
+    color: var(--nb-danger);
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle.NB-wb-more-busy {
+    cursor: progress;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-toggle.NB-wb-more-has-cache::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background-color: var(--nb-card-accent);
+    vertical-align: middle;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-height: 45vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    border-top: 1px dashed var(--nb-card-border);
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu[hidden] {
+    display: none;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu .NB-grid-reader-details-toggle {
+    display: inline-flex;
+    align-items: center;
+}
+
+.NB-grid-reader-more-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-grid-reader-more-tools:empty {
+    display: none;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu .NB-grid-reader-content-status {
+    flex: 1 1 100%;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu .NB-grid-reader-content-status:empty {
+    display: none;
+}
+
+/* ---- Overlay body: one entry per action, tags behind Details ------------- */
+.NB-grid-reader-story .NB-ai-summary {
+    margin: 0;
+}
+
+/* The toolbar AI summary button is the only visible summary entry. The panel
+ * still owns the summary text, length tabs and Regenerate; its own button is
+ * hidden so the same action never appears twice. */
+.NB-grid-reader-story .NB-ai-summary-button {
+    display: none;
+}
+
+.NB-grid-reader-story .NB-story-more-toggle {
+    display: none;
+}
+
+.NB-grid-reader-story .NB-feed-story-date-line > .NB-feed-story-tags,
+.NB-grid-reader-story .NB-story-tags {
+    display: none;
+}
+
+.NB-grid-reader-story.NB-grid-reader-show-details .NB-feed-story-date-line > .NB-feed-story-tags,
+.NB-grid-reader-story.NB-grid-reader-show-details .NB-story-tags {
+    display: flex;
+}
+
+/* ---- Density: title/source first, less dead space above the article ----- */
+.NB-grid-reader-header {
+    height: 48px;
+}
+
+.NB-grid-reader-story .NB-feed-story-header {
+    padding-top: 8px;
+}
+
+.NB-grid-reader .NB-grid-reader-story a.NB-feed-story-title {
+    margin-top: 6px;
+}
+
+.NB-grid-reader-body {
+    scroll-padding-top: 64px;
+}
+
+/* ---- Measure: keep the R56 96ch default, honour the four user tiers ----- */
+body.NB-measure-narrow .NB-grid-reader-panel {
+    --nb-reading-measure: 82ch;
+}
+
+body.NB-measure-wide .NB-grid-reader-panel {
+    --nb-reading-measure: 110ch;
+}
+
+body.NB-measure-full .NB-grid-reader-panel {
+    --nb-reading-measure: none;
+}
+
+/* ---- Toolbar rows: row 1 = content + focus/more, row 2 = the workbench
+ * (language, AI summary, article navigation). Putting the workbench on its
+ * own row at every width keeps the reading controls from collapsing into a
+ * one-button scroller and holds the bar at two rows on desktop. ---------- */
+.NB-grid-reader-content-toolbar .NB-wb-content {
+    order: 1;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-reading-options {
+    order: 2;
+}
+
+.NB-grid-reader-content-toolbar .NB-reader-workbench {
+    order: 3;
+    flex: 1 1 100%;
+}
+
+.NB-grid-reader-content-toolbar .NB-wb-more-menu {
+    order: 4;
+}
+
+/* Phones: r55 makes the workbench one horizontal scroller. Inside the grid
+ * toolbar the groups wrap onto their own rows instead, so Translate, AI
+ * summary and prev/next stay visible without a hidden horizontal strip. The
+ * container keeps overflow-x:auto as the existing narrow contract expects. */
+@media (max-width: 560px) {
+    .NB-grid-reader-content-toolbar .NB-reader-workbench {
+        flex-wrap: wrap;
+    }
+
+    .NB-grid-reader-content-toolbar .NB-wb-translation,
+    .NB-grid-reader-content-toolbar .NB-wb-ai,
+    .NB-grid-reader-content-toolbar .NB-wb-nav {
+        flex: 0 0 auto;
+    }
+
+    .NB-grid-reader-content-toolbar .NB-wb-translation {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 620px) {
+    .NB-grid-reader-content-toolbar .NB-wb-reading-options {
+        margin-left: auto;
+    }
+
+    .NB-grid-reader-content-toolbar .NB-wb-more-menu {
+        gap: 6px;
+    }
+
+    .NB-grid-reader-more-tools {
+        gap: 4px;
+    }
+}

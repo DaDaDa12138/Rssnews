@@ -1635,6 +1635,15 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return result;
     },
 
+    // R57: trace identifiers stay useful for support without pasting a whole
+    // provider/run id into a screenshot or an exported digest.
+    mask_trace_id: function (value) {
+        var text = String(value == null ? '' : value);
+        if (!text) return '—';
+        if (text.length <= 10) return text;
+        return text.slice(0, 6) + '…' + text.slice(-4);
+    },
+
     digest_phase_label: function (phase) {
         var labels = {
             single: pgettext('digest attempt phase', 'single'),
@@ -1817,6 +1826,19 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             job: ledger.logical_job_id != null ? ledger.logical_job_id : 'unknown',
             owner: ledger.owner_scope || 'unknown'
         }, true));
+        var trace_attempts = _.map(_.first(numbers.attempts, 6), function (attempt) {
+            return self.mask_trace_id(attempt && attempt.attempt_id);
+        });
+        var trace_text = trace_attempts.length ? trace_attempts.join(', ') : '—';
+        if (numbers.attempts.length > 6) {
+            trace_text += ' ' + interpolate(gettext('+%(count)s more'), {
+                count: numbers.attempts.length - 6
+            }, true);
+        }
+        lines.push(interpolate(gettext('Trace IDs: %(run)s (run) · %(attempts)s (attempts)'), {
+            run: self.mask_trace_id(ledger.run_id),
+            attempts: trace_text
+        }, true));
         if (numbers.model && (numbers.model.name || numbers.model.prompt_version)) {
             lines.push(interpolate(gettext('Receipt model: %(model)s (prompt %(prompt)s)'), {
                 model: numbers.model.name || 'unknown',
@@ -1832,17 +1854,27 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         var info = this.status_info(payload || {});
         if (!numbers.has_ledger) {
             var pending = info.status === 'pending' || info.status === 'running' || info.status === 'cancelling';
-            return $.make('section', {
-                className: 'NB-digest-receipt NB-digest-receipt-missing',
-                'data-has-ledger': 'false'
-            }, [
+            var missing_children = [];
+            if (payload && (payload.digest_mode === 'legacy' ||
+                (!payload.items && (payload.schema_version || 1) < 2))) {
+                missing_children.push($.make('strong', {
+                    className: 'NB-digest-receipt-legacy-label'
+                }, gettext('Legacy — usage not recorded')));
+            }
+            missing_children.push(
                 $.make('strong', { className: 'NB-digest-receipt-headline' }, pending
                     ? gettext('Usage will be recorded when this run finishes.')
                     : gettext('No usage was recorded for this run.')),
                 $.make('span', { className: 'NB-digest-receipt-note' }, pending
                     ? gettext('Usage will appear here when the run finishes.')
                     : gettext('The saved result and coverage below are still available.'))
-            ]);
+            );
+            return $.make('section', {
+                className: 'NB-digest-receipt NB-digest-receipt-missing',
+                'data-has-ledger': 'false',
+                'data-digest-id': (payload && payload.id) || '',
+                'data-run-id': ''
+            }, missing_children);
         }
         var $details = $.make('div', { className: 'NB-digest-receipt-body' });
         _.each(this.receipt_detail_lines(payload), function (line) {
@@ -1873,6 +1905,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return $.make('section', {
             className: 'NB-digest-receipt',
             'data-has-ledger': 'true',
+            'data-digest-id': (payload && payload.id) || '',
             'data-run-id': numbers.ledger.run_id || '',
             'data-logical-job-id': numbers.ledger.logical_job_id != null ? numbers.ledger.logical_job_id : '',
             'data-owner-scope': numbers.ledger.owner_scope || '',
@@ -1926,8 +1959,136 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             }
             return parts.join(' · ');
         }
-        if (terminal) return gettext('No usage recorded');
+        if (terminal) {
+            if (row && row.digest_mode === 'legacy') return gettext('Legacy — usage not recorded');
+            return gettext('No usage recorded');
+        }
         return gettext('Usage pending');
+    },
+
+    result_coverage_numbers: function (payload) {
+        var cov = (payload && payload.coverage) || {};
+        var count = function (value) {
+            if (value === null || value === undefined || value === '') return null;
+            var number = parseInt(value, 10);
+            return isNaN(number) ? null : number;
+        };
+        var story_count = count(payload && payload.story_count);
+        var matched = count(cov.matched);
+        if (matched == null) matched = story_count;
+        var sent = count(cov.sent);
+        if (sent == null) sent = count(cov.submitted);
+        var selected = count(cov.selected);
+        // Older payloads only have submitted: the sent count is the best
+        // available denominator for what was selected for the model.
+        if (selected == null) selected = sent;
+        var readable = count(cov.readable);
+        if (readable == null) readable = count(cov.eligible);
+        var valid = count(cov.valid);
+        var processed = count(cov.processed);
+        if (processed == null) processed = valid;
+        var skipped = count(cov.skipped);
+        if (skipped == null && matched != null && selected != null) {
+            skipped = Math.max(matched - selected, 0);
+        }
+        var omitted = count(cov.omitted);
+        if (omitted == null && selected != null && sent != null) {
+            omitted = Math.max(selected - sent, 0);
+        }
+        var total = count(cov.scope_total);
+        if (total == null) total = matched;
+        // "Summarized x/y" uses what was actually sent to the model as the
+        // denominator; selected-but-unsent stays visible as "Not sent".
+        var header_total = sent != null ? sent : (selected != null ? selected : total);
+        var gaps = (count(cov.missing) || 0) + (count(cov.failed) || 0);
+        return {
+            matched: matched,
+            selected: selected,
+            readable: readable,
+            sent: sent,
+            processed: processed,
+            valid: valid,
+            total: total,
+            header_total: header_total,
+            skipped: skipped,
+            omitted: omitted,
+            truncated: count(cov.truncated),
+            gaps: gaps,
+            has_coverage: cov.matched != null || cov.scope_total != null
+        };
+    },
+
+    // R57-C01: the result header states the real denominators in one line.
+    // It never replaces the detailed coverage panel; it only makes sure that
+    // "1/1 summarized" cannot hide three matched-but-unselected articles.
+    render_result_header: function (payload, is_history) {
+        var numbers = this.result_coverage_numbers(payload);
+        var info = this.status_info(payload || {});
+        var legacy = payload && (payload.digest_mode === 'legacy' ||
+            (!payload.items && (payload.schema_version || 1) < 2));
+        var parts = [];
+        if (payload && payload.window_hours != null) {
+            parts.push(interpolate(gettext('Last %(hours)s h'), {
+                hours: payload.window_hours
+            }, true));
+        }
+        if (info.label) parts.push(info.label);
+        if (legacy) {
+            parts.push(gettext('Coverage not recorded for legacy digests'));
+        } else if (numbers.has_coverage) {
+            if (numbers.matched != null) {
+                parts.push(interpolate(gettext('Matched %(count)s'), { count: numbers.matched }, true));
+            }
+            if (numbers.selected != null) {
+                parts.push(interpolate(gettext('Selected %(count)s'), { count: numbers.selected }, true));
+            }
+            if (numbers.readable != null && numbers.selected != null && numbers.readable < numbers.selected) {
+                parts.push(interpolate(gettext('Readable %(count)s'), { count: numbers.readable }, true));
+            }
+            if (numbers.processed != null && numbers.header_total != null) {
+                parts.push(interpolate(gettext('Summarized %(done)s/%(total)s'), {
+                    done: numbers.processed, total: numbers.header_total
+                }, true));
+            }
+            if (numbers.skipped) {
+                parts.push(interpolate(gettext('Not selected %(count)s'), { count: numbers.skipped }, true));
+            }
+            if (numbers.omitted) {
+                parts.push(interpolate(gettext('Not sent %(count)s'), { count: numbers.omitted }, true));
+            }
+            if (numbers.truncated) {
+                parts.push(interpolate(gettext('Truncated %(count)s'), { count: numbers.truncated }, true));
+            }
+            if (numbers.gaps) {
+                parts.push(interpolate(gettext('Gaps %(gaps)s'), { gaps: numbers.gaps }, true));
+            }
+        }
+        var ledger = this.digest_ledger(payload);
+        var attr = function (value) {
+            return legacy || !numbers.has_coverage || value == null ? '' : value;
+        };
+        return $.make('div', {
+            className: 'NB-digest-result-header',
+            'data-doc-scope': is_history ? 'history' : 'active',
+            'data-digest-id': (payload && payload.id) || '',
+            'data-run-id': (ledger && ledger.run_id) || '',
+            'data-window-hours': payload && payload.window_hours != null ? payload.window_hours : '',
+            'data-status': info.status || '',
+            'data-coverage': legacy ? 'legacy' : (numbers.has_coverage ? 'recorded' : 'missing'),
+            'data-matched': attr(numbers.matched),
+            'data-selected': attr(numbers.selected),
+            'data-readable': attr(numbers.readable),
+            'data-sent': attr(numbers.sent),
+            'data-processed': attr(numbers.processed),
+            'data-done': attr(numbers.processed),
+            'data-total': attr(numbers.header_total),
+            'data-skipped': attr(numbers.skipped),
+            'data-omitted': attr(numbers.omitted),
+            'data-truncated': attr(numbers.truncated),
+            'data-gaps': attr(numbers.gaps)
+        }, [
+            $.make('span', { className: 'NB-digest-result-header-line' }, parts.join(' · '))
+        ]);
     },
 
     show_no_selection: function (message) {
@@ -3562,7 +3723,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 className: 'NB-digest-run-meta NB-digest-topline'
             }, top_line));
         }
-        $doc.append(this.render_receipt(payload));
+        $doc.append(this.render_result_header(payload, is_history));
+        var $after_body = $.make('div', { className: 'NB-digest-result-secondary' });
         var coverage = payload.coverage || (payload.options && payload.options.coverage);
         if (payload.coverage) {
             var cov = payload.coverage;
@@ -3580,6 +3742,21 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (cov.not_requested) {
                 cov_parts.push(interpolate(gettext('%(count)s not requested'), {
                     count: cov.not_requested
+                }, true));
+            }
+            if (cov.not_selected) {
+                cov_parts.push(interpolate(gettext('Not selected %(count)s'), {
+                    count: cov.not_selected
+                }, true));
+            }
+            if (cov.omitted) {
+                cov_parts.push(interpolate(gettext('Not sent %(count)s'), {
+                    count: cov.omitted
+                }, true));
+            }
+            if (cov.truncated) {
+                cov_parts.push(interpolate(gettext('Truncated %(count)s'), {
+                    count: cov.truncated
                 }, true));
             }
             if (cov.content_missing) {
@@ -3621,6 +3798,34 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                 $.make('summary', {}, gettext('Coverage details')),
                 $.make('div', { className: 'NB-digest-run-meta' }, cov_parts.join(' · '))
             ]);
+            if (cov.by_feed && cov.by_feed.length) {
+                var $feed_rows = $.make('div', { className: 'NB-digest-coverage-feeds' });
+                _.each(cov.by_feed, function (feed) {
+                    var feed_parts = [
+                        feed.feed_title || String(feed.feed_id || ''),
+                        interpolate(gettext('%(valid)s of %(total)s summarized'), {
+                            valid: feed.processed || 0, total: feed.matched || 0
+                        }, true)
+                    ];
+                    if (feed.selected != null) {
+                        feed_parts.push(interpolate(gettext('Selected %(count)s'), {
+                            count: feed.selected
+                        }, true));
+                    }
+                    if (feed.not_selected) {
+                        feed_parts.push(interpolate(gettext('Not selected %(count)s'), {
+                            count: feed.not_selected
+                        }, true));
+                    }
+                    $feed_rows.append($.make('div', {
+                        className: 'NB-digest-receipt-line NB-digest-coverage-feed'
+                    }, feed_parts.join(' · ')));
+                });
+                $coverage_details.append($.make('div', { className: 'NB-digest-coverage-feeds-wrap' }, [
+                    $.make('div', { className: 'NB-digest-receipt-subhead' }, gettext('Per-source coverage')),
+                    $feed_rows
+                ]));
+            }
             var plan_info = (payload.options && payload.options.plan) || null;
             var audit_info = (payload.options && payload.options.input_audit) || null;
             if (plan_info || audit_info) {
@@ -3639,7 +3844,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     $coverage_details.append($.make('div', { className: 'NB-digest-run-meta NB-digest-plan-actual' }, plan_bits.join(' · ')));
                 }
             }
-            $doc.append($coverage_details);
+            $after_body.append($coverage_details);
         } else if (coverage) {
             var sent = coverage.sent || 0;
             var picked = coverage.picked || 0;
@@ -3653,16 +3858,16 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (payload.model) {
                 run_parts.push(payload.model);
             }
-            $doc.append($.make('div', { className: 'NB-digest-run-meta' }, run_parts.join(' · ')));
+            $after_body.append($.make('div', { className: 'NB-digest-run-meta' }, run_parts.join(' · ')));
         } else if (payload.model) {
-            $doc.append($.make('div', { className: 'NB-digest-run-meta' }, payload.model));
+            $after_body.append($.make('div', { className: 'NB-digest-run-meta' }, payload.model));
         }
         if (payload.coverage && payload.items && payload.items.length) {
             var gap_items = _.filter(payload.items, function (item) {
                 return item.status === 'missing' || item.status === 'failed';
             });
             if (gap_items.length) {
-                $doc.append($.make('div', { className: 'NB-digest-gap-actions' }, [
+                $after_body.append($.make('div', { className: 'NB-digest-gap-actions' }, [
                     $.make('button', {
                         type: 'button', className: 'NB-digest-view-gaps'
                     }, gettext('View gaps')),
@@ -3803,6 +4008,8 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         } else {
             $doc.find('[data-result-panel="themes"]').append($source_details);
         }
+        $after_body.append(this.render_receipt(payload));
+        $doc.append($after_body);
         $target.empty().append($doc);
         if (!is_legacy) this.draw_items($doc);
     },
@@ -4828,29 +5035,59 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                             valid: row.coverage.valid || 0, matched: row.coverage.matched || 0
                         }, true);
                     }
+                    var row_name = row.name || row.question ||
+                        ((row.feed_titles && row.feed_titles.length) ? row.feed_titles[0] : '');
+                    var feed_titles = (row.feed_titles && row.feed_titles.length)
+                        ? row.feed_titles.slice(0, 3).join(', ') +
+                          (row.feed_titles.length > 3 ? ' +' + (row.feed_titles.length - 3) : '')
+                        : '';
+                    var $coverage = null;
+                    if (row.coverage && row.coverage.matched != null) {
+                        $coverage = $.make('span', {
+                            className: 'NB-digest-history-coverage',
+                            'data-valid': row.coverage.valid || 0,
+                            'data-matched': row.coverage.matched || 0,
+                            'data-scope': row.coverage.scope_total != null ? row.coverage.scope_total : (row.coverage.matched || 0)
+                        }, interpolate(gettext('Completed %(done)s/%(total)s'), {
+                            done: row.coverage.valid || 0,
+                            total: row.coverage.scope_total != null ? row.coverage.scope_total : (row.coverage.matched || 0)
+                        }, true));
+                    } else if (row.digest_mode === 'legacy') {
+                        $coverage = $.make('span', {
+                            className: 'NB-digest-history-coverage',
+                            'data-coverage': 'legacy'
+                        }, gettext('No coverage recorded'));
+                    }
                     var $open = $.make('button', {
                         type: 'button', className: 'NB-digest-history-open'
                     }, [
                         $.make('span', { className: 'NB-digest-history-date' },
                             self.format_history_time(row.created_at_local || row.created_at)),
                         $.make('span', { className: 'NB-digest-history-status' }, label),
+                        row_name ? $.make('span', { className: 'NB-digest-history-name' },
+                            row_name.slice(0, 72)) : null,
                         $.make('span', { className: 'NB-digest-history-meta' },
-                            (row.question ? row.question.slice(0, 48) + ' · ' : '') +
                             (row.feed_count === 1 ? gettext('1 feed') : interpolate(gettext('%(feeds)s feeds'), { feeds: row.feed_count }, true)) +
                             ' · ' +
                             (row.story_count === 1 ? gettext('1 story') : interpolate(gettext('%(stories)s stories'), { stories: row.story_count }, true)) +
-                            mode_meta)
+                            mode_meta),
+                        feed_titles ? $.make('span', { className: 'NB-digest-history-sources' }, feed_titles) : null,
+                        $coverage
                     ]);
                     var receipt_text = self.history_receipt_text(row, status);
                     if (receipt_text) {
                         $open.append($.make('span', {
                             className: 'NB-digest-history-receipt',
-                            'data-has-ledger': row.has_ledger ? 'true' : 'false'
+                            'data-has-ledger': row.has_ledger ? 'true' : 'false',
+                            'data-digest-id': row.id
                         }, receipt_text));
                     }
                     self.$history.append($.make('div', {
                         className: 'NB-digest-history-row NB-digest-status-' + status,
-                        'data-id': row.id
+                        'data-id': row.id,
+                        'data-run-id': row.run_id || (row.ledger_summary && row.ledger_summary.run_id) || '',
+                        'data-digest-mode': row.digest_mode || '',
+                        'data-has-ledger': row.has_ledger ? 'true' : 'false'
                     }, [
                         $open,
                         $actions,
@@ -4898,6 +5135,9 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                     return;
                 }
                 var digest = payload.digest || {};
+                // A late response for a different row must never replace the
+                // digest the reader is looking at now.
+                if (digest.id != null && String(digest.id) !== String(id)) return;
                 digest.fallback = !(digest.bullets || []).length;
                 // Viewing history is read-only. It must not overwrite the active
                 // job id or clear the new-summary draft/preview.

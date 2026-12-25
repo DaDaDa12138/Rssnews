@@ -238,3 +238,48 @@ Versioning follows the pre-1.0 policy: R09 is `v0.10.0` (user-visible UI and
 operational changes), not `v1.0.0`. Tag only the deployed and verified commit.
 PROD-028 (no automatic subquota), accessibility/360px/200% zoom and the first
 production retention run remain open/PARTIAL and must not be reported as solved.
+
+## R57 lineage pointers, storage classification and nightly runtime identity
+
+- `.deploy-lineage.json` is the only acceptance authority. `.last-good-tag` and
+  `.previous-good-tag` are legacy compatibility hints: they are never read as
+  acceptance evidence, and a missing/stale compat file must not hide
+  `last_known_good` in lineage.
+- `accept` validates the target it is about to record in `.previous-good-tag`
+  before writing: the image must exist locally, carry a complete identity
+  (`RUNTIME_COMMIT`/`APP_VERSION`), and not be rejected or retired in lineage.
+  When validation fails the pointer is removed (never written dangling), a
+  `previous_pointer_skipped` event with the reason is appended to the lineage, and
+  the command prints `previous-good pointer not written for <tag>: <reason>`.
+  Rejected and retired tags are refused because storage maintenance may delete
+  their images while the tag is still on disk.
+- `deploy/release.sh pointer-check` is the read-only diagnostic (no lock, no scp,
+  no writes, exit 0 with a JSON verdict). It reports `current_runtime`,
+  `last_known_good`, `immediate_previous` (including an expired lease) and both
+  compat pointers, with `ok`, `dangling`, `issues`, `warnings` and `repair`.
+  `ok` is false when a lineage pointer or compat file cannot resolve to a usable
+  local image; a valid image whose tag differs from lineage is a warning, not a
+  failure. Production diagnosis and repair are read-only from the lead's side:
+  run `./deploy/release.sh pointer-check`, then either let the next verified
+  `accept` rewrite the pointer or remove the legacy file
+  (`rm -f /srv/newsblur/.previous-good-tag`) — never hand-edit
+  `.deploy-lineage.json`. Restoring or retagging the missing image is the only
+  way to keep the pointer valid.
+- `deploy/ops/storage-maintenance.py --json` classifies each full backup on two
+  independent, non-overlapping axes: quality (`verified`, `legacy_valid`,
+  `unverified`, `failed`, `unknown`) and retention (`protected`, `retained`,
+  `deleted`). Each axis is a partition of `full_backups.total`; `summary` fields
+  are derived from the classification, never from `full_backups.keep`.
+  `summary.full_verified` is the count of hash-bound verified snapshots only
+  (legacy v3 snapshots stay in `full_legacy_valid` and never satisfy the verified
+  floor); `summary.full_keep` counts usable fulls only and kept failed samples are
+  reported separately in `summary.full_failed_kept` / `failed_backups.keep`. The
+  R56 report's `full_verified=6` was the keep count, not the verified count (3) —
+  reports must cite `summary.full_verified` and the quality partition.
+- `deploy/ops/newsblur-backup.py` fills `runtime_commit` from `RUNTIME_COMMIT` when
+  the environment provides it; otherwise it runs
+  `docker exec $WEB_CONTAINER printenv RUNTIME_COMMIT` against the running web
+  container; otherwise it records the literal string `UNKNOWN`. The sidecar also
+  records `runtime_commit_source` (`env`, `container`, `unavailable`, `empty`).
+  A nightly report with an empty `runtime_commit` is a defect; `UNKNOWN` is an
+  explicit statement that neither source answered.

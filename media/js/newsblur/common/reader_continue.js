@@ -58,6 +58,7 @@
         initialToasts: [],
         modeClickedFor: null,
         modeClickedAt: 0,
+        gridOpenedFor: null,
         applyScheduled: false,
         suppressCapture: false,
         lifecycleBound: false,
@@ -182,7 +183,7 @@
         }
         if (!anchor) return null;
 
-        return {
+        var clean = {
             v: 1,
             user_id: String(uid),
             story_hash: hash,
@@ -193,6 +194,10 @@
             anchor: anchor,
             saved_at: savedAt
         };
+        // R57-A: grid records carry an explicit layout marker. Classic records
+        // stay exactly in the v1 shape so older readers/tests keep matching.
+        if (record.layout === 'grid') clean.layout = 'grid';
+        return clean;
     }
 
     function loadRecord() {
@@ -318,7 +323,11 @@
 
     function positionLabel(record) {
         if (!record.anchor) return '';
-        return gt('Paragraph') + ' ' + (record.anchor.paragraph + 1);
+        var template = gt('Paragraph %(number)s');
+        if (typeof window.interpolate === 'function') {
+            return window.interpolate(template, { number: record.anchor.paragraph + 1 }, true);
+        }
+        return template.replace('%(number)s', String(record.anchor.paragraph + 1));
     }
 
     function describe(record) {
@@ -340,6 +349,8 @@
     function renderRail(record) {
         var rail = document.getElementById(RAIL_ID);
         if (!rail) return;
+        var railLabel = rail.querySelector('.NB-rail-label');
+        if (railLabel) railLabel.textContent = gt('Continue reading');
         if (!record) {
             rail.hidden = true;
             rail.setAttribute('hidden', 'hidden');
@@ -400,6 +411,7 @@
         card.hidden = false;
         card.removeAttribute('hidden');
         card.setAttribute('aria-live', 'polite');
+        card.setAttribute('aria-label', gt('Continue reading'));
 
         if (record) {
             var link = deepLink(record);
@@ -529,6 +541,57 @@
         return { paragraph: lastIndex, offset: 1 };
     }
 
+    function gridReader() {
+        var app = nb().app;
+        return app && app.grid_reader ? app.grid_reader : null;
+    }
+
+    // R57-A: the grid overlay owns its own scroller and detail view. Ask it for
+    // an explicit context instead of guessing through reader.story_scroller().
+    function gridContext() {
+        var grid = gridReader();
+        if (!grid || typeof grid.reading_context !== 'function') return null;
+        try {
+            var context = grid.reading_context();
+            if (!context || context.layout !== 'grid' || context.owner !== grid) return null;
+            return context;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function captureGrid() {
+        var context = gridContext();
+        if (!context || !context.ready || !context.stable) return false;
+        if (!context.visible || !context.scrolled) return false;
+        var scroller = context.scroll_element;
+        var content = context.content_root;
+        if (!scroller || !content || !scroller.contains(content)) return false;
+        var scrollerRect = scroller.getBoundingClientRect();
+        if (scrollerRect.height <= 0) return false;
+        var blocks = content.querySelectorAll(BLOCK_SELECTOR);
+        if (!blocks.length) return false;
+        var anchor = anchorAtReadingLine(scroller, scrollerRect, blocks);
+        if (!anchor) return false;
+        var record = {
+            v: 1,
+            user_id: user_id(),
+            story_hash: context.story_hash,
+            feed_id: String(context.feed_id),
+            title: context.title || '',
+            source: context.source || '',
+            content_mode: context.content_mode === 'fulltext' ? 'fulltext' : 'rss',
+            anchor: anchor,
+            saved_at: now(),
+            layout: 'grid'
+        };
+        if (saveRecord(record)) {
+            render();
+            return true;
+        }
+        return false;
+    }
+
     function capture() {
         if (!state.userIntent) return;
         if (state.suppressCapture) return;
@@ -536,6 +599,11 @@
         var reader = state.reader;
         var assets = nb().assets;
         if (!reader || !assets || !assets.stories) return;
+        var grid = gridReader();
+        if (grid && typeof grid.is_open === 'function' && grid.is_open()) {
+            captureGrid();
+            return;
+        }
         var story = reader.active_story;
         if (!story || !story.get || !story.get('selected')) return;
         var view = story.story_view;
@@ -583,15 +651,21 @@
         }, typeof delay === 'number' ? delay : CAPTURE_DEBOUNCE);
     }
 
-    function restoreTarget(record) {
-        if (!record || !record.anchor) return null;
-        var reader = state.reader;
-        var story = reader && reader.active_story;
-        var view = story && story.story_view;
-        var content = contentElement(view);
-        if (!content) return null;
-        var scroller = findScroller(reader);
-        if (!scroller || !scroller.contains(content)) return null;
+    // R57-A: close / explicit story switch / content-mode switch / page hide must
+    // not lose the last reading position to a pending debounce.
+    function flush() {
+        if (state.captureTimer) {
+            window.clearTimeout(state.captureTimer);
+            state.captureTimer = null;
+        }
+        capture();
+    }
+
+    function targetInContext(context, record) {
+        if (!context || !record || !record.anchor) return null;
+        var content = context.content_root;
+        var scroller = context.scroll_element;
+        if (!content || !scroller || !scroller.contains(content)) return null;
         var blocks = content.querySelectorAll(BLOCK_SELECTOR);
         if (!blocks.length) return null;
 
@@ -625,6 +699,23 @@
         target = Math.max(0, target);
 
         return { scroller: scroller, target: target };
+    }
+
+    function restoreTarget(record) {
+        if (!record || !record.anchor) return null;
+        if (record.layout === 'grid') {
+            var context = gridContext();
+            if (!context || !context.ready || context.story_hash !== record.story_hash) return null;
+            return targetInContext(context, record);
+        }
+        var reader = state.reader;
+        var story = reader && reader.active_story;
+        var view = story && story.story_view;
+        var content = contentElement(view);
+        if (!content) return null;
+        var scroller = findScroller(reader);
+        if (!scroller || !scroller.contains(content)) return null;
+        return targetInContext({ content_root: content, scroll_element: scroller }, record);
     }
 
     function restoreAnchor(record) {
@@ -671,6 +762,8 @@
         state.pending = null;
         state.restoring = false;
         state.applyScheduled = false;
+        state.gridOpenedFor = null;
+        clearGridContinueRestore();
         clearRecord();
         clearPending();
         var message = gt('Continue reading was cleared: that story is no longer available in this feed.');
@@ -687,6 +780,8 @@
         state.pending = null;
         state.restoring = false;
         state.applyScheduled = false;
+        state.gridOpenedFor = null;
+        clearGridContinueRestore();
         state.suppressUntil = now() + 800;
         clearPending();
         render();
@@ -748,6 +843,117 @@
         }
     }
 
+    function gridStoryTitleView(story) {
+        if (story && story.story_title_view) return story.story_title_view;
+        var titles = nb().app && nb().app.story_titles;
+        var views = titles && titles.stories;
+        if (!views || !views.length) return null;
+        for (var i = 0; i < views.length; i++) {
+            if (views[i] && views[i].model === story) return views[i];
+        }
+        return null;
+    }
+
+    function clearGridContinueRestore() {
+        var grid = gridReader();
+        if (!grid) return;
+        grid._continue_restore = null;
+        grid._continue_restore_fallback = false;
+    }
+
+    // R57-A: restore a grid record by opening the overlay itself. The reader's
+    // saved layout preference is never touched; only this overlay is shown.
+    function pollGridRestore(pending, story, elapsed) {
+        var grid = gridReader();
+        if (!grid || typeof grid.open !== 'function') {
+            if (elapsed > RESTORE_TIMEOUT) giveUpRestore();
+            return;
+        }
+        var context = gridContext();
+        if (!context || context.story_hash !== pending.story_hash) {
+            if (elapsed > RESTORE_TIMEOUT) {
+                giveUpRestore();
+                return;
+            }
+            if (state.gridOpenedFor === pending.story_hash) return;
+            var titleView = gridStoryTitleView(story);
+            if (!titleView) return;
+            state.gridOpenedFor = pending.story_hash;
+            state.restoreFoundAt = 0;
+            state.modeClickedAt = 0;
+            grid.open(story, titleView, {
+                continue_restore: {
+                    story_hash: pending.story_hash,
+                    content_mode: pending.content_mode
+                }
+            });
+            return;
+        }
+        if (!state.restoreFoundAt) state.restoreFoundAt = now();
+        var wantsFulltext = pending.content_mode === 'fulltext';
+        var hasFulltext = !!(story.get && story.get('original_text'));
+        var hasRss = !!(story.get && story.get('story_content'));
+        var modeOk = false;
+        if (wantsFulltext) {
+            modeOk = context.content_mode === 'fulltext' ||
+                (!hasFulltext && context.content_mode === 'rss' && !!grid._continue_restore_fallback);
+        } else {
+            if (!hasRss) {
+                // The saved mode cannot be reproduced: do not guess a position in
+                // different text, and do not silently switch to another story.
+                clearGridContinueRestore();
+                giveUpRestore();
+                return;
+            }
+            modeOk = context.content_mode === 'rss';
+        }
+        if (!modeOk || !context.ready) {
+            if (elapsed > RESTORE_TIMEOUT) {
+                clearGridContinueRestore();
+                giveUpRestore();
+            }
+            return;
+        }
+        if (!contentSettled(null, context.content_root) && now() - state.restoreFoundAt < LAYOUT_GRACE) return;
+        if (readerPinningStory(state.reader)) return;
+        if (state.applyScheduled) return;
+        state.applyScheduled = true;
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                if (!state.pending) {
+                    state.applyScheduled = false;
+                    return;
+                }
+                var live = gridContext();
+                if (!live || live.story_hash !== pending.story_hash) {
+                    state.applyScheduled = false;
+                    return;
+                }
+                if (readerPinningStory(state.reader)) {
+                    state.applyScheduled = false;
+                    return;
+                }
+                var record = state.pending;
+                if (!restoreAnchor(record)) {
+                    clearGridContinueRestore();
+                    giveUpRestore();
+                    return;
+                }
+                clearGridContinueRestore();
+                stopRestoreTimer();
+                state.pending = null;
+                state.applyScheduled = false;
+                clearPending();
+                state.suppressUntil = now() + 1200;
+                window.setTimeout(function () {
+                    state.restoring = false;
+                }, 500);
+                render();
+                watchRestore(record);
+            });
+        });
+    }
+
     function pollRestore() {
         var pending = state.pending;
         if (!pending) {
@@ -766,6 +972,10 @@
             if (elapsed > RESTORE_TIMEOUT) {
                 failRestore();
             }
+            return;
+        }
+        if (pending.layout === 'grid') {
+            pollGridRestore(pending, story, elapsed);
             return;
         }
         var view = story.story_view;
@@ -855,6 +1065,7 @@
         state.applyScheduled = false;
         state.modeClickedFor = null;
         state.modeClickedAt = 0;
+        state.gridOpenedFor = null;
         state.initialToasts = Array.prototype.slice.call(document.querySelectorAll('.NB-message-text'));
         state.restoreTimer = window.setInterval(pollRestore, 150);
     }
@@ -888,6 +1099,8 @@
         state.pending = null;
         state.restoring = false;
         state.suppressCapture = true;
+        state.gridOpenedFor = null;
+        clearGridContinueRestore();
         stopRestoreTimer();
         render();
     }
@@ -899,6 +1112,8 @@
         state.pending = null;
         state.restoring = false;
         state.suppressCapture = true;
+        state.gridOpenedFor = null;
+        clearGridContinueRestore();
         stopRestoreTimer();
     }
 
@@ -934,7 +1149,7 @@
             $('.NB-feed-stories-container, .NB-story-titles, .NB-text-view').each(function () {
                 $(this).off('scroll.reader_continue').on('scroll.reader_continue', onScroll);
             });
-            $(document).off('click.reader_continue').on('click.reader_continue', '.NB-story-content-mode', function () {
+            $(document).off('click.reader_continue').on('click.reader_continue', '.NB-story-content-mode, .NB-grid-reader-content-mode, .NB-grid-reader-saved-fulltext', function () {
                 state.suppressCapture = false;
                 scheduleCapture(900);
             });
@@ -1012,6 +1227,18 @@
                 event.stopPropagation();
                 open();
             }
+        }, true);
+
+        // R57-A: the grid overlay scrolls inside .NB-grid-reader-body, which is
+        // not reader.story_scroller(). Capture phase catches its scroll events.
+        document.addEventListener('scroll', function (event) {
+            var target = event.target;
+            if (!target || target.nodeType !== 1) return;
+            if (!target.classList || !target.classList.contains('NB-grid-reader-body')) return;
+            state.suppressCapture = false;
+            if (state.restoring || now() < state.suppressUntil) return;
+            if (target.scrollTop <= 0) return;
+            scheduleCapture(CAPTURE_DEBOUNCE);
         }, true);
 
         window.addEventListener('storage', function (event) {
@@ -1098,6 +1325,7 @@
         render: render,
         capture: capture,
         scheduleCapture: scheduleCapture,
+        flush: flush,
         on_story_unavailable: onStoryUnavailable,
         clear_current_user: clearCurrentUser,
         _state: state,

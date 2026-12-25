@@ -783,6 +783,209 @@ def write_atomic(path, text):
             pass
 
 
+def pointer_target_issue(tag, image, repo, data):
+    """Return why a compatibility-pointer target is not a usable rollback image.
+
+    A pointer is a durable hint, so the target must survive storage pruning:
+    rejected and retired tags are deletion candidates for storage maintenance
+    even while their image is still present, so they are refused up front.
+    """
+    if not tag or not TAG_RE.match(tag):
+        return "invalid tag %r" % (tag,)
+    rows = data or {}
+    if any(row.get("tag") == tag for row in rows.get("rejected", [])):
+        return "tag %s is rejected" % tag
+    if any(row.get("tag") == tag for row in rows.get("retired", [])):
+        return "tag %s is retired" % tag
+    try:
+        ident = resolve_identity(tag, repo, require_complete=True)
+    except LineageError as exc:
+        return str(exc)
+    if image and ident["image_id"] != image:
+        return "tag %s now resolves to %s, recorded %s" % (tag, ident["image_id"], image)
+    return None
+
+
+def pointer_report(tag, image, repo):
+    item = {
+        "tag": tag or None,
+        "recorded_image_id": image or None,
+        "valid": False,
+        "reason": "",
+        "source": "lineage",
+    }
+    if not tag:
+        item["reason"] = "not recorded"
+        return item
+    if not TAG_RE.match(tag):
+        item["reason"] = "invalid tag"
+        return item
+    actual = image_id(repo + ":" + tag)
+    item["local_image_id"] = actual
+    if actual is None:
+        item["reason"] = "image %s:%s is missing locally" % (repo, tag)
+        return item
+    if image and actual != image:
+        item["reason"] = "tag now resolves to %s, recorded %s" % (actual, image)
+        return item
+    try:
+        ident = resolve_identity(tag, repo, require_complete=True)
+    except LineageError as exc:
+        item["reason"] = str(exc)
+        return item
+    item["commit"] = ident["commit"]
+    item["release"] = ident["release"]
+    item["valid"] = True
+    item["reason"] = "ok"
+    return item
+
+
+def cmd_pointer_check(repo, state_dir):
+    """Read-only validation of the lineage and compatibility pointers."""
+    report = {
+        "schema": "newsblur.deploy_pointers.v1",
+        "generated_at": iso(now_utc()),
+        "state_dir": str(state_dir),
+        "authority": ".deploy-lineage.json",
+        "legacy_note": ".last-good-tag/.previous-good-tag are compatibility hints only; "
+                       "they are not acceptance evidence and cannot replace accept",
+        "ok": True,
+        "lineage_present": False,
+        "lineage_error": "",
+        "current_runtime": None,
+        "last_known_good": None,
+        "immediate_previous": None,
+        "compat_pointers": {},
+        "dangling": [],
+        "issues": [],
+        "warnings": [],
+        "repair": [],
+    }
+    data = None
+    try:
+        data = load(state_dir)
+    except LineageError as exc:
+        report["lineage_error"] = str(exc)
+    report["lineage_present"] = data is not None
+    state = read_kv(state_dir / ".deploy-state")
+    last_good_hint = read_text(state_dir / ".last-good-tag")
+    previous_good_hint = read_text(state_dir / ".previous-good-tag")
+    initialized = bool(data is not None or report["lineage_error"] or state
+                       or last_good_hint or previous_good_hint)
+
+    container = {"running": False, "tag": None, "image_id": None, "error": ""}
+    try:
+        actual = container_identity(repo)
+        container.update({"running": actual["running"], "tag": actual["tag"],
+                          "image_id": actual["image_id"]})
+    except LineageError as exc:
+        container["error"] = str(exc)
+
+    if data is not None:
+        cur = data.get("current_runtime") or {}
+        item = pointer_report(cur.get("tag"), cur.get("image_id"), repo)
+        item["container"] = container
+        if item["valid"]:
+            if not container["running"]:
+                item["valid"] = False
+                item["reason"] = container["error"] or "newsblur_web is not running"
+            elif container["tag"] != cur.get("tag") or container["image_id"] != cur.get("image_id"):
+                item["valid"] = False
+                item["reason"] = "running container is %s (%s), recorded %s (%s)" % (
+                    container["tag"], container["image_id"], cur.get("tag"), cur.get("image_id"))
+        report["current_runtime"] = item
+
+        lkg = data.get("last_known_good")
+        if isinstance(lkg, dict) and lkg.get("tag"):
+            item = pointer_report(lkg.get("tag"), lkg.get("image_id"), repo)
+            item["accepted_at"] = lkg.get("accepted_at")
+            item["identity_complete"] = bool(lkg.get("identity_complete"))
+            report["last_known_good"] = item
+        else:
+            report["last_known_good"] = {"tag": None, "valid": False, "source": "lineage",
+                                         "reason": "no accepted last_known_good yet"}
+
+        prev = data.get("immediate_previous")
+        if isinstance(prev, dict) and prev.get("tag"):
+            item = pointer_report(prev.get("tag"), prev.get("image_id"), repo)
+            lease = parse_iso(prev.get("lease_until"))
+            item["lease_until"] = prev.get("lease_until")
+            item["lease_expired"] = bool(lease is None or lease <= now_utc())
+            report["immediate_previous"] = item
+        else:
+            report["immediate_previous"] = {"tag": None, "valid": False, "source": "lineage",
+                                            "reason": "no immediate_previous"}
+    else:
+        cur_tag = state.get("current_tag", "")
+        item = pointer_report(cur_tag, "", repo)
+        item["source"] = "legacy .deploy-state"
+        item["container"] = container
+        if item["valid"] and (not container["running"] or container["tag"] != cur_tag):
+            item["valid"] = False
+            item["reason"] = ("newsblur_web is not running" if not container["running"]
+                              else "running container is %s, .deploy-state says %s" % (
+                                  container["tag"], cur_tag))
+        report["current_runtime"] = item
+        report["last_known_good"] = {"tag": None, "valid": False, "source": "lineage",
+                                     "reason": "no lineage; legacy .last-good-tag is not acceptance evidence"}
+        report["immediate_previous"] = {"tag": None, "valid": False, "source": "lineage",
+                                        "reason": "no lineage; legacy .previous-good-tag is not acceptance evidence"}
+        if report["lineage_error"]:
+            report["issues"].append("deploy lineage is invalid: %s" % report["lineage_error"])
+        elif initialized:
+            report["issues"].append("no .deploy-lineage.json; legacy pointers are hints only")
+            report["repair"].append("run release.sh accept <verified-tag> <evidence> to create authoritative lineage")
+        else:
+            report["note"] = "state directory is not initialized; nothing to validate"
+
+    compat = {}
+    for name, raw in ((".last-good-tag", last_good_hint), (".previous-good-tag", previous_good_hint)):
+        if not raw:
+            compat[name] = {"tag": None, "valid": True, "reason": "absent",
+                            "matches_lineage": None, "source": "compat file"}
+            continue
+        item = pointer_report(raw, "", repo)
+        item["source"] = "compat file"
+        lineage_tag = None
+        if data is not None:
+            if name == ".last-good-tag":
+                lineage_tag = (data.get("last_known_good") or {}).get("tag")
+            else:
+                lineage_tag = (data.get("immediate_previous") or {}).get("tag") or \
+                              (data.get("legacy") or {}).get("previous_good_tag")
+        item["matches_lineage"] = (raw == lineage_tag) if lineage_tag else None
+        compat[name] = item
+    report["compat_pointers"] = compat
+
+    for label in ("current_runtime", "last_known_good", "immediate_previous"):
+        item = report.get(label) or {}
+        if item.get("tag") and not item.get("valid"):
+            report["issues"].append("%s %s is not usable: %s" % (label, item.get("tag"), item.get("reason")))
+            report["dangling"].append({"pointer": label, "tag": item.get("tag"), "reason": item.get("reason")})
+    for name in (".last-good-tag", ".previous-good-tag"):
+        item = compat[name]
+        if item.get("tag") and not item.get("valid"):
+            report["issues"].append("compat pointer %s -> %s is dangling: %s" % (name, item.get("tag"), item.get("reason")))
+            report["dangling"].append({"pointer": name, "tag": item.get("tag"), "reason": item.get("reason")})
+        elif item.get("tag") and item.get("matches_lineage") is False:
+            report["warnings"].append("compat pointer %s -> %s does not match lineage; lineage is authoritative" % (name, item.get("tag")))
+
+    if compat[".previous-good-tag"].get("tag") and not compat[".previous-good-tag"].get("valid"):
+        report["repair"].append("rm -f %s/.previous-good-tag  # legacy hint only; the next accept rewrites it from lineage" % state_dir)
+    if compat[".last-good-tag"].get("tag") and not compat[".last-good-tag"].get("valid"):
+        report["repair"].append("rm -f %s/.last-good-tag  # regenerated by the next accept" % state_dir)
+    if data is not None:
+        for label in ("current_runtime", "last_known_good", "immediate_previous"):
+            item = report[label]
+            if item.get("tag") and not item.get("valid"):
+                report["repair"].append(
+                    "manual review: restore or retag the image for %s %s, then re-run pointer-check; "
+                    "accept a verified runtime to refresh lineage; do not hand-edit .deploy-lineage.json" % (
+                        label, item.get("tag")))
+    report["ok"] = not report["issues"]
+    print(json.dumps(report, indent=2, sort_keys=True))
+
+
 def cmd_accept(tag, repo, state_dir, evidence, schema_hash, lease_days):
     with Lock(state_dir):
         data = load_or_bootstrap(state_dir, repo, lease_days)
@@ -812,8 +1015,30 @@ def cmd_accept(tag, repo, state_dir, evidence, schema_hash, lease_days):
         old_lkg = data.get("last_known_good")
         if old_lkg and old_lkg.get("tag") == tag and old_lkg.get("image_id") == cur.get("image_id"):
             write_atomic(state_dir / ".last-good-tag", tag + "\n")
+            prev = data.get("immediate_previous") or {}
+            prev_tag = prev.get("tag") if prev.get("tag") != tag else ""
+            prev_image = prev.get("image_id", "") if prev_tag else ""
+            if not prev_tag:
+                legacy_prev = (data.get("legacy") or {}).get("previous_good_tag", "")
+                if legacy_prev and legacy_prev != tag:
+                    prev_tag, prev_image = legacy_prev, ""
+            issue = pointer_target_issue(prev_tag, prev_image, repo, data) if prev_tag else None
+            if prev_tag and not issue:
+                write_atomic(state_dir / ".previous-good-tag", prev_tag + "\n")
+            else:
+                try:
+                    (state_dir / ".previous-good-tag").unlink()
+                except FileNotFoundError:
+                    pass
+            if issue:
+                add_event(data, "previous_pointer_skipped", tag=prev_tag, reason=issue)
+                save(state_dir, data)
+                print("previous-good pointer not written for %s: %s" % (prev_tag, issue))
             print("last_known_good already %s" % tag)
             return
+        previous_tag = ""
+        if old_lkg and old_lkg.get("tag") and old_lkg.get("tag") != tag:
+            previous_tag = old_lkg["tag"]
         new_lkg = identity_fields(cur)
         new_lkg.update({
             "accepted_at": iso(now_utc()),
@@ -825,21 +1050,28 @@ def cmd_accept(tag, repo, state_dir, evidence, schema_hash, lease_days):
         if old_lkg and old_lkg.get("tag") not in (tag, cur.get("tag"),
                                                   (data.get("immediate_previous") or {}).get("tag")):
             retire(data, old_lkg, "replaced as last_known_good")
+        previous_issue = None
+        if previous_tag:
+            previous_issue = pointer_target_issue(previous_tag, old_lkg.get("image_id", ""), repo, data)
         add_event(data, "accepted", tag=tag, image_id=new_lkg["image_id"],
                   commit=new_lkg["commit"], release=new_lkg["release"],
                   evidence=evidence.strip(), replaced=old_lkg.get("tag") if old_lkg else None)
+        if previous_issue:
+            add_event(data, "previous_pointer_skipped", tag=previous_tag, reason=previous_issue)
         # The lineage save is the atomic promotion.  Compatibility pointers are
         # derived afterwards so they can never claim a good runtime that the
         # authoritative lineage has not accepted yet.
         save(state_dir, data)
         write_atomic(state_dir / ".last-good-tag", tag + "\n")
-        if old_lkg and old_lkg.get("tag") and old_lkg.get("tag") != tag:
-            write_atomic(state_dir / ".previous-good-tag", old_lkg["tag"] + "\n")
+        if previous_tag and not previous_issue:
+            write_atomic(state_dir / ".previous-good-tag", previous_tag + "\n")
         else:
             try:
                 (state_dir / ".previous-good-tag").unlink()
             except FileNotFoundError:
                 pass
+        if previous_issue:
+            print("previous-good pointer not written for %s: %s" % (previous_tag, previous_issue))
         print("accepted %s as last_known_good" % tag)
 
 
@@ -917,6 +1149,9 @@ def main():
         elif cmd == "reject":
             tag, reason, repo, state_dir, deploy_id, lease_days = args
             cmd_reject(tag, reason, repo, path(state_dir), deploy_id, int(lease_days))
+        elif cmd == "pointer-check":
+            repo, state_dir = args
+            cmd_pointer_check(repo, path(state_dir))
         else:
             fail("unknown lineage command: %s" % cmd)
     except LineageError as exc:
@@ -1626,10 +1861,16 @@ do_reject() {
     say "recorded $TARGET_TAG as rejected"
 }
 
+do_pointer_check() {
+    # Read-only: no lock, no backup, no state or lineage write.
+    lineage_tool pointer-check "$IMAGE_REPO" "$STATE_DIR"
+}
+
 case "$MODE" in
-    deploy)   do_deploy ;;
-    rollback) do_rollback ;;
-    accept)   do_accept ;;
-    reject)   do_reject ;;
+    deploy)        do_deploy ;;
+    rollback)      do_rollback ;;
+    accept)        do_accept ;;
+    reject)        do_reject ;;
+    pointer-check) do_pointer_check ;;
     *) fail "unknown mode $MODE"; exit 1 ;;
 esac

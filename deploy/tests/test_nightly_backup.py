@@ -41,6 +41,7 @@ class NightlyBackupTests(unittest.TestCase):
             "    psql) echo 1048576 ;;\n"
             "    pg_dump) printf 'fake-pg-dump-v1' ;;\n"
             "    pg_restore) cat >/dev/null; printf '; TOC\\n215; 1259 16385 TABLE public auth_group postgres\\n216; 0 0 TABLE DATA public auth_group postgres\\n' ;;\n"
+            "    printenv) printf '%s' \"${FAKE_RUNTIME_COMMIT:-}\" ;;\n"
             "    *) echo bad-command >&2; exit 2 ;;\n"
             "  esac\n"
             "  exit 0\n"
@@ -55,6 +56,7 @@ class NightlyBackupTests(unittest.TestCase):
             "WARN_FREE_BYTES": "0",
             "MAX_GENERATIONS": "7",
             "RETAIN_DAYS": "7",
+            "RUNTIME_COMMIT": "",
         })
 
     def run_nightly(self, **env):
@@ -126,6 +128,28 @@ class NightlyBackupTests(unittest.TestCase):
         self.assertLessEqual(len(owned), 7)
         self.assertEqual(data["retention"]["legacy_without_sidecar"],
                          ["newsblur-20251201-010000.dump"])
+
+    def test_runtime_commit_prefers_the_environment(self):
+        result = self.run_nightly(RUNTIME_COMMIT="a" * 40, FAKE_RUNTIME_COMMIT="b" * 40)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads((self.state / ".last-nightly-backup.json").read_text())
+        self.assertEqual(data["runtime_commit"], "a" * 40)
+        self.assertEqual(data["runtime_commit_source"], "env")
+
+    def test_runtime_commit_falls_back_to_the_running_web_container(self):
+        result = self.run_nightly(FAKE_RUNTIME_COMMIT="c" * 40)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads((self.state / ".last-nightly-backup.json").read_text())
+        self.assertEqual(data["runtime_commit"], "c" * 40)
+        self.assertEqual(data["runtime_commit_source"], "container")
+
+    def test_runtime_commit_is_unknown_when_no_source_yields_a_value(self):
+        result = self.run_nightly()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads((self.state / ".last-nightly-backup.json").read_text())
+        self.assertEqual(data["runtime_commit"], "UNKNOWN")
+        self.assertEqual(data["runtime_commit_source"], "empty")
+        self.assertNotEqual(data["runtime_commit"], "")
 
     def test_tampered_sidecar_is_not_deleted(self):
         path = self.write_owned("newsblur-20260101-010000.dump", 30)

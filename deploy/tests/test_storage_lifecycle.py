@@ -164,6 +164,42 @@ class StorageMaintenanceTests(unittest.TestCase):
         self.assertNotIn(str(legacy.resolve()), report["failed_backups"]["delete"])
         self.assertIn(str(legacy.resolve()), report["full_backups"]["keep"])
 
+    def test_r56_summary_verified_comes_from_classification_not_keep(self):
+        # R56 reported storage.full_verified=6 by copying full_backups.keep
+        # (3 verified + 3 legacy), while only 3 fulls were actually verified.
+        for stamp in ("20261218", "20261219", "20261220"):
+            path = self.backups / ("full-%s-010000" % stamp)
+            shutil.rmtree(path)
+            write_full(path, 5, valid=False)
+        for i in range(3):
+            bad = self.backups / ("full-202612%02d-020000.partial.%d" % (10 + i, i))
+            bad.mkdir()
+            (bad / "manifest.json").write_text("{}")
+            os.utime(bad, (time.time() - i * 86400, time.time() - i * 86400))
+        report = json.loads(self.run_maint().stdout)
+        summary = report["summary"]
+        self.assertEqual(summary["full_total"], 9)
+        self.assertEqual(summary["full_verified"], 3)
+        self.assertEqual(summary["full_legacy_valid"], 3)
+        self.assertEqual(summary["full_failed"], 3)
+        self.assertEqual(summary["full_keep"], 6)
+        self.assertNotEqual(summary["full_verified"], summary["full_keep"])
+        full = report["classification"]["full_backups"]
+        self.assertEqual(full["total"], 9)
+        self.assertEqual(full["quality"], {"verified": 3, "legacy_valid": 3, "unverified": 0,
+                                           "failed": 3, "unknown": 0})
+        self.assertEqual(sum(full["quality"].values()), 9)
+        self.assertEqual(sum(full["retention"].values()), 9)
+        self.assertEqual(len(full["items"]), 9)
+        self.assertEqual(report["full_backups"]["verified"], 3)
+        self.assertEqual(report["full_backups"]["valid"], 3)
+        self.assertEqual(report["legacy_backups"]["total"], 3)
+        self.assertEqual(report["failed_backups"]["total"], 3)
+        # quality and retention are independent: every item is in exactly one of each.
+        for item in full["items"]:
+            self.assertIn(item["quality"], full["quality"])
+            self.assertIn(item["retention"], full["retention"])
+
     def test_deploy_pointer_is_protected(self):
         pointer = self.backups / "full-20261218-010000"
         (self.state / ".previous-full-backup").write_text(str(pointer) + "\n")

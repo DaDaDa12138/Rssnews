@@ -12,6 +12,13 @@ const GUID_B = process.env.R39_GUID_B || 'r37-local-0';
 let checks = 0;
 const check = (name, fn) => { fn(); checks += 1; console.log('ok - ' + name); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// R57-B: refresh and saved-fulltext moved into the toolbar's More disclosure.
+const openMore = async () => {
+    const toggle = page.locator('.NB-grid-reader-content-toolbar .NB-wb-more-toggle');
+    if (await toggle.count() && (await toggle.first().getAttribute('aria-expanded')) !== 'true') {
+        await toggle.first().click();
+    }
+};
 let forceMode = 'fail';
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -68,9 +75,10 @@ try {
     }, null, { timeout: 15000 });
     await page.click('.NB-grid-reader-content-mode[data-content-mode="rss"]');
     await page.waitForFunction(() => document.querySelector('.NB-grid-reader-content-mode[data-content-mode="rss"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+    await openMore();
     const retry = await page.evaluate(() => {
         const el = document.querySelector('.NB-grid-reader-content-refresh');
-        return { text: el?.textContent, visible: el ? !el.hidden : false, mode: document.querySelector('.NB-grid-reader-content-mode[aria-pressed="true"]')?.dataset.contentMode };
+        return { text: el?.textContent, visible: el ? el.getClientRects().length > 0 : false, mode: document.querySelector('.NB-grid-reader-content-mode[aria-pressed="true"]')?.dataset.contentMode };
     });
     check('refresh failure in RSS mode exposes a visible retry action', () => {
         assert.equal(retry.mode, 'rss');

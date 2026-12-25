@@ -9,6 +9,7 @@
 #   ./deploy/release.sh accept <tag> <evidence>   # promote the accepted runtime to last_known_good
 #   ./deploy/release.sh reject <tag> <reason>     # record a known-bad image
 #   ./deploy/release.sh status           # what runs there right now
+#   ./deploy/release.sh pointer-check    # read-only: validate current/previous/last-known-good pointers
 #
 # The remote keeps exactly one compose file, /srv/newsblur/docker-compose.yml, and this
 # script overwrites it from deploy/docker-compose.prod.yml on every deploy, so the file
@@ -25,8 +26,14 @@
 #   current_runtime, immediate_previous, last_known_good, candidate, rejected[].
 #   A deploy that passes health is NOT automatically accepted. Only
 #   `accept <tag> <evidence>` promotes last_known_good, atomically, and updates the
-#   compatibility files .last-good-tag/.previous-good-tag. Rollback defaults to
-#   last_known_good; an explicit tag must pass the same schema gate.
+#   compatibility files .last-good-tag/.previous-good-tag. Those two files are
+#   legacy hints only, never acceptance evidence; .deploy-lineage.json is the
+#   authority. accept validates the rollback image before writing
+#   .previous-good-tag and skips the pointer (with a lineage event) when the
+#   target image is missing, retired or rejected, so the pointer cannot dangle.
+#   Rollback defaults to last_known_good; an explicit tag must pass the same
+#   schema gate. `pointer-check` is read-only and reports dangling pointers with
+#   the safe repair path.
 #
 # Safety rules this script enforces:
 #   * one deploy at a time (.deploy.lock, stale after 30 min)
@@ -78,7 +85,7 @@ cmd_build() {
     log "building $IMAGE_REPO:$tag (code, front-end bundle, static)"
     DOCKER_BUILDKIT=1 docker build -f "$REPO_ROOT/docker/app.Dockerfile" \
         --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-        --build-arg APP_VERSION="${APP_VERSION:-0.56.0}" \
+        --build-arg APP_VERSION="${APP_VERSION:-0.57.0}" \
         --build-arg RUNTIME_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)" \
         -t "$IMAGE_REPO:$tag" "$REPO_ROOT"
     log "built $IMAGE_REPO:$tag ($(docker image inspect -f '{{.Size}}' "$IMAGE_REPO:$tag" | awk '{printf "%.0f MB", $1/1024/1024}'))"
@@ -162,6 +169,17 @@ cmd_reject() {
     log "rejected $tag"
 }
 
+cmd_pointer_check() {
+    # Read-only: runs the lineage pointer-check on the remote without shipping
+    # helpers or taking the deploy lock. It never writes state, lineage or
+    # compatibility files. Output is JSON; "ok": false lists dangling pointers
+    # and the safe repair commands.
+    rssh bash -s -- \
+        "pointer-check" "-" "$IMAGE_REPO" "$COMPOSE_FILE" "$BACKUP_DIR" \
+        0 0 0 "-" "$REMOTE_DIR" full 0 "${LEASE_DAYS:-7}" "" \
+        < "$REPO_ROOT/deploy/remote-release.sh"
+}
+
 cmd_status() {
     rssh "cd $REMOTE_DIR && echo '--- .deploy-state ---'; cat .deploy-state 2>/dev/null || echo '(none)'; echo '--- compatibility tags ---'; printf 'last-good-compat: %s\n' \"\$(cat .last-good-tag 2>/dev/null || echo none)\"; printf 'previous-good-compat: %s\n' \"\$(cat .previous-good-tag 2>/dev/null || echo none)\"; printf 'candidate-file: %s\n' \"\$(cat .candidate-tag 2>/dev/null || echo none)\"; printf 'backup:   %s\n' \"\$(cat .last-backup 2>/dev/null || echo none)\"; echo '--- containers ---'; docker compose -f $COMPOSE_FILE ps --format '{{.Name}}\t{{.Image}}\t{{.Status}}'; echo '--- probes ---'; HC=\$(sed -n 's/^HEALTHCHECK_HOST=//p' .env | tail -1); HC=\${HC:-localhost}; for p in /_health/live /_health/ready /_health/worker /welcome; do printf '%s -> ' \"\$p\"; curl -s -o /dev/null -w '%{http_code}\n' -H \"Host: \$HC\" http://127.0.0.1:8080\"\$p\" || true; done; echo '--- images ---'; docker image ls $IMAGE_REPO --format '{{.Repository}}:{{.Tag}} {{.Size}} {{.CreatedSince}}' | head -5"
     rssh "cd $REMOTE_DIR && python3 - <<'PY'
@@ -181,6 +199,8 @@ else:
     rej = ', '.join((row.get('tag') or '?') for row in d.get('rejected') or []) or 'none'
     print('rejected:         %s' % rej)
 PY"
+    printf '%s\n' '--- pointer-check ---'
+    cmd_pointer_check
 }
 
 cmd_release() {
@@ -197,6 +217,7 @@ case "${1:-}" in
     rollback) cmd_rollback "${2:-}" ;;
     accept)   cmd_accept "${2:-}" "${3:-}" ;;
     reject)   cmd_reject "${2:-}" "${3:-}" ;;
-    status)   cmd_status ;;
-    *) sed -n '2,42p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    status)        cmd_status ;;
+    pointer-check) cmd_pointer_check ;;
+    *) sed -n '2,49p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

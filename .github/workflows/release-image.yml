@@ -38,6 +38,22 @@ jobs:
           echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
         id: source
 
+      - name: Resolve version inputs
+        id: version
+        run: |
+          set -euo pipefail
+          APP_VERSION="$(sed -n 's/^APP_VERSION = os\.environ\.get("APP_VERSION", "\([^"]*\)")$/\1/p' newsblur_web/settings.py)"
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::Could not read APP_VERSION from newsblur_web/settings.py"
+            exit 1
+          fi
+          case "$IMAGE_TAG" in
+            "$GITHUB_SHA"-*) ;;
+            *) echo "::error::IMAGE_TAG=$IMAGE_TAG must start with the full commit SHA $GITHUB_SHA (a workflow run number is not a commit identity)"; exit 1 ;;
+          esac
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "version inputs: commit=$GITHUB_SHA image_tag=$IMAGE_TAG app_version=$APP_VERSION"
+
       - name: Show runner and disk before build
         run: |
           echo "runner=$RUNNER_NAME"
@@ -55,7 +71,7 @@ jobs:
           DOCKER_BUILDKIT=1 docker build -f docker/app.Dockerfile \
             --platform linux/amd64 \
             --build-arg BASE_IMAGE=newsblur/newsblur_python3:r44 \
-            --build-arg APP_VERSION="${APP_VERSION:-0.55.0}" \
+            --build-arg APP_VERSION="${{ steps.version.outputs.app_version }}" \
             --build-arg RUNTIME_COMMIT="${GITHUB_SHA}" \
             --label org.opencontainers.image.title=Rssnews \
             --label org.opencontainers.image.source=https://github.com/DaDaDa12138/Rssnews \
@@ -63,6 +79,16 @@ jobs:
             --label org.opencontainers.image.version="${IMAGE_TAG}" \
             --label org.opencontainers.image.created="$(date -u +%FT%TZ)" \
             -t "$IMAGE_REPO:$IMAGE_TAG" .
+
+      - name: Verify image identity and version
+        run: |
+          set -euo pipefail
+          IMG="$IMAGE_REPO:$IMAGE_TAG"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG")" = "$GITHUB_SHA"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$IMG")" = "$IMAGE_TAG"
+          test "$(docker run --rm "$IMG" python -c 'import os; print(os.environ.get("APP_VERSION", ""))')" = "${{ steps.version.outputs.app_version }}"
+          test "$(docker run --rm "$IMG" python -c 'import os; print(os.environ.get("RUNTIME_COMMIT", ""))')" = "$GITHUB_SHA"
+          echo "image identity OK: revision=$GITHUB_SHA version=$IMAGE_TAG app_version=${{ steps.version.outputs.app_version }}"
 
       - name: Inspect image and verify production assets
         run: |
@@ -212,6 +238,7 @@ jobs:
             "commit": "${{ steps.source.outputs.commit }}",
             "tree": "${{ steps.source.outputs.tree }}",
             "image": "$IMAGE_REPO:$IMAGE_TAG",
+            "app_version": "${{ steps.version.outputs.app_version }}",
             "image_id": "sha256:${CONFIG_DIGEST}",
             "docker_inspect_id": "${DOCKER_ID}",
             "manifest_digest": "N/A (local docker archive; no registry manifest)",

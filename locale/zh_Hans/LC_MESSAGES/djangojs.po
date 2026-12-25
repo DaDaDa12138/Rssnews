@@ -11964,3 +11964,341 @@ msgstr "处理中 %(n)s 篇"
 
 msgid "Unclear outcome %(n)s"
 msgstr "结果未明 %(n)s 篇"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Budget insufficient"
+msgstr "预算不足"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "The plan estimate is missing. Preview the selection again."
+msgstr "缺少计划估算，请重新预览所选内容。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Select at least one article for this digest, or choose all stories in the window."
+msgstr "请为这份摘要至少选择一篇文章，或选择该时间范围内的全部文章。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Budget status is unavailable. Preview the selection again before generating."
+msgstr "预算状态不可用。请在生成前重新预览所选内容。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "the job limit is reached"
+msgstr "已达到任务数量上限"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "the estimate exceeds the remaining attempt budget"
+msgstr "估算超出剩余的请求次数预算"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "the estimate exceeds the remaining token budget"
+msgstr "估算超出剩余的 token 预算"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Budget insufficient for this preview: %(reasons)s. Reduce the selection and preview again."
+msgstr "本次预览的预算不足：%(reasons)s。请减少所选内容并重新预览。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "1 article"
+msgstr "1 篇文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s articles"
+msgstr "%(count)s 篇文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "1 source"
+msgstr "1 个来源"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Selected %(stories)s/%(sources)s"
+msgstr "已选 %(stories)s/%(sources)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Est. 1 request"
+msgstr "估算 1 次请求"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Est. %(count)s requests"
+msgstr "估算 %(count)s 次请求"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Matched %(count)s"
+msgstr "已匹配 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Not processed %(count)s"
+msgstr "未处理 %(count)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "~%(tokens)s tokens"
+msgstr "约 %(tokens)s tokens"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(status)s %(done)s/%(total)s articles"
+msgstr "%(status)s %(done)s/%(total)s 篇文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Actual %(requests)s requests"
+msgstr "实际 %(requests)s 次请求"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(tokens)s tokens"
+msgstr "%(tokens)s tokens"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "tokens unknown"
+msgstr "tokens 未知"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Cost unknown — token counts are not a currency price."
+msgstr "费用未知——token 数量不是货币价格。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Some usage was not reported; the provider invoice may include charges not shown here."
+msgstr "部分用量未上报；服务商账单可能包含此处未显示的收费。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "not recorded"
+msgstr "未记录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(valid)s of %(total)s summarized"
+msgstr "共 %(total)s 篇，已摘要 %(valid)s 篇"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s themes"
+msgstr "%(count)s 个主题"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(calls)s requests · %(tokens)s tokens"
+msgstr "%(calls)s 次请求 · %(tokens)s tokens"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Plan estimate: %(plan)s"
+msgstr "计划估算：%(plan)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Provider-reported tokens: %(total)s (prompt %(prompt)s · completion %(completion)s · reasoning %(reasoning)s)"
+msgstr "服务商报告 tokens：%(total)s（提示 %(prompt)s · 补全 %(completion)s · 推理 %(reasoning)s）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Provider-reported tokens: unknown — no usage report was recorded."
+msgstr "服务商报告 tokens：未知——未记录用量报告。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Cache hit: yes — no provider request was made."
+msgstr "缓存命中：是——未发起服务商请求。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Cache hit: no."
+msgstr "缓存命中：否。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Attempts by usage source: reported %(reported)s · estimated %(estimated)s · unreported %(unknown)s"
+msgstr "按用量来源统计的请求：已报告 %(reported)s · 估算 %(estimated)s · 未报告 %(unknown)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Provider-estimated tokens: %(total)s (prompt %(prompt)s · completion %(completion)s · reasoning %(reasoning)s)"
+msgstr "服务商估算 tokens：%(total)s（提示 %(prompt)s · 补全 %(completion)s · 推理 %(reasoning)s）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Distinct provider attempts: %(attempts)s (%(phases)s; summary and chunk are subsets, not extra requests)"
+msgstr "独立服务商请求：%(attempts)s 次（%(phases)s；摘要与分块是其中的子集，不额外计为请求）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Receipt status: %(status)s"
+msgstr "收据状态：%(status)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Coverage: %(coverage)s"
+msgstr "覆盖情况：%(coverage)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Citations: %(occurrences)s occurrences · %(unique)s unique articles"
+msgstr "引用：%(occurrences)s 次 · %(unique)s 篇不同文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Citations: not recorded."
+msgstr "引用：未记录。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s reserved (%(tokens)s tokens)"
+msgstr "%(count)s 次预留（%(tokens)s tokens）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s settled (reserved %(reserved)s → actual %(actual)s tokens)"
+msgstr "%(count)s 次已结算（预留 %(reserved)s → 实际 %(actual)s tokens）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s released (%(tokens)s tokens)"
+msgstr "%(count)s 次已释放（%(tokens)s tokens）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s denied"
+msgstr "%(count)s 次被拒绝"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s unavailable"
+msgstr "%(count)s 次不可用"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "%(count)s unknown (%(tokens)s tokens)"
+msgstr "%(count)s 次未知（%(tokens)s tokens）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Budget: %(events)s"
+msgstr "预算：%(events)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Receipt: run %(run)s · job #%(job)s · owner scope %(owner)s"
+msgstr "收据：运行 %(run)s · 任务 #%(job)s · 所有者范围 %(owner)s"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Receipt model: %(model)s (prompt %(prompt)s)"
+msgstr "收据模型：%(model)s（提示 %(prompt)s）"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Usage will be recorded when this run finishes."
+msgstr "本次运行结束后将记录用量。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "No usage was recorded for this run."
+msgstr "本次运行未记录用量。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Usage will appear here when the run finishes."
+msgstr "运行结束后，用量将显示在这里。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "The saved result and coverage below are still available."
+msgstr "已保存的结果与下方覆盖情况仍然可用。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Provider attempts"
+msgstr "服务商请求"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Usage details"
+msgstr "用量详情"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Usage"
+msgstr "用量"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Cache hit · 0 requests"
+msgstr "缓存命中 · 0 次请求"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "No usage recorded"
+msgstr "未记录用量"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Usage pending"
+msgstr "用量待记录"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Select articles to include"
+msgstr "选择要包含的文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Nothing selected yet — no AI request was made."
+msgstr "尚未选择任何文章——未发起 AI 请求。"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Est. calls"
+msgstr "估算调用次数"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgid "Citations %(occurrences)s · %(unique)s unique stories"
+msgstr "引用 %(occurrences)s · %(unique)s 篇不同文章"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "single"
+msgstr "单次"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "map"
+msgstr "映射"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "merge"
+msgstr "合并"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "theme"
+msgstr "主题"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "other"
+msgstr "其他"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt phase"
+msgid "unknown"
+msgstr "未知"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt status"
+msgid "ok"
+msgstr "成功"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt status"
+msgid "http_error"
+msgstr "HTTP 错误"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt status"
+msgid "transport_error"
+msgstr "传输错误"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt status"
+msgid "parse_error"
+msgstr "解析错误"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest attempt status"
+msgid "unknown"
+msgstr "未知"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest usage source"
+msgid "provider"
+msgstr "服务商"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest usage source"
+msgid "estimated"
+msgstr "估算"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest usage source"
+msgid "unknown"
+msgstr "未知"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest receipt status"
+msgid "done"
+msgstr "已完成"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest receipt status"
+msgid "error"
+msgstr "失败"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest receipt status"
+msgid "cancelled"
+msgstr "已取消"
+
+#: media/js/newsblur/reader/reader_ai_digest.js
+msgctxt "digest receipt status"
+msgid "unknown"
+msgstr "未知"

@@ -1635,6 +1635,48 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         return result;
     },
 
+    digest_phase_label: function (phase) {
+        var labels = {
+            single: pgettext('digest attempt phase', 'single'),
+            map: pgettext('digest attempt phase', 'map'),
+            merge: pgettext('digest attempt phase', 'merge'),
+            theme: pgettext('digest attempt phase', 'theme'),
+            other: pgettext('digest attempt phase', 'other'),
+            unknown: pgettext('digest attempt phase', 'unknown')
+        };
+        return labels[phase] || phase || gettext('unknown');
+    },
+
+    digest_attempt_status_label: function (status) {
+        var labels = {
+            ok: pgettext('digest attempt status', 'ok'),
+            http_error: pgettext('digest attempt status', 'http_error'),
+            transport_error: pgettext('digest attempt status', 'transport_error'),
+            parse_error: pgettext('digest attempt status', 'parse_error'),
+            unknown: pgettext('digest attempt status', 'unknown')
+        };
+        return labels[status] || status || gettext('unknown');
+    },
+
+    digest_usage_source_label: function (source) {
+        var labels = {
+            provider: pgettext('digest usage source', 'provider'),
+            estimated: pgettext('digest usage source', 'estimated'),
+            unknown: pgettext('digest usage source', 'unknown')
+        };
+        return labels[source] || source || gettext('unknown');
+    },
+
+    digest_receipt_status_label: function (status) {
+        var labels = {
+            done: pgettext('digest receipt status', 'done'),
+            error: pgettext('digest receipt status', 'error'),
+            cancelled: pgettext('digest receipt status', 'cancelled'),
+            unknown: pgettext('digest receipt status', 'unknown')
+        };
+        return labels[status] || status || gettext('unknown');
+    },
+
     receipt_summary_text: function (payload) {
         var numbers = this.receipt_numbers(payload);
         if (!numbers.has_ledger) return '';
@@ -1692,6 +1734,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     receipt_detail_lines: function (payload) {
+        var self = this;
         var numbers = this.receipt_numbers(payload);
         var lines = [];
         if (!numbers.has_ledger) return lines;
@@ -1731,14 +1774,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         }, true));
         var phase_parts = [];
         _.each(['single', 'map', 'merge', 'theme', 'other'], function (phase) {
-            phase_parts.push(phase + ' ' + (actual[phase] || 0));
+            phase_parts.push(self.digest_phase_label(phase) + ' ' + (actual[phase] || 0));
         });
         lines.push(interpolate(gettext('Distinct provider attempts: %(attempts)s (%(phases)s; summary and chunk are subsets, not extra requests)'), {
             attempts: numbers.actual_requests,
             phases: phase_parts.join(' · ')
         }, true));
         lines.push(interpolate(gettext('Receipt status: %(status)s'),
-            { status: ledger.status || 'unknown' }, true));
+            { status: this.digest_receipt_status_label(ledger.status) }, true));
         lines.push(interpolate(gettext('Coverage: %(coverage)s'),
             { coverage: this.receipt_coverage_text(payload) }, true));
         var audit = payload && payload.options && payload.options.citation_audit;
@@ -1784,6 +1827,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
     },
 
     render_receipt: function (payload) {
+        var self = this;
         var numbers = this.receipt_numbers(payload);
         var info = this.status_info(payload || {});
         if (!numbers.has_ledger) {
@@ -1810,10 +1854,10 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             _.each(attempts, function (attempt) {
                 var attempt_tokens = attempt.tokens || {};
                 var parts = [
-                    attempt.phase || gettext('unknown'),
-                    attempt.status || gettext('unknown'),
+                    self.digest_phase_label(attempt.phase),
+                    self.digest_attempt_status_label(attempt.status),
                     attempt.http_status != null ? 'HTTP ' + attempt.http_status : '',
-                    attempt.usage_source || gettext('unknown'),
+                    self.digest_usage_source_label(attempt.usage_source),
                     attempt_tokens.total != null
                         ? interpolate(gettext('%(tokens)s tokens'), { tokens: attempt_tokens.total }, true)
                         : gettext('tokens unknown')

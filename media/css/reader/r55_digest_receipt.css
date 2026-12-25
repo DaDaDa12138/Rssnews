@@ -56,6 +56,9 @@
     color: var(--nb-accent);
     font-size: var(--nb-fs-3);
 }
+/* The body is a grid, which otherwise overrides the browser's rule for
+   closed details content; keep the closed state visually collapsed. */
+.NB-digest-receipt-details:not([open]) > .NB-digest-receipt-body { display: none; }
 .NB-digest-receipt-body {
     display: grid;
     gap: 3px;

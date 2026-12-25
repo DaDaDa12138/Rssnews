@@ -716,34 +716,93 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         var rows = model.rows;
         var header_rows = [];
         var header_map = Object.create(null);
+        var caption_map = Object.create(null);
         var read_text = function (cell) {
             return $(cell).text().replace(/\s+/g, ' ').trim();
+        };
+        // A caption-like leading row: either one cell spanning the whole table
+        // or a first cell with text and every other cell empty. Production
+        // tables such as the HelloGithub star table put "Star history" in such
+        // a row ahead of the real <th> header row.
+        var is_caption_row = function (row) {
+            var cells = row.cells || [];
+            if (!cells.length) return false;
+            if (cells.length === 1) {
+                var raw = cells[0].getAttribute('colspan');
+                var span = raw && /^\s*\d+\s*$/.test(raw) ? parseInt(raw, 10) : 1;
+                return span >= model.max_cols;
+            }
+            if (!read_text(cells[0])) return false;
+            for (var c = 1; c < cells.length; c++) {
+                if (read_text(cells[c])) return false;
+            }
+            return true;
+        };
+        var is_column_header_cell = function (cell) {
+            var scope = (cell.getAttribute('scope') || '').toLowerCase();
+            if (scope === 'col' || scope === 'colgroup') return true;
+            if (cell.tagName !== 'TH') return false;
+            // th scope="row" names its row, so an all-row-header data row is
+            // never mistaken for a column header row.
+            return scope !== 'row' && scope !== 'rowgroup';
         };
         if (table.tHead && table.tHead.rows) {
             for (var i = 0; i < table.tHead.rows.length; i++) {
                 header_rows.push(table.tHead.rows[i]);
             }
         } else {
-            // Only a top block made entirely of header cells is a header. A
-            // data row with one stray <th> is not silently turned into a header.
-            for (var r = 0; r < rows.length; r++) {
-                var cells = rows[r].cells || [];
+            // Skip leading caption rows, then accept exactly one consecutive
+            // block of column-header rows that is followed by data rows. A data
+            // row with one stray <th> never becomes a header.
+            var index = 0;
+            while (index < rows.length && is_caption_row(rows[index])) {
+                caption_map[index] = true;
+                index += 1;
+            }
+            var candidates = [];
+            while (index < rows.length) {
+                var cells = rows[index].cells || [];
                 if (!cells.length) break;
                 var all_header = true;
                 for (var c = 0; c < cells.length; c++) {
-                    var scope = (cells[c].getAttribute('scope') || '').toLowerCase();
-                    if (cells[c].tagName !== 'TH' && scope !== 'col' && scope !== 'colgroup') {
+                    if (!is_column_header_cell(cells[c])) {
                         all_header = false;
                         break;
                     }
                 }
                 if (!all_header) break;
-                header_rows.push(rows[r]);
+                candidates.push(index);
+                index += 1;
+            }
+            var has_data_after = false;
+            for (var after = index; after < rows.length; after++) {
+                if (caption_map[after]) continue;
+                has_data_after = true;
+                break;
+            }
+            if (candidates.length && has_data_after) {
+                var labeled_columns = 0;
+                var seen_columns = Object.create(null);
+                for (var ci = 0; ci < candidates.length; ci++) {
+                    var header_grid = model.grid[candidates[ci]] || [];
+                    for (var cc = 0; cc < header_grid.length; cc++) {
+                        var entry = header_grid[cc];
+                        if (entry && read_text(entry.cell) && !seen_columns[cc]) {
+                            seen_columns[cc] = true;
+                            labeled_columns += 1;
+                        }
+                    }
+                }
+                if (labeled_columns >= 2) {
+                    for (var hi = 0; hi < candidates.length; hi++) {
+                        header_rows.push(rows[candidates[hi]]);
+                    }
+                }
             }
         }
         for (var hr = 0; hr < header_rows.length; hr++) {
-            var index = rows.indexOf(header_rows[hr]);
-            if (index !== -1) header_map[index] = true;
+            var index2 = rows.indexOf(header_rows[hr]);
+            if (index2 !== -1) header_map[index2] = true;
         }
         var column_labels = [];
         for (var col = 0; col < model.max_cols; col++) {
@@ -775,21 +834,120 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         }
         return {
             header_map: header_map,
+            caption_map: caption_map,
             column_labels: column_labels,
             header_row_count: header_rows.length,
             has_headers: _.some(column_labels, function (label) { return !!label; })
         };
     },
 
+    unique_table_header_id: function () {
+        this._table_header_seq = (this._table_header_seq || 0) + 1;
+        var id = 'NB-grid-th-' + this._table_header_seq;
+        while (document.getElementById(id)) {
+            this._table_header_seq += 1;
+            id = 'NB-grid-th-' + this._table_header_seq;
+        }
+        return id;
+    },
+
     stack_table: function ($table, model, header_info) {
+        var self = this;
         var local_headers = this.table_header_ids($table[0]);
+        var caption_map = header_info.caption_map || Object.create(null);
         $table.addClass('NB-grid-table-stacked');
+        // display:block drops the native table roles, so the same structure is
+        // restored with explicit ARIA roles. The header row stays in the
+        // accessibility tree (visually hidden by CSS) and each value keeps a
+        // generated "Column: value" name.
+        if (!$table.attr('role')) {
+            $table.attr('role', 'table').attr('data-nb-grid-aria', '1');
+        }
+        var read_text = function (cell) {
+            return $(cell).text().replace(/\s+/g, ' ').trim();
+        };
+        // Every row is its own card; the first value in the row is its identity.
+        var first_origin = Object.create(null);
+        for (var fi = 0; fi < model.origins.length; fi++) {
+            var fo = model.origins[fi];
+            if (!first_origin[fo.row] || fo.col < first_origin[fo.row].col) {
+                first_origin[fo.row] = fo;
+            }
+        }
+        for (var r = 0; r < model.rows.length; r++) {
+            var row = model.rows[r];
+            if (header_info.header_map[r]) $(row).addClass('NB-grid-row-header-row');
+            if (caption_map[r]) $(row).addClass('NB-grid-row-caption');
+            if (!row.getAttribute('role')) {
+                $(row).attr('role', 'row').attr('data-nb-grid-aria', '1');
+            }
+        }
+        // Header cells get a stable id so each value can point at the header
+        // that names its column. Existing ids and scopes are left untouched.
+        var header_ids_by_col = [];
+        for (var hc = 0; hc < model.max_cols; hc++) header_ids_by_col[hc] = [];
+        for (var hi = 0; hi < model.origins.length; hi++) {
+            var header_origin = model.origins[hi];
+            if (!header_info.header_map[header_origin.row]) continue;
+            var header_cell = header_origin.cell;
+            if (!header_cell.id) {
+                header_cell.id = self.unique_table_header_id();
+                $(header_cell).attr('data-nb-grid-id', '1');
+            }
+            for (var hcol = header_origin.col; hcol < header_origin.col + header_origin.col_span && hcol < model.max_cols; hcol++) {
+                if (header_ids_by_col[hcol].indexOf(header_cell.id) === -1) {
+                    header_ids_by_col[hcol].push(header_cell.id);
+                }
+            }
+            if (header_cell.tagName === 'TH' && !header_cell.getAttribute('scope')) {
+                $(header_cell).attr('scope', 'col').attr('data-nb-grid-scope', '1');
+            }
+            if (!header_cell.getAttribute('role')) {
+                $(header_cell).attr('role', 'columnheader').attr('data-nb-grid-aria', '1');
+            }
+        }
         for (var oi = 0; oi < model.origins.length; oi++) {
             var origin = model.origins[oi];
             var cell = origin.cell;
             if (header_info.header_map[origin.row]) continue;
-            if (cell.tagName === 'TH' && (cell.getAttribute('scope') || '').toLowerCase() === 'row') {
+            if (caption_map[origin.row]) {
+                if (first_origin[origin.row] === origin) {
+                    if (!cell.getAttribute('role')) {
+                        $(cell).attr('role', 'rowheader').attr('data-nb-grid-aria', '1');
+                    }
+                    if (!cell.getAttribute('aria-colspan')) {
+                        $(cell).attr('aria-colspan', String(model.max_cols)).attr('data-nb-grid-colspan', '1');
+                    }
+                } else if (!read_text(cell)) {
+                    $(cell).addClass('NB-grid-cell-empty');
+                }
+                continue;
+            }
+            var scope = (cell.getAttribute('scope') || '').toLowerCase();
+            if (cell.tagName === 'TH' && scope === 'row') {
                 $(cell).addClass('NB-grid-row-header');
+            }
+            if (first_origin[origin.row] === origin) {
+                $(cell).addClass('NB-grid-row-first-cell');
+            }
+            if (!cell.getAttribute('role')) {
+                var role = 'cell';
+                if (cell.tagName === 'TH') {
+                    role = (scope === 'col' || scope === 'colgroup') ? 'columnheader' : 'rowheader';
+                }
+                $(cell).attr('role', role).attr('data-nb-grid-aria', '1');
+            }
+            if (!cell.hasAttribute('headers')) {
+                var refs = [];
+                for (var c = origin.col; c < origin.col + origin.col_span && c < model.max_cols; c++) {
+                    var column_ids = header_ids_by_col[c];
+                    for (var id_i = 0; id_i < column_ids.length; id_i++) {
+                        if (refs.indexOf(column_ids[id_i]) === -1) refs.push(column_ids[id_i]);
+                    }
+                }
+                if (refs.length) {
+                    $(cell).attr('headers', refs.join(' ')).attr('data-nb-grid-headers', '1');
+                }
             }
             var label = '';
             var explicit = (cell.getAttribute('headers') || '').split(/\s+/);
@@ -843,6 +1001,28 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             $table.removeClass('NB-grid-table-stacked NB-grid-table-fallback NB-grid-table-local-scroll');
             $table.find('[data-label]').removeAttr('data-label');
             $table.find('.NB-grid-row-header').removeClass('NB-grid-row-header');
+            $table.find('.NB-grid-row-caption').removeClass('NB-grid-row-caption');
+            $table.find('.NB-grid-row-header-row').removeClass('NB-grid-row-header-row');
+            $table.find('.NB-grid-row-first-cell').removeClass('NB-grid-row-first-cell');
+            $table.find('.NB-grid-cell-empty').removeClass('NB-grid-cell-empty');
+            // Only undo roles/scopes/headers this reader added; author-supplied
+            // semantics stay intact.
+            if ($table.attr('data-nb-grid-aria')) {
+                $table.removeAttr('role').removeAttr('data-nb-grid-aria');
+            }
+            $table.find('[data-nb-grid-aria], [data-nb-grid-scope], [data-nb-grid-headers], [data-nb-grid-colspan], [data-nb-grid-id]').each(function () {
+                if ($(this).closest('table')[0] !== table) return;
+                if (this.hasAttribute('data-nb-grid-aria')) this.removeAttribute('role');
+                if (this.hasAttribute('data-nb-grid-scope')) this.removeAttribute('scope');
+                if (this.hasAttribute('data-nb-grid-headers')) this.removeAttribute('headers');
+                if (this.hasAttribute('data-nb-grid-colspan')) this.removeAttribute('aria-colspan');
+                if (this.hasAttribute('data-nb-grid-id')) this.removeAttribute('id');
+                this.removeAttribute('data-nb-grid-aria');
+                this.removeAttribute('data-nb-grid-scope');
+                this.removeAttribute('data-nb-grid-headers');
+                this.removeAttribute('data-nb-grid-colspan');
+                this.removeAttribute('data-nb-grid-id');
+            });
             // Keep an existing scroll wrapper in place: replacing it on every
             // resize/image-load normalization drops keyboard focus and scroll
             // position even when the table layout did not change.

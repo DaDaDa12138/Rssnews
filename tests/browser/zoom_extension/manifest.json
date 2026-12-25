@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "R56 Zoom 200%",
+  "version": "1.0.0",
+  "description": "Test helper: applies a real 200% browser zoom (HostZoomMap) to local and production reader hosts.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://newsblur.uhi.site/*"
+  ],
+  "background": {
+    "service_worker": "sw.js"
+  }
+}

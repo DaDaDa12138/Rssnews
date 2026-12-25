@@ -71,6 +71,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install --require-hashes -r config/requirements.lock
           pip install "pywebpush>=2.0,<3"
+      - name: Version inputs agree
+        run: |
+          python - <<'PY'
+          import pathlib, re
+
+          settings = pathlib.Path("newsblur_web/settings.py").read_text()
+          match = re.search(r'^APP_VERSION = os\.environ\.get\("APP_VERSION", "([^"]+)"\)', settings, re.M)
+          assert match, "APP_VERSION missing from newsblur_web/settings.py"
+          version = match.group(1)
+
+          expected = {
+              ".github/workflows/ci.yml": f'APP_VERSION: "{version}"',
+              "deploy/release.sh": f'APP_VERSION="${{APP_VERSION:-{version}}}"',
+              "deploy/ops/bench-feed-parser.py": f'env.setdefault("APP_VERSION", "{version}")',
+          }
+          for path, needle in expected.items():
+              text = pathlib.Path(path).read_text()
+              assert needle in text, f"{path} does not carry settings.py APP_VERSION {version}: {needle}"
+
+          workflow = pathlib.Path(".github/workflows/release-image.yml").read_text()
+          assert "steps.version.outputs.app_version" in workflow, "release-image.yml must read APP_VERSION from settings.py"
+          assert 'IMAGE_TAG must start with the full commit SHA' in workflow, "release-image.yml must reject non-commit image tags"
+          print(f"APP_VERSION {version} agrees across settings.py, ci.yml, release.sh, bench-feed-parser.py and release-image.yml")
+          PY
+
       - name: Django system check
         run: python manage.py check --settings=newsblur_web.settings_test
       - name: Migrations are complete
@@ -429,7 +454,7 @@ jobs:
       R40_BROWSER_SEED: "1"
       R54_BROWSER_SEED: "1"
       RUNTIME_COMMIT: ${{ github.sha }}
-      APP_VERSION: "0.55.0"
+      APP_VERSION: "0.56.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -483,6 +508,7 @@ jobs:
           export R53_BASE_URL=http://127.0.0.1:18090
           export R54_BASE_URL=http://127.0.0.1:18090
           export R55_BASE_URL=http://127.0.0.1:18090
+          export R56_BASE_URL=http://127.0.0.1:18090
           node tests/browser/r39_behavior.mjs
           node tests/browser/r40_behavior.mjs
           node tests/browser/r41_behavior.mjs
@@ -504,3 +530,6 @@ jobs:
           node tests/browser/r55_workbench_behavior.mjs
           node tests/browser/r55_continue_behavior.mjs
           node tests/browser/r55_digest_receipt_behavior.mjs
+          node tests/browser/r56_digest_zh_behavior.mjs
+          node tests/browser/r56_mobile_table_behavior.mjs
+          node tests/browser/r56_zoom_behavior.mjs

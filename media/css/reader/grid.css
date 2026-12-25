@@ -1368,8 +1368,21 @@ body.NB-dark {
     border-collapse: separate;
 }
 
-.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked thead {
-    display: none;
+/* Keep the header row in the accessibility tree but out of the visual flow:
+   every value already carries its own column label, and screen readers still
+   get real columnheader cells. */
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked thead,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr.NB-grid-row-header-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked colgroup {
@@ -1420,6 +1433,32 @@ body.NB-dark {
     margin: 0 0 8px;
     text-align: left;
     font-weight: 600;
+}
+
+/* A caption-like leading row (th + empty tds) reads as the table caption, not
+   as a data card and never with a column-label prefix. */
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr.NB-grid-row-caption {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr.NB-grid-row-caption > th,
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr.NB-grid-row-caption > td {
+    padding: 0 0 2px;
+    color: var(--nb-meta);
+    font-weight: var(--nb-fw-semibold);
+}
+
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > .NB-grid-cell-empty {
+    display: none;
+}
+
+/* The first value of each card identifies the row. */
+.NB-grid-reader-story .NB-feed-story-content table.NB-grid-table-stacked > tbody > tr > .NB-grid-row-first-cell {
+    color: var(--nb-text);
+    font-weight: var(--nb-fw-semibold);
 }
 
 .NB-grid-reader-story .NB-feed-story-content code {

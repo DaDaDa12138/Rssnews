@@ -1,0 +1,679 @@
+/* ==========================================================================
+   R59 UI RC1 pruned layer — five approved groups only:
+   1. search / follow-topic input bounds (original search modes unchanged)
+   2. digest source-picker zero-selection label and disabled reason
+   3. phone rail: five equal destinations + More sheet touch rows
+   4. preferences/account/filters modal scroll, reachable last item and footer
+   Loaded last in stylesheets.common; reads tokens only; no important flags.
+   ========================================================================== */
+
+/* 1. Search and follow-topic inputs must stay inside their containers ------- */
+.NB-search-app {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.NB-search-app *,
+.NB-search-app *::before,
+.NB-search-app *::after {
+    box-sizing: border-box;
+}
+
+.NB-search-form,
+.NB-search-main,
+.NB-search-follow-panel,
+.NB-search-follow-name,
+.NB-search-filter-grid,
+.NB-search-filter-grid label {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.NB-search-form {
+    width: 100%;
+    min-width: 0;
+}
+
+.NB-search-main {
+    display: block;
+    flex: 1 1 auto;
+    margin: 0;
+}
+
+.NB-search-main input,
+.NB-search-follow-name input,
+.NB-search-filter-grid select,
+.NB-search-filter-grid input {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.NB-search-follow-name {
+    display: grid;
+    gap: 5px;
+    margin: 0 0 8px;
+}
+
+.NB-search-follow-panel {
+    max-width: 100%;
+    padding: 14px;
+}
+
+.NB-search-follow-panel[hidden] {
+    display: none;
+}
+
+.NB-search-follow-summary,
+.NB-search-follow-status {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-search-follow-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.NB-search-follow-confirm[hidden] {
+    display: none;
+}
+
+.NB-search-follow-confirm input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+}
+
+.NB-search-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 12px 12px;
+}
+
+.NB-search-filter-grid label {
+    display: grid;
+    gap: 4px;
+}
+
+.NB-search-filter-grid input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+@media (max-width: 720px) {
+    .NB-search-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .NB-search-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* 2. Digest picker: zero-selection copy and disabled-preview reason --------- */
+.NB-digest-disabled-reason {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--nb-warning) 28%, var(--nb-border));
+    border-radius: var(--nb-radius-8);
+    background-color: var(--nb-warning-soft);
+    color: var(--nb-warning);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.5;
+}
+
+.NB-digest-disabled-reason[hidden] {
+    display: none;
+}
+
+.NB-digest-picker-toggle {
+    min-height: 40px;
+}
+
+.NB-digest-disabled-reason + .NB-digest-setup-row {
+    margin-top: 2px;
+}
+
+/* 3. Phone rail: five equal destinations, no logo/footer cells -------------- */
+@media (max-width: 768px) {
+    :root {
+        --nb-rail-h: 56px;
+    }
+
+    #NB-rail {
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding: 0 2px env(safe-area-inset-bottom, 0px);
+        overflow: hidden;
+    }
+
+    #NB-rail .NB-rail-logo,
+    #NB-rail .NB-rail-footer,
+    #NB-rail .NB-rail-group-label {
+        display: none;
+    }
+
+    #NB-rail .NB-rail-items {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: stretch;
+        gap: 0;
+        width: 100%;
+        min-width: 0;
+    }
+
+    #NB-rail .NB-rail-group {
+        display: contents;
+    }
+
+    #NB-rail .NB-rail-item {
+        display: none;
+        flex: 1 1 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: 56px;
+        padding: 3px 2px;
+        border-radius: 0;
+        text-align: center;
+    }
+
+    #NB-rail .NB-rail-item[data-rail-action="dashboard"],
+    #NB-rail .NB-rail-item[data-rail-action="all"],
+    #NB-rail .NB-rail-item[data-rail-action="search"],
+    #NB-rail .NB-rail-item[data-rail-action="briefs"],
+    #NB-rail .NB-rail-item[data-rail-action="saved"] {
+        display: flex;
+    }
+
+    #NB-rail .NB-rail-item img {
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+    }
+
+    #NB-rail .NB-rail-label {
+        flex: 0 0 auto;
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 10px;
+        line-height: 1.15;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #NB-rail .NB-rail-item.NB-active {
+        background: transparent;
+        box-shadow: none;
+        color: var(--nb-rail-fg-active);
+    }
+
+    #NB-rail .NB-rail-item.NB-active::before {
+        inset-block: auto;
+        inset-block-start: 0;
+        inset-inline-start: 22%;
+        inset-inline-end: 22%;
+        width: auto;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+    }
+
+    .NB-layout {
+        inset-block-end: 56px;
+    }
+
+    .NB-app-shell {
+        padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #story_titles,
+    #story_pane {
+        padding-bottom: 56px;
+    }
+
+    .NB-sheet-panel {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .NB-sheet-row {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 390px) {
+    #NB-rail .NB-rail-label {
+        font-size: 9.5px;
+    }
+}
+
+@media (max-width: 340px) {
+    #NB-rail .NB-rail-label {
+        font-size: 9px;
+    }
+}
+
+/* 4. Preferences, account and filter dialogs: header / scroll / footer ------ */
+/* 6. Modals, filters and account/preferences scroll areas ------------------ */
+.NB-modal-preferences {
+    display: flex;
+    flex-direction: column;
+    max-height: min(760px, calc(100dvh - 96px));
+    min-height: 0;
+    padding: 8px 10px 10px;
+    overflow: hidden;
+}
+
+.NB-modal-preferences > .NB-modal-tabs,
+.NB-modal-preferences > .NB-modal-title {
+    flex: 0 0 auto;
+}
+
+.NB-modal-preferences > .NB-modal-loading {
+    flex: 0 0 auto;
+}
+
+.NB-modal-preferences .NB-preferences-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+}
+
+.NB-modal-preferences .NB-tab {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 140px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 6px 12px 0;
+    border-top: 1px solid var(--nb-border);
+    scrollbar-gutter: stable;
+}
+
+.NB-modal-preferences .NB-modal-submit {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 0;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--nb-border);
+    background-color: var(--nb-surface);
+    position: static;
+}
+
+.NB-modal-preferences .NB-modal-submit .NB-modal-submit-button {
+    min-height: 38px;
+    margin: 0;
+    padding: 0 16px;
+}
+
+.NB-modal-preferences .NB-preference {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 2px;
+    border-bottom: 1px solid color-mix(in srgb, var(--nb-border) 65%, transparent);
+}
+
+.NB-modal-preferences .NB-preference:last-child {
+    border-bottom: 0;
+}
+
+.NB-modal-preferences .NB-preference-options {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 2;
+    text-align: end;
+}
+
+.NB-modal-preferences .NB-preference-label {
+    flex: 0 0 190px;
+    min-width: 0;
+    order: 1;
+    padding-top: 2px;
+    color: var(--nb-text);
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.NB-modal-preferences .NB-preference-sublabel {
+    margin-top: 2px;
+    color: var(--nb-meta);
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.NB-modal-preferences .NB-preference-options input[type="text"],
+.NB-modal-preferences .NB-preference-options input[type="password"],
+.NB-modal-preferences .NB-preference-options input[type="email"],
+.NB-modal-preferences .NB-preference-options select {
+    width: 100%;
+    max-width: 320px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--nb-border);
+    border-radius: var(--nb-radius-8);
+    background-color: var(--nb-surface-alt);
+    color: var(--nb-text);
+    font: inherit;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.NB-modal-preferences .NB-preference-manage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.NB-modal-preferences .NB-preference-manage-actions .NB-button {
+    min-height: 34px;
+    margin: 0;
+}
+
+.NB-modal-preferences .NB-preference-about .NB-about-version {
+    color: var(--nb-text-2);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: end;
+}
+
+.NB-storage-usage {
+    max-width: 330px;
+    margin-inline-start: auto;
+    color: var(--nb-text-2);
+    font-size: 12px;
+    text-align: end;
+}
+
+.NB-storage-usage-total {
+    color: var(--nb-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.NB-storage-usage-parts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 10px;
+    margin-top: 4px;
+}
+
+.NB-storage-usage-part {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.NB-storage-usage-host {
+    margin-top: 4px;
+    color: var(--nb-meta);
+    font-size: 11px;
+}
+
+.NB-storage-usage-error {
+    margin-top: 4px;
+    color: var(--nb-danger);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.NB-storage-usage-error[hidden],
+.NB-storage-usage-retry[hidden] {
+    display: none;
+}
+
+.NB-storage-usage-retry {
+    min-height: 30px;
+    margin-top: 6px;
+    padding: 0 10px;
+}
+
+/* Filter dialog: fixed header/footer, scrollable middle. */
+.NB-filters-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: min(680px, calc(100dvh - 88px));
+    min-height: 0;
+    padding: 0;
+    color: var(--nb-text);
+}
+
+.NB-filters-header {
+    flex: 0 0 auto;
+    padding: 4px 2px 10px;
+    border-bottom: 1px solid var(--nb-border);
+}
+
+.NB-filters-title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    line-height: 1.25;
+}
+
+.NB-filters-hint {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.NB-filters-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 2px;
+    scrollbar-gutter: stable;
+}
+
+.NB-filters-list {
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.NB-filter-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .9fr) 30px repeat(3, 30px);
+    gap: 6px;
+    min-height: 38px;
+    padding: 4px 0;
+}
+
+.NB-filter-row button {
+    width: 30px;
+    height: 30px;
+}
+
+.NB-filters-form {
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--nb-border);
+}
+
+.NB-filters-form-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-filters-label {
+    flex: 0 0 46px;
+}
+
+.NB-filters-dialog input[type="text"],
+.NB-filters-dialog select {
+    min-height: 36px;
+    height: 36px;
+    max-width: 100%;
+}
+
+.NB-filter-add {
+    min-height: 36px;
+    height: 36px;
+}
+
+.NB-filters-footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 0;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--nb-border);
+    background-color: var(--nb-surface);
+}
+
+.NB-filters-footer .NB-modal-submit-button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    margin: 0;
+}
+
+.NB-filters-feedback {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--nb-text-2);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.NB-filters-feedback.NB-error {
+    color: var(--nb-danger);
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    #simplemodal-container {
+        max-width: calc(100vw - 16px);
+    }
+
+
+    .NB-modal-preferences {
+        max-height: calc(100dvh - 72px);
+        padding: 4px 4px 8px;
+    }
+
+    .NB-modal-preferences .NB-modal-tabs {
+        display: flex;
+        max-width: 100%;
+        overflow-x: auto;
+        margin-bottom: 8px;
+    }
+
+    .NB-modal-preferences .NB-modal-tab {
+        flex: 1 0 auto;
+        padding: 7px 10px;
+        white-space: nowrap;
+    }
+
+    .NB-modal-preferences .NB-modal-title {
+        font-size: 20px;
+    }
+
+    .NB-modal-preferences .NB-preference {
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 2px;
+    }
+
+    .NB-modal-preferences .NB-preference-label {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .NB-modal-preferences .NB-preference-options {
+        width: 100%;
+        text-align: start;
+    }
+
+    .NB-modal-preferences .NB-preference-options input[type="text"],
+    .NB-modal-preferences .NB-preference-options input[type="password"],
+    .NB-modal-preferences .NB-preference-options input[type="email"],
+    .NB-modal-preferences .NB-preference-options select {
+        max-width: none;
+    }
+
+    .NB-modal-preferences .NB-preference-manage-actions {
+        justify-content: flex-start;
+    }
+
+    .NB-modal-preferences .NB-preference-about .NB-about-version,
+    .NB-storage-usage {
+        text-align: start;
+    }
+
+    .NB-storage-usage {
+        margin-inline-start: 0;
+    }
+
+    .NB-storage-usage-parts {
+        justify-content: flex-start;
+    }
+
+    .NB-filters-dialog {
+        max-height: calc(100dvh - 72px);
+    }
+
+    .NB-filter-row {
+        grid-template-columns: minmax(0, 1fr) 30px repeat(3, 30px);
+        row-gap: 2px;
+    }
+
+    .NB-filter-pattern-text {
+        grid-column: 1 / -1;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .NB-filter-where,
+    .NB-filter-action-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .NB-filter-hits {
+        text-align: start;
+    }
+
+    .NB-filters-form-row {
+        align-items: stretch;
+    }
+
+    .NB-filters-label {
+        flex: 1 0 100%;
+    }
+
+    .NB-filters-dialog input[type="text"],
+    .NB-filters-dialog select,
+    .NB-filter-add {
+        flex: 1 1 130px;
+        max-width: none;
+        min-height: 40px;
+        height: auto;
+    }
+}
+

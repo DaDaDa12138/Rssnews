@@ -435,7 +435,7 @@ jobs:
           mkdir -p "$CANDIDATE_BEHAVIOR_DIR"
           EXPECTED_VERSION="$(sed -n 's/^APP_VERSION = os\.environ\.get("APP_VERSION", "\([^"]*\)")$/\1/p' newsblur_web/settings.py)"
           test -n "$EXPECTED_VERSION"
-          test "$EXPECTED_VERSION" = "0.57.0"
+          test "$EXPECTED_VERSION" = "0.58.0-rc.1"
           echo "CANDIDATE_IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$IMAGE_TAG")" >> "$GITHUB_ENV"
           python3 tests/browser/r57_candidate_identity.py \
             --manifest stage/build-manifest.json \
@@ -546,7 +546,7 @@ jobs:
           manifest = json.loads(pathlib.Path('dist/build-manifest.json').read_text())
           summary = json.loads(pathlib.Path('candidate-behavior/behavior-summary.json').read_text())
           assert manifest['commit'] == os.environ['GITHUB_SHA'], manifest['commit']
-          assert manifest['app_version'] == '0.57.0', manifest['app_version']
+          assert manifest['app_version'] == '0.58.0-rc.1', manifest['app_version']
           totals = summary['totals']
           assert totals['failed'] == 0, totals
           assert totals['skipped'] == 0, totals

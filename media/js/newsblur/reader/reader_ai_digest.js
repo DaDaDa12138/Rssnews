@@ -209,22 +209,29 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
 
         this.$setup_selected = $.make('p', { className: 'NB-digest-setup-selected' });
         this.$setup_range = $.make('p', { className: 'NB-digest-setup-range' });
+        this.$disabled_reason = $.make('p', {
+            className: 'NB-digest-disabled-reason',
+            id: 'NB-digest-disabled-reason',
+            role: 'status',
+            hidden: 'hidden'
+        });
         this.$setup = $.make('section', {
             className: 'NB-digest-setup',
             'aria-label': gettext('Brief settings')
         }, [
             this.$setup_selected,
             this.$setup_range,
+            this.$disabled_reason,
             $.make('div', { className: 'NB-digest-setup-row' }, [this.$windows]),
             $.make('div', { className: 'NB-digest-setup-row' }, [
                 this.$language, this.$depth, this.$source_languages
             ])
         ]);
         this.$main = $.make('main', { className: 'NB-digest-main' });
-        this.$picker = $.make('aside', { className: 'NB-digest-picker' });
+        this.$picker = $.make('aside', { className: 'NB-digest-picker', id: 'NB-digest-picker', 'aria-label': gettext('Sources') });
         this.$picker_toggle = $.make('button', {
             type: 'button', className: 'NB-digest-picker-toggle',
-            'aria-expanded': 'false'
+            'aria-expanded': 'false', 'aria-controls': 'NB-digest-picker'
         });
         this.$body = $.make('div', { className: 'NB-digest-body' }, [
             this.$picker_toggle, this.$picker, this.$main
@@ -746,11 +753,19 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         this.$picker_hint.text(ids.length ? gettext('stories are checked for readable text before generation') : '');
         this.$meta.text(ids.length ? interpolate(
             gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true) : '');
-        if (this.$setup_selected) this.$setup_selected.text(this.$meta.text());
+        if (this.$setup_selected) {
+            this.$setup_selected.text(ids.length
+                ? this.$meta.text()
+                : gettext('No sources selected yet'));
+        }
         if (this.$picker_toggle) {
-            this.$picker_toggle.text(this.$meta.text());
-            this.$picker_toggle.attr('aria-label', interpolate(
-                gettext('Choose sources: %(summary)s'), { summary: this.$meta.text() }, true));
+            var picker_label = ids.length
+                ? interpolate(gettext('%(feeds)s sources · %(stories)s stories'), { feeds: ids.length, stories: total }, true)
+                : gettext('Choose sources');
+            this.$picker_toggle.text(picker_label);
+            this.$picker_toggle.attr('aria-label', ids.length
+                ? interpolate(gettext('Choose sources: %(summary)s'), { summary: picker_label }, true)
+                : gettext('Choose sources'));
         }
         this.update_primary();
     },
@@ -789,15 +804,31 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
         if (!open) this.$generate.focus();
     },
 
+    set_disabled_reason: function (reason) {
+        if (!this.$generate) return;
+        if (this.$disabled_reason) {
+            this.$disabled_reason.prop('hidden', !reason).text(reason || '');
+        }
+        if (reason) {
+            this.$generate.attr('title', reason).attr('aria-describedby', 'NB-digest-disabled-reason');
+        } else {
+            this.$generate.removeAttr('title').removeAttr('aria-describedby');
+        }
+    },
+
     update_primary: function () {
         if (!this.$generate) return;
         var ids = this.selected_ids();
         var repairing = !!this.repair_parent_id;
         var theming = !!this.theme_parent_id;
         var repair_count = 0;
+        var disabled_reason = '';
         if (repairing) {
             var content = (this.preview_payload && this.preview_payload.content) || {};
             repair_count = content.readable || (this.preview_payload && this.preview_payload.total) || 0;
+        }
+        if (!ids.length && !repairing && !this.loading && !this.theme_polling && !this.previewing) {
+            disabled_reason = gettext('Select at least one subscription to preview and generate a summary.');
         }
         if (this.loading) {
             this.$generate.prop('disabled', false).text(this.cancelling ? gettext('Cancelling…') : gettext('Stop generating'));
@@ -811,6 +842,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             if (!repairing && this.preview_expired()) {
                 this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
             } else if (!repairing && this.preview_budget_issue(this.preview_payload)) {
+                disabled_reason = gettext('The current AI budget is not enough for this selection. Lower the window or select fewer sources.');
                 this.$generate.prop('disabled', true).text(gettext('Budget insufficient'));
             } else if (!repairing && !this.preview_plan_valid()) {
                 this.$generate.prop('disabled', !ids.length).text(gettext('Preview selection'));
@@ -827,12 +859,14 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
                         { stories: ready_stories, sources: ready_sources }, true));
             }
         } else if (theming) {
+            disabled_reason = gettext('Preview the theme update before generating it.');
             this.$generate.prop('disabled', true).text(gettext('Preview theme update'));
         } else {
             this.$generate.prop('disabled', repairing ? false : !ids.length).text(repairing
                 ? gettext('Preview missing articles')
                 : gettext('Preview selection'));
         }
+        this.set_disabled_reason(disabled_reason);
     },
 
     clear_repair: function () {
@@ -1382,7 +1416,7 @@ _.extend(NEWSBLUR.ReaderAIDigest.prototype, {
             $.make('p', { className: 'NB-app-kicker' }, gettext('AI digest workspace')),
             $.make('h2', {}, gettext('Build a brief from your subscriptions')),
             $.make('p', { className: 'NB-digest-intro-lede' },
-                gettext('Pick sources on the left, choose a window, then preview what the model would read before you spend a request.')),
+                gettext('Choose sources in the source panel, pick a time window, then preview what the model would read before you spend a request.')),
             $.make('ol', { className: 'NB-digest-steps' }, [
                 $.make('li', {}, gettext('Select sources and a time window.')),
                 $.make('li', {}, gettext('Preview counts, languages and the complete list of articles the model would read.')),

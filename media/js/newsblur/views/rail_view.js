@@ -158,7 +158,14 @@ NEWSBLUR.Views.Rail = Backbone.View.extend({
             search_url += '/';
         }
 
-        this.set_active(action);
+        // Commands such as theme, filters, preferences and account open a
+        // dialog or change appearance; they must not clear the active route.
+        if (_.contains([
+            'dashboard', 'all', 'saved', 'search', 'topics', 'feed-health',
+            'research', 'knowledge', 'digest', 'briefs', 'add'
+        ], action)) {
+            this.set_active(action);
+        }
 
         switch (action) {
             case 'dashboard':

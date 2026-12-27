@@ -25,9 +25,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         this.select_preferences();
         this.handle_change();
         this.open_modal();
-        this.load_storage_usage();
+        if (this.is_staff()) this.load_storage_usage();
         this.original_preferences = this.serialize_preferences();
 
+        this.$modal.on('click', '.NB-storage-usage-retry', _.bind(function (e) {
+            e.preventDefault();
+            this.load_storage_usage();
+        }, this));
         this.$modal.bind('click', $.rescope(this.handle_click, this));
         this.$modal.on('click', '.NB-preference-manage-action', function(e) {
             e.preventDefault();
@@ -48,10 +52,33 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         });
     },
 
+    is_staff: function () {
+        return !!(NEWSBLUR.Globals && NEWSBLUR.Globals.is_staff);
+    },
+
+    make_storage_preference: function () {
+        if (!this.is_staff()) return null;
+        return $.make('div', { className: 'NB-preference NB-preference-storage' }, [
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-storage-usage' }, [
+                    $.make('div', { className: 'NB-storage-usage-total' }, gettext('Loading...')),
+                    $.make('div', { className: 'NB-storage-usage-parts' }),
+                    $.make('div', { className: 'NB-storage-usage-host' }),
+                    $.make('div', { className: 'NB-storage-usage-error', role: 'status', hidden: 'hidden' }),
+                    $.make('button', { type: 'button', className: 'NB-button NB-storage-usage-retry', hidden: 'hidden' }, gettext('Retry'))
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-label' }, [
+                gettext('Disk usage'),
+                $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
+            ])
+        ]);
+    },
+
     make_modal: function () {
         var self = this;
 
-        this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal' }, [
+        this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'NB-preferences-title' }, [
             $.make('div', { className: 'NB-modal-tabs' }, [
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-general' }, gettext('General')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-feeds' }, gettext('Feeds')),
@@ -59,26 +86,14 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-keyboard' }, gettext('Keyboard'))
             ]),
             $.make('div', { className: 'NB-modal-loading' }),
-            $.make('h2', { className: 'NB-modal-title' }, [
+            $.make('h2', { className: 'NB-modal-title', id: 'NB-preferences-title' }, [
                 $.make('div', { className: 'NB-icon' }),
                 gettext('Preferences'),
                 $.make('div', { className: 'NB-icon-dropdown' })
             ]),
             $.make('form', { className: 'NB-preferences-form' }, [
                 $.make('div', { className: 'NB-tab NB-tab-general NB-active' }, [
-                    $.make('div', { className: 'NB-preference NB-preference-storage' }, [
-                        $.make('div', { className: 'NB-preference-options' }, [
-                            $.make('div', { className: 'NB-storage-usage' }, [
-                                $.make('div', { className: 'NB-storage-usage-total' }, gettext('Loading...')),
-                                $.make('div', { className: 'NB-storage-usage-parts' }),
-                                $.make('div', { className: 'NB-storage-usage-host' })
-                            ])
-                        ]),
-                        $.make('div', { className: 'NB-preference-label' }, [
-                            gettext('Disk usage'),
-                            $.make('div', { className: 'NB-preference-sublabel' }, gettext('Space used on this machine'))
-                        ])
-                    ]),
+                    this.make_storage_preference(),
                     $.make('div', { className: 'NB-preference NB-preference-manage' }, [
                         $.make('div', { className: 'NB-preference-options NB-preference-manage-actions' }, [
                             $.make('button', { type: 'button', className: 'NB-button NB-preference-manage-action', 'data-manage-action': 'statistics' }, gettext('Statistics')),
@@ -1017,6 +1032,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             ])
         ]);
 
+        if (!this.is_staff()) {
+            this.$modal.find('.NB-preference-storage').remove();
+        }
+
         // The AI endpoint is deployment configuration, not a reader preference, so it
         // gets a link out of this window instead of a setting that would look per-user.
         this.$modal.find('.NB-tab-general').append(
@@ -1511,20 +1530,39 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
 
     load_storage_usage: function () {
         var self = this;
+        if (!this.is_staff()) return;
         var $box = this.$modal.find('.NB-storage-usage');
         if (!$box.length) return;
+
+        $box.find('.NB-storage-usage-total').text(gettext('Loading...'));
+        $box.find('.NB-storage-usage-parts, .NB-storage-usage-host').empty();
+        $box.find('.NB-storage-usage-error').prop('hidden', true).text('');
+        $box.find('.NB-storage-usage-retry').prop('hidden', true);
 
         $.ajax({
             url: NEWSBLUR.URLs['profile-storage-usage'],
             dataType: 'json',
             success: function (data) {
+                if (!data || typeof data.total === 'undefined') {
+                    self.storage_usage_failed($box);
+                    return;
+                }
                 self.render_storage_usage(data);
             },
             error: function () {
-                // Ordinary readers do not get host capacity diagnostics.
-                $box.closest('.NB-preference-storage').hide();
+                self.storage_usage_failed($box);
             }
         });
+    },
+
+    storage_usage_failed: function ($box) {
+        $box = $box || this.$modal.find('.NB-storage-usage');
+        if (!$box.length) return;
+        $box.find('.NB-storage-usage-total').text(gettext('Storage diagnostics unavailable'));
+        $box.find('.NB-storage-usage-parts, .NB-storage-usage-host').empty();
+        $box.find('.NB-storage-usage-error').prop('hidden', false)
+            .text(gettext('Could not load disk usage. Other settings can still be changed.'));
+        $box.find('.NB-storage-usage-retry').prop('hidden', false);
     },
 
     render_storage_usage: function (data) {
@@ -1532,6 +1570,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         if (!$box.length || !data) return;
 
         var self = this;
+        $box.find('.NB-storage-usage-error').prop('hidden', true).text('');
+        $box.find('.NB-storage-usage-retry').prop('hidden', true);
         var parts = [
             [gettext('Database'), data.database],
             [gettext('Media'), data.media],

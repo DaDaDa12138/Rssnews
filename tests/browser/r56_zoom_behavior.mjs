@@ -240,8 +240,10 @@ async function checkContinue(page, evidence) {
         const rail = document.querySelector('#NB-continue-reading');
         if (!card || !rail) return false;
         const cardVisible = !card.hidden && card.getClientRects().length > 0;
-        const railVisible = getComputedStyle(rail).display !== 'none' && rail.getClientRects().length > 0;
-        return cardVisible && railVisible;
+        // R59 phone rail intentionally shows five destinations. The
+        // continue-reading entry stays in the DOM but is hidden by CSS at
+        // <=768px, while the dashboard card remains the visible entry point.
+        return cardVisible && !rail.hidden;
     }, null, { timeout: 15000 });
     await page.locator('#NB-continue-reading-card').scrollIntoViewIfNeeded();
     await sleep(250);
@@ -255,8 +257,25 @@ async function checkContinue(page, evidence) {
         return el ? { href: el.getAttribute('href'), aria: el.getAttribute('aria-label'), text: String(el.innerText || '').trim() } : null;
     });
     const m = await measure(page);
+    const phoneRail = await page.evaluate(() => {
+        const visible = (el) => {
+            const style = getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            return style.display !== 'none' && style.visibility !== 'hidden' &&
+                parseFloat(style.opacity || '1') > 0 && rect.width > 1 && rect.height > 1;
+        };
+        const rail = document.querySelector('#NB-continue-reading');
+        return {
+            matchMedia768: window.matchMedia('(max-width: 768px)').matches,
+            visibleActions: Array.from(document.querySelectorAll('#NB-rail .NB-rail-item'))
+                .filter(visible)
+                .map((el) => el.getAttribute('data-rail-action')),
+            continueDisplay: rail ? getComputedStyle(rail).display : null,
+            continueRects: rail ? rail.getClientRects().length : -1
+        };
+    });
 
-    await check('continue-reading card and rail entry are visible at 200% zoom without clipping', async () => {
+    await check('continue-reading card is visible at 200% zoom without clipping; phone rail keeps five destinations', async () => {
         assertPageNoOverflow(m, 'continue-reading');
         assert.equal(card.length, 1);
         assertFullyVisible(card[0], 'continue-reading card');
@@ -269,10 +288,19 @@ async function checkContinue(page, evidence) {
                 'continue-reading part outside card: ' + JSON.stringify(part.rect));
         });
         assert.equal(rail.length, 1);
-        assertFullyVisible(rail[0], 'continue-reading rail item');
-        assert.equal(rail[0].scrollWidth <= rail[0].clientWidth + 1, true, 'rail item horizontal overflow ' + rail[0].scrollWidth + '/' + rail[0].clientWidth);
         assert.equal(railLabel.length, 1);
-        assertFullyVisible(railLabel[0], 'continue-reading rail label');
+        if (m.matchMedia768) {
+            assert.equal(phoneRail.matchMedia768, true);
+            assert.equal(rail[0].display, 'none', 'continue-reading rail entry must be hidden by the five-destination phone rail');
+            assert.equal(rail[0].visible, false, 'continue-reading rail entry is unexpectedly visible at phone width');
+            assert.equal(railLabel[0].visible, false, 'continue-reading rail label is unexpectedly visible at phone width');
+            assert.deepEqual(phoneRail.visibleActions, ['dashboard', 'all', 'search', 'briefs', 'saved'],
+                'phone rail must show exactly the five R59 destinations');
+        } else {
+            assertFullyVisible(rail[0], 'continue-reading rail item');
+            assert.equal(rail[0].scrollWidth <= rail[0].clientWidth + 1, true, 'rail item horizontal overflow ' + rail[0].scrollWidth + '/' + rail[0].clientWidth);
+            assertFullyVisible(railLabel[0], 'continue-reading rail label');
+        }
         assert.ok(railMeta && railMeta.href && railMeta.href.indexOf('story=5%3A93fa4b') !== -1, 'rail href does not target the seeded story: ' + JSON.stringify(railMeta));
         assert.ok(railMeta && /continue reading/i.test(railMeta.aria || ''), 'rail aria-label is missing: ' + JSON.stringify(railMeta));
     });
@@ -284,7 +312,8 @@ async function checkContinue(page, evidence) {
         parts,
         rail: rail[0],
         rail_label: railLabel[0],
-        rail_meta: railMeta
+        rail_meta: railMeta,
+        phone_rail: phoneRail
     };
 }
 

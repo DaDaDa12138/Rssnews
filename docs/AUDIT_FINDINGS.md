@@ -691,3 +691,38 @@ R44 只读生产核验覆盖部署后观察窗口（`2026-12-22T04:50:56Z`–`05
 | Account/data cleanup | CHECKED | `r44probe` 删除，users=2/feeds=45/stories=5457/subs=38；AI ledger 33/579/4,693,779 不变；磁盘 70% used/29G free |
 | Observation | CHECKED | 30/30 samples health 200，`04:50:56Z`–`05:06:41Z`；峰值 CPU web 27.65% / PG 3.10% / Redis 2.62%；内存 web 375.3MiB / PG 446.1MiB / Redis 24.27MiB；15 分钟窗口，非 24h 峰值 |
 | Limits | PARTIAL | 物理浏览器缩放、本地表格键盘滚动、24h 完整 telemetry、restore reconciliation、Rust 生产晋升仍 SHADOW_ONLY |
+
+## R59 更新（2026-12-27，候选 0.58.0-rc.1 / 基线 9abec45；未部署）
+
+本轮为候选发布前 R06 只读审计，不是生产部署验收；未连接真实账户或用户数据，未读取备份内容/真实配置，未执行生产写入、Docker 操作、提交、推送或 CI 触发。实际证据时间：生产严格 SSH 只读复核 `2026-12-27T07:10Z` 与 `2026-12-27T11:55Z`；公开无登录态浏览器基线 `2026-12-27T07:49Z`；候选补丁/合成检查为本地隔离证据。历史 `PROD-*` 状态不变；本轮新增 `R59-*` 记录。
+
+### Coverage in R59
+
+| Area | Status | Window / method / evidence level |
+| --- | --- | --- |
+| Production runtime / lineage / locks / disk / backup metadata / timers / script hashes | CHECKED | `2026-12-27T07:10Z` 与 `11:55Z` 严格 SSH 只读；当前运行 `ci-417` healthy；`ci-413` 为 `immediate_previous`，租约至 `2027-01-01T10:41:49Z`；`.deploy.lock` 不存在；磁盘约 57G 可用；最新完整备份元数据 verified_at `2026-12-25T10:40:37Z`；下一次 `docker-image-gc` `2026-12-28 04:50 CST`；无活跃 deploy/backup/gc 进程。Evidence: READ_ONLY_PROD |
+| Public unauthenticated pages / PWA | CHECKED | `2026-12-27T07:49Z` 独立 fresh headless Chromium（无登录态/真实 profile）；welcome/login/signup/forgot/offline 最终 200/HTTPS；重定向 301 终点正确；桌面 1440×900 与手机 390×844 无横向溢出；同源失败 0、同源 4xx/5xx 0、page_errors 0；console errors 仅来自主动拦截未跟进的第三方；PWA manifest/service-worker/9 个 precache/3 icons 200；未提交表单/未访问私有接口/未读文章或 feeds。Evidence: PUBLIC_BROWSER_READ_ONLY |
+| Health / filtered errors / worker snapshot | CHECKED（仅快照） | `2026-12-27T07:10–07:11Z` 只读：live/ready/worker/ai 200；ready database/redis ok；worker age 16.6s < max 120s；15m/60m 过滤错误计数 0；restarts 0；**不是部署后 15 分钟观察**。Evidence: READ_ONLY_PROD |
+| Candidate version sync / fast backup patch / docs | CHECKED（静态/隔离） | 六处活跃版本值 + fast-backup 补丁合并到隔离导出；导出 tree `2c6e2babce386fd7d655b6b3382a6cb1d14aba19`；相对基线仅 6 文件变化、0 新增/删除；68 个迁移文件一致；未提交/未推送。Evidence: STATIC / SYNTHETIC_LOCAL |
+| UI candidate / UI binary diff | CHECKED（本地候选）/ PARTIAL（独立验收并行） | UI 负责人交付 `runs/rc1-ui/candidate.diff`（sha256 `27c4a323…`，11 文件白名单）；本地候选留证：浏览器检查 **28/28**、Django **40 tests OK**、真实 **200% zoom**（effective 720px，More/grid 可达，无溢出）；证据 `runs/rc1-ui/evidence/verify-candidate.json`/`django-tests.log`；独立验收并行未完成；非生产。Evidence: SYNTHETIC_LOCAL / NOT_RUN（独立验收） |
+| Production candidate deploy / accept / tag | NOT_RUN | 无候选 commit/push/CI/release-image；无生产写入；按约束无生产登录不得 accept、不得打标签；未创建保护容器。Evidence: NOT_RUN |
+| CI / release-image exact candidate | NOT_RUN | 远端/本地无 `r59/release-0.58`、`v0.58.0`、`v0.58.0-rc.1`；远端 `main` 仍 `9abec45…`；无候选 artifact。Evidence: READ_ONLY_GITHUB / NOT_RUN |
+| Authenticated smoke / account flows | NOT_RUN | 政策要求 authenticated smoke；当前约束不使用真实账户/生产登录；本地合成夹具不等同生产认证验证；不得据此标 `PRODUCTION_VERIFIED` / `STABLE_RELEASED`。Evidence: NOT_RUN |
+| XSS/SSRF review, token-rotation auth recovery, production rollback drill | NOT_RUN / UNVERIFIED | 仅有既有合成 hardening/rollback 测试；无生产回滚演练或本轮认证恢复证据。Evidence: NOT_RUN / SYNTHETIC_LOCAL |
+| Resource before/peak/after for candidate | PARTIAL | RC1 本地候选：before available 3467 MiB（`2026-12-27T12:16:34Z`，pre-start 未捕获）、after-tests 2619 MiB（`13:42:00Z`，OOMKilled=false）、after-cleanup 3356 MiB（`13:44:50Z`，lock free `13:49:34Z`）；**历史 peak 未单独采样（留空）**；另有既有本地 synthetic mail-test before/after；生产候选发布运行 before/peak/after 留空待首发组本轮数据。Evidence: LOCAL_RESOURCE_LOG / NOT_RUN |
+| Production fault injection | N/A | 明确不在本轮范围。Evidence: NOT_RUN |
+
+### R59 findings
+
+- `R59-001` **提前上线必须证明 ci-413 保护实际生效** — 状态 OPEN（PRE-DEPLOY GATE）；置信度 CONFIRMED。证据等级：READ_ONLY_PROD + SYNTHETIC_LOCAL。当前 `ci-413` 仅靠 `.deploy-state previous_tag` 与“最新 2 个”保护；`docker-image-gc` 下一次 `2026-12-28 04:50 CST`；租约至 `2027-01-01T10:41:49Z`；若提前部署更新 `.deploy-state`，在条件满足时下一次 GC 可能删除 ci-413（非必然，取决于实际 state/容器/镜像排序/元数据可读性）。提前上线不得默认等元旦，但**首次生产 push 前即须落实并验证保护实际生效**（如经批准并验证的停止占位容器被 `docker ps -a` 与 GC 识别；本轮未创建/未执行）；保护未落实/未验证前不得进行首次生产 push 或切换。
+- `R59-002` **基线 `release.sh push` 不会自动拒绝同名异 ID** — 状态 OPEN（PRE-DEPLOY GATE）；置信度 CONFIRMED。证据等级：STATIC + SYNTHETIC_LOCAL。基线 `9abec45` 的 `deploy/release.sh` push 路径没有“远端同名 tag 已指向不同 image ID 即拒绝”的自动守卫；候选导出保留该基线行为。部署必须显式比对本地/远端完整 image ID、`RUNTIME_COMMIT`、`APP_VERSION`，并在 push 后、deploy 前再次核对；不得假设 push 会自动拒绝。
+- `R59-003` **候选部署前新全备尚未产生** — 状态 OPEN；置信度 CONFIRMED。证据等级：READ_ONLY_PROD + STATIC。现有最新完整备份元数据属于当前 `ci-417` 基线（verified_at `2026-12-25T10:40:37Z`），不是新候选部署前全备；`release.sh deploy` 的严格 full backup 门禁（容量门禁 + PostgreSQL/Redis/media + `.verified`）必须在新候选切换前通过；未读取备份内容。
+- `R59-004` **新版切换后的回滚目标与 LKG** — 状态 OPEN（GATE）；置信度 CONFIRMED。证据等级：READ_ONLY_PROD + STATIC + SYNTHETIC_LOCAL。当前 `last_known_good` 是运行中的 `ci-417`；**新版切换后如需回滚，必须显式传入完整 tag `9abec4521ecede5f16e7c069a2b3382e8fd0bb9b-ci-417`，并验证完整镜像 ID `sha256:daf69858d7ebf212b8fd99fd254b9668c95480fa9498027980d4bb08dd06872d`、schema/兼容性及严格新全备**；不得依赖默认 rollback。`ci-413` 仅是切换前的历史保留点（`immediate_previous`，租约至 `2027-01-01T10:41:49Z`），本轮不得作为默认或计划回滚目标，不提供回滚到 ci-413 的操作指令。候选导出无迁移变化（68 个迁移文件一致）；`release.sh pointer-check` 必须解析 JSON 的 `ok`/`dangling`/`issues`/`warnings`/`repair`，不能只看退出码。
+- `R59-005` **认证 smoke 与生产验证门禁未覆盖** — 状态 OPEN/UNVERIFIED；置信度 CONFIRMED（缺口）。证据等级：NOT_RUN。按政策 `docs/RELEASE_POLICY.md` 需要 authenticated smoke；当前约束无生产登录、无真实账户；本地合成夹具仅证明账户流程的本地行为，不能替代生产认证验证；因此本轮不得执行 `accept`、不得创建稳定 tag/GitHub Release，也不得标记 `PRODUCTION_VERIFIED`/`STABLE_RELEASED`。
+- `R59-006` **资源 before/peak/after 记录不完整** — 状态 PARTIAL；置信度 CONFIRMED。证据等级：LOCAL_RESOURCE_LOG / NOT_RUN。RC1 本地候选实际留证：before available **3467 MiB**（`2026-12-27T12:16:34Z`，pre-start 未捕获）、after-tests **2619 MiB**（`13:42:00Z`，swap 2047/2047，OOMKilled=false）、after-cleanup **3356 MiB**（`13:44:50Z`，lock free `13:49:34Z`）；**历史 peak 未单独采样（留空）**；候选生产发布运行 before/peak/after 留空待首发组本轮数据，不编造。另有既有本地 synthetic mail-test before/after 内存/磁盘记录（无 peak）。
+- `R59-007` **候选分支/提交/CI/artifact 尚未产生** — 状态 OPEN；置信度 CONFIRMED。证据等级：READ_ONLY_GITHUB / LOCAL_GIT。远端/本地无 `r59/release-0.58`、无 `v0.58.0`/`v0.58.0-rc.1`；`v0.57.0` 禁移动；本地工作树混合且 `staged=0`；候选需由隔离导出 + 已交付补丁 + 待交付 UI binary diff 组装，经 PR/分支 CI 后核对合并后实际 `main` SHA 的 CI 与 release-image。
+
+### R59 evidence / unverified
+
+- 证据来源（本地只读/隔离，不含生产地址、账号、敏感信息或私有数据）：`runs/release-prep/prod-recheck-20261227.txt`、`prod-health-recheck-20261227.txt`、`prod-placeholder-eval-20261227.txt`、`prod-quick-preflight-20261227b.txt`、`prod-maintenance-schedule.txt`、`prod-docker-image-gc-unit.txt`、`prod-docker-image-gc-script-full.txt`、`prod-lineage-current.txt`；`runs/release-prep/browser-baseline/`；`runs/release-prep/gc-retention-test/`；`runs/release-prep/rc1-version-bump/`；`runs/release-prep-fast-20261227073452/RESULTS.md`；`runs/release-hardening-20261227062655-2cbd25/RESULTS.md`；`runs/final-merge-9abec452-0.58.0-rc.1-20261227/`；`runs/r59-ui-audit/CHECKPOINT.md`。
+- 未验证/未执行：候选 commit/push/PR/CI、合并后实际 `main` SHA 的 CI 与 release-image artifact、候选全备、生产受控部署、15 分钟部署后观察、生产认证 smoke/accept、annotated tag/GitHub Release、生产回滚演练、XSS/SSRF 审查、token rotation 认证恢复、候选资源 before/peak/after。

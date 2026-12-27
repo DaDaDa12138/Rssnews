@@ -10784,7 +10784,7 @@ msgstr "无法删除计划。"
 msgid ""
 "Rules run on new stories. Matching stories are marked read, starred, tagged "
 "or hidden."
-msgstr ""
+msgstr "规则会作用于新文章：匹配的文章会被标记为已读、收藏、加标签或隐藏。"
 
 #: media/js/newsblur/views/knowledge_view.js:127
 #: media/js/newsblur/views/knowledge_view.js:145
@@ -12402,3 +12402,50 @@ msgstr "阅读选项"
 #: media/js/newsblur/common/reader_workbench.js
 msgid "Saved full text available"
 msgstr "已保存的全文可用"
+
+#: R59 UI RC1 additions
+
+msgid "Action"
+msgstr "动作"
+
+msgid "Choose sources"
+msgstr "选择订阅源"
+
+msgid "Choose sources in the source panel, pick a time window, then preview what the model would read before you spend a request."
+msgstr "在来源面板中选择订阅源和时间范围，先预览模型将读取的内容，再决定是否生成。"
+
+msgid "Could not add the filter."
+msgstr "无法添加过滤器。"
+
+msgid "Could not load disk usage. Other settings can still be changed."
+msgstr "无法加载磁盘占用。其他设置仍可正常修改。"
+
+msgid "Could not load filters. Close and try again."
+msgstr "无法加载过滤器。请关闭后重试。"
+
+msgid "Could not run the filter."
+msgstr "无法运行过滤器。"
+
+msgid "Enter the text to match first."
+msgstr "请先输入要匹配的文本。"
+
+msgid "Filter added."
+msgstr "过滤器已添加。"
+
+msgid "Match in"
+msgstr "匹配范围"
+
+msgid "No sources selected yet"
+msgstr "尚未选择订阅源"
+
+msgid "Preview the theme update before generating it."
+msgstr "请先预览主题更新，再生成。"
+
+msgid "Select at least one subscription to preview and generate a summary."
+msgstr "请至少选择一个订阅源，以便预览并生成摘要。"
+
+msgid "Storage diagnostics unavailable"
+msgstr "存储诊断暂不可用"
+
+msgid "The current AI budget is not enough for this selection. Lower the window or select fewer sources."
+msgstr "当前 AI 预算不足以处理所选内容。请缩短时间范围或减少订阅源。"

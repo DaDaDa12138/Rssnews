@@ -131,7 +131,11 @@ NEWSBLUR.Views.MobileSheet = Backbone.View.extend({
 
         this.close();
 
-        if (action == 'refresh') {
+        if (action == 'add') {
+            NEWSBLUR.reader.open_add_feed_modal();
+        } else if (action == 'feed-health') {
+            NEWSBLUR.reader.open_feed_health();
+        } else if (action == 'refresh') {
             $('.NB-feedbar .NB-toolbar-refresh').trigger('click');
         } else if (action == 'mark-read') {
             $('.NB-feedbar .NB-feedbar-mark-feed-read').trigger('click');

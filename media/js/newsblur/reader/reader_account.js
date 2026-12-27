@@ -45,14 +45,17 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
     make_modal: function () {
         var self = this;
 
-        this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal-account NB-modal' }, [
+        this.$modal = $.make('div', {
+            className: 'NB-modal-preferences NB-modal-account NB-modal',
+            role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'NB-account-title'
+        }, [
             $.make('div', { className: 'NB-modal-tabs' }, [
                 $.make('div', { className: 'NB-modal-loading' }),
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-account' }, gettext('Account')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-emails' }, gettext('Emails')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-custom' }, gettext('Custom CSS/JavaScript'))
             ]),
-            $.make('h2', { className: 'NB-modal-title' }, [
+            $.make('h2', { className: 'NB-modal-title', id: 'NB-account-title' }, [
                 $.make('div', { className: 'NB-icon' }),
                 gettext('Account'),
                 $.make('div', { className: 'NB-icon-dropdown' })

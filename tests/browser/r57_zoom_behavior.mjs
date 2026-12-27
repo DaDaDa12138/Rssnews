@@ -353,6 +353,23 @@ async function runContinuePhase(context) {
             const el = document.querySelector('#NB-continue-reading');
             return el ? { href: el.getAttribute('href'), aria: el.getAttribute('aria-label'), text: String(el.innerText || '').trim() } : null;
         });
+        const phoneRail = await page.evaluate(() => {
+            const visible = (el) => {
+                const style = getComputedStyle(el);
+                const rect = el.getBoundingClientRect();
+                return style.display !== 'none' && style.visibility !== 'hidden' &&
+                    parseFloat(style.opacity || '1') > 0 && rect.width > 1 && rect.height > 1;
+            };
+            const rail = document.querySelector('#NB-continue-reading');
+            return {
+                matchMedia768: window.matchMedia('(max-width: 768px)').matches,
+                visibleActions: Array.from(document.querySelectorAll('#NB-rail .NB-rail-item'))
+                    .filter(visible)
+                    .map((el) => el.getAttribute('data-rail-action')),
+                continueDisplay: rail ? getComputedStyle(rail).display : null,
+                continueRects: rail ? rail.getClientRects().length : -1
+            };
+        });
         const shot = await snap(page, 'continue-' + pct(zoom) + '.png');
         const cardScroll = await scrollReach(page, '#NB-continue-reading-card', 0);
         const railScroll = await scrollReach(page, '#NB-continue-reading', 0);
@@ -369,35 +386,48 @@ async function runContinuePhase(context) {
             viewport: m,
             elements,
             rail_meta: railMeta,
+            phone_rail: phoneRail,
             card_scroll: cardScroll,
             rail_scroll: railScroll,
             screenshot: shot
         });
 
-        await check('continue reading at ' + pct(zoom) + ' zoom: card below the fold is not falsely in_view; card and rail are scroll-reachable and unobscured', async () => {
+        await check('continue reading at ' + pct(zoom) + ' zoom: card is reachable and unobscured; rail matches desktop or five-destination phone contract', async () => {
             assert.equal(card.dom_present, true, 'continue card not in DOM');
             assert.equal(card.rendered, true, 'continue card is not rendered');
-            assert.equal(rail.rendered, true, 'continue rail is not rendered');
             assert.equal(parts.length, 3, 'expected three continue-card parts, got ' + parts.length);
             parts.forEach((part, index) => assert.equal(part.rendered, true, 'continue card part ' + index + ' is not rendered'));
             assert.equal(card.scrollWidth <= card.clientWidth + 1, true,
                 'continue card horizontal overflow ' + card.scrollWidth + '/' + card.clientWidth);
-            assert.equal(rail.scrollWidth <= rail.clientWidth + 1, true,
-                'continue rail horizontal overflow ' + rail.scrollWidth + '/' + rail.clientWidth);
-            assert.equal(railLabel.rendered, true, 'continue rail label is not rendered');
             assert.ok(railMeta && railMeta.href && railMeta.href.indexOf(record.story_hash.replace(':', '%3A')) !== -1,
                 'rail href does not target the seeded story: ' + JSON.stringify(railMeta));
             assert.ok(railMeta && /continue reading/i.test(railMeta.aria || ''),
                 'rail aria-label is missing: ' + JSON.stringify(railMeta));
-            assert.equal(rail.intersects_viewport, true, 'continue rail does not intersect the viewport: ' + JSON.stringify(rail.rect));
-            assert.equal(rail.fully_in_view, true, 'continue rail is clipped: ' + JSON.stringify(rail.rect));
-            assert.equal(rail.unobscured, true, 'continue rail is obscured: ' + JSON.stringify(rail.hit_tests));
+            if (m.matchMedia768) {
+                assert.equal(phoneRail.matchMedia768, true);
+                assert.equal(rail.dom_present, true, 'continue rail not in DOM');
+                assert.equal(rail.rendered, false, 'continue rail must be hidden by the five-destination phone rail');
+                assert.equal(rail.display, 'none', 'continue rail display must be none at phone width');
+                assert.equal(railLabel.rendered, false, 'continue rail label must be hidden by the five-destination phone rail');
+                assert.equal(railScroll.reachable_after_scroll, false,
+                    'hidden continue rail must not be scroll-reachable at phone width');
+                assert.deepEqual(phoneRail.visibleActions, ['dashboard', 'all', 'search', 'briefs', 'saved'],
+                    'phone rail must show exactly the five R59 destinations');
+            } else {
+                assert.equal(rail.rendered, true, 'continue rail is not rendered');
+                assert.equal(rail.scrollWidth <= rail.clientWidth + 1, true,
+                    'continue rail horizontal overflow ' + rail.scrollWidth + '/' + rail.clientWidth);
+                assert.equal(railLabel.rendered, true, 'continue rail label is not rendered');
+                assert.equal(rail.intersects_viewport, true, 'continue rail does not intersect the viewport: ' + JSON.stringify(rail.rect));
+                assert.equal(rail.fully_in_view, true, 'continue rail is clipped: ' + JSON.stringify(rail.rect));
+                assert.equal(rail.unobscured, true, 'continue rail is obscured: ' + JSON.stringify(rail.hit_tests));
+                assertReachable(railScroll, 'continue rail at ' + pct(zoom));
+            }
             if (card.rect.top >= m.innerHeight) {
                 assert.equal(card.intersects_viewport, false,
                     'card top ' + card.rect.top + ' is below viewport height ' + m.innerHeight + ' but intersects_viewport is true');
             }
             assertReachable(cardScroll, 'continue card at ' + pct(zoom));
-            assertReachable(railScroll, 'continue rail at ' + pct(zoom));
             if (!card.intersects_viewport) {
                 assert.equal(scrollMoved(cardScroll), true,
                     'card was outside the viewport and became reachable without any scrollTop change');

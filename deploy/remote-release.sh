@@ -1240,7 +1240,11 @@ acquire_lock() {
 backup_full() {
     local target="$BACKUP_DIR/full-$STAMP"
     local partial="$target.partial.$$"
-    mkdir -p "$BACKUP_DIR"
+    local marker_rc=0 previous="" readback=""
+    if ! mkdir -p "$BACKUP_DIR"; then
+        fail "could not create backup directory: $BACKUP_DIR"
+        return 1
+    fi
     if ! BACKUP_MODE=full bash .r51-capacity-gate.sh "$BACKUP_DIR"; then
         fail "deploy capacity gate refused the full backup"
         return 1
@@ -1269,17 +1273,78 @@ backup_full() {
     # verify-backup.sh wrote a hash-bound .verified marker only after the
     # isolated PG/Redis/media restore passed; do not replace it with a
     # timestamp-only marker.
-    python3 "$REMOTE_DIR/backup_verified.py" check "$partial" "$partial/.verified" \
-        || { fail "verified marker is not hash-bound"; return 1; }
-    mv "$partial" "$target"
-    sync -f "$BACKUP_DIR" 2>/dev/null || sync
-    local previous=""
-    if [ -f .last-full-backup ]; then previous="$(cat .last-full-backup)"; fi
-    if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
-        printf '%s\n' "$previous" > .previous-full-backup
+    python3 "$REMOTE_DIR/backup_verified.py" check "$partial" "$partial/.verified" || marker_rc=$?
+    if [ "$marker_rc" -ne 0 ]; then
+        fail "verified marker is not hash-bound (exit $marker_rc)"
+        return 1
     fi
-    printf '%s\n' "$target" > .last-full-backup
-    printf '%s\n' "$target/postgres.dump" > .last-backup
+    if ! mv -T "$partial" "$target"; then
+        fail "could not publish full backup: $partial -> $target"
+        return 1
+    fi
+    if ! sync -f "$BACKUP_DIR"; then
+        fail "could not sync backup filesystem: $BACKUP_DIR"
+        return 1
+    fi
+    if [ ! -f "$target/.verified" ] || [ -L "$target/.verified" ]; then
+        fail "published full backup has no in-directory .verified marker: $target"
+        return 1
+    fi
+    marker_rc=0
+    python3 "$REMOTE_DIR/backup_verified.py" check "$target" "$target/.verified" || marker_rc=$?
+    if [ "$marker_rc" -ne 0 ]; then
+        fail "published verified marker is invalid (exit $marker_rc)"
+        return 1
+    fi
+    if [ -f .last-full-backup ]; then
+        if ! previous="$(cat .last-full-backup 2>/dev/null)"; then
+            fail "could not read .last-full-backup"
+            return 1
+        fi
+        previous="$(printf '%s' "$previous" | tr -d '\r\n')"
+    fi
+    if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
+        if ! printf '%s\n' "$previous" > .previous-full-backup; then
+            fail "could not write .previous-full-backup"
+            return 1
+        fi
+        if ! readback="$(cat .previous-full-backup 2>/dev/null)"; then
+            fail "could not read back .previous-full-backup"
+            return 1
+        fi
+        if [ "$(printf '%s' "$readback" | tr -d '\r\n')" != "$previous" ]; then
+            fail ".previous-full-backup readback mismatch"
+            return 1
+        fi
+    fi
+    if ! printf '%s\n' "$target" > .last-full-backup; then
+        fail "could not write .last-full-backup"
+        return 1
+    fi
+    if ! readback="$(cat .last-full-backup 2>/dev/null)"; then
+        fail "could not read back .last-full-backup"
+        return 1
+    fi
+    if [ "$(printf '%s' "$readback" | tr -d '\r\n')" != "$target" ]; then
+        fail ".last-full-backup readback mismatch"
+        return 1
+    fi
+    if ! printf '%s\n' "$target/postgres.dump" > .last-backup; then
+        fail "could not write .last-backup"
+        return 1
+    fi
+    if ! readback="$(cat .last-backup 2>/dev/null)"; then
+        fail "could not read back .last-backup"
+        return 1
+    fi
+    if [ "$(printf '%s' "$readback" | tr -d '\r\n')" != "$target/postgres.dump" ]; then
+        fail ".last-backup readback mismatch"
+        return 1
+    fi
+    if ! sync -f "$REMOTE_DIR"; then
+        fail "could not sync backup state directory: $REMOTE_DIR"
+        return 1
+    fi
     BACKUP_FILE="$target"
     say "verified full backup: $target ($(du -sh "$target" | cut -f1))"
     return 0

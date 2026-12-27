@@ -331,6 +331,10 @@ reader panes. Icons come from media/img/icons/nouns/.
                 </div>
 
                 <div class="NB-sheet-group NB-sheet-rows">
+                    <button type="button" class="NB-sheet-row" data-sheet-action="add">
+                        <span class="NB-sheet-row-label">{% trans "Add Site" %}</span>
+                        <span class="NB-sheet-row-state" aria-hidden="true">＋</span>
+                    </button>
                     <a class="NB-sheet-row NB-sheet-row-link" href="/search/" data-sheet-action="search">
                         <span class="NB-sheet-row-label">{% trans "Search all articles" %}</span>
                         <span class="NB-sheet-row-state" aria-hidden="true">→</span>
@@ -368,6 +372,9 @@ reader panes. Icons come from media/img/icons/nouns/.
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="events">
                         <span class="NB-sheet-row-label">{% trans "Events" %}</span>
+                    </button>
+                    <button type="button" class="NB-sheet-row" data-sheet-action="feed-health">
+                        <span class="NB-sheet-row-label">{% trans "Feed health" %}</span>
                     </button>
                     <button type="button" class="NB-sheet-row" data-sheet-action="digest">
                         <span class="NB-sheet-row-label">{% trans "AI summary" %}</span>

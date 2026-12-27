@@ -39,33 +39,36 @@ NEWSBLUR.Views.FilterDialog = {
 
     template: function () {
         return '' +
-            '<div class="NB-filters-dialog">' +
+            '<div class="NB-filters-dialog" role="dialog" aria-modal="true" aria-labelledby="NB-filters-title">' +
             '  <div class="NB-filters-header">' +
-            '    <h2 class="NB-filters-title">' + _.escape(gettext('Filters')) + '</h2>' +
+            '    <h2 class="NB-filters-title" id="NB-filters-title">' + _.escape(gettext('Filters')) + '</h2>' +
             '    <p class="NB-filters-hint">' +
                    _.escape(gettext('Rules run on new stories. Matching stories are marked read, starred, tagged or hidden.')) +
             '    </p>' +
             '  </div>' +
-            '  <ul class="NB-filters-list"></ul>' +
-            '  <div class="NB-filters-form">' +
-            '    <div class="NB-filters-form-row">' +
-            '      <label class="NB-filters-label" for="NB-filter-pattern">' + _.escape(gettext('Match')) + '</label>' +
-            '      <input id="NB-filter-pattern" class="NB-filter-pattern" type="text" ' +
-                     'placeholder="' + _.escape(gettext('Text to look for')) + '" />' +
-            '      <select class="NB-filter-field"></select>' +
-            '    </div>' +
-            '    <div class="NB-filters-form-row">' +
-            '      <label class="NB-filters-label" for="NB-filter-scope">' + _.escape(gettext('Where')) + '</label>' +
-            '      <select id="NB-filter-scope" class="NB-filter-scope"></select>' +
-            '      <input class="NB-filter-folder NB-hidden" type="text" ' +
-                     'placeholder="' + _.escape(gettext('Folder name')) + '" />' +
-            '      <select class="NB-filter-action"></select>' +
-            '      <input class="NB-filter-tag NB-hidden" type="text" ' +
-                     'placeholder="' + _.escape(gettext('Tag name')) + '" />' +
-            '      <button type="button" class="NB-filter-add">' + _.escape(gettext('Add filter')) + '</button>' +
+            '  <div class="NB-filters-scroll">' +
+            '    <ul class="NB-filters-list"></ul>' +
+            '    <div class="NB-filters-form">' +
+            '      <div class="NB-filters-form-row">' +
+            '        <label class="NB-filters-label" for="NB-filter-pattern">' + _.escape(gettext('Match')) + '</label>' +
+            '        <input id="NB-filter-pattern" class="NB-filter-pattern" type="text" ' +
+                       'placeholder="' + _.escape(gettext('Text to look for')) + '" />' +
+            '        <select class="NB-filter-field" aria-label="' + _.escape(gettext('Match in')) + '"></select>' +
+            '      </div>' +
+            '      <div class="NB-filters-form-row">' +
+            '        <label class="NB-filters-label" for="NB-filter-scope">' + _.escape(gettext('Where')) + '</label>' +
+            '        <select id="NB-filter-scope" class="NB-filter-scope"></select>' +
+            '        <input class="NB-filter-folder NB-hidden" type="text" ' +
+                       'aria-label="' + _.escape(gettext('Folder name')) + '" placeholder="' + _.escape(gettext('Folder name')) + '" />' +
+            '        <select class="NB-filter-action" aria-label="' + _.escape(gettext('Action')) + '"></select>' +
+            '        <input class="NB-filter-tag NB-hidden" type="text" ' +
+                       'aria-label="' + _.escape(gettext('Tag name')) + '" placeholder="' + _.escape(gettext('Tag name')) + '" />' +
+            '        <button type="button" class="NB-filter-add">' + _.escape(gettext('Add filter')) + '</button>' +
+            '      </div>' +
             '    </div>' +
             '  </div>' +
             '  <div class="NB-filters-footer">' +
+            '    <span class="NB-filters-feedback" role="status" aria-live="polite"></span>' +
             '    <button type="button" class="NB-modal-submit-button NB-modal-submit-grey NB-filters-close">' +
                    _.escape(gettext('Close')) + '</button>' +
             '  </div>' +
@@ -85,15 +88,29 @@ NEWSBLUR.Views.FilterDialog = {
         $dialog.on('click', '.NB-filter-run', function (e) { self.run(e); });
     },
 
+    feedback: function (message, is_error) {
+        var $note = $('.NB-filters-feedback');
+        $note.text(message || '').toggleClass('NB-error', !!is_error);
+    },
+
     load: function () {
         var self = this;
 
         $.get(NEWSBLUR.URLs['load-story-filters'], function (data) {
-            if (!data || data.code !== 0) return;
+            if (!data || data.code !== 0) {
+                self.feedback(gettext('Could not load filters. Close and try again.'), true);
+                return;
+            }
             self.data = data;
+            self.feedback('');
             self.render_options();
             self.render_list();
             self.sync_form();
+            if ($.modal && $.modal.resize) _.defer(function () { $.modal.resize(); });
+        }).fail(function () {
+            $('.NB-filters-list').html('<li class="NB-filter-empty">' + _.escape(gettext('Could not load filters. Close and try again.')) + '</li>');
+            self.feedback(gettext('Could not load filters. Close and try again.'), true);
+            if ($.modal && $.modal.resize) _.defer(function () { $.modal.resize(); });
         });
     },
 
@@ -170,15 +187,22 @@ NEWSBLUR.Views.FilterDialog = {
             feed_id: (NEWSBLUR.reader && NEWSBLUR.reader.active_feed) || ''
         };
 
-        if (!pattern) return;
+        if (!pattern) {
+            this.feedback(gettext('Enter the text to match first.'), true);
+            $dialog.find('input.NB-filter-pattern').trigger('focus');
+            return;
+        }
 
         $.post(NEWSBLUR.URLs['save-story-filter'], payload, function (data) {
             if (data && data.code === 0) {
                 $dialog.find('input.NB-filter-pattern').val('');
+                self.feedback(gettext('Filter added.'), false);
                 self.load();
-            } else if (data && data.message) {
-                NEWSBLUR.utils.show_message(data.message);
+            } else {
+                self.feedback((data && data.message) || gettext('Could not add the filter.'), true);
             }
+        }).fail(function () {
+            self.feedback(gettext('Could not add the filter.'), true);
         });
     },
 
@@ -200,14 +224,17 @@ NEWSBLUR.Views.FilterDialog = {
         var self = this;
         var $button = $(e.currentTarget);
 
-        $button.addClass('NB-filter-running');
+        $button.addClass('NB-filter-running').prop('disabled', true);
 
         $.post(NEWSBLUR.URLs['run-story-filter'], { id: $button.attr('data-id') }, function (data) {
-            $button.removeClass('NB-filter-running');
+            $button.removeClass('NB-filter-running').prop('disabled', false);
             if (data && data.message) {
-                NEWSBLUR.utils.show_message(data.message);
+                self.feedback(data.message, false);
             }
             self.load();
+        }).fail(function () {
+            $button.removeClass('NB-filter-running').prop('disabled', false);
+            self.feedback(gettext('Could not run the filter.'), true);
         });
     }
 };

@@ -58,6 +58,8 @@ jobs:
       RSSNEWS_FEED_PARSER_TEST_BINARY: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 5
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -116,6 +118,17 @@ jobs:
           node tests/browser/digest_state.mjs
       - name: Test suite
         run: python manage.py test apps newsblur_web utils --noinput --settings=newsblur_web.settings_test
+      - name: Paired refresh acceptance on this runner
+        env:
+          PAIR_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python manage.py test apps.reader.refresh_pair --noinput --settings=newsblur_web.settings_test
+      - name: Upload paired refresh observations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refresh-pair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: refresh-pair.json
+          retention-days: 7
+          if-no-files-found: error
 
   rust:
     name: Rust feed core

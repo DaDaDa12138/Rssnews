@@ -12,7 +12,17 @@ NEWSBLUR.story_tools = {
             $button = $('<button type="button" class="NB-story-more-toggle"></button>')
                 .text(gettext('More actions'))
                 .attr('aria-expanded', 'false');
-            $button.insertBefore($tts.length ? $tts : $export);
+            // R59: in classic split/full views the disclosure belongs in the
+            // single reading toolbar instead of floating under it. Overlay
+            // views keep their existing placement.
+            var $toolbar = view.$('.NB-story-content-toolbar');
+            if (!view.options.overlay_reader && $toolbar.length) {
+                $button.addClass('NB-wb-btn NB-story-more-toggle-inline');
+                var $options = $toolbar.find('.NB-wb-reading-options');
+                ($options.length ? $options : $toolbar).append($button);
+            } else {
+                $button.insertBefore($tts.length ? $tts : $export);
+            }
         }
         var $tools = $tts.add($export).addClass('NB-story-tools-hidden');
         $button.off('click.NBStoryTools').on('click.NBStoryTools', function (e) {

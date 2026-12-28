@@ -2,7 +2,7 @@ name: RC1 attack-ban immediate-stop real Redis verification
 
 on:
   push:
-    branches: [ci/rc1-attack-ban-redis-stop]
+    branches: [ci/rc1-attack-ban-redis-stop-rev2]
 
 concurrency:
   group: rc1-attack-ban-redis-stop-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
     if: >-
       github.repository == 'DaDaDa12138/Rssnews' &&
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/ci/rc1-attack-ban-redis-stop'
+      github.ref == 'refs/heads/ci/rc1-attack-ban-redis-stop-rev2'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,7 +51,7 @@ jobs:
           import subprocess
 
           EXPECTED_REPO = "DaDaDa12138/Rssnews"
-          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-redis-stop"
+          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-redis-stop-rev2"
           EXPECTED_MAIN = "aaab1601649acf362bb2a1379eaae3912cb45d4d"
           EXPECTED_BASELINE = "441deae0a64255087f489faa3a072e8ffbf9ceff"
           EXPECTED_BASELINE_TREE = "da7d42f3724ec46d4e824d02360f7cf9032a86ad"
@@ -59,18 +59,29 @@ jobs:
           EXPECTED_PRODUCT_TREE = "84805cfb23b289306e7e77770f51b23e086c6065"
           EXPECTED_REF_TESTS = "17862f2613f3b401d1a8078da785864614b163b7"
           EXPECTED_REF_TESTS_TREE = "c0ec7fbe555df66ac7e945e7d98530d129da676e"
-          EXPECTED_NEW_TESTS = "e83cb9e6e69810802feab991210f4d9a8e5696f7"
-          EXPECTED_NEW_TESTS_TREE = "ed770f2869a58c84e31eef9c0c6b414784a0039f"
+          EXPECTED_OLD_TESTS = "e83cb9e6e69810802feab991210f4d9a8e5696f7"
+          EXPECTED_OLD_TESTS_TREE = "ed770f2869a58c84e31eef9c0c6b414784a0039f"
+          EXPECTED_OLD_WORKFLOW = "bf890029a36477bf00d36897805ce7c6c78f8685"
+          EXPECTED_OLD_WORKFLOW_TREE = "fd9ca52e8744f926b22a5e94f226a95898455fe1"
+          EXPECTED_NEW_TESTS = "69629d67ffaf1a71f33b1dbe619e4fcf23c14b65"
+          EXPECTED_NEW_TESTS_TREE = "9382f5ad617a3bfff823af7730a5b2d3c056e2ff"
           EXPECTED_WORKFLOW_PATH = ".github/workflows/rc1-attack-ban-redis-stop.yml"
           EXPECTED_PRODUCT_PATHS = ["apps/profile/middleware.py"]
           EXPECTED_REF_TEST_PATHS = sorted([
               "apps/profile/tests_attack_ban_immediate_stop.py",
               "apps/profile/tests_attack_ban_immediate_stop_redis.py",
           ])
-          EXPECTED_NEW_TEST_PATHS = ["apps/profile/tests_attack_ban_immediate_stop_redis.py"]
-          EXPECTED_ALL_PATHS = sorted(
-              EXPECTED_PRODUCT_PATHS + EXPECTED_REF_TEST_PATHS + [EXPECTED_WORKFLOW_PATH]
-          )
+          EXPECTED_OLD_TEST_PATHS = ["apps/profile/tests_attack_ban_immediate_stop_redis.py"]
+          EXPECTED_NEW_TEST_PATHS = sorted([
+              "apps/profile/attack_ban_immediate_stop_redis_integration.py",
+              "apps/profile/tests_attack_ban_immediate_stop_redis.py",
+          ])
+          EXPECTED_ALL_PATHS = sorted([
+              "apps/profile/middleware.py",
+              "apps/profile/tests_attack_ban_immediate_stop.py",
+              "apps/profile/attack_ban_immediate_stop_redis_integration.py",
+              ".github/workflows/rc1-attack-ban-redis-stop.yml",
+          ])
 
           def git(*args):
               return subprocess.check_output(["git", *args], text=True).strip()
@@ -85,44 +96,58 @@ jobs:
           if head != os.environ.get("GITHUB_SHA"):
               raise SystemExit("checkout HEAD does not equal GITHUB_SHA")
           new_tests = git("rev-parse", "HEAD^")
-          ref_tests = git("rev-parse", "HEAD~2")
-          product = git("rev-parse", "HEAD~3")
-          baseline = git("rev-parse", "HEAD~4")
-          main = git("rev-parse", "HEAD~5")
+          old_workflow = git("rev-parse", "HEAD~2")
+          old_tests = git("rev-parse", "HEAD~3")
+          ref_tests = git("rev-parse", "HEAD~4")
+          product = git("rev-parse", "HEAD~5")
+          baseline = git("rev-parse", "HEAD~6")
+          main = git("rev-parse", "HEAD~7")
           if new_tests != EXPECTED_NEW_TESTS:
-              raise SystemExit("checkout parent is not the expected real-Redis tests commit")
+              raise SystemExit("checkout parent is not the expected rev2 real-Redis tests commit")
+          if old_workflow != EXPECTED_OLD_WORKFLOW:
+              raise SystemExit("checkout HEAD~2 is not the preserved bf890029 workflow commit")
+          if old_tests != EXPECTED_OLD_TESTS:
+              raise SystemExit("checkout HEAD~3 is not the preserved e83cb9e tests commit")
           if ref_tests != EXPECTED_REF_TESTS:
-              raise SystemExit("checkout HEAD~2 is not the expected reference tests commit")
+              raise SystemExit("checkout HEAD~4 is not the expected reference tests commit")
           if product != EXPECTED_PRODUCT:
-              raise SystemExit("checkout HEAD~3 is not the expected product commit")
+              raise SystemExit("checkout HEAD~5 is not the expected product commit")
           if baseline != EXPECTED_BASELINE:
-              raise SystemExit("checkout HEAD~4 is not the expected Rev3 baseline")
+              raise SystemExit("checkout HEAD~6 is not the expected Rev3 baseline")
           if main != EXPECTED_MAIN:
-              raise SystemExit("checkout HEAD~5 is not the expected main baseline")
+              raise SystemExit("checkout HEAD~7 is not the expected main baseline")
           for label, sha, expected_tree in (
               ("main", EXPECTED_MAIN, "4d3131f44a4409630e231a98a96d322a0c5ddf83"),
               ("baseline", EXPECTED_BASELINE, EXPECTED_BASELINE_TREE),
               ("product", EXPECTED_PRODUCT, EXPECTED_PRODUCT_TREE),
               ("ref_tests", EXPECTED_REF_TESTS, EXPECTED_REF_TESTS_TREE),
+              ("old_tests", EXPECTED_OLD_TESTS, EXPECTED_OLD_TESTS_TREE),
+              ("old_workflow", EXPECTED_OLD_WORKFLOW, EXPECTED_OLD_WORKFLOW_TREE),
               ("new_tests", EXPECTED_NEW_TESTS, EXPECTED_NEW_TESTS_TREE),
           ):
               if git("rev-parse", sha + "^{tree}") != expected_tree:
                   raise SystemExit("%s tree mismatch" % label)
 
           def changed(a, b):
-              return sorted(git("diff", "--name-only", a, b).splitlines())
+              return sorted(git("diff", "--name-only", "--no-renames", a, b).splitlines())
 
           product_paths = changed(EXPECTED_BASELINE, EXPECTED_PRODUCT)
           ref_test_paths = changed(EXPECTED_PRODUCT, EXPECTED_REF_TESTS)
-          new_test_paths = changed(EXPECTED_REF_TESTS, EXPECTED_NEW_TESTS)
+          old_test_paths = changed(EXPECTED_REF_TESTS, EXPECTED_OLD_TESTS)
+          old_workflow_paths = changed(EXPECTED_OLD_TESTS, EXPECTED_OLD_WORKFLOW)
+          new_test_paths = changed(EXPECTED_OLD_WORKFLOW, EXPECTED_NEW_TESTS)
           workflow_paths = changed(EXPECTED_NEW_TESTS, head)
           all_paths = changed(EXPECTED_BASELINE, head)
           if product_paths != EXPECTED_PRODUCT_PATHS:
               raise SystemExit("baseline->product paths mismatch: %r" % product_paths)
           if ref_test_paths != EXPECTED_REF_TEST_PATHS:
               raise SystemExit("product->ref tests paths mismatch: %r" % ref_test_paths)
+          if old_test_paths != EXPECTED_OLD_TEST_PATHS:
+              raise SystemExit("ref tests->old tests paths mismatch: %r" % old_test_paths)
+          if old_workflow_paths != [EXPECTED_WORKFLOW_PATH]:
+              raise SystemExit("old tests->old workflow paths mismatch: %r" % old_workflow_paths)
           if new_test_paths != EXPECTED_NEW_TEST_PATHS:
-              raise SystemExit("ref tests->new tests paths mismatch: %r" % new_test_paths)
+              raise SystemExit("old workflow->new tests paths mismatch: %r" % new_test_paths)
           if workflow_paths != [EXPECTED_WORKFLOW_PATH]:
               raise SystemExit("new tests->workflow paths mismatch: %r" % workflow_paths)
           if all_paths != EXPECTED_ALL_PATHS:
@@ -137,6 +162,8 @@ jobs:
               "workflow_sha": os.environ.get("GITHUB_SHA"),
               "checkout_sha": head,
               "new_tests_sha": new_tests,
+              "old_workflow_sha": old_workflow,
+              "old_tests_sha": old_tests,
               "ref_tests_sha": ref_tests,
               "product_sha": product,
               "baseline_sha": baseline,
@@ -145,9 +172,13 @@ jobs:
               "baseline_tree": EXPECTED_BASELINE_TREE,
               "product_tree": EXPECTED_PRODUCT_TREE,
               "ref_tests_tree": EXPECTED_REF_TESTS_TREE,
+              "old_tests_tree": EXPECTED_OLD_TESTS_TREE,
+              "old_workflow_tree": EXPECTED_OLD_WORKFLOW_TREE,
               "new_tests_tree": EXPECTED_NEW_TESTS_TREE,
               "product_paths": product_paths,
               "ref_test_paths": ref_test_paths,
+              "old_test_paths": old_test_paths,
+              "old_workflow_paths": old_workflow_paths,
               "new_test_paths": new_test_paths,
               "workflow_paths": workflow_paths,
               "all_paths": all_paths,
@@ -184,8 +215,29 @@ jobs:
           "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
           printf '%s\n' "$PYTHON_BIN" | tee ci-evidence/python-path.txt
           REDIS_SERVER_BIN="$(command -v redis-server || true)"
-          if [ -z "$REDIS_SERVER_BIN" ]; then
-            echo "redis-server prerequisite missing (Redis 7+ required)" >&2
+          REDIS_PREPARE="preinstalled"
+          redis_version_ok() {
+            local candidate="$1"
+            [ -n "$candidate" ] && [ -x "$candidate" ] || return 1
+            local version
+            version="$("$candidate" --version 2>/dev/null || true)"
+            printf '%s\n' "$version" | grep -Eq 'v=([7-9]|[1-9][0-9])\.'
+          }
+          if ! redis_version_ok "$REDIS_SERVER_BIN"; then
+            echo "redis-server 7+ not available; preparing via apt"
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends redis-server
+            if command -v systemctl >/dev/null 2>&1; then
+              sudo systemctl stop redis-server >/dev/null 2>&1 || true
+            fi
+            if command -v service >/dev/null 2>&1; then
+              sudo service redis-server stop >/dev/null 2>&1 || true
+            fi
+            REDIS_SERVER_BIN="$(command -v redis-server || true)"
+            REDIS_PREPARE="apt_installed"
+          fi
+          if ! redis_version_ok "$REDIS_SERVER_BIN"; then
+            echo "redis-server 7+ prerequisite unavailable after preparation" >&2
             exit 1
           fi
           case "$REDIS_SERVER_BIN" in
@@ -194,16 +246,6 @@ jobs:
           esac
           [ -x "$REDIS_SERVER_BIN" ]
           REDIS_VERSION="$("$REDIS_SERVER_BIN" --version)"
-          "$PYTHON_BIN" - "$REDIS_VERSION" <<'PY'
-          import re
-          import sys
-
-          version = sys.argv[1]
-          match = re.search(r"v=(\d+)\.(\d+)\.(\d+)", version)
-          if not match or int(match.group(1)) < 7:
-              raise SystemExit("Redis 7+ prerequisite required: %r" % version)
-          print("redis_major=%s" % match.group(1))
-          PY
           printf '%s\n' "$REDIS_SERVER_BIN" | tee ci-evidence/redis-server-path.txt
           printf '%s\n' "$REDIS_VERSION" | tee ci-evidence/redis-version.txt
           {
@@ -214,6 +256,7 @@ jobs:
             echo "unpinned_python_dependency=pywebpush>=2.0,<3"
             echo "redis_server_bin=$REDIS_SERVER_BIN"
             echo "redis_server_version=$REDIS_VERSION"
+            echo "redis_prepare=$REDIS_PREPARE"
             echo "services=none"
             echo "pg_service=none"
             echo "redis_transport=unix_socket_only"
@@ -265,7 +308,7 @@ jobs:
           loader = unittest.TestLoader()
           suite = loader.loadTestsFromNames([
               "apps.profile.tests_attack_ban_immediate_stop",
-              "apps.profile.tests_attack_ban_immediate_stop_redis",
+              "apps.profile.attack_ban_immediate_stop_redis_integration",
           ])
 
           def flatten(item):
@@ -303,11 +346,11 @@ jobs:
               "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_skip_nonbannable_and_authenticated_paths_do_not_call_detector_or_read_setting",
               "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_test_debug_skips_detection_and_ban_calls",
               "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_effective_setting_is_read_once_after_address_check",
-              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_enabled_enforces_existing_ban_and_preserves_records",
-              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_dry_run_normal_request_ignores_existing_ban_and_preserves_records",
-              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_dry_run_synthetic_detection_result_preserves_records",
-              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_reenable_enforces_unexpired_ban_and_preserves_records",
-              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_natural_expiry_allows_request_and_preserves_strikes_and_log",
+              "apps.profile.attack_ban_immediate_stop_redis_integration.AttackBanImmediateStopRedisIntegrationTests.test_enabled_enforces_existing_ban_and_preserves_records",
+              "apps.profile.attack_ban_immediate_stop_redis_integration.AttackBanImmediateStopRedisIntegrationTests.test_dry_run_normal_request_ignores_existing_ban_and_preserves_records",
+              "apps.profile.attack_ban_immediate_stop_redis_integration.AttackBanImmediateStopRedisIntegrationTests.test_dry_run_synthetic_detection_result_preserves_records",
+              "apps.profile.attack_ban_immediate_stop_redis_integration.AttackBanImmediateStopRedisIntegrationTests.test_reenable_enforces_unexpired_ban_and_preserves_records",
+              "apps.profile.attack_ban_immediate_stop_redis_integration.AttackBanImmediateStopRedisIntegrationTests.test_natural_expiry_allows_request_and_preserves_strikes_and_log",
           ]
           if names != sorted(required):
               missing = sorted(set(required) - set(names))
@@ -318,7 +361,8 @@ jobs:
           for name in names:
               print(name)
           print("redis_stop_discovered=%d" % len(names))
-          print("redis_tests=%d" % len([name for name in names if ".tests_attack_ban_immediate_stop_redis." in name]))
+          print("redis_tests=%d" % len([name for name in names if ".attack_ban_immediate_stop_redis_integration." in name]))
+          print("redis_integration=explicit_module")
           print("redis_placeholder=replaced_with_real_tests")
           PY
 
@@ -341,10 +385,11 @@ jobs:
           loader = unittest.TestLoader()
           suite = loader.loadTestsFromNames([
               "apps.profile.tests_attack_ban_immediate_stop",
-              "apps.profile.tests_attack_ban_immediate_stop_redis",
+              "apps.profile.attack_ban_immediate_stop_redis_integration",
           ])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           teardown_test_environment()
+          print("redis_integration=explicit_module")
           print("redis_placeholder=replaced_with_real_tests")
           if result.testsRun != 15:
               print("unexpected testsRun=%d" % result.testsRun)
@@ -539,8 +584,28 @@ jobs:
             echo "redis_placeholder=replaced_with_real_tests"
           } > ci-evidence/namespace-isolation.txt
 
+          cat > "$TMPDIR/redis_ping.py" <<'PY'
+          import sys
+
+          import redis
+
+          client = redis.Redis(
+              unix_socket_path=sys.argv[1],
+              db=0,
+              socket_timeout=1.0,
+              socket_connect_timeout=1.0,
+          )
+          assert client.ping() is True
+          client.connection_pool.disconnect()
+          PY
+
           REDIS_DIR="$TMPDIR/redis"
           REDIS_SOCK="$REDIS_DIR/redis.sock"
+          REDIS_SOCK_LEN="${#REDIS_SOCK}"
+          if [ "$REDIS_SOCK_LEN" -gt 107 ]; then
+            echo "Redis Unix socket path too long: $REDIS_SOCK_LEN" >&2
+            exit 1
+          fi
           umask 077
           mkdir -m 700 "$REDIS_DIR"
           "$REDIS_SERVER_BIN" \
@@ -554,6 +619,7 @@ jobs:
             --logfile "$REDIS_DIR/redis.log" \
             >/dev/null 2>&1 &
           REDIS_PID=$!
+          REDIS_STARTTIME=""
           REDIS_CLEANED=0
 
           cleanup_redis() {
@@ -575,7 +641,18 @@ jobs:
             if [ -n "${REDIS_PID:-}" ]; then
               wait "$REDIS_PID" 2>/dev/null || true
             fi
-            if [ -n "${REDIS_PID:-}" ] && kill -0 "$REDIS_PID" 2>/dev/null; then
+            redis_process_gone=true
+            if [ -n "${REDIS_PID:-}" ] && [ -d "/proc/$REDIS_PID" ]; then
+              current_starttime="$(awk '{print $22}' "/proc/$REDIS_PID/stat" 2>/dev/null || true)"
+              if [ -n "$current_starttime" ] && [ "$current_starttime" = "${REDIS_STARTTIME:-}" ]; then
+                redis_process_gone=false
+                status=1
+              fi
+            fi
+            if [ -n "${REDIS_DIR:-}" ] && [ -f "$REDIS_DIR/redis.log" ]; then
+              cp "$REDIS_DIR/redis.log" ci-evidence/redis-startup.log || status=1
+            else
+              printf 'redis_log_missing\n' > ci-evidence/redis-startup.log
               status=1
             fi
             if [ -n "${REDIS_DIR:-}" ]; then
@@ -587,8 +664,8 @@ jobs:
             if [ -n "${REDIS_DIR:-}" ] && [ -e "$REDIS_DIR" ]; then
               status=1
             fi
-            printf 'redis_pid=%s\nredis_cleanup_status=%s\nredis_socket_removed=%s\nredis_dir_removed=%s\n' \
-              "${REDIS_PID:-}" "$status" \
+            printf 'redis_pid=%s\nredis_starttime=%s\nredis_process_gone=%s\nredis_cleanup_status=%s\nredis_socket_removed=%s\nredis_dir_removed=%s\n' \
+              "${REDIS_PID:-}" "${REDIS_STARTTIME:-}" "$redis_process_gone" "$status" \
               "$([ -n "${REDIS_SOCK:-}" ] && [ ! -e "$REDIS_SOCK" ] && echo true || echo false)" \
               "$([ -n "${REDIS_DIR:-}" ] && [ ! -e "$REDIS_DIR" ] && echo true || echo false)" \
               > ci-evidence/redis-cleanup.txt
@@ -597,11 +674,25 @@ jobs:
           }
           trap 'if [ "${REDIS_CLEANED:-0}" = "0" ]; then cleanup_redis || true; fi' EXIT
 
+          for _ in $(seq 1 20); do
+            if [ -r "/proc/$REDIS_PID/stat" ]; then
+              REDIS_STARTTIME="$(awk '{print $22}' "/proc/$REDIS_PID/stat" 2>/dev/null || true)"
+              break
+            fi
+            sleep 0.05
+          done
+          if [ -z "$REDIS_STARTTIME" ]; then
+            echo "cannot read Redis start time" >&2
+            exit 1
+          fi
+
           ready=0
           for _ in $(seq 1 100); do
             if [ -S "$REDIS_SOCK" ]; then
-              ready=1
-              break
+              if timeout 2s "$PYTHON_BIN" "$TMPDIR/redis_ping.py" "$REDIS_SOCK" >/dev/null 2>&1; then
+                ready=1
+                break
+              fi
             fi
             if ! kill -0 "$REDIS_PID" 2>/dev/null; then
               break
@@ -609,7 +700,7 @@ jobs:
             sleep 0.1
           done
           if [ "$ready" != "1" ]; then
-            echo "dedicated Redis socket did not become ready" >&2
+            echo "dedicated Redis did not answer bounded PING" >&2
             exit 1
           fi
 
@@ -618,18 +709,17 @@ jobs:
             echo "cannot read Redis process status" >&2
             exit 1
           fi
-          redis_uid="$(awk '/^Uid:/{print $2}' "$proc_status")"
-          redis_gid="$(awk '/^Gid:/{print $2}' "$proc_status")"
+          redis_uid="$(awk '/^Uid:/{print $3}' "$proc_status")"
+          redis_gid="$(awk '/^Gid:/{print $3}' "$proc_status")"
           redis_group_count="$(awk '/^Groups:/{print NF-1}' "$proc_status")"
-          redis_group_first="$(awk '/^Groups:/{print $2}' "$proc_status")"
           current_uid="$(id -u)"
           current_gid="$(id -g)"
           if [ "$redis_uid" != "$current_uid" ] || [ "$redis_gid" != "$current_gid" ]; then
             echo "Redis process identity mismatch: uid=$redis_uid gid=$redis_gid" >&2
             exit 1
           fi
-          if [ "$redis_group_count" != "1" ] || [ "$redis_group_first" != "$current_gid" ]; then
-            echo "Redis process group mismatch" >&2
+          if [ "$redis_group_count" != "0" ]; then
+            echo "Redis process supplementary groups must be empty: count=$redis_group_count" >&2
             exit 1
           fi
           redis_netns="$(readlink "/proc/$REDIS_PID/ns/net")"
@@ -682,6 +772,9 @@ jobs:
               raise SystemExit("Redis PING failed")
           info = client.info("server")
           server_version = str(info.get("redis_version", ""))
+          process_id = int(info.get("process_id", -1))
+          if str(process_id) != str(redis_pid):
+              raise SystemExit("Redis INFO server.process_id %r != launched PID %r" % (process_id, redis_pid))
           try:
               major = int(server_version.split(".")[0])
           except (TypeError, ValueError):
@@ -722,6 +815,7 @@ jobs:
               raise SystemExit("Redis persistence files present: %r" % persistence_files)
           print("redis_version=%s" % server_version)
           print("redis_pid=%s" % redis_pid)
+          print("redis_process_id=%s" % process_id)
           print("redis_socket=%s" % socket_path)
           print("redis_dir=%s" % redis_dir)
           print("redis_tcp_port=0")
@@ -739,14 +833,18 @@ jobs:
             echo "redis_pid=$REDIS_PID"
             echo "redis_uid=$redis_uid"
             echo "redis_gid=$redis_gid"
-            echo "redis_groups=$redis_group_first"
+            echo "redis_group_count=$redis_group_count"
+            echo "redis_groups=none"
+            echo "redis_starttime=$REDIS_STARTTIME"
             echo "redis_netns=$redis_netns"
             echo "redis_mntns=$redis_mntns"
             echo "redis_comm=$redis_comm"
             echo "redis_socket=$REDIS_SOCK"
+            echo "redis_socket_length=$REDIS_SOCK_LEN"
             echo "redis_socket_meta=$sock_meta"
             echo "redis_dir_meta=$dir_meta"
             echo "redis_ready=1"
+            echo "redis_integration=explicit_module"
             echo "redis_tcp=disabled"
             echo "redis_persistence=disabled"
             echo "network_probe=not_sent"
@@ -843,7 +941,15 @@ jobs:
           TMP_ROOT="${{ runner.temp }}/rc1-redis-stop"
           mkdir -p ci-evidence
           status=0
-          leak_count="$(pgrep -f "$TMP_ROOT/redis/redis.sock" 2>/dev/null | wc -l || true)"
+          redis_pid="$(sed -n 's/^redis_pid=//p' ci-evidence/redis-isolation.txt 2>/dev/null | tail -n 1 || true)"
+          redis_starttime="$(sed -n 's/^redis_starttime=//p' ci-evidence/redis-isolation.txt 2>/dev/null | tail -n 1 || true)"
+          leak_count=0
+          if [ -n "$redis_pid" ] && [ -d "/proc/$redis_pid" ]; then
+            current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+            if [ -n "$redis_starttime" ] && [ "$current_starttime" = "$redis_starttime" ]; then
+              leak_count=1
+            fi
+          fi
           if [ "$leak_count" != "0" ]; then
             status=1
           fi
@@ -851,16 +957,20 @@ jobs:
           if [ -e "$TMP_ROOT" ]; then
             status=1
           fi
-          python3 - "$TMP_ROOT" "$status" "$leak_count" <<'PY' > ci-evidence/cleanup.json
+          python3 - "$TMP_ROOT" "$status" "$leak_count" "$redis_pid" "$redis_starttime" <<'PY' > ci-evidence/cleanup.json
           import json
           import sys
 
           path = sys.argv[1]
           status = int(sys.argv[2])
           leak_count = int(sys.argv[3])
+          redis_pid = sys.argv[4]
+          redis_starttime = sys.argv[5]
           print(json.dumps({
               "runner_temp_path": path,
               "runner_temp_removed": status == 0,
+              "redis_pid": redis_pid,
+              "redis_starttime": redis_starttime,
               "redis_process_leak": leak_count,
               "status": status,
           }, indent=2, sort_keys=True))
@@ -959,6 +1069,7 @@ jobs:
           missing_required = [name for name in required_tests if name not in discovery_text]
           redis_placeholder_ok = (
               "redis_placeholder=replaced_with_real_tests" in discovery_text
+              and "redis_integration=explicit_module" in discovery_text
               and redis_tests_count == 5
           )
 
@@ -989,6 +1100,7 @@ jobs:
               "redis-isolation.txt",
               "redis-config.txt",
               "redis-cleanup.txt",
+              "redis-startup.log",
               "namespace-stdout.log",
               "namespace-stderr.log",
               "namespace-run.rc",
@@ -1058,7 +1170,10 @@ jobs:
 
           redis_uid = token_value(redis_isolation_text, "redis_uid")
           redis_gid = token_value(redis_isolation_text, "redis_gid")
+          redis_group_count = token_value(redis_isolation_text, "redis_group_count")
           redis_groups = token_value(redis_isolation_text, "redis_groups")
+          redis_starttime = token_value(redis_isolation_text, "redis_starttime")
+          redis_socket_length = token_value(redis_isolation_text, "redis_socket_length")
           redis_netns = token_value(redis_isolation_text, "redis_netns")
           redis_mntns = token_value(redis_isolation_text, "redis_mntns")
           redis_ready = token_value(redis_isolation_text, "redis_ready")
@@ -1069,7 +1184,10 @@ jobs:
                       "redis_pid=",
                       "redis_uid=",
                       "redis_gid=",
-                      "redis_groups=",
+                      "redis_group_count=0",
+                      "redis_groups=none",
+                      "redis_starttime=",
+                      "redis_socket_length=",
                       "redis_netns=",
                       "redis_mntns=",
                       "redis_comm=",
@@ -1081,6 +1199,7 @@ jobs:
                       "redis_persistence=disabled",
                       "network_probe=not_sent",
                       "pg_service=none",
+                      "redis_integration=explicit_module",
                       "redis_placeholder=replaced_with_real_tests",
                   )
               )
@@ -1088,20 +1207,28 @@ jobs:
               and redis_uid == uid_value
               and redis_gid is not None
               and redis_gid == gid_value
-              and redis_groups is not None
-              and redis_groups.split() == groups_value.split()
+              and redis_group_count == "0"
+              and redis_groups == "none"
+              and redis_starttime is not None
+              and redis_starttime.isdigit()
+              and redis_socket_length is not None
+              and redis_socket_length.isdigit()
+              and 0 < int(redis_socket_length) <= 107
               and redis_netns is not None
               and redis_netns == isolated_netns
               and redis_mntns is not None
               and redis_mntns == isolated_mntns
               and redis_ready == "1"
           )
+          redis_config_pid = token_value(redis_config_text, "redis_pid")
+          redis_process_id = token_value(redis_config_text, "redis_process_id")
           redis_config_ok = (
               all(
                   token in redis_config_text
                   for token in (
                       "redis_version=",
                       "redis_pid=",
+                      "redis_process_id=",
                       "redis_socket=",
                       "redis_dir=",
                       "redis_tcp_port=0",
@@ -1112,17 +1239,28 @@ jobs:
                       "redis_db_size=0",
                   )
               )
+              and redis_config_pid is not None
+              and redis_process_id is not None
+              and redis_config_pid == redis_process_id
+              and redis_config_pid == token_value(redis_isolation_text, "redis_pid")
               and bool(re.search(r"v=(\d+)\.", redis_version_text))
               and int(re.search(r"v=(\d+)\.", redis_version_text).group(1)) >= 7
               and redis_server_path.startswith("/")
               and os.path.exists(redis_server_path)
           )
           redis_cleanup_status = token_value(redis_cleanup_text, "redis_cleanup_status")
+          redis_cleanup_pid = token_value(redis_cleanup_text, "redis_pid")
+          redis_cleanup_starttime = token_value(redis_cleanup_text, "redis_starttime")
           redis_cleanup_ok = (
               redis_cleanup_status == "0"
+              and redis_cleanup_pid == token_value(redis_isolation_text, "redis_pid")
+              and redis_cleanup_starttime == redis_starttime
+              and token_value(redis_cleanup_text, "redis_process_gone") == "true"
               and token_value(redis_cleanup_text, "redis_socket_removed") == "true"
               and token_value(redis_cleanup_text, "redis_dir_removed") == "true"
           )
+          redis_startup_text = read_text("redis-startup.log") or ""
+          redis_startup_ok = bool(redis_startup_text.strip()) and "redis_log_missing" not in redis_startup_text
           python_path_ok = python_path.startswith("/") and os.path.exists(python_path)
           cleanup_status = (cleanup or {}).get("status")
           redis_process_leak = (cleanup or {}).get("redis_process_leak")
@@ -1135,6 +1273,7 @@ jobs:
               and redis_isolation_ok
               and redis_config_ok
               and redis_cleanup_ok
+              and redis_startup_ok
               and cleanup_status == 0
               and redis_process_leak == 0
               and not missing_evidence
@@ -1164,6 +1303,8 @@ jobs:
                   failed_stage = "redis_isolation"
               elif not redis_config_ok:
                   failed_stage = "redis_config"
+              elif not redis_startup_ok:
+                  failed_stage = "redis_startup_log"
               elif namespace_run_rc != 0 and all(value is None for value in results.values()):
                   failed_stage = "namespace_setup_or_redis_start"
               else:
@@ -1232,9 +1373,32 @@ jobs:
                   ))
               ],
               "redis_isolation_recorded": redis_isolation_ok,
+              "redis_isolation_summary": [
+                  line
+                  for line in redis_isolation_text.splitlines()
+                  if line.startswith((
+                      "redis_pid=",
+                      "redis_uid=",
+                      "redis_gid=",
+                      "redis_group_count=",
+                      "redis_groups=",
+                      "redis_starttime=",
+                      "redis_netns=",
+                      "redis_mntns=",
+                      "redis_socket_length=",
+                      "redis_ready=",
+                      "redis_tcp=",
+                      "redis_persistence=",
+                      "redis_integration=",
+                  ))
+              ],
               "redis_config_recorded": redis_config_ok,
+              "redis_startup_log_ok": redis_startup_ok,
               "redis_cleanup": {
                   "status": redis_cleanup_status,
+                  "pid": redis_cleanup_pid,
+                  "starttime": redis_cleanup_starttime,
+                  "process_gone": token_value(redis_cleanup_text, "redis_process_gone"),
                   "ok": redis_cleanup_ok,
               },
               "cleanup": cleanup,

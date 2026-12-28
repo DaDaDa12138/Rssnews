@@ -2,7 +2,7 @@ name: RC1 attack-ban immediate-stop real Redis verification
 
 on:
   push:
-    branches: [ci/rc1-attack-ban-redis-stop-rev2]
+    branches: [ci/rc1-attack-ban-redis-stop-rev3]
 
 concurrency:
   group: rc1-attack-ban-redis-stop-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
     if: >-
       github.repository == 'DaDaDa12138/Rssnews' &&
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/ci/rc1-attack-ban-redis-stop-rev2'
+      github.ref == 'refs/heads/ci/rc1-attack-ban-redis-stop-rev3'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,7 +51,7 @@ jobs:
           import subprocess
 
           EXPECTED_REPO = "DaDaDa12138/Rssnews"
-          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-redis-stop-rev2"
+          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-redis-stop-rev3"
           EXPECTED_MAIN = "aaab1601649acf362bb2a1379eaae3912cb45d4d"
           EXPECTED_BASELINE = "441deae0a64255087f489faa3a072e8ffbf9ceff"
           EXPECTED_BASELINE_TREE = "da7d42f3724ec46d4e824d02360f7cf9032a86ad"
@@ -63,8 +63,12 @@ jobs:
           EXPECTED_OLD_TESTS_TREE = "ed770f2869a58c84e31eef9c0c6b414784a0039f"
           EXPECTED_OLD_WORKFLOW = "bf890029a36477bf00d36897805ce7c6c78f8685"
           EXPECTED_OLD_WORKFLOW_TREE = "fd9ca52e8744f926b22a5e94f226a95898455fe1"
-          EXPECTED_NEW_TESTS = "69629d67ffaf1a71f33b1dbe619e4fcf23c14b65"
-          EXPECTED_NEW_TESTS_TREE = "9382f5ad617a3bfff823af7730a5b2d3c056e2ff"
+          EXPECTED_REV2_TESTS = "69629d67ffaf1a71f33b1dbe619e4fcf23c14b65"
+          EXPECTED_REV2_TESTS_TREE = "9382f5ad617a3bfff823af7730a5b2d3c056e2ff"
+          EXPECTED_REV2_WORKFLOW = "0fd37297ed95bbe030626df752dd1aea706552e6"
+          EXPECTED_REV2_WORKFLOW_TREE = "07c767d2f43ac908df061ead3f1253c4427c872b"
+          EXPECTED_NEW_TESTS = "86c11cddce8986ce61b5a4f2bf8dba9274fbd587"
+          EXPECTED_NEW_TESTS_TREE = "c8ad6bdd0aa7eea741e00a77f915d1142a5f9eb7"
           EXPECTED_WORKFLOW_PATH = ".github/workflows/rc1-attack-ban-redis-stop.yml"
           EXPECTED_PRODUCT_PATHS = ["apps/profile/middleware.py"]
           EXPECTED_REF_TEST_PATHS = sorted([
@@ -96,26 +100,32 @@ jobs:
           if head != os.environ.get("GITHUB_SHA"):
               raise SystemExit("checkout HEAD does not equal GITHUB_SHA")
           new_tests = git("rev-parse", "HEAD^")
-          old_workflow = git("rev-parse", "HEAD~2")
-          old_tests = git("rev-parse", "HEAD~3")
-          ref_tests = git("rev-parse", "HEAD~4")
-          product = git("rev-parse", "HEAD~5")
-          baseline = git("rev-parse", "HEAD~6")
-          main = git("rev-parse", "HEAD~7")
+          rev2_workflow = git("rev-parse", "HEAD~2")
+          rev2_tests = git("rev-parse", "HEAD~3")
+          old_workflow = git("rev-parse", "HEAD~4")
+          old_tests = git("rev-parse", "HEAD~5")
+          ref_tests = git("rev-parse", "HEAD~6")
+          product = git("rev-parse", "HEAD~7")
+          baseline = git("rev-parse", "HEAD~8")
+          main = git("rev-parse", "HEAD~9")
           if new_tests != EXPECTED_NEW_TESTS:
-              raise SystemExit("checkout parent is not the expected rev2 real-Redis tests commit")
+              raise SystemExit("checkout parent is not the expected rev3 real-Redis tests commit")
+          if rev2_workflow != EXPECTED_REV2_WORKFLOW:
+              raise SystemExit("checkout HEAD~2 is not the preserved rev2 workflow commit")
+          if rev2_tests != EXPECTED_REV2_TESTS:
+              raise SystemExit("checkout HEAD~3 is not the preserved rev2 tests commit")
           if old_workflow != EXPECTED_OLD_WORKFLOW:
-              raise SystemExit("checkout HEAD~2 is not the preserved bf890029 workflow commit")
+              raise SystemExit("checkout HEAD~4 is not the preserved bf890029 workflow commit")
           if old_tests != EXPECTED_OLD_TESTS:
-              raise SystemExit("checkout HEAD~3 is not the preserved e83cb9e tests commit")
+              raise SystemExit("checkout HEAD~5 is not the preserved e83cb9e tests commit")
           if ref_tests != EXPECTED_REF_TESTS:
-              raise SystemExit("checkout HEAD~4 is not the expected reference tests commit")
+              raise SystemExit("checkout HEAD~6 is not the expected reference tests commit")
           if product != EXPECTED_PRODUCT:
-              raise SystemExit("checkout HEAD~5 is not the expected product commit")
+              raise SystemExit("checkout HEAD~7 is not the expected product commit")
           if baseline != EXPECTED_BASELINE:
-              raise SystemExit("checkout HEAD~6 is not the expected Rev3 baseline")
+              raise SystemExit("checkout HEAD~8 is not the expected Rev3 baseline")
           if main != EXPECTED_MAIN:
-              raise SystemExit("checkout HEAD~7 is not the expected main baseline")
+              raise SystemExit("checkout HEAD~9 is not the expected main baseline")
           for label, sha, expected_tree in (
               ("main", EXPECTED_MAIN, "4d3131f44a4409630e231a98a96d322a0c5ddf83"),
               ("baseline", EXPECTED_BASELINE, EXPECTED_BASELINE_TREE),
@@ -123,6 +133,8 @@ jobs:
               ("ref_tests", EXPECTED_REF_TESTS, EXPECTED_REF_TESTS_TREE),
               ("old_tests", EXPECTED_OLD_TESTS, EXPECTED_OLD_TESTS_TREE),
               ("old_workflow", EXPECTED_OLD_WORKFLOW, EXPECTED_OLD_WORKFLOW_TREE),
+              ("rev2_tests", EXPECTED_REV2_TESTS, EXPECTED_REV2_TESTS_TREE),
+              ("rev2_workflow", EXPECTED_REV2_WORKFLOW, EXPECTED_REV2_WORKFLOW_TREE),
               ("new_tests", EXPECTED_NEW_TESTS, EXPECTED_NEW_TESTS_TREE),
           ):
               if git("rev-parse", sha + "^{tree}") != expected_tree:
@@ -135,7 +147,9 @@ jobs:
           ref_test_paths = changed(EXPECTED_PRODUCT, EXPECTED_REF_TESTS)
           old_test_paths = changed(EXPECTED_REF_TESTS, EXPECTED_OLD_TESTS)
           old_workflow_paths = changed(EXPECTED_OLD_TESTS, EXPECTED_OLD_WORKFLOW)
-          new_test_paths = changed(EXPECTED_OLD_WORKFLOW, EXPECTED_NEW_TESTS)
+          rev2_test_paths = changed(EXPECTED_OLD_WORKFLOW, EXPECTED_REV2_TESTS)
+          rev2_workflow_paths = changed(EXPECTED_REV2_TESTS, EXPECTED_REV2_WORKFLOW)
+          new_test_paths = changed(EXPECTED_REV2_WORKFLOW, EXPECTED_NEW_TESTS)
           workflow_paths = changed(EXPECTED_NEW_TESTS, head)
           all_paths = changed(EXPECTED_BASELINE, head)
           if product_paths != EXPECTED_PRODUCT_PATHS:
@@ -146,8 +160,12 @@ jobs:
               raise SystemExit("ref tests->old tests paths mismatch: %r" % old_test_paths)
           if old_workflow_paths != [EXPECTED_WORKFLOW_PATH]:
               raise SystemExit("old tests->old workflow paths mismatch: %r" % old_workflow_paths)
-          if new_test_paths != EXPECTED_NEW_TEST_PATHS:
-              raise SystemExit("old workflow->new tests paths mismatch: %r" % new_test_paths)
+          if rev2_test_paths != EXPECTED_NEW_TEST_PATHS:
+              raise SystemExit("old workflow->rev2 tests paths mismatch: %r" % rev2_test_paths)
+          if rev2_workflow_paths != [EXPECTED_WORKFLOW_PATH]:
+              raise SystemExit("rev2 tests->rev2 workflow paths mismatch: %r" % rev2_workflow_paths)
+          if new_test_paths != [ "apps/profile/attack_ban_immediate_stop_redis_integration.py" ]:
+              raise SystemExit("rev2 workflow->rev3 tests paths mismatch: %r" % new_test_paths)
           if workflow_paths != [EXPECTED_WORKFLOW_PATH]:
               raise SystemExit("new tests->workflow paths mismatch: %r" % workflow_paths)
           if all_paths != EXPECTED_ALL_PATHS:
@@ -162,6 +180,8 @@ jobs:
               "workflow_sha": os.environ.get("GITHUB_SHA"),
               "checkout_sha": head,
               "new_tests_sha": new_tests,
+              "rev2_workflow_sha": rev2_workflow,
+              "rev2_tests_sha": rev2_tests,
               "old_workflow_sha": old_workflow,
               "old_tests_sha": old_tests,
               "ref_tests_sha": ref_tests,
@@ -174,11 +194,15 @@ jobs:
               "ref_tests_tree": EXPECTED_REF_TESTS_TREE,
               "old_tests_tree": EXPECTED_OLD_TESTS_TREE,
               "old_workflow_tree": EXPECTED_OLD_WORKFLOW_TREE,
+              "rev2_tests_tree": EXPECTED_REV2_TESTS_TREE,
+              "rev2_workflow_tree": EXPECTED_REV2_WORKFLOW_TREE,
               "new_tests_tree": EXPECTED_NEW_TESTS_TREE,
               "product_paths": product_paths,
               "ref_test_paths": ref_test_paths,
               "old_test_paths": old_test_paths,
               "old_workflow_paths": old_workflow_paths,
+              "rev2_test_paths": rev2_test_paths,
+              "rev2_workflow_paths": rev2_workflow_paths,
               "new_test_paths": new_test_paths,
               "workflow_paths": workflow_paths,
               "all_paths": all_paths,
@@ -215,37 +239,105 @@ jobs:
           "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
           printf '%s\n' "$PYTHON_BIN" | tee ci-evidence/python-path.txt
           REDIS_SERVER_BIN="$(command -v redis-server || true)"
+          REDIS_LIB_DIR=""
           REDIS_PREPARE="preinstalled"
+          PREFETCH_DIR="$RUNNER_TEMP/rc1-redis-prefetch"
           redis_version_ok() {
             local candidate="$1"
+            local libdir="${2:-}"
             [ -n "$candidate" ] && [ -x "$candidate" ] || return 1
             local version
-            version="$("$candidate" --version 2>/dev/null || true)"
+            if [ -n "$libdir" ]; then
+              version="$(LD_LIBRARY_PATH="$libdir" "$candidate" --version 2>/dev/null || true)"
+            else
+              version="$("$candidate" --version 2>/dev/null || true)"
+            fi
             printf '%s\n' "$version" | grep -Eq 'v=([7-9]|[1-9][0-9])\.'
           }
+          write_redis_prepare() {
+            {
+              echo "redis_prepare=$REDIS_PREPARE"
+              echo "redis_server_bin=${REDIS_SERVER_BIN:-none}"
+              echo "redis_lib_dir=${REDIS_LIB_DIR:-none}"
+              echo "redis_prefetch_dir=$PREFETCH_DIR"
+              echo "redis_prefetch=outside_isolation"
+              echo "redis_maintainer_scripts=not_run"
+              echo "redis_host_service=not_started"
+              echo "redis_prepare_status=${1:-unknown}"
+            } > ci-evidence/redis-prepare.txt
+          }
+          write_redis_prepare "preparing"
           if ! redis_version_ok "$REDIS_SERVER_BIN"; then
-            echo "redis-server 7+ not available; preparing via apt"
-            sudo apt-get update
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends redis-server
-            if command -v systemctl >/dev/null 2>&1; then
-              sudo systemctl stop redis-server >/dev/null 2>&1 || true
+            REDIS_PREPARE="apt_download_unpack"
+            echo "redis-server 7+ not available; downloading and unpacking packages without maintainer scripts"
+            rm -rf "$PREFETCH_DIR"
+            mkdir -p "$PREFETCH_DIR/debs" "$PREFETCH_DIR/root"
+            if ! command -v apt-get >/dev/null 2>&1 || ! command -v apt-cache >/dev/null 2>&1 || ! command -v dpkg-deb >/dev/null 2>&1; then
+              write_redis_prepare "failed_missing_tools"
+              echo "required download/unpack tools missing" >&2
+              exit 1
             fi
-            if command -v service >/dev/null 2>&1; then
-              sudo service redis-server stop >/dev/null 2>&1 || true
+            if ! apt-cache show redis-server >/dev/null 2>&1; then
+              if ! sudo apt-get update >/dev/null 2>&1; then
+                write_redis_prepare "failed_apt_update"
+                echo "apt metadata refresh failed" >&2
+                exit 1
+              fi
             fi
-            REDIS_SERVER_BIN="$(command -v redis-server || true)"
-            REDIS_PREPARE="apt_installed"
+            if ! (cd "$PREFETCH_DIR/debs" && apt-get download redis-server redis-tools); then
+              write_redis_prepare "failed_download"
+              echo "redis package download failed" >&2
+              exit 1
+            fi
+            deps="$(apt-cache depends --recurse --no-recommends --no-suggests --no-conflicts --no-breaks --no-replaces --no-enhances redis-server redis-tools 2>/dev/null | awk '/^[[:alnum:]][[:alnum:]+.-]*(:[a-z0-9]+)?$/ {print $1}' | sort -u || true)"
+            for pkg in $deps; do
+              case "$pkg" in redis-server|redis-tools) continue ;; esac
+              (cd "$PREFETCH_DIR/debs" && apt-get download "$pkg" >/dev/null 2>&1) || true
+            done
+            extracted=0
+            for deb in "$PREFETCH_DIR/debs"/*.deb; do
+              [ -f "$deb" ] || continue
+              if dpkg-deb -x "$deb" "$PREFETCH_DIR/root"; then
+                extracted=$((extracted + 1))
+              fi
+            done
+            REAL_BIN="$PREFETCH_DIR/root/usr/bin/redis-server"
+            if [ "$extracted" -lt 1 ] || [ ! -x "$REAL_BIN" ]; then
+              write_redis_prepare "failed_extract"
+              echo "redis-server binary not found after package unpack" >&2
+              exit 1
+            fi
+            REDIS_LIB_DIR="$(find "$PREFETCH_DIR/root" -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+            WRAPPER="$PREFETCH_DIR/redis-server-wrapper.sh"
+            {
+              echo '#!/bin/sh'
+              printf 'exec env LD_LIBRARY_PATH=%s %s "$@"\n' "\"$REDIS_LIB_DIR\"" "\"$REAL_BIN\""
+            } > "$WRAPPER"
+            chmod 755 "$WRAPPER"
+            REDIS_SERVER_BIN="$WRAPPER"
+            {
+              echo "unpacked_packages=$extracted"
+              echo "prefetch_dir=$PREFETCH_DIR"
+              echo "redis_lib_dir=$REDIS_LIB_DIR"
+              echo "real_redis_server_bin=$REAL_BIN"
+            } > ci-evidence/redis-prefetch.txt
           fi
-          if ! redis_version_ok "$REDIS_SERVER_BIN"; then
+          if ! redis_version_ok "$REDIS_SERVER_BIN" "$REDIS_LIB_DIR"; then
+            write_redis_prepare "failed_version"
             echo "redis-server 7+ prerequisite unavailable after preparation" >&2
             exit 1
           fi
           case "$REDIS_SERVER_BIN" in
             /*) ;;
-            *) echo "redis-server path is not absolute: $REDIS_SERVER_BIN" >&2; exit 1 ;;
+            *) write_redis_prepare "failed_path"; echo "redis-server path is not absolute: $REDIS_SERVER_BIN" >&2; exit 1 ;;
           esac
-          [ -x "$REDIS_SERVER_BIN" ]
-          REDIS_VERSION="$("$REDIS_SERVER_BIN" --version)"
+          [ -x "$REDIS_SERVER_BIN" ] || { write_redis_prepare "failed_executable"; echo "redis-server not executable" >&2; exit 1; }
+          if [ -n "$REDIS_LIB_DIR" ]; then
+            REDIS_VERSION="$(LD_LIBRARY_PATH="$REDIS_LIB_DIR" "$REDIS_SERVER_BIN" --version)"
+          else
+            REDIS_VERSION="$("$REDIS_SERVER_BIN" --version)"
+          fi
+          write_redis_prepare "ok"
           printf '%s\n' "$REDIS_SERVER_BIN" | tee ci-evidence/redis-server-path.txt
           printf '%s\n' "$REDIS_VERSION" | tee ci-evidence/redis-version.txt
           {
@@ -619,6 +711,7 @@ jobs:
             --logfile "$REDIS_DIR/redis.log" \
             >/dev/null 2>&1 &
           REDIS_PID=$!
+          printf 'redis_pid=%s\nredis_starttime=unknown\nredis_launch_recorded=partial\n' "$REDIS_PID" > ci-evidence/redis-launch.txt
           REDIS_STARTTIME=""
           REDIS_CLEANED=0
 
@@ -685,6 +778,29 @@ jobs:
             echo "cannot read Redis start time" >&2
             exit 1
           fi
+          early_proc_status="/proc/$REDIS_PID/status"
+          early_uid="$(awk '/^Uid:/{print $3}' "$early_proc_status" 2>/dev/null || true)"
+          early_gid="$(awk '/^Gid:/{print $3}' "$early_proc_status" 2>/dev/null || true)"
+          early_group_count="$(awk '/^Groups:/{print NF-1}' "$early_proc_status" 2>/dev/null || true)"
+          early_netns="$(readlink "/proc/$REDIS_PID/ns/net" 2>/dev/null || true)"
+          early_mntns="$(readlink "/proc/$REDIS_PID/ns/mnt" 2>/dev/null || true)"
+          early_comm="$(cat "/proc/$REDIS_PID/comm" 2>/dev/null | tr -d '[:space:]' || true)"
+          if [ -n "$early_uid" ] && [ -n "$early_gid" ] && [ -n "$early_netns" ] && [ -n "$early_mntns" ]; then
+            early_recorded=1
+          else
+            early_recorded=partial
+          fi
+          {
+            echo "redis_pid=$REDIS_PID"
+            echo "redis_starttime=$REDIS_STARTTIME"
+            echo "redis_uid=$early_uid"
+            echo "redis_gid=$early_gid"
+            echo "redis_group_count=$early_group_count"
+            echo "redis_netns=$early_netns"
+            echo "redis_mntns=$early_mntns"
+            echo "redis_comm=$early_comm"
+            echo "redis_launch_recorded=$early_recorded"
+          } > ci-evidence/redis-launch.txt
 
           ready=0
           for _ in $(seq 1 100); do
@@ -941,14 +1057,81 @@ jobs:
           TMP_ROOT="${{ runner.temp }}/rc1-redis-stop"
           mkdir -p ci-evidence
           status=0
-          redis_pid="$(sed -n 's/^redis_pid=//p' ci-evidence/redis-isolation.txt 2>/dev/null | tail -n 1 || true)"
-          redis_starttime="$(sed -n 's/^redis_starttime=//p' ci-evidence/redis-isolation.txt 2>/dev/null | tail -n 1 || true)"
-          leak_count=0
-          if [ -n "$redis_pid" ] && [ -d "/proc/$redis_pid" ]; then
-            current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
-            if [ -n "$redis_starttime" ] && [ "$current_starttime" = "$redis_starttime" ]; then
-              leak_count=1
+          redis_pid=""
+          redis_starttime=""
+          redis_uid=""
+          redis_gid=""
+          process_status="unknown"
+          reclaimed=false
+          leak_count=1
+          if [ -f ci-evidence/redis-launch.txt ]; then
+            redis_pid="$(sed -n 's/^redis_pid=//p' ci-evidence/redis-launch.txt 2>/dev/null | tail -n 1 || true)"
+            redis_starttime="$(sed -n 's/^redis_starttime=//p' ci-evidence/redis-launch.txt 2>/dev/null | tail -n 1 || true)"
+            redis_uid="$(sed -n 's/^redis_uid=//p' ci-evidence/redis-launch.txt 2>/dev/null | tail -n 1 || true)"
+            redis_gid="$(sed -n 's/^redis_gid=//p' ci-evidence/redis-launch.txt 2>/dev/null | tail -n 1 || true)"
+          fi
+          if [ -n "$redis_pid" ] && [ -n "$redis_starttime" ] && [ "$redis_starttime" != "unknown" ] && [ -n "$redis_uid" ] && [ -n "$redis_gid" ]; then
+            if [ ! -d "/proc/$redis_pid" ]; then
+              process_status="exited"
+              leak_count=0
+            else
+              current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+              current_uid="$(awk '/^Uid:/{print $3}' "/proc/$redis_pid/status" 2>/dev/null || true)"
+              current_gid="$(awk '/^Gid:/{print $3}' "/proc/$redis_pid/status" 2>/dev/null || true)"
+              if [ -n "$current_starttime" ] && [ "$current_starttime" = "$redis_starttime" ] && [ "$current_uid" = "$redis_uid" ] && [ "$current_gid" = "$redis_gid" ]; then
+                kill -TERM "$redis_pid" 2>/dev/null || true
+                for _ in $(seq 1 50); do
+                  if [ ! -d "/proc/$redis_pid" ]; then
+                    break
+                  fi
+                  current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+                  if [ "$current_starttime" != "$redis_starttime" ]; then
+                    break
+                  fi
+                  sleep 0.1
+                done
+                if [ -d "/proc/$redis_pid" ]; then
+                  current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+                  if [ "$current_starttime" = "$redis_starttime" ]; then
+                    kill -KILL "$redis_pid" 2>/dev/null || true
+                    for _ in $(seq 1 50); do
+                      if [ ! -d "/proc/$redis_pid" ]; then
+                        break
+                      fi
+                      current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+                      if [ "$current_starttime" != "$redis_starttime" ]; then
+                        break
+                      fi
+                      sleep 0.1
+                    done
+                  fi
+                fi
+                if [ ! -d "/proc/$redis_pid" ]; then
+                  process_status="reclaimed"
+                  leak_count=0
+                  reclaimed=true
+                else
+                  current_starttime="$(awk '{print $22}' "/proc/$redis_pid/stat" 2>/dev/null || true)"
+                  if [ "$current_starttime" != "$redis_starttime" ]; then
+                    process_status="reclaimed"
+                    leak_count=0
+                    reclaimed=true
+                  else
+                    process_status="still_running"
+                    leak_count=1
+                  fi
+                fi
+              elif [ -n "$current_starttime" ] && [ "$current_starttime" != "$redis_starttime" ]; then
+                process_status="conflict_pid_reused"
+                leak_count=1
+              else
+                process_status="conflict_identity"
+                leak_count=1
+              fi
             fi
+          fi
+          if [ "$process_status" != "exited" ] && [ "$process_status" != "reclaimed" ]; then
+            status=1
           fi
           if [ "$leak_count" != "0" ]; then
             status=1
@@ -957,7 +1140,7 @@ jobs:
           if [ -e "$TMP_ROOT" ]; then
             status=1
           fi
-          python3 - "$TMP_ROOT" "$status" "$leak_count" "$redis_pid" "$redis_starttime" <<'PY' > ci-evidence/cleanup.json
+          python3 - "$TMP_ROOT" "$status" "$leak_count" "$redis_pid" "$redis_starttime" "$redis_uid" "$redis_gid" "$process_status" "$reclaimed" <<'PY' > ci-evidence/cleanup.json
           import json
           import sys
 
@@ -966,11 +1149,19 @@ jobs:
           leak_count = int(sys.argv[3])
           redis_pid = sys.argv[4]
           redis_starttime = sys.argv[5]
+          redis_uid = sys.argv[6]
+          redis_gid = sys.argv[7]
+          process_status = sys.argv[8]
+          reclaimed = sys.argv[9] == "true"
           print(json.dumps({
               "runner_temp_path": path,
               "runner_temp_removed": status == 0,
               "redis_pid": redis_pid,
               "redis_starttime": redis_starttime,
+              "redis_uid": redis_uid,
+              "redis_gid": redis_gid,
+              "redis_process_status": process_status,
+              "redis_process_reclaimed": reclaimed,
               "redis_process_leak": leak_count,
               "status": status,
           }, indent=2, sort_keys=True))
@@ -1101,6 +1292,8 @@ jobs:
               "redis-config.txt",
               "redis-cleanup.txt",
               "redis-startup.log",
+              "redis-prepare.txt",
+              "redis-launch.txt",
               "namespace-stdout.log",
               "namespace-stderr.log",
               "namespace-run.rc",
@@ -1261,8 +1454,49 @@ jobs:
           )
           redis_startup_text = read_text("redis-startup.log") or ""
           redis_startup_ok = bool(redis_startup_text.strip()) and "redis_log_missing" not in redis_startup_text
+          redis_prepare_text = read_text("redis-prepare.txt") or ""
+          redis_prepare_status = token_value(redis_prepare_text, "redis_prepare_status")
+          redis_prepare_bin = token_value(redis_prepare_text, "redis_server_bin")
+          redis_prepare_ok = (
+              all(
+                  token in redis_prepare_text
+                  for token in (
+                      "redis_prepare=",
+                      "redis_server_bin=",
+                      "redis_lib_dir=",
+                      "redis_prefetch=outside_isolation",
+                      "redis_maintainer_scripts=not_run",
+                      "redis_host_service=not_started",
+                      "redis_prepare_status=ok",
+                  )
+              )
+              and redis_prepare_status == "ok"
+              and redis_prepare_bin == redis_server_path
+          )
+          redis_launch_text = read_text("redis-launch.txt") or ""
+          launch_pid = token_value(redis_launch_text, "redis_pid")
+          launch_starttime = token_value(redis_launch_text, "redis_starttime")
+          launch_uid = token_value(redis_launch_text, "redis_uid")
+          launch_gid = token_value(redis_launch_text, "redis_gid")
+          launch_group_count = token_value(redis_launch_text, "redis_group_count")
+          launch_netns = token_value(redis_launch_text, "redis_netns")
+          launch_mntns = token_value(redis_launch_text, "redis_mntns")
+          launch_comm = token_value(redis_launch_text, "redis_comm")
+          redis_launch_ok = (
+              token_value(redis_launch_text, "redis_launch_recorded") == "1"
+              and launch_pid == token_value(redis_isolation_text, "redis_pid")
+              and launch_starttime == redis_starttime
+              and launch_uid == redis_uid
+              and launch_gid == redis_gid
+              and launch_group_count == "0"
+              and launch_netns == redis_netns
+              and launch_mntns == redis_mntns
+              and launch_comm is not None
+              and bool(launch_comm)
+          )
           python_path_ok = python_path.startswith("/") and os.path.exists(python_path)
           cleanup_status = (cleanup or {}).get("status")
+          redis_process_status = (cleanup or {}).get("redis_process_status")
           redis_process_leak = (cleanup or {}).get("redis_process_leak")
 
           overall_ok = (
@@ -1272,9 +1506,12 @@ jobs:
               and isolation_ok
               and redis_isolation_ok
               and redis_config_ok
+              and redis_prepare_ok
+              and redis_launch_ok
               and redis_cleanup_ok
               and redis_startup_ok
               and cleanup_status == 0
+              and redis_process_status in ("exited", "reclaimed")
               and redis_process_leak == 0
               and not missing_evidence
               and not loader_errors
@@ -1303,6 +1540,10 @@ jobs:
                   failed_stage = "redis_isolation"
               elif not redis_config_ok:
                   failed_stage = "redis_config"
+              elif not redis_prepare_ok:
+                  failed_stage = "redis_prepare"
+              elif not redis_launch_ok:
+                  failed_stage = "redis_launch_identity"
               elif not redis_startup_ok:
                   failed_stage = "redis_startup_log"
               elif namespace_run_rc != 0 and all(value is None for value in results.values()):
@@ -1329,7 +1570,7 @@ jobs:
                           failed_stage = "test_log_validation"
                       elif not redis_cleanup_ok:
                           failed_stage = "redis_cleanup"
-                      elif cleanup_status != 0 or redis_process_leak != 0:
+                      elif cleanup_status != 0 or redis_process_leak != 0 or redis_process_status not in ("exited", "reclaimed"):
                           failed_stage = "cleanup"
                       else:
                           failed_stage = "unknown"
@@ -1373,6 +1614,21 @@ jobs:
                   ))
               ],
               "redis_isolation_recorded": redis_isolation_ok,
+              "redis_prepare_ok": redis_prepare_ok,
+              "redis_prepare_summary": [
+                  line
+                  for line in redis_prepare_text.splitlines()
+                  if line.startswith((
+                      "redis_prepare=",
+                      "redis_server_bin=",
+                      "redis_lib_dir=",
+                      "redis_prefetch=",
+                      "redis_maintainer_scripts=",
+                      "redis_host_service=",
+                      "redis_prepare_status=",
+                  ))
+              ],
+              "redis_launch_recorded": redis_launch_ok,
               "redis_isolation_summary": [
                   line
                   for line in redis_isolation_text.splitlines()
@@ -1403,6 +1659,7 @@ jobs:
               },
               "cleanup": cleanup,
               "cleanup_status": cleanup_status,
+              "redis_process_status": redis_process_status,
               "redis_process_leak": redis_process_leak,
               "discovered_count": discovery_count,
               "redis_tests_count": redis_tests_count,

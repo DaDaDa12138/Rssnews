@@ -227,9 +227,7 @@ class UserSubscription(models.Model):
             "missing": 0,
             "dirty_missing": 0,
         }
-        manual_unread_pipeline = r.pipeline()
-        manual_unread_feed_oldest_date = dict()
-        oldest_manual_unread = None
+        unread_cache_pipeline = r.pipeline()
 
         # usersub_count = len(usersubs)
         for us in usersubs:
@@ -237,21 +235,12 @@ class UserSubscription(models.Model):
             read_dates[us.feed_id] = int(max(us.mark_read_date, cutoff_date).strftime("%s"))
             if read_filter == "unread":
                 needs_unread_recalc[us.feed_id] = us.needs_unread_recalc  # or usersub_count == 1
-                user_manual_unread_stories_feed_key = f"uU:{user_id}:{us.feed_id}"
-                manual_unread_pipeline.exists(user_manual_unread_stories_feed_key)
-                user_unread_ranked_stories_key = f"zU:{user_id}:{us.feed_id}"
-                manual_unread_pipeline.exists(user_unread_ranked_stories_key)
+                unread_cache_pipeline.exists(f"zU:{user_id}:{us.feed_id}")
         if read_filter == "unread":
-            results = manual_unread_pipeline.execute()
+            results = unread_cache_pipeline.execute()
             for i, us in enumerate(usersubs):
-                cache_exists = bool(results[i * 2 + 1])
+                cache_exists = bool(results[i])
                 cache_dirty = bool(us.needs_unread_recalc)
-                if results[i * 2]:  # user_manual_unread_stories_feed_key
-                    user_manual_unread_stories_feed_key = f"uU:{user_id}:{us.feed_id}"
-                    oldest_manual_unread = r.zrevrange(
-                        user_manual_unread_stories_feed_key, -1, -1, withscores=True
-                    )
-                    manual_unread_feed_oldest_date[us.feed_id] = int(oldest_manual_unread[0][1])
                 if cache_dirty and cache_exists:
                     unread_cache_state_counts["dirty"] += 1
                 elif cache_dirty and not cache_exists:
@@ -270,7 +259,6 @@ class UserSubscription(models.Model):
                 sorted_stories_key = "zF:%s" % feed_id
                 read_stories_key = "RS:%s:%s" % (user_id, feed_id)
                 unread_ranked_stories_key = "zU:%s:%s" % (user_id, feed_id)
-                user_manual_unread_stories_feed_key = f"uU:{user_id}:{feed_id}"
 
                 max_score = current_time
                 if read_filter == "unread":

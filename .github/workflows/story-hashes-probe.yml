@@ -1,0 +1,260 @@
+name: Story hashes probe (temporary)
+
+# Temporary, push-triggered base/candidate comparison for the exact dedicated
+# branch below only; it never runs on main. This file and the
+# .ci/story-hashes-probe directory are a review-only CI increment and must be
+# dropped before merge; the product diff remains the two whitelisted files.
+# No PR-target triggers, no repository secrets, read-only repository
+# permission, and GitHub-hosted runners only.
+on:
+  push:
+    branches:
+      - ci/story-hashes-probe-temp
+
+permissions:
+  contents: read
+
+concurrency:
+  group: story-hashes-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  BASELINE_COMMIT: "5292cad6c5881af5cf9561df4f76f5e6983339e0"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  story-hashes-probe:
+    name: Story hashes base/candidate probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: newsblur
+          POSTGRES_USER: newsblur
+          POSTGRES_PASSWORD: newsblur
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U newsblur"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+      R02_TEST_DB_NAME: newsblur
+      R02_TEST_DB_TEST_NAME: test_story_hashes_probe
+      SECRET_KEY: ci-only-secret-key-not-for-deployment
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+      AI_ENABLED: "False"
+      PUSH_ENABLED: "False"
+      TRANSLATE_ENABLED: "False"
+    steps:
+      - name: Check out exact pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python (same as ci.yml)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: config/requirements.lock
+
+      - name: Install dependencies (same as ci.yml)
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r config/requirements.lock
+          pip install "pywebpush>=2.0,<3"
+
+      - name: Prepare evidence, base/candidate exports, and netguard
+        run: |
+          set -euo pipefail
+          EVIDENCE_DIR="$RUNNER_TEMP/story-hashes-evidence"
+          BASE_DIR="$RUNNER_TEMP/story-hashes/base"
+          CANDIDATE_DIR="$RUNNER_TEMP/story-hashes/candidate"
+          NETGUARD_DIR="$RUNNER_TEMP/story-hashes-netguard"
+          mkdir -p "$EVIDENCE_DIR" "$BASE_DIR" "$CANDIDATE_DIR" "$NETGUARD_DIR"
+          echo "EVIDENCE_DIR=$EVIDENCE_DIR" >> "$GITHUB_ENV"
+          echo "BASE_DIR=$BASE_DIR" >> "$GITHUB_ENV"
+          echo "CANDIDATE_DIR=$CANDIDATE_DIR" >> "$GITHUB_ENV"
+          echo "NETGUARD_DIR=$NETGUARD_DIR" >> "$GITHUB_ENV"
+          echo "STORY_HASHES_NETGUARD_MARKER=$EVIDENCE_DIR/netguard.log" >> "$GITHUB_ENV"
+          git cat-file -e "$BASELINE_COMMIT^{commit}"
+          git archive "$BASELINE_COMMIT" | tar -x -C "$BASE_DIR"
+          git archive HEAD | tar -x -C "$CANDIDATE_DIR"
+          cp .ci/story-hashes-probe/probe_story_hashes.py "$BASE_DIR/apps/reader/tests_story_hashes_probe.py"
+          cp .ci/story-hashes-probe/probe_story_hashes.py "$CANDIDATE_DIR/apps/reader/tests_story_hashes_probe.py"
+          cp .ci/story-hashes-probe/sitecustomize.py "$NETGUARD_DIR/sitecustomize.py"
+          sha256sum .ci/story-hashes-probe/probe_story_hashes.py \
+            "$BASE_DIR/apps/reader/tests_story_hashes_probe.py" \
+            "$CANDIDATE_DIR/apps/reader/tests_story_hashes_probe.py" \
+            | tee "$EVIDENCE_DIR/probe-file-hashes.txt"
+
+      - name: Verify branch contract, source hashes, and whitelist
+        run: |
+          set -euo pipefail
+          python .ci/story-hashes-probe/verify_branch_contract.py \
+            --baseline-commit "$BASELINE_COMMIT" \
+            --expected-sha "$GITHUB_SHA" \
+            --repo . \
+            --out "$EVIDENCE_DIR/branch-contract.json" \
+            --base-dir "$BASE_DIR" \
+            --candidate-dir "$CANDIDATE_DIR" \
+            --probe .ci/story-hashes-probe/probe_story_hashes.py
+
+      - name: Verify no-external-network guard is active
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import builtins, os
+          assert getattr(builtins, "_STORY_HASHES_NETGUARD", False), "netguard not loaded"
+          marker = os.environ["STORY_HASHES_NETGUARD_MARKER"]
+          with open(marker, encoding="utf-8") as handle:
+              assert "active" in handle.read()
+          print("netguard active:", marker)
+          PY
+
+      - name: Test profile isolation checks (existing)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_DIR"
+          python manage.py check --settings=newsblur_web.settings_test
+          R02_TEST_DB_TEST_NAME=test_story_hashes_isolation \
+            timeout 300s python manage.py test apps.reader.tests_isolation \
+              --settings=newsblur_web.settings_test --noinput -v 1 \
+              2>&1 | tee "$EVIDENCE_DIR/isolation.log"
+
+      - name: Candidate unit tests (fake Redis, fail fast)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_DIR"
+          R02_TEST_DB_TEST_NAME=test_story_hashes_candidate \
+            timeout 600s python manage.py test apps.reader.tests_story_hashes_cache \
+              --settings=newsblur_web.settings_test --noinput --failfast -v 2 \
+              2>&1 | tee "$EVIDENCE_DIR/candidate-unit.log"
+          grep -Fq "Ran 2 tests" "$EVIDENCE_DIR/candidate-unit.log"
+          grep -qx "OK" "$EVIDENCE_DIR/candidate-unit.log"
+          grep -Fq "test_unread_probe_skips_manual_unread_keys_and_reads_zU_once_per_feed" "$EVIDENCE_DIR/candidate-unit.log"
+          grep -Fq "test_all_filter_does_not_probe_unread_cache" "$EVIDENCE_DIR/candidate-unit.log"
+          ! grep -q "skipped=" "$EVIDENCE_DIR/candidate-unit.log"
+
+      - name: Probe baseline (exclusive synthetic Redis/PostgreSQL)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+          STORY_HASHES_PROBE_ISOLATED: "1"
+        run: |
+          set -euo pipefail
+          cd "$BASE_DIR"
+          R02_TEST_DB_TEST_NAME=test_story_hashes_base \
+            STORY_HASHES_PROBE_ISOLATED=1 \
+            STORY_HASHES_PROBE_OUT="$EVIDENCE_DIR/probe-base.json" \
+            timeout 900s python manage.py test apps.reader.tests_story_hashes_probe \
+              --settings=newsblur_web.settings_test --noinput -v 1 \
+              2>&1 | tee "$EVIDENCE_DIR/probe-base.log"
+          test -s "$EVIDENCE_DIR/probe-base.json"
+
+      - name: Probe candidate (exclusive synthetic Redis/PostgreSQL)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+          STORY_HASHES_PROBE_ISOLATED: "1"
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_DIR"
+          R02_TEST_DB_TEST_NAME=test_story_hashes_candidate \
+            STORY_HASHES_PROBE_ISOLATED=1 \
+            STORY_HASHES_PROBE_OUT="$EVIDENCE_DIR/probe-candidate.json" \
+            timeout 900s python manage.py test apps.reader.tests_story_hashes_probe \
+              --settings=newsblur_web.settings_test --noinput -v 1 \
+              2>&1 | tee "$EVIDENCE_DIR/probe-candidate.log"
+          test -s "$EVIDENCE_DIR/probe-candidate.json"
+
+      - name: Negative control (baseline fails candidate test fast)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/story-hashes-netguard
+          STORY_HASHES_NETGUARD: "1"
+        run: |
+          set -euo pipefail
+          cp "$CANDIDATE_DIR/apps/reader/tests_story_hashes_cache.py" \
+            "$BASE_DIR/apps/reader/tests_story_hashes_cache.py"
+          set +e
+          (cd "$BASE_DIR" && R02_TEST_DB_TEST_NAME=test_story_hashes_negative \
+            timeout 600s python manage.py test apps.reader.tests_story_hashes_cache \
+              --settings=newsblur_web.settings_test --noinput --failfast -v 2) \
+            > "$EVIDENCE_DIR/negative-control.log" 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "negative control timed out" >&2
+            exit 1
+          fi
+          if [ "$rc" -eq 0 ]; then
+            echo "negative control unexpectedly passed" >&2
+            exit 1
+          fi
+          if [ "$rc" -ne 1 ]; then
+            echo "negative control exit $rc is not a test failure" >&2
+            exit 1
+          fi
+          grep -Fq "Ran 2 tests" "$EVIDENCE_DIR/negative-control.log"
+          grep -Fq "test_all_filter_does_not_probe_unread_cache" "$EVIDENCE_DIR/negative-control.log"
+          grep -Fq "FAIL: test_unread_probe_skips_manual_unread_keys_and_reads_zU_once_per_feed" "$EVIDENCE_DIR/negative-control.log"
+          grep -Fq "AssertionError: 200 != 100" "$EVIDENCE_DIR/negative-control.log"
+          grep -Fq "FAILED (failures=1)" "$EVIDENCE_DIR/negative-control.log"
+          if grep -Eq "^ERROR:|skipped=|ModuleNotFoundError|ImportError|SystemCheckError|ImproperlyConfigured" "$EVIDENCE_DIR/negative-control.log"; then
+            echo "negative control failed for an unexpected reason" >&2
+            exit 1
+          fi
+          echo "negative_control_exit=$rc" > "$EVIDENCE_DIR/negative-control.txt"
+          echo "negative control failed at the expected assertion (rc=$rc)"
+
+      - name: Compare and render archival report
+        run: |
+          set -euo pipefail
+          python .ci/story-hashes-probe/compare_probe.py \
+            "$EVIDENCE_DIR/probe-base.json" \
+            "$EVIDENCE_DIR/probe-candidate.json" \
+            --contract "$EVIDENCE_DIR/branch-contract.json" \
+            --out-json "$EVIDENCE_DIR/compare.json" \
+            --out-markdown "$EVIDENCE_DIR/ci-report.md"
+          cat "$EVIDENCE_DIR/ci-report.md" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$EVIDENCE_DIR"/* | tee "$EVIDENCE_DIR/evidence-hashes.txt"
+
+      - name: Upload story-hashes evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: story-hashes-probe-${{ github.run_id }}
+          path: ${{ runner.temp }}/story-hashes-evidence
+          if-no-files-found: warn
+          retention-days: 14

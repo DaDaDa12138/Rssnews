@@ -80,6 +80,12 @@ services:
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:?missing in .env}
       - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:?missing in .env}
       - ATTACK_BAN_PROXY_HOPS=${ATTACK_BAN_PROXY_HOPS:-1}
+      # AttackBanMiddleware is record-only unless ATTACK_BAN_ENABLED is explicitly
+      # true; ATTACK_BAN_FORCE_DRY_RUN=true is the safe stop and wins. The legacy
+      # ATTACK_BAN_DRY_RUN variable is deliberately not wired here: an old image
+      # on rollback must keep its inherited dry-run default.
+      - ATTACK_BAN_ENABLED=${ATTACK_BAN_ENABLED:-false}
+      - ATTACK_BAN_FORCE_DRY_RUN=${ATTACK_BAN_FORCE_DRY_RUN:-false}
       - SECURE_HSTS_SECONDS=${SECURE_HSTS_SECONDS:-31536000}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@localhost}
       - SERVER_EMAIL=${SERVER_EMAIL:-newsblur@localhost}

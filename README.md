@@ -198,6 +198,8 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `ALLOWED_HOSTS` | 空 | 逗号分隔，不能写 `*`；`settings_production` 缺它直接起不来 |
 | `CSRF_TRUSTED_ORIGINS` | 空（回落 `NEWSBLUR_URL`） | 反代改写了 Host 时才需要 |
 | `ATTACK_BAN_PROXY_HOPS` | `1` | 前面有几层反代，决定取哪个 `X-Forwarded-For` |
+| `ATTACK_BAN_ENABLED` | `false` | 生产档只有显式有效真值才允许真实封禁；未设/空/false/不合法保持只记录；local False 不能单独启用 |
+| `ATTACK_BAN_FORCE_DRY_RUN` | `false` | 显式有效真值优先强制只记录；不合法非空也安全；local_settings 显式 True 也是停用否决；切换前先把旧 `ATTACK_BAN_DRY_RUN=true` 迁移到此键，冲突/来源不明时停止；停用须立即停止执行已生效封禁（待并行中间件验收，ci-417 无此能力） |
 | `GUNICORN_WORKERS` / `GUNICORN_THREADS` | `1` / `16` | 单用户一个 worker 足够，每加一个 worker 就多一份 Django 全量内存 |
 | `CELERY_WORKER_MEMORY_LIMIT_MB` | `750` | supervisor 每 30 秒看一次 RSS，超了重启 worker |
 | `ADMIN_EMAIL` / `SERVER_EMAIL` | `admin@localhost` | `ADMINS` / 发件人 |

@@ -18,6 +18,7 @@ module, so nothing here changes how this machine runs today.
 import copy
 import logging
 import os
+import sys
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -26,6 +27,70 @@ from newsblur_web.settings import env_bool, env_int
 
 DEBUG = False
 DEBUG_QUERIES = False
+
+
+def _attack_ban_explicit_bool(name):
+    """Return True/False for an explicit recognised boolean, else None."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return None
+    value = raw.strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+def _local_attack_ban_override():
+    """Return local_settings.py's explicit ATTACK_BAN_DRY_RUN value, or None.
+
+    The base settings module computes ATTACK_BAN_DRY_RUN from DEBUG while
+    DEBUG is still the development default; that inherited True must not be
+    mistaken for an explicit local stop. Only an attribute defined by the
+    loaded local_settings module counts. An explicit local False is reported
+    so callers can ignore it: it must not enable real bans by itself.
+    """
+    module = sys.modules.get("newsblur_web.local_settings")
+    if module is None:
+        return None
+    values = vars(module)
+    if "ATTACK_BAN_DRY_RUN" not in values:
+        return None
+    value = values["ATTACK_BAN_DRY_RUN"]
+    if value is True:
+        return True
+    if value is False:
+        return False
+    return None
+
+
+def _production_attack_ban_dry_run():
+    """Record-only unless ATTACK_BAN_ENABLED is explicitly and validly true.
+
+    Precedence: explicit local_settings.py True is a stop veto; then an
+    explicit safe stop (ATTACK_BAN_FORCE_DRY_RUN, or a truthy legacy
+    ATTACK_BAN_DRY_RUN) wins; a present but unrecognised safe value also fails
+    safe. Only then can a valid ATTACK_BAN_ENABLED opt-in enable real bans.
+    local_settings.py False alone cannot enable; the inherited base default
+    from DEBUG does not count as a local veto.
+    """
+    if _local_attack_ban_override() is True:
+        return True
+    if _attack_ban_explicit_bool("ATTACK_BAN_ENABLED") is not True:
+        return True
+    for name in ("ATTACK_BAN_FORCE_DRY_RUN", "ATTACK_BAN_DRY_RUN"):
+        raw = os.environ.get(name)
+        parsed = _attack_ban_explicit_bool(name)
+        if parsed is True:
+            return True
+        if parsed is None and raw is not None and raw.strip() != "":
+            return True
+    return False
+
+
+ATTACK_BAN_DRY_RUN = _production_attack_ban_dry_run()
+
 # Turning this off makes the templates link the compiled bundles from assets.yml,
 # which only exist after a pipeline build. collectstatic runs at container start
 # (newsblur_web/entrypoint.sh), so the bundles are always present in production.

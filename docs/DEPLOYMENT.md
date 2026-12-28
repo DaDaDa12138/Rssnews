@@ -350,7 +350,9 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 `apps/profile/middleware.py` + `utils/ip_rate_tracker.py` 按 IP 记「strikes」，越界后按 `600s → 3600s → 86400s` 三级递增封禁。`ATTACK_BAN_PROXY_HOPS` 决定从 `X-Forwarded-For` 右边数第几个地址算真实客户端（默认 1，对应一层反代）；反代层数变了必须同步改，否则要么误封反代、要么所有人共用一个 IP。
 
-`ATTACK_BAN_DRY_RUN` 默认跟随 `DEBUG`：开发档只记录不封。生产上线前确认它是 `False`。
+生产档默认保持 `ATTACK_BAN_DRY_RUN=True`（只记录不封）：只有 `ATTACK_BAN_ENABLED` 为显式有效真值（`1/true/yes/on`）时才允许真实封禁；未设、空、false 或不合法值都保持只记录。`ATTACK_BAN_FORCE_DRY_RUN` 为显式有效真值时优先强制只记录（不合法非空值也按安全处理）；旧 `ATTACK_BAN_DRY_RUN` 未由生产 Compose 接线（不会传给旧镜像），容器 env 中若有显式真值也只作为安全停用，不能单独启用。`local_settings.py` 中显式 `ATTACK_BAN_DRY_RUN = True` 是停用否决，优先于显式启用；显式 `False` 不能单独启用（仍需 `ATTACK_BAN_ENABLED`）；基础 `settings.py` 由默认 `DEBUG` 推导出的 `True` 不算本地显式否决。配置来源是镜像内默认 < 生产 Compose 从 `.env` 注入的容器 env；本地模块显式 `True` 可作停用否决。切换/撤回必须走受支持的不同镜像 tag 的 deploy/rollback（同 tag 会被 lineage 拒绝，也不假设进程重建或同 tag 重载）；回滚到旧镜像（如 ci-417）时新变量会被旧镜像忽略，保持其继承的只记录默认。
+
+切换镜像 tag 前，如果 `.env` 里仍有旧停用键 `ATTACK_BAN_DRY_RUN=true`，必须先把它迁移为 `ATTACK_BAN_FORCE_DRY_RUN=true`（旧键不会传给旧镜像，新镜像也不依赖它）；若新旧停用键同时存在且冲突、或来源不明，停止部署并先核对。**停用验收要求**：停用后必须立即停止执行已生效的 IP 封禁（已有 `atk:ban` 不再阻断请求）。该能力属于并行中间件设计验收范围；本轮候选只做设置/Compose 兼容，不改中间件，因此当前候选不能作为“立即停用”的验收证据。`ci-417` 也没有该能力，只能作镜像应急回滚，不得当作立即停用证据。停用/撤回不通过清理 Redis、删除模式键或直接 Compose 重载实现。
 
 ### 8.5 出站请求与代理边界
 

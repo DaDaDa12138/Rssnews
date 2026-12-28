@@ -1015,6 +1015,130 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("tag new-1 is rejected", result.stderr)
 
+    def test_migration_failure_enters_recovery_and_restores_bytes_modes(self):
+        self.record_schema("old-1")
+        env_path = self.remote / ".env"
+        compose_path = self.remote / "docker-compose.yml"
+        env_payload = (
+            b"RSSNEWS_IMAGE=rssnews/web:old-1\n"
+            b"NEWSBLUR_URL=http://localhost:8080\n"
+            b"ATTACK_BAN_ENABLED=true\n"
+            b"RC1_ENV_SNAPSHOT_MARKER=keep\n"
+        )
+        compose_payload = b"services: {}\n# RC1_REMOTE_COMPOSE_SNAPSHOT=keep\n"
+        env_path.write_bytes(env_payload)
+        env_path.chmod(0o600)
+        compose_path.write_bytes(compose_payload)
+        compose_path.chmod(0o640)
+        env_mode = stat.S_IMODE(env_path.stat().st_mode)
+        compose_mode = stat.S_IMODE(compose_path.stat().st_mode)
+
+        result = self.run_release("deploy", "new-1", FAKE_MIGRATE_EXIT="1")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.state()["phase"], "migration_failed")
+        self.assertIn("recovery verified", result.stdout + result.stderr)
+        # Recovery restores the pre-deploy-start snapshot byte-for-byte and mode.
+        self.assertEqual(env_path.read_bytes(), env_payload)
+        self.assertEqual(stat.S_IMODE(env_path.stat().st_mode), env_mode)
+        self.assertEqual(compose_path.read_bytes(), compose_payload)
+        self.assertEqual(stat.S_IMODE(compose_path.stat().st_mode), compose_mode)
+        # The snapshot is the remote files as they were at deploy start
+        # (including any operator pre-edit), not the candidate repo compose.
+        stamp = self.state()["stamp"]
+        env_backup = self.remote / (".env.bak-" + stamp)
+        compose_backup = self.remote / ("docker-compose.yml.bak-" + stamp)
+        self.assertEqual(env_backup.read_bytes(), env_payload)
+        self.assertEqual(stat.S_IMODE(env_backup.stat().st_mode), env_mode)
+        self.assertEqual(compose_backup.read_bytes(), compose_payload)
+        self.assertEqual(stat.S_IMODE(compose_backup.stat().st_mode), compose_mode)
+        # The recovery branch really ran compose up with the restored env and
+        # left the old image running, not just rewrote files.
+        log = (self.state_dir / "docker.log").read_text()
+        self.assertIn("compose -f docker-compose.yml up", log)
+        container = json.loads((self.state_dir / "container.json").read_text())
+        self.assertEqual(container["tag"], "old-1")
+        self.assertTrue((self.state_dir / "recovered").exists())
+
+    def assert_backup_failure_did_not_switch(self, mode):
+        env_path = self.remote / ".env"
+        compose_path = self.remote / "docker-compose.yml"
+        env_payload = (
+            b"RSSNEWS_IMAGE=rssnews/web:old-1\n"
+            b"NEWSBLUR_URL=http://localhost:8080\n"
+            b"RC1_KEEP=1\n"
+        )
+        compose_payload = b"services: {}\n# RC1_KEEP_COMPOSE=1\n"
+        env_path.write_bytes(env_payload)
+        env_path.chmod(0o600)
+        compose_path.write_bytes(compose_payload)
+        compose_path.chmod(0o640)
+        env_mode = stat.S_IMODE(env_path.stat().st_mode)
+        compose_mode = stat.S_IMODE(compose_path.stat().st_mode)
+
+        result = self.run_release(
+            "deploy", "new-1", FAKE_BACKUP_FAIL="1", R12_BACKUP_MODE=mode
+        )
+
+        self.assertEqual(result.returncode, 1)
+        state = self.state()
+        self.assertEqual(state["phase"], "backup_failed")
+        self.assertEqual(state["current_tag"], "old-1")
+        self.assertIn("nothing was changed", state["detail"])
+        self.assertEqual(env_path.read_bytes(), env_payload)
+        self.assertEqual(stat.S_IMODE(env_path.stat().st_mode), env_mode)
+        self.assertEqual(compose_path.read_bytes(), compose_payload)
+        self.assertEqual(stat.S_IMODE(compose_path.stat().st_mode), compose_mode)
+        self.assertFalse(list(self.remote.glob(".env.bak-*")))
+        self.assertFalse(list(self.remote.glob("docker-compose.yml.bak-*")))
+        log = (self.state_dir / "docker.log").read_text()
+        self.assertNotIn("compose -f docker-compose.yml up", log)
+
+    def test_db_backup_failure_does_not_switch_or_touch_env_and_compose(self):
+        # FAKE_BACKUP_FAIL=1 makes the fake docker exec pg_dump fail inside
+        # backup_db. This is the db-mode substitute only, not real full backup.
+        self.assert_backup_failure_did_not_switch("db")
+
+    def test_full_backup_failure_does_not_switch_or_touch_env_and_compose(self):
+        # Full mode runs backup-all.sh through the fake docker; pg_dump fails at
+        # the postgres snapshot after the capacity gate. This is the full-mode
+        # failure substitute only, not real full backup success or restore.
+        self.assert_backup_failure_did_not_switch("full")
+
+    def test_explicit_ci417_rollback_uses_different_tag_and_keeps_config(self):
+        ci417 = "9abec4521ecede5f16e7c069a2b3382e8fd0bb9b-ci-417"
+        schema = '{"applied":["a.1"]}'
+        self.record_schema(ci417, schema)
+        (self.remote / ".deploy-state").write_text(
+            "phase=succeeded\ncurrent_tag=new-1\nprevious_tag=%s\n" % ci417
+        )
+        self.set_current_env("new-1")
+        env_path = self.remote / ".env"
+        env_payload = (
+            b"RSSNEWS_IMAGE=rssnews/web:new-1\n"
+            b"NEWSBLUR_URL=http://localhost:8080\n"
+            b"ATTACK_BAN_ENABLED=true\n"
+            b"RC1_ENV_KEEP=1\n"
+        )
+        env_path.write_bytes(env_payload)
+        env_path.chmod(0o600)
+        compose_path = self.remote / "docker-compose.yml"
+        compose_payload = b"services: {}\n# RC1_COMPOSE_KEEP=1\n"
+        compose_path.write_bytes(compose_payload)
+        compose_path.chmod(0o640)
+        compose_mode = stat.S_IMODE(compose_path.stat().st_mode)
+
+        result = self.run_release("rollback", ci417, FAKE_SCHEMA=schema)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("RSSNEWS_IMAGE=rssnews/web:%s" % ci417, self.env_text())
+        self.assertIn("ATTACK_BAN_ENABLED=true", self.env_text())
+        self.assertIn("RC1_ENV_KEEP=1", self.env_text())
+        self.assertEqual(compose_path.read_bytes(), compose_payload)
+        self.assertEqual(stat.S_IMODE(compose_path.stat().st_mode), compose_mode)
+        self.assertEqual(self.state()["phase"], "rolled_back")
+        self.assertEqual(self.lineage()["current_runtime"]["tag"], ci417)
+
 
 if __name__ == "__main__":
     unittest.main()

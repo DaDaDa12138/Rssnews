@@ -1060,7 +1060,7 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(container["tag"], "old-1")
         self.assertTrue((self.state_dir / "recovered").exists())
 
-    def assert_backup_failure_did_not_switch(self, mode):
+    def assert_backup_failure_did_not_switch(self, mode, **extra_env):
         env_path = self.remote / ".env"
         compose_path = self.remote / "docker-compose.yml"
         env_payload = (
@@ -1077,7 +1077,7 @@ class ReleaseScriptTest(unittest.TestCase):
         compose_mode = stat.S_IMODE(compose_path.stat().st_mode)
 
         result = self.run_release(
-            "deploy", "new-1", FAKE_BACKUP_FAIL="1", R12_BACKUP_MODE=mode
+            "deploy", "new-1", FAKE_BACKUP_FAIL="1", R12_BACKUP_MODE=mode, **extra_env
         )
 
         self.assertEqual(result.returncode, 1)
@@ -1109,9 +1109,16 @@ class ReleaseScriptTest(unittest.TestCase):
 
     def test_full_backup_failure_does_not_switch_or_touch_env_and_compose(self):
         # Full mode runs backup-all.sh through the fake docker; pg_dump fails at
-        # the postgres snapshot after the capacity gate. This is the full-mode
-        # failure substitute only, not real full backup success or restore.
-        self.assert_backup_failure_did_not_switch("full")
+        # the postgres snapshot after the capacity gate. capacity-gate.sh reads
+        # FULL_ESTIMATE_BYTES first (line 205); a positive value skips the
+        # latest/default fallback, whereas run_release sets
+        # DEFAULT_FULL_ESTIMATE_BYTES=0. Supply a bounded positive estimate so
+        # the capacity gate really passes before the fake pg_dump retries.
+        # This is the full-mode failure substitute only, not real full backup
+        # success or restore.
+        self.assert_backup_failure_did_not_switch(
+            "full", FULL_ESTIMATE_BYTES="4096"
+        )
 
     def test_explicit_ci417_rollback_uses_different_tag_and_keeps_config(self):
         ci417 = "9abec4521ecede5f16e7c069a2b3382e8fd0bb9b-ci-417"

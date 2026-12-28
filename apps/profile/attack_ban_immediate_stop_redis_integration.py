@@ -190,9 +190,18 @@ class AttackBanImmediateStopRedisIntegrationTests(SimpleTestCase):
             "expiries": {key: self.redis_client.pexpiretime(key) for key in keys},
         }
 
-    def call_middleware(self, *, dry_run, check_request_result):
+    def call_middleware(self, *, dry_run, check_request_result, expect_get=None):
         request = self.factory.get("/reader/", REMOTE_ADDR=self.ip)
-        with mock.patch.object(middleware_module, "is_bannable_ip", return_value=True), \
+        observed = {}
+        original_get = self.redis_client.get
+
+        def recording_get(key):
+            value = original_get(key)
+            observed.setdefault("calls", []).append((key, value))
+            return value
+
+        with mock.patch.object(self.redis_client, "get", side_effect=recording_get), \
+                mock.patch.object(middleware_module, "is_bannable_ip", return_value=True), \
                 mock.patch.object(middleware_module.logging, "user") as log_user, \
                 mock.patch.object(middleware_module.logging, "debug") as log_debug, \
                 mock.patch(
@@ -210,6 +219,9 @@ class AttackBanImmediateStopRedisIntegrationTests(SimpleTestCase):
                     self.detector, "ban_ip", wraps=self.detector.ban_ip
                 ) as ban_spy:
             response = self.middleware(request)
+        if expect_get is not None:
+            expected_key, expected_value = expect_get
+            self.assertIn((expected_key, expected_value), observed.get("calls", []))
         return response, log_user, log_debug, is_banned_spy, check_spy, ban_spy
 
     def assert_is_banned_actual_read(self, ip, expected):
@@ -248,6 +260,7 @@ class AttackBanImmediateStopRedisIntegrationTests(SimpleTestCase):
         response, log_user, log_debug, is_banned_spy, check_spy, ban_spy = self.call_middleware(
             dry_run=False,
             check_request_result=("synthetic-attack", "synthetic-sample"),
+            expect_get=(self.ban_key, "1"),
         )
         self.assert_forbidden_403(response)
         self.assertEqual(self.downstream_calls, [])
@@ -311,6 +324,7 @@ class AttackBanImmediateStopRedisIntegrationTests(SimpleTestCase):
         enabled_response, log_user2, log_debug2, is_banned_spy2, check_spy2, ban_spy2 = self.call_middleware(
             dry_run=False,
             check_request_result=("synthetic-attack", "synthetic-sample"),
+            expect_get=(self.ban_key, "1"),
         )
         self.assert_forbidden_403(enabled_response)
         self.assertEqual(is_banned_spy2.call_count, 1)
@@ -353,6 +367,7 @@ class AttackBanImmediateStopRedisIntegrationTests(SimpleTestCase):
         response, log_user, log_debug, is_banned_spy, check_spy, ban_spy = self.call_middleware(
             dry_run=False,
             check_request_result=(None, None),
+            expect_get=(self.ban_key, None),
         )
         self.assert_downstream_response(response)
         self.assertEqual(self.downstream_calls, ["/reader/"])

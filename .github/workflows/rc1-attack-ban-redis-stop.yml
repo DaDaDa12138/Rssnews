@@ -1,0 +1,1273 @@
+name: RC1 attack-ban immediate-stop real Redis verification
+
+on:
+  push:
+    branches: [ci/rc1-attack-ban-redis-stop]
+
+concurrency:
+  group: rc1-attack-ban-redis-stop-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+  SECRET_KEY: ci-only-secret-key-not-for-deployment
+  ALLOWED_HOSTS: localhost,127.0.0.1
+  AI_ENABLED: "False"
+  PUSH_ENABLED: "False"
+  TRANSLATE_ENABLED: "False"
+
+jobs:
+  redis_stop:
+    name: Immediate-stop real Redis tests (one-shot isolated Redis, no PG/external network)
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/rc1-attack-ban-redis-stop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify checkout SHA, parents, baseline and layered paths
+        run: |
+          set -euo pipefail
+          mkdir -p ci-evidence
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import subprocess
+
+          EXPECTED_REPO = "DaDaDa12138/Rssnews"
+          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-redis-stop"
+          EXPECTED_MAIN = "aaab1601649acf362bb2a1379eaae3912cb45d4d"
+          EXPECTED_BASELINE = "441deae0a64255087f489faa3a072e8ffbf9ceff"
+          EXPECTED_BASELINE_TREE = "da7d42f3724ec46d4e824d02360f7cf9032a86ad"
+          EXPECTED_PRODUCT = "1034f69d20db96a96bdbd648ad0b77cdcc99d1d3"
+          EXPECTED_PRODUCT_TREE = "84805cfb23b289306e7e77770f51b23e086c6065"
+          EXPECTED_REF_TESTS = "17862f2613f3b401d1a8078da785864614b163b7"
+          EXPECTED_REF_TESTS_TREE = "c0ec7fbe555df66ac7e945e7d98530d129da676e"
+          EXPECTED_NEW_TESTS = "e83cb9e6e69810802feab991210f4d9a8e5696f7"
+          EXPECTED_NEW_TESTS_TREE = "ed770f2869a58c84e31eef9c0c6b414784a0039f"
+          EXPECTED_WORKFLOW_PATH = ".github/workflows/rc1-attack-ban-redis-stop.yml"
+          EXPECTED_PRODUCT_PATHS = ["apps/profile/middleware.py"]
+          EXPECTED_REF_TEST_PATHS = sorted([
+              "apps/profile/tests_attack_ban_immediate_stop.py",
+              "apps/profile/tests_attack_ban_immediate_stop_redis.py",
+          ])
+          EXPECTED_NEW_TEST_PATHS = ["apps/profile/tests_attack_ban_immediate_stop_redis.py"]
+          EXPECTED_ALL_PATHS = sorted(
+              EXPECTED_PRODUCT_PATHS + EXPECTED_REF_TEST_PATHS + [EXPECTED_WORKFLOW_PATH]
+          )
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          if os.environ.get("GITHUB_REPOSITORY") != EXPECTED_REPO:
+              raise SystemExit("repository mismatch")
+          if os.environ.get("GITHUB_REF") != EXPECTED_REF:
+              raise SystemExit("ref mismatch: %r" % os.environ.get("GITHUB_REF"))
+          if os.environ.get("GITHUB_EVENT_NAME") != "push":
+              raise SystemExit("event mismatch")
+          head = git("rev-parse", "HEAD")
+          if head != os.environ.get("GITHUB_SHA"):
+              raise SystemExit("checkout HEAD does not equal GITHUB_SHA")
+          new_tests = git("rev-parse", "HEAD^")
+          ref_tests = git("rev-parse", "HEAD~2")
+          product = git("rev-parse", "HEAD~3")
+          baseline = git("rev-parse", "HEAD~4")
+          main = git("rev-parse", "HEAD~5")
+          if new_tests != EXPECTED_NEW_TESTS:
+              raise SystemExit("checkout parent is not the expected real-Redis tests commit")
+          if ref_tests != EXPECTED_REF_TESTS:
+              raise SystemExit("checkout HEAD~2 is not the expected reference tests commit")
+          if product != EXPECTED_PRODUCT:
+              raise SystemExit("checkout HEAD~3 is not the expected product commit")
+          if baseline != EXPECTED_BASELINE:
+              raise SystemExit("checkout HEAD~4 is not the expected Rev3 baseline")
+          if main != EXPECTED_MAIN:
+              raise SystemExit("checkout HEAD~5 is not the expected main baseline")
+          for label, sha, expected_tree in (
+              ("main", EXPECTED_MAIN, "4d3131f44a4409630e231a98a96d322a0c5ddf83"),
+              ("baseline", EXPECTED_BASELINE, EXPECTED_BASELINE_TREE),
+              ("product", EXPECTED_PRODUCT, EXPECTED_PRODUCT_TREE),
+              ("ref_tests", EXPECTED_REF_TESTS, EXPECTED_REF_TESTS_TREE),
+              ("new_tests", EXPECTED_NEW_TESTS, EXPECTED_NEW_TESTS_TREE),
+          ):
+              if git("rev-parse", sha + "^{tree}") != expected_tree:
+                  raise SystemExit("%s tree mismatch" % label)
+
+          def changed(a, b):
+              return sorted(git("diff", "--name-only", a, b).splitlines())
+
+          product_paths = changed(EXPECTED_BASELINE, EXPECTED_PRODUCT)
+          ref_test_paths = changed(EXPECTED_PRODUCT, EXPECTED_REF_TESTS)
+          new_test_paths = changed(EXPECTED_REF_TESTS, EXPECTED_NEW_TESTS)
+          workflow_paths = changed(EXPECTED_NEW_TESTS, head)
+          all_paths = changed(EXPECTED_BASELINE, head)
+          if product_paths != EXPECTED_PRODUCT_PATHS:
+              raise SystemExit("baseline->product paths mismatch: %r" % product_paths)
+          if ref_test_paths != EXPECTED_REF_TEST_PATHS:
+              raise SystemExit("product->ref tests paths mismatch: %r" % ref_test_paths)
+          if new_test_paths != EXPECTED_NEW_TEST_PATHS:
+              raise SystemExit("ref tests->new tests paths mismatch: %r" % new_test_paths)
+          if workflow_paths != [EXPECTED_WORKFLOW_PATH]:
+              raise SystemExit("new tests->workflow paths mismatch: %r" % workflow_paths)
+          if all_paths != EXPECTED_ALL_PATHS:
+              raise SystemExit("baseline->workflow paths mismatch: %r" % all_paths)
+
+          meta = {
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "event_name": os.environ.get("GITHUB_EVENT_NAME"),
+              "ref": os.environ.get("GITHUB_REF"),
+              "workflow_sha": os.environ.get("GITHUB_SHA"),
+              "checkout_sha": head,
+              "new_tests_sha": new_tests,
+              "ref_tests_sha": ref_tests,
+              "product_sha": product,
+              "baseline_sha": baseline,
+              "main_sha": main,
+              "main_tree": "4d3131f44a4409630e231a98a96d322a0c5ddf83",
+              "baseline_tree": EXPECTED_BASELINE_TREE,
+              "product_tree": EXPECTED_PRODUCT_TREE,
+              "ref_tests_tree": EXPECTED_REF_TESTS_TREE,
+              "new_tests_tree": EXPECTED_NEW_TESTS_TREE,
+              "product_paths": product_paths,
+              "ref_test_paths": ref_test_paths,
+              "new_test_paths": new_test_paths,
+              "workflow_paths": workflow_paths,
+              "all_paths": all_paths,
+              "runner_os": os.environ.get("RUNNER_OS"),
+              "runner_arch": os.environ.get("RUNNER_ARCH"),
+              "runner_image_os": os.environ.get("ImageOS"),
+              "runner_image_version": os.environ.get("ImageVersion"),
+          }
+          pathlib.Path("ci-evidence/run-meta.json").write_text(
+              json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(meta, indent=2, sort_keys=True))
+          PY
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: config/requirements.lock
+
+      - name: Install dependencies, pin Python 3.13 path, verify Redis 7+ prerequisite
+        run: |
+          set -euo pipefail
+          mkdir -p ci-evidence
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r config/requirements.lock
+          pip install "pywebpush>=2.0,<3"
+          PYTHON_BIN="$(python -c 'import sys; print(sys.executable)')"
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "python executable is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+          printf '%s\n' "$PYTHON_BIN" | tee ci-evidence/python-path.txt
+          REDIS_SERVER_BIN="$(command -v redis-server || true)"
+          if [ -z "$REDIS_SERVER_BIN" ]; then
+            echo "redis-server prerequisite missing (Redis 7+ required)" >&2
+            exit 1
+          fi
+          case "$REDIS_SERVER_BIN" in
+            /*) ;;
+            *) echo "redis-server path is not absolute: $REDIS_SERVER_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$REDIS_SERVER_BIN" ]
+          REDIS_VERSION="$("$REDIS_SERVER_BIN" --version)"
+          "$PYTHON_BIN" - "$REDIS_VERSION" <<'PY'
+          import re
+          import sys
+
+          version = sys.argv[1]
+          match = re.search(r"v=(\d+)\.(\d+)\.(\d+)", version)
+          if not match or int(match.group(1)) < 7:
+              raise SystemExit("Redis 7+ prerequisite required: %r" % version)
+          print("redis_major=%s" % match.group(1))
+          PY
+          printf '%s\n' "$REDIS_SERVER_BIN" | tee ci-evidence/redis-server-path.txt
+          printf '%s\n' "$REDIS_VERSION" | tee ci-evidence/redis-version.txt
+          {
+            echo "python_bin=$PYTHON_BIN"
+            echo "python_version=$("$PYTHON_BIN" -c 'import sys; print(sys.version.split()[0])')"
+            echo "pip=$("$PYTHON_BIN" -m pip --version)"
+            echo "pywebpush=$("$PYTHON_BIN" -c 'import importlib.metadata as m; print(m.version("pywebpush"))')"
+            echo "unpinned_python_dependency=pywebpush>=2.0,<3"
+            echo "redis_server_bin=$REDIS_SERVER_BIN"
+            echo "redis_server_version=$REDIS_VERSION"
+            echo "services=none"
+            echo "pg_service=none"
+            echo "redis_transport=unix_socket_only"
+            echo "redis_persistence=disabled"
+            echo "redis_placeholder=replaced_with_real_tests"
+            echo "runner_image=${ImageOS:-unknown} ${ImageVersion:-unknown}"
+          } | tee ci-evidence/dependency-versions.txt
+          "$PYTHON_BIN" -m pip freeze | tee ci-evidence/pip-freeze.txt
+
+      - name: Run targeted in-process and real Redis tests in isolated namespace
+        run: |
+          set -euo pipefail
+          TMP_ROOT="${{ runner.temp }}/rc1-redis-stop"
+          mkdir -p ci-evidence "$TMP_ROOT/home" "$TMP_ROOT/docker-config"
+          export TMPDIR="$TMP_ROOT"
+          umask 022
+          PYTHON_BIN="$(cat ci-evidence/python-path.txt)"
+          REDIS_SERVER_BIN="$(cat ci-evidence/redis-server-path.txt)"
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "pinned python path is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+          case "$REDIS_SERVER_BIN" in
+            /*) ;;
+            *) echo "redis-server path is not absolute: $REDIS_SERVER_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$REDIS_SERVER_BIN" ]
+          "$REDIS_SERVER_BIN" --version >/dev/null
+          CHECKOUT_ROOT="$(pwd)"
+          RUNNER_UID="$(id -u)"
+          RUNNER_GID="$(id -g)"
+          [ "$RUNNER_UID" != "0" ]
+
+          cat > "$TMP_ROOT/discover_tests.py" <<'PY'
+          import os
+          import pathlib
+          import sys
+          import unittest
+
+          checkout_root = pathlib.Path(os.environ["CHECKOUT_ROOT"]).resolve()
+          sys.path.insert(0, str(checkout_root))
+
+          import django
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "newsblur_web.settings_test")
+          django.setup()
+          loader = unittest.TestLoader()
+          suite = loader.loadTestsFromNames([
+              "apps.profile.tests_attack_ban_immediate_stop",
+              "apps.profile.tests_attack_ban_immediate_stop_redis",
+          ])
+
+          def flatten(item):
+              for test in item:
+                  if isinstance(test, unittest.TestSuite):
+                      yield from flatten(test)
+                  else:
+                      yield test
+
+          tests = list(flatten(suite))
+          names = sorted(test.id() for test in tests)
+          bad = [name for name in names if "_FailedTest" in name]
+          if bad:
+              for name in bad:
+                  print("loader_error=" + name)
+              raise SystemExit(1)
+          skip_errors = [
+              name
+              for name, test in ((test.id(), test) for test in tests)
+              if getattr(test, "__unittest_skip__", False)
+              or getattr(test, "__unittest_skip_why__", None)
+          ]
+          if skip_errors:
+              for name in skip_errors:
+                  print("skip_error=" + name)
+              raise SystemExit(1)
+          required = [
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_dry_run_ignores_unexpired_ban_and_preserves_records",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_dry_run_normal_request_passes_downstream_without_exception",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_explicit_detector_exception_passes_downstream_once",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_enabled_enforces_existing_ban_without_detection_or_new_strike",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_enabled_attack_hit_reads_setting_once_returns_403_and_ban_args",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_dry_run_attack_hit_reads_setting_once_passes_downstream_and_logs",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_dry_run_then_reenable_and_natural_expiry_preserve_strike",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_skip_nonbannable_and_authenticated_paths_do_not_call_detector_or_read_setting",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_test_debug_skips_detection_and_ban_calls",
+              "apps.profile.tests_attack_ban_immediate_stop.AttackBanImmediateStopTests.test_effective_setting_is_read_once_after_address_check",
+              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_enabled_enforces_existing_ban_and_preserves_records",
+              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_dry_run_normal_request_ignores_existing_ban_and_preserves_records",
+              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_dry_run_synthetic_detection_result_preserves_records",
+              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_reenable_enforces_unexpired_ban_and_preserves_records",
+              "apps.profile.tests_attack_ban_immediate_stop_redis.AttackBanImmediateStopRedisTests.test_natural_expiry_allows_request_and_preserves_strikes_and_log",
+          ]
+          if names != sorted(required):
+              missing = sorted(set(required) - set(names))
+              extra = sorted(set(names) - set(required))
+              print("missing_tests=%r" % missing)
+              print("extra_tests=%r" % extra)
+              raise SystemExit(1)
+          for name in names:
+              print(name)
+          print("redis_stop_discovered=%d" % len(names))
+          print("redis_tests=%d" % len([name for name in names if ".tests_attack_ban_immediate_stop_redis." in name]))
+          print("redis_placeholder=replaced_with_real_tests")
+          PY
+
+          cat > "$TMP_ROOT/run_tests.py" <<'PY'
+          import os
+          import pathlib
+          import sys
+          import unittest
+
+          checkout_root = pathlib.Path(os.environ["CHECKOUT_ROOT"]).resolve()
+          sys.path.insert(0, str(checkout_root))
+
+          import django
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "newsblur_web.settings_test")
+          django.setup()
+          from django.test.utils import setup_test_environment, teardown_test_environment
+
+          setup_test_environment()
+          loader = unittest.TestLoader()
+          suite = loader.loadTestsFromNames([
+              "apps.profile.tests_attack_ban_immediate_stop",
+              "apps.profile.tests_attack_ban_immediate_stop_redis",
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          teardown_test_environment()
+          print("redis_placeholder=replaced_with_real_tests")
+          if result.testsRun != 15:
+              print("unexpected testsRun=%d" % result.testsRun)
+              sys.exit(1)
+          if result.skipped:
+              print("unexpected skipped=%r" % (result.skipped,))
+              sys.exit(1)
+          if result.failures or result.errors:
+              print("unexpected failures=%d errors=%d" % (len(result.failures), len(result.errors)))
+              sys.exit(1)
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+
+          cat > "$TMP_ROOT/bootstrap-root.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          if [ "${RUNNER_UID:-0}" = "0" ] || [ -z "${RUNNER_UID:-}" ]; then
+            echo "runner uid must be non-root" >&2
+            exit 1
+          fi
+          if [ -z "${TMPDIR:-}" ] || [ ! -d "$TMPDIR" ]; then
+            echo "TMPDIR missing" >&2
+            exit 1
+          fi
+          ip link set lo up
+          for sock in /var/run/docker.sock /run/docker.sock; do
+            if [ -S "$sock" ]; then
+              mount --bind /dev/null "$sock"
+            fi
+          done
+          if [ -S /var/run/docker.sock ] || [ -S /run/docker.sock ]; then
+            echo "docker socket still present" >&2
+            exit 1
+          fi
+          SETPRIV="$(command -v setpriv)" || { echo "setpriv missing" >&2; exit 1; }
+          ENV_BIN="$(command -v env)" || { echo "env missing" >&2; exit 1; }
+          BASH_BIN="$(command -v bash)" || { echo "bash missing" >&2; exit 1; }
+          PYTHON_DIR="$(dirname "$PYTHON_BIN")"
+          REDIS_DIR_BIN="$(dirname "$REDIS_SERVER_BIN")"
+          SAFE_PATH="$PYTHON_DIR:$REDIS_DIR_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          exec "$SETPRIV" \
+            --reuid="$RUNNER_UID" \
+            --regid="$RUNNER_GID" \
+            --clear-groups \
+            --bounding-set=-all \
+            --inh-caps=-all \
+            --ambient-caps=-all \
+            --no-new-privs \
+            "$ENV_BIN" -i \
+              PATH="$SAFE_PATH" \
+              HOME="$TMPDIR/home" \
+              TMPDIR="$TMPDIR" \
+              DOCKER_CONFIG="$TMPDIR/docker-config" \
+              DOCKER_HOST="unix:///nonexistent-docker.sock" \
+              CHECKOUT_ROOT="$CHECKOUT_ROOT" \
+              PYTHON_BIN="$PYTHON_BIN" \
+              REDIS_SERVER_BIN="$REDIS_SERVER_BIN" \
+              PYTHONDONTWRITEBYTECODE=1 \
+              HOST_NETNS="${HOST_NETNS:-}" \
+              HOST_MNTNS="${HOST_MNTNS:-}" \
+              DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-}" \
+              SECRET_KEY="${SECRET_KEY:-}" \
+              ALLOWED_HOSTS="${ALLOWED_HOSTS:-}" \
+              AI_ENABLED="${AI_ENABLED:-}" \
+              PUSH_ENABLED="${PUSH_ENABLED:-}" \
+              TRANSLATE_ENABLED="${TRANSLATE_ENABLED:-}" \
+              "$BASH_BIN" "$TMPDIR/run-tests-as-user.sh"
+          SCRIPT
+
+          cat > "$TMP_ROOT/run-tests-as-user.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          cd "$CHECKOUT_ROOT"
+          umask 022
+          mkdir -p ci-evidence
+
+          if [ "$(id -u)" = "0" ]; then
+            echo "still running as root" >&2
+            exit 1
+          fi
+          group_count="$(id -G | wc -w)"
+          if [ "$group_count" != "1" ]; then
+            echo "supplementary groups present: $(id -G)" >&2
+            exit 1
+          fi
+          cap_values="$(awk '/^Cap(Inh|Prm|Eff|Bnd|Amb):/ {print $2}' /proc/self/status)"
+          if [ -z "$cap_values" ]; then
+            echo "capability lines missing" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$cap_values" | grep -qv '^0000000000000000$'; then
+            echo "capabilities remain: $cap_values" >&2
+            exit 1
+          fi
+          grep -q '^NoNewPrivs:[[:space:]]*1$' /proc/self/status || {
+            echo "no_new_privs not set" >&2
+            exit 1
+          }
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "PYTHON_BIN is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+          case "$REDIS_SERVER_BIN" in
+            /*) ;;
+            *) echo "REDIS_SERVER_BIN is not absolute: $REDIS_SERVER_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$REDIS_SERVER_BIN" ]
+          REDIS_VERSION="$("$REDIS_SERVER_BIN" --version)"
+
+          link_out="$(ip -o link show)"
+          addr_out="$(ip -o addr show)"
+          route4="$(ip route show)"
+          route6="$(ip -6 route show)"
+          iface_names="$(printf '%s\n' "$link_out" | awk -F': ' '{print $2}' | sort -u)"
+          if [ "$iface_names" != "lo" ]; then
+            echo "unexpected interfaces: $iface_names" >&2
+            exit 1
+          fi
+          non_lo_addr="$(printf '%s\n' "$addr_out" | awk '{print $2}' | grep -vx 'lo' || true)"
+          if [ -n "$non_lo_addr" ]; then
+            echo "non-loopback address present: $non_lo_addr" >&2
+            exit 1
+          fi
+          if [ -n "$route4" ]; then
+            echo "IPv4 routes present: $route4" >&2
+            exit 1
+          fi
+          if [ -n "$route6" ]; then
+            echo "IPv6 routes present: $route6" >&2
+            exit 1
+          fi
+          if [ -S /var/run/docker.sock ] || [ -S /run/docker.sock ]; then
+            echo "docker socket visible after drop" >&2
+            exit 1
+          fi
+          if [ ! -r /proc/self/mountinfo ]; then
+            echo "mountinfo unreadable" >&2
+            exit 1
+          fi
+          mount_hits="$(awk '/docker\.sock/ {print}' /proc/self/mountinfo)"
+          isolated_netns="$(readlink /proc/self/ns/net)"
+          isolated_mntns="$(readlink /proc/self/ns/mnt)"
+          if [ -z "${HOST_NETNS:-}" ] || [ "$isolated_netns" = "$HOST_NETNS" ]; then
+            echo "network namespace isolation missing" >&2
+            exit 1
+          fi
+          if [ -z "${HOST_MNTNS:-}" ] || [ "$isolated_mntns" = "$HOST_MNTNS" ]; then
+            echo "mount namespace isolation missing" >&2
+            exit 1
+          fi
+
+          {
+            echo "uid=$(id -u)"
+            echo "gid=$(id -g)"
+            echo "groups=$(id -G)"
+            echo "user=$(id -un)"
+            echo "python_bin=$PYTHON_BIN"
+            echo "python_version=$("$PYTHON_BIN" -c 'import sys; print(sys.version.split()[0])')"
+            echo "--- capabilities/no_new_privs ---"
+            grep -E '^(CapInh|CapPrm|CapEff|CapBnd|CapAmb|NoNewPrivs):' /proc/self/status
+            echo "host_netns=${HOST_NETNS:-}"
+            echo "isolated_netns=$isolated_netns"
+            echo "host_mntns=${HOST_MNTNS:-}"
+            echo "isolated_mntns=$isolated_mntns"
+            echo "docker_host=$DOCKER_HOST"
+            echo "docker_config=$DOCKER_CONFIG"
+            echo "home=$HOME"
+            echo "env_names=$(env | cut -d= -f1 | sort | tr '\n' ' ')"
+            echo "--- ip link ---"
+            printf '%s\n' "$link_out"
+            echo "--- ip addr ---"
+            printf '%s\n' "$addr_out"
+            echo "--- ip route ---"
+            printf '%s\n' "$route4"
+            echo "--- ip -6 route ---"
+            printf '%s\n' "$route6"
+            echo "--- docker socket ---"
+            if [ -e /var/run/docker.sock ] || [ -e /run/docker.sock ]; then
+              ls -l /var/run/docker.sock /run/docker.sock 2>&1 || true
+            else
+              echo "docker_socket_absent=yes"
+            fi
+            echo "--- docker.sock mountinfo ---"
+            printf '%s\n' "$mount_hits"
+            echo "network_probe=not_sent"
+            echo "services=dedicated_redis_unix_socket_only"
+            echo "pg_service=none"
+            echo "redis_transport=unix_socket_only"
+            echo "redis_persistence=disabled"
+            echo "redis_placeholder=replaced_with_real_tests"
+          } > ci-evidence/namespace-isolation.txt
+
+          REDIS_DIR="$TMPDIR/redis"
+          REDIS_SOCK="$REDIS_DIR/redis.sock"
+          umask 077
+          mkdir -m 700 "$REDIS_DIR"
+          "$REDIS_SERVER_BIN" \
+            --port 0 \
+            --unixsocket "$REDIS_SOCK" \
+            --unixsocketperm 700 \
+            --save "" \
+            --appendonly no \
+            --dir "$REDIS_DIR" \
+            --daemonize no \
+            --logfile "$REDIS_DIR/redis.log" \
+            >/dev/null 2>&1 &
+          REDIS_PID=$!
+          REDIS_CLEANED=0
+
+          cleanup_redis() {
+            local status=0
+            if [ "${REDIS_CLEANED}" = "1" ]; then
+              return 0
+            fi
+            if [ -n "${REDIS_PID:-}" ] && kill -0 "$REDIS_PID" 2>/dev/null; then
+              kill -TERM "$REDIS_PID" 2>/dev/null || true
+              for _ in $(seq 1 50); do
+                kill -0 "$REDIS_PID" 2>/dev/null || break
+                sleep 0.1
+              done
+              if kill -0 "$REDIS_PID" 2>/dev/null; then
+                kill -KILL "$REDIS_PID" 2>/dev/null || true
+                status=1
+              fi
+            fi
+            if [ -n "${REDIS_PID:-}" ]; then
+              wait "$REDIS_PID" 2>/dev/null || true
+            fi
+            if [ -n "${REDIS_PID:-}" ] && kill -0 "$REDIS_PID" 2>/dev/null; then
+              status=1
+            fi
+            if [ -n "${REDIS_DIR:-}" ]; then
+              rm -rf "$REDIS_DIR" || status=1
+            fi
+            if [ -n "${REDIS_SOCK:-}" ] && [ -e "$REDIS_SOCK" ]; then
+              status=1
+            fi
+            if [ -n "${REDIS_DIR:-}" ] && [ -e "$REDIS_DIR" ]; then
+              status=1
+            fi
+            printf 'redis_pid=%s\nredis_cleanup_status=%s\nredis_socket_removed=%s\nredis_dir_removed=%s\n' \
+              "${REDIS_PID:-}" "$status" \
+              "$([ -n "${REDIS_SOCK:-}" ] && [ ! -e "$REDIS_SOCK" ] && echo true || echo false)" \
+              "$([ -n "${REDIS_DIR:-}" ] && [ ! -e "$REDIS_DIR" ] && echo true || echo false)" \
+              > ci-evidence/redis-cleanup.txt
+            REDIS_CLEANED=1
+            return "$status"
+          }
+          trap 'if [ "${REDIS_CLEANED:-0}" = "0" ]; then cleanup_redis || true; fi' EXIT
+
+          ready=0
+          for _ in $(seq 1 100); do
+            if [ -S "$REDIS_SOCK" ]; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$REDIS_PID" 2>/dev/null; then
+              break
+            fi
+            sleep 0.1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "dedicated Redis socket did not become ready" >&2
+            exit 1
+          fi
+
+          proc_status="/proc/$REDIS_PID/status"
+          if [ ! -r "$proc_status" ]; then
+            echo "cannot read Redis process status" >&2
+            exit 1
+          fi
+          redis_uid="$(awk '/^Uid:/{print $2}' "$proc_status")"
+          redis_gid="$(awk '/^Gid:/{print $2}' "$proc_status")"
+          redis_group_count="$(awk '/^Groups:/{print NF-1}' "$proc_status")"
+          redis_group_first="$(awk '/^Groups:/{print $2}' "$proc_status")"
+          current_uid="$(id -u)"
+          current_gid="$(id -g)"
+          if [ "$redis_uid" != "$current_uid" ] || [ "$redis_gid" != "$current_gid" ]; then
+            echo "Redis process identity mismatch: uid=$redis_uid gid=$redis_gid" >&2
+            exit 1
+          fi
+          if [ "$redis_group_count" != "1" ] || [ "$redis_group_first" != "$current_gid" ]; then
+            echo "Redis process group mismatch" >&2
+            exit 1
+          fi
+          redis_netns="$(readlink "/proc/$REDIS_PID/ns/net")"
+          redis_mntns="$(readlink "/proc/$REDIS_PID/ns/mnt")"
+          if [ "$redis_netns" != "$isolated_netns" ] || [ "$redis_mntns" != "$isolated_mntns" ]; then
+            echo "Redis namespace isolation mismatch" >&2
+            exit 1
+          fi
+          redis_comm="$(cat "/proc/$REDIS_PID/comm" | tr -d '[:space:]')"
+          case "$redis_comm" in
+            *redis*) ;;
+            *) echo "unexpected Redis process comm: $redis_comm" >&2; exit 1 ;;
+          esac
+          if [ ! -S "$REDIS_SOCK" ]; then
+            echo "Redis socket missing" >&2
+            exit 1
+          fi
+          sock_meta="$(stat -c '%F %a %u %g' "$REDIS_SOCK")"
+          dir_meta="$(stat -c '%a %u %g' "$REDIS_DIR")"
+          if [ "$sock_meta" != "socket 700 $current_uid $current_gid" ]; then
+            echo "Redis socket metadata mismatch: $sock_meta" >&2
+            exit 1
+          fi
+          if [ "$dir_meta" != "700 $current_uid $current_gid" ]; then
+            echo "Redis dir metadata mismatch: $dir_meta" >&2
+            exit 1
+          fi
+          case "$REDIS_SOCK" in
+            "$TMPDIR"/redis/*) ;;
+            *) echo "Redis socket is outside private TMPDIR: $REDIS_SOCK" >&2; exit 1 ;;
+          esac
+
+          "$PYTHON_BIN" - "$REDIS_SOCK" "$REDIS_DIR" "$REDIS_PID" "$REDIS_SERVER_BIN" "$REDIS_VERSION" <<'PY' | tee ci-evidence/redis-config.txt
+          import os
+          import sys
+
+          import redis
+
+          socket_path, redis_dir, redis_pid, redis_bin, redis_version = sys.argv[1:6]
+          client = redis.Redis(
+              unix_socket_path=socket_path,
+              db=0,
+              decode_responses=True,
+              socket_timeout=2.0,
+              socket_connect_timeout=2.0,
+          )
+          if socket_path not in {str(value) for value in client.connection_pool.connection_kwargs.values()}:
+              raise SystemExit("explicit Unix socket was not used by the verification client")
+          if client.ping() is not True:
+              raise SystemExit("Redis PING failed")
+          info = client.info("server")
+          server_version = str(info.get("redis_version", ""))
+          try:
+              major = int(server_version.split(".")[0])
+          except (TypeError, ValueError):
+              major = 0
+          if major < 7:
+              raise SystemExit("Redis 7+ required, got %r" % server_version)
+          if int(info.get("tcp_port", -1)) != 0:
+              raise SystemExit("Redis tcp_port is not 0")
+          if str(client.config_get("port").get("port")) != "0":
+              raise SystemExit("Redis CONFIG port is not 0")
+          if client.config_get("save").get("save") != "":
+              raise SystemExit("Redis save is not empty")
+          if client.config_get("appendonly").get("appendonly") != "no":
+              raise SystemExit("Redis appendonly is not no")
+          configured_dir = str(client.config_get("dir").get("dir"))
+          if os.path.realpath(configured_dir) != os.path.realpath(redis_dir):
+              raise SystemExit("Redis dir does not match private temp dir")
+          if client.dbsize() != 0:
+              raise SystemExit("dedicated Redis must start empty")
+          listen_count = 0
+          for path in ("/proc/net/tcp", "/proc/net/tcp6"):
+              try:
+                  lines = open(path, encoding="utf-8").read().splitlines()[1:]
+              except FileNotFoundError:
+                  continue
+              for line in lines:
+                  fields = line.split()
+                  if len(fields) > 3 and fields[3] == "0A":
+                      listen_count += 1
+          if listen_count != 0:
+              raise SystemExit("TCP LISTEN socket present in isolated namespace")
+          persistence_files = [
+              name
+              for name in os.listdir(redis_dir)
+              if name.endswith((".rdb", ".aof")) or name == "appendonlydir"
+          ]
+          if persistence_files:
+              raise SystemExit("Redis persistence files present: %r" % persistence_files)
+          print("redis_version=%s" % server_version)
+          print("redis_pid=%s" % redis_pid)
+          print("redis_socket=%s" % socket_path)
+          print("redis_dir=%s" % redis_dir)
+          print("redis_tcp_port=0")
+          print("redis_tcp_listen_sockets=0")
+          print("redis_save=empty")
+          print("redis_appendonly=no")
+          print("redis_persistence_files=none")
+          print("redis_db_size=0")
+          print("redis_server_bin=%s" % redis_bin)
+          print("redis_server_version_arg=%s" % redis_version)
+          client.connection_pool.disconnect()
+          PY
+
+          {
+            echo "redis_pid=$REDIS_PID"
+            echo "redis_uid=$redis_uid"
+            echo "redis_gid=$redis_gid"
+            echo "redis_groups=$redis_group_first"
+            echo "redis_netns=$redis_netns"
+            echo "redis_mntns=$redis_mntns"
+            echo "redis_comm=$redis_comm"
+            echo "redis_socket=$REDIS_SOCK"
+            echo "redis_socket_meta=$sock_meta"
+            echo "redis_dir_meta=$dir_meta"
+            echo "redis_ready=1"
+            echo "redis_tcp=disabled"
+            echo "redis_persistence=disabled"
+            echo "network_probe=not_sent"
+            echo "pg_service=none"
+            echo "redis_placeholder=replaced_with_real_tests"
+          } > ci-evidence/redis-isolation.txt
+
+          export RC1_TEST_REDIS_SOCKET="$REDIS_SOCK"
+          export RC1_TEST_REDIS_DIR="$REDIS_DIR"
+          echo "test_env_names=$(env | cut -d= -f1 | sort | tr '\n' ' ')" >> ci-evidence/redis-isolation.txt
+
+          run_one() {
+            local name="$1"
+            local log="$2"
+            shift 2
+            local rcfile="ci-evidence/${name}.rc"
+            set +e
+            "$@" 2>&1 | tee "$log"
+            local -a pipe_rc=("${PIPESTATUS[@]}")
+            set -e
+            local rc="${pipe_rc[0]:-1}"
+            local tee_rc="${pipe_rc[1]:-1}"
+            if [ "$tee_rc" != "0" ]; then
+              rc=1
+            fi
+            if ! printf '%s\n' "$rc" > "$rcfile"; then
+              echo "could not write $rcfile" >&2
+              return 1
+            fi
+            return 0
+          }
+
+          run_one redis-stop-discovery ci-evidence/test-discovery.txt \
+            "$PYTHON_BIN" "$TMPDIR/discover_tests.py"
+          run_one redis-stop-tests ci-evidence/redis-stop-tests.log \
+            "$PYTHON_BIN" "$TMPDIR/run_tests.py"
+
+          overall=0
+          for name in redis-stop-discovery redis-stop-tests; do
+            rcfile="ci-evidence/${name}.rc"
+            if [ -f "$rcfile" ]; then
+              rc="$(cat "$rcfile")"
+            else
+              rc="missing"
+              overall=1
+            fi
+            printf '%s=%s\n' "$name" "$rc" | tee -a ci-evidence/results.txt
+            [ "$rc" = "0" ] || overall=1
+          done
+          if ! cleanup_redis; then
+            overall=1
+          fi
+          exit "$overall"
+          SCRIPT
+          chmod 755 "$TMP_ROOT/bootstrap-root.sh" "$TMP_ROOT/run-tests-as-user.sh"
+
+          HOST_NETNS="$(readlink /proc/self/ns/net)"
+          HOST_MNTNS="$(readlink /proc/self/ns/mnt)"
+          : > ci-evidence/namespace-stdout.log
+          : > ci-evidence/namespace-stderr.log
+          set +e
+          sudo env \
+            PATH="$PATH" \
+            TMPDIR="$TMPDIR" \
+            CHECKOUT_ROOT="$CHECKOUT_ROOT" \
+            PYTHON_BIN="$PYTHON_BIN" \
+            REDIS_SERVER_BIN="$REDIS_SERVER_BIN" \
+            RUNNER_UID="$RUNNER_UID" \
+            RUNNER_GID="$RUNNER_GID" \
+            HOST_NETNS="$HOST_NETNS" \
+            HOST_MNTNS="$HOST_MNTNS" \
+            DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-}" \
+            SECRET_KEY="${SECRET_KEY:-}" \
+            ALLOWED_HOSTS="${ALLOWED_HOSTS:-}" \
+            AI_ENABLED="${AI_ENABLED:-}" \
+            PUSH_ENABLED="${PUSH_ENABLED:-}" \
+            TRANSLATE_ENABLED="${TRANSLATE_ENABLED:-}" \
+            unshare --net --mount --propagation private \
+            bash "$TMP_ROOT/bootstrap-root.sh" \
+            > ci-evidence/namespace-stdout.log \
+            2> ci-evidence/namespace-stderr.log
+          ns_rc=$?
+          set -e
+          printf '%s\n' "$ns_rc" > ci-evidence/namespace-run.rc
+          if [ "$ns_rc" != "0" ]; then
+            cat ci-evidence/namespace-stderr.log >&2 || true
+          fi
+          exit "$ns_rc"
+
+      - name: Cleanup runner temp and record status
+        if: always()
+        run: |
+          set -uo pipefail
+          TMP_ROOT="${{ runner.temp }}/rc1-redis-stop"
+          mkdir -p ci-evidence
+          status=0
+          leak_count="$(pgrep -f "$TMP_ROOT/redis/redis.sock" 2>/dev/null | wc -l || true)"
+          if [ "$leak_count" != "0" ]; then
+            status=1
+          fi
+          rm -rf "$TMP_ROOT" || status=1
+          if [ -e "$TMP_ROOT" ]; then
+            status=1
+          fi
+          python3 - "$TMP_ROOT" "$status" "$leak_count" <<'PY' > ci-evidence/cleanup.json
+          import json
+          import sys
+
+          path = sys.argv[1]
+          status = int(sys.argv[2])
+          leak_count = int(sys.argv[3])
+          print(json.dumps({
+              "runner_temp_path": path,
+              "runner_temp_removed": status == 0,
+              "redis_process_leak": leak_count,
+              "status": status,
+          }, indent=2, sort_keys=True))
+          PY
+          exit "$status"
+
+      - name: Write sanitized summary and validate evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+
+          root = pathlib.Path("ci-evidence")
+          root.mkdir(exist_ok=True)
+
+          def read_text(name):
+              path = root / name
+              return path.read_text(encoding="utf-8") if path.exists() else None
+
+          def read_json(name):
+              text = read_text(name)
+              if text is None:
+                  return None
+              try:
+                  return json.loads(text)
+              except Exception:
+                  return None
+
+          def read_rc(name):
+              text = read_text(name)
+              if text is None:
+                  return None
+              try:
+                  return int(text.strip())
+              except Exception:
+                  return "invalid"
+
+          def token_value(text, key):
+              match = re.search(r"^%s=(.+)$" % re.escape(key), text, re.M)
+              return match.group(1).strip() if match else None
+
+          meta = read_json("run-meta.json")
+          python_path = (read_text("python-path.txt") or "").strip()
+          redis_server_path = (read_text("redis-server-path.txt") or "").strip()
+          redis_version_text = (read_text("redis-version.txt") or "").strip()
+          namespace_run_rc = read_rc("namespace-run.rc")
+          cleanup = read_json("cleanup.json")
+          isolation_text = read_text("namespace-isolation.txt") or ""
+          redis_isolation_text = read_text("redis-isolation.txt") or ""
+          redis_config_text = read_text("redis-config.txt") or ""
+          redis_cleanup_text = read_text("redis-cleanup.txt") or ""
+          discovery_text = read_text("test-discovery.txt") or ""
+          results = {
+              "redis-stop-discovery": read_rc("redis-stop-discovery.rc"),
+              "redis-stop-tests": read_rc("redis-stop-tests.rc"),
+          }
+
+          discovery_count = None
+          match = re.search(r"^redis_stop_discovered=(\d+)$", discovery_text, re.M)
+          if match:
+              discovery_count = int(match.group(1))
+          redis_tests_count = None
+          match = re.search(r"^redis_tests=(\d+)$", discovery_text, re.M)
+          if match:
+              redis_tests_count = int(match.group(1))
+          loader_errors = [
+              line
+              for line in discovery_text.splitlines()
+              if "loader_error=" in line
+              or "skip_error=" in line
+              or "missing_tests=" in line
+              or "extra_tests=" in line
+              or "_FailedTest" in line
+          ]
+          required_tests = [
+              "test_dry_run_ignores_unexpired_ban_and_preserves_records",
+              "test_dry_run_normal_request_passes_downstream_without_exception",
+              "test_explicit_detector_exception_passes_downstream_once",
+              "test_enabled_enforces_existing_ban_without_detection_or_new_strike",
+              "test_enabled_attack_hit_reads_setting_once_returns_403_and_ban_args",
+              "test_dry_run_attack_hit_reads_setting_once_passes_downstream_and_logs",
+              "test_dry_run_then_reenable_and_natural_expiry_preserve_strike",
+              "test_skip_nonbannable_and_authenticated_paths_do_not_call_detector_or_read_setting",
+              "test_test_debug_skips_detection_and_ban_calls",
+              "test_effective_setting_is_read_once_after_address_check",
+              "test_enabled_enforces_existing_ban_and_preserves_records",
+              "test_dry_run_normal_request_ignores_existing_ban_and_preserves_records",
+              "test_dry_run_synthetic_detection_result_preserves_records",
+              "test_reenable_enforces_unexpired_ban_and_preserves_records",
+              "test_natural_expiry_allows_request_and_preserves_strikes_and_log",
+          ]
+          missing_required = [name for name in required_tests if name not in discovery_text]
+          redis_placeholder_ok = (
+              "redis_placeholder=replaced_with_real_tests" in discovery_text
+              and redis_tests_count == 5
+          )
+
+          test_log = read_text("redis-stop-tests.log")
+          log_info = {
+              "exists": test_log is not None,
+              "bytes": len(test_log.encode("utf-8")) if test_log else 0,
+              "ran": None,
+              "ok": False,
+              "skipped": False,
+          }
+          if test_log:
+              match = re.search(r"Ran (\d+) tests? in", test_log)
+              log_info["ran"] = int(match.group(1)) if match else None
+              log_info["ok"] = bool(re.search(r"(?m)^OK(?:\s|\(|$)", test_log))
+              log_info["skipped"] = bool(
+                  re.search(r"(?m)(?:^|\s)skipped(?:=|\s|')", test_log)
+              )
+
+          required_files = [
+              "run-meta.json",
+              "python-path.txt",
+              "dependency-versions.txt",
+              "pip-freeze.txt",
+              "redis-server-path.txt",
+              "redis-version.txt",
+              "namespace-isolation.txt",
+              "redis-isolation.txt",
+              "redis-config.txt",
+              "redis-cleanup.txt",
+              "namespace-stdout.log",
+              "namespace-stderr.log",
+              "namespace-run.rc",
+              "test-discovery.txt",
+              "results.txt",
+              "redis-stop-discovery.rc",
+              "redis-stop-tests.rc",
+              "redis-stop-tests.log",
+              "cleanup.json",
+          ]
+          allow_empty = {"namespace-stderr.log"}
+          missing_evidence = []
+          for name in required_files:
+              path = root / name
+              if not path.is_file():
+                  missing_evidence.append(name)
+              elif path.stat().st_size == 0 and name not in allow_empty:
+                  missing_evidence.append(name)
+
+          host_netns = token_value(isolation_text, "host_netns")
+          isolated_netns = token_value(isolation_text, "isolated_netns")
+          host_mntns = token_value(isolation_text, "host_mntns")
+          isolated_mntns = token_value(isolation_text, "isolated_mntns")
+          uid_value = token_value(isolation_text, "uid")
+          gid_value = token_value(isolation_text, "gid")
+          groups_value = token_value(isolation_text, "groups")
+          env_names_value = token_value(isolation_text, "env_names") or ""
+          forbidden_env_names = ("REDIS_HOST", "REDIS_PORT", "REDIS_URL", "POSTGRES", "DATABASE_URL")
+          isolation_ok = (
+              all(
+                  token in isolation_text
+                  for token in (
+                      "uid=",
+                      "gid=",
+                      "groups=",
+                      "python_bin=",
+                      "CapEff:",
+                      "NoNewPrivs:",
+                      "docker_host=",
+                      "docker_config=",
+                      "home=",
+                      "network_probe=not_sent",
+                      "services=dedicated_redis_unix_socket_only",
+                      "pg_service=none",
+                      "redis_transport=unix_socket_only",
+                      "redis_persistence=disabled",
+                      "redis_placeholder=replaced_with_real_tests",
+                      "--- ip link ---",
+                      "--- ip addr ---",
+                      "--- ip route ---",
+                      "--- ip -6 route ---",
+                      "--- docker.sock mountinfo ---",
+                  )
+              )
+              and uid_value not in (None, "0")
+              and gid_value not in (None, "0")
+              and groups_value is not None
+              and len(groups_value.split()) == 1
+              and host_netns is not None
+              and isolated_netns is not None
+              and host_netns != isolated_netns
+              and host_mntns is not None
+              and isolated_mntns is not None
+              and host_mntns != isolated_mntns
+              and not any(name in env_names_value.split() for name in forbidden_env_names)
+          )
+
+          redis_uid = token_value(redis_isolation_text, "redis_uid")
+          redis_gid = token_value(redis_isolation_text, "redis_gid")
+          redis_groups = token_value(redis_isolation_text, "redis_groups")
+          redis_netns = token_value(redis_isolation_text, "redis_netns")
+          redis_mntns = token_value(redis_isolation_text, "redis_mntns")
+          redis_ready = token_value(redis_isolation_text, "redis_ready")
+          redis_isolation_ok = (
+              all(
+                  token in redis_isolation_text
+                  for token in (
+                      "redis_pid=",
+                      "redis_uid=",
+                      "redis_gid=",
+                      "redis_groups=",
+                      "redis_netns=",
+                      "redis_mntns=",
+                      "redis_comm=",
+                      "redis_socket=",
+                      "redis_socket_meta=",
+                      "redis_dir_meta=",
+                      "redis_ready=1",
+                      "redis_tcp=disabled",
+                      "redis_persistence=disabled",
+                      "network_probe=not_sent",
+                      "pg_service=none",
+                      "redis_placeholder=replaced_with_real_tests",
+                  )
+              )
+              and redis_uid is not None
+              and redis_uid == uid_value
+              and redis_gid is not None
+              and redis_gid == gid_value
+              and redis_groups is not None
+              and redis_groups.split() == groups_value.split()
+              and redis_netns is not None
+              and redis_netns == isolated_netns
+              and redis_mntns is not None
+              and redis_mntns == isolated_mntns
+              and redis_ready == "1"
+          )
+          redis_config_ok = (
+              all(
+                  token in redis_config_text
+                  for token in (
+                      "redis_version=",
+                      "redis_pid=",
+                      "redis_socket=",
+                      "redis_dir=",
+                      "redis_tcp_port=0",
+                      "redis_tcp_listen_sockets=0",
+                      "redis_save=empty",
+                      "redis_appendonly=no",
+                      "redis_persistence_files=none",
+                      "redis_db_size=0",
+                  )
+              )
+              and bool(re.search(r"v=(\d+)\.", redis_version_text))
+              and int(re.search(r"v=(\d+)\.", redis_version_text).group(1)) >= 7
+              and redis_server_path.startswith("/")
+              and os.path.exists(redis_server_path)
+          )
+          redis_cleanup_status = token_value(redis_cleanup_text, "redis_cleanup_status")
+          redis_cleanup_ok = (
+              redis_cleanup_status == "0"
+              and token_value(redis_cleanup_text, "redis_socket_removed") == "true"
+              and token_value(redis_cleanup_text, "redis_dir_removed") == "true"
+          )
+          python_path_ok = python_path.startswith("/") and os.path.exists(python_path)
+          cleanup_status = (cleanup or {}).get("status")
+          redis_process_leak = (cleanup or {}).get("redis_process_leak")
+
+          overall_ok = (
+              meta is not None
+              and python_path_ok
+              and namespace_run_rc == 0
+              and isolation_ok
+              and redis_isolation_ok
+              and redis_config_ok
+              and redis_cleanup_ok
+              and cleanup_status == 0
+              and redis_process_leak == 0
+              and not missing_evidence
+              and not loader_errors
+              and not missing_required
+              and redis_placeholder_ok
+              and discovery_count == 15
+              and all(results[name] == 0 for name in results)
+              and log_info["exists"]
+              and log_info["bytes"] > 0
+              and log_info["ran"] == 15
+              and log_info["ok"]
+              and not log_info["skipped"]
+          )
+
+          failed_stage = None
+          if not overall_ok:
+              if meta is None:
+                  failed_stage = "identity_verification"
+              elif not python_path_ok:
+                  failed_stage = "python_path"
+              elif namespace_run_rc is None:
+                  failed_stage = "namespace_run_missing"
+              elif not isolation_ok:
+                  failed_stage = "namespace_isolation"
+              elif not redis_isolation_ok:
+                  failed_stage = "redis_isolation"
+              elif not redis_config_ok:
+                  failed_stage = "redis_config"
+              elif namespace_run_rc != 0 and all(value is None for value in results.values()):
+                  failed_stage = "namespace_setup_or_redis_start"
+              else:
+                  for name in ("redis-stop-discovery", "redis-stop-tests"):
+                      if results[name] != 0:
+                          failed_stage = name
+                          break
+                  if failed_stage is None:
+                      if missing_evidence:
+                          failed_stage = "missing_evidence"
+                      elif loader_errors or missing_required or discovery_count != 15 or redis_tests_count != 5:
+                          failed_stage = "test_discovery_or_required"
+                      elif not redis_placeholder_ok:
+                          failed_stage = "redis_placeholder_contract"
+                      elif not (
+                          log_info["exists"]
+                          and log_info["bytes"] > 0
+                          and log_info["ran"] == 15
+                          and log_info["ok"]
+                          and not log_info["skipped"]
+                      ):
+                          failed_stage = "test_log_validation"
+                      elif not redis_cleanup_ok:
+                          failed_stage = "redis_cleanup"
+                      elif cleanup_status != 0 or redis_process_leak != 0:
+                          failed_stage = "cleanup"
+                      else:
+                          failed_stage = "unknown"
+
+          summary = {
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "event": os.environ.get("GITHUB_EVENT_NAME"),
+              "ref": os.environ.get("GITHUB_REF"),
+              "workflow_sha": os.environ.get("GITHUB_SHA"),
+              "identity": meta,
+              "python_path": python_path,
+              "python_path_ok": python_path_ok,
+              "redis_server_path": redis_server_path,
+              "redis_version": redis_version_text,
+              "results": results,
+              "namespace_run_rc": namespace_run_rc,
+              "isolation_recorded": isolation_ok,
+              "isolation_summary": [
+                  line
+                  for line in isolation_text.splitlines()
+                  if line.startswith((
+                      "uid=",
+                      "gid=",
+                      "groups=",
+                      "python_bin=",
+                      "python_version=",
+                      "host_netns=",
+                      "isolated_netns=",
+                      "host_mntns=",
+                      "isolated_mntns=",
+                      "docker_host=",
+                      "docker_config=",
+                      "home=",
+                      "network_probe=",
+                      "services=",
+                      "pg_service=",
+                      "redis_transport=",
+                      "redis_persistence=",
+                      "redis_placeholder=",
+                  ))
+              ],
+              "redis_isolation_recorded": redis_isolation_ok,
+              "redis_config_recorded": redis_config_ok,
+              "redis_cleanup": {
+                  "status": redis_cleanup_status,
+                  "ok": redis_cleanup_ok,
+              },
+              "cleanup": cleanup,
+              "cleanup_status": cleanup_status,
+              "redis_process_leak": redis_process_leak,
+              "discovered_count": discovery_count,
+              "redis_tests_count": redis_tests_count,
+              "discovered_tests": [
+                  line
+                  for line in discovery_text.splitlines()
+                  if line.startswith("apps.profile.")
+              ],
+              "loader_errors": loader_errors,
+              "missing_required_tests": missing_required,
+              "redis_placeholder_ok": redis_placeholder_ok,
+              "missing_evidence": missing_evidence,
+              "log_status": log_info,
+              "failed_stage": failed_stage,
+              "overall": "success" if overall_ok else "failed",
+          }
+          (root / "summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          if not overall_ok:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rc1-attack-ban-redis-stop-evidence
+          path: ci-evidence/
+          retention-days: 7
+          if-no-files-found: warn

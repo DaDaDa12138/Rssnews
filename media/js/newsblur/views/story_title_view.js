@@ -691,6 +691,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.story_detail.attach_handlers();
             this.story_detail.setElement(this.story_detail.$el);
         }
+        if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+            NEWSBLUR.reader.sync_mobile_story_chrome();
+        }
+        if (NEWSBLUR.reader && NEWSBLUR.reader.complete_mobile_story_focus_handoff) {
+            NEWSBLUR.reader.complete_mobile_story_focus_handoff(this.model);
+        }
     },
 
     render_magazine_story_detail: function () {
@@ -1059,6 +1065,9 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.render();
             this.$el.removeClass('NB-selected');
             if (this.$st) this.$st.removeClass('NB-selected');
+            if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+                NEWSBLUR.reader.sync_mobile_story_chrome();
+            }
             return;
         }
 
@@ -1079,6 +1088,13 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             if (_.contains(['list', 'magazine'], story_layout)) {
                 NEWSBLUR.app.story_titles.scroll_to_selected_story(this.model, {force: true, scroll_up_only: true});
             }
+        }
+        if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+            NEWSBLUR.reader.sync_mobile_story_chrome();
+        } else if (NEWSBLUR.reader && NEWSBLUR.reader.set_mobile_story_chrome) {
+            NEWSBLUR.reader.set_mobile_story_chrome(
+                !!this.model.get('selected') && _.contains(['list', 'magazine'], story_layout)
+            );
         }
     },
 

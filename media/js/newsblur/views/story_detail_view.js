@@ -19,6 +19,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-story-details-toggle": "toggle_story_details",
         "click .NB-story-mobile-back": "close_mobile_story",
         "click .NB-story-mobile-next": "next_unread_from_bar",
+        "keydown .NB-story-mobile-back, .NB-story-mobile-next": "preserve_mobile_button_keys",
         "click .NB-story-mobile-translate": "toggle_mobile_translation",
         "click .NB-feed-story-content a": "click_link_in_story",
         "click .NB-story-content-mode": "switch_content_mode",
@@ -940,10 +941,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <% } %>\
                 </div>\
                 <% if (story.get("starred_date")) { %>\
-                    <div class="NB-feed-story-starred-date">\
+                    <div class="NB-feed-story-starred-date" title="<%- gettext("Saved:") %> <%= story.get("starred_date") %>">\
                         <span class="NB-icon"></span>\
-                        <span class="NB-title"><%- gettext("Saved:") %> </span>\
+                        <span class="NB-title NB-saved-label-full"><%- gettext("Saved:") %> </span>\
                         <span class="NB-date" dir="auto"><%= story.get("starred_date") %></span>\
+                        <span class="NB-saved-label-compact"><%- gettext("Saved") %></span>\
                     </div >\
                 <% } %>\
             </div>\
@@ -951,7 +953,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     '),
 
     template: _.template('\
-        <% if (!options.overlay_reader && !options.text_view && !options.skip_content) { %>\
+        <% if (!options.overlay_reader && ((!options.text_view && !options.skip_content) || (options.text_view && options.inline_story_title))) { %>\
             <div class="NB-story-mobile-bar">\
                 <button type="button" class="NB-story-mobile-back" aria-label="<%- gettext(\"Back to stories\") %>">\
                     <span class="NB-story-mobile-icon NB-story-mobile-icon-back" aria-hidden="true"></span>\
@@ -1421,6 +1423,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }
     },
 
+    // Only the affected native back/next buttons keep Enter/Space for native
+    // activation; stop those two keys from reaching the global reader hotkeys
+    // while leaving every other shortcut untouched.
+    preserve_mobile_button_keys: function (e) {
+        var key = e.key || "";
+        var which = e.which || e.keyCode || 0;
+        if (key === "Enter" || key === " " || key === "Spacebar" || which === 13 || which === 32) {
+            e.stopPropagation();
+        }
+    },
+
     close_mobile_story: function (e) {
         if (e) {
             e.preventDefault();
@@ -1437,7 +1450,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             return;
         }
 
+        var keyboard = !!(e && e.originalEvent && e.originalEvent.detail === 0);
         story_title_view.collapse_story();
+        if (keyboard) {
+            var link = story_title_view.$el.find('.story_title').first()[0];
+            if (link && link.focus) {
+                link.focus({ preventScroll: true });
+            }
+        }
         _.defer(function () {
             if (story_title_view.el && story_title_view.el.scrollIntoView) {
                 story_title_view.el.scrollIntoView({ block: 'nearest' });
@@ -1450,7 +1470,23 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             e.preventDefault();
             e.stopPropagation();
         }
+        var keyboard = !!(e && e.originalEvent && e.originalEvent.detail === 0);
+        var $scroller = $('#story_titles');
+        var scroll_top = $scroller.length ? $scroller.scrollTop() : null;
+        if (keyboard && NEWSBLUR.reader.begin_mobile_story_focus_handoff) {
+            NEWSBLUR.reader.begin_mobile_story_focus_handoff(this.model.get('story_hash'));
+        }
         NEWSBLUR.reader.show_next_unread_story();
+        var restore_scroll = function () {
+            if ($scroller.length && scroll_top !== null) {
+                $scroller.stop(true, false);
+                if (Math.abs($scroller.scrollTop() - scroll_top) > 0.5) {
+                    $scroller.scrollTop(scroll_top);
+                }
+            }
+        };
+        restore_scroll();
+        _.defer(restore_scroll);
     },
 
     // A swipe from the left edge is the phone habit for going back, so it does

@@ -332,8 +332,9 @@ def refresh_feeds(request):
                 feeds[feed_id]["favicon_color"] = feed_icons[feed_id].color
                 feeds[feed_id]["favicon_fetching"] = feed.get("favicon_fetching")
 
-    user_subs = UserSubscription.objects.filter(user=user, active=True).only("feed")
-    sub_feed_ids = [s.feed_id for s in user_subs]
+    if favicons_fetching or check_fetch_status:
+        user_subs = UserSubscription.objects.filter(user=user, active=True).only("feed")
+        sub_feed_ids = [s.feed_id for s in user_subs]
 
     if favicons_fetching:
         moved_feed_ids = [f for f in favicons_fetching if f not in sub_feed_ids]

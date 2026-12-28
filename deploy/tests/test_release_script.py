@@ -1085,6 +1085,9 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertEqual(state["phase"], "backup_failed")
         self.assertEqual(state["current_tag"], "old-1")
         self.assertIn("nothing was changed", state["detail"])
+        output = result.stdout + result.stderr
+        self.assertIn("[capacity] PASS:", output)
+        self.assertNotIn("[capacity] FAIL:", output)
         self.assertEqual(env_path.read_bytes(), env_payload)
         self.assertEqual(stat.S_IMODE(env_path.stat().st_mode), env_mode)
         self.assertEqual(compose_path.read_bytes(), compose_payload)
@@ -1093,6 +1096,11 @@ class ReleaseScriptTest(unittest.TestCase):
         self.assertFalse(list(self.remote.glob("docker-compose.yml.bak-*")))
         log = (self.state_dir / "docker.log").read_text()
         self.assertNotIn("compose -f docker-compose.yml up", log)
+        pg_dump_lines = [line for line in log.splitlines() if "pg_dump" in line]
+        expected_pg_dump_calls = 1 if mode == "db" else 3
+        self.assertEqual(len(pg_dump_lines), expected_pg_dump_calls)
+        for line in pg_dump_lines:
+            self.assertIn("exec newsblur_db_postgres pg_dump -U newsblur -Fc", line)
 
     def test_db_backup_failure_does_not_switch_or_touch_env_and_compose(self):
         # FAKE_BACKUP_FAIL=1 makes the fake docker exec pg_dump fail inside

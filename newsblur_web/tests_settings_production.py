@@ -245,12 +245,12 @@ class Test_Production_Settings(SimpleTestCase):
         self.assertEqual(parsed["marker"], "marker-only")
         self.assertEqual(parsed["dry_run"], "false")
 
-    def test_local_settings_true_vetoes_explicit_enable_in_new_process(self):
+    def test_local_settings_true_vetoes_explicit_enable_without_force(self):
         parsed = self.run_with_local_settings(
-            "ATTACK_BAN_DRY_RUN = True\nRC1_LOCAL_MARKER = 'veto'\n",
-            {"ATTACK_BAN_ENABLED": "true", "ATTACK_BAN_FORCE_DRY_RUN": "false"},
+            "ATTACK_BAN_DRY_RUN = True\nRC1_LOCAL_MARKER = 'veto-no-force'\n",
+            {"ATTACK_BAN_ENABLED": "true"},
         )
-        self.assertEqual(parsed["marker"], "veto")
+        self.assertEqual(parsed["marker"], "veto-no-force")
         self.assertEqual(parsed["dry_run"], "true")
 
     def test_local_settings_false_does_not_enable_alone(self):

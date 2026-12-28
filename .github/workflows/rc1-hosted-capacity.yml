@@ -1,0 +1,101 @@
+name: RC1 hosted capacity sample
+on:
+  push:
+    branches: [ci/rc1-hosted-capacity-preflight-20261228]
+permissions:
+  contents: read
+jobs:
+  sample:
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' &&
+      github.ref == 'refs/heads/ci/rc1-hosted-capacity-preflight-20261228' &&
+      github.event.created && !github.event.deleted && !github.event.forced &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require a standard hosted Linux runner
+        shell: bash
+        run: |
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        id: source
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 9
+          persist-credentials: false
+          show-progress: false
+      - name: Record one capacity sample only
+        env:
+          CHECKED_OUT: ${{ steps.source.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CHECKED_OUT" == "$GITHUB_SHA" ]]
+          /usr/bin/python3 -ISB - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          G, M = 1 << 30, 1 << 20
+
+          def read_command(*args):
+              return subprocess.check_output(args, env={'LC_ALL': 'C'}, timeout=60,
+                                             stderr=subprocess.DEVNULL, text=True).strip()
+
+          def memory():
+              with open('/proc/meminfo') as source:
+                  host = int(next(line for line in source if line.startswith('MemAvailable:')).split()[1]) * 1024
+              membership = Path('/proc/self/cgroup').read_text().splitlines()
+              if len(membership) != 1 or not membership[0].startswith('0::/'):
+                  raise ValueError
+              root = Path('/sys/fs/cgroup')
+              rel = Path(membership[0][4:])
+              if rel.is_absolute() or '..' in rel.parts or 'memory' not in (root/'cgroup.controllers').read_text().split():
+                  raise ValueError
+              node = root / rel
+              balances = []
+              while node != root:
+                  limit = (node/'memory.max').read_text().strip()
+                  if limit != 'max':
+                      balances.append(max(0, int(limit) - int((node/'memory.current').read_text())))
+                  node = node.parent
+              effective = min([host] + balances)
+              return dict(mem_available=host, cgroup_remaining=min(balances, default='unlimited'),
+                          effective=effective, meets_8_gib=effective >= 8*G)
+
+          def sample():
+              image = os.environ['ImageVersion']
+              if not re.fullmatch(r'[0-9]{8}(?:\.[0-9]{1,6}){1,3}', image):
+                  raise ValueError
+              version = read_command('/usr/bin/dockerd', '--version')
+              engine = re.match(r'Docker version ([0-9]+\.[0-9]+\.[0-9]+)\b', version)[1]
+              ws, temp = os.environ['GITHUB_WORKSPACE'], os.environ['RUNNER_TEMP']
+              s = int(read_command('/usr/bin/du', '-sx', '-B1', '--', ws).split()[0])
+              if s <= 0:
+                  raise ValueError
+              same = os.stat(ws).st_dev == os.stat(temp).st_dev
+              floor = 45*G + 2*s + 16*M
+              # Four cold builds, three service pulls, export and retained backups.
+              temp_extra = 31*G + 4*max(2*G, s) + s + 16*M
+              devices = [('workspace+temp', ws, s + temp_extra)] if same else [
+                  ('workspace', ws, s), ('temp', temp, temp_extra)]
+              rows = []
+              for role, path, extra in devices:
+                  v = os.statvfs(path)
+                  if min(v.f_frsize, v.f_blocks, v.f_files) <= 0 or not 0 <= v.f_favail <= v.f_files:
+                      raise ValueError
+                  free = v.f_bavail * v.f_frsize
+                  used = (v.f_blocks - v.f_bfree) * v.f_frsize
+                  need = max(floor, 10*G + extra)
+                  rows.append(dict(device=role, available=free, inodes_available=v.f_favail,
+                                   inodes_total=v.f_files, cold_required=need, meets_bytes=free >= need,
+                                   meets_ratio=(used + extra)*100 < 85*(used + free),
+                                   meets_inodes=(v.f_favail - 200000)*10 > v.f_files))
+              return dict(schema='rc1-capacity-v1', runner_image=image, engine_binary=engine,
+                          workspace_bytes=s, floor_per_device=floor, disks=rows, memory=memory())
+
+          try:
+              print(json.dumps(sample(), separators=(',', ':')))
+          except Exception:
+              raise SystemExit('CAPACITY_SAMPLE_UNAVAILABLE') from None
+          PY

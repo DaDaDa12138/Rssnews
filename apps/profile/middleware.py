@@ -738,8 +738,14 @@ class AttackBanMiddleware:
             if not is_bannable_ip(ip):
                 return self.get_response(request)
 
-            # Fast path: check if IP is already banned
-            if self.detector.is_banned(ip):
+            # Read the effective switch once per request. In dry-run mode the
+            # request must not read or enforce an existing ban marker, and must
+            # not write bans, strikes or Redis attack-log keys.
+            dry_run = getattr(settings, "ATTACK_BAN_DRY_RUN", settings.DEBUG)
+
+            # Fast path: check if IP is already banned, only when real bans are
+            # active.
+            if not dry_run and self.detector.is_banned(ip):
                 logging.user(
                     request,
                     "~FW~BR~SB BLOCKED ~BT~FR Banned attacker: ~SB%s~SN~FR %s"
@@ -753,7 +759,7 @@ class AttackBanMiddleware:
             if attack_type:
                 # Dry run logs what would happen without banning, so a false
                 # positive cannot lock a reader (or the developer) out.
-                if getattr(settings, "ATTACK_BAN_DRY_RUN", settings.DEBUG):
+                if dry_run:
                     logging.user(
                         request,
                         "~FW~BR~SB ATTACK (dry run) ~BT~FR %s from ~SB%s~SN~FR %s payload=%s"

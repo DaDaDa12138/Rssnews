@@ -1,0 +1,867 @@
+name: RC1 attack-ban Stage 1 isolated verification
+
+on:
+  push:
+    branches: [ci/rc1-attack-ban-stage1-rev5]
+
+concurrency:
+  group: rc1-attack-ban-stage1-rev5-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+  SECRET_KEY: ci-only-secret-key-not-for-deployment
+  ALLOWED_HOSTS: localhost,127.0.0.1
+  AI_ENABLED: "False"
+  PUSH_ENABLED: "False"
+  TRANSLATE_ENABLED: "False"
+
+jobs:
+  stage1:
+    name: Stage 1 — settings matrix, compose config, release substitute
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/rc1-attack-ban-stage1-rev5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify checkout SHA, parent, baseline and layered paths
+        run: |
+          set -euo pipefail
+          mkdir -p ci-evidence
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import subprocess
+
+          EXPECTED_REPO = "DaDaDa12138/Rssnews"
+          EXPECTED_REF = "refs/heads/ci/rc1-attack-ban-stage1-rev5"
+          EXPECTED_BASELINE = "aaab1601649acf362bb2a1379eaae3912cb45d4d"
+          EXPECTED_BASELINE_TREE = "4d3131f44a4409630e231a98a96d322a0c5ddf83"
+          EXPECTED_REV3 = "441deae0a64255087f489faa3a072e8ffbf9ceff"
+          EXPECTED_REV3_TREE = "da7d42f3724ec46d4e824d02360f7cf9032a86ad"
+          EXPECTED_PRODUCT = "c20841521877d4d6d5dd357e29d22d01cfa30141"
+          EXPECTED_PRODUCT_TREE = "ea5463a031d9dfe10ae5f7857f7c8163bbb3f737"
+          EXPECTED_WORKFLOW_PATH = ".github/workflows/rc1-attack-ban-stage1.yml"
+          EXPECTED_PRODUCT_PATHS = sorted([
+              ".env.example",
+              "README.md",
+              "deploy/docker-compose.prod.yml",
+              "deploy/tests/test_compose_attack_ban.py",
+              "deploy/tests/test_release_script.py",
+              "docs/DEPLOYMENT.md",
+              "newsblur_web/settings_production.py",
+              "newsblur_web/tests_settings_production.py",
+          ])
+          EXPECTED_TEST_INCREMENT_PATHS = sorted([
+              "deploy/tests/test_release_script.py",
+              "newsblur_web/tests_settings_production.py",
+          ])
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          if os.environ.get("GITHUB_REPOSITORY") != EXPECTED_REPO:
+              raise SystemExit("repository mismatch")
+          if os.environ.get("GITHUB_REF") != EXPECTED_REF:
+              raise SystemExit("ref mismatch: %r" % os.environ.get("GITHUB_REF"))
+          if os.environ.get("GITHUB_EVENT_NAME") != "push":
+              raise SystemExit("event mismatch")
+          head = git("rev-parse", "HEAD")
+          if head != os.environ.get("GITHUB_SHA"):
+              raise SystemExit("checkout HEAD does not equal GITHUB_SHA")
+          parent = git("rev-parse", "HEAD^")
+          if parent != EXPECTED_PRODUCT:
+              raise SystemExit("checkout parent is not the expected product commit")
+          rev3 = git("rev-parse", "HEAD~2")
+          if rev3 != EXPECTED_REV3:
+              raise SystemExit("checkout grandparent is not the expected Rev3 commit")
+          baseline = git("rev-parse", "HEAD~3")
+          if baseline != EXPECTED_BASELINE:
+              raise SystemExit("checkout great-grandparent is not the expected baseline")
+          for label, sha, expected_tree in (
+              ("baseline", EXPECTED_BASELINE, EXPECTED_BASELINE_TREE),
+              ("rev3", EXPECTED_REV3, EXPECTED_REV3_TREE),
+              ("product", EXPECTED_PRODUCT, EXPECTED_PRODUCT_TREE),
+          ):
+              if git("rev-parse", sha + "^{tree}") != expected_tree:
+                  raise SystemExit("%s tree mismatch" % label)
+
+          def changed(a, b):
+              return sorted(git("diff", "--name-only", a, b).splitlines())
+
+          product_paths = changed(EXPECTED_BASELINE, EXPECTED_REV3)
+          test_increment_paths = changed(EXPECTED_REV3, EXPECTED_PRODUCT)
+          workflow_paths = changed(EXPECTED_PRODUCT, head)
+          cumulative_product_paths = changed(EXPECTED_BASELINE, EXPECTED_PRODUCT)
+          all_paths = changed(EXPECTED_BASELINE, head)
+          if product_paths != EXPECTED_PRODUCT_PATHS:
+              raise SystemExit("baseline->rev3 paths mismatch: %r" % product_paths)
+          if test_increment_paths != EXPECTED_TEST_INCREMENT_PATHS:
+              raise SystemExit("rev3->product test paths mismatch: %r" % test_increment_paths)
+          if workflow_paths != [EXPECTED_WORKFLOW_PATH]:
+              raise SystemExit("workflow layer paths mismatch: %r" % workflow_paths)
+          if cumulative_product_paths != EXPECTED_PRODUCT_PATHS:
+              raise SystemExit("baseline->product paths mismatch: %r" % cumulative_product_paths)
+          if all_paths != sorted(EXPECTED_PRODUCT_PATHS + [EXPECTED_WORKFLOW_PATH]):
+              raise SystemExit("combined paths mismatch: %r" % all_paths)
+
+          meta = {
+              "repository": os.environ.get("GITHUB_REPOSITORY"),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "event_name": os.environ.get("GITHUB_EVENT_NAME"),
+              "ref": os.environ.get("GITHUB_REF"),
+              "workflow_sha": os.environ.get("GITHUB_SHA"),
+              "checkout_sha": head,
+              "parent_sha": parent,
+              "rev3_sha": rev3,
+              "baseline_sha": baseline,
+              "baseline_tree": EXPECTED_BASELINE_TREE,
+              "rev3_tree": EXPECTED_REV3_TREE,
+              "product_sha": EXPECTED_PRODUCT,
+              "product_tree": EXPECTED_PRODUCT_TREE,
+              "baseline_to_rev3_paths": product_paths,
+              "rev3_to_product_paths": test_increment_paths,
+              "product_to_workflow_paths": workflow_paths,
+              "cumulative_product_paths": cumulative_product_paths,
+              "all_paths": all_paths,
+              "runner_os": os.environ.get("RUNNER_OS"),
+              "runner_arch": os.environ.get("RUNNER_ARCH"),
+              "runner_image_os": os.environ.get("ImageOS"),
+              "runner_image_version": os.environ.get("ImageVersion"),
+          }
+          pathlib.Path("ci-evidence/run-meta.json").write_text(
+              json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(meta, indent=2, sort_keys=True))
+          PY
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: config/requirements.lock
+
+      - name: Install dependencies and pin resolved Python 3.13 path
+        run: |
+          set -euo pipefail
+          mkdir -p ci-evidence
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r config/requirements.lock
+          pip install "pywebpush>=2.0,<3"
+          PYTHON_BIN="$(python -c 'import sys; print(sys.executable)')"
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "python executable is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+          printf '%s\n' "$PYTHON_BIN" | tee ci-evidence/python-path.txt
+          {
+            echo "python_bin=$PYTHON_BIN"
+            echo "python_version=$("$PYTHON_BIN" -c 'import sys; print(sys.version.split()[0])')"
+            echo "pip=$("$PYTHON_BIN" -m pip --version)"
+            echo "pywebpush=$("$PYTHON_BIN" -c 'import importlib.metadata as m; print(m.version("pywebpush"))')"
+            echo "unpinned_python_dependency=pywebpush>=2.0,<3"
+            echo "docker_compose=$(docker compose version 2>&1 | head -1)"
+            echo "runner_image=${ImageOS:-unknown} ${ImageVersion:-unknown}"
+          } | tee ci-evidence/dependency-versions.txt
+          "$PYTHON_BIN" -m pip freeze | tee ci-evidence/pip-freeze.txt
+
+      - name: Run discovery and Stage 1 tests in isolated namespace
+        run: |
+          set -euo pipefail
+          TMP_ROOT="${{ runner.temp }}/rc1-stage1"
+          mkdir -p ci-evidence "$TMP_ROOT/home" "$TMP_ROOT/docker-config"
+          export TMPDIR="$TMP_ROOT"
+          umask 022
+          PYTHON_BIN="$(cat ci-evidence/python-path.txt)"
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "pinned python path is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+          CHECKOUT_ROOT="$(pwd)"
+          RUNNER_UID="$(id -u)"
+          RUNNER_GID="$(id -g)"
+          [ "$RUNNER_UID" != "0" ]
+
+          cat > "$TMP_ROOT/discover_tests.py" <<'PY'
+          import os
+          import pathlib
+          import sys
+          import unittest
+
+          checkout_root = pathlib.Path(os.environ["CHECKOUT_ROOT"]).resolve()
+          sys.path.insert(0, str(checkout_root))
+
+          import django
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "newsblur_web.settings_test")
+          django.setup()
+          loader = unittest.TestLoader()
+          suites = [
+              loader.loadTestsFromName("newsblur_web.tests_settings_production"),
+              loader.loadTestsFromName("newsblur_web.tests_settings"),
+          ]
+          deploy_dir = checkout_root / "deploy" / "tests"
+          sys.path.insert(0, str(deploy_dir))
+          for pattern in ("test_compose_attack_ban.py", "test_release_script.py"):
+              suites.append(
+                  loader.discover(str(deploy_dir), pattern=pattern, top_level_dir=str(deploy_dir))
+              )
+
+          def flatten(suite):
+              for test in suite:
+                  if isinstance(test, unittest.TestSuite):
+                      yield from flatten(test)
+                  else:
+                      yield test
+
+          names = sorted(test.id() for suite in suites for test in flatten(suite))
+          bad = [name for name in names if "_FailedTest" in name]
+          if bad:
+              for name in bad:
+                  print("loader_error=" + name)
+              raise SystemExit(1)
+          django_names = [name for name in names if name.startswith("newsblur_web.tests_settings")]
+          compose_names = [name for name in names if "test_compose_attack_ban" in name]
+          release_names = [name for name in names if "test_release_script" in name]
+          for name in names:
+              print(name)
+          print("django_settings_discovered=%d" % len(django_names))
+          print("compose_discovered=%d" % len(compose_names))
+          print("release_discovered=%d" % len(release_names))
+          print("discovered=%d" % len(names))
+          if (len(django_names), len(compose_names), len(release_names)) != (20, 5, 51):
+              raise SystemExit(
+                  "unexpected discovered counts: %d/%d/%d"
+                  % (len(django_names), len(compose_names), len(release_names))
+              )
+          PY
+
+          cat > "$TMP_ROOT/run_django_settings_tests.py" <<'PY'
+          import os
+          import pathlib
+          import sys
+          import unittest
+
+          checkout_root = pathlib.Path(os.environ["CHECKOUT_ROOT"]).resolve()
+          sys.path.insert(0, str(checkout_root))
+
+          import django
+
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "newsblur_web.settings_test")
+          django.setup()
+          from django.test.utils import setup_test_environment, teardown_test_environment
+
+          setup_test_environment()
+          loader = unittest.TestLoader()
+          suite = unittest.TestSuite([
+              loader.loadTestsFromName("newsblur_web.tests_settings_production"),
+              loader.loadTestsFromName("newsblur_web.tests_settings"),
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          teardown_test_environment()
+          if result.testsRun != 20:
+              print("unexpected testsRun=%d" % result.testsRun)
+              sys.exit(1)
+          if result.skipped:
+              print("unexpected skipped=%r" % (result.skipped,))
+              sys.exit(1)
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+
+          cat > "$TMP_ROOT/bootstrap-root.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          if [ "${RUNNER_UID:-0}" = "0" ] || [ -z "${RUNNER_UID:-}" ]; then
+            echo "runner uid must be non-root" >&2
+            exit 1
+          fi
+          if [ -z "${TMPDIR:-}" ] || [ ! -d "$TMPDIR" ]; then
+            echo "TMPDIR missing" >&2
+            exit 1
+          fi
+          ip link set lo up
+          for sock in /var/run/docker.sock /run/docker.sock; do
+            if [ -S "$sock" ]; then
+              mount --bind /dev/null "$sock"
+            fi
+          done
+          if [ -S /var/run/docker.sock ] || [ -S /run/docker.sock ]; then
+            echo "docker socket still present" >&2
+            exit 1
+          fi
+          SETPRIV="$(command -v setpriv)" || { echo "setpriv missing" >&2; exit 1; }
+          ENV_BIN="$(command -v env)" || { echo "env missing" >&2; exit 1; }
+          BASH_BIN="$(command -v bash)" || { echo "bash missing" >&2; exit 1; }
+          PYTHON_DIR="$(dirname "$PYTHON_BIN")"
+          SAFE_PATH="$PYTHON_DIR:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          exec "$SETPRIV" \
+            --reuid="$RUNNER_UID" \
+            --regid="$RUNNER_GID" \
+            --clear-groups \
+            --bounding-set=-all \
+            --inh-caps=-all \
+            --ambient-caps=-all \
+            --no-new-privs \
+            "$ENV_BIN" -i \
+              PATH="$SAFE_PATH" \
+              HOME="$TMPDIR/home" \
+              TMPDIR="$TMPDIR" \
+              DOCKER_CONFIG="$TMPDIR/docker-config" \
+              DOCKER_HOST="unix:///nonexistent-docker.sock" \
+              CHECKOUT_ROOT="$CHECKOUT_ROOT" \
+              PYTHON_BIN="$PYTHON_BIN" \
+              PYTHONDONTWRITEBYTECODE=1 \
+              HOST_NETNS="${HOST_NETNS:-}" \
+              HOST_MNTNS="${HOST_MNTNS:-}" \
+              DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-}" \
+              SECRET_KEY="${SECRET_KEY:-}" \
+              ALLOWED_HOSTS="${ALLOWED_HOSTS:-}" \
+              AI_ENABLED="${AI_ENABLED:-}" \
+              PUSH_ENABLED="${PUSH_ENABLED:-}" \
+              TRANSLATE_ENABLED="${TRANSLATE_ENABLED:-}" \
+              "$BASH_BIN" "$TMPDIR/run-tests-as-user.sh"
+          SCRIPT
+
+          cat > "$TMP_ROOT/run-tests-as-user.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          cd "$CHECKOUT_ROOT"
+          umask 022
+          mkdir -p ci-evidence
+
+          if [ "$(id -u)" = "0" ]; then
+            echo "still running as root" >&2
+            exit 1
+          fi
+          group_count="$(id -G | wc -w)"
+          if [ "$group_count" != "1" ]; then
+            echo "supplementary groups present: $(id -G)" >&2
+            exit 1
+          fi
+          cap_values="$(awk '/^Cap(Inh|Prm|Eff|Bnd|Amb):/ {print $2}' /proc/self/status)"
+          if [ -z "$cap_values" ]; then
+            echo "capability lines missing" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$cap_values" | grep -qv '^0000000000000000$'; then
+            echo "capabilities remain: $cap_values" >&2
+            exit 1
+          fi
+          grep -q '^NoNewPrivs:[[:space:]]*1$' /proc/self/status || {
+            echo "no_new_privs not set" >&2
+            exit 1
+          }
+          case "$PYTHON_BIN" in
+            /*) ;;
+            *) echo "PYTHON_BIN is not absolute: $PYTHON_BIN" >&2; exit 1 ;;
+          esac
+          [ -x "$PYTHON_BIN" ]
+          "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version_info'
+
+          link_out="$(ip -o link show)"
+          addr_out="$(ip -o addr show)"
+          route4="$(ip route show)"
+          route6="$(ip -6 route show)"
+          iface_names="$(printf '%s\n' "$link_out" | awk -F': ' '{print $2}' | sort -u)"
+          if [ "$iface_names" != "lo" ]; then
+            echo "unexpected interfaces: $iface_names" >&2
+            exit 1
+          fi
+          non_lo_addr="$(printf '%s\n' "$addr_out" | awk '{print $2}' | grep -vx 'lo' || true)"
+          if [ -n "$non_lo_addr" ]; then
+            echo "non-loopback address present: $non_lo_addr" >&2
+            exit 1
+          fi
+          if [ -n "$route4" ]; then
+            echo "IPv4 routes present: $route4" >&2
+            exit 1
+          fi
+          if [ -n "$route6" ]; then
+            echo "IPv6 routes present: $route6" >&2
+            exit 1
+          fi
+          if [ -S /var/run/docker.sock ] || [ -S /run/docker.sock ]; then
+            echo "docker socket visible after drop" >&2
+            exit 1
+          fi
+          if [ ! -r /proc/self/mountinfo ]; then
+            echo "mountinfo unreadable" >&2
+            exit 1
+          fi
+          mount_hits="$(awk '/docker\.sock/ {print}' /proc/self/mountinfo)"
+          isolated_netns="$(readlink /proc/self/ns/net)"
+          isolated_mntns="$(readlink /proc/self/ns/mnt)"
+          if [ -z "${HOST_NETNS:-}" ] || [ "$isolated_netns" = "$HOST_NETNS" ]; then
+            echo "network namespace isolation missing" >&2
+            exit 1
+          fi
+          if [ -z "${HOST_MNTNS:-}" ] || [ "$isolated_mntns" = "$HOST_MNTNS" ]; then
+            echo "mount namespace isolation missing" >&2
+            exit 1
+          fi
+
+          {
+            echo "uid=$(id -u)"
+            echo "gid=$(id -g)"
+            echo "groups=$(id -G)"
+            echo "user=$(id -un)"
+            echo "python_bin=$PYTHON_BIN"
+            echo "python_version=$("$PYTHON_BIN" -c 'import sys; print(sys.version.split()[0])')"
+            echo "--- capabilities/no_new_privs ---"
+            grep -E '^(CapInh|CapPrm|CapEff|CapBnd|CapAmb|NoNewPrivs):' /proc/self/status
+            echo "host_netns=${HOST_NETNS:-}"
+            echo "isolated_netns=$isolated_netns"
+            echo "host_mntns=${HOST_MNTNS:-}"
+            echo "isolated_mntns=$isolated_mntns"
+            echo "docker_host=$DOCKER_HOST"
+            echo "docker_config=$DOCKER_CONFIG"
+            echo "home=$HOME"
+            echo "env_names=$(env | cut -d= -f1 | sort | tr '\n' ' ')"
+            echo "--- ip link ---"
+            printf '%s\n' "$link_out"
+            echo "--- ip addr ---"
+            printf '%s\n' "$addr_out"
+            echo "--- ip route ---"
+            printf '%s\n' "$route4"
+            echo "--- ip -6 route ---"
+            printf '%s\n' "$route6"
+            echo "--- docker socket ---"
+            if [ -e /var/run/docker.sock ] || [ -e /run/docker.sock ]; then
+              ls -l /var/run/docker.sock /run/docker.sock 2>&1 || true
+            else
+              echo "docker_socket_absent=yes"
+            fi
+            echo "--- docker.sock mountinfo ---"
+            printf '%s\n' "$mount_hits"
+            echo "network_probe=not_sent"
+          } > ci-evidence/namespace-isolation.txt
+
+          run_one() {
+            local name="$1"
+            local log="$2"
+            shift 2
+            local rcfile="ci-evidence/${name}.rc"
+            set +e
+            "$@" 2>&1 | tee "$log"
+            local -a pipe_rc=("${PIPESTATUS[@]}")
+            set -e
+            local rc="${pipe_rc[0]:-1}"
+            local tee_rc="${pipe_rc[1]:-1}"
+            if [ "$tee_rc" != "0" ]; then
+              rc=1
+            fi
+            if ! printf '%s\n' "$rc" > "$rcfile"; then
+              echo "could not write $rcfile" >&2
+              return 1
+            fi
+            return 0
+          }
+
+          run_one stage1-discovery ci-evidence/test-discovery.txt \
+            "$PYTHON_BIN" "$TMPDIR/discover_tests.py"
+          run_one stage1-django-settings ci-evidence/stage1-django-settings.log \
+            "$PYTHON_BIN" "$TMPDIR/run_django_settings_tests.py"
+          run_one stage1-compose-render ci-evidence/stage1-compose-render.log \
+            "$PYTHON_BIN" -m unittest discover -s deploy/tests -p 'test_compose_attack_ban.py' -v
+          run_one stage1-release-script ci-evidence/stage1-release-script.log \
+            "$PYTHON_BIN" -m unittest discover -s deploy/tests -p 'test_release_script.py' -v
+
+          overall=0
+          for name in stage1-discovery stage1-django-settings stage1-compose-render stage1-release-script; do
+            rcfile="ci-evidence/${name}.rc"
+            if [ -f "$rcfile" ]; then
+              rc="$(cat "$rcfile")"
+            else
+              rc="missing"
+              overall=1
+            fi
+            printf '%s=%s\n' "$name" "$rc" | tee -a ci-evidence/results.txt
+            [ "$rc" = "0" ] || overall=1
+          done
+          exit "$overall"
+          SCRIPT
+          chmod 755 "$TMP_ROOT/bootstrap-root.sh" "$TMP_ROOT/run-tests-as-user.sh"
+
+          HOST_NETNS="$(readlink /proc/self/ns/net)"
+          HOST_MNTNS="$(readlink /proc/self/ns/mnt)"
+          : > ci-evidence/namespace-stdout.log
+          : > ci-evidence/namespace-stderr.log
+          set +e
+          sudo env \
+            PATH="$PATH" \
+            TMPDIR="$TMPDIR" \
+            CHECKOUT_ROOT="$CHECKOUT_ROOT" \
+            PYTHON_BIN="$PYTHON_BIN" \
+            RUNNER_UID="$RUNNER_UID" \
+            RUNNER_GID="$RUNNER_GID" \
+            HOST_NETNS="$HOST_NETNS" \
+            HOST_MNTNS="$HOST_MNTNS" \
+            DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-}" \
+            SECRET_KEY="${SECRET_KEY:-}" \
+            ALLOWED_HOSTS="${ALLOWED_HOSTS:-}" \
+            AI_ENABLED="${AI_ENABLED:-}" \
+            PUSH_ENABLED="${PUSH_ENABLED:-}" \
+            TRANSLATE_ENABLED="${TRANSLATE_ENABLED:-}" \
+            unshare --net --mount --propagation private \
+            bash "$TMP_ROOT/bootstrap-root.sh" \
+            > ci-evidence/namespace-stdout.log \
+            2> ci-evidence/namespace-stderr.log
+          ns_rc=$?
+          set -e
+          printf '%s\n' "$ns_rc" > ci-evidence/namespace-run.rc
+          if [ "$ns_rc" != "0" ]; then
+            cat ci-evidence/namespace-stderr.log >&2 || true
+          fi
+          exit "$ns_rc"
+
+      - name: Cleanup runner temp and record status
+        if: always()
+        run: |
+          set -uo pipefail
+          TMP_ROOT="${{ runner.temp }}/rc1-stage1"
+          mkdir -p ci-evidence
+          status=0
+          rm -rf "$TMP_ROOT" || status=1
+          if [ -e "$TMP_ROOT" ]; then
+            status=1
+          fi
+          python3 - "$TMP_ROOT" "$status" <<'PY' > ci-evidence/cleanup.json
+          import json
+          import sys
+
+          path = sys.argv[1]
+          status = int(sys.argv[2])
+          print(json.dumps({
+              "runner_temp_path": path,
+              "runner_temp_removed": status == 0,
+              "status": status,
+          }, indent=2, sort_keys=True))
+          PY
+          exit "$status"
+
+      - name: Write sanitized summary and validate evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+
+          root = pathlib.Path("ci-evidence")
+          root.mkdir(exist_ok=True)
+
+          def read_text(name):
+              path = root / name
+              return path.read_text(encoding="utf-8") if path.exists() else None
+
+          def read_json(name):
+              text = read_text(name)
+              if text is None:
+                  return None
+              try:
+                  return json.loads(text)
+              except Exception:
+                  return None
+
+          def read_rc(name):
+              text = read_text(name)
+              if text is None:
+                  return None
+              try:
+                  return int(text.strip())
+              except Exception:
+                  return "invalid"
+
+          def token_value(text, key):
+              match = re.search(r"^%s=(.+)$" % re.escape(key), text, re.M)
+              return match.group(1).strip() if match else None
+
+          meta = read_json("run-meta.json")
+          python_path = (read_text("python-path.txt") or "").strip()
+          namespace_run_rc = read_rc("namespace-run.rc")
+          cleanup = read_json("cleanup.json")
+          isolation_text = read_text("namespace-isolation.txt") or ""
+          discovery_text = read_text("test-discovery.txt") or ""
+          results = {
+              name: read_rc("%s.rc" % name)
+              for name in (
+                  "stage1-discovery",
+                  "stage1-django-settings",
+                  "stage1-compose-render",
+                  "stage1-release-script",
+              )
+          }
+
+          counts = {}
+          for key in (
+              "django_settings_discovered",
+              "compose_discovered",
+              "release_discovered",
+              "discovered",
+          ):
+              match = re.search(r"^%s=(\d+)$" % key, discovery_text, re.M)
+              counts[key] = int(match.group(1)) if match else None
+          loader_errors = [
+              line
+              for line in discovery_text.splitlines()
+              if "loader_error=" in line or "_FailedTest" in line
+          ]
+          required_tests = [
+              "test_attack_ban_dry_run_matrix_defaults_record_only",
+              "test_inherited_base_debug_default_is_not_a_local_veto",
+              "test_local_settings_absent_defaults_record_only_in_new_process",
+              "test_local_settings_true_vetoes_explicit_enable_without_force",
+              "test_local_settings_true_veto_wins_over_force_false",
+              "test_local_settings_false_does_not_enable_alone",
+              "test_local_settings_false_does_not_veto_explicit_enable",
+              "test_legacy_env_true_and_false_are_not_passed_to_container",
+              "test_db_backup_failure_does_not_switch_or_touch_env_and_compose",
+              "test_full_backup_failure_does_not_switch_or_touch_env_and_compose",
+              "test_migration_failure_enters_recovery_and_restores_bytes_modes",
+              "test_explicit_ci417_rollback_uses_different_tag_and_keeps_config",
+          ]
+          missing_required = [name for name in required_tests if name not in discovery_text]
+
+          expected_counts = {
+              "stage1-django-settings": 20,
+              "stage1-compose-render": 5,
+              "stage1-release-script": 51,
+          }
+          log_status = {}
+          for name, expected in expected_counts.items():
+              text = read_text("%s.log" % name)
+              info = {
+                  "exists": text is not None,
+                  "bytes": len(text.encode("utf-8")) if text else 0,
+                  "ran": None,
+                  "ok": False,
+                  "skipped": False,
+              }
+              if text:
+                  match = re.search(r"Ran (\d+) tests? in", text)
+                  info["ran"] = int(match.group(1)) if match else None
+                  info["ok"] = bool(re.search(r"(?m)^OK(?:\s|\(|$)", text))
+                  info["skipped"] = bool(
+                      re.search(r"(?m)(?:^|\s)skipped(?:=|\s|')", text)
+                  )
+              log_status[name] = info
+
+          required_files = [
+              "run-meta.json",
+              "python-path.txt",
+              "dependency-versions.txt",
+              "pip-freeze.txt",
+              "namespace-isolation.txt",
+              "namespace-stdout.log",
+              "namespace-stderr.log",
+              "namespace-run.rc",
+              "test-discovery.txt",
+              "results.txt",
+              "stage1-discovery.rc",
+              "stage1-django-settings.rc",
+              "stage1-django-settings.log",
+              "stage1-compose-render.rc",
+              "stage1-compose-render.log",
+              "stage1-release-script.rc",
+              "stage1-release-script.log",
+              "cleanup.json",
+          ]
+          allow_empty = {"namespace-stderr.log"}
+          missing_evidence = []
+          for name in required_files:
+              path = root / name
+              if not path.is_file():
+                  missing_evidence.append(name)
+              elif path.stat().st_size == 0 and name not in allow_empty:
+                  missing_evidence.append(name)
+
+          host_netns = token_value(isolation_text, "host_netns")
+          isolated_netns = token_value(isolation_text, "isolated_netns")
+          host_mntns = token_value(isolation_text, "host_mntns")
+          isolated_mntns = token_value(isolation_text, "isolated_mntns")
+          uid_value = token_value(isolation_text, "uid")
+          groups_value = token_value(isolation_text, "groups")
+          isolation_ok = (
+              all(
+                  token in isolation_text
+                  for token in (
+                      "uid=",
+                      "groups=",
+                      "python_bin=",
+                      "CapEff:",
+                      "NoNewPrivs:",
+                      "docker_host=",
+                      "docker_config=",
+                      "home=",
+                      "network_probe=not_sent",
+                      "--- ip link ---",
+                      "--- ip addr ---",
+                      "--- ip route ---",
+                      "--- ip -6 route ---",
+                      "--- docker.sock mountinfo ---",
+                  )
+              )
+              and uid_value not in (None, "0")
+              and groups_value is not None
+              and len(groups_value.split()) == 1
+              and host_netns is not None
+              and isolated_netns is not None
+              and host_netns != isolated_netns
+              and host_mntns is not None
+              and isolated_mntns is not None
+              and host_mntns != isolated_mntns
+          )
+          python_path_ok = python_path.startswith("/") and os.path.exists(python_path)
+          cleanup_status = (cleanup or {}).get("status")
+
+          overall_ok = (
+              meta is not None
+              and python_path_ok
+              and namespace_run_rc == 0
+              and isolation_ok
+              and cleanup_status == 0
+              and not missing_evidence
+              and not loader_errors
+              and not missing_required
+              and counts.get("django_settings_discovered") == 20
+              and counts.get("compose_discovered") == 5
+              and counts.get("release_discovered") == 51
+              and counts.get("discovered") == 76
+              and all(results[name] == 0 for name in results)
+              and all(
+                  info["exists"]
+                  and info["bytes"] > 0
+                  and info["ran"] == expected_counts[name]
+                  and info["ok"]
+                  and not info["skipped"]
+                  for name, info in log_status.items()
+              )
+          )
+
+          failed_stage = None
+          if not overall_ok:
+              if meta is None:
+                  failed_stage = "identity_verification"
+              elif not python_path_ok:
+                  failed_stage = "python_path"
+              elif namespace_run_rc is None:
+                  failed_stage = "namespace_run_missing"
+              elif not isolation_ok:
+                  failed_stage = "namespace_isolation"
+              elif namespace_run_rc != 0 and all(value is None for value in results.values()):
+                  failed_stage = "namespace_setup_or_discovery"
+              else:
+                  for name in (
+                      "stage1-discovery",
+                      "stage1-django-settings",
+                      "stage1-compose-render",
+                      "stage1-release-script",
+                  ):
+                      if results[name] != 0:
+                          failed_stage = name
+                          break
+                  if failed_stage is None:
+                      if missing_evidence:
+                          failed_stage = "missing_evidence"
+                      elif loader_errors or missing_required or counts != {
+                          "django_settings_discovered": 20,
+                          "compose_discovered": 5,
+                          "release_discovered": 51,
+                          "discovered": 76,
+                      }:
+                          failed_stage = "test_discovery_or_required"
+                      elif not all(
+                          info["exists"]
+                          and info["bytes"] > 0
+                          and info["ran"] == expected_counts[name]
+                          and info["ok"]
+                          and not info["skipped"]
+                          for name, info in log_status.items()
+                      ):
+                          failed_stage = "test_log_validation"
+                      elif cleanup_status != 0:
+                          failed_stage = "cleanup"
+                      else:
+                          failed_stage = "unknown"
+
+          summary = {
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "event": os.environ.get("GITHUB_EVENT_NAME"),
+              "ref": os.environ.get("GITHUB_REF"),
+              "workflow_sha": os.environ.get("GITHUB_SHA"),
+              "identity": meta,
+              "python_path": python_path,
+              "python_path_ok": python_path_ok,
+              "results": results,
+              "namespace_run_rc": namespace_run_rc,
+              "isolation_recorded": isolation_ok,
+              "isolation_summary": [
+                  line
+                  for line in isolation_text.splitlines()
+                  if line.startswith((
+                      "uid=",
+                      "gid=",
+                      "groups=",
+                      "python_bin=",
+                      "python_version=",
+                      "host_netns=",
+                      "isolated_netns=",
+                      "host_mntns=",
+                      "isolated_mntns=",
+                      "docker_host=",
+                      "docker_config=",
+                      "home=",
+                      "network_probe=",
+                  ))
+              ],
+              "cleanup": cleanup,
+              "cleanup_status": cleanup_status,
+              "counts": counts,
+              "loader_errors": loader_errors,
+              "missing_required_tests": missing_required,
+              "missing_evidence": missing_evidence,
+              "log_status": log_status,
+              "failed_stage": failed_stage,
+              "overall": "success" if overall_ok else "failed",
+          }
+          (root / "summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          if not overall_ok:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rc1-attack-ban-stage1-rev5-evidence
+          path: ci-evidence/
+          retention-days: 7
+          if-no-files-found: warn

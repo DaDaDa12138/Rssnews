@@ -323,6 +323,7 @@
                     NEWSBLUR.app.story_list.reset_story_positions();
                 }, 2000);
             this.flags.fetch_story_locations_in_feed_view();
+            this.sync_mobile_story_chrome({ skip_resize: true });
             this.adjust_for_narrow_window();
         },
 
@@ -3797,6 +3798,153 @@
             _.delay(function () {
                 $("body").removeClass("NB-theme-transitioning");
             }, 2000);
+        },
+
+        // R59: while an inline story is open on a phone, the story's own back /
+        // feed / next bar replaces the global reader toolbar so the headline and
+        // first paragraph are not pushed down by two stacked headers. One state
+        // drives both the global toolbar and the selected row: only hide them
+        // when the selected inline story's replacement bar and its back button
+        // are actually rendered, visible and usable. Re-evaluate on selection,
+        // view/layout changes and viewport changes (including 750<->800).
+        mobile_story_back_bar_visible: function () {
+            var $bars = $('#story_titles .NB-story-title.NB-selected + .NB-story-detail .NB-story-mobile-bar');
+            return $bars.filter(function () {
+                if (!this.getClientRects().length) return false;
+                var style = window.getComputedStyle(this);
+                if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+                var back = $(this).find('.NB-story-mobile-back')[0];
+                return !!back && !back.disabled && back.getClientRects().length > 0;
+            }).length > 0;
+        },
+
+        sync_mobile_story_chrome: function (options) {
+            options = options || {};
+            var right = this.layout && this.layout.rightLayout;
+            var $body = $('body');
+            if (!right || !right.state || !right.state.north || !right.state.north.exists) {
+                $body.removeClass('NB-mobile-story-chrome');
+                this.flags['mobile_story_chrome_hidden'] = false;
+                return;
+            }
+            var is_phone = !!(this.is_phone_width && this.is_phone_width());
+            var has_bar = is_phone && this.mobile_story_back_bar_visible();
+            var hidden = !!right.state.north.isHidden;
+            var changed = false;
+            var $scroller = $('#story_titles');
+            var scroll_top = $scroller.length ? $scroller.scrollTop() : null;
+            if (has_bar) {
+                $body.addClass('NB-mobile-story-chrome');
+                if (!hidden) {
+                    right.hide('north');
+                    this.flags['mobile_story_chrome_hidden'] = true;
+                    changed = true;
+                }
+            } else {
+                $body.removeClass('NB-mobile-story-chrome');
+                if (this.flags['mobile_story_chrome_hidden']) {
+                    if (hidden) {
+                        right.open('north');
+                        changed = true;
+                    }
+                    this.flags['mobile_story_chrome_hidden'] = false;
+                }
+            }
+            if (changed && !options.skip_resize) {
+                this.resize_window();
+                if ($scroller.length && scroll_top !== null) {
+                    $scroller.stop(true, false);
+                    if (Math.abs($scroller.scrollTop() - scroll_top) > 0.5) {
+                        $scroller.scrollTop(scroll_top);
+                    }
+                }
+            }
+        },
+
+        // Backwards-compatible entry point used by older callers.
+        set_mobile_story_chrome: function () {
+            this.sync_mobile_story_chrome();
+        },
+
+        // Keyboard "next unread" may wait for the next feed page. Hand focus to
+        // the new article's control bar only after it actually renders; cancel
+        // on timeout, newer handoff or any user input/focus move.
+        begin_mobile_story_focus_handoff: function (from_hash) {
+            this.cancel_mobile_story_focus_handoff('superseded');
+            var token = (this.flags['mobile_story_focus_token'] || 0) + 1;
+            this.flags['mobile_story_focus_token'] = token;
+            var pending = {
+                token: token,
+                from_hash: from_hash,
+                timer: null,
+                cancel: _.bind(function () {
+                    this.cancel_mobile_story_focus_handoff('user_input');
+                }, this)
+            };
+            pending.timer = window.setTimeout(_.bind(function () {
+                this.cancel_mobile_story_focus_handoff('timeout');
+            }, this), 10000);
+            this.flags['mobile_story_focus_handoff'] = pending;
+            _.defer(_.bind(function () {
+                if (this.flags['mobile_story_focus_handoff'] !== pending) return;
+                document.addEventListener('pointerdown', pending.cancel, true);
+                document.addEventListener('touchstart', pending.cancel, true);
+                document.addEventListener('keydown', pending.cancel, true);
+                document.addEventListener('wheel', pending.cancel, { capture: true, passive: true });
+                document.addEventListener('focusin', pending.cancel, true);
+            }, this));
+        },
+
+        cancel_mobile_story_focus_handoff: function (reason) {
+            var pending = this.flags && this.flags['mobile_story_focus_handoff'];
+            if (!pending) return;
+            if (pending.timer) window.clearTimeout(pending.timer);
+            if (pending.cancel) {
+                document.removeEventListener('pointerdown', pending.cancel, true);
+                document.removeEventListener('touchstart', pending.cancel, true);
+                document.removeEventListener('keydown', pending.cancel, true);
+                document.removeEventListener('wheel', pending.cancel, true);
+                document.removeEventListener('focusin', pending.cancel, true);
+            }
+            this.flags['mobile_story_focus_handoff'] = null;
+            this.flags['mobile_story_focus_cancel_reason'] = reason || '';
+        },
+
+        complete_mobile_story_focus_handoff: function (story) {
+            var pending = this.flags && this.flags['mobile_story_focus_handoff'];
+            if (!pending || !story) return;
+            if (!story.get('selected') || story.get('story_hash') === pending.from_hash) return;
+            var active = document.activeElement;
+            var allowed = !active || active === document.body || !document.contains(active) ||
+                (active.closest && active.closest('.NB-story-mobile-bar'));
+            if (!allowed) {
+                this.cancel_mobile_story_focus_handoff('focus_moved');
+                return;
+            }
+            var bar = document.querySelector('#story_titles .NB-story-title.NB-selected + .NB-story-detail .NB-story-mobile-bar');
+            var target = bar && (bar.querySelector('.NB-story-mobile-next') || bar.querySelector('.NB-story-mobile-back'));
+            if (!target || !target.getClientRects().length) return;
+            // A paginated next story can be below the list viewport. Bring its
+            // replacement bar into view before handing focus over; non-paginated
+            // next rows are already visible, so this does not jump the list.
+            var scroller = document.getElementById('story_titles');
+            if (scroller) {
+                var scroller_rect = scroller.getBoundingClientRect();
+                var bar_rect = bar.getBoundingClientRect();
+                var delta = 0;
+                if (bar_rect.bottom > scroller_rect.bottom - 2) {
+                    delta = bar_rect.bottom - (scroller_rect.bottom - 2);
+                } else if (bar_rect.top < scroller_rect.top + 2) {
+                    delta = bar_rect.top - (scroller_rect.top + 2);
+                }
+                if (delta) {
+                    scroller.scrollTop += delta;
+                }
+            }
+            this.cancel_mobile_story_focus_handoff('completed');
+            if (target.focus) {
+                target.focus({ preventScroll: true });
+            }
         },
 
         toggle_sidebar: function () {

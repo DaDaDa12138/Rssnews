@@ -96,12 +96,30 @@ the same buttons work in the toolbar and in the story header.
 
 | Width | Behavior |
 | --- | --- |
-| > 1180 | Full toolbar: search field, view switches, layout switches, Style. |
-| 1180-1025 | Search shrinks to 168px; the mark-as-read cluster and view switches are dropped so the feed title keeps its room. |
-| 1024-769 | Search collapses to an icon that expands on focus. |
-| <= 768 | The rail moves to the bottom, the sidebar becomes a drawer opened by the toolbar button, and `NEWSBLUR.reader.close_sidebar()` is called so jLayout gives the content the full width. |
-| <= 620 | Layout switches, prev/next and search are hidden; the toolbar keeps the title, the read filter and Style. A feed saved as Full or Split renders as List, without touching the saved preference. |
-| <= 380 | The mark-as-read cluster and the Style pill are dropped as well, leaving the drawer button, the title and the read filter. |
+| > 1180 | R25 toolbar: inline view switches, inline layout switch and Style pill are hidden; the layout toggle and More button are visible. Search, refresh, translate with label, and mark-read remain. |
+| 1180-1101 | Translate label collapses to a glyph; layout toggle and More remain visible. |
+| <= 1100 | Mark-as-read shrinks to its check; the search workspace link is hidden at <= 1039. Inline view/layout switches are already hidden by R25; layout toggle and More remain. |
+| <= 960 | Prev/next story navigation arrows (`.NB-taskbar-nav`) are hidden; list and swipe remain the navigation. |
+| <= 768 | The rail moves to the bottom, the sidebar becomes a drawer opened by the toolbar button, and `NEWSBLUR.reader.close_sidebar()` is called so jLayout gives the content the full width. This is the `NEWSBLUR.reader.is_phone_width()` breakpoint: a feed saved as Full or Split renders as List, without touching the saved preference. The header hides the read-filter pill and mark-read cluster and keeps the drawer button, title, search icon and More. The toolbar hides refresh, translate, Style and the layout-toggle; the More button opens `#NB-mobile-sheet`. |
+| <= 620 | The More sheet omits Full and Split layout choices because a phone already renders them as List; remaining rules tighten spacing and typography. |
+| <= 380 | The mobile story bar hides its back label and narrows the back button; the header keeps the drawer button, title, search icon and More. |
+
+The More button is visible at every width: R25 keeps it visible at >= 769px
+beside the layout toggle, while `modern.css` keeps it visible at <= 768px and
+hides the layout toggle. At 800px both the visible More sheet and the visible
+layout popover are available, and global `h`/`l` still switch Text/Feed; at
+1200px the visible More sheet's Story layout and Story view segments can enter
+Split/Text. Those segments click the same toolbar buttons that CSS hides (R25
+at >= 769px and `modern.css` at <= 1100/<= 768), so List/Magazine/Grid and
+Original/Feed/Text/Story stay reachable from the sheet; at <= 620 the Full and
+Split choices are omitted from the sheet because the phone already renders
+them as List. The sheet's rows are Add Site,
+Search all articles, Topics, Research history, Highlights & notes, Refresh,
+Saved stories, Style, Mark all as read (hidden for a single feed), Prepare
+full text, Full-text jobs, Events, Feed health, AI summary, Scheduled briefs,
+Alerts, and a Settings group with Toggle theme, Filters, Preferences and
+Account, plus Cancel. The Style row opens `StoryOptionsPopover` anchored to
+the More button rather than the hidden Style pill.
 
 The drawer is drawn outside the jLayout flow: jLayout still owns the pane
 geometry, and `modern.css` re-positions `.left-pane` with physical properties
@@ -109,17 +127,30 @@ and `!important` once the west pane is hidden.
 
 ## Phones
 
-Below 768px a story opens inline inside `#story_titles`, so there is no pane
-edge to close and the reader used to have no way back to the list. Section 31
-of `modern.css` adds `.NB-story-mobile-bar`, a 44px sticky row at the top of
-the open story: back to the list, the feed title, and the next unread story.
-The markup lives in `media/js/newsblur/views/story_detail_view.js` and is only
-rendered when the story is inline (not the grid overlay, the Text tab, or a
-skipped body).
+At 768px and below (`NEWSBLUR.reader.is_phone_width()`) a story opens inline
+inside `#story_titles`, so there is no pane edge to close and the reader used
+to have no way back to the list. Section 31 of `modern.css` adds
+`.NB-story-mobile-bar`, a 44px sticky row at the top of the open story: back to
+the list, the feed title, and the next unread story. The markup lives in
+`media/js/newsblur/views/story_detail_view.js` and is only rendered when the
+story is inline (not the grid overlay or the standalone Text tab); inline Text
+mode reuses the same bar so its back and next actions stay available. One
+JS-managed `NB-mobile-story-chrome` state hides both the global toolbar and
+the selected row only while that replacement bar and its back button are
+actually present and usable; it is re-evaluated on selection, view/layout
+changes and viewport changes (including 750↔800).
+
+In List and Magazine, the inline Back and Next buttons have a minimum 44px
+touch area on each axis. `StoryTitleView.reveal_mobile_target()` uses the
+visible rail and floating Ask button to find the usable part of the scroller.
+Magazine measures the collapsed card before opening it so the same row can
+fit when the reader returns. Keyboard Back focuses the title link. Keyboard
+Next waits for the actual article to render; intervening input or a focus
+change cancels that focus transfer even when the next page arrives later.
 
 Full and Split put the story in `#story_pane` instead, and their layout buttons
 are hidden on a phone, which left the reader with no way back to the list.
-`NEWSBLUR.reader.is_phone_width()` (max-width 620px) makes
+`NEWSBLUR.reader.is_phone_width()` (max-width 768px) makes
 `NEWSBLUR.assets.view_setting(feed, 'layout')` answer `list` for those two
 layouts, so every caller agrees. `NEWSBLUR.assets.saved_view_setting()` still
 returns what the user picked, which is what `switch_story_layout()` checks

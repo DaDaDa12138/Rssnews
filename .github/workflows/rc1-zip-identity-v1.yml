@@ -1,0 +1,403 @@
+name: rc1-zip-identity-v1
+on:
+  push:
+    branches: [rc1-zip-identity-v1-20261228]
+permissions:
+  actions: read
+jobs:
+  observe:
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' && github.repository_id == '1461060992' &&
+      github.event.repository.private == false && github.event.repository.fork == false &&
+      github.ref == 'refs/heads/rc1-zip-identity-v1-20261228' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.event.head_commit.id == github.sha &&
+      github.workflow_sha == github.sha && github.run_attempt == '1' && github.run_number == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Read two pinned archives in memory
+        env:
+          HOST_KIND: ${{ runner.environment }}
+          READ_ACTIONS: ${{ github.token }}
+        shell: /usr/bin/python3 -I -B -S {0}
+        run: |
+          import hashlib, http.client, io, json, os, re, resource, signal, stat, struct
+          import tarfile, time, urllib.parse, zipfile, zlib
+          from contextlib import closing
+          from datetime import datetime
+          from pathlib import Path
+
+          M = 1 << 20
+          G = 1024*M
+          repo = 'DaDaDa12138/Rssnews'
+          rid = 1461060992
+          prefix = 'blobs/sha256/'
+          hex64 = r'[0-9a-f]{64}'
+          pins = [
+              dict(key='417', run=51769985736, aid=17842957797, size=155919767,
+                   until='2027-01-08T10:34:51Z', version='0.57.0',
+                   commit='9abec4521ecede5f16e7c069a2b3382e8fd0bb9b', tree='e08cbf341271fc25c4d24d2f593fdcbaf9876980',
+                   digest='sha256:e721ffb4c76508aabe783e8e4f4ff2cdae1c39a5bc980b93b94fa165cc4af272',
+                   top='sha256:daf69858d7ebf212b8fd99fd254b9668c95480fa9498027980d4bb08dd06872d'),
+              dict(key='164', run=52134609421, aid=17985069861, size=155939474,
+                   until='2027-01-10T16:11:33Z', version='0.58.0-rc.1',
+                   commit='5292cad6c5881af5cf9561df4f76f5e6983339e0', tree='96793c1088fa8e76c6a6630d41e79f334bc90ac5',
+                   digest='sha256:d9765b275c76fde8f7d37e6ed79008fa7eb7d2a89a91c4e7dca0ef7299bc8f29',
+                   top='sha256:729d0c6de9304b405dd26760464c6612676c8ef1bfe0011fffcdaeca56026b21')]
+          deadline = min(datetime.fromisoformat(p['until']).timestamp() for p in pins)
+          started = time.monotonic()
+          samples = []
+
+          def check(ok):
+              if not ok:
+                  raise ValueError()
+
+          def unique(items):
+              obj = {}
+              for key, value in items:
+                  check(key not in obj)
+                  obj[key] = value
+              return obj
+
+          def parse(raw):
+              return json.loads(raw.decode('utf8'), object_pairs_hook=unique,
+                                parse_constant=lambda _: check(False), parse_float=lambda _: check(False))
+
+          def sha(raw):
+              return hashlib.sha256(raw).hexdigest()
+
+          def canonical(obj):
+              return json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()
+
+          def guard():
+              check(time.time() < deadline and time.monotonic()-started < 540)
+              mem = int(re.search(r'^MemAvailable:\s+(\d+) kB$', Path('/proc/meminfo').read_text(), re.M)[1])*1024
+              line, = Path('/proc/self/cgroup').read_text().splitlines()
+              check(line.startswith('0::/') and '..' not in line and '//' not in line)
+              root = Path('/sys/fs/cgroup')
+              group = root / line[4:]
+              check(group.is_dir() and (root/'cgroup.controllers').is_file() and len(os.sched_getaffinity(0)) >= 2)
+              while group != root:
+                  limit = (group/'memory.max').read_text().strip()
+                  if limit != 'max':
+                      mem = min(mem, int(limit)-int((group/'memory.current').read_text()))
+                  quota, period = (group/'cpu.max').read_text().split()
+                  check(quota == 'max' or int(quota) >= 2*int(period))
+                  group = group.parent
+              disk = os.statvfs('.')
+              free = disk.f_bavail*disk.f_frsize
+              check(mem >= 8*G and free >= 45*G+16*M and disk.f_bavail*100 > disk.f_blocks*15)
+              check(disk.f_favail >= 100000 and disk.f_favail*100 > disk.f_files*15)
+              samples.append((mem//M, free//M, disk.f_favail))
+
+          def tick(sig, frame):
+              try:
+                  check(sig == signal.SIGALRM)
+                  guard()
+              except BaseException:
+                  os._exit(1)
+
+          def api(path, token, redirect=False):
+              guard()
+              with closing(http.client.HTTPSConnection('api.github.com', timeout=20)) as c:
+                  c.request('GET', '/repos/'+repo+'/actions/'+path, headers={
+                      'User-Agent':'rc1-zip-identity-v1', 'Accept':'application/vnd.github+json',
+                      'Authorization':'Bearer '+token, 'X-GitHub-Api-Version':'2022-11-28'})
+                  with c.getresponse() as r:
+                      if redirect:
+                          check(r.status == 302)
+                          location, = r.headers.get_all('Location')
+                          check(0 < len(location) <= 16384 and re.fullmatch(r'[!-~]+', location))
+                          target = urllib.parse.urlsplit(location)
+                          check(target.scheme == 'https' and not target.fragment and target.path.startswith('/')
+                                and not target.path.startswith('//') and target.query and re.fullmatch(
+                                r'[a-z0-9-]+\.(?:blob\.core\.windows\.net|actions\.githubusercontent\.com)',target.netloc))
+                          return target
+                      check(r.status == 200 and not r.getheader('Content-Encoding'))
+                      raw = r.read(M+1)
+                      check(0 < len(raw) <= M and r.length in (None,0))
+                      return parse(raw)
+
+          def provenance(p, token):
+              run = api('runs/'+str(p['run']),token)
+              for source in (run['repository'],run['head_repository']):
+                  check(source['id'] == rid and source['full_name'] == repo and source['fork'] is False
+                        and source['private'] is False)
+              check(type(run['run_attempt']) is int and (run['id'],run['path'],run['event'],run['head_branch'],run['head_sha'],run['status'],
+                     run['conclusion'],run['run_attempt'],run['head_commit']['id'],run['head_commit']['tree_id']) ==
+                    (p['run'],'.github/workflows/release-image.yml','workflow_dispatch','main',p['commit'],
+                     'completed','success',1,p['commit'],p['tree']))
+              art = api('artifacts/'+str(p['aid']),token)
+              link = art['workflow_run']
+              check((link['id'],link['repository_id'],link['head_repository_id'],link['head_branch'],link['head_sha']) ==
+                    (p['run'],rid,rid,'main',p['commit']))
+              check(art['expired'] is False and (art['id'],art['name'],art['size_in_bytes'],art['digest'],art['expires_at'])
+                    == (p['aid'],'rssnews-web-'+p['tag'],p['size'],p['digest'],p['until']))
+
+          def download(p, token, buf):
+              u = api('artifacts/'+str(p['aid'])+'/zip',token,True)
+              h = hashlib.sha256()
+              with closing(http.client.HTTPSConnection(u.netloc, timeout=25)) as c:
+                  c.request('GET',u.path+'?'+u.query)
+                  with c.getresponse() as r:
+                      check(r.status == 200 and r.headers.get_all('Content-Length') == [str(p['size'])]
+                            and not any(k in r.headers for k in ('Transfer-Encoding','Content-Encoding','Content-Range')))
+                      while buf.tell() < p['size']:
+                          part = r.read(min(65536,p['size']-buf.tell()))
+                          check(part and buf.write(part) == len(part))
+                          h.update(part)
+                      measured = buf.tell(),'sha256:'+h.hexdigest()
+                      check(not r.read(1) and measured == (p['size'],p['digest']))
+              guard()
+              return measured
+
+          def inflate(parts, mode, limit):
+              dec = zlib.decompressobj(mode)
+              for block in parts:
+                  while block:
+                      check(not dec.eof)
+                      out = dec.decompress(block,65536)
+                      block = dec.unconsumed_tail
+                      limit -= len(out)
+                      check(limit >= 0 and not dec.unused_data)
+                      if out:
+                          yield out
+              check(dec.eof)
+
+          def chunks(src, count):
+              while count:
+                  block = src.read(min(count,65536))
+                  check(block)
+                  count -= len(block)
+                  yield block
+
+          def entries(buf, name):
+              end = buf.tell()-22
+              buf.seek(end)
+              sig,a,b,n,m,length,start,comment = struct.unpack('<4s4H2IH',buf.read(22))
+              check((sig,a,b,n,m,comment) == (b'PK\x05\x06',0,0,3,3,0) and start+length == end and 0 < length <= 4096)
+              buf.seek(end-20)
+              check(buf.read(4) != b'PK\x06\x07')
+              with zipfile.ZipFile(buf) as z:
+                  files = sorted(z.infolist(),key=lambda x:x.header_offset)
+                  check(z.start_dir == start and len(files) == 3 and set(z.namelist()) == {name,'SHA256SUMS','build-manifest.json'})
+              pos = 0
+              for f in files:
+                  check(f.header_offset == pos and f.filename == f.orig_filename and f.compress_type in (0,8)
+                        and not (f.flag_bits & ~0x808) and not f.extra and not f.comment and f.volume == 0
+                        and stat.S_IFMT(f.external_attr >> 16) in (0,stat.S_IFREG) and not f.external_attr & 0x10
+                        and 0 < f.file_size <= (200*M if f.filename == name else 65536) and f.compress_size > 0)
+                  buf.seek(pos)
+                  magic,ver,flags,codec,_,_,crc,csize,size,nl,xl = struct.unpack('<4s5H3I2H',buf.read(30))
+                  check((magic,flags,codec,xl) == (b'PK\x03\x04',f.flag_bits,f.compress_type,0) and
+                        nl == len(f.filename) and buf.read(nl) == f.filename.encode('ascii'))
+                  data = buf.tell()
+                  check(data+f.compress_size <= start)
+                  buf.seek(data+f.compress_size)
+                  if flags & 8:
+                      check((crc,csize,size) == (0,0,0) and buf.read(4) == b'PK\x07\x08')
+                      crc,csize,size = struct.unpack('<3I',buf.read(12))
+                  check((crc,csize,size) == (f.CRC,f.compress_size,f.file_size))
+                  pos = buf.tell()
+                  yield f,data
+              check(pos == start)
+
+          def unzip(buf, f, data):
+              buf.seek(data)
+              blocks = chunks(buf,f.compress_size)
+              crc = count = 0
+              for part in (inflate(blocks,-15,f.file_size) if f.compress_type else blocks):
+                  count += len(part)
+                  check(count <= f.file_size)
+                  crc = zlib.crc32(part,crc)
+                  yield part
+              check((count,crc) == (f.file_size,f.CRC))
+
+          def inventory(parts):
+              # Stream only plain USTAR entries. Never interpret layer paths or materialize files.
+              data = bytearray()
+              def take(n):
+                  while len(data) < n:
+                      data.extend(next(parts))
+                  piece = bytes(data[:n])
+                  del data[:n]
+                  return piece
+              def member(size, h):
+                  while size:
+                      block = take(min(size,65536))
+                      size -= len(block)
+                      h.update(block)
+                      yield block
+              seen, small, blobs = set(), {}, {}
+              saved = expanded = 0
+              while True:
+                  header = take(512)
+                  if not any(header):
+                      check(not any(take(512)))
+                      check(not any(data))
+                      tail = len(data)
+                      for block in parts:
+                          tail += len(block)
+                          check(tail <= 65536 and not any(block))
+                      check(tail % 512 == 0)
+                      return small,blobs
+                  t = tarfile.TarInfo.frombuf(header,'ascii','strict')
+                  path = t.name
+                  check(header[257:263] == b'ustar\0' and not t.linkname and path not in seen and len(seen)<512)
+                  raw = path.encode('ascii')
+                  check(not any(header[345:]) and header[:100] in (raw.ljust(100,b'\0'),
+                        (raw+b'/' if t.type == b'5' else raw).ljust(100,b'\0')))
+                  seen.add(path)
+                  if t.type == b'5':
+                      check(path in ('blobs','blobs/sha256') and t.size == 0)
+                      continue
+                  public = path in ('index.json','manifest.json','oci-layout')
+                  check(t.type in (b'0',b'\0') and 0 < t.size <= 2*G and (public or re.fullmatch(prefix+hex64,path)))
+                  h = hashlib.sha256()
+                  blocks = member(t.size,h)
+                  if t.size <= 2*M:
+                      saved += t.size
+                      check(saved <= 32*M)
+                      small[path] = b''.join(blocks)
+                      blocks = chunks(io.BytesIO(small[path]),t.size)
+                  check(not public or path in small)
+                  first = next(blocks)
+                  gz = first.startswith(b'\x1f\x8b')
+                  def whole():
+                      yield first
+                      yield from blocks
+                  dh = hashlib.sha256()
+                  for piece in (inflate(whole(),31,2*G-expanded) if gz else whole()):
+                      expanded += len(piece)
+                      check(expanded <= 2*G)
+                      dh.update(piece)
+                  check(not any(take(-t.size%512)))
+                  if not public:
+                      check(path == prefix+h.hexdigest())
+                      blobs['sha256:'+h.hexdigest()] = (t.size,gz,'sha256:'+dh.hexdigest())
+
+          def image(p, small, blobs):
+              o = 'application/vnd.oci.image.'
+              d = 'application/vnd.docker.'
+              idx = (o+'index.v1+json',d+'distribution.manifest.list.v2+json')
+              used = set()
+              def descriptor(x,kinds):
+                  key = x['digest']
+                  check(x['mediaType'] in kinds and type(x['size']) is int and x['size'] == blobs[key][0]
+                        and not set(x)-{'mediaType','size','digest','platform','annotations'})
+                  if 'platform' in x:
+                      check(x['platform'] == {'architecture':'amd64','os':'linux'})
+                  used.add(key)
+                  return prefix+key[7:]
+              def document(x,kinds):
+                  obj = parse(small[descriptor(x,kinds)])
+                  check(obj['schemaVersion'] == 2 and obj['mediaType'] == x['mediaType']
+                        and not {'subject','artifactType'} & obj.keys())
+                  return obj
+              check(parse(small['oci-layout']) == {'imageLayoutVersion':'1.0.0'})
+              index = parse(small['index.json'])
+              check(index['schemaVersion'] == 2 and index.get('mediaType',idx[0]) == idx[0]
+                    and not {'subject','artifactType'} & index.keys())
+              top, = index['manifests']
+              ann = top['annotations']
+              ref = 'rssnews/web:'+p['tag']
+              check(top['digest'] == p['top'] and ann['org.opencontainers.image.ref.name'] == p['tag']
+                    and ann.get('io.containerd.image.name','docker.io/'+ref) == 'docker.io/'+ref)
+              leaf = top
+              if top['mediaType'] in idx:
+                  leaf, = document(top,idx)['manifests']
+              manifest = document(leaf,(o+'manifest.v1+json',d+'distribution.manifest.v2+json'))
+              config = descriptor(manifest['config'],(o+'config.v1+json',d+'container.image.v1+json'))
+              cfg = parse(small[config])
+              check((cfg['os'],cfg['architecture'],cfg['rootfs']['type']) == ('linux','amd64','layers'))
+              diff = cfg['rootfs']['diff_ids']
+              layers = manifest['layers']
+              check(type(layers) is list and type(diff) is list and 0 < len(layers) == len(diff) <= 64)
+              paths = []
+              for desc,raw in zip(layers,diff,strict=True):
+                  kinds = (o+'layer.v1.tar',o+'layer.v1.tar+gzip',d+'image.rootfs.diff.tar.gzip')
+                  paths.append(descriptor(desc,kinds))
+                  check(blobs[desc['digest']][1:] == (desc['mediaType'] != kinds[0],raw))
+              saved, = parse(small['manifest.json'])
+              check(saved['Config'] == config and saved['RepoTags'] == [ref] and saved['Layers'] == paths and used == blobs.keys())
+              env = unique(row.split('=',1) for row in cfg['config']['Env'])
+              check(env['RUNTIME_COMMIT'] == p['commit'] and env['APP_VERSION'] == p['version']
+                    and not any(k.startswith('ATTACK_BAN_') for k in env))
+              labels = cfg['config']['Labels']
+              check([labels['org.opencontainers.image.'+k] for k in ('revision','version','tag','source')] ==
+                    [p['commit'],p['version'],p['tag'],'https://github.com/'+repo])
+              return leaf['digest'],manifest['config']['digest'],diff,[x['digest'] for x in layers]
+
+          def inspect(p, buf, measured):
+              name = 'rssnews-web-'+p['tag']+'.tar.gz'
+              files = {f.filename:(f,data) for f,data in entries(buf,name)}
+              meta = parse(b''.join(unzip(buf,*files['build-manifest.json'])))
+              sums = b''.join(unzip(buf,*files['SHA256SUMS']))
+              h = hashlib.sha256()
+              for part in unzip(buf,*files[name]):
+                  h.update(part)
+              archive = h.hexdigest()
+              check(sums == (archive+'  '+name+'\n').encode() and meta['archive_sha256'] == archive)
+              check([meta[k] for k in ('commit','tree','app_version','image','workflow_run','workflow_job','os',
+                    'architecture','docker_inspect_id','manifest_digest')] == [p['commit'],p['tree'],p['version'],
+                    'rssnews/web:'+p['tag'],str(p['run']),'image','linux','amd64',p['top'],
+                    'N/A (local docker archive; no registry manifest)'])
+              size = files[name][0].file_size
+              static = meta['staticfiles_manifest_sha256']
+              check(re.fullmatch(hex64,static))
+              if p['key'] == '164':
+                  check(size == 155892222 and archive == 'ecc202334c9ebd97ef27ea62f76bfe4f11ea16523acdfae05f66039446748d4d'
+                        and static == '53c445585c0dd4b644d9d0a7f1fcd9d18eea7f8082963892bc40c010298f62f6'
+                        and meta['image_id'] == 'sha256:28e0b8e0df8e89e1434d087eec562cf7e5e8ecf4347fbd33690925c51ae52f38')
+              guard()
+              leaf,cfg,diff,layers = image(p,*inventory(inflate(unzip(buf,*files[name]),31,2*G)))
+              check(meta['image_id'] == cfg and cfg != p['top'])
+              projection = {k:p[k] for k in ('key','commit','version','tag','top')}
+              projection.update(archive=archive,runtime=p['top'],manifest=leaf,config=cfg,static=static,diff_ids=diff)
+              return dict(id=p['aid'],zip_bytes=measured[0],zip_sha256=measured[1],tar_bytes=size,tar_sha256=archive,
+                          top=p['top'],leaf=leaf,config=cfg,static=static,layers=layers,diff_ids=diff,
+                          fingerprint=sha(canonical(projection)))
+
+          def main():
+              token = os.environ.pop('READ_ACTIONS')
+              check(token and os.environ['HOST_KIND'] == 'github-hosted' and os.environ.get('RUNNER_DEBUG') != '1'
+                    and os.environ['RUNNER_ARCH'] == 'X64' and os.environ['RUNNER_OS'] == 'Linux'
+                    and os.environ['GITHUB_REPOSITORY'] == repo and os.environ['GITHUB_REPOSITORY_ID'] == str(rid)
+                    and os.environ['GITHUB_REF'] == 'refs/heads/rc1-zip-identity-v1-20261228'
+                    and os.environ['GITHUB_SHA'] == os.environ['GITHUB_WORKFLOW_SHA'] and not os.listdir('.'))
+              check(time.time()+1200 < deadline)
+              for limit,value in ((resource.RLIMIT_CORE,0),(resource.RLIMIT_FSIZE,0),(resource.RLIMIT_AS,768*M),
+                                  (resource.RLIMIT_CPU,300)):
+                  resource.setrlimit(limit,(value,value))
+              for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):
+                  signal.signal(sig,tick)
+              guard()
+              signal.signal(signal.SIGALRM,tick)
+              signal.setitimer(signal.ITIMER_REAL,1,1)
+              for p in pins:
+                  p['tag'] = p['commit']+'-ci-'+p['key']
+                  provenance(p,token)
+              result = []
+              for p in pins:
+                  guard()
+                  with io.BytesIO() as buf:
+                      measured = download(p,token,buf)
+                      result.append(inspect(p,buf,measured))
+                  check(buf.closed)
+                  guard()
+              for p in pins:
+                  provenance(p,token)
+              signal.setitimer(signal.ITIMER_REAL,0)
+              guard()
+              check(not os.listdir('.'))
+              return dict(artifacts=result,resources=[samples[0],list(map(min,zip(*samples))),samples[-1]],
+                          peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+
+          try:
+              output = canonical(main())
+              check(len(output) <= 24576)
+          except BaseException:
+              os._exit(1)
+          print('rc1-zip-observation-v1 '+output.decode('ascii'),flush=True)

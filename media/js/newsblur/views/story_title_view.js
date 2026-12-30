@@ -691,6 +691,14 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.story_detail.attach_handlers();
             this.story_detail.setElement(this.story_detail.$el);
         }
+        if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+            NEWSBLUR.reader.sync_mobile_story_chrome();
+        }
+        this.reveal_mobile_target(true);
+        NEWSBLUR.reader.watch_inline_content(this.model, this.el);
+        if (NEWSBLUR.reader && NEWSBLUR.reader.complete_mobile_story_focus_handoff) {
+            NEWSBLUR.reader.complete_mobile_story_focus_handoff(this.model);
+        }
     },
 
     render_magazine_story_detail: function () {
@@ -711,6 +719,13 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     },
 
     destroy_inline_story_detail: function () {
+        var reader = NEWSBLUR.reader;
+        if (reader && reader.inline_observed_el === this.el) {
+            reader.inline_observer.disconnect();
+            if (reader.inline_size_observer) reader.inline_size_observer.disconnect();
+            reader.inline_observed_el = reader.inline_reading_anchor = null;
+            reader.cancel_inline_restore();
+        }
         if (this.story_detail) {
             this.story_detail.destroy();
         }
@@ -720,8 +735,53 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         // this.$(".NB-story-detail").empty();
     },
 
-    collapse_story: function () {
-        this.model.set('selected', false);
+    // Scroll only the missing distance inside the reading pane, without
+    // focusing anything. The phone rail and Ask share the space below it.
+    reveal_mobile_target: function (reading, include_body) {
+        var scroller = document.getElementById('story_titles');
+        if (!scroller || !scroller.contains(this.el) || !NEWSBLUR.reader.is_phone_width() ||
+            !!this.model.get('selected') !== reading) return;
+        var target = reading ? this.el.querySelector('.NB-story-mobile-bar') : this.el;
+        if (!target || !target.getClientRects().length) return;
+        var box = target.getBoundingClientRect();
+        if (!box.height) return;
+        var bounds = NEWSBLUR.reader.inline_bounds(scroller);
+        var top = bounds.top, bottom = bounds.bottom;
+        if (bottom <= top || bounds.right <= bounds.left) return;
+        // On short screens the title link takes priority over its preview.
+        if (!reading && box.height > bottom - top) {
+            var title = this.el.querySelector('.story_title .NB-storytitles-title');
+            if (title) box = title.getBoundingClientRect();
+        }
+        // A Magazine card can be much taller than the bar. Leave room for
+        // that card now, so Back does not have to scroll a whole card later.
+        var end = box.bottom;
+        if (reading) {
+            var headline = this.el.querySelector('.NB-story-detail .NB-feed-story-title');
+            if (headline && headline.getClientRects().length) {
+                var first_line = headline.getClientRects()[0];
+                var line_height = parseFloat(window.getComputedStyle(headline).lineHeight) || first_line.height;
+                end = Math.max(end, Math.min(first_line.top + line_height, box.top + bottom - top));
+            }
+        }
+        if (reading && this.mobile_card_height) {
+            end = Math.max(end, box.top + Math.min(this.mobile_card_height, bottom - top));
+        }
+        if (reading && include_body) {
+            var paragraph = this.el.querySelector('.NB-story-detail .NB-feed-story-content p');
+            if (paragraph) {
+                var range = document.createRange();
+                range.selectNodeContents(paragraph);
+                var first = Array.from(range.getClientRects()).find(function (r) { return r.width && r.height; });
+                if (first) end = Math.max(end, Math.min(first.bottom + 2, box.top + bottom - top));
+            }
+        }
+        if (box.top < top) scroller.scrollTop += Math.floor(box.top - top);
+        else if (end > bottom) scroller.scrollTop += Math.ceil(end - bottom);
+    },
+
+    collapse_story: function (options) {
+        this.model.set('selected', false, options);
         NEWSBLUR.app.story_titles.fill_out();
     },
 
@@ -1059,9 +1119,14 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.render();
             this.$el.removeClass('NB-selected');
             if (this.$st) this.$st.removeClass('NB-selected');
+            if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+                NEWSBLUR.reader.sync_mobile_story_chrome();
+            }
             return;
         }
 
+        this.mobile_card_height = selected && story_layout === 'magazine' && NEWSBLUR.reader.is_phone_width()
+            ? this.el.getBoundingClientRect().height : 0;
         this.$st.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
 
@@ -1076,9 +1141,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             // NEWSBLUR.app.story_titles.scroll_to_selected_story(this.model, options);
         } else {
             this.destroy_inline_story_detail();
-            if (_.contains(['list', 'magazine'], story_layout)) {
+            if (!(options && options.mobile_return) && _.contains(['list', 'magazine'], story_layout)) {
                 NEWSBLUR.app.story_titles.scroll_to_selected_story(this.model, {force: true, scroll_up_only: true});
             }
+        }
+        if (NEWSBLUR.reader && NEWSBLUR.reader.sync_mobile_story_chrome) {
+            NEWSBLUR.reader.sync_mobile_story_chrome();
+        } else if (NEWSBLUR.reader && NEWSBLUR.reader.set_mobile_story_chrome) {
+            NEWSBLUR.reader.set_mobile_story_chrome(
+                !!this.model.get('selected') && _.contains(['list', 'magazine'], story_layout)
+            );
         }
     },
 

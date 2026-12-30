@@ -59,7 +59,8 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
         });
     },
 
-    show_stories_error: function (data, message) {
+    show_stories_error: function (data, message, options) {
+        options = options && typeof options === 'object' ? options : {};
         NEWSBLUR.log(["show_stories_error", data]);
         this.hide_stories_progress_bar();
 
@@ -78,7 +79,14 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
             } else if (data.status == 429) {
                 message = gettext("You're being rate limited.<br> Try again soon, but not too soon.");
             }
+        }
+        // Default error callers keep the existing exhausted-on-HTTP-error state.
+        // A retryable page request can opt out: it still shows the error and
+        // clears its loading line, but must not mark the feed as exhausted.
+        if (data && data.status && options.mark_exhausted !== false) {
             NEWSBLUR.assets.stories.no_more_stories = true;
+        }
+        if ((data && data.status) || options.clear_loading === true) {
             NEWSBLUR.app.story_titles.end_loading();
             NEWSBLUR.app.story_list.end_loading();
         }

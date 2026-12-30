@@ -19,6 +19,16 @@ adds the active state and the reader-only actions.
     </button>
 
     <div class="NB-rail-items">
+        {% if reader_ask %}
+            <button type="button" class="NB-ai-ask NB-reader-ask"
+                    aria-label="{% trans 'Ask your subscriptions' %}" title="{% trans 'Ask your subscriptions' %}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M4 4h16v12h-9l-5 4v-4H4z" stroke-linejoin="round"/>
+                    <path d="M8 8h8M8 12h5" stroke-linecap="round"/>
+                </svg>
+                <span class="NB-rail-label">{% trans "Ask" %}</span>
+            </button>
+        {% endif %}
         <div class="NB-rail-group" role="group" aria-label="{% trans "Reading" %}">
             <div class="NB-rail-group-label">{% trans "Reading" %}</div>
             <a class="NB-rail-item" id="NB-continue-reading" href="#" data-rail-action="continue-reading"

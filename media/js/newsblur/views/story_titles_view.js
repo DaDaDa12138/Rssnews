@@ -45,6 +45,24 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
     // = Render =
     // ==========
 
+    // The selected-story scroll animation owns a private guard object so a
+    // stopped, superseded or completed animation only releases its own state.
+    // Stop/render callers must release the guard before stopping the effect.
+    release_opening_story: function (guard) {
+        var owned = this.opening_story_guard;
+        if (!owned || (guard && guard !== owned)) return;
+        this.opening_story_guard = null;
+        var flags = NEWSBLUR.reader && NEWSBLUR.reader.flags;
+        if (flags && flags['opening_story'] === owned) flags['opening_story'] = false;
+    },
+
+    stop_scroll_animation: function () {
+        this.release_opening_story();
+        if (this.$story_titles && this.$story_titles.length) {
+            this.$story_titles.stop(true, false);
+        }
+    },
+
     render: function (options) {
         // console.log(['render story_titles', this.options.override_layout, this.collection.length, this.$story_titles[0]]);
         this.clear();
@@ -274,10 +292,16 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
     clear: function () {
         // console.log(['clear story titles', this.stories.length, this.$el]);
+        this.stop_scroll_animation();
         _.invoke(this.stories, 'destroy');
         this.cache = {};
         this.collection.page_fill_outs = 0;
         this.collection.no_more_stories = false;
+    },
+
+    remove: function () {
+        this.stop_scroll_animation();
+        return Backbone.View.prototype.remove.apply(this, arguments);
     },
 
     override_grid: function () {
@@ -347,6 +371,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             if (this.pre_load_page_scroll_position > 0) {
                 this.pre_load_page_scroll_position += $endline.outerHeight();
             }
+            this.release_opening_story();
             $story_titles.stop().scrollTo($endline, {
                 duration: 0,
                 axis: 'y',
@@ -608,6 +633,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         if (this.post_load_page_scroll_position == $story_titles.scrollTop() &&
             this.pre_load_page_scroll_position != null &&
             !NEWSBLUR.reader.flags['select_story_in_feed']) {
+            this.release_opening_story();
             $story_titles.stop().scrollTo(this.pre_load_page_scroll_position, {
                 duration: 0,
                 axis: 'y',
@@ -658,13 +684,22 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             });
 
         if (position == null) return;
+        // Inline layout restoration owns the scroll position while pending.
+        // Starting a competing animation here would fight the restore loop.
+        if (NEWSBLUR.reader && NEWSBLUR.reader.inline_pending) return;
 
-        NEWSBLUR.reader.flags['opening_story'] = true;
+        this.release_opening_story();
+        var flags = NEWSBLUR.reader && NEWSBLUR.reader.flags;
+        var guard = {};
+        this.opening_story_guard = guard;
+        if (flags) flags['opening_story'] = guard;
+        var self = this;
         this.$story_titles.stop().scrollTo(position, {
             duration: !options.immediate && NEWSBLUR.assets.preference('animations') ? 260 : 0,
             queue: false,
             onAfter: function () {
-                NEWSBLUR.reader.flags['opening_story'] = false;
+                if (self.opening_story_guard === guard) self.opening_story_guard = null;
+                if (flags && flags['opening_story'] === guard) flags['opening_story'] = false;
             }
         });
     },

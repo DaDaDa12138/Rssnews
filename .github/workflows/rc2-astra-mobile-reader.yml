@@ -1,0 +1,503 @@
+name: RC2 Astra mobile reader contract
+
+# Review-only CI increment for the RC2 Astra blockers. It runs only on a push
+# to the exact dedicated branch below (no main/PR/workflow_dispatch trigger).
+on:
+  push:
+    branches: [ci/rc2-astra-mobile-reader-temp-r9o]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc2-astra-mobile-reader-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  mobile-reader:
+    name: Loopback-only namespace touch Chromium reader contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+      R02_TEST_DB_NAME: newsblur
+      R02_TEST_DB_TEST_NAME: test_newsblur_r02
+      R02_TEST_ENV_TOKEN: rc2-astra-${{ github.run_id }}-${{ github.run_attempt }}
+      R02_TEST_MEDIA_ROOT: /tmp/rc2-astra-media
+      RC2_ASTRA_BROWSER_SEED: "1"
+      RC2_ASTRA_EXPECTED_DB: newsblur
+      RC2_ASTRA_EXPECTED_REDIS_HOST: 127.0.0.1
+      RC2_ASTRA_EXPECTED_MEDIA_ROOT: /tmp/rc2-astra-media
+      RC2_ASTRA_USERNAME: rc2astra
+      RC2_ASTRA_PASSWORD: rc2-astra-browser-only
+      RC2_ASTRA_EMAIL: rc2astra@example.invalid
+      RC2_ASTRA_RTL_USERNAME: rc2astra_rtl
+      RC2_ASTRA_RTL_PASSWORD: rc2-astra-rtl-browser-only
+      RC2_ASTRA_RTL_EMAIL: rc2astra-rtl@example.invalid
+      SECRET_KEY: ci-only-secret-key-not-for-deployment
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: newsblur
+      POSTGRES_USER: newsblur
+      POSTGRES_PASSWORD: rc2-astra-local-db-only
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+      AI_ENABLED: "False"
+      PUSH_ENABLED: "False"
+      TRANSLATE_ENABLED: "False"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      SERVER_EMAIL: rc2-astra@example.invalid
+      ADMIN_EMAIL: rc2-astra-admin@example.invalid
+      HELLO_EMAIL: rc2-astra-hello@example.invalid
+      EMAIL_HOST: ""
+      EMAIL_HOST_USER: ""
+      EMAIL_HOST_PASSWORD: ""
+      NEWSBLUR_URL: http://127.0.0.1:18090
+      LOG_FILE: /tmp/rc2-astra-logs/test.log
+      RC2_ASTRA_BASE_URL: http://127.0.0.1:18090
+      RC2_ASTRA_EVIDENCE_DIR: /tmp/rc2-astra-evidence
+      RC2_ASTRA_STATIC_ROOT: /tmp/rc2-astra-static
+      RC2_ASTRA_BUILD_MEDIA_ROOT: /tmp/rc2-astra-build/media
+      RC2_ASTRA_MODULES_OUTPUT: /tmp/rc2-astra-build/media/js/build/modules.js
+      RC2_ASTRA_RUN_ID: ${{ github.run_id }}
+      RC2_ASTRA_RUN_ATTEMPT: ${{ github.run_attempt }}
+      RC2_ASTRA_EVENT_SHA: ${{ github.sha }}
+      RC2_ASTRA_REF: ${{ github.ref }}
+      RC2_ASTRA_EXPECTED_BASE: aaab1601649acf362bb2a1379eaae3912cb45d4d
+      RC2_ASTRA_EXPECTED_BASE_TREE: 4d3131f44a4409630e231a98a96d322a0c5ddf83
+      # Independent review supplies these repository variables outside Git.
+      RC2_REVIEW_HEAD: ${{ vars.RC2_R9O_REVIEW_HEAD }}
+      RC2_REVIEW_TREE: ${{ vars.RC2_R9O_REVIEW_TREE }}
+      RC2_REVIEW_MANIFEST: ${{ vars.RC2_R9O_REVIEW_MANIFEST }}
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NODE_PATH: /tmp/rc2-astra-tools/node_modules
+      PLAYWRIGHT_BROWSERS_PATH: /tmp/rc2-astra-tools/ms-playwright
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: config/requirements.lock
+
+      - name: Verify push identity and exact changed paths
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rc2-astra-evidence
+          python .ci/rc2-astra/verify_run_identity.py \
+            --expected-base aaab1601649acf362bb2a1379eaae3912cb45d4d \
+            --expected-ref refs/heads/ci/rc2-astra-mobile-reader-temp-r9o \
+            --output /tmp/rc2-astra-evidence/run-identity.json
+          python .ci/rc2-astra/sanitize_logs.py --format-contract > /tmp/rc2-astra-evidence/format-contract.json
+          python .ci/rc2-astra/verify_evidence.py --cleanup-contract > /tmp/rc2-astra-evidence/cleanup-contract.json
+
+      - name: Resolve isolated service binaries without installing system packages
+        id: binaries
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, platform, re, subprocess, time
+          from pathlib import Path
+          tools = Path('/tmp/rc2-astra-tools')
+          output = Path('/tmp/rc2-astra-evidence/dependencies.json')
+          report = dict(ok=False, postgres='runner', redis='runner', attempts=[], run_id=os.environ['GITHUB_RUN_ID'],
+                        run_attempt=os.environ['GITHUB_RUN_ATTEMPT'], host_install=False, host_service=False)
+          def save():
+              output.write_text(json.dumps(report, indent=2)+'\n')
+
+          class Unavailable(Exception): pass
+
+          def run(args, cwd=Path('/'), timeout=10, **extra):
+              env = dict(PATH='/usr/bin:/bin', LC_ALL='C', **extra)
+              try:
+                  p = subprocess.run(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                     text=True, errors='replace', timeout=timeout)
+              except subprocess.TimeoutExpired:
+                  raise Unavailable('timeout') from None
+              if p.returncode:
+                  text = p.stdout + p.stderr
+                  category = next((k for k in ('404','403','429','503','Hash Sum mismatch','NO_PUBKEY',
+                                    'not signed','Could not resolve','Unable to locate','not found','Failed to fetch') if k in text), 'command_failed')
+                  raise Unavailable(f'{category}:exit_{p.returncode}')
+              return p.stdout
+
+          def binary(path, libs):
+              if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
+                  raise Unavailable('missing_executable')
+              if 'not found' in run(['ldd',path],LD_LIBRARY_PATH=libs):
+                  raise Unavailable('missing_runtime_library')
+              return run([path,'--version'],LD_LIBRARY_PATH=libs)
+
+          def redis_pair(folder, root=None):
+              pair = [folder / name for name in ('redis-server','redis-cli')]
+              libs = ''
+              if root:
+                  if any(not x.resolve().is_relative_to(root) for x in pair):
+                      raise Unavailable('outside_extracted_root')
+                  libs = ':'.join(str(p) for p in (root/'usr/lib/x86_64-linux-gnu',root/'lib/x86_64-linux-gnu',root/'usr/lib')
+                                  if p.is_dir() and p.resolve().is_relative_to(root))
+              versions = []
+              for exe, prefix in zip(pair, ('Redis server v=', 'redis-cli ')):
+                  match = re.match(re.escape(prefix)+r'(\d+)\.(\d+)\.(\d+)\b', binary(exe, libs), re.I)
+                  if not match or int(match[1]) not in (7,8): raise Unavailable('unsupported_version')
+                  versions.append('.'.join(match.groups()))
+              if versions[0] != versions[1]: raise Unavailable('server_cli_mismatch')
+              report.update(version=versions[0], sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pair})
+              return dict(REDIS_SERVER=str(pair[0]),REDIS_CLI=str(pair[1]),REDIS_LIB=libs)
+
+          def fresh_index(work):
+              # Separate lists on every attempt. Read only signed Noble indexes;
+              # do not reuse image lists, third-party sources or host APT hooks.
+              if platform.freedesktop_os_release().get('VERSION_CODENAME') != 'noble' or platform.machine() != 'x86_64':
+                  raise Unavailable('unsupported_runner')
+              work.mkdir(mode=0o700)
+              for name in ('lists/partial','archives/partial','empty','debs','root'):
+                  (work/name).mkdir(parents=True)
+              (work/'sources.list').write_text(''.join(
+                  f'deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://{host}.ubuntu.com/ubuntu {suite} main universe\n'
+                  for host,suite in [('archive','noble'),('archive','noble-updates'),('security','noble-security')]))
+              (work/'empty.conf').touch()
+              config = work/'apt.conf'
+              config.write_text(f'''Dir::Etc::parts "{work}/empty";
+          Dir::Etc::main "{work}/empty.conf";
+          Dir::Etc::sourcelist "{work}/sources.list";
+          Dir::Etc::sourceparts "{work}/empty";
+          Dir::State::lists "{work}/lists";
+          Dir::Cache::archives "{work}/archives";
+          Dir::Cache::pkgcache "";
+          Dir::Cache::srcpkgcache "";
+          Acquire::Languages "none";
+          Acquire::Retries "0";
+          Acquire::https::Timeout "20";
+          Acquire::Check-Valid-Until "true";
+          APT::Update::Error-Mode "any";
+          ''')
+              def apt(*args, timeout=15):
+                  return run(args, cwd=work/'debs', timeout=timeout, APT_CONFIG=str(config))
+              apt('apt-get','update',timeout=85)
+              return apt
+
+          def download(attempt):
+              work = tools / ('apt-' + str(attempt['number']))
+              attempt['stage'] = 'refresh'; save()
+              apt = fresh_index(work)
+              attempt['stage'] = 'select'; save()
+              def candidate(package):
+                  m = re.search(r'^\s*Candidate:\s*([0-9][a-zA-Z0-9.+:~_-]*)\s*$', apt('apt-cache','policy',package), re.M)
+                  if not m: raise Unavailable('no_candidate:'+package)
+                  return m[1]
+              packages = {name:candidate(name) for name in ('redis-server','redis-tools')}
+              attempt['packages'] = packages
+              if packages['redis-server'] != packages['redis-tools']: raise Unavailable('package_version_skew')
+              # Match library package names to this index (including t64 transitions).
+              for name in ('redis-server','redis-tools'):
+                  stanza = apt('apt-cache','show',name+'='+packages[name])
+                  for dep in re.findall(r'^Depends: (.*)$',stanza,re.M):
+                      for lib in re.findall(r'\b(?:libjemalloc\d+|liblzf\d+|liblua[\d.]+-\d+|libatomic\d+)(?:t64)?\b',dep):
+                          if lib not in packages: packages[lib] = candidate(lib)
+              attempt['stage'] = 'download'; save()
+              apt('apt-get','download',*(k+'='+v for k,v in packages.items()), timeout=60)
+              attempt['stage'] = 'extract'; save()
+              root = work/'root'
+              seen = set()
+              for deb in sorted((work/'debs').glob('*.deb')):
+                  fields = run(['dpkg-deb','--show','--showformat=${Package} ${Version} ${Architecture}',deb]).split()
+                  if len(fields)!=3 or packages.get(fields[0])!=fields[1] or fields[2]!='amd64' or fields[0] in seen:
+                      raise Unavailable('unexpected_package')
+                  seen.add(fields[0])
+                  run(['dpkg-deb','--extract',deb,root],timeout=15)
+              if seen != set(packages): raise Unavailable('incomplete_packages')
+              attempt['stage'] = 'validate'; save()
+              paths = redis_pair(root/'usr/bin',root)
+              if packages['redis-server'].split(':')[-1].split('-')[0] != report['version']:
+                  raise Unavailable('binary_package_mismatch')
+              work.chmod(0o755)
+              return paths
+
+          try:
+              tools.mkdir(mode=0o755)
+              (tools/'.owner').write_text(report['run_id']+'-'+report['run_attempt']+'\n')
+              report['stage']='postgres'; save()
+              for pg in sorted(Path('/usr/lib/postgresql').glob('*/bin'), reverse=True):
+                  try:
+                      for name in ('postgres','pg_ctl','pg_isready','createdb','initdb'): binary(pg/name,'')
+                      break
+                  except Unavailable: continue
+              else: raise Unavailable('postgres_unavailable')
+              report['stage']='redis'; save()
+              report['runner_checks'] = []
+              for folder in (Path('/usr/bin'),Path('/usr/local/bin')):
+                  try:
+                      paths = redis_pair(folder)
+                      break
+                  except Unavailable as e:
+                      report['runner_checks'].append(str(e))
+              else:
+                  report['redis']='download-extract-only'
+                  for number in (1,2):
+                      attempt = dict(number=number,stage='prepare',ok=False)
+                      report['attempts'].append(attempt)
+                      try:
+                          paths = download(attempt)
+                          attempt['ok']=True
+                          break
+                      except Unavailable as e:
+                          attempt['error']=str(e); save()
+                          print('Redis attempt',number,attempt['stage'],attempt['error'])
+                          if number == 2: raise
+                          time.sleep(3)
+              # Keep font files inside the same owned tools directory as Chromium.
+              # Reuse the successful signed index if Redis required extraction.
+              report['stage']='fonts'; save()
+              fonts = tools/'fonts'
+              fonts.mkdir()
+              for number in (1,2):
+                  try:
+                      if number == 1 and report['attempts']:
+                          config = tools/('apt-' + str(report['attempts'][-1]['number']))/'apt.conf'
+                      else:
+                          work = tools/('font-index-' + str(number))
+                          fresh_index(work)
+                          config = work/'apt.conf'
+                      dest = fonts/str(number)
+                      dest.mkdir()
+                      run(['apt-get','download','fonts-noto-cjk'],cwd=dest,APT_CONFIG=str(config),timeout=100)
+                      packages = list(dest.glob('fonts-noto-cjk_*_all.deb'))
+                      if len(packages) != 1: raise Unavailable('unexpected_font_package')
+                      deb = packages[0]
+                      fields = run(['dpkg-deb','--show','--showformat=${Package} ${Version} ${Architecture}',deb]).split()
+                      if len(fields)!=3 or fields[0]!='fonts-noto-cjk' or fields[2]!='all':
+                          raise Unavailable('unexpected_font_identity')
+                      report['font_package'] = fields
+                      run(['dpkg-deb','--extract',deb,dest/'root'],timeout=30)
+                      ttc = dest/'root/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+                      if not ttc.is_file() or not ttc.resolve().is_relative_to(dest/'root'):
+                          raise Unavailable('missing_cjk_font')
+                      report['font_sha256']=hashlib.sha256(ttc.read_bytes()).hexdigest()
+                      (tools/'fonts.conf').write_text('<fontconfig><include>/etc/fonts/fonts.conf</include>'
+                          f'<dir>{ttc.parent}</dir></fontconfig>')
+                      break
+                  except Unavailable as e:
+                      report.setdefault('font_errors',[]).append(str(e)); save()
+                      if number == 2: raise
+              paths['PG_BIN']=str(pg)
+              with open(os.environ['GITHUB_ENV'], 'a') as f:
+                  for k,v in paths.items(): print(f'{k}={v}', file=f)
+              report.update(ok=True, stage='ready', paths=paths)
+          except Exception as e:
+              report['error'] = str(e) if isinstance(e,Unavailable) else type(e).__name__
+              raise SystemExit('Dependency preparation failed: '+report['error']) from None
+          finally:
+              save()
+          PY
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r config/requirements.lock
+          pip install "pywebpush>=2.0,<3"
+
+      - name: Prefetch esbuild (build runs later inside the boundary)
+        run: |
+          npm install --prefix /tmp/rc2-astra-tools --no-save esbuild playwright-core@1.66.1 pngjs@7.0.0
+          echo /tmp/rc2-astra-tools/node_modules/.bin >> "$GITHUB_PATH"
+
+      - name: Prefetch browser driver and full Chromium (outside checkout)
+        run: |
+          set -euo pipefail
+          TOOLS=/tmp/rc2-astra-tools
+          mkdir -p "$TOOLS/ms-playwright"
+          node "$TOOLS/node_modules/playwright-core/cli.js" install chromium
+          node - <<'NODE'
+          const fs = require('fs');
+          const { chromium } = require('/tmp/rc2-astra-tools/node_modules/playwright-core');
+          const executable = chromium.executablePath();
+          fs.accessSync(executable, fs.constants.X_OK);
+          const deps = require('node:child_process').execFileSync('ldd', [executable], {encoding:'utf8'});
+          if (deps.includes('not found')) throw new Error('Missing Chromium runtime libraries');
+          if (/headless[_-]shell/i.test(executable)) throw new Error('Need full Chromium, not headless shell: ' + executable);
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CHROME_PATH=' + executable + '\n');
+          console.log('CHROME_PATH=' + executable);
+          NODE
+          chmod -R a+rX "$TOOLS"
+
+      - name: Prepare isolated execution boundary and explicit env whitelist
+        id: prepare
+        run: |
+          set -euo pipefail
+          [[ ! -e /run/rc2-astra.uid && ! -L /run/rc2-astra.uid ]]
+          sudo useradd --create-home --shell /bin/bash rc2net
+          printf '%s:%s-%s\n' "$(id -u rc2net)" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" | sudo tee /run/rc2-astra.uid >/dev/null
+          sudo mkdir -p /tmp/rc2-astra-media /tmp/rc2-astra-logs /tmp/rc2-astra-static /tmp/rc2-astra-build/media/js/build /tmp/rc2-astra-evidence
+          mkdir -p /tmp/rc2-astra-tools
+          cat > /tmp/rc2-astra-tools/rc2_astra_settings_test.py <<'PY'
+          import os
+          from newsblur_web.settings_test import *
+          STATIC_ROOT = "/tmp/rc2-astra-static"
+          if MEDIA_ROOT != '/tmp/rc2-astra-media': raise RuntimeError('unexpected writable media')
+          PROJECT_MEDIA = os.path.join(BASE_DIR, 'media')
+          STATICFILES_DIRS = ['/tmp/rc2-astra-build/media', PROJECT_MEDIA]
+          PY
+          cat > /tmp/rc2-astra-tools/rc2_astra_settings_browser.py <<'PY'
+          # Only this synthetic server registers Arabic. Do so before the Django
+          # settings and profile app derive their own lists from the UI registry.
+          # No product translation claim: untranslated strings fall back normally.
+          from utils import languages as _ui
+          if set(_ui.LANGUAGES) != {'en', 'zh-Hans'}:
+              raise RuntimeError('recheck RTL fixture against supported UI locales')
+          _ui.LANGUAGES['ar'] = 'العربية (CI)'
+          _ui.LANGUAGE_CODES['ar'] = 'ar'
+          from rc2_astra_settings_test import *
+          if 'ar' not in dict(LANGUAGES): raise RuntimeError('missing CI locale')
+          DEBUG = True
+          DEV_AUTOLOGIN_ENABLED = False
+          ROOT_URLCONF = 'rc2_astra_urls'
+          PY
+          cat > /tmp/rc2-astra-tools/rc2_astra_urls.py <<'PY'
+          from django.conf import settings
+          from django.urls import re_path
+          from newsblur_web.urls import urlpatterns as original
+          from utils.staticfiles import serve
+          from pathlib import Path
+          from django.http import Http404
+          images = (Path(settings.PROJECT_MEDIA) / 'img').resolve(strict=True)
+          alias = Path(settings.PROJECT_MEDIA) / 'embed'
+          if not alias.is_symlink() or alias.resolve(strict=True) != images:
+              raise RuntimeError('project embed alias changed')
+          def project_image(request, path):
+              if any(part in ('', '.', '..') for part in path.split('/')):
+                  raise Http404
+              src = (images / path).resolve()
+              if not src.is_relative_to(images) or not src.is_file():
+                  raise Http404
+              return serve(request, str(src.relative_to(images)), document_root=str(images))
+          urlpatterns = [re_path(r'^media/(?:img|embed)/(?P<path>[\w./ -]+\.(?:svg|gif|png|ico|jpe?g|webp))$',
+                                 project_image), *original]
+          PY
+          sudo chown -R rc2net:rc2net /tmp/rc2-astra-media /tmp/rc2-astra-logs /tmp/rc2-astra-static /tmp/rc2-astra-build /tmp/rc2-astra-evidence
+          sudo chmod -R a+rX /tmp/rc2-astra-tools
+          sudo chmod a+rx /home /home/runner /home/runner/work 2>/dev/null || true
+          chmod -R a+rX,go-w "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import shlex
+          allowed = [
+              "PATH", "LANG", "LC_ALL",
+              "DJANGO_SETTINGS_MODULE", "R02_TEST_DB_NAME", "R02_TEST_DB_TEST_NAME",
+              "R02_TEST_ENV_TOKEN", "R02_TEST_MEDIA_ROOT",
+              "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_HOST", "POSTGRES_PORT",
+              "REDIS_HOST", "REDIS_PORT",
+              "AI_ENABLED", "PUSH_ENABLED", "TRANSLATE_ENABLED",
+              "EMAIL_BACKEND", "SERVER_EMAIL", "ADMIN_EMAIL", "HELLO_EMAIL",
+              "EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD",
+              "ALLOWED_HOSTS", "SECRET_KEY", "NEWSBLUR_URL", "LOG_FILE",
+              "RC2_ASTRA_BROWSER_SEED", "RC2_ASTRA_EXPECTED_DB", "RC2_ASTRA_EXPECTED_REDIS_HOST",
+              "RC2_ASTRA_EXPECTED_MEDIA_ROOT",
+              "RC2_ASTRA_USERNAME", "RC2_ASTRA_PASSWORD", "RC2_ASTRA_EMAIL",
+              "RC2_ASTRA_RTL_USERNAME", "RC2_ASTRA_RTL_PASSWORD", "RC2_ASTRA_RTL_EMAIL",
+              "RC2_ASTRA_BASE_URL", "RC2_ASTRA_EVIDENCE_DIR",
+              "RC2_ASTRA_RUN_ID", "RC2_ASTRA_RUN_ATTEMPT", "RC2_ASTRA_EVENT_SHA", "RC2_ASTRA_REF",
+              "RC2_ASTRA_EXPECTED_BASE", "RC2_ASTRA_EXPECTED_BASE_TREE",
+              "RC2_ASTRA_STATIC_ROOT", "RC2_ASTRA_BUILD_MEDIA_ROOT", "RC2_ASTRA_MODULES_OUTPUT",
+              "NODE_PATH", "CHROME_PATH", "PLAYWRIGHT_BROWSERS_PATH", "PYTHONDONTWRITEBYTECODE",
+          ]
+          lines = []
+          for key in allowed:
+              value = os.environ.get(key)
+              if value is not None:
+                  lines.append("%s=%s" % (key, shlex.quote(value)))
+          pathlib.Path("/tmp/rc2-astra-env.sh").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          cat > /tmp/rc2-astra-run-as-net.sh <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          exec env -i /bin/bash -c 'set -a; . /tmp/rc2-astra-env.sh; set +a; export HOME=/home/rc2net; exec "$@"' _ "$@"
+          SH
+          sudo chown root:rc2net /tmp/rc2-astra-env.sh /tmp/rc2-astra-run-as-net.sh
+          sudo chmod 640 /tmp/rc2-astra-env.sh
+          sudo chmod 755 /tmp/rc2-astra-run-as-net.sh
+
+      - name: Run loopback-only namespace app and touch Chromium contract
+        id: boundary
+        run: |
+          sudo env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" RC2_ASTRA_EVIDENCE_DIR="$RC2_ASTRA_EVIDENCE_DIR" \
+            RC2_SCOPE="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            PG_BIN="$PG_BIN" REDIS_SERVER="$REDIS_SERVER" REDIS_CLI="$REDIS_CLI" REDIS_LIB="$REDIS_LIB" \
+            unshare -n -- bash "$GITHUB_WORKSPACE/.ci/rc2-astra/run_isolated_boundary.sh" \
+            > /tmp/rc2-astra-boundary.out 2>&1
+
+      - name: Stop dedicated processes and reclaim temp dirs (always)
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          BOUNDARY_OUTCOME: ${{ steps.boundary.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rc2-astra-evidence
+          rc=0
+          sudo env RC2_SCOPE="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            bash .ci/rc2-astra/run_isolated_boundary.sh --host-cleanup "$PREPARE_OUTCOME" "$BOUNDARY_OUTCOME" || rc=1
+          sudo chown -R "$(id -u):$(id -g)" /tmp/rc2-astra-evidence
+          if [[ -d /tmp/rc2-astra-logs ]]; then sudo chown -R "$(id -u):$(id -g)" /tmp/rc2-astra-logs; fi
+          exit "$rc"
+
+      - name: Collect sanitized diagnostics when boundary was attempted
+        if: always() && steps.boundary.outcome != 'skipped'
+        run: python .ci/rc2-astra/sanitize_logs.py
+
+      - name: Reclaim private logs after sanitization (always)
+        if: always()
+        run: |
+          set -euo pipefail
+          raw=(/tmp/rc2-astra-{logs,web.log,prep.log,test.out,boundary.out,startup-status})
+          if [[ -f /run/rc2-astra.uid && ! -L /run/rc2-astra.uid ]] && grep -Eq "^[1-9][0-9]*:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT$" /run/rc2-astra.uid; then
+            raw+=(/run/rc2-astra.uid)
+          fi
+          sudo rm -rf -- "${raw[@]}"
+          for path in "${raw[@]}"; do [[ ! -e "$path" && ! -L "$path" ]] || exit 1; done
+          echo '{"ok":true,"remaining_paths":0}' > /tmp/rc2-astra-evidence/log-cleanup.json
+
+      - name: Verify evidence run identity and browser JSON (always)
+        if: always()
+        run: |
+          browser=()
+          if [[ '${{ steps.boundary.outcome }}' != skipped ]]; then
+            browser=(--browser-result /tmp/rc2-astra-evidence/rc2-astra-mobile-reader.json)
+          fi
+          python .ci/rc2-astra/verify_run_identity.py \
+            --expected-base aaab1601649acf362bb2a1379eaae3912cb45d4d \
+            --expected-ref refs/heads/ci/rc2-astra-mobile-reader-temp-r9o \
+            --check-existing /tmp/rc2-astra-evidence/run-identity.json \
+            "${browser[@]}" \
+            --output /tmp/rc2-astra-evidence/run-identity-check.json
+
+      - name: Verify sanitized evidence completeness (always)
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          BOUNDARY_OUTCOME: ${{ steps.boundary.outcome }}
+        run: python .ci/rc2-astra/verify_evidence.py --evidence-dir /tmp/rc2-astra-evidence
+
+      - name: Upload RC2 Astra evidence (always)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rc2-astra-mobile-reader-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/rc2-astra-evidence/
+          retention-days: 7
+          if-no-files-found: error

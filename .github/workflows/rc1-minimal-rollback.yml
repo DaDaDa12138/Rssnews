@@ -1,0 +1,70 @@
+name: rc1-minimal-rollback
+on:
+  push:
+    branches: [rc1-minimal-rollback-20261230]
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: rc1-minimal-rollback-20261230
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' && github.repository_id == '1461060992' &&
+      github.event.repository.private == false && github.event.repository.fork == false &&
+      github.ref == 'refs/heads/rc1-minimal-rollback-20261230' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.event.head_commit.id == github.sha &&
+      github.workflow_sha == github.sha && github.run_attempt == '1' && github.run_number == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    steps:
+      - name: Require a hosted Linux x64 runner
+        timeout-minutes: 1
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: test "$HOST_KIND:$RUNNER_OS:$RUNNER_ARCH" = github-hosted:Linux:X64
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate isolated root and resource floors
+        id: preflight
+        timeout-minutes: 3
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git cat-file commit HEAD | grep -c '^parent ' || true)" = 0
+          test "$(git ls-tree -r --name-only HEAD | wc -l)" = 5
+          test "$(git ls-tree -r HEAD | grep -c '^100644 blob ')" = 5
+          sha256sum -c - <<'PINS'
+          2c95372e79d1a321c2fbe9118bd97d5abc007028f21ca855dd351e4b6ddc7876  drill/docker
+          23bda227b8eb3e8f69257548b8ae8ef22586d091b17c14230bf835b0a4548179  drill/exercise.py
+          3aa5e98d5fb23a63501fbd936721f9dab0881696626135aa202045ccb0721d74  drill/inputs.json
+          f6b14b81ba5f1428c8c0e265f684927379f593b33560cd4d26030193022eca49  drill/prepare.py
+          PINS
+          /usr/bin/python3 -IBS drill/exercise.py preflight
+      - name: Verify both original ZIPs and six fixed recovery helpers
+        timeout-minutes: 6
+        env:
+          HOST_KIND: ${{ runner.environment }}
+          READ_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -IBS drill/prepare.py
+      - name: Load exact archives and exercise both transitions
+        timeout-minutes: 24
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: /usr/bin/python3 -IBS drill/exercise.py exercise
+      - name: Remove this project's temporary resources
+        if: always() && steps.preflight.outcome == 'success'
+        timeout-minutes: 5
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: /usr/bin/python3 -IBS drill/exercise.py clean

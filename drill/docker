@@ -1,0 +1,156 @@
+#!/usr/bin/python3 -IBS
+"""Narrow adapter for the six pinned recovery helpers. No generic Docker passthrough."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+DOCKER = '/usr/bin/docker'
+CID = r'[0-9a-f]{64}'
+SCRATCH = r'rssnews-redis-(metrics|check)-[0-9]+'
+DB = r'newsblur_(?:backup_digest|restore_check)_[0-9]{14}_[0-9]+'
+TABLES = ('auth_user feeds stories reader_usersubscription starred_stories story_tags classifier_author '
+          'reader_feedrule reader_storysummary django_migrations reader_aiproviderattempt').split()
+
+
+def require(ok):
+    if not ok:
+        raise ValueError()
+
+
+def forward(*args):
+    os.execv(DOCKER, [DOCKER, *args])
+
+
+def scratch(name):
+    require(re.fullmatch(SCRATCH, name))
+    return root / (out.name + '-' + name + '.cid')
+
+
+def resolve(name):
+    cid = scratch(name).read_text().strip()
+    require(re.fullmatch(CID, cid))
+    return cid
+
+
+def start(args):
+    require(args[:3] == ['-d', '--rm', '--name'])
+    name = args[3]
+    record = scratch(name)
+    args = args[4:]
+    if '-metrics-' in name:
+        require(args[:2] == ['--network', 'none'])
+        args = args[2:]
+    require(args[0] == '-v' and args[1].endswith(':/data') and args[2:] == [
+        'redis:8', 'redis-server', '--dir', '/data', '--dbfilename', 'dump.rdb', '--save', '', '--appendonly', 'no'])
+    directory = Path(args[1][:-6])
+    require(directory.parent == root and directory.resolve() == directory and
+            re.fullmatch(r'(rssnews-redis-metrics-|tmp\.)[a-zA-Z0-9_-]+', directory.name))
+    rdb = directory / 'dump.rdb'
+    require(rdb.is_file() and not rdb.is_symlink() and rdb.stat().st_nlink == 1)
+    require(not record.exists() and re.fullmatch(r'(docker\.io/library/)?redis@sha256:' + CID, image))
+    cid = subprocess.check_output([DOCKER, 'run', '-d', '--rm', '--name', name, '--network', 'none',
+                                   '--pull', 'never', '--memory', '128m', '--cpus', '0.2', '--label',
+                                   'rc1.scratch=' + project, '-v', args[1], image, *args[3:]], timeout=35).decode().strip()
+    require(re.fullmatch(CID, cid))
+    obj, = json.loads(subprocess.check_output([DOCKER, 'container', 'inspect', cid], timeout=10))
+    require(obj['Id'] == cid and obj['Name'] == '/' + name and obj['Image'] == os.environ['CHECK_ID'] and
+            obj['Config']['Labels']['rc1.scratch'] == project and obj['HostConfig']['NetworkMode'] == 'none')
+    with record.open('x') as f:
+        f.write(cid)
+    # This value is private to the helper, never a workflow output.
+    print(cid)
+
+
+def postgres(args, interactive):
+    if interactive:
+        if args == ['pg_restore', '--list']:
+            return
+        require(args[:4] == ['pg_restore', '-U', 'newsblur', '-d'] and re.fullmatch(DB, args[4])
+                and args[5:] == ['--no-owner', '--no-privileges', '--exit-on-error'])
+        return
+    if args == ['pg_dump', '-U', 'newsblur', '-Fc', '--serializable-deferrable', 'newsblur']:
+        return
+    require(len(args) == 7 and args[:4] == ['psql', '-U', 'newsblur', '-d'] and args[5] == '-qAtc')
+    db, query = args[4], args[6]
+    if db == 'postgres':
+        require(re.fullmatch(r'(CREATE DATABASE|DROP DATABASE IF EXISTS) "' + DB + '"', query))
+        return
+    require(db == 'newsblur' or re.fullmatch(DB, db))
+    if query in {f'SELECT count(*) FROM "{table}"' for table in TABLES}:
+        return
+    require(db != 'newsblur')
+    # Digest statements come verbatim from the already SHA-256-checked helper, without interpolation.
+    statements = re.findall(r'\bdigest "(SELECT md5\([^"\n]+)"', (root / 'backup-all.sh').read_text())
+    require(len(statements) == 9 and (query in statements or
+            query == "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'"))
+
+
+def read_scratch(cid, args, interactive):
+    if args == ['redis-cli', 'ping'] and not interactive:
+        return
+    require(args[:2] == ['redis-cli', '-n'] and args[2] in {str(i) for i in range(16)})
+    tail = args[3:]
+    if not interactive:
+        require(tail in (['DBSIZE'], ['--scan', '--pattern', 'RS:*'],
+                         ['TYPE', 'RS:' + project], ['SCARD', 'RS:' + project]))
+        return
+    require(tail[0] == '--raw')
+    if len(tail) > 1:
+        require(tail[1:] in (['--scan'], ['SMEMBERS', 'RS:' + project]))
+        return
+    # Metrics batches use one quoted hex key per read-only command on stdin.
+    payload = sys.stdin.buffer.read(1048577)
+    require(0 < len(payload) <= 1048576 and payload.endswith(b'\n'))
+    for line in payload[:-1].split(b'\n'):
+        require(re.fullmatch(rb'(PEXPIRETIME|TYPE|SCARD) "(?:\\x[0-9a-f]{2})+"', line))
+    subprocess.run([DOCKER, 'exec', '-i', cid, *args], input=payload, timeout=20, check=True)
+    raise SystemExit(0)
+
+
+def dispatch(action, *args):
+    if action == 'run':
+        return start(list(args))
+    if action == 'logs':
+        name, = args
+        # No scratch logs leave the VM, including on failed readiness.
+        forward('logs', '--tail', '30', resolve(name))
+    if action == 'rm':
+        require(len(args) == 2 and args[0] == '-f')
+        forward('rm', '-f', resolve(args[1]))
+    if action == 'cp':
+        require(args in ((redis + ':/tmp/rssnews-backup.rdb', str(out / 'redis.rdb.tmp')),
+                         (web + ':/tmp/rssnews-media.tar.gz', str(out / 'media.tar.gz.tmp'))))
+        forward('cp', *args)
+    require(action == 'exec')
+    interactive = args[0] == '-i'
+    target, *command = args[int(interactive):]
+    if target == pg:
+        postgres(command, interactive)
+    elif target == web:
+        require(not interactive and command in (
+            ['test', '-d', '/srv/newsblur/media'], ['printenv', 'RUNTIME_COMMIT'],
+            ['tar', '-C', '/srv/newsblur', '-czf', '/tmp/rssnews-media.tar.gz', 'media'],
+            ['rm', '-f', '/tmp/rssnews-media.tar.gz']))
+    elif target == redis:
+        require(not interactive and command in (['redis-cli', '-p', '6579', '--rdb', '/tmp/rssnews-backup.rdb'],
+                                                ['rm', '-f', '/tmp/rssnews-backup.rdb']))
+    else:
+        target = resolve(target)
+        read_scratch(target, command, interactive)
+    forward('exec', *(['-i'] if interactive else []), target, *command)
+
+
+try:
+    root = Path(os.environ['TMPDIR'])
+    out = Path(os.environ['BACKUP_DIR'])
+    project, image = os.environ['DRILL_PROJECT'], os.environ['CHECK_IMAGE']
+    require(re.fullmatch('rc1[0-9]+', project) and root.name == 'rc1-' + project[3:] and
+            out.parent == root and out.name in ('full-417', 'full-164') and out.resolve() == out)
+    pg, redis, web = (os.environ[n + '_CONTAINER'] for n in ('PG', 'REDIS', 'WEB'))
+    require(len({pg, redis, web}) == 3 and all(re.fullmatch(CID, x) for x in (pg, redis, web)))
+    dispatch(*sys.argv[1:])
+except Exception:
+    raise SystemExit(1) from None

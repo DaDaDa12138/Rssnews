@@ -1,0 +1,45 @@
+{
+  "repository": "DaDaDa12138/Rssnews",
+  "repository_id": 1461060992,
+  "branch": "rc1-minimal-rollback-20261230",
+  "historical_runtime_417": "sha256:daf69858d7ebf212b8fd99fd254b9668c95480fa9498027980d4bb08dd06872d",
+  "images": {
+    "417": {
+      "run": 51769985736, "artifact": 17842957797,
+      "expires": "2027-01-08T10:34:51Z",
+      "commit": "9abec4521ecede5f16e7c069a2b3382e8fd0bb9b",
+      "tree": "e08cbf341271fc25c4d24d2f593fdcbaf9876980",
+      "version": "0.57.0",
+      "zip_bytes": 155919767,
+      "zip_sha": "e721ffb4c76508aabe783e8e4f4ff2cdae1c39a5bc980b93b94fa165cc4af272",
+      "tar_bytes": 155872566,
+      "tar_sha": "ec6163f7fa5607e62ce74af083b2a8493235a5d1ab27e7c041201bd5df8c8a68",
+      "build_id": "sha256:5514cb5fe71d13e9c75709fc77a45ed7403c35dbb006d540e483e6461228e8dc",
+      "config": "sha256:daf69858d7ebf212b8fd99fd254b9668c95480fa9498027980d4bb08dd06872d",
+      "static": "72f494c82999750446f652cfecbc8f7342055f74e89f29d6e4b1b70bc1a5f7ce"
+    },
+    "164": {
+      "run": 52134609421, "artifact": 17985069861,
+      "expires": "2027-01-10T16:11:33Z",
+      "commit": "5292cad6c5881af5cf9561df4f76f5e6983339e0",
+      "tree": "96793c1088fa8e76c6a6630d41e79f334bc90ac5",
+      "version": "0.58.0-rc.1",
+      "zip_bytes": 155939474,
+      "zip_sha": "d9765b275c76fde8f7d37e6ed79008fa7eb7d2a89a91c4e7dca0ef7299bc8f29",
+      "tar_bytes": 155892222,
+      "tar_sha": "ecc202334c9ebd97ef27ea62f76bfe4f11ea16523acdfae05f66039446748d4d",
+      "build_id": "sha256:729d0c6de9304b405dd26760464c6612676c8ef1bfe0011fffcdaeca56026b21",
+      "config": "sha256:28e0b8e0df8e89e1434d087eec562cf7e5e8ecf4347fbd33690925c51ae52f38",
+      "static": "53c445585c0dd4b644d9d0a7f1fcd9d18eea7f8082963892bc40c010298f62f6"
+    }
+  },
+  "ops_at_164": {
+    "backup-all.sh": "3ae07865e3261b69f09b90519a05c77507de772c1a9793162047a1de983eaf56",
+    "verify-backup.sh": "d9c6f918f1c2b03f7db981b9b43877f42b151de47047dc237f9d989e1580fe57",
+    "backup_verified.py": "a90f8612c4b730a942d5335dd56eb641c77a8141fbdaa9d44cfcc90510bac88c",
+    "verify_media_members.py": "78e1546efc3e6aef89ea2716bfdadcde0e869f9b5415a07bdbd6b511afa10e37",
+    "safe_extract_media.py": "5fa7d9e38a944b546c433ca00edaeaf1a63fb35520f3bf0db1047a4a272336a4",
+    "redis-rdb-metrics.py": "5ad64d2f5c0fd567218b8df621d907d32cc0202a0ee3b66a25f1946a65956dfe"
+  },
+  "services": {"pg":"postgres:18", "redis":"redis:8.0", "verifier":"redis:8"}
+}

@@ -124,13 +124,38 @@ def load_river_stories__redis(request):
                 feed_ids, query, order=order, offset=offset, limit=limit, user=user
             )
         mstories = stories
-        unread_feed_story_hashes = UserSubscription.story_hashes(
-            user.pk,
-            feed_ids=feed_ids,
-            read_filter="unread",
-            order=order,
-            cutoff_date=user.profile.unread_cutoff,
-        )
+        # The legacy unread membership is per-feed (capped at 500 per feed) and
+        # only includes feeds selected by the subscription unread-count query.
+        # Keep those semantics, but scan only feeds represented on this page.
+        page_feed_ids = list(dict.fromkeys(story["story_feed_id"] for story in stories))
+        if page_feed_ids:
+            requested_feed_ids = set(feed_ids)
+            unread_positive_feed_ids = {
+                sub.feed_id
+                for sub in usersubs
+                if sub.feed_id in requested_feed_ids
+                and (sub.unread_count_neutral > 0 or sub.unread_count_positive > 0)
+            }
+            if unread_positive_feed_ids:
+                scan_feed_ids = [
+                    feed_id for feed_id in page_feed_ids if feed_id in unread_positive_feed_ids
+                ]
+            else:
+                scan_feed_ids = page_feed_ids
+            if scan_feed_ids:
+                unread_feed_story_hashes = set(
+                    UserSubscription.story_hashes(
+                        user.pk,
+                        feed_ids=scan_feed_ids,
+                        read_filter="unread",
+                        order=order,
+                        cutoff_date=user.profile.unread_cutoff,
+                    )
+                )
+            else:
+                unread_feed_story_hashes = set()
+        else:
+            unread_feed_story_hashes = set()
     else:
         # Only run feed aggregation if stories weren't already fetched via story_hashes or query
         date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(

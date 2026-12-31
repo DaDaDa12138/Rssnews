@@ -529,6 +529,24 @@
                     return;
                 }
                 highlight.note = note;
+                var highlight_id = highlight.id;
+                var has_explicit_id = (
+                    (typeof highlight_id === 'string' && highlight_id.trim().length > 0) ||
+                    (typeof highlight_id === 'number' && isFinite(highlight_id))
+                );
+                if (has_explicit_id && _.isArray(data.highlights)) {
+                    var saved_highlight = _.find(data.highlights, function (saved) {
+                        return saved && saved.id === highlight_id;
+                    });
+                    if (saved_highlight) {
+                        if (typeof saved_highlight.note === 'string') {
+                            highlight.note = saved_highlight.note;
+                        }
+                        if (typeof saved_highlight.updated_at === 'string' && saved_highlight.updated_at.trim() !== '') {
+                            highlight.updated_at = saved_highlight.updated_at;
+                        }
+                    }
+                }
                 self.update_summary($item, item);
                 self.notice($item, gettext('Highlight note saved.'));
             }).fail(function () {

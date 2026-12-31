@@ -36,6 +36,9 @@ class RecordingPipeline:
         self._pending = []
         self.executed = False
         self.executed_commands = []
+        self.queued_count = 0
+        self.execute_attempts = 0
+        self.execute_failures = 0
         pipelines.append(self)
 
     @property
@@ -48,7 +51,12 @@ class RecordingPipeline:
             return attr
         if name == "execute":
             def execute(*args, **kwargs):
-                result = attr(*args, **kwargs)
+                self.execute_attempts += 1
+                try:
+                    result = attr(*args, **kwargs)
+                except BaseException:
+                    self.execute_failures += 1
+                    raise
                 self._commands.extend(self._pending)
                 self.executed_commands.extend(self._pending)
                 self._pending = []
@@ -60,6 +68,7 @@ class RecordingPipeline:
         def record(*args, **kwargs):
             attr(*args, **kwargs)
             self._pending.append((name, args, kwargs))
+            self.queued_count += 1
             return self
 
         return record
@@ -452,7 +461,21 @@ class RiverSearchUnreadScopeTests(TestCase):
         self.assertTrue(recording["pipelines"])
         self.assertTrue(
             all(
-                pipeline.executed and not pipeline.pending_commands
+                (
+                    pipeline.executed
+                    and pipeline.execute_attempts == 1
+                    and pipeline.execute_failures == 0
+                    and not pipeline.pending_commands
+                    and pipeline.queued_count == len(pipeline.executed_commands)
+                )
+                or (
+                    not pipeline.executed
+                    and pipeline.execute_attempts == 0
+                    and pipeline.execute_failures == 0
+                    and pipeline.queued_count == 0
+                    and not pipeline.pending_commands
+                    and not pipeline.executed_commands
+                )
                 for pipeline in recording["pipelines"]
             )
         )
@@ -572,7 +595,21 @@ class RiverSearchUnreadScopeTests(TestCase):
         self.assertTrue(recording["pipelines"])
         self.assertTrue(
             all(
-                pipeline.executed and not pipeline.pending_commands
+                (
+                    pipeline.executed
+                    and pipeline.execute_attempts == 1
+                    and pipeline.execute_failures == 0
+                    and not pipeline.pending_commands
+                    and pipeline.queued_count == len(pipeline.executed_commands)
+                )
+                or (
+                    not pipeline.executed
+                    and pipeline.execute_attempts == 0
+                    and pipeline.execute_failures == 0
+                    and pipeline.queued_count == 0
+                    and not pipeline.pending_commands
+                    and not pipeline.executed_commands
+                )
                 for pipeline in recording["pipelines"]
             )
         )

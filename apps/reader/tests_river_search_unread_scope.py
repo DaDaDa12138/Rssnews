@@ -466,6 +466,7 @@ class RiverSearchUnreadScopeTests(TestCase):
                     and pipeline.execute_attempts == 1
                     and pipeline.execute_failures == 0
                     and not pipeline.pending_commands
+                    and pipeline.queued_count > 0
                     and pipeline.queued_count == len(pipeline.executed_commands)
                 )
                 or (
@@ -600,6 +601,7 @@ class RiverSearchUnreadScopeTests(TestCase):
                     and pipeline.execute_attempts == 1
                     and pipeline.execute_failures == 0
                     and not pipeline.pending_commands
+                    and pipeline.queued_count > 0
                     and pipeline.queued_count == len(pipeline.executed_commands)
                 )
                 or (

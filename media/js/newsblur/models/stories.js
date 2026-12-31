@@ -769,7 +769,7 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
             NEWSBLUR.reader.active_story = selected_story;
             this.previous_stories_stack.push(selected_story);
 
-            if (!selected_story.get('read_status')) {
+            if (!selected_story.get('read_status') && !this.suppress_selection_mark_read) {
                 this.mark_read(selected_story);
             }
         } else {

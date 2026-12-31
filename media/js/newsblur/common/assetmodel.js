@@ -54,6 +54,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.folders = new NEWSBLUR.Collections.Folders([]);
         this.favicons = {};
         this.stories = new NEWSBLUR.Collections.Stories();
+        this.view_generation = 0;
         this.starred_feeds = new NEWSBLUR.Collections.StarredFeeds();
         this.queued_read_stories = {};
         this.classifiers = {};
@@ -480,9 +481,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     load_feed: function (feed_id, page, first_load, callback, error_callback) {
         var self = this;
+        var view_generation = this.view_generation || 0;
+        var expected_active_feed = NEWSBLUR.reader ? NEWSBLUR.reader.active_feed : feed_id;
 
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load);
+            if ((self.view_generation || 0) !== view_generation ||
+                (NEWSBLUR.reader && String(NEWSBLUR.reader.active_feed) !== String(expected_active_feed))) {
+                return;
+            }
+            return self.load_feed_precallback(data, feed_id, callback, first_load, view_generation);
         };
 
         this.feed_id = feed_id;
@@ -522,9 +529,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    load_feed_precallback: function (data, feed_id, callback, first_load) {
+    load_feed_precallback: function (data, feed_id, callback, first_load, view_generation) {
         var self = this;
 
+        if (view_generation !== undefined && (this.view_generation || 0) !== view_generation) {
+            return;
+        }
         if (data.dupe_feed_id && this.feed_id == data.dupe_feed_id) {
             feed_id = data.dupe_feed_id;
         }
@@ -558,6 +568,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
             if (data.stories && first_load) {
                 // console.log(['first load river', data.stories.length, ' stories']);
+                if (data.stories.length) this.stories.no_more_stories = false;
                 this.feed_tags = data.feed_tags || {};
                 this.feed_authors = data.feed_authors || {};
                 this.active_feed = this.get_feed(feed_id);
@@ -578,6 +589,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 this.stories.reset(data.stories, { added: data.stories.length });
             } else if (data.stories) {
                 // console.log(['adding to river', data.stories.length, ' stories']);
+                // A real non-empty page means the feed is not exhausted; clear
+                // any stale termination before rows render/fill_out inspect it.
+                if (data.stories.length) this.stories.no_more_stories = false;
                 this.stories.add(data.stories, { silent: true });
                 this.stories.trigger('add', { added: data.stories.length });
             }
@@ -631,9 +645,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     fetch_starred_stories: function (page, tag, highlights, callback, error_callback, first_load) {
         var self = this;
+        var view_generation = this.view_generation || 0;
+        var expected_active_feed = NEWSBLUR.reader ? NEWSBLUR.reader.active_feed : 'starred';
 
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, 'starred', callback, first_load);
+            if ((self.view_generation || 0) !== view_generation ||
+                (NEWSBLUR.reader && String(NEWSBLUR.reader.active_feed) !== String(expected_active_feed))) {
+                return;
+            }
+            return self.load_feed_precallback(data, 'starred', callback, first_load, view_generation);
         };
 
         this.feed_id = 'starred';
@@ -655,9 +675,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     fetch_read_stories: function (page, callback, error_callback, first_load) {
         var self = this;
+        var view_generation = this.view_generation || 0;
+        var expected_active_feed = NEWSBLUR.reader ? NEWSBLUR.reader.active_feed : 'read';
 
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, 'read', callback, first_load);
+            if ((self.view_generation || 0) !== view_generation ||
+                (NEWSBLUR.reader && String(NEWSBLUR.reader.active_feed) !== String(expected_active_feed))) {
+                return;
+            }
+            return self.load_feed_precallback(data, 'read', callback, first_load, view_generation);
         };
 
         this.feed_id = 'read';
@@ -701,8 +727,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             cf
         );
 
+        var view_generation = this.view_generation || 0;
+        var expected_active_feed = NEWSBLUR.reader ? NEWSBLUR.reader.active_feed : feed_id;
         var pre_callback = function (data) {
-            self.load_feed_precallback(data, feed_id, callback, first_load);
+            if ((self.view_generation || 0) !== view_generation ||
+                (NEWSBLUR.reader && String(NEWSBLUR.reader.active_feed) !== String(expected_active_feed))) {
+                return;
+            }
+            self.load_feed_precallback(data, feed_id, callback, first_load, view_generation);
         };
 
         this.feed_id = feed_id;

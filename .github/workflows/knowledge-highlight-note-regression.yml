@@ -1,0 +1,363 @@
+name: Knowledge highlight note R2 paired synthetic regression
+
+# Review-only entry. It runs once on the first push to the dedicated branch below
+# and never on main, pull requests, schedules, or workflow_dispatch.
+on:
+  push:
+    branches:
+      - ci/knowledge-highlight-note-regression-r2-evidence-fix-temp
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-highlight-note-r2-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  knowledge-highlight-note:
+    name: Loopback synthetic knowledge highlight note pairing
+    if: >-
+      github.repository == 'DaDaDa12138/Rssnews' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/knowledge-highlight-note-regression-r2-evidence-fix-temp' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres-baseline:
+        image: postgres:18
+        env:
+          POSTGRES_DB: newsblur_baseline
+          POSTGRES_USER: newsblur
+          POSTGRES_PASSWORD: newsblur
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U newsblur"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      postgres-candidate:
+        image: postgres:18
+        env:
+          POSTGRES_DB: newsblur_candidate
+          POSTGRES_USER: newsblur
+          POSTGRES_PASSWORD: newsblur
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U newsblur"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis-baseline:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis-candidate:
+        image: redis:8
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: newsblur_web.settings_test
+      SECRET_KEY: ci-only-secret-key-not-for-deployment
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_USER: newsblur
+      POSTGRES_PASSWORD: newsblur
+      REDIS_HOST: 127.0.0.1
+      AI_ENABLED: "False"
+      PUSH_ENABLED: "False"
+      TRANSLATE_ENABLED: "False"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      SERVER_EMAIL: kh-regression@example.invalid
+      ADMIN_EMAIL: kh-regression-admin@example.invalid
+      HELLO_EMAIL: kh-regression-hello@example.invalid
+      EMAIL_HOST: ""
+      EMAIL_HOST_USER: ""
+      EMAIL_HOST_PASSWORD: ""
+      KH_BASELINE_COMMIT: 9abec4521ecede5f16e7c069a2b3382e8fd0bb9b
+      KH_CANDIDATE_COMMIT: a8d82abcb4141a7352b329e7fa82a9d712e50162
+      KH_EVIDENCE_DIR: ${{ github.workspace }}/knowledge-highlight-note-evidence
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Resolve runner temp paths
+        run: |
+          set -euo pipefail
+          : "${RUNNER_TEMP:?RUNNER_TEMP must be set by the runner}"
+          test -d "$RUNNER_TEMP"
+          printf 'KH_TREES_DIR=%s\n' "$RUNNER_TEMP/knowledge-highlight-note-trees" >> "$GITHUB_ENV"
+          printf 'KH_TOOLS_DIR=%s\n' "$RUNNER_TEMP/knowledge-highlight-note-tools" >> "$GITHUB_ENV"
+          printf 'KH_NODE_MODULES=%s\n' "$RUNNER_TEMP/knowledge-highlight-note-tools/node_modules" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: config/requirements.lock
+
+      - name: Verify entry identity and prepare fixed worktrees
+        env:
+          KH_EVENT_BEFORE: ${{ github.event.before }}
+          KH_EVENT_REF: ${{ github.ref }}
+          KH_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          : "${KH_TREES_DIR:?KH_TREES_DIR must be resolved by the first step}"
+          mkdir -p "$KH_EVIDENCE_DIR/00-entry" "$KH_TREES_DIR"
+          python .ci/knowledge_highlight_note/verify_identity.py entry \
+            --workspace "$GITHUB_WORKSPACE" \
+            --event-before "$KH_EVENT_BEFORE" \
+            --event-ref "$KH_EVENT_REF" \
+            --run-attempt "$KH_RUN_ATTEMPT" \
+            --out "$KH_EVIDENCE_DIR/00-entry/entry-identity.json"
+          git worktree add --detach "$KH_TREES_DIR/baseline" "$KH_BASELINE_COMMIT"
+          git worktree add --detach "$KH_TREES_DIR/candidate" "$KH_CANDIDATE_COMMIT"
+          python .ci/knowledge_highlight_note/verify_identity.py tree \
+            --label baseline --path "$KH_TREES_DIR/baseline" \
+            --out "$KH_EVIDENCE_DIR/00-entry/baseline-before.json"
+          python .ci/knowledge_highlight_note/verify_identity.py tree \
+            --label candidate --path "$KH_TREES_DIR/candidate" \
+            --out "$KH_EVIDENCE_DIR/00-entry/candidate-before.json"
+
+      - name: Install locked Python dependencies and esbuild
+        run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r config/requirements.lock
+          pip install "pywebpush>=2.0,<3"
+          npm install -g esbuild
+
+      - name: Prepare baseline assets and run existing knowledge/tag tests
+        env:
+          POSTGRES_PORT: "5432"
+          REDIS_PORT: "6379"
+          R02_TEST_DB_NAME: newsblur_baseline
+          R02_TEST_DB_TEST_NAME: test_knowledge_baseline
+          R02_TEST_MEDIA_ROOT: /tmp/kh-media-baseline
+          LOG_FILE: /tmp/kh-logs-baseline/django.log
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kh-logs-baseline "$KH_EVIDENCE_DIR/01-baseline-env"
+          cd "$KH_TREES_DIR/baseline"
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+            --name baseline_static --cwd "$PWD" \
+            --log "$KH_EVIDENCE_DIR/01-baseline-env/static.log" \
+            --meta "$KH_EVIDENCE_DIR/01-baseline-env/static.json" -- \
+            bash -c 'python utils/build_modules.py && python manage.py collectstatic --noinput --settings=newsblur_web.settings_test'
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+            --name baseline_existing_tests --cwd "$PWD" \
+            --log "$KH_EVIDENCE_DIR/01-baseline-env/existing-tests.log" \
+            --meta "$KH_EVIDENCE_DIR/01-baseline-env/existing-tests.json" -- \
+            python manage.py test apps.reader.tests_knowledge apps.reader.tests_tags \
+              --noinput --settings=newsblur_web.settings_test --verbosity 2
+
+      - name: Prepare candidate assets and run existing knowledge/tag tests
+        env:
+          POSTGRES_PORT: "5433"
+          REDIS_PORT: "6380"
+          R02_TEST_DB_NAME: newsblur_candidate
+          R02_TEST_DB_TEST_NAME: test_knowledge_candidate
+          R02_TEST_MEDIA_ROOT: /tmp/kh-media-candidate
+          LOG_FILE: /tmp/kh-logs-candidate/django.log
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kh-logs-candidate "$KH_EVIDENCE_DIR/02-candidate-env"
+          cd "$KH_TREES_DIR/candidate"
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+            --name candidate_static --cwd "$PWD" \
+            --log "$KH_EVIDENCE_DIR/02-candidate-env/static.log" \
+            --meta "$KH_EVIDENCE_DIR/02-candidate-env/static.json" -- \
+            bash -c 'python utils/build_modules.py && python manage.py collectstatic --noinput --settings=newsblur_web.settings_test'
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+            --name candidate_existing_tests --cwd "$PWD" \
+            --log "$KH_EVIDENCE_DIR/02-candidate-env/existing-tests.log" \
+            --meta "$KH_EVIDENCE_DIR/02-candidate-env/existing-tests.json" -- \
+            python manage.py test apps.reader.tests_knowledge apps.reader.tests_tags \
+              --noinput --settings=newsblur_web.settings_test --verbosity 2
+
+      - name: Install browser driver and Chromium
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          : "${KH_TOOLS_DIR:?KH_TOOLS_DIR must be resolved by the first step}"
+          : "${KH_NODE_MODULES:?KH_NODE_MODULES must be resolved by the first step}"
+          mkdir -p "$KH_TOOLS_DIR"
+          npm install --no-save --prefix "$KH_TOOLS_DIR" playwright-core@1.66.1
+          node "$KH_TOOLS_DIR/node_modules/playwright-core/cli.js" install --with-deps chromium
+          node - <<'NODE'
+          const fs = require('fs');
+          const { chromium } = require(process.env.KH_NODE_MODULES + '/playwright-core');
+          const executable = chromium.executablePath();
+          if (!fs.existsSync(executable)) throw new Error('Playwright Chromium executable is missing: ' + executable);
+          if (/headless[_-]shell/i.test(executable)) throw new Error('CHROME_PATH must be the full Chromium build: ' + executable);
+          fs.appendFileSync(process.env.GITHUB_ENV, 'CHROME_PATH=' + executable + '\n');
+          console.log('CHROME_PATH=' + executable);
+          NODE
+
+      - name: Baseline synthetic browser regression (exact second-save conflict only)
+        timeout-minutes: 8
+        env:
+          POSTGRES_PORT: "5432"
+          REDIS_PORT: "6379"
+          R02_TEST_DB_NAME: newsblur_baseline
+          R02_TEST_DB_TEST_NAME: test_knowledge_baseline
+          R02_TEST_MEDIA_ROOT: /tmp/kh-media-baseline
+          LOG_FILE: /tmp/kh-logs-baseline/web.log
+          KH_VARIANT: baseline
+          KH_BASE_URL: http://127.0.0.1:18090
+          KH_PORT: "18090"
+          KH_EVIDENCE_SUBDIR: 03-baseline-browser
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kh-logs-baseline "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR"
+          cd "$KH_TREES_DIR/baseline"
+          python manage.py migrate --noinput --settings=newsblur_web.settings_test
+          PYTHONPATH="$PWD" KH_SEED_SYNTHETIC=1 KH_VARIANT=baseline \
+            python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/seed_fixture.py" \
+              --variant baseline --env-file /tmp/kh-baseline.env \
+              --manifest "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/fixture.json"
+          set -a
+          source /tmp/kh-baseline.env
+          set +a
+          DJANGO_SETTINGS_MODULE=newsblur_web.settings_browser \
+            python manage.py runserver 127.0.0.1:$KH_PORT --noreload --nostatic \
+              --settings=newsblur_web.settings_browser \
+              > "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/web.log" 2>&1 &
+          web_pid=$!
+          cleanup() { kill "$web_pid" 2>/dev/null || true; wait "$web_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS "$KH_BASE_URL/_health/live" >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            cat "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/web.log"
+            exit 1
+          fi
+          set +e
+          KH_EVIDENCE_DIR="$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR" \
+            KH_PLAYWRIGHT_CORE="${KH_NODE_MODULES:?}/playwright-core" \
+            NODE_PATH="$KH_NODE_MODULES" \
+            python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+              --name baseline_browser --cwd "$PWD" \
+              --log "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/browser.log" \
+              --meta "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/browser.json" -- \
+              node "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/knowledge_highlight_note_behavior.mjs"
+          browser_rc=$?
+          set -e
+          cleanup
+          trap - EXIT
+          set +e
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/verify_identity.py" tree \
+            --label baseline --path "$PWD" \
+            --out "$KH_EVIDENCE_DIR/00-entry/baseline-after.json"
+          verify_rc=$?
+          set -e
+          if [ "$browser_rc" != "0" ]; then exit "$browser_rc"; fi
+          exit "$verify_rc"
+
+      - name: Candidate synthetic browser regression (second save must succeed)
+        timeout-minutes: 8
+        env:
+          POSTGRES_PORT: "5433"
+          REDIS_PORT: "6380"
+          R02_TEST_DB_NAME: newsblur_candidate
+          R02_TEST_DB_TEST_NAME: test_knowledge_candidate
+          R02_TEST_MEDIA_ROOT: /tmp/kh-media-candidate
+          LOG_FILE: /tmp/kh-logs-candidate/web.log
+          KH_VARIANT: candidate
+          KH_BASE_URL: http://127.0.0.1:18091
+          KH_PORT: "18091"
+          KH_EVIDENCE_SUBDIR: 04-candidate-browser
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kh-logs-candidate "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR"
+          cd "$KH_TREES_DIR/candidate"
+          python manage.py migrate --noinput --settings=newsblur_web.settings_test
+          PYTHONPATH="$PWD" KH_SEED_SYNTHETIC=1 KH_VARIANT=candidate \
+            python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/seed_fixture.py" \
+              --variant candidate --env-file /tmp/kh-candidate.env \
+              --manifest "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/fixture.json"
+          set -a
+          source /tmp/kh-candidate.env
+          set +a
+          DJANGO_SETTINGS_MODULE=newsblur_web.settings_browser \
+            python manage.py runserver 127.0.0.1:$KH_PORT --noreload --nostatic \
+              --settings=newsblur_web.settings_browser \
+              > "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/web.log" 2>&1 &
+          web_pid=$!
+          cleanup() { kill "$web_pid" 2>/dev/null || true; wait "$web_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS "$KH_BASE_URL/_health/live" >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            cat "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/web.log"
+            exit 1
+          fi
+          set +e
+          KH_EVIDENCE_DIR="$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR" \
+            KH_PLAYWRIGHT_CORE="${KH_NODE_MODULES:?}/playwright-core" \
+            NODE_PATH="$KH_NODE_MODULES" \
+            python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/run_logged.py" \
+              --name candidate_browser --cwd "$PWD" \
+              --log "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/browser.log" \
+              --meta "$KH_EVIDENCE_DIR/$KH_EVIDENCE_SUBDIR/browser.json" -- \
+              node "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/knowledge_highlight_note_behavior.mjs"
+          browser_rc=$?
+          set -e
+          cleanup
+          trap - EXIT
+          set +e
+          python "$GITHUB_WORKSPACE/.ci/knowledge_highlight_note/verify_identity.py" tree \
+            --label candidate --path "$PWD" \
+            --out "$KH_EVIDENCE_DIR/00-entry/candidate-after.json"
+          verify_rc=$?
+          set -e
+          if [ "$browser_rc" != "0" ]; then exit "$browser_rc"; fi
+          exit "$verify_rc"
+
+      - name: Finalize and validate paired evidence
+        run: |
+          set -euo pipefail
+          python .ci/knowledge_highlight_note/finalize_evidence.py \
+            --evidence "$KH_EVIDENCE_DIR" \
+            --workspace "$GITHUB_WORKSPACE" \
+            --baseline-commit "$KH_BASELINE_COMMIT" \
+            --candidate-commit "$KH_CANDIDATE_COMMIT"
+
+      - name: Upload paired regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: knowledge-highlight-note-r2-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: knowledge-highlight-note-evidence/
+          retention-days: 14
+          if-no-files-found: warn

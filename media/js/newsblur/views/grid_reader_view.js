@@ -452,7 +452,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
             // R54: a resize or selection scroll animation may still be moving
             // the list. Freeze it before capturing the origin so the overlay
             // and its close restore use a stable position.
-            $('#story_titles').stop(true, false);
+            if (NEWSBLUR.app && NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.stop_scroll_animation) {
+                NEWSBLUR.app.story_titles.stop_scroll_animation();
+            } else {
+                $('#story_titles').stop(true, false);
+            }
             this._origin_scroll_top = $('#story_titles').scrollTop();
             this._origin_window_scroll = window.pageYOffset || document.documentElement.scrollTop || 0;
         }
@@ -525,7 +529,11 @@ NEWSBLUR.Views.GridReaderView = Backbone.View.extend({
         // overlay. A direct open without a view falls back to the last hash.
         // R54: stop any in-flight list scroll animation first; otherwise it
         // lands after the restore and overrides the saved position.
-        $('#story_titles').stop(true, false);
+        if (NEWSBLUR.app && NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.stop_scroll_animation) {
+            NEWSBLUR.app.story_titles.stop_scroll_animation();
+        } else {
+            $('#story_titles').stop(true, false);
+        }
         this.focus_origin_view(origin || opener);
         this.restore_origin_scroll();
         var self = this;

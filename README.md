@@ -64,13 +64,13 @@ web 容器里跑 gunicorn/Celery 与按需启动的 Rust 解析进程，外面�
 
 | 容器 | 镜像 | 端口 | 作用 |
 | --- | --- | --- | --- |
-| `newsblur_web` | 本地构建，`docker/newsblur_base_image.Dockerfile` | `0.0.0.0:8080 -> 8000` | gunicorn + Celery worker + beat |
+| `newsblur_web` | 开发 Compose 构建 `newsblur/newsblur_python3:latest`；镜像部署使用 `rssnews/web:<commit>-ci-<run>`（`docker/app.Dockerfile`） | 开发 Compose `0.0.0.0:${NEWSBLUR_PORT:-8080} -> 8000`；`deploy/docker-compose.prod.yml` `127.0.0.1:8080 -> 8000` | gunicorn + Celery worker + beat |
 | `newsblur_db_postgres` | `postgres:18` | `127.0.0.1:5434 -> 5432` | 全部持久数据：用户、订阅、已抓取正文、评分 |
 | `newsblur_db_redis` | `redis:8.0` | `127.0.0.1:6579` | 缓存、会话、未读计数、Celery 队列与调度 |
 
 Feed XML（RSS/Atom/RDF）在 Python adapter 之后可选用纯 Rust `feed_core` 解析：输入是已经抓取的字节，输出 `newsblur.feed_core.v2` JSON；不访问网络、数据库或文件。v2 输出覆盖 feed/entry 的标题、链接、作者、日期、分类、媒体、enclosure、语言与 rights；adapter 用严格 schema/type/stats 校验和完整语义比较（HTML DOM token、日期、作者/标签/媒体/链接）后才接受 Rust 结果，任何差异、截断、bozo 或非法 payload 都回退 Python。Rust 侧对输入/输出/gzip/条目/深度/时间设上限，拒绝 DTD/实体/非 UTF-8；adapter 使用独立进程组、有界 stdout/stderr、超时 kill+reap、最小环境、并发信号量与失败 cooldown。`RSSNEWS_FEED_PARSER_MODE` 为 `python`（默认）、`shadow`（双解析诊断）、`rust_canary`（allowlist 内且兼容时采用 Rust 结果）或 `rust_first`（直接运行 Rust 并携带 ingest attempt id，完整异常边界内失败回退 Python），`RSSNEWS_FEED_PARSER_ALLOWLIST` 最多 5 个 feed；当前源码 0.57.0（生产 0.57.0）全局保持 `shadow`，仅 Feed 21 通过 `RSSNEWS_FEED_PARSER_FEED_MODES=21:rust_first` 受保护启用；R53 runtime 已获得自然 scheduled `rust_first` 解析、新增与 DB 读回证据，R54–R57 均未改 Rust 解析器或配置；同 runtime 24 小时自然窗随 R57 部署（2026-12-25T06:28:49Z）重新起算，到 2026-12-26T06:28:49Z 才到期，不扩容第二个源。全文候选会拒绝短小嵌入组件/脚本外壳，任务失败不会覆盖已保存全文，只重试可重试项。JSON Feed、gzip 与编码回退仍由 Python 解析。Feed health 展示 allowlist、实际解析器、严格比较差异、入库结果、检查时间、schema/runtime 与二进制 sha256 前缀。
 
-只有 8080 对外。Postgres 与 Redis 只绑回环地址：Redis 没设密码（`docker/redis/redis.conf` 里 `protected-mode no`），Postgres 的密码就是默认的 `newsblur`。要连数据库用 SSH 隧道，别把这两个端口开到 `0.0.0.0`。
+开发 Compose 默认把阅读器发布到 `0.0.0.0:8080`；`deploy/docker-compose.prod.yml` 只发布到 `127.0.0.1:8080`。Postgres 与 Redis 都只绑回环地址：Redis 没设密码（`docker/redis/redis.conf` 里 `protected-mode no`）；开发 Compose 的 Postgres 默认密码是 `newsblur`，镜像部署则要求从本地 `.env` 提供 `POSTGRES_PASSWORD`。要连数据库用 SSH 隧道，别把这两个端口开到 `0.0.0.0`。
 
 ## 环境要求
 
@@ -80,7 +80,7 @@ Feed XML（RSS/Atom/RDF）在 Python adapter 之后可选用纯 Rust `feed_core`
 | Docker | Engine 24+，Compose v2（`docker compose version`） |
 | 资源 | 2 vCPU / 2 GB 内存起步，磁盘 10 GB（镜像约 1.1 GB，再加数据库） |
 | 网络 | 构建时要能访问 Docker Hub、ghcr.io、PyPI、registry.npmjs.org；运行时要能访问你订阅的 feed |
-| 端口 | 8080（`NEWSBLUR_PORT`），5434 / 6579 只绑回环（`POSTGRES_HOST_PORT` / `REDIS_HOST_PORT`）。端口被占用时改这三个变量；容器名是固定的，一台机器只跑一个实例 |
+| 端口 | 开发 Compose：`NEWSBLUR_PORT`（默认 8080，绑定 `0.0.0.0`），Postgres/Redis 可用 `POSTGRES_HOST_PORT` / `REDIS_HOST_PORT` 改回环端口；镜像部署固定 `127.0.0.1:8080`、`127.0.0.1:5434`、`127.0.0.1:6579`。容器名固定，一台机器只跑一个实例 |
 | 权限 | 当前用户在 `docker` 组，否则每条命令前加 `sudo` |
 
 ## 从零部署
@@ -141,17 +141,81 @@ make migrate
 
 ```bash
 make ps
-curl -fsS http://localhost:8080/health-check/                                    # OK
+curl -fsS http://localhost:8080/_health/live                                    # OK
+curl -fsS http://localhost:8080/_health/ready                                   # database/redis ok
+curl -fsS http://localhost:8080/_health/worker                                  # Celery heartbeat ok
+curl -fsS http://localhost:8080/health-check/                                   # OK（兼容旧探针）
 curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/account/login/     # 200
 ```
 
-`make ps` 三个容器都该是 `Up`。web 启动时先跑 `manage.py check_db` 等 Postgres 可连（每 5 秒重试），等不到会打印 `[supervisor] check_db failed with ..., starting anyway` 然后照常启动——看到这行说明数据库还没就绪，等十几秒再重试请求即可。想看启动过程用 `make logs`，正常会依次出现 `bundling ES modules`、`collecting static assets`、Celery 的 `ready`、gunicorn 的 `Listening at: http://0.0.0.0:8000`。
+`make ps` 三个容器都该是 `Up`（镜像部署的 web 还会显示 `healthy`）。web 启动时先跑 `manage.py check_db` 等 Postgres 可连（每 5 秒重试），等不到会打印 `[supervisor] check_db failed with ..., starting anyway` 然后照常启动——看到这行说明数据库还没就绪，等十几秒再重试请求即可。`/_health/ready` 检查 Postgres 与 Redis；`/_health/worker` 检查 Celery 心跳，首次心跳可能需要等约 30 秒，超过 120 秒才报 503；`/health-check/` 只证明 gunicorn 在响应。想看启动过程用 `make logs`，正常会依次出现 `bundling ES modules`、`collecting static assets`、Celery 的 `ready`、gunicorn 的 `Listening at: http://0.0.0.0:8000`。
 
 宿主机上确认监听：
 
 ```bash
 ss -ltnp | grep -E '8080|5434|6579'
 ```
+
+### 6. 镜像部署（持久化调试与发布）
+
+开发 Compose 会把当前检出目录 bind mount 进容器；镜像部署把代码、前端 bundle、`collectstatic` 产物和 Rust `feed_core` 都打进 `rssnews/web:<tag>`，运行时只挂载日志、`local_settings.py` 和 Postgres/Redis 数据目录。需要在本机长期调试、或不想依赖临时工作树时，使用稳定目录和镜像 Compose：
+
+```bash
+RUNTIME=/opt/Projects/rss-debug
+mkdir -p "$RUNTIME"/{docker/redis,docker/volumes/postgres,docker/volumes/redis,newsblur_web,logs}
+cp deploy/docker-compose.prod.yml "$RUNTIME/docker-compose.yml"
+cp docker/redis/redis.conf "$RUNTIME/docker/redis/redis.conf"
+: > "$RUNTIME/newsblur_web/local_settings.py"   # 可选：放 SSRF allow-list 等本机覆盖
+chown "$(id -u):$(id -g)" "$RUNTIME/logs"
+```
+
+在 `$RUNTIME/.env` 写入本地配置（权限 `chmod 600`，不要提交）。下面只是占位符；`CURRENT_UID` / `CURRENT_GID` 填 `id -u` / `id -g` 的结果，`SECRET_KEY` 与 `POSTGRES_PASSWORD` 用随机值，`RSSNEWS_IMAGE` 指向与目标提交匹配的镜像 tag：
+
+```dotenv
+COMPOSE_PROJECT_NAME=rss-debug
+CURRENT_UID=<host-uid>
+CURRENT_GID=<host-gid>
+RSSNEWS_IMAGE=rssnews/web:<commit>-ci-<run>
+DJANGO_SETTINGS_MODULE=newsblur_web.settings_production
+NEWSBLUR_URL=http://127.0.0.1:8080
+ALLOWED_HOSTS=127.0.0.1,localhost
+CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8080
+HEALTHCHECK_HOST=localhost
+SECRET_KEY=<random-local-secret>
+POSTGRES_PASSWORD=<random-local-db-password>
+AI_ENABLED=False
+PUSH_ENABLED=False
+DEV_AUTOLOGIN_ENABLED=False
+```
+
+镜像优先复用 `.github/workflows/release-image.yml` 对目标提交产出的 Actions artifact（`rssnews-web-<tag>`，含 `SHA256SUMS` 与 `build-manifest.json`）：
+
+```bash
+gh run download <run-id> -n rssnews-web-<commit>-ci-<run> -D /tmp/rssnews-image
+(cd /tmp/rssnews-image && sha256sum -c SHA256SUMS)
+docker load -i /tmp/rssnews-image/rssnews-web-<commit>-ci-<run>.tar.gz
+
+cd "$RUNTIME"
+docker compose -p rss-debug up -d
+# 等 Postgres 就绪（pg_isready 返回 0）后再初始化数据库
+docker exec newsblur_web python manage.py migrate --noinput
+docker exec newsblur_web python manage.py check
+```
+
+验证、重启与停止：
+
+```bash
+curl -fsS http://127.0.0.1:8080/_health/live
+curl -fsS http://127.0.0.1:8080/_health/ready
+curl -fsS http://127.0.0.1:8080/_health/worker
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/account/login/
+
+docker compose -p rss-debug ps
+docker compose -p rss-debug restart          # 重启 web / Postgres / Redis
+docker compose -p rss-debug down             # 停容器，保留数据
+```
+
+数据持久化在 `$RUNTIME/docker/volumes/{postgres,redis}`，日志在 `$RUNTIME/logs`，不要随临时目录一起删除。升级时先在 Actions 构建新提交的镜像产物，更新 `RSSNEWS_IMAGE` 后 `docker compose -p rss-debug up -d`，再执行 `migrate --noinput`；不要在临时 worktree 里直接作为长期运行目录。
 
 ## 建账号与加订阅
 
@@ -191,9 +255,13 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `CURRENT_UID` / `CURRENT_GID` | `1000` | 容器内进程的 uid/gid，须等于宿主机用户 |
-| `NEWSBLUR_PORT` | `8080` | 宿主机端口 |
+| `COMPOSE_PROJECT_NAME` | `rss-debug`（建议） | 稳定、独立的 Compose 项目名；镜像部署用 `-p` 或 `.env` 指定 |
+| `RSSNEWS_IMAGE` | 空 | 镜像部署必填，例如 `rssnews/web:<commit>-ci-<run>`；由 Actions 产物提供 |
+| `POSTGRES_PASSWORD` | 开发 Compose 为 `newsblur` | 镜像部署必填，Postgres 与 web 共用；本地调试使用随机值并保存在 `600` 权限 `.env` |
+| `HEALTHCHECK_HOST` | `localhost` | 镜像部署健康检查的 Host，须包含在 `ALLOWED_HOSTS` 中 |
+| `NEWSBLUR_PORT` | `8080` | 开发 Compose 的宿主端口（绑定 `0.0.0.0`）；镜像部署固定 `127.0.0.1:8080` |
 | `NEWSBLUR_URL` | `http://localhost:8080` | 对外地址；邮件里的链接和 `CSRF_TRUSTED_ORIGINS` 的默认值。用 HTTPS 时必须是 `https://` |
-| `DJANGO_SETTINGS_MODULE` | `newsblur_web.settings` | 换成 `newsblur_web.settings_production` 进生产姿态 |
+| `DJANGO_SETTINGS_MODULE` | `newsblur_web.settings`（开发 Compose）；镜像部署默认 `newsblur_web.settings_production` | 生产姿态关闭 `DEBUG`，要求非默认 `SECRET_KEY` 和非 `*` 的 `ALLOWED_HOSTS` |
 | `SECRET_KEY` | 空 | 只有 `settings_production` 需要，且拒绝默认值 |
 | `ALLOWED_HOSTS` | 空 | 逗号分隔，不能写 `*`；`settings_production` 缺它直接起不来 |
 | `CSRF_TRUSTED_ORIGINS` | 空（回落 `NEWSBLUR_URL`） | 反代改写了 Host 时才需要 |
@@ -207,13 +275,14 @@ OPML 批量导入的接口是 `POST /import/opml_upload`（multipart 字段名 `
 | `AI_BASE_URL` | 空 | OpenAI 兼容端点，填到 `/v1`（代码自己拼 `/chat/completions`） |
 | `AI_API_KEY` | 空 | 端点密钥；界面上只回显掩码 |
 | `AI_MODEL` | 空 | 模型名，例如 `auto/deepseek-v4.1-flash` |
-| `AI_TIMEOUT` / `AI_MAX_TOKENS` / `AI_MAX_INPUT_CHARS` | `60` / `400` / `6000` | 单次超时、最大输出、送进模型的正文截断长度 |
-| `AI_DIGEST_COOLDOWN_SECONDS` | `20` | AI 摘要页两次生成的冷却（命中缓存不计） |
+| `AI_TIMEOUT` / `AI_MAX_TOKENS` / `AI_MAX_INPUT_CHARS` | `60` / `1500` / `6000` | 单次超时、最大输出、送进模型的正文截断长度 |
+| `AI_SUMMARIZE_COOLDOWN_SECONDS` | `2` | AI 摘要页两次生成的冷却（命中缓存不计） |
 | `AI_WORKER_ENABLED` / `AI_WORKER_CONCURRENCY` | `True` / `1` | 独立 `ai` 队列 worker；关闭后退回核心 worker，长任务会阻塞抓取 |
 | `AI_DAILY_TOKEN_BUDGET` / `AI_MONTHLY_TOKEN_BUDGET` / `AI_MAX_CONCURRENT` | `0` / `0` / `0` | 0 表示关闭；开启后请求前原子预留，按估算结算 |
 | `PUSH_ENABLED` | `False` | Web Push 开关 |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 空 | 推送签名密钥，生成命令见 `.env` 注释。**换密钥会让所有已订阅浏览器失效** |
-| `VAPID_SUBJECT` | `mailto:admin@localhost` | 推送联系地址 |
+| `VAPID_SUBJECT` | `mailto:admin@newsblur.local` | 推送联系地址 |
+| `DEV_AUTOLOGIN_ENABLED` | 开发 Compose `True`；镜像部署 `False` | 仅 `DEBUG=True` 时可用，绝不能在公网开启 |
 
 ### 没透传的开关
 
@@ -307,6 +376,7 @@ make migrate
 2. 生成密钥：`python3 -c 'import secrets; print(secrets.token_urlsafe(48))'`。
 3. 设 `NEWSBLUR_URL=https://rss.example.com`、`ALLOWED_HOSTS=rss.example.com`，并让反代传 `X-Forwarded-Proto`（`SECURE_PROXY_SSL_HEADER` 按这个头识别 HTTPS，`NEWSBLUR_URL` 是 https 时会开 `SECURE_SSL_REDIRECT` 和 secure cookie）。
 4. 只把反代的 443 暴露出去，`8080` 改成 `127.0.0.1:8080:8000` 收回到回环。
+   （`deploy/docker-compose.prod.yml` 已固定 `127.0.0.1:8080`；上面这条针对开发 Compose。）
 
 Caddy 最省事：
 
@@ -378,9 +448,14 @@ curl -sI https://rss.example.com/health-check/ | head -1
 │   └── feed_import/       OPML 导入导出
 ├── config/                requirements.txt / requirements.lock、gunicorn 配置
 ├── docker/
-│   ├── newsblur_base_image.Dockerfile   两阶段构建，唯一用到的镜像定义
+│   ├── newsblur_base_image.Dockerfile   开发/依赖基础镜像
+│   ├── app.Dockerfile                   运行时镜像（代码、前端 bundle、feed_core）
+│   ├── app.Dockerfile.dockerignore      运行时镜像构建上下文排除项
 │   ├── redis/redis.conf   Redis 配置（无密码，只靠回环保护）
 │   └── volumes/           Postgres / Redis 数据（gitignored）
+├── deploy/
+│   ├── docker-compose.prod.yml   镜像部署 Compose（回环端口 + 持久卷）
+│   └── release.sh                生产发布/回滚脚本
 ├── locale/zh_Hans/        翻译
 ├── localization/          翻译工具链与语言清单
 ├── media/                 静态源文件（css / js / img），collectstatic 从这里取
@@ -391,7 +466,7 @@ curl -sI https://rss.example.com/health-check/ | head -1
 ├── utils/                 日志、编码、抓取工具
 ├── legacy/                历史脚本，未接入当前运行路径
 ├── Makefile               所有运维入口
-├── docker-compose.yml     三个服务
+├── docker-compose.yml     开发 Compose（三个服务）
 └── .env.example           配置模板
 ```
 
@@ -439,6 +514,12 @@ http://localhost:8080/reader/dev/autologin/<username>/
 ```
 
 改前端资源：源文件在 `media/`，`media/js/modules/` 里的 ES module 由 `utils/build_modules.py` 打成 `media/js/build/modules.js`，`media/` 再经 django-pipeline 压成带 hash 的 `static/` 产物。这两步 entrypoint 每次启动按 mtime 判断要不要重跑，所以改完 `make reload-web` 就够。
+
+### GitHub Actions 与镜像产物
+
+- `.github/workflows/ci.yml`：push 到 `main` 和 pull request 触发。`python` job 跑 Django 系统检查、迁移完整性、不可逆迁移审计、`collectstatic`、静态契约和全量 `manage.py test apps newsblur_web utils`；`browser` job 构建前端模块（`utils/build_modules.py`）、`collectstatic` 并跑浏览器行为契约；`rust` / `rust-integration` / `replay` / `deploy-script` / `config-contract` 覆盖 Rust 解析器、回放、部署脚本和 Compose 渲染。
+- `.github/workflows/release-image.yml`：仅 `workflow_dispatch`，从指定提交构建 `rssnews/web:<sha>-ci-<run>`，验证镜像身份、静态清单、迁移和健康检查，跑候选镜像浏览器行为门禁，上传压缩镜像、`SHA256SUMS` 和 `build-manifest.json`（artifact 默认保留 14 天）。本机调试优先复用匹配提交的已有产物，不触发发布部署。
+- 权限与留存：仓库默认 `GITHUB_TOKEN` 为只读，`release-image.yml` 显式声明 `contents: read`；普通 CI 不申请写权限。CI 的浏览器缩放证据保留 7 天，镜像与候选行为证据保留 14 天。
 
 ## gReader API
 
